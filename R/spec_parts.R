@@ -221,7 +221,7 @@ tfl_data_code <- function(output, study, ard = TRUE) {
       c("# this report's ARD, its own file",
         sprintf("%s <- read_ard(%s)", nm, q(ro$id)))
     } else {
-      if (is.null(spec)) spec <- .ard_spec_of_study(study, output_id = ro$id)
+      if (is.null(spec)) spec <- .ard_spec_of_output(output, study)
       .records_code(ro, d, nm, spec$spec, spec$codelists)
     }
     stmt <- !grepl("^#", lines) & nzchar(lines)

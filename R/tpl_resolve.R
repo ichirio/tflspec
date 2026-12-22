@@ -348,8 +348,12 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
          call. = FALSE)
   }
   rows <- tpl$data %||% list()
+  renamed <- character()
   if (length(report$data)) {
-    rows <- .rows_over(rows, report$data, "report", where = paste0(report$id %||% "the report", ": data"))$rows
+    r <- .rows_over(rows, report$data, "report", where = paste0(report$id %||% "the report", ": data"),
+                    rename = TRUE)
+    rows <- r$rows
+    renamed <- r$renamed
   }
   .tr_when_rows_stop(rows, template)
   raw_rows <- rows
@@ -363,6 +367,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   }
   rows <- if (!is.null(names(rows))) fill_row(rows) else lapply(rows, fill_row)
   rows <- .tr_den_keep(rows, env, defs$name)
+  rows <- .data_rows_subjects_follow(rows, renamed)
 
   items <- list()
   an_rows <- tpl$analysis %||% list()
@@ -458,6 +463,8 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   y <- y[!vapply(y, is.null, NA)]
   out <- .output_from_list(y, template = FALSE)
   attr(out, "template") <- template
+  # (the data rows the report renamed, old id by new id: the check says it)
+  if (length(renamed)) attr(out, "renamed") <- stats::setNames(names(renamed), unname(renamed))
   attr(out, "args") <- args_env
   # (a figure's chain's figure style, the tables that differ from tflspec's
   # catalog: its program sets them for its content call, R/fig_series_code.R)

@@ -7,7 +7,7 @@
 #'
 #' Reads the definition files of a study folder as tflplanner wrote them --
 #' `study.yml`, `spec/table_spec.xlsx`, `spec/report_spec.xlsx`,
-#' `spec/ard_definition.json` (or `spec/ard_spec.xlsx`),
+#' `spec/ard_definition.json`,
 #' `spec/listing_figure_spec.xlsx`, `spec/figures/<id>.yml` -- and writes
 #' the YAML spec to `to`: `study.yml`, `spec/data.yml`, `spec/defaults.yml`
 #' (the study's code lists), `spec/toc.yml` and one `spec/outputs/<id>.yml`
@@ -603,8 +603,13 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
   sp <- if (dir.exists(file.path(from, tfl_study_layout()[["spec"]]))) file.path(from, tfl_study_layout()[["spec"]]) else from
   books <- file.path(sp, c("table_spec.xlsx", "report_spec.xlsx"))
   books <- books[file.exists(books)]
-  ard <- c(file.path(sp, "ard_definition.json"), file.path(sp, "ard_spec.xlsx"))
+  ard <- file.path(sp, "ard_definition.json")
   ard <- ard[file.exists(ard)]
+  # (the ARD definition workbook is an old form: spec 10-3 is gone)
+  if (!length(ard) && file.exists(file.path(sp, "ard_spec.xlsx"))) {
+    stop("spec/ard_spec.xlsx: the ARD definition workbook is an old form; ",
+         "the ARD definition is spec/ard_definition.json.", call. = FALSE)
+  }
   lf <- file.path(sp, "listing_figure_spec.xlsx")
   figs <- list.files(file.path(sp, "figures"), "\\.ya?ml$", full.names = TRUE)
   study <- .study_path("study", from)
@@ -614,26 +619,23 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
        study = if (file.exists(study)) study)
 }
 
-# the ARD definition: JSON (columns as arrays) or the workbook; the sheets
-# as data frames of text
+# the ARD definition, JSON (columns as arrays): the sheets as data frames
+# of text
 .conv_read_ard <- function(path) {
-  if (grepl("[.]json$", path, ignore.case = TRUE)) {
-    j <- .yaml_read(path)
-    out <- lapply(names(.ard_spec_sheets), function(s) {
-      d <- j[[s]]
-      cols <- .ard_spec_sheets[[s]]
-      if (is.null(d) || !length(d)) return(data.frame(matrix(character(), 0, length(cols), dimnames = list(NULL, cols)), stringsAsFactors = FALSE))
-      n <- max(vapply(d, length, 1L))
-      df <- as.data.frame(lapply(d, function(v) { v <- as.character(unlist(lapply(v, function(x) if (is.null(x)) NA_character_ else x))); length(v) <- n; v }),
-                          stringsAsFactors = FALSE, check.names = FALSE)
-      for (c in setdiff(cols, names(df))) df[[c]] <- rep(NA_character_, nrow(df))
-      if ("output_id" %in% names(df) && !"output_id" %in% cols) cols <- c("output_id", cols)
-      df[intersect(c(cols, setdiff(names(df), cols)), names(df))]
-    })
-    names(out) <- names(.ard_spec_sheets)
-    return(out)
-  }
-  tfl_read_ard_spec(path)
+  j <- .yaml_read(path)
+  out <- lapply(names(.ard_spec_sheets), function(s) {
+    d <- j[[s]]
+    cols <- .ard_spec_sheets[[s]]
+    if (is.null(d) || !length(d)) return(data.frame(matrix(character(), 0, length(cols), dimnames = list(NULL, cols)), stringsAsFactors = FALSE))
+    n <- max(vapply(d, length, 1L))
+    df <- as.data.frame(lapply(d, function(v) { v <- as.character(unlist(lapply(v, function(x) if (is.null(x)) NA_character_ else x))); length(v) <- n; v }),
+                        stringsAsFactors = FALSE, check.names = FALSE)
+    for (c in setdiff(cols, names(df))) df[[c]] <- rep(NA_character_, nrow(df))
+    if ("output_id" %in% names(df) && !"output_id" %in% cols) cols <- c("output_id", cols)
+    df[intersect(c(cols, setdiff(names(df), cols)), names(df))]
+  })
+  names(out) <- names(.ard_spec_sheets)
+  out
 }
 
 # tflplanner's own sheet of the report workbook (the report list, the setup
@@ -677,10 +679,28 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
     return(tfl_r(v))
   }
   if (col %in% list_cols) return(as.list(.conv_split(v)))
-  if (v %in% c("TRUE", "FALSE")) return(identical(v, "TRUE"))
+  # (a number or a logical only in a column whose type says so: a text that
+  # looks like one -- '1.10', '007', 'TRUE', a token, a title -- stays text)
+  ty <- .conv_col_types()[col]
+  if (is.na(ty)) return(v)
+  if (identical(unname(ty), "bool")) return(if (v %in% c("TRUE", "FALSE")) identical(v, "TRUE") else v)
   n <- suppressWarnings(as.numeric(v))
   if (!is.na(n) && grepl("^-?[0-9.]+$", v)) return(if (n == round(n) && !grepl("[.]", v)) as.integer(n) else n)
   v
+}
+
+# The sheet columns that hold a number (`int`, `num`) or a logical (`bool`):
+# the table sheets' columns .ard_spec_types types the same in every sheet
+# that has them, and the ARD sheets' own (`overall`, `optional`, `missing_row`)
+# and the listing columns' `width`.  Any other column is text, as written.
+.conv_col_types <- function() {
+  all <- unlist(unname(lapply(.ard_spec_types, function(t) t)))
+  one <- vapply(split(unname(all), names(all)), function(v) {
+    if (length(unique(v)) == 1L && v[[1L]] %in% c("int", "num", "bool")) v[[1L]] else NA_character_
+  }, "")
+  one <- one[!is.na(one)]
+  c(one, c(overall = "bool", optional = "bool", missing_row = "bool", width = "num",
+    collapse_repeats = "bool", wrap = "bool"))
 }
 
 # An item's condition rows (a data frame, .item_cond_rows()) as YAML's list
