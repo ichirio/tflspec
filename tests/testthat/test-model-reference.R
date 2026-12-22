@@ -105,8 +105,9 @@ test_that("SR1374: a logistic model of a subgroup (ard_regression_checked) has n
   sub <- d[d$arm != "P", ]
   expect_message(no <- helpers$ard_regression_checked(sub, formula = y ~ arm, method = "glm",
     method.args = list(family = binomial), exponentiate = TRUE, .row = c(g = "x")), "reference P of arm")
-  expect_false("estimate" %in% no$stat_name)
-  expect_equal(unname(unlist(no$stat[no$stat_name == "n_obs"])), c(0, 30, 30))
+  est <- no$stat[no$variable == "arm" & no$stat_name == "estimate"]
+  expect_gt(length(est), 0L)
+  expect_false(any(vapply(est, function(z) is.numeric(z) && is.finite(z), NA)))
 })
 
 test_that("SR1374: where a reference can be named the check acts, elsewhere the model is cardx's to the last digit", {
@@ -148,6 +149,28 @@ test_that("SR1374: where a reference can be named the check acts, elsewhere the 
   d$SEXF <- factor(rep(c("F", "M"), 40)[order(rep(1:8, 10))])
   f <- survival::Surv(AVAL, CNSR == 0) ~ SEXF + ARM3
   expect_no_message(helpers$ard_regression_checked(d, f, method = "coxph", package = "survival", .all = d))
-  expect_message(helpers$ard_regression_checked(d[d$ARM3 != "Placebo", ], f, method = "coxph", package = "survival", .all = d),
-                 "the estimates of ARM3 are against another level, not against Placebo")
+  expect_message(no <- helpers$ard_regression_checked(d[d$ARM3 != "Placebo", ], f, method = "coxph", package = "survival", .all = d),
+                 "the reference Placebo of ARM3 has no usable record")
+  est <- function(v) vapply(no$stat[no$variable == v & no$stat_name == "estimate"], function(z) is.numeric(z) && is.finite(z), NA)
+  expect_false(any(est("ARM3")))   # the term's rows: no estimate
+  expect_true(all(est("SEXF")))    # the other term's stay
+})
+
+test_that("SR1374: f_km's Cox item (no condition rows) gives no estimate when its reference has no usable time", {
+  skip_if_not_installed("haven")
+  skip_if_not_installed("cardx")
+  s <- mr_study(withr::local_tempdir())
+  suppressMessages(copy_series_templates(s$dir, "tflspec_v1/f_km"))
+  tt <- s$tte
+  tt$AVAL[tt$TRT01A == "Placebo"] <- NA
+  haven::write_xpt(tt, file.path(s$dir, "adam", "adtte.xpt"))
+  writeLines(c("id: F-2", "kind: figure", "label: KM", "template:", "  name: tflspec_v1/f_km",
+               "  param: OS", "  by: TRT01A", "  ref_group: Placebo", "  population: SAF",
+               "  summary_stats: [hr]"),
+             file.path(s$dir, "spec", "outputs", "F-2.yml"))
+  expect_message(ard <- as.data.frame(tfl_build_ard(tfl_read_study_spec(s$dir), dir = s$dir,
+                                                    output_id = "F-2", save = FALSE)),
+                 "the reference Placebo of TRT01A has no usable record")
+  cox <- ard[ard$analysis_id %in% "COX" & ard$stat_name %in% "estimate", ]
+  expect_false(any(vapply(cox$stat, function(z) is.numeric(z) && is.finite(z), NA)))
 })
