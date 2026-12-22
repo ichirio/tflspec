@@ -21,8 +21,8 @@
                  read = function(p) as.data.frame(arrow::read_parquet(p)),
                  cols = function(p) arrow::read_parquet(p, as_data_frame = FALSE)$schema$names),
   csv = list(pkg = NULL, what = "reading a .csv file",
-             code = "utils::read.csv(%s)",
-             read = function(p) .csv_read(p),
+             code = "read_csv_data(%s)",
+             read = function(p) .csv_data_read(p),
              cols = function(p) names(.csv_read(p, nrows = 1L))),
   # an .rda / .RData file holds one dataset: the object it has
   rda = list(pkg = NULL, what = "reading an .rda file",
@@ -36,6 +36,15 @@
   rdata = NULL
 )
 .data_formats$rdata <- .data_formats$rda
+
+# A CSV dataset as the study helper read_csv_data() reads it: the session and
+# the written program read one way.  The helper is the one in
+# inst/helpers/study_helpers.R, taken from there (the program carries it).
+.csv_data_read <- function(path) {
+  env <- new.env(parent = baseenv())
+  eval(parse(text = .study_helper_defs()[["read_csv_data"]]), env)
+  env$read_csv_data(path)
+}
 
 # The order a dataset kept in several forms is read in (adsl.sas7bdat before
 # adsl.xpt before adsl.rds ...): the formats a study's data folder may hold.
