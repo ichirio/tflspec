@@ -192,7 +192,7 @@
   # the study's rounding (options.yml): a table's own rounding takes the
   # study's, warned of when it differs
   out$content <- .rounding_over(out$content, study, out, own = own_said)
-  attr(out, "study_rounding") <- .study_rounding(study)
+  attr(out, "study_rounding") <- .study_rounding(study, default = FALSE)
   # the study's format sets (settings.format_sets): plan_digits()' set names
   # opened, the parameters' sets of settings.params (R/format_sets.R)
   out <- .fmtsets_output(out, study)
