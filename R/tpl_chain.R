@@ -163,7 +163,7 @@
   structure(out, chain = chain, file = leaf, files = files, from = from, untyped = unique(untyped),
             kinds = kinds, kind_items = items, style = style,
             removed = setdiff(unique(removed), names(out[["params"]])),
-            content_layers = lapply(defs, function(d) d[["content"]]))
+            content_layers = lapply(defs, function(d) d[["content"]]), multi = lin$multi)
 }
 
 # The names a definition's `extends:` gives (`p` as read: one name, or a
@@ -213,6 +213,14 @@
     c(.tpl_chain_read(p, pf, dir, handlers, template, study_dir, c(path, nm)), list(parent = p))
   })
   if (length(subs) > 1L) .tpl_extends_overlap_check(subs, nm, template, report = several)
+  # (a definition that extends several: the parents that have processing,
+  # for the check, SR1187; a report's several templates are 5-7-3's)
+  multi <- unlist(lapply(subs, function(s) s$multi), recursive = FALSE)
+  if (length(subs) > 1L && !several) {
+    proc <- vapply(subs, function(s) !all(vapply(s$defs, .tpl_is_style_def, NA)), NA)
+    multi <- c(multi, list(list(definition = nm, parents = vapply(subs, function(s) s$parent, ""),
+                                processing = proc)))
+  }
   defs <- list()
   names <- character()
   files <- character()
@@ -222,7 +230,7 @@
     names <- c(names, s$names[new])
     files <- c(files, s$files[new])
   }
-  list(defs = c(defs, list(y)), names = c(names, nm), files = c(files, f))
+  list(defs = c(defs, list(y)), names = c(names, nm), files = c(files, f), multi = multi)
 }
 
 # The steps a definition as read (`y`) writes (canon 12-07): data,
@@ -908,6 +916,7 @@
     rows[[length(rows) + 1L]] <- .tpl_ard_arg_rows(def, o, study, id, ts$name)
   }
   rows[[length(rows) + 1L]] <- .tpl_where_twice_rows(def, o, ts, id)
+  rows[[length(rows) + 1L]] <- .tpl_two_processing_rows(def, id, ts$name)
   pfrom <- attr(def, "from")$params
   for (p in attr(def, "untyped")) {
     rows[[length(rows) + 1L]] <- .check_rows(
@@ -953,6 +962,30 @@
                                  "and the template's is not used there. Keep one of them."),
                           text(tw), uid, text(rw)))
     }
+  }
+  if (length(out)) do.call(rbind, out) else .check_rows()
+}
+
+# A definition of the chain whose `extends:` takes over two or more
+# templates that have processing (params, data, analysis rows: more than a
+# style's page and cards), SR1187: an error row naming the template, the
+# definition and the parents with processing.  One with processing, and any
+# number of styles, is allowed.
+.tpl_two_processing_rows <- function(def, id, template) {
+  out <- list()
+  series <- sub("/.*$", "", template)
+  for (m in attr(def, "multi")) {
+    proc <- m$parents[m$processing]
+    if (length(proc) < 2L) next
+    out[[length(out) + 1L]] <- .check_rows(
+      output_id = id, part = "template", item = sprintf("%s/%s: extends", series, m$definition),
+      level = "error",
+      message = sprintf(paste0("template %s: `%s` extends %s, and %s have processing (params, data, ",
+                               "analysis rows); a definition extends one template with processing, and ",
+                               "any number of styles. Extend one of them, and write what the other ",
+                               "does in `%s` or in a style."),
+                        template, m$definition, paste(m$parents, collapse = ", "),
+                        paste(proc, collapse = " and "), m$definition))
   }
   if (length(out)) do.call(rbind, out) else .check_rows()
 }

@@ -421,6 +421,51 @@ test_that("several parents whose steps overlap stop, naming the step and the two
   expect_error(tflspec:::.tpl_def("tflspec_chain/gone"), "gone extends nothere, and there is no .*nothere[.]yml")
 })
 
+test_that("SR1187 the check reports a definition that extends two or more templates with processing", {
+  st <- withr::local_tempdir("chaincheck")
+  write_study_yml(st, c("study_id: CH-3"))
+  to <- file.path(st, "spec", "series", "tflspec_chain")
+  dir.create(file.path(to, "templates"), recursive = TRUE)
+  src <- file.path(ch_dir(), "tflspec_chain")
+  file.copy(file.path(src, "series.yml"), to)
+  file.copy(list.files(file.path(src, "templates"), full.names = TRUE), file.path(to, "templates"))
+  def <- list(
+    p1 = c("name: p1", "params:", "  heading: {type: string, step: content, description: A heading.}"),
+    p2 = c("name: p2", "params:", "  note: {type: string, step: analysis, description: A note.}"),
+    pg = c("name: pg", "page:", "  rtf_style: {font_size_half_points: 16}"),
+    cards = c("name: cards", "content:", "  - plan_style: {align_count_pct: true}"),
+    two = c("name: two", "extends: [p1, p2]"),
+    three = c("name: three", "extends: [p1, pg, p2]"),
+    kid = c("name: kid", "extends: p1"),
+    deep = c("name: deep", "extends: [kid, p2]"),
+    one_style = c("name: one_style", "extends: [p1, pg]"),
+    styles = c("name: styles", "extends: [pg, cards]"))
+  for (n in names(def)) writeLines(def[[n]], file.path(to, "templates", paste0(n, ".yml")))
+  dir.create(file.path(st, "spec", "outputs"))
+  rows <- function(tpl) {
+    writeLines(c("id: T-X", "kind: table", "label: X", "template:", paste0("  name: tflspec_chain/", tpl)),
+               file.path(st, "spec", "outputs", "T-X.yml"))
+    s <- tfl_read_study_spec(st)
+    r <- tflspec:::.tpl_chain_check_rows(tfl_read_output(file.path(st, "spec", "outputs", "T-X.yml")), s, "T-X")
+    r[grepl(": extends$", r$item), , drop = FALSE]
+  }
+  r <- rows("two")
+  expect_identical(r$level, "error")
+  expect_identical(r$item, "tflspec_chain/two: extends")
+  expect_match(r$message, "`two` extends p1, p2, and p1 and p2 have processing", fixed = TRUE)
+  expect_match(r$message, "Extend one of them", fixed = TRUE)
+  # (a style between them is not counted; the parents' own parents are)
+  expect_match(rows("three")$message, "and p1 and p2 have processing", fixed = TRUE)
+  expect_match(rows("deep")$message, "`deep` extends kid, p2, and kid and p2 have processing", fixed = TRUE)
+  # one with processing and styles, and styles only: no row
+  expect_identical(nrow(rows("one_style")), 0L)
+  expect_identical(nrow(rows("styles")), 0L)
+  # tfl_check_spec() reports it
+  rows("two")
+  p <- suppressWarnings(suppressMessages(tfl_check_spec(tfl_read_study_spec(st), adam = FALSE)))
+  expect_true(any(p$level == "error" & p$item == "tflspec_chain/two: extends"))
+})
+
 test_that("a definition is read once while its folder's files are the same", {
   d <- local_chain_copy()
   memo <- tflspec:::.tpl_def_memo
