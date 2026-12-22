@@ -1058,16 +1058,15 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
 }
 
 .page_known <- c("header", "footer", "titles", "footnotes", "tokens", "page", "report",
-                 "rtf_page", "rtf_style", "rtf_default_format", "rtf_document", "rtf_tables",
-                 "rtf_titles",
-                 "rtf_footnotes", "rtf_figures", "rtf_header", "rtf_footer", "generate_rtfreport")
+                 "rtf_page", "rtf_style", "rtf_document", "rtf_tables", "rtf_titles", "rtf_footnotes",
+                 "rtf_figures", "rtf_header", "rtf_footer", "generate_rtfreport")
 
 # `page:`'s rtfreporter arguments as the page and report sheets' columns
 # (the inverse of the converter's .page_put()): list(page = , report = ),
 # each a named list of cells
 .page_columns <- function(page) {
   cell <- .sheet_cell
-  page <- .page_style_norm(page)
+  page <- .page_old_format_check(page)
   pr <- list(page = list(), report = list())
   for (sh in names(.page_map)) {
     m <- .page_map[[sh]]
@@ -1110,7 +1109,7 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
 # The rtfreporter arguments of a page no page or report sheet column says:
 # list(<fn> = list(<arg> = value)); a font table of more than one font whole
 .page_more <- function(page) {
-  page <- .page_style_norm(page)
+  page <- .page_old_format_check(page)
   said <- character()
   for (sh in names(.page_map)) {
     m <- .page_map[[sh]]

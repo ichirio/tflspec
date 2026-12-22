@@ -43,7 +43,7 @@ adsl_saf <- adsl_sub
 
 # this figure's ARD (its own file, made by programs/ard/F-14-2-4.R)
 ard <- read_ard("F-14-2-4")
-# (the definition it was made from: the report records it, #293)
+# (the definition it was made from: the report records it)
 ard_built <- ard_fingerprint("F-14-2-4")
 
 # the figure's key does not hold:

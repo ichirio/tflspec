@@ -15,7 +15,7 @@
 # `base` the arguments it always has.
 ea_hosts <- function(fn) {
   ent <- tfl_schema(fn)
-  page_fns <- c("rtf_page", "rtf_style", "rtf_default_format", "rtf_document", "rtf_tables",
+  page_fns <- c("rtf_page", "rtf_style", "rtf_document", "rtf_tables",
                 "rtf_figures", "rtf_titles", "rtf_footnotes", "generate_rtfreport",
                 "rtf_header", "rtf_footer")
   calls <- list(

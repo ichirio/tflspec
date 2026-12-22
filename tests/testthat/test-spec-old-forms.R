@@ -114,6 +114,7 @@ old_form_triggers <- list(
                                       "    - {id: AGE, method: continuous, data: adsl_sub, variables: [AGE]}"),
   defaults_page = function() of_study(defaults = c("page:", "  header: {}")),
   report_page_tokens = function() of_report(on_tpl, "page:", "  tokens: {A: b}"),
+  page_rtf_default_format = function() of_report(on_tpl, "page:", "  rtf_default_format: {font_size_half_points: 16}"),
   defaults_styles = function() of_study(defaults = "styles: {}"),
   defaults_content = function() of_study(defaults = "content: {}"),
   defaults_data = function() of_study(defaults = "data: {}"),

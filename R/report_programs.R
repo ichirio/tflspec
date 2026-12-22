@@ -520,7 +520,7 @@
       c(if (src$kind == "own") sprintf("# this figure's ARD (its own file, made by %s)", prog)
         else sprintf("# the ARD of %s (its own file, made by %s)", src$id, prog),
         sprintf("ard <- read_ard(%s)", id),
-        "# (the definition it was made from: the report records it, #293)",
+        "# (the definition it was made from: the report records it)",
         sprintf("ard_built <- ard_fingerprint(%s)", id),
         "")
     },

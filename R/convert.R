@@ -1175,8 +1175,8 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
              "the listing's rework kept as R text (a data row of code after its records row)",
              prow$process_code[1L] %||% NA)
       } else {
-        stop(sprintf(paste0("listing %s: its rework steps are not R: write them as R on its data rows ",
-                            "(spec 1-10): one pipe on its records as its data row's `then:`, other R ",
+        stop(sprintf(paste0("listing %s: its rework steps are not R: write them as R on its data rows: ",
+                            "one pipe on its records as its data row's `then:`, other R ",
                             "as a row of `code:` after it."), sQuote(id, FALSE)), call. = FALSE)
       }
     }
@@ -1243,7 +1243,7 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
       any(c("datasets", "ard") %in% names(fr) & !is.na(unlist(fr[1L, intersect(c("datasets", "ard"), names(fr))])))) {
     # (a figure's data is its data rows, spec 1-10: the figures row's
     # datasets and ard cells were its data map's, no longer written, #1268)
-    note(id, "figures", id, "datasets", "not converted: a figure's data is its data rows (spec 1-10)")
+    note(id, "figures", id, "datasets", "not converted: a figure's data is its data rows")
   }
   if (!is.null(fr) && nrow(fr) && !identical(kind, "figure")) {
     if ("datasets" %in% names(fr) && !is.na(fr$datasets[1L]) && nzchar(trimws(fr$datasets[1L]))) {
@@ -1373,7 +1373,7 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
       # (a figure's or a listing's data is its data rows, spec 1-10: no map
       # of code, #1268)
       stop(sprintf(paste0("%s %s: the report sheet's `data_code` is not read for a %s: its data must be ",
-                          "a list of data rows (spec 1-10), the R as a row's `then:` or `code:` on the ",
+                          "a list of data rows, the R as a row's `then:` or `code:` on the ",
                           "analysis_data sheet."), kind, sQuote(id, FALSE), kind), call. = FALSE)
     }
     if (!is.na(dc) && nzchar(trimws(dc))) {

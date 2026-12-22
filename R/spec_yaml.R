@@ -1031,8 +1031,7 @@ tfl_read_output <- function(path) {
     stop(what, " needs `calls:`, a sequence of items (not empty).", call. = FALSE)
   }
   if (is.null(nm)) {
-    stop("a content object without `name:` is not supported yet: it comes with B-5 ",
-         "(the writers of the object cards).", call. = FALSE)
+    stop("a content object needs `name:` (one without a name is not supported yet).", call. = FALSE)
   }
   from <- el[["from"]]
   if (!is.null(from) && !(is.character(from) && length(from) == 1L && !is.na(from) && nzchar(from))) {

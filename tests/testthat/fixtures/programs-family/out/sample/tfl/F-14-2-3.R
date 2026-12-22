@@ -19,7 +19,7 @@ report_id <- "F-14-2-3"
 
 # the ARD of T-14-2-2 (its own file, made by programs/ard/T-14-2-2.R)
 ard <- read_ard("T-14-2-2")
-# (the definition it was made from: the report records it, #293)
+# (the definition it was made from: the report records it)
 ard_built <- ard_fingerprint("T-14-2-2")
 
 # the figure's key does not hold:
