@@ -73,32 +73,91 @@ test_that("a report's step keys are the keys marked step in .spec_keys", {
                     "plot", "plots", "figure", "compose"))
 })
 
-test_that("a CSV dataset keeps its text, in the session and in the written program (#1460)", {
-  f <- tempfile(fileext = ".csv")
-  on.exit(unlink(f))
-  # BOM, CRLF, a quoted cell with comma, quote and a Japanese word, blank cells, "NA" as a value
-  txt <- paste0("﻿", paste(c(
-    'USUBJID,SUBJID,SEX,AGE,WT,CTRY,N1,BIG,NOTE',
-    'S-1,001,F,34,1.10,NA,1,123456789012345678,"a, ""b"" 日本"',
-    'S-2,002,F,41,2.5,US,,2,',
-    'S-3,003,F,-7,3,,3,3,x'), collapse = "\r\n"), "\r\n")
-  writeBin(charToRaw(enc2utf8(txt)), f)
-  a <- tflspec:::.data_read(f)
-  # the written program: the helper as the generated code carries it, run on its own
+# the study helper as a written program carries it, run on its own
+csv_helper <- function() {
   env <- new.env(parent = baseenv())
   eval(parse(text = tflspec:::.study_helper_blocks("read_csv_data")), env)
-  b <- eval(parse(text = tflspec:::.data_code(f, tflspec:::.path_code(f))), env)
+  env$read_csv_data
+}
+
+test_that("a CSV dataset keeps its codes and numbers, in the session and in the written program (SR1371)", {
+  f <- tempfile(fileext = ".csv")
+  on.exit(unlink(f))
+  # BOM, CRLF, a quoted cell with comma, quote and a Japanese word, blank cells
+  txt <- paste0("\ufeff", paste(c(
+    'USUBJID,SUBJID,SEX,AGE,WT,N1,BIG,AVAL,PCHG,HT,LONG,NOTE',
+    'S-1,001,F,34,1.10,1,123456789012345678,1.25,1e-05,170.50,0.3333333333333333,"a, ""b"" \u65e5\u672c"',
+    'S-2,002,F,41,2.5,,2,NA,-3.5,165.00,0.5,',
+    'S-3,003,F,-7,3,3,3,100000,12,,1,x'), collapse = "\r\n"), "\r\n")
+  writeBin(charToRaw(enc2utf8(txt)), f)
+  a <- tflspec:::.data_read(f)
+  b <- eval(parse(text = tflspec:::.data_code(f, tflspec:::.path_code(f))), list(read_csv_data = csv_helper()))
   expect_identical(a, b)
-  expect_named(a, c("USUBJID", "SUBJID", "SEX", "AGE", "WT", "CTRY", "N1", "BIG", "NOTE"))
+  expect_named(a, c("USUBJID", "SUBJID", "SEX", "AGE", "WT", "N1", "BIG", "AVAL", "PCHG", "HT", "LONG", "NOTE"))
+  # codes stay text: a leading zero, and a whole number of more than 15 digits
   expect_identical(a$SUBJID, c("001", "002", "003"))
-  expect_identical(a$SEX, c("F", "F", "F"))
-  expect_identical(a$WT, c("1.10", "2.5", "3"))
-  expect_identical(a$CTRY, c("NA", "US", ""))
-  expect_identical(a$AGE, c(34L, 41L, -7L))
-  expect_identical(a$N1, c(1L, NA, 3L))
   expect_identical(a$BIG, c("123456789012345678", "2", "3"))
-  expect_identical(a$NOTE[1L], "a, \"b\" 日本")
+  # T / F stay text; nothing is a logical
+  expect_identical(a$SEX, c("F", "F", "F"))
   expect_false(any(vapply(a, is.logical, NA)))
+  # numbers stay numbers: trailing zeros, a signed exponent, R's own forms, a missing cell
+  expect_identical(a$AGE, c(34L, 41L, -7L))
+  expect_identical(a$WT, c(1.1, 2.5, 3))
+  expect_identical(a$N1, c(1L, NA, 3L))
+  expect_identical(a$AVAL, c(1.25, NA, 100000))
+  expect_identical(a$PCHG, c(1e-05, -3.5, 12))
+  expect_identical(a$HT, c(170.5, 165, NA))
+  expect_identical(a$LONG, c(0.3333333333333333, 0.5, 1))
+  expect_identical(a$NOTE, c("a, \"b\" \u65e5\u672c", "", "x"))
   # the program carries the helper it calls
   expect_true("read_csv_data" %in% tflspec:::.fig_helpers_carried(tflspec:::.data_code(f, "'a'")))
+})
+
+test_that("a CSV column with an exponent without a sign, or one code, stays text (SR1371)", {
+  f <- tempfile(fileext = ".csv")
+  on.exit(unlink(f))
+  writeLines(c("A,B,C", "1E5,1,2", "2E3,2,x", "3E1,3,4"), f)
+  a <- csv_helper()(f)
+  expect_identical(a$A, c("1E5", "2E3", "3E1"))
+  expect_identical(a$B, 1:3)
+  expect_identical(a$C, c("2", "x", "4"))
+})
+
+test_that("NA in quotes is the text NA, NA without quotes is missing (SR1372)", {
+  f <- tempfile(fileext = ".csv")
+  on.exit(unlink(f))
+  writeLines(c("ID,CTRY,X", "1,\"NA\",NA", "2,JP,\"NA\"", "3,NA,", "4,\"a,\"\"NA\"\",b\",5"), f)
+  a <- csv_helper()(f)
+  expect_identical(a$CTRY, c("NA", "JP", NA, "a,\"NA\",b"))
+  expect_identical(a$X, c(NA, "NA", "", "5"))
+  # a file that quotes nothing: NA beside two-letter values may be a code: a warning names the column
+  writeLines(c("ID,CTRY,SEX", "1,NA,M", "2,JP,F", "3,US,M"), f)
+  expect_warning(a <- csv_helper()(f), "column CTRY")
+  expect_identical(a$CTRY, c(NA, "JP", "US"))
+  expect_identical(a$SEX, c("M", "F", "M"))
+})
+
+test_that("a CSV written by write.csv() reads back as read.csv() reads it, but for the codes it would damage (SR1371)", {
+  skip_if_not_installed("pharmaverseadam")
+  read <- csv_helper()
+  differs <- character()
+  sets <- c(list(tfl_example_adam(n = 20)[c("ADSL", "ADAE", "ADLB", "ADTTE")]),
+            list(list(ADSL = adsl, ADAE = adae, ADLB = adlb, ADTTE = adtte)),
+            list(list(ADSL = pharmaverseadam::adsl, ADAE = pharmaverseadam::adae,
+                      ADLB = pharmaverseadam::adlb, ADTTE = pharmaverseadam::adtte)))
+  for (k in seq_along(sets)) for (nm in names(sets[[k]])) {
+    d <- as.data.frame(sets[[k]][[nm]])
+    d[] <- lapply(d, function(x) { attributes(x) <- attributes(x)[intersect(names(attributes(x)), c("class", "levels"))]; x })
+    f <- tempfile(fileext = ".csv")
+    utils::write.csv(d, f, row.names = FALSE)
+    a <- suppressWarnings(read(f))
+    b <- utils::read.csv(f)
+    for (cn in names(b)) {
+      same <- identical(a[[cn]], b[[cn]]) || (is.numeric(a[[cn]]) && is.numeric(b[[cn]]) && isTRUE(all.equal(a[[cn]], b[[cn]], tolerance = 0)))
+      if (!same) differs <- c(differs, sprintf("%d %s %s: %s, was %s", k, nm, cn, class(a[[cn]])[1L], class(b[[cn]])[1L]))
+    }
+    unlink(f)
+  }
+  # the columns that differ are text where read.csv() read a logical or a number that is a code
+  expect_snapshot(print(differs))
 })
