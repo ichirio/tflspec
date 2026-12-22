@@ -298,8 +298,8 @@
                        "complete_hierarchy", "relevel_ard", "drop_empty_groups", "keep_min_pct",
                        "ard_hierarchical_or_none", "ard_hierarchical_worst", "ard_risk_diff",
                        "order_arms", "order_levels", "bind_items",
-                       "blank_as_na", "missing_level", "tte_time", "tfl_ard_min_n", "tfl_min_n",
-                       "tfl_check_groups", "ard_or_none")
+                       "blank_as_na", "read_csv_data", "missing_level", "tte_time", "tfl_ard_min_n",
+                       "tfl_min_n", "tfl_check_groups", "ard_or_none", "ard_regression_checked")
 
 # The event of a time to event, as every writer writes it: CNSR 0 is the
 # event, any other value (1, 2, ... one a censoring reason) a censoring.
@@ -886,9 +886,11 @@
     .blank_as_na(data, .unlisted_vars(r, codelists))
   } else data
   # a program's nested counts: through the study helper that makes the ARD
-  # of no records too (cards stops on none); the call as ARS shows it: cards'
+  # of no records too (cards stops on none), and a model from a formula through
+  # the one that gives no estimate where a term has no reference (SR1374); the
+  # call as ARS shows it: cards'.  A model written in `x` is the author's own
   instead <- .ard_fn_col(fn, "program_call")
-  call_as <- if (isTRUE(program) && nzchar(instead)) instead else fn
+  call_as <- if (isTRUE(program) && nzchar(instead) && !has("x")) instead else fn
   # (a nested count split by the worst level: the worst helper itself, so
   # a program without one does not carry it)
   if (isTRUE(program) && identical(instead, "ard_hierarchical_or_none") &&
@@ -3056,7 +3058,7 @@
   # else no estimate; see ard_regression_checked() in the study helpers)
   if (identical(r$method, "regression")) {
     row <- paste(sprintf("%s = %s", setdiff(p, c("where", "data")), setdiff(p, c("where", "data"))), collapse = ", ")
-    inner <- sub("cardx::ard_regression(", sprintf("ard_regression_checked(.row = c(%s), %s", row, if (own_data) "" else paste0(".all = ", from, ", ")), inner, fixed = TRUE)
+    inner <- sub("ard_regression_checked(", sprintf("ard_regression_checked(.row = c(%s), %s", row, if (own_data) "" else paste0(".all = ", from, ", ")), inner, fixed = TRUE)
   }
   c(sprintf("# %s: in each condition row (%s)", r$analysis_id, paste(p, collapse = ", ")),
     sprintf("%s <- dplyr::tribble(", tab),

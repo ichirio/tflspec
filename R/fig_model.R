@@ -481,7 +481,7 @@ tfl_time_unit_days <- function() {
     # (its size is its report's: the report sheet's figure_width_in /
     # figure_height_in, blank the page's body -- tfl_fig_page_size())
     .ff("dpi", "number", "DPI", 300,
-        help = "The resolution only: pixels = inches x dpi. Its size on the page is step 3's (its own size, fit to the page, or inches); the dpi does not change it."),
+        help = "The resolution only: pixels = inches x dpi. Its size on the page is step 4's (its own size, fit to the page, or inches); the dpi does not change it."),
     .ff("add", "pieces", "Additional calls (plot.add)", of = "plot_add",
         help = "Any ggplot2/extension call, after the figure's settings and before any panels."))
 }
