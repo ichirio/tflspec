@@ -1241,7 +1241,7 @@
 
 
 # the keys of a data row that are added to the row above's (SR1379, SR1380)
-.row_both_keys <- c("then")
+.row_both_keys <- c("then", "where")
 
 # ---- a row's `then:` and `where:` written in two places hold both ----------
 # A data row of an id the definition above has (a report's over its template's,

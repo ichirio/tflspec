@@ -1119,7 +1119,9 @@ blank_rows_by_rule:
         example: STUDYID | USUBJID
       - column: where
         description: 'An R condition on the records (the numerator''s filter); blank:
-          every record.'
+          every record. A report''s `where:` on a row its template has too is
+          added to the template''s conditions (both hold); `where: !unset` takes the
+          template''s away.'
         example: TRTEMFL == "Y"
       - column: add
         description: 'Columns of the population''s data (its dataset, ADSL) -- or
@@ -1156,7 +1158,9 @@ blank_rows_by_rule:
         description: 'R piped onto the end of the data, after the other columns''
           work (and the code lists'' levels), as written: the data is its first
           argument; a pipe of several steps is fine, and it may do anything R does.
-          Not together with code (code makes the whole data); blank: nothing added.'
+          Not together with code (code makes the whole data); blank: nothing added.
+          A report''s `then:` on a row its template has too runs before the template''s
+          step (`then: !unset` takes the template''s away).'
         example: dplyr::slice_max(ATOXGRH, n = 1, with_ties = FALSE, by = USUBJID)
       - column: join
         description: 'Columns of other analysis data above, by their key, after add
