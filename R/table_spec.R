@@ -570,8 +570,9 @@
 #' What is **one for the whole study** by definition, as `key` / `value`
 #' rows.  Today that is `rounding` --- `r` (half to even) or `sas` (half
 #' away from zero), see [rtfreporter::round_num()] --- so that no two tables of one
-#' study can round differently.  Blank leaves it to
-#' `getOption("rtfreporter.rounding")`.
+#' study can round differently.  Blank is `r` (rtfreporter's own default, unless
+#' `getOption("rtfreporter.rounding")` says otherwise); `sas` is the choice for
+#' numbers that are compared with SAS output.
 #'
 #' @section One rule on the other sheets:
 #' Every sheet but `study` starts with `output_id`.  **Blank means a study-wide

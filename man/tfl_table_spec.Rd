@@ -69,8 +69,9 @@ written after it still wins.
 What is \strong{one for the whole study} by definition, as \code{key} / \code{value}
 rows.  Today that is \code{rounding} --- \code{r} (half to even) or \code{sas} (half
 away from zero), see \code{\link[rtfreporter:round_num]{rtfreporter::round_num()}} --- so that no two tables of one
-study can round differently.  Blank leaves it to
-\code{getOption("rtfreporter.rounding")}.
+study can round differently.  Blank is \code{r} (rtfreporter's own default, unless
+\code{getOption("rtfreporter.rounding")} says otherwise); \code{sas} is the choice for
+numbers that are compared with SAS output.
 }
 
 \section{One rule on the other sheets}{
