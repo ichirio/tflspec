@@ -27,7 +27,6 @@ Depends:
     R (>= 4.3)
 Imports:
     ggplot2 (>= 3.5.2),
-    grDevices,
     grid,
     jsonlite (>= 2.0.0),
     openxlsx (>= 4.2.5),

@@ -2,8 +2,8 @@
 #'
 #' The AI kit, which moves to tflplanner, calls these tflspec functions (and
 #' reads these objects).  They are internal: their names and arguments may
-#' change at any time, and no one else should use them.  tflspec#1153 cuts
-#' the list down.
+#' change at any time, and no one else should use them.  The list will get
+#' shorter.
 #'
 #' @name tflspec-for-tflplanner
 #' @aliases .ai_adam_files .ai_asm_write .ai_assumption_value .ai_confirm_rows
@@ -201,8 +201,8 @@ tfl_report_printed_titles <- function(spec, output_id, fill = TRUE) {
 
 #' @section tfl_reports_printed_titles():
 #' The printed titles of several reports, or of every report, in one call
-#' (tflplanner's K05 over a study): the study's reports are read once
-#' (tflspec#1389).  A named list, never simplified: its names the ids in
+#' (tflplanner's K05 over a study): the study's reports are read
+#' once.  A named list, never simplified: its names the ids in
 #' the order given (`output_ids = NULL`: every report, in
 #' [tfl_read_outputs()]'s order), each element what
 #' `tfl_report_printed_titles(spec, id, fill)` gives (`character()` when

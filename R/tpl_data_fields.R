@@ -6,8 +6,8 @@
 # traced to the params they read.
 
 #' @section tfl_template_data_fields():
-#' The data card's map of a series template's data rows (spec 1-10-17,
-#' tflplanner 3-6-6 .. 3-6-6-3): one row a field of each data row of the
+#' The data card's map of a series template's data rows (the data card of
+#' tflplanner's screen): one row a field of each data row of the
 #' template's definition (its `extends:` chain folded), the template's rows
 #' in their order, a row's fields in the order of the data row's
 #' definitions, `id`, `from`, `population`,

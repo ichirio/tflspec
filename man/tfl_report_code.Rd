@@ -50,7 +50,7 @@ its program (the TOC's \code{program}, else \code{settings: program}, in
 \code{settings: program_dir}).  A report's titles and footnotes print where
 they are written: \code{page: titles} above the table, \code{page: footnotes}
 below it, \code{page: header} / \code{page: footer} in the running header and
-footer (canon 11-12: no setting moves them).}
+footer (no setting moves them).}
 
 \item{tokens}{A named list of text, \code{list(OUTPUT_SECTION = "Demographics")}:
 tokens of a YAML report's own layer, the same layer as its top-level
