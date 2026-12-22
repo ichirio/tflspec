@@ -219,3 +219,29 @@ test_that("SR1275: a table with no group: one ANY_RECORD row", {
   expect_identical(anr_stat(a, "ANY_RECORD", "n"), 0)
   expect_true(h$records_none(a))
 })
+
+test_that("SR1358/SR1281/SR1359/SR1360: t_shift, t_by_visit, t_listing_summary and t_pk_conc with no record print empty_text alone", {
+  anr_skip()
+  d <- anr_study(file.path(tempfile("anr-"), "study"))
+  on.exit(unlink(dirname(d), recursive = TRUE))
+  tpls <- list(
+    T_SH = anr_tpls$t_shift,
+    T_BV = anr_tpls$t_by_visit,
+    T_LS = c("  name: tflspec_v1/t_listing_summary", "  population: SAF", "  from: ADLB",
+             "  by: [TRT01A]", "  across: PARAMCD"),
+    T_PK = c("  name: tflspec_v1/t_pk_conc", "  population: SAF", "  from: ADLB",
+             "  by: [TRT01A]", "  across: AVISIT"))
+  for (id in names(tpls)) {
+    f <- file.path(d, "spec", "outputs", paste0(id, ".yml"))
+    writeLines(c(paste0("id: ", id), "kind: table", "label: Subjects", "template:",
+                 tpls[[id]], anr_none), f)
+    st <- tfl_read_study_spec(d)
+    tfl_write_output(tfl_template_to_spec(tfl_read_output(f), st), f)
+    txt <- paste(readLines(suppressWarnings(suppressMessages(tfl_run_output(id, dir = d))),
+                           warn = FALSE), collapse = "\n")
+    expect_true(grepl("No observations meet the reporting criteria.", txt, fixed = TRUE), info = id)
+    # the sentence alone: no page heading, no column header
+    expect_false(grepl("Parameter:", txt, fixed = TRUE), info = id)
+    expect_false(grepl("Summary Statistics", txt, fixed = TRUE), info = id)
+  }
+})
