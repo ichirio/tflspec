@@ -273,7 +273,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
         stop(who, ": ", template, "'s ", p, " is fixed (!fixed); a report cannot change it.",
              call. = FALSE)
       }
-      val <- given[[p]]
+      val <- .tr_typed_value(given[[p]], defs$type[[i]], p, "the report", template, who)
       # none for an optional argument whose `unset: stop` says the template
       # needs a value (canon 1.20): it stops here, naming it, for every
       # template -- not later in a step or a call that lacks it.  A
@@ -295,8 +295,9 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
       if (!.tr_same_value(val, dflt[[p]])) changed <- c(changed, p)
       o <- "report"
     } else {
-      val <- def
       o <- .tr_origin(torig, paste0("params.", p, ".default"))
+      val <- .tr_typed_value(def, defs$type[[i]], p, if (identical(o, "report")) "the report" else o,
+                             template, who)
     }
     if (inherits(val, "tfl_unset")) val <- NULL
     if (!is.null(val)) attr(val, "fixed") <- attr(val, "origin") <- attr(val, "origins") <- NULL
@@ -1030,6 +1031,35 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
 .tr_origin <- function(origins, prefix) {
   hit <- origins[names(origins) == prefix | startsWith(names(origins), paste0(prefix, "."))]
   if (length(hit)) hit[[1L]] else "template"
+}
+
+# The value of an argument whose declared type is `logical` or a number
+# alone (SR1364, SR1365): yes / no / on / off (YAML 1.1 words the reader
+# keeps as text, #865) read as TRUE / FALSE, so every consumer -- the ARD
+# side, `when:`, `if:` -- sees a real TRUE / FALSE; any other value stops,
+# naming the argument.  `{name}` spots, R code (`!r`) and none are left as
+# they are; an argument that also takes a word or an expression (a type
+# with a `|`) keeps taking it: only `logical`, `number` and `integer` are
+# checked here.
+.tr_typed_value <- function(val, type, p, from, template, who) {
+  if (is.null(val) || is.na(type) || inherits(val, c("tfl_r", "tfl_unset"))) return(val)
+  if (!type %in% c("logical", "number", "integer")) return(val)
+  if (length(val) != 1L || is.list(val)) return(val)  # (.tr_one_value() says it)
+  spot <- is.character(val) && grepl("{", val, fixed = TRUE)
+  if (spot || is.na(val)) return(val)
+  shown <- encodeString(as.character(val), quote = "\"")
+  if (identical(type, "logical")) {
+    if (is.logical(val)) return(val)
+    w <- if (is.character(val)) tolower(trimws(val)) else ""
+    if (w %in% c("yes", "on", "true")) return(TRUE)
+    if (w %in% c("no", "off", "false")) return(FALSE)
+    stop(who, ": ", template, "'s ", p, " is yes or no (true or false); ", from, " gives ", shown,
+         ". Write `", p, ": yes` or `", p, ": no`.", call. = FALSE)
+  }
+  if (is.numeric(val)) return(val)
+  if (is.character(val) && !is.na(suppressWarnings(as.numeric(val)))) return(val)
+  stop(who, ": ", template, "'s ", p, " is a number; ", from, " gives ", shown,
+       ". Write a number, `", p, ": 5`.", call. = FALSE)
 }
 
 # An argument of a one-value type (string, number, logical, column, level,

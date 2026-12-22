@@ -21,7 +21,8 @@ lines joined with newlines); empty when no report needs a fix.
 \description{
 For each report \code{\link[=tfl_check_spec]{tfl_check_spec()}} put at \code{ERROR} or \code{WARNING}, the
 text to paste into the agent's chat: which file, which report, what is
-wrong where (each \code{error} and \code{warning} row), and what not to change --
+wrong where (each \code{error} and \code{warning} row, but the rows only the user
+can settle, \code{settled_by} \code{"user"}), and what not to change --
 the common rules are in \code{ai/AGENTS.md} and the instructions, which the
 text names rather than repeats.  In English, or in Japanese
 (\code{language = "ja"}); tflspec's own messages stay as they are.
