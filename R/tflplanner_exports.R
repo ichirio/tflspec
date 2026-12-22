@@ -23,7 +23,7 @@
 #'   .outputs_dir .own_content_data .page_config_flat .page_known
 #'   .page_output_tokens_used .parts_objects .pop_unknown_text
 #'   .population_flags .report_fold_series .report_set .review_empty
-#'   .review_levels .rounding_lines .rv .schema_formals .schema_split
+#'   .review_levels .rounding_default .rounding_lines .rv .schema_formals .schema_split
 #'   .series_functions_dir .series_layout .series_spec_file
 #'   .series_style_below .series_template_file .series_template_rows
 #'   .series_templates .series_templates_dir .shell_code_of .spec_dir
@@ -104,6 +104,7 @@
 #' @rawNamespace export(.report_set)
 #' @rawNamespace export(.review_empty)
 #' @rawNamespace export(.review_levels)
+#' @rawNamespace export(.rounding_default)
 #' @rawNamespace export(.rounding_lines)
 #' @rawNamespace export(.rv)
 #' @rawNamespace export(.schema_formals)
