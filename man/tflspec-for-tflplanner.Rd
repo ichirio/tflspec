@@ -33,6 +33,8 @@
 \alias{.ai_write_text}
 \alias{.ard_need}
 \alias{.ard_stop}
+\alias{.call_once_close}
+\alias{.call_once_open}
 \alias{.calls_helper}
 \alias{.check_rel_path}
 \alias{.codelists_norm}

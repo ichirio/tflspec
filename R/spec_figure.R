@@ -45,8 +45,9 @@
 }
 
 # A figure report's list as the sheets hold it (tfl_sheets_from_spec()):
-# its template, its data steps and statistics; no layers (a figure
-# designer's layers and settings are an old form)
+# its template; no data steps (its data are its data rows, made by its
+# program's data part, #1268) and no layers (a figure designer's layers
+# and settings are an old form)
 .fig_design_of_output <- function(output, study_dir = NULL) {
   fd <- list()
   for (k in c("template", "ggplot2_version")) if (!is.null(output[[k]])) fd[[k]] <- output[[k]]
@@ -55,8 +56,6 @@
   if (is.list(fd$template)) {
     fd$template <- if (!.tpl_is_style_name(fd$template$name, study_dir)) fd$template$name
   }
-  if (!is.null(output$data$steps)) fd$data <- output$data$steps
-  if (!is.null(output$data$stats)) fd$stats <- output$data$stats
   fd$layers <- list()
   fd
 }
@@ -101,23 +100,13 @@
 }
 
 # the figure made: its code run on the objects it reads (`data`: a named
-# list -- the datasets by their names in lower case, `ard`)
+# list -- its data rows by id, the ARD), its data rows made when not given
 .content_fig_run <- function(output, data, study = NULL) {
   if (is.data.frame(data)) data <- list(df = data)
   if (is.character(study)) study <- tfl_read_study_spec(study)
-  # the report's subjects (its analysis set): made as its program's data
-  # part makes them, the part's own reads of the study's files; the
-  # datasets it reads joined to them (canon 11-15)
-  sj <- local({
-    old <- .ctx_set(list(plain_ns = TRUE, study_setup = FALSE))
-    on.exit(.ctx_set(old))
-    .fig_session_subjects(output, study, "tfl_content_run()")
-  })
-  attr(output, "fig_subjects") <- sj$subjects
   code <- .content_fig_code_out(output, .series_study_dir(study))
   # the packages it calls: their exports around it, none attached
   env <- new.env(parent = .fig_pkg_env(attr(code, "libs")))
-  if (!is.null(sj)) .fig_subjects_eval(sj, env, study, output$id)
   for (n in names(data)) assign(n, data[[n]], envir = env)
   .fig_rows_eval(output, data, study, env)
   # the content is a part of the report's program, run after the study's
@@ -145,7 +134,7 @@
   a <- .rows_df(it$analyses, .ard_spec_sheets$analyses)
   has_objects <- length(.ard_object_items(a)) > 0L
   if (!(length(ids) || has_objects) || !is.list(study) || is.null(study$dir)) return(invisible(env))
-  b <- .sheets_of_study(study$dir)
+  b <- .sheets_of_report(study, output$id)
   own <- .output_adata_rows(output, study)
   if (length(own)) {
     b$ard$analysis_data <- .rows_of_output(b$ard$analysis_data, output$id, own,
@@ -175,6 +164,21 @@
   on.exit(setwd(wd), add = TRUE)
   .eval_study_code(code, env, study, ".", output_id = output$id)
   invisible(env)
+}
+
+# The study's sheets as the ARD part of the report `id` reads them: its own
+# file's rows and the study's -- no other report's (the whole study's took
+# 5 s in a 100-report study, at each first preview and after each edit,
+# tflplanner#1203).  A report with no file yet: the whole study's.
+.sheets_of_report <- function(study, id) {
+  if (!inherits(study, "tfl_study_spec")) return(.sheets_of_study(study$dir))
+  outs <- tfl_read_outputs(study$dir, skip_bad = TRUE)
+  ids <- vapply(outs, function(o) o$id %||% NA_character_, "")
+  own <- outs[ids %in% id]
+  if (!length(own)) return(.sheets_of_study(study$dir))
+  # (the study's rows from its files, as the whole study's sheets read them;
+  # the list as tfl_read_outputs() names it: the sheets read the names)
+  tfl_sheets_from_spec(tfl_read_study_spec(study$dir), own[1L], templates = "expand")
 }
 
 # A sheet's rows `d` with those of the report `id` replaced by `rows`
