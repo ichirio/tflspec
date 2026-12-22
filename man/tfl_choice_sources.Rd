@@ -34,8 +34,10 @@ kit read it here.
 \details{
 A \verb{choices:} entry writes one word, with what it depends on in brackets
 (\code{vars(adsl_sub)}, \code{levels(SEX)}, \code{levels(from_args(by))},
-\code{figure_style(palette)}); several separated by \code{", "} give the list's
-groups in that order (\code{"objects(data), study_data"}).  In the brackets of
+\code{figure_style(palette)}); \code{levels()} may name second the data its
+variable's values are read from (\code{levels(PARAMCD, from_args(from))}).
+Several separated by \code{", "} give the list's groups in that order
+(\code{"objects(data), study_data"}).  In the brackets of
 \code{vars()}, \code{levels()} and \code{columns()}, \verb{from_args(<arg>)} names the value
 of another argument of the card.  \code{vars} and \code{columns} may also be
 written alone (the current input's columns, the current content's).

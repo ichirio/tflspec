@@ -95,7 +95,10 @@ ea_allow <- c(
 # Arguments named as an analysis's own key (its id, its method): YAML cannot
 # write them as keys of the analysis -- the key is the analysis's own -- so
 # they go in its `args:` (R), tested in test-ard-yaml-keys.R; not walked
-ea_own_key <- c("ard_hierarchical.id", "ard_stack_hierarchical.id", "ard_categorical_ci.method")
+# And data.new_id: it renames a template's row, which these reports' own rows
+# are not (tested in test-data-row-rename.R)
+ea_own_key <- c("ard_hierarchical.id", "ard_stack_hierarchical.id", "ard_categorical_ci.method",
+                "data.new_id")
 
 # Cases a GitHub issue holds (each skipped with its number): `fn.arg` for
 # every value, `fn.arg=!unset` or `fn.arg=<value>` for one

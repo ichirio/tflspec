@@ -1,7 +1,7 @@
 cols <- c("name", "label_en", "label_ja", "help_en", "help_ja", "step", "group", "input", "type",
           "required", "default", "default_kind", "unset", "choices", "values", "value_labels",
           "free", "ordered", "columns", "new_row", "fixed_rows", "tier", "passes_to", "member_of", "role",
-          "sample", "instead_of", "only_with", "description", "editor", "dots_style", "dots_key", "dots_map")
+          "sample", "instead_of", "only_with", "placeholders", "description", "editor", "dots_style", "dots_key", "dots_map")
 
 test_that("tfl_arg_defs() takes fn or template, one of them", {
   expect_error(tfl_arg_defs(), "one of them")
@@ -597,10 +597,13 @@ test_that("a data row's display attributes: id, from required; population .. add
   d <- tfl_arg_defs(fn = "data")
   tier <- setNames(d$tier, d$name)
   expect_identical(unname(tier[c("id", "from")]), c("required", "required"))
-  shown <- c("population", "subjects_in", "subjects_by", "where", "add")
+  shown <- c("population", "subjects_in", "where", "add")
   expect_identical(unname(tier[shown]), rep("key", length(shown)))
+  expect_identical(unname(tier[["subjects_by"]]), "usual")
+  rows <- setNames(d$rows, d$name)
+  expect_identical(unname(rows[["add"]]), "records")
   folded <- setdiff(d$name, c("id", "from", shown))
-  expect_setequal(folded, c("derive", "join", "levels", "keep", "distinct", "arrange", "then", "code"))
+  expect_setequal(folded, c("subjects_by", "derive", "join", "levels", "keep", "distinct", "arrange", "then", "code", "new_id"))
   expect_true(all(tier[folded] %in% c("usual", "other")))
   expect_true(all(!is.na(d$input)))
 })
@@ -624,11 +627,71 @@ test_that("role: population marks a template's analysis set: one at most a templ
       expect_identical(d$name[d$role %in% "population"], "population", info = t)
     }
   }
-  expect_true(all(is.na(tfl_arg_defs(fn = "data")$role)))
   expect_error(tflspec:::.arg_table(list(a = list(type = "string", role = "set")), "data", "x"),
-               "role is one of population")
+               "role is one of population, source, group, records")
   two <- list(a = list(type = "string", role = "population"), b = list(type = "string", role = "population"))
   expect_error(tflspec:::.arg_table(two, "data", "x"), "more than one argument \\(a, b\\)")
+})
+
+test_that("every role param's pick takes only the listed values (free: false)", {
+  dir <- file.path(system.file("series", package = "tflspec"), "tflspec_v1", "templates")
+  for (t in sub("[.]yml$", "", list.files(dir, "[.]yml$"))) {
+    d <- tfl_arg_defs(template = paste0("tflspec_v1/", t))
+    r <- !is.na(d$role)
+    expect_true(all(d$free[r] %in% FALSE), info = t)
+  }
+})
+
+test_that("role: source marks a data row's source dataset key", {
+  d <- tfl_arg_defs(fn = "data")
+  expect_identical(d$name[!is.na(d$role)], "from")
+  expect_identical(d$role[d$name == "from"], "source")
+})
+
+test_that("role: group marks a template's groups' variable", {
+  d <- tfl_arg_defs(template = "tflspec_v1/t_summary")
+  expect_identical(d$name[d$role %in% "group"], "by")
+  # (a listing's by divides it, no groups)
+  expect_false("group" %in% tfl_arg_defs(template = "tflspec_v1/l_records")$role)
+})
+
+test_that("role: records marks the records' dataset of a template that picks two", {
+  d <- tfl_arg_defs(template = "tflspec_v1/t_event")
+  expect_identical(d$name[d$role %in% "records"], "from")
+  expect_true(is.na(d$role[d$name == "subject_from"]))
+  # (one dataset pick: no records role)
+  expect_false("records" %in% tfl_arg_defs(template = "tflspec_v1/t_summary")$role)
+})
+
+test_that("placeholders: names a text's column placeholders", {
+  d <- tfl_arg_defs(template = "tflspec_v1/t_shift")
+  expect_identical(d$placeholders[[match("post_header", d$name)]], "col")
+  expect_identical(d$placeholders[[match("heading", d$name)]], character())
+  expect_error(tflspec:::.arg_table(list(a = list(type = "string", placeholders = "{col}")), "content", "x"),
+               "placeholders: is a placeholder's name")
+})
+
+test_that("levels() may name the data its variable's values are read from", {
+  ok <- function(x) expect_silent(tflspec:::.arg_check_choices(x, "x"))
+  ok("levels(PARAMCD, adtte_sub)")
+  ok("levels(from_args(param_var), from_args(from))")
+  expect_error(tflspec:::.arg_check_choices("levels(PARAMCD, adtte_sub, x)", "x"),
+               "levels\\(\\) takes a variable and an optional data")
+  expect_error(tflspec:::.arg_check_choices("vars(adsl, adae)", "x"), "vars\\(\\) takes one name")
+  expect_error(tflspec:::.arg_check_choice_deps("levels(by, adsl)", "by", "x"),
+               "write levels\\(from_args\\(by\\)\\)")
+  d <- tfl_arg_defs(template = "tflspec_v1/f_km")
+  expect_identical(d$choices[[match("param", d$name)]], "levels(PARAMCD, from_args(from))")
+})
+
+test_that("a series template's own data is defs: a records pick and a levels pick of it, nothing hidden", {
+  dir <- file.path(system.file("series", package = "tflspec"), "tflspec_v1", "templates")
+  for (f in list.files(dir, "[.]yml$", full.names = TRUE)) {
+    expect_false(any(grepl("^\\s+hidden:", readLines(f, encoding = "UTF-8"))), info = basename(f))
+  }
+  d <- tfl_arg_defs(template = "tflspec_v1/f_km")
+  expect_identical(d$default[[match("from", d$name)]], "ADTTE")
+  expect_identical(d$role[match("from", d$name)], "records")
 })
 
 test_that("the records row's own keys say the subject-level row in ja", {

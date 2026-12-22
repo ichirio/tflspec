@@ -18,8 +18,7 @@
 #' company's own layout, through `map` -- which of its columns is what --
 #' and gives the report sheets of a table spec: `report` (`output_id`,
 #' `type`, `program`, `file`, `note`), `titles` and `footnotes`.  The
-#' result goes to [tfl_write_specs()] / [tfl_write_report_spec()] or into
-#' tflplanner.  Nothing else (the table, the ARD) is made.
+#' result goes to [tfl_table_spec()] or into tflplanner.  Nothing else (the table, the ARD) is made.
 #'
 #' * `title` and `footnote` may each be one column or several (in order).
 #'   A cell holding several lines -- a line break, or `" | "` between them

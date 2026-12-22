@@ -16,7 +16,7 @@ tfl_listing_code(
 )
 }
 \arguments{
-\item{spec}{A \code{\link[=tfl_listing_spec]{tfl_listing_spec()}}, or the path of its workbook.}
+\item{spec}{A \code{\link[=tfl_listing_spec]{tfl_listing_spec()}}.}
 
 \item{output_id}{The listing; may be left out when the definition has one.}
 
