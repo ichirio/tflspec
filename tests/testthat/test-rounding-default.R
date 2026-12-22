@@ -57,7 +57,7 @@ test_that("SR0357: no rounding, no options.yml: the setup writes the sas options
   expect_true(line %in% nofile)
   say <- grep("^# the study sets no rounding", none, value = TRUE)
   expect_length(say, 1L)
-  expect_match(say, "sas is used", fixed = TRUE)
+  expect_match(say, paste(tflspec:::.rounding_default(), "is used"), fixed = TRUE)
   expect_length(grep("^# the study sets no rounding", sas), 0L)
   # the options() line is the same as for sas
   expect_identical(none[none != say & !startsWith(none, "# the study's rounding")],

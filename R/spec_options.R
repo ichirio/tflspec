@@ -13,7 +13,8 @@
 #  program's setup (options(rtfreporter.rounding = , cards.round_type = )),
 #  to an in-process build's options (.study_rounding_option()), and over a
 #  table's own plan_digits(rounding = ) when it is resolved
-#  (.rounding_over()).  A study that says no rounding uses "sas": its setup writes the same options() and says so.
+#  (.rounding_over()).  A study that says no rounding uses
+#  .rounding_default(): its setup writes the same options() and says so.
 #
 #  The tokens are the lowest layer of the token lookup (.study_tokens()):
 #  a report's top-level `tokens:` (and `tokens =`) > study.yml `tokens:` > options.yml `tokens:`.

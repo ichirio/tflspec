@@ -14,8 +14,8 @@ the rounding; \code{NULL} (or \code{NA}, \code{""}) to say none.  Missing: the
 study's rounding is returned.}
 }
 \value{
-With \code{value} missing: \code{"sas"}, \code{"r"}, or \code{NULL} when the study
-says none.  Else the study, its \code{options$rounding} set (write it with
+With \code{value} missing: \code{"sas"} or \code{"r"} (\code{"sas"} when the study
+says none: it is what the programs use then).  Else the study, its \code{options$rounding} set (write it with
 \code{\link[=tfl_write_study_part]{tfl_write_study_part()}}).
 }
 \description{
