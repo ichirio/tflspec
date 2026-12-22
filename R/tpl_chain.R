@@ -373,6 +373,7 @@
   } else {
     .spec_keys_raise(.spec_keys_find(y, "template", file))
   }
+  .spec_keys_raise(.page_key_problems(y[["page"]], file))
   nm <- y[["name"]]
   if (!is.character(nm) || length(nm) != 1L || is.na(nm) || !identical(nm, stem)) {
     if (is.null(nm) && !is.null(study_dir) && !is.null(template)) {

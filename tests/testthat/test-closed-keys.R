@@ -1,0 +1,70 @@
+# Closed key lists for spec/data.yml, a `page:` and series.yml (#1458,
+# SR0004 / SR0005): an unknown key is an error with "did you mean".
+
+keys_err <- function(expr) tryCatch(expr, tflspec_spec_keys = function(e) e)
+
+data_study <- function(lines) {
+  d <- withr::local_tempdir(.local_envir = parent.frame())
+  write_study_yml(d, "study_id: S-1")
+  dir.create(file.path(d, "spec"))
+  writeLines(lines, file.path(d, "spec", "data.yml"))
+  d
+}
+
+test_that("data.yml: a key no list takes stops, with the nearest name", {
+  d <- data_study(c("datasets:", "  - {dataset: ADSL, level: ADaM, path: adam/adsl.xpt, owner: me}",
+                    "populations:", "  - {id: SAF, dataset: ADSL, wher: 'SAFFL == \"Y\"'}",
+                    "mystery: 1"))
+  e <- keys_err(tfl_read_study_spec(d))
+  expect_s3_class(e, "tflspec_spec_keys")
+  expect_setequal(e$keys, c("datasets: ADSL: owner", "populations: SAF: wher", "mystery"))
+  p <- e$problems
+  expect_identical(p$kind[p$key == "populations: SAF: wher"], "typo")
+  expect_match(conditionMessage(e), "did you mean `populations: SAF: where:`", fixed = TRUE)
+  expect_match(conditionMessage(e), "spec/data.yml", fixed = TRUE)
+})
+
+test_that("data.yml: every key the shipped samples use is taken", {
+  d <- data_study(c("datasets:", "  - {dataset: ADSL, level: ADaM, path: a.xpt, derive: x}",
+                    "populations:", "  - {id: SAF, dataset: ADSL, where: 'SAFFL == \"Y\"', label: Safety, derive: y}",
+                    "records:", "  - {id: AE, dataset: ADAE, where: x, label: l, any_label: a}",
+                    "objects:", "  - {id: o, code: x, label: l}",
+                    "groups:", "  - {id: g, label: l, levels: [{level: a, where: b}]}"))
+  expect_no_error(tfl_read_study_spec(d))
+})
+
+test_that("series.yml: an unknown key stops; spec_version and the shipped keys are known", {
+  p <- tflspec:::.series_yml_key_problems(list(name = "a", spec_version = 1L, values = list(), lable = "x"), "series.yml")
+  expect_identical(p$key, "lable")
+  expect_identical(p$kind, "typo")
+  ok <- tflspec:::.series_yml_key_problems(
+    yaml::read_yaml(system.file("series/tflspec_v1/series.yml", package = "tflspec")), "series.yml")
+  expect_identical(NROW(ok), 0L)
+})
+
+test_that("page: the keys, the arguments of its rtf_* calls and its lines' cells are closed", {
+  pg <- list(footnote = list(), titels = list(), rtf_page = list(orientaton = "landscape"),
+             rtf_tabels = list(),
+             footer = list(`1` = list(lefft = "x", center = "ok")),
+             titles = list(first = list(`1` = list(centre = "t"))))
+  p <- tflspec:::.page_key_problems(pg, "T-1.yml")
+  expect_setequal(p$key, c("page: footnote", "page: titels", "page: rtf_tabels",
+                           "page: rtf_page: orientaton", "page: footer: 1: lefft",
+                           "page: titles: first: 1: centre"))
+  expect_match(p$text[p$key == "page: footnote"], "footnotes", fixed = TRUE)
+  expect_match(p$text[p$key == "page: rtf_page: orientaton"], "orientation", fixed = TRUE)
+  expect_match(p$text[p$key == "page: footer: 1: lefft"], "left", fixed = TRUE)
+  good <- list(rtf_page = list(orientation = "portrait"), rtf_style = list(font_size_half_points = 18),
+               rtf_tables = list(auto_section = TRUE), layout = list(), report = list(ard_source = "x"),
+               generate_rtfreport = list(overwrite = FALSE),
+               header = list(`1` = list(left = "a", right = "b", row_height_twips = 200)))
+  expect_identical(NROW(tflspec:::.page_key_problems(good, "T-1.yml")), 0L)
+})
+
+test_that("a report's page: with a typo stops when the report is read", {
+  f <- withr::local_tempfile(fileext = ".yml")
+  writeLines(c("id: T-1", "kind: table", "page:", "  footnote:", "    '1': {left: x}"), f)
+  e <- keys_err(tfl_read_output(f))
+  expect_s3_class(e, "tflspec_spec_keys")
+  expect_match(conditionMessage(e), "did you mean `page: footnotes:`", fixed = TRUE)
+})

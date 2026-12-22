@@ -65,7 +65,20 @@
     # (inst/spec/kinds.yml), `kind:` an old form; `ai: false` keeps it out of
     # the AI's candidates (a sample: tflspec 1-5-8, SR1198)
     part("template", c("name", "label", "ai", "extends", "params", "groups", "derive", "check", "data",
-                       "analysis", "content", "page", "figure", "figure_style")))
+                       "analysis", "content", "page", "figure", "figure_style")),
+    # spec/data.yml (the data catalog: its sheets' columns, `id` for the
+    # sets' own id) and a series' series.yml: closed lists (SR0004)
+    part("data_yml", c("datasets", "populations", "records", "objects", "groups")),
+    part("data_datasets", c("dataset", "level", "path", "derive")),
+    part("data_populations", c("id", "dataset", "where", "derive", "label")),
+    part("data_records", c("id", "dataset", "where", "label", "any_label")),
+    part("data_objects", c("id", "code", "label")),
+    part("data_groups", c("id", "label", "levels")),
+    part("data_levels", c("level", "where")),
+    part("series_yml", c("spec_version", "name", "package", "label", "released", "needs", "fixes",
+                         "values", "descriptions", "codelists", "styles")),
+    # a `page:` line's cells (R/spec_report.R .page_band())
+    part("page_line", c("left", "center", "right", "row_height_twips")))
 })
 
 # The keys of every part: study.yml's top level from the field definitions
@@ -149,6 +162,12 @@
          defaults_page = "spec/defaults.yml `page:`",
          defaults_set = "a page set of spec/defaults.yml `styles:`", options = "spec/options.yml",
          template = "a template definition",
+         data_yml = "spec/data.yml", data_datasets = "a dataset of spec/data.yml",
+         data_populations = "a population of spec/data.yml",
+         data_records = "a records row of spec/data.yml",
+         data_objects = "an objects row of spec/data.yml",
+         data_groups = "a group of spec/data.yml", data_levels = "a group's level of spec/data.yml",
+         series_yml = "series.yml", page = "`page:`", page_line = "a line of `page:`",
          part)
 }
 
@@ -570,6 +589,8 @@
     p <- .spec_keys_bind(p, .spec_keys_find(y[["page"]]["tokens"], "report_page", file, "page",
                                   ok = .page_config_keys))
   }
+  # (its other keys, its calls' arguments and its lines' cells: closed lists)
+  p <- .spec_keys_bind(p, .page_key_problems(y[["page"]], file))
   # (an old `page: rtf_default_format:`, rtf_style's now)
   if (.is_map(y[["page"]]) && "rtf_default_format" %in% names(y[["page"]])) {
     p <- .spec_keys_bind(p, row("page: rtf_default_format", "old_form", .old_form_text("page_rtf_default_format"),
@@ -657,3 +678,115 @@
   }
   p
 }
+
+# ---- the closed lists of data.yml, series.yml and a `page:` (SR0004, SR0005) --
+
+# spec/data.yml read as a list (`y`; `file` its name in the lines): the keys
+# it, its rows and a group's levels do not take (a row path is its id,
+# `populations: OLD: wher`).  `styles:` of series.yml is an old form of its own
+# (.series_styles_read()), not a key problem.
+.data_yml_key_problems <- function(y, file = "spec/data.yml") {
+  if (!is.list(y) || is.null(names(y))) return(.spec_keys_rows())
+  p <- .spec_keys_find(y, "data_yml", file)
+  rows <- function(part, top, row_part = part) {
+    x <- y[[top]]
+    if (!is.list(x) || !is.null(names(x))) return(.spec_keys_rows())
+    out <- .spec_keys_rows()
+    for (i in seq_along(x)) {
+      r <- x[[i]]
+      if (!.is_map(r)) next
+      id <- .na_scalar(unlist(r[["id"]]))
+      path <- c(top, if (!is.na(id)) id else if (!is.null(r[["dataset"]])) as.character(r[["dataset"]])[1L] else sprintf("row %d", i))
+      out <- .spec_keys_bind(out, .spec_keys_find(r, row_part, file, path))
+      if (identical(top, "groups") && is.list(r[["levels"]]) && is.null(names(r[["levels"]]))) {
+        for (j in seq_along(r[["levels"]])) {
+          if (.is_map(r[["levels"]][[j]])) {
+            out <- .spec_keys_bind(out, .spec_keys_find(r[["levels"]][[j]], "data_levels", file,
+                                                          c(path, sprintf("levels %d", j))))
+          }
+        }
+      }
+    }
+    out
+  }
+  for (k in c("datasets", "populations", "records", "objects", "groups")) {
+    p <- .spec_keys_bind(p, rows(paste0("data_", k), k))
+  }
+  p
+}
+
+# `y` (data.yml as a list) without the keys of the problems `p`
+.data_yml_clean <- function(y, p) {
+  if (!is.list(y) || !NROW(p)) return(y)
+  for (k in p$key) {
+    path <- strsplit(k, ": ", fixed = TRUE)[[1L]]
+    if (length(path) == 1L) {
+      y[[path]] <- NULL
+      next
+    }
+    rows <- y[[path[1L]]]
+    if (!is.list(rows)) next
+    key <- path[length(path)]
+    hit <- vapply(rows, function(r) {
+      id <- if (.is_map(r)) .na_scalar(unlist(r[["id"]])) else NA_character_
+      .is_map(r) && key %in% names(r) && (is.na(id) || identical(id, path[2L]) || length(path) > 3L)
+    }, NA)
+    for (i in which(hit)) rows[[i]][[key]] <- NULL
+    y[[path[1L]]] <- rows
+  }
+  y
+}
+
+# A series.yml (`y`, read as a list) and the keys it does not take
+.series_yml_key_problems <- function(y, file = "series.yml") {
+  if (!is.list(y) || is.null(names(y))) return(.spec_keys_rows())
+  .spec_keys_find(y, "series_yml", file)
+}
+
+# The arguments a `page:` call (`rtf_page: {...}`) takes: the schema's, with
+# rtfreporter's formals (tfl_schema()), but not the objects the report
+# supplies itself
+.page_call_args <- function(fn) {
+  s <- tfl_schema(fn)
+  skip <- c("doc", "rows", "tables", "figures", "file_path", "report", "...",
+            if (identical(fn, "rtf_document")) c("page", "style", "tokens", "file"),
+            if (identical(fn, "rtf_titles")) "titles", if (identical(fn, "rtf_footnotes")) "footnotes")
+  setdiff(unique(c(names(s$args), s$formals)), skip)
+}
+.page_call_fns <- c("rtf_page", "rtf_style", "rtf_document", "rtf_tables", "rtf_figures",
+                    "rtf_titles", "rtf_footnotes", "rtf_header", "rtf_footer", "generate_rtfreport")
+
+# A `page:` map (`pg`) of a report, a template or a style: its keys, the
+# arguments of its `rtf_*` calls and the cells of its lines.  A key that is
+# not one: a typo gets the nearest name.  (`rtf_default_format` and `tokens`
+# are old forms with their own stops; `rtf_style`'s sections are free maps.)
+.page_key_problems <- function(pg, file, path = "page") {
+  if (!.is_map(pg)) return(.spec_keys_rows())
+  top <- c(.page_config_keys, "layout", "generate_rtfreport", "report")
+  p <- .spec_keys_find(.keys_without(pg, c("tokens", "rtf_default_format")), "page", file, path, ok = top,
+                       label = "`page:`")
+  for (fn in intersect(.page_call_fns, names(pg))) {
+    if (.is_map(pg[[fn]])) {
+      p <- .spec_keys_bind(p, .spec_keys_find(pg[[fn]], "page", file, c(path, fn),
+                                              ok = .page_call_args(fn), label = sprintf("`%s:`", fn)))
+    }
+  }
+  for (b in intersect(.page_bands, names(pg))) {
+    v <- pg[[b]]
+    if (!.is_map(v)) next
+    blocks <- if (any(names(v) %in% .page_blocks)) v[names(v) %in% .page_blocks] else list(body = v)
+    for (bn in names(blocks)) {
+      lines <- blocks[[bn]]
+      if (!.is_map(lines)) next
+      for (ln in names(lines)) {
+        cells <- lines[[ln]]
+        if (!.is_map(cells)) next
+        p <- .spec_keys_bind(p, .spec_keys_find(cells, "page_line", file,
+                                                c(path, b, if (bn != "body") bn, ln),
+                                                label = "a line of `page:`"))
+      }
+    }
+  }
+  p
+}
+.keys_without <- function(x, drop) x[!names(x) %in% drop]

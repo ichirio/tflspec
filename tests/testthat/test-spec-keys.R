@@ -7,7 +7,9 @@ keys_err <- function(expr) tryCatch(expr, tflspec_spec_keys = function(e) e)
 test_that("one list: study.yml, its settings, ai and keys, a report and its ai", {
   k <- tflspec:::.spec_keys_all()
   expect_setequal(unique(k$part), c("study", "settings", "ai", "keys", "report", "report_ai",
-                                    "defaults", "options", "template"))
+                                    "defaults", "options", "template", "data_yml", "data_datasets",
+                                    "data_populations", "data_records", "data_objects", "data_groups",
+                                    "data_levels", "series_yml", "page_line"))
   expect_false(anyDuplicated(paste(k$part, k$key)) > 0L)
   expect_setequal(k$key[k$part == "ai"], c("run", "review", "language", "requests_per_chat", "carry",
                                            "max_rounds", "connection", "repair_rounds", "shell_footnotes", "shell_code"))
