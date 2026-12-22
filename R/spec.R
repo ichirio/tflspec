@@ -3,6 +3,10 @@
 #' @param x A folder containing `.xpt`, `.sas7bdat`, `.rds` or `.rda`
 #'   (`.RData`, one dataset a file) files, or a named list of data frames.
 #' @return A named list of data frames; names are upper-case dataset names.
+#' @examples
+#' adam <- tfl_read_adam(list(adsl = data.frame(USUBJID = c("S-1", "S-2"),
+#'                                            AGE = c(34, 51))))
+#' names(adam)
 #' @export
 tfl_read_adam <- function(x) {
   if (is.list(x) && !is.data.frame(x)) {

@@ -37,3 +37,6 @@ unless a function that uses it is given \verb{statistics =}: a data frame, or
 the path of its part file (\code{\link[=tfl_read_ard_statistics]{tfl_read_ard_statistics()}}).  A study reads
 its own copy of the series' file.
 }
+\examples{
+head(tfl_ard_statistics("continuous"))
+}
