@@ -1497,7 +1497,7 @@ tfl_ard_spec_hash <- function(spec, output_id, dir = ".", codelists = NULL) {
   src <- .fp_path(.split_bar(.study_value(spec, "source", NA)))
   src_md5 <- vapply(src, function(f) {
     p <- file.path(dir, f)
-    if (file.exists(p)) .fp_file_md5(p) else "missing"
+    if (file.exists(p)) .fp_file_md5_kept(p) else "missing"
   }, "")
   ad <- .adata_of(.adata_sheet(spec), output_id)
   ad <- ad[ad$data_id %in% .adata_used(ad, a), , drop = FALSE]

@@ -578,6 +578,13 @@
   if (.is_map(y[["ai"]])) p <- .spec_keys_bind(p, .spec_keys_find(y[["ai"]], "report_ai", file, "ai"))
   named <- function(x) is.list(x) && !is.null(names(x))
   an <- y[["analysis"]]
+  # (what a method takes, once a method: a report asks it for each of its
+  # analyses, and it reads the methods catalog and the schema each time)
+  aks <- list()
+  item_keys <- function(m) {
+    k <- paste0("m:", if (is.character(m) && length(m) == 1L && !is.na(m)) m else "")
+    aks[[k]] %||% (aks[[k]] <<- .analysis_item_keys(m))
+  }
   if (named(an)) {
     p <- .spec_keys_bind(p, .spec_keys_find(an, "analysis", file, "analysis",
                                   ok = .yaml_known_keys$analysis_part, label = "`analysis:`"))
@@ -588,7 +595,7 @@
       # it takes -- is the template's, not known here.  No later key check of the
       # merged row exists: a key its method does not take reaches the method's
       # own call)
-      ak <- .analysis_item_keys(a[["method"]])
+      ak <- item_keys(a[["method"]])
       path <- c("analysis", "analyses", a[["id"]] %||% "?")
       if (is.null(a[["method"]]) && !is.null(a[["id"]]) && .is_tpl_spec(tpl)) {
         # (only a key a typo away from one of the row's own keys stops here)
