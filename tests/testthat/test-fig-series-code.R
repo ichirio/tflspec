@@ -69,7 +69,7 @@ test_that("a km_simple report's program calls km_curves() with its resolved argu
   expect_true(any(code == "  km_fit = km_fit,"))
   expect_true(any(code == "  ard = ard,"))
   expect_true(any(code == "    time_unit = \"months\","))
-  expect_true(any(code == "    legend_position = \"bottom\""))
+  expect_true(any(code == "    legend_position = \"bottom\","))
   # one argument a line, parses
   expect_no_error(parse(text = code, keep.source = FALSE))
 })
