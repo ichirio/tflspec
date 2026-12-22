@@ -131,9 +131,9 @@ test_that("a report's code list that no step uses warns once, naming the variabl
   o4$page <- list(footnotes = list("1" = list(left = "ETHNIC and RACE as collected")))
   o4$label <- "RACE"
   expect_identical(tflspec:::.cl_unused(o4), c("ETHNIC", "RACE"))
-  # a figure's steps
+  # a figure's content cards
   o5 <- spec_output("figure", "F-9", codelists = cl["TRT01A"])
-  o5$plot <- list(aes = list(colour = "TRT01A"))
+  o5$content <- list(tfl_item("ggplot", list(mapping = list(colour = "TRT01A"))))
   expect_identical(tflspec:::.cl_unused(o5), character())
   expect_identical(tflspec:::.cl_unused(spec_output("figure", "F-8", codelists = cl["TRT01A"])),
                    "TRT01A")

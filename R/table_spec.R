@@ -570,8 +570,9 @@
 #' What is **one for the whole study** by definition, as `key` / `value`
 #' rows.  Today that is `rounding` --- `r` (half to even) or `sas` (half
 #' away from zero), see [rtfreporter::round_num()] --- so that no two tables of one
-#' study can round differently.  Blank leaves it to
-#' `getOption("rtfreporter.rounding")`.
+#' study can round differently.  Blank is `r` (rtfreporter's own default, unless
+#' `getOption("rtfreporter.rounding")` says otherwise); `sas` is the choice for
+#' numbers that are compared with SAS output.
 #'
 #' @section One rule on the other sheets:
 #' Every sheet but `study` starts with `output_id`.  **Blank means a study-wide
@@ -1315,8 +1316,8 @@ print.tfl_table_spec <- function(x, ...) {
 # keeps widen_ard()'s own default.
 .ard_spec_table_args <- function(sp) {
   out <- list()
-  # (the study's rounding, its force: an in-process build applies it here)
-  out$rounding <- .study_rounding(sp)
+  # (the study's rounding as the sheets say it: blank leaves it to the session's option; the setup programs and in-process runs give the default)
+  out$rounding <- .study_rounding(sp, default = FALSE)
   t <- sp$tables
   if (!nrow(t)) return(out)
   t <- t[1L, , drop = FALSE]

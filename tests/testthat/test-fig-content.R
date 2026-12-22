@@ -123,8 +123,7 @@ test_that("tfl_args_from_r(): an integer of the schema back as one, the argument
 
 test_that("a figure of items is its report program's part: the study's helpers and units, none defined (A3)", {
   # (its program runs after the study's setup, which has tte_time(),
-  # fmt_num() and days_per_*: no head, .fig_script_head() is a script of
-  # its own's)
+  # fmt_num() and days_per_*: no head)
   # (its data is its data rows, made by the program before it: #1268)
   o <- spec_output("figure", "F-1",
                   content = list(

@@ -209,7 +209,7 @@
   }
   # a KM figure's time axis with no unit
   tn <- as.character((if (is.list(tpl)) tpl$name else tpl) %||% "")
-  xl <- args$x_label %||% o$plot$x_label
+  xl <- args$x_label
   if (identical(o$kind, "figure") && length(tn) == 1L && grepl("^km", tn) &&
       is.character(xl) && length(xl) == 1L && !grepl("(", xl, fixed = TRUE)) {
     add(part = "figure", item = "x_label", level = "warning", message = sprintf(paste0(

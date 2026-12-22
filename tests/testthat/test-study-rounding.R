@@ -46,10 +46,11 @@ test_that("options.yml `rounding:` holds the study's rounding; the setup writes 
   expect_identical(tfl_study_setup_code(st)[1:2], c(
     "# the study's rounding (every ARD and report program)",
     "options(rtfreporter.rounding = \"r\", cards.round_type = \"round-to-even\")"))
-  # a study that says none: no options()
+  # a study that says none: the default (SR0357), in a study's report setup too
   st0 <- tfl_read_study_spec(system.file("extdata", "spec-yaml", package = "tflspec"))
-  expect_null(tflspec:::.study_rounding(st0))
-  expect_false(any(grepl("rounding|round_type", tfl_report_setup_code(st0))))
+  expect_identical(tflspec:::.study_rounding(st0), tflspec:::.rounding_default())
+  expect_null(tflspec:::.study_rounding(st0, default = FALSE))
+  expect_true(any(grepl("rtfreporter.rounding", tfl_report_setup_code(st0), fixed = TRUE)))
 })
 
 test_that("options.yml takes `rounding`, `tokens` and `options`; a key it does not take and a bad value stop", {
@@ -276,7 +277,7 @@ test_that("the writers write options.yml: tfl_write_study_part(), the converter,
   y <- yaml::read_yaml(file.path(d, "options.yml"))
   expect_null(y$rounding)
   expect_identical(y$tokens, list(COMPANY = "Sample Pharma"))
-  expect_null(tflspec:::.study_rounding(tfl_read_study_spec(d)))
+  expect_null(tflspec:::.study_rounding(tfl_read_study_spec(d), default = FALSE))
   expect_error(tfl_study_rounding(st, "half"), "takes \"sas\" or \"r\"", fixed = TRUE)
   # the sheets: the study sheet's key `rounding` is the study's, both ways
   st <- tfl_study_rounding(st, "r")
@@ -389,7 +390,8 @@ test_that("the setup a program writes sets cards' rounding with the study's", {
   st_r <- tfl_report_setup_code(sr_study("r"))
   expect_true(any(grepl("cards.round_type = \"round-half-up\"", st_sas, fixed = TRUE)))
   expect_true(any(grepl("cards.round_type = \"round-to-even\"", st_r, fixed = TRUE)))
-  expect_false(any(grepl("cards.round_type", tfl_report_setup_code(
+  # (a study that says none: the default's, see test-rounding-default.R)
+  expect_true(any(grepl("cards.round_type", tfl_report_setup_code(
     tfl_read_study_spec(system.file("extdata", "spec-yaml", package = "tflspec"))), fixed = TRUE)))
   # the workbook's study rounding
   wb <- function(v) tfl_table_spec(
@@ -406,7 +408,8 @@ test_that("the setup a program writes sets cards' rounding with the study's", {
 
 test_that("the ARD program's setup sets cards' rounding with the study's", {
   none <- tfl_ard_code(sr_ard_spec(), part = "setup")
-  expect_false(any(grepl("cards.round_type", none, fixed = TRUE)))
+  expect_true(any(grepl(paste0("cards.round_type = \"", c(sas = "round-half-up", r = "round-to-even")[[tflspec:::.rounding_default()]], "\""),
+                        none, fixed = TRUE)))
   r <- tfl_ard_code(sr_ard_spec("r"), part = "setup")
   s <- tfl_ard_code(sr_ard_spec("sas"), part = "setup")
   expect_true(any(grepl("cards.round_type = \"round-to-even\"", r, fixed = TRUE)))
@@ -459,11 +462,14 @@ test_that("an in-process run sets cards' rounding and puts the options back", {
   expect_identical(cards::label_round(1)(0.25), "0.3")
   options(op)
   expect_null(getOption("cards.round_type"))
-  # a study that says none leaves both
-  options(cards.round_type = "round-to-even")
+  # a study that says none: the default's, and the session's put back
+  options(cards.round_type = "round-half-up")
   st <- sr_study(NULL)
-  expect_identical(tflspec:::.study_rounding_option(st), list())
-  expect_identical(getOption("cards.round_type"), "round-to-even")
+  op <- tflspec:::.study_rounding_option(st)
+  expect_identical(getOption("cards.round_type"),
+                   c(sas = "round-half-up", r = "round-to-even")[[tflspec:::.rounding_default()]])
+  options(op)
+  expect_identical(getOption("cards.round_type"), "round-half-up")
   # tfl_build_ard() leaves cards' option as it found it
   options(cards.round_type = NULL)
   sp <- sr_ard_spec("r")

@@ -421,13 +421,8 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
       # (an own function defined nowhere: a mistyped method, R/check_spec_own_fn.R)
       rows[[length(rows) + 1L]] <- .check_own_fn_rows(own_fns, o, id, study)
     }
-    # (a `plot:` key that does nothing in the template: a warning of the report;
-    # a rounding argument is an error of it, SR0359)
-    ro <- tryCatch(withCallingHandlers(tfl_resolve_output(o, study, tokens = tokens),
-      tfl_plot_key_unused = function(w) {
-        add(output_id = id, part = "plot", item = w$key, level = "warning", message = w$text)
-        invokeRestart("muffleWarning")
-      }), error = function(e) e)
+    # (a rounding argument is an error of the report, SR0359)
+    ro <- tryCatch(tfl_resolve_output(o, study, tokens = tokens), error = function(e) e)
     if (inherits(ro, "error")) {
       # (a kind its template does not make: the chain's row said it, once)
       if (inherits(ro, "tflspec_kind_mismatch")) next
@@ -494,27 +489,11 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
       }
       next
     }
+    # a figure designer's design (its layers as the content): an old form
     if (identical(ro$kind, "figure") && !.fig_new_content(ro$content)) {
-      bad_design <- function(e) {
-        data.frame(part = "", field = "", problem = conditionMessage(e), stringsAsFactors = FALSE)
-      }
-      fd <- tryCatch(.fig_design_of_output(ro, study$dir), error = identity)
-      p <- if (inherits(fd, "error")) bad_design(fd) else tryCatch(tfl_check_fig_design(fd), error = bad_design)
-      # the design tflplanner opens (the sheets' one: a template expanded,
-      # its plot settings joined) is checked as it checks it, so a draft it
-      # would refuse is an error here
-      pd <- tryCatch(suppressWarnings(
-        tfl_sheets_from_spec(study, stats::setNames(list(o), id), templates = "expand")$figures[[id]]),
-        error = function(e) NULL)
-      if (is.list(pd) && length(Filter(length, pd))) {
-        # (with the objects the report's data rows and items make, #1268)
-        p <- unique(rbind(p, tryCatch(tfl_check_fig_design(structure(pd, class = "tfl_fig_design",
-                                                                     objects = attr(fd, "objects", exact = TRUE))),
-                                      error = bad_design)))
-      }
-      if (nrow(p)) {
-        add(output_id = id, part = "figure", item = paste0(p$part, "$", p$field),
-            level = "error", message = p$problem)
+      if (length(ro$content)) {
+        add(output_id = id, part = "figure", item = "content", level = "error",
+            message = .old_form_text("fig_design"))
       }
       next
     }

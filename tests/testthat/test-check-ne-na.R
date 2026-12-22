@@ -158,7 +158,7 @@ test_that("the default reads the study's data; FALSE turns it off; a folder or a
   # the report's level in tfl_check_reports(): the warning counts
   expect_identical(tfl_check_reports(p)$level, "WARNING")
   expect_identical(tfl_check_reports(off)$warnings + 2L, tfl_check_reports(p)$warnings)
-  # a folder of the data, as tfl_check_fig_design() takes it: the file as it is
+  # a folder of the data: the file as it is
   # (a blank text is not NA there: the SEX condition finds none, AGE does)
   fo <- tfl_check_spec(d, "T-NE", adam = file.path(d, dirname(tfl_read_study_spec(d)$data$datasets[[1L]]$path)))
   expect_identical(nrow(fo), nrow(off) + 1L)
