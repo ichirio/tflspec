@@ -451,22 +451,34 @@ derive:
       - {line: "2", cols: row_label, text: "{hierarchy_heading}"}
       - {line: "2", cols: .values, span: each, text: "{{col}}"}
   # (several by columns: a spanner line a by column, the first with its name
-  # and N, each other with its own value; then the heading and the columns
-  # of each group.  As t_shift's, SR0918, SR1319.  The report's value_header
-  # is used as it is, by the plain header)
+  # and N, each other with its own value, the last of them with the N of its
+  # cell and nothing under the Total; then the heading and the columns of
+  # each group.  As t_shift's, SR0918, SR1319.  The report's value_header is
+  # used as it is, by the plain header)
   hierarchy_by_rest: {rest: "{by}"}
   hierarchy_rd_by_many: {if: "{risk_diff}", then: "{hierarchy_by_rest}"}
   hierarchy_by_third: {rest: "{hierarchy_by_rest}"}
+  hierarchy_by_init: {but_last: "{by}"}
+  hierarchy_by_mid: {but_last: "{hierarchy_by_rest}"}
+  hierarchy_by_end: {last: "{hierarchy_by_rest}"}
+  # (the N of each group's cell: the second BIGN call)
+  bign_cells_call: {if: "{hierarchy_by_rest}", then: {by: "{hierarchy_by_init}", variables: ["{hierarchy_by_end}"]}}
   hierarchy_inner_label: {each: "{hierarchy_by_rest}", from: 2, to: {line: "{index}", cols: row_label}}
-  hierarchy_inner: {each: "{hierarchy_by_rest}", from: 2, to: {line: "{index}", cols: .values, span: "{item}", text: "{{col{index}}}"}}
+  hierarchy_inner: {each: "{hierarchy_by_mid}", from: 2, to: {line: "{index}", cols: .values, span: "{item}", text: "{{col{index}}}"}}
+  hierarchy_by_lines: {each: "{hierarchy_by_rest}", from: 2, to: "{index}"}
+  hierarchy_leaf: {last: "{hierarchy_by_lines}"}
   hierarchy_lines: {each: "{by}", from: 2, to: "{index}"}
   hierarchy_final: {last: "{hierarchy_lines}"}
+  hierarchy_total_each: {each: "{hierarchy_by_rest}", from: 2, to: {line: "{index}", cols: "{hierarchy_by_end} = {total_label}", text: " "}}
+  hierarchy_total_cell: {if: "{total}", then: "{hierarchy_total_each}"}
   hierarchy_head_by:
     value:
       - {line: "1", cols: row_label}
       - {line: "1", cols: .values, span: "{hierarchy_by_first}", text: "{{col1}}\n(N={{n1}})"}
       - "{hierarchy_inner_label}"
       - "{hierarchy_inner}"
+      - {line: "{hierarchy_leaf}", cols: .values, span: "{hierarchy_by_end}", text: "{{col{hierarchy_leaf}}} (N={{n}})"}
+      - "{hierarchy_total_cell}"
       - {line: "{hierarchy_final}", cols: row_label, text: "{hierarchy_heading}"}
       - "{hierarchy_rd_head}"
   hierarchy_header_made_by:
@@ -550,6 +562,9 @@ analysis:
     method: categorical
     data: "{col_header_n_data}"
     variables: ["{by}"]
+    ards:
+      - {variables: ["{by}"]}
+      - "{bign_cells_call}"
     formats: "{formats}"
   - id: HIER
     analyses: {per: level, id_prefix: "", ids: "{analysis_ids}"}   # ANY, L1, L2, ...

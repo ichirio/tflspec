@@ -212,10 +212,11 @@ test_that("#1462 point 8: a `then` with a filter after its mutate is no mutate-o
   expect_false(only("dplyr::mutate(A = "))
 })
 
-# Two by variables (SR1319): the study has Placebo F (subjects 1, 3, 5), Placebo M
-# (7, 9, 11), Drug 10 F (2, 4, 6) and Drug 10 M (8, 10) in the safety set
-# (subject 12 has no group and is not in it): the N of the arms are 6 and 5,
-# the Total's 11.  AGEGR1 "<50": subjects 1, 2, 6, 7, 11; ADLB's ANRIND "HIGH": 2, 3, 9.
+# Two by variables (SR1319): the safety set has Placebo F (subjects 1, 3, 5),
+# Placebo M (7, 9, 11), Drug 10 F (2, 4, 6) and Drug 10 M (8, 10); subject 12 has no
+# group and is not in it.  So the N: Placebo 6 (cells 3 and 3), Drug 10 5 (cells 3
+# and 2), the Total's 11.  AGEGR1 "<50": subjects 1, 2, 6, 7, 11; ADLB's ANRIND "HIGH":
+# 2, 3, 9, "LOW": 4 and 5, "NORMAL": 1, 6, 7?, 8, 10, 11 (subject 7 has none).
 tc_by2_cells <- function(d, id, lines, variable, level = NULL, stat = "n") {
   writeLines(c(paste("id:", id), "kind: table", "label: x", "template:", lines),
              file.path(d, "spec", "outputs", paste0(id, ".yml")))
@@ -231,8 +232,21 @@ tc_by2_cells <- function(d, id, lines, variable, level = NULL, stat = "n") {
 tc_n <- function(x, arm = NA_character_, sex = NA_character_) {
   x$n[(is.na(arm) & is.na(x$arm) | x$arm %in% arm) & (is.na(sex) & is.na(x$sex) | x$sex %in% sex)]
 }
+# the header as the plain text of the table: the letters, digits and (N=)
+tc_flat <- function(x) gsub("[^A-Za-z0-9()=.]", "", x)
+# the heading's two lines: each arm's N once, each cell's N under it, nothing under the Total
+tc_by2_header <- function(x, tot) {
+  x <- tc_flat(x)
+  expect_false(grepl("N=NA", x, fixed = TRUE))
+  expect_match(x, "Drug10(N=5)", fixed = TRUE)
+  expect_match(x, "Placebo(N=6)", fixed = TRUE)
+  expect_match(x, "F(N=3)M(N=2)", fixed = TRUE)
+  expect_match(x, "F(N=3)M(N=3)", fixed = TRUE)
+  expect_equal(lengths(regmatches(x, gregexpr("Total", x, fixed = TRUE))), as.integer(tot == "true") + (tot == "true") * 0L)
+  expect_equal(grepl("Total(N=11)", x, fixed = TRUE), tot == "true")
+}
 
-test_that("SR1319: t_summary by two variables: a header line each, the arms' N once, one Total over both", {
+test_that("SR1319: t_summary by two variables: a header line each, N of the arm and of each cell, one Total over both", {
   skip_on_cran()
   skip_if_not_installed("haven")
   d <- tc_study(withr::local_tempdir())
@@ -240,18 +254,14 @@ test_that("SR1319: t_summary by two variables: a header line each, the arms' N o
   for (tot in c("true", "false")) {
     tpl <- c("  name: tflspec_v1/t_summary", "  population: SAF", "  by: [TRT01A, SEX]",
              "  categorical: [AGEGR1]", paste0("  total: ", tot))
-    x <- tc_text(d, "T-B1", tpl)
-    # the first line: each arm with its N; the second: the sexes
-    x <- gsub("[^A-Za-z0-9()=.]", "", x)
-    expect_match(x, "Placebo(N=6)", fixed = TRUE)
-    expect_match(x, "Drug10(N=5)", fixed = TRUE)
-    expect_false(grepl("N=NA", x, fixed = TRUE))
-    expect_equal(grepl("Total(N=11)", x, fixed = TRUE), tot == "true")
+    tc_by2_header(tc_text(d, "T-B1", tpl), tot)
     c1 <- tc_by2_cells(d, "T-B1", tpl, "AGEGR1", "<50")
     # <50 by hand: Placebo F 1, Placebo M 7 and 11, Drug 10 F 2 and 6, Drug 10 M 0
     expect_equal(tc_n(c1, "Placebo", "F"), 1)
     expect_equal(tc_n(c1, "Placebo", "M"), 2)
     expect_equal(tc_n(c1, "Drug 10", "F"), 2)
+    expect_equal(tc_n(c1, "Drug 10", "M"), 0)
+    if (tot == "true") expect_equal(tc_n(c1), 5)
   }
 })
 
@@ -263,12 +273,7 @@ test_that("SR1319: t_event by two variables: the cells, the percentages' N and t
   for (tot in c("true", "false")) {
     tpl <- c("  name: tflspec_v1/t_event", "  population: SAF", "  from: ADLB", "  by: [TRT01A, SEX]",
              "  events:", "    - {id: HI, label: A high value, where: !r ANRIND == \"HIGH\"}", paste0("  total: ", tot))
-    x <- tc_text(d, "T-B2", tpl)
-    x <- gsub("[^A-Za-z0-9()=.]", "", x)
-    expect_match(x, "Placebo(N=6)", fixed = TRUE)
-    expect_match(x, "Drug10(N=5)", fixed = TRUE)
-    expect_false(grepl("N=NA", x, fixed = TRUE))
-    expect_equal(grepl("Total(N=11)", x, fixed = TRUE), tot == "true")
+    tc_by2_header(tc_text(d, "T-B2", tpl), tot)
     n <- tc_by2_cells(d, "T-B2", tpl, "HI")
     # HIGH: subject 3 (Placebo F), 9 (Placebo M), 2 (Drug 10 F); Drug 10 M none
     expect_equal(tc_n(n, "Placebo", "F"), 1)
@@ -279,17 +284,61 @@ test_that("SR1319: t_event by two variables: the cells, the percentages' N and t
   }
 })
 
-test_that("SR1319: one by variable keeps its header (a list of one too)", {
+test_that("SR1319: t_hierarchy by two variables, with the events' column, and risk_diff stops naming both arguments", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  d <- tc_study(withr::local_tempdir())
+  suppressMessages(copy_series_templates(d, c("tflspec_v1/t_hierarchy")))
+  for (tot in c("true", "false")) {
+    tpl <- c("  name: tflspec_v1/t_hierarchy", "  population: SAF", "  from: ADLB", "  by: [TRT01A, SEX]",
+             "  hierarchy: [PARAMCD, ANRIND]", paste0("  total: ", tot))
+    tc_by2_header(tc_text(d, "T-B4", tpl), tot)
+    n <- tc_by2_cells(d, "T-B4", tpl, "ANRIND", "HIGH")
+    expect_equal(tc_n(n, "Placebo", "F"), 1)
+    expect_equal(tc_n(n, "Placebo", "M"), 1)
+    expect_equal(tc_n(n, "Drug 10", "F"), 1)
+    expect_equal(tc_n(n, "Drug 10", "M"), 0)
+  }
+  x <- tc_flat(tc_text(d, "T-B5", c("  name: tflspec_v1/t_hierarchy", "  population: SAF", "  from: ADLB",
+                                    "  by: [TRT01A, SEX]", "  hierarchy: [PARAMCD, ANRIND]", "  total: false",
+                                    "  event_count: true")))
+  expect_match(x, "F(N=3)M(N=2)", fixed = TRUE)
+  expect_match(x, "Events", fixed = TRUE)
+  writeLines(c("id: T-B6", "kind: table", "label: x", "template:", "  name: tflspec_v1/t_hierarchy", "  population: SAF",
+               "  from: ADLB", "  by: [TRT01A, SEX]", "  hierarchy: [PARAMCD, ANRIND]", "  risk_diff: true",
+               "  risk_diff_arms: [Placebo, Drug 10]"), file.path(d, "spec", "outputs", "T-B6.yml"))
+  expect_error(suppressMessages(tfl_run_output("T-B6", dir = d)), "risk_diff takes one by variable")
+})
+
+test_that("SR1319: t_shift by two variables: the arms' N once, each cell's N when there is no Total column", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  d <- tc_study(withr::local_tempdir())
+  suppressMessages(copy_series_templates(d, c("tflspec_v1/t_shift")))
+  on <- tc_flat(tc_text(d, "T-B7", c("  name: tflspec_v1/t_shift", "  population: SAF", "  by: [TRT01A, SEX]", "  total: true")))
+  off <- tc_flat(tc_text(d, "T-B8", c("  name: tflspec_v1/t_shift", "  population: SAF", "  by: [TRT01A, SEX]", "  total: false")))
+  for (x in list(on, off)) {
+    expect_false(grepl("N=NA", x, fixed = TRUE))
+    expect_match(x, "Drug10(N=5)", fixed = TRUE)
+    expect_match(x, "Placebo(N=6)", fixed = TRUE)
+  }
+  expect_match(on, "Total(N=11)", fixed = TRUE)
+  expect_match(off, "F(N=3)M(N=2)", fixed = TRUE)
+  expect_match(off, "F(N=3)M(N=3)", fixed = TRUE)
+})
+
+test_that("SR1319: one by variable keeps its header (a list of one too); three stop with a clear message", {
   skip_on_cran()
   skip_if_not_installed("haven")
   d <- tc_study(withr::local_tempdir())
   suppressMessages(copy_series_templates(d, c("tflspec_v1/t_summary")))
-  one <- function(by) tc_text(d, "T-B3", c("  name: tflspec_v1/t_summary", "  population: SAF", paste0("  by: ", by),
-                                           "  categorical: [AGEGR1]", "  total: true"))
+  one <- function(by, cat = "AGEGR1") tc_text(d, "T-B3", c("  name: tflspec_v1/t_summary", "  population: SAF", paste0("  by: ", by),
+                                           paste0("  categorical: [", cat, "]"), "  total: true"))
   expect_identical(one("[TRT01A]"), one("TRT01A"))
-  x <- gsub("[^A-Za-z0-9()=.]", "", one("[TRT01A]"))
-  expect_match(x, "Placebo", fixed = TRUE)
+  x <- tc_flat(one("[TRT01A]"))
   expect_match(x, "Drug10PlaceboTotalCharacteristic(N=5)(N=6)(N=11)", fixed = TRUE)
+  # three are not meant: a stop naming the argument
+  expect_error(one("[TRT01A, SEX, AGEGR1]", "RACE"), "At most two by variables")
 })
 
 test_that("SR1319: t_hierarchy by two variables prints the arms' N and the Total; three by variables stop", {
