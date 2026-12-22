@@ -75,6 +75,32 @@ missing_level <- function(x, label = "Missing") {
   factor(x, levels = unique(c(lv, label)))
 }
 
+# A CSV file as a data frame that keeps the codes it holds (SR1371, SR1372).
+# Every cell is read as text (UTF-8, a byte-order mark dropped; an empty cell
+# and NA are missing).  A column is a number when all its cells are plain
+# numbers (12.0, -3, 1e-05) and none looks like a code: a leading zero before
+# a digit (001) or a whole number of more than 15 digits.  One code keeps the
+# column text.  T / F / TRUE / FALSE stay text.  Whole numbers that fit are
+# integer, as read.csv() has them; a column with nothing in it is logical NA.
+#   adsl <- read_csv_data("data/adam/adsl.csv")
+read_csv_data <- function(file) {
+  x <- utils::read.csv(file, colClasses = "character", na.strings = c("", "NA"),
+                       fileEncoding = "UTF-8-BOM", stringsAsFactors = FALSE)
+  plain <- "^[+-]?([0-9]+([.][0-9]*)?|[.][0-9]+)([eE][+-]?[0-9]+)?$"
+  code <- "^[+-]?0[0-9]|^[+-]?[0-9]{16,}$"
+  for (v in names(x)) {
+    s <- x[[v]]
+    full <- trimws(s[!is.na(s)])
+    if (!length(full)) {
+      x[[v]] <- rep(NA, length(s))
+    } else if (all(grepl(plain, full)) && !any(grepl(code, full))) {
+      n <- as.numeric(trimws(s))
+      x[[v]] <- if (all(grepl("^[+-]?[0-9]+$", full)) && all(abs(n[!is.na(n)]) < 2^31)) as.integer(n) else n
+    }
+  }
+  x
+}
+
 blank_as_na <- function(data) {
   for (v in names(data)) {
     x <- data[[v]]
@@ -797,6 +823,33 @@ ard_or_none <- function(data, fn, by = NULL, variables = NULL, ...) {
 # SOC / PT rows.  The same arguments as cards::ard_stack_hierarchical().
 # (A nested count split by a graded column's worst level is the program's
 # own call of ard_hierarchical_worst(), below.)
+# The any row (over_variables = TRUE) counts a subject whose record has no
+# term (a missing SOC or PT): cards leaves such a record out of the whole
+# stack, so the any row is made again from the data with "(no term)" for a
+# missing term, and replaces the first's.  The SOC and PT rows stay as cards
+# gave them.
+.any_row_with_no_term <- function(ard, data, cl, env, ...) {
+  if (!isTRUE(tryCatch(eval(cl$over_variables, env), error = function(e) FALSE))) return(ard)
+  vars <- tryCatch(names(tidyselect::eval_select(cl$variables, data, env = env)),
+                   error = function(e) character())
+  if (!length(vars) || !any(Reduce(`|`, lapply(vars, function(v) is.na(data[[v]]))))) return(ard)
+  for (v in vars) {
+    x <- data[[v]]
+    if (is.factor(x)) x <- factor(x, levels = c(levels(x), "(no term)"))
+    x[is.na(x)] <- "(no term)"
+    data[[v]] <- x
+  }
+  all <- cards::ard_stack_hierarchical(data, ...)
+  ov <- ard$variable %in% "..ard_hierarchical_overall.."
+  ov2 <- all$variable %in% "..ard_hierarchical_overall.."
+  same <- function(col) is.null(ard[[col]]) || identical(as.character(unlist(ard[[col]][ov])),
+                                                          as.character(unlist(all[[col]][ov2])))
+  if (sum(ov) != sum(ov2) || !identical(ard$stat_name[ov], all$stat_name[ov2]) ||
+      !all(vapply(c("group1_level", "group2_level"), same, NA))) return(ard)
+  ard$stat[ov] <- all$stat[ov2]
+  ard
+}
+
 ard_hierarchical_or_none <- function(data, ...) {
   if (nrow(data)) {
     # a group (an arm) the records have none of: cards counts the groups of
@@ -817,7 +870,10 @@ ard_hierarchical_or_none <- function(data, ...) {
         }
       }
     }
-    return(cards::ard_stack_hierarchical(data, ...))
+    ard <- cards::ard_stack_hierarchical(data, ...)
+    cl0 <- match.call()
+    env0 <- parent.frame()
+    return(.any_row_with_no_term(ard, data, cl0, env0, ...))
   }
   cl <- match.call()
   env <- parent.frame()
@@ -1214,6 +1270,15 @@ bign_values <- function(ard, labels = NULL, total = NULL) {
   b <- ard[as.character(ard$analysis_id) %in% "BIGN" &
              as.character(ard$stat_name) %in% "n", , drop = FALSE]
   if (!nrow(b)) return(NULL)
+  # (several column variables, by: [TRT01A, SEX]: BIGN tabulates each; the
+  # headings' N are the first one's groups -- the others' rows would add
+  # the same subjects again, in the Total's sum)
+  k <- 1L
+  if ("variable" %in% names(b)) {
+    vr <- as.character(b$variable)
+    k <- length(unique(vr))
+    if (k > 1L) b <- b[vr %in% vr[[1L]], , drop = FALSE]
+  }
   lv <- if ("variable_level" %in% names(b)) b$variable_level else rep(list(NULL), nrow(b))
   nm <- vapply(lv, function(x) if (length(x) && !is.na(x[[1L]])) as.character(x[[1L]]) else "", "")
   n <- stats::setNames(as.numeric(unlist(b$stat)), nm)
@@ -1227,6 +1292,8 @@ bign_values <- function(ard, labels = NULL, total = NULL) {
   if (is.character(total) && length(total) == 1L && !is.na(total) && nzchar(total) &&
         !total %in% names(n)) {
     n <- c(n, stats::setNames(sum(n), total))
+    # (the Total of several column variables sits under Total____Total)
+    if (k > 1L) n <- c(n, stats::setNames(n[[total]], paste(rep(total, k), collapse = "____")))
   }
   list(n = n)
 }
