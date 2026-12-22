@@ -53,7 +53,7 @@ adtte_saf_ttskin <- adtte |>
 # KM: Kaplan-Meier estimates
 .ard_km <- local({
   data <- adtte_saf_ttskin
-  fit <- survival::survfit(survival::Surv(AVAL, CNSR == 0) ~ TRT01A, data = data)
+  fit <- survival::survfit(survival::Surv(AVAL, CNSR == 0) ~ TRT01A, data = data, conf.type = "log-log")
   bind_ard(
     cardx::ard_survival_survfit(fit, probs = 0.5),
     cardx::ard_survival_survfit(fit, times = c(0, 30, 60, 90, 120, 150, 180)),
@@ -78,7 +78,7 @@ adtte_saf_ttskin <- adtte |>
 ard <- bind_items(.ard_bign, .ard_km, .ard_hr)
 # the report's ARD into its own file, with the fingerprint of its
 # definition (tfl_ard_spec_hash())
-save_ard(ard, report_id, definition = "365c7d322319a2b6964f7f5c18dd9a0d")
+save_ard(ard, report_id, definition = "64ceffd1fea30266ccb843860ed5058e")
 
 # the end of this run
 options(tflplanner.run = NULL)
