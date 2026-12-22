@@ -121,6 +121,12 @@
 .series_fn_file <- function(f, pkg, series, fn) {
   where <- sprintf("%s: series \"%s\": %s", fn, series, f)
   lines <- readLines(f, encoding = "UTF-8", warn = FALSE)
+  # (the program loads the file with source(), which does not read a
+  # byte-order mark: it stops there, at its first line, naming no file)
+  if (length(lines) && identical(utils::head(charToRaw(lines[[1L]]), 3L), as.raw(c(0xef, 0xbb, 0xbf)))) {
+    stop(where, ": starts with a byte-order mark (BOM); save the file as UTF-8 without BOM, ",
+         "the way the study's program loads it.", call. = FALSE)
+  }
   ex <- tryCatch(parse(text = lines, keep.source = TRUE, encoding = "UTF-8"),
                  error = function(e) e)
   if (inherits(ex, "error")) {
