@@ -377,3 +377,28 @@ test_that(".tte_surv() writes the event as CNSR == 0, and the method help says i
   # the helper is one a program calls by name
   expect_true("tte_time" %in% tflspec:::.ard_helper_names)
 })
+
+test_that("SR1019 ard_risk_diff(): an ARD with no hierarchical or subjects rows is an error naming the rows it reads; an empty one is not", {
+  skip_if_not_installed("cards")
+  skip_if_not_installed("ratesci")
+  e <- helper_env()
+  cont <- cards::ard_summary(adsl, by = TRT01A, variables = AGE)
+  expect_error(e$ard_risk_diff(cont, c("Drug X", "Control")), "hierarchical.*subjects")
+  expect_error(e$ard_risk_diff(cont, c("Drug X", "Control")), "\"summary\"")
+  # no record is no error (SR1278): no rows, or the groups' own counts only
+  expect_identical(nrow(e$ard_risk_diff(cont[0L, ], c("Drug X", "Control"))), 0L)
+  none <- cards::ard_tabulate(adsl, variables = TRT01A)
+  expect_identical(nrow(e$ard_risk_diff(none, c("Drug X", "Control"))), 0L)
+})
+
+test_that("SR1021 keep_min_pct(): met_in total on subjects rows with no Total row is an error that says to put the Total in the ARD", {
+  skip_if_not_installed("cards")
+  e <- helper_env()
+  arms <- cards::ard_tabulate(adsl, by = TRT01A, variables = SAFFL)
+  expect_error(e$keep_min_pct(arms, 5, "total"), "Total.*total: true")
+  # (with the Total's rows bound under it, or with any / all, the ARD is as it was)
+  both <- dplyr::bind_rows(arms, cards::ard_tabulate(adsl, variables = SAFFL))
+  expect_identical(e$keep_min_pct(both, 5, "total"), both)
+  expect_identical(e$keep_min_pct(arms, 5, "any"), arms)
+  expect_identical(e$keep_min_pct(arms, 5, "all"), arms)
+})
