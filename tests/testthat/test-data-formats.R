@@ -108,25 +108,23 @@ test_that("a CSV dataset keeps its codes and numbers, the same in the session an
   expect_true("read_csv_data" %in% tflspec:::.fig_helpers_carried(tflspec:::.data_code(f, "'a'")))
 })
 
-test_that("sample datasets written with write.csv() read back as read.csv() reads them, but for codes it would damage (SR1371)", {
-  skip_if_not_installed("pharmaverseadam")
+test_that("sample datasets written with write.csv() read back as read.csv() reads them (blank and NA missing), but for the ids it would damage (SR1371)", {
   read <- csv_helper()
   differs <- character()
-  sets <- list(ADSL = pharmaverseadam::adsl, ADAE = pharmaverseadam::adae,
-               ADLB = pharmaverseadam::adlb, ADTTE = pharmaverseadam::adtte)
+  sets <- list(ADSL = tflspec::adsl, ADAE = tflspec::adae,
+               ADLB = tflspec::adlb, ADTTE = tflspec::adtte)
   for (nm in names(sets)) {
     d <- as.data.frame(sets[[nm]])
     d[] <- lapply(d, function(x) { attributes(x) <- NULL; x })
     f <- tempfile(fileext = ".csv")
     utils::write.csv(d, f, row.names = FALSE)
     a <- read(f)
-    b <- utils::read.csv(f)
+    b <- utils::read.csv(f, na.strings = c("", "NA"))
     for (cn in names(b)) {
       if (!identical(a[[cn]], b[[cn]])) differs <- c(differs, sprintf("%s %s: %s, was %s", nm, cn, class(a[[cn]])[1L], class(b[[cn]])[1L]))
     }
     unlink(f)
   }
-  # only columns read.csv() turned into a logical (T / F) or a number that is a code
-  expect_true(all(grepl("was (logical|integer|numeric)$", differs)))
-  message(paste(differs, collapse = "\n"))
+  # the one column read.csv() would damage: SUBJID, ids with a leading zero
+  expect_identical(differs, "ADSL SUBJID: character, was integer")
 })
