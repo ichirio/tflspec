@@ -682,8 +682,12 @@
   lines <- strsplit(text, "\n", fixed = TRUE)[[1L]]
   for (k in rev(hit)) {
     l <- pd$line1[k]
-    lines[l] <- paste0(substr(lines[l], 1L, pd$col1[k] - 1L), renames[[pd$text[k]]],
-                       substr(lines[l], pd$col2[k] + 1L, nchar(lines[l])))
+    # (the parser's columns count a tab up to the next 8: the character there)
+    cols <- Reduce(function(n, ch) if (ch == "\t") (n %/% 8L + 1L) * 8L else n + 1L,
+                   strsplit(lines[l], "")[[1L]], accumulate = TRUE, 0L)[-1L]
+    at <- match(pd$col1[k], cols)
+    lines[l] <- paste0(substr(lines[l], 1L, at - 1L), renames[[pd$text[k]]],
+                       substr(lines[l], at + nchar(pd$text[k]), nchar(lines[l])))
   }
   paste(lines, collapse = "\n")
 }

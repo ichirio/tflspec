@@ -252,6 +252,8 @@ test_that("the R code of the template: only the object's name is replaced, in it
   # (layout kept; code that does not parse stays)
   expect_identical(f("g(  rec_sub  ,\n   1)"), "g(  my_recs  ,\n   1)")
   expect_identical(f("g(rec_sub"), "g(rec_sub")
+  # (a tab before the name: the parser's columns are not the characters')
+  expect_identical(f("g(a,\trec_sub,\n\trec_sub)"), "g(a,\tmy_recs,\n\tmy_recs)")
   expect_identical(f("no names here"), "no names here")
   # (a `!r` value keeps its class)
   expect_s3_class(tflspec:::.tpl_follow_rename(tfl_r("nrow(rec_sub)"), c(rec_sub = "my_recs")), "tfl_r")
