@@ -751,15 +751,42 @@ drop_empty_groups <- function(ard) {
 # (SR1019, SR1021): the nested counts of a hierarchy (context "hierarchical"
 # or "hierarchical_worst") and the counts of method `subjects` (context
 # "tabulate_value": a condition's n, N, p; the by variable's own counts,
-# context "tabulate", are the groups' N, not a row of it).  `has_total`: a
-# subjects row with no group (the Total column).
+# context "tabulate", are the groups' N, not a row of it).
 .row_kinds <- function(ard) {
   ctx <- as.character(ard$context)
-  gk <- grep("^group[0-9]+$", names(ard), value = TRUE)
   subj <- ctx %in% "tabulate_value"
-  nogroup <- if (length(gk)) Reduce(`&`, lapply(gk, function(k) is.na(ard[[k]]))) else rep(TRUE, nrow(ard))
   list(hierarchical = ctx %in% c("hierarchical", "hierarchical_worst"), subjects = subj,
-       has_total = any(subj & nogroup), contexts = unique(ctx))
+       contexts = unique(ctx))
+}
+
+# The rows of an ARD that keep_min_pct() leaves, as to its `subjects` rows
+# (context "tabulate_value"): a condition (its variable) stays when its
+# percentage reaches `pct` in "any" column, "all" of them, or the "total"
+# column alone -- the rule of the nested counts' terms.  Every other row
+# stays.  Returns a logical vector, one for each row of `ard`.
+.subjects_rows_kept <- function(ard, pct, met_in, one) {
+  sub <- ard$context %in% "tabulate_value"
+  gk <- grep("^group[0-9]+$", names(ard), value = TRUE)
+  column <- rep("", nrow(ard))
+  for (k in gk) {
+    lv <- one(ard[[paste0(k, "_level")]])
+    column <- ifelse(is.na(ard[[k]]), column, paste0(column, lv, "\r"))
+  }
+  row <- paste(as.character(ard$variable), one(ard$variable_level), sep = "\r")
+  at <- sub & ard$stat_name %in% "p"
+  p <- vapply(ard$stat, function(s) if (length(s)) suppressWarnings(as.numeric(s[[1L]])) else NA_real_, 0)
+  if (met_in == "total" && any(at) && !any(at & column == "")) {
+    stop("keep_min_pct(): met_in = \"total\" needs the Total column, and the ARD's `subjects` rows have none: ",
+         "put the Total into the ARD (the template's total: true), or use met_in = \"any\".",
+         call. = FALSE)
+  }
+  pass <- vapply(split(seq_along(p)[at], row[at]), function(i) {
+    v <- if (met_in == "total") p[i][column[i] == ""] else p[i]
+    v <- v[!is.na(v)]
+    if (!length(v)) return(FALSE)
+    if (met_in == "all") all(v >= pct / 100) else any(v >= pct / 100)
+  }, NA)
+  !sub | row %in% names(pass)[pass]
 }
 
 # The terms of a nested count (cards::ard_stack_hierarchical()) that `pct`
@@ -771,19 +798,20 @@ drop_empty_groups <- function(ard) {
 # row and the by variable's counts stay.  (cards::filter_ard_hierarchical()
 # drops the Total column's rows.)  A count split by the worst level
 # (ard_hierarchical_worst()): a term's percentage in a column is the sum of
-# its levels'.
+# its levels'.  The rows of the `subjects` method (a condition's n, N, p)
+# stay on the same rule: a condition stays when its percentage reaches
+# `pct` in "any" column, "all" of them or the "total" column.
 #   ard |> keep_min_pct(5)
 #   ard |> keep_min_pct(10, "all")
 keep_min_pct <- function(ard, pct, met_in = c("any", "all", "total")) {
   met_in <- match.arg(met_in)
   kinds <- .row_kinds(ard)
-  if (met_in == "total" && any(kinds$subjects) && !any(kinds$hierarchical) && !kinds$has_total) {
-    stop("keep_min_pct(): met_in = \"total\" needs the Total column, and the ARD's `subjects` rows have none: ",
-         "put the Total into the ARD (the template's total: true), or use met_in = \"any\".",
-         call. = FALSE)
-  }
   one <- function(x) vapply(x, function(v)
     if (length(v) && !is.na(v[[1L]])) as.character(v[[1L]]) else NA_character_, "")
+  # (the subjects rows: a condition's row stays on the same rule, SR1020)
+  if (any(kinds$subjects)) {
+    ard <- ard[.subjects_rows_kept(ard, pct, met_in, one), , drop = FALSE]
+  }
   # (rows of a count with the number of events: the group MEASURE, after
   # the by groups, splits them like the worst level)
   measured <- Reduce(`|`, lapply(grep("^group[0-9]+$", names(ard), value = TRUE),
@@ -1211,7 +1239,10 @@ ard_hierarchical_worst <- function(data, variables, worst, denominator, id, by =
 
 # The difference in the proportion of subjects between two arms, with its
 # confidence interval, in each row of a nested count (SOC / PT, the any
-# row): the difference's rows, the counts' rows dropped.  `arms`: two
+# row) or of the `subjects` method (a condition): the difference's rows,
+# the counts' rows dropped (a subjects' difference is context
+# "diff_subjects").  A row an arm has no n for counts 0 there; an arm whose
+# N is 0 or missing gives NA, no error.  `arms`: two
 # levels of the by column, the first minus the second.  method "newcombe":
 # Newcombe's hybrid score interval (ratesci::moverci(type = "wilson"), the
 # MOVER-Wilson interval).  The rows are cards::diff_ard_hierarchical()'s
@@ -1241,7 +1272,9 @@ ard_risk_diff <- function(ard, arms, method = "newcombe", conf_level = 0.95) {
          call. = FALSE)
   }
   gk <- grep("^group[0-9]+$", names(ard), value = TRUE)
-  on <- ard$context %in% "hierarchical" & ard$stat_name %in% c("n", "N", "p")
+  # (one input for both kinds of rows: a row's key, its groups, its n and
+  # its N -- the nested counts' rows and the subjects' rows, SR1012)
+  on <- (ard$context %in% "hierarchical" | kinds$subjects) & ard$stat_name %in% c("n", "N", "p")
   has <- vapply(gk, function(k) all(arms %in% one(ard[[paste0(k, "_level")]][on])), NA)
   if (!any(on)) {
     # (no hierarchical row left -- no record, or min_pct dropped all: no
@@ -1298,7 +1331,7 @@ ard_risk_diff <- function(ard, arms, method = "newcombe", conf_level = 0.95) {
     r$stat <- list(e[j, "est"], e[j, "lower"], e[j, "upper"])
     p <- which(key == keys[j] & d$stat_name == "p")
     if ("fmt_fun" %in% names(r) && length(p)) r$fmt_fun <- rep(d$fmt_fun[p[1L]], 3L)
-    r$context <- "diff_hierarchical"
+    r$context <- if (d$context[i] %in% "tabulate_value") "diff_subjects" else "diff_hierarchical"
     r
   })
   out <- as.data.frame(dplyr::bind_rows(rows))

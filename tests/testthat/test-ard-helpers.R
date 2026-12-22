@@ -402,3 +402,122 @@ test_that("SR1021 keep_min_pct(): met_in total on subjects rows with no Total ro
   expect_identical(e$keep_min_pct(arms, 5, "any"), arms)
   expect_identical(e$keep_min_pct(arms, 5, "all"), arms)
 })
+
+# SR1011-SR1018, SR1020: the subjects rows (a condition's n, N, p per group)
+subj_ard <- function(total = TRUE) {
+  d <- adsl[adsl$SAFFL == "Y", ]
+  d$FEM <- ifelse(d$SEX == "F", "Y", "N")
+  d$OLD <- ifelse(d$AGE >= 65, "Y", "N")
+  d$NOBODY <- factor("N", levels = c("N", "Y"))
+  v <- list(FEM = "Y", OLD = "Y", NOBODY = "Y")
+  a <- cards::ard_tabulate_value(d, by = TRT01A, variables = c(FEM, OLD, NOBODY), value = v)
+  if (total) a <- dplyr::bind_rows(a, cards::ard_tabulate_value(d, variables = c(FEM, OLD, NOBODY), value = v))
+  list(ard = a, data = d)
+}
+
+test_that("SR1011 SR1012 SR1016 SR1017 ard_risk_diff(): a subjects ARD gives each condition's difference and interval, as ratesci does, Total unused", {
+  skip_if_not_installed("cards")
+  skip_if_not_installed("ratesci")
+  e <- helper_env()
+  x <- subj_ard()
+  arms <- c("Drug X", "Control")
+  r <- as.data.frame(e$ard_risk_diff(x$ard, arms))
+  expect_setequal(unique(as.character(r$variable)), c("FEM", "OLD", "NOBODY"))
+  expect_true(all(r$context == "diff_subjects"))
+  expect_false("group1" %in% names(r))
+  expect_setequal(r$stat_name, c("estimate", "conf.low", "conf.high"))
+  for (v in c("FEM", "OLD", "NOBODY")) {
+    y <- x$data[[v]] == "Y"
+    n <- tapply(y, x$data$TRT01A, sum)[arms]
+    big <- table(x$data$TRT01A)[arms]
+    want <- ratesci::moverci(n[[1]], big[[1]], n[[2]], big[[2]], contrast = "RD", type = "wilson",
+                             level = 0.95)$estimates
+    got <- function(s) unlist(r$stat[r$variable == v & r$stat_name == s])
+    expect_equal(got("estimate"), want[, "est"][[1]], ignore_attr = TRUE, label = v)
+    expect_equal(got("conf.low"), want[, "lower"][[1]], ignore_attr = TRUE, label = v)
+    expect_equal(got("conf.high"), want[, "upper"][[1]], ignore_attr = TRUE, label = v)
+  }
+  # (nobody in either arm: 0 with ratesci's interval, not NA: SR1015 is about N)
+  z <- r[r$variable == "NOBODY", ]
+  expect_equal(unlist(z$stat[z$stat_name == "estimate"]), 0, ignore_attr = TRUE)
+  expect_lt(unlist(z$stat[z$stat_name == "conf.low"]), 0)
+  # (the Total column makes no difference: the same rows without it)
+  r0 <- as.data.frame(e$ard_risk_diff(subj_ard(FALSE)$ard, arms))
+  expect_identical(r$stat, r0$stat)
+})
+
+test_that("SR1013 SR1014 SR1015 ard_risk_diff(): a row's own N, a missing n is 0, an arm with N 0 gives NA", {
+  skip_if_not_installed("cards")
+  skip_if_not_installed("ratesci")
+  e <- helper_env()
+  x <- subj_ard(FALSE)$ard
+  arms <- c("Drug X", "Control")
+  # (Control has no n row of FEM: its n is 0)
+  drop <- x$variable == "FEM" & vapply(x$group1_level, function(l) as.character(l[[1L]]) %in% "Control", NA) &
+    x$stat_name == "n"
+  r <- as.data.frame(e$ard_risk_diff(x[!drop, ], arms))
+  n1 <- unlist(x$stat[x$variable == "FEM" & x$stat_name == "n" &
+                        vapply(x$group1_level, function(l) as.character(l[[1L]]) %in% "Drug X", NA)])
+  big <- function(a) unlist(x$stat[x$variable == "FEM" & x$stat_name == "N" &
+                                     vapply(x$group1_level, function(l) as.character(l[[1L]]) %in% a, NA)])
+  want <- ratesci::moverci(n1, big("Drug X"), 0, big("Control"), contrast = "RD", type = "wilson")$estimates
+  expect_equal(unlist(r$stat[r$variable == "FEM" & r$stat_name == "estimate"]), want[, "est"][[1]],
+               ignore_attr = TRUE)
+  # (an arm's N of 0: the row's three statistics are missing, no error)
+  z <- x
+  hit <- z$variable == "OLD" & z$stat_name %in% c("n", "N") & vapply(z$group1_level, function(l) as.character(l[[1L]]) %in% "Control", NA)
+  z$stat[hit] <- list(0L)
+  r0 <- as.data.frame(e$ard_risk_diff(z, arms))
+  expect_true(all(is.na(unlist(r0$stat[r0$variable == "OLD"]))))
+  expect_false(anyNA(unlist(r0$stat[r0$variable == "FEM"])))
+  # (a different N in each row of one group: the row's own N)
+  y <- x
+  hit <- y$variable == "OLD" & y$stat_name == "N" & vapply(y$group1_level, function(l) as.character(l[[1L]]) %in% "Drug X", NA)
+  y$stat[hit] <- list(200L)
+  ry <- as.data.frame(e$ard_risk_diff(y, arms))
+  nn <- unlist(y$stat[y$variable == "OLD" & y$stat_name == "n" &
+                        vapply(y$group1_level, function(l) as.character(l[[1L]]) %in% "Drug X", NA)])
+  nc <- unlist(y$stat[y$variable == "OLD" & y$stat_name == "n" &
+                        vapply(y$group1_level, function(l) as.character(l[[1L]]) %in% "Control", NA)])
+  w2 <- ratesci::moverci(nn, 200, nc, big("Control"), contrast = "RD", type = "wilson")$estimates
+  expect_equal(unlist(ry$stat[ry$variable == "OLD" & ry$stat_name == "estimate"]), w2[, "est"][[1]],
+               ignore_attr = TRUE)
+})
+
+test_that("SR1018 ard_risk_diff(): the nested counts' result is as it was before the subjects rows were read", {
+  skip_if_not_installed("cards")
+  skip_if_not_installed("ratesci")
+  e <- helper_env()
+  saf <- adsl[adsl$SAFFL == "Y", ]
+  ae <- adae[adae$SAFFL == "Y" & adae$TRTEMFL == "Y", ]
+  a <- cards::ard_stack_hierarchical(ae, variables = c(AEBODSYS, AEDECOD), by = TRT01A,
+                                     denominator = saf, id = USUBJID, over_variables = TRUE)
+  r <- e$ard_risk_diff(a, c("Drug X", "Control"))
+  expect_true(all(r$context == "diff_hierarchical"))
+  expect_gt(nrow(r), 30L)
+  # (and a subjects ARD beside it adds its rows, the nested rows unchanged)
+  both <- as.data.frame(e$ard_risk_diff(dplyr::bind_rows(a, subj_ard()$ard), c("Drug X", "Control")))
+  expect_identical(both[both$context == "diff_hierarchical", ], as.data.frame(r), ignore_attr = TRUE)
+})
+
+test_that("SR1020 keep_min_pct(): a subjects ARD keeps the conditions that reach the percentage in any / all / the Total column", {
+  skip_if_not_installed("cards")
+  e <- helper_env()
+  x <- subj_ard()
+  vars <- function(a) sort(unique(as.character(a$variable[a$context == "tabulate_value"])))
+  pc <- function(v) {
+    d <- x$data
+    y <- d[[v]] == "Y"
+    c(tapply(y, d$TRT01A, mean), Total = mean(y))
+  }
+  p <- vapply(c("FEM", "OLD", "NOBODY"), pc, c(0, 0, 0))
+  for (pct in c(1, 30, 50, 60)) {
+    k <- function(f) names(which(apply(p, 2, f)))
+    expect_identical(vars(e$keep_min_pct(x$ard, pct, "any")), sort(k(function(v) any(v >= pct / 100))), info = pct)
+    expect_identical(vars(e$keep_min_pct(x$ard, pct, "all")), sort(k(function(v) all(v >= pct / 100))), info = pct)
+    expect_identical(vars(e$keep_min_pct(x$ard, pct, "total")), sort(k(function(v) v[3] >= pct / 100)), info = pct)
+  }
+  # (the groups' own counts and every other row stay)
+  b <- cards::ard_tabulate(adsl, variables = TRT01A)
+  expect_identical(nrow(e$keep_min_pct(dplyr::bind_rows(b, x$ard), 99, "any")), nrow(b))
+})
