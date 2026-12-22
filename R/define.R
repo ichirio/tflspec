@@ -278,13 +278,10 @@ tfl_read_define <- function(path, lang = "en") {
 # A RangeCheck as R: EQ `VAR == "v"`, NE `!=`, IN `%in% c(...)`, NOTIN,
 # LT / LE / GT / GE
 .define_condition <- function(var, comparator, vals) {
-  lit <- function(v) {
-    num <- !is.na(suppressWarnings(as.numeric(v)))
-    ifelse(num, v, q(v))
-  }
   cmp <- toupper(comparator %||% "EQ")
   if (is.na(cmp) || !nzchar(cmp)) cmp <- "EQ"
-  one <- lit(vals)
+  # (a value is text: a number only when R writes it so, .r_value_text())
+  one <- .r_value_text(as.character(vals), ordering = cmp %in% c("LT", "LE", "GT", "GE"))
   switch(cmp,
     EQ = sprintf("%s == %s", var, one[1L]),
     NE = sprintf("%s != %s", var, one[1L]),

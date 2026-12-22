@@ -381,14 +381,19 @@
       {
         gid <- unique(unlist(lapply(aa, function(a)
           vapply(a$orderedGroupings %||% list(), `[[`, "", "groupingId"))))
+        by_cond <- gid[!nzchar(var_of[gid])]
+        gid <- setdiff(gid, by_cond)
         lack <- if (length(columns)) gid[vapply(gid, function(g) {
           have <- columns[[ds_of[[g]]]]
           !is.null(have) && !var_of[[g]] %in% have
         }, NA)]
-        if (length(lack)) sprintf(paste(
+        c(if (length(by_cond)) sprintf(paste(
+          "grouped by %s, by conditions and not a variable: siera's templates",
+          "group by a variable"), paste(by_cond, collapse = ", ")),
+          if (length(lack)) sprintf(paste(
           "grouped by %s, a column its dataset does not have (one the spec",
           "derives: ARS has no derivation)"),
-          paste(unique(paste0(ds_of[lack], ".", var_of[lack])), collapse = ", "))
+          paste(unique(paste0(ds_of[lack], ".", var_of[lack])), collapse = ", ")))
       })
     if (length(why)) {
       miss(o, "siera", paste0("siera cannot run it: ", paste(why, collapse = "; ")))

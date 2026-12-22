@@ -62,9 +62,15 @@ tfl_write_ars_json <- function(ars, path, pretty = TRUE) {
       !grepl("\\.json$", path, ignore.case = TRUE)) {
     .ard_stop("`path` must be one .json file.")
   }
-  con <- file(path, open = "wb")
-  on.exit(close(con), add = TRUE)
-  writeBin(charToRaw(enc2utf8(paste0(.ars_json(ars, pretty), "\n"))), con)
+  # the text first, then a temporary file next to the target, then the
+  # rename: a failure on the way leaves an existing file as it was
+  txt <- charToRaw(enc2utf8(paste0(.ars_json(ars, pretty), "\n")))
+  tmp <- tempfile(pattern = ".ars-", tmpdir = dirname(path), fileext = ".tmp")
+  on.exit(unlink(tmp), add = TRUE)
+  writeBin(txt, tmp)
+  if (!file.rename(tmp, path)) {
+    .ard_stop(sprintf("`%s` could not be written (the temporary file next to it could not be renamed).", path))
+  }
   invisible(path)
 }
 

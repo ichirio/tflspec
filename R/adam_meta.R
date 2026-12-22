@@ -51,7 +51,12 @@
   if (length(unknown)) {
     bad("no part ", unknown[1L], "; the parts are ", paste(names(parts), collapse = ", "), ".")
   }
-  for (p in names(x)) parts[[p]] <- .adam_meta_rows(x[[p]], parts[[p]], p, bad)
+  num <- list()
+  for (p in names(x)) {
+    parts[[p]] <- .adam_meta_rows(x[[p]], parts[[p]], p, bad)
+    num[[p]] <- attr(parts[[p]], "numbers")
+    attr(parts[[p]], "numbers") <- NULL
+  }
   v <- parts$variables
   cl <- parts$codelists
   dup <- duplicated(data.frame(toupper(v$dataset), toupper(v$variable)))
@@ -65,8 +70,13 @@
     bad("variables: ", v$dataset[miss][1L], ".", v$variable[miss][1L], " names the code list ",
         v$codelist[miss][1L], ", which codelists: does not have.")
   }
-  .define_new(.define_study_empty(), parts$datasets, v, cl, parts$external,
-              source = src, value_level = parts$value_level)
+  out <- .define_new(.define_study_empty(), parts$datasets, v, cl, parts$external,
+                     source = src, value_level = parts$value_level)
+  # (what the YAML read as a number: a warning to quote it, as the study's
+  # `codelists:` give; the study still opens)
+  num <- do.call(rbind, num)
+  if (NROW(num)) attr(out, "problems") <- num
+  out
 }
 
 # One part's rows as its table: `empty` gives the columns and their classes
@@ -82,12 +92,25 @@
   }
   out <- empty[rep(NA_integer_, length(rows)), , drop = FALSE]
   rownames(out) <- NULL
+  numbers <- list()
   for (cn in cols) {
     val <- lapply(rows, function(r) {
       e <- r[[cn]]
       if (is.null(e) || !length(e)) NA else e
     })
     if (any(lengths(val) != 1L)) bad(part, ": ", cn, " is one value a row.")
+    # a text column whose cell the YAML read as a number (001 is 1, 1.0 is 1)
+    if (class(empty[[cn]])[1L] == "character") {
+      for (k in which(vapply(val, is.numeric, NA))) {
+        numbers[[length(numbers) + 1L]] <- data.frame(
+          part = part, column = cn, row = k, code = as.character(val[[k]]),
+          level = "warning", message = sprintf(paste0(
+            "adam_meta %s, row %d: %s %s is a number in spec/defaults.yml, not text: it is read as \"%s\". ",
+            "Quote it as written (`%s: \"%s\"`): unquoted, a code such as 001 or 1.0 loses its form."),
+            part, k, cn, as.character(val[[k]]), as.character(val[[k]]), cn, as.character(val[[k]])),
+          stringsAsFactors = FALSE)
+      }
+    }
     val <- unlist(val, use.names = FALSE)
     cls <- class(empty[[cn]])[1L]
     got <- switch(cls,
@@ -107,6 +130,7 @@
     no <- is.na(out[[cn]]) | !nzchar(trimws(out[[cn]]))
     if (any(no)) bad(part, ": row ", which(no)[1L], " has no ", cn, ".")
   }
+  if (length(numbers)) attr(out, "numbers") <- do.call(rbind, numbers)
   out
 }
 

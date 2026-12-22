@@ -53,8 +53,10 @@
     ok <- vapply(v, function(x) (is.character(x) || is.numeric(x)) &&
                    length(x) == 1L && !is.na(x), NA)
     if (!all(ok)) return(NULL)
-    vapply(v, function(x) if (is.numeric(x)) format(x, scientific = FALSE)
-           else x, "")
+    # (a number as R writes it, to 15 digits: the default 7 cut 1234567.891)
+    vapply(v, function(x) if (is.numeric(x)) {
+      format(x, scientific = FALSE, digits = 15L, trim = TRUE)
+    } else x, "")
   }
   one <- function(e, level, order) {
     while (is.call(e) && identical(e[[1L]], as.name("("))) e <- e[[2L]]
@@ -112,6 +114,63 @@
                           comparator = op, value = as.list(v)))
   }
   one(e, 1L, 1L)
+}
+
+# What an item's own columns do to the data it counts, which ARS has no place
+# for: a list of list(item, reason), one for each column that is filled.  An
+# item with condition rows (params) is one analysis per row in the program;
+# the ARS has the one, so its rows' selections are not in it.  `derive`,
+# `levels`, `missing_row`, `from` and `optional` change the data or the rows
+# counted; `analysis_per` (the ids), `name` and `label` do not.
+.ars_item_unmapped <- function(r) {
+  out <- list()
+  add <- function(item, reason) out[[length(out) + 1L]] <<- list(item = item, reason = reason)
+  cell <- function(col) .item_cell(r, col)
+  params <- .item_params(r)
+  cd <- .item_conditions(r)
+  if (length(params) || !is.null(cd)) {
+    wh <- c(if (!is.null(cd) && "where" %in% names(cd)) trimws(as.character(unlist(cd$where))),
+            cell("row_where"))
+    wh <- unique(wh[!is.na(wh) & nzchar(wh)])
+    add(if (length(params)) "params" else "conditions", sprintf(paste(
+      "%s%s: the program runs the analysis once for each condition row and",
+      "the ARS has the one, so what each row selects%s is not in it"),
+      if (length(params)) sprintf("params %s", paste(params, collapse = ", ")) else "condition rows",
+      if (!is.null(cd)) sprintf(" (%d rows)", nrow(cd)) else "",
+      if (length(wh)) paste0(" (", paste0("`", wh, "`", collapse = ", "), ")") else ""))
+  }
+  ar <- .item_ards(r)
+  if (length(ar)) {
+    add("ards", sprintf(paste(
+      "%d calls, each with its own by / variables: the ARS has the item's own",
+      "by and variables only"), length(ar)))
+  }
+  if (!is.na(v <- cell("derive"))) {
+    add("derive", sprintf(paste(
+      "`%s`: the item derives columns of its data before it counts; ARS reads",
+      "the ADaM as it is"), v))
+  }
+  if (!is.na(v <- cell("levels"))) {
+    add("levels", sprintf(paste(
+      "`%s`: the item sets the levels of its variables (the rows counted,",
+      "zero rows too); ARS lists groups only from the table spec's levels"), v))
+  }
+  if (isTRUE(.ard_yes(cell("missing_row")))) {
+    add("missing_row", paste(
+      "each variable's missing values are a row of their own in the program;",
+      "the ARS counts the values the data has"))
+  }
+  if (!is.na(v <- cell("from"))) {
+    add("from", sprintf(paste(
+      "`%s`: the analysis reads that object (the pipe), not a dataset the",
+      "ARS names"), v))
+  }
+  if (isTRUE(.ard_yes(cell("optional")))) {
+    add("optional", paste(
+      "the variables are those the data has (any_of()): one the data lacks is",
+      "not analysed; the ARS names them all"))
+  }
+  out
 }
 
 # The description of the BIGN tfl_ars() adds to an output that has none (its
@@ -367,6 +426,46 @@ tfl_ars <- function(ard_spec, table_spec = NULL, report_spec = NULL,
     id
   }
 
+  # a grouping by conditions (the groups sheet's group): a group a level, its
+  # condition the level's.  NULL, and said, when a level has none the ARS can
+  # write: a grouping with a group missing would count them nowhere
+  cond_grouping <- function(gid, ds, tag) {
+    gd <- x$groups
+    d <- if (is.data.frame(gd)) gd[gd$group_id %in% gid, , drop = FALSE]
+    if (is.null(d) || !nrow(d)) {
+      miss(tag, "groups", sprintf("group %s is not in the groups sheet: the analysis is not grouped by it", gid))
+      return(NULL)
+    }
+    key <- paste("cond", ds, gid, sep = "\r")
+    hit <- match(key, vapply(groupings, `[[`, "", "key"))
+    if (!is.na(hit)) return(groupings[[hit]]$id)
+    ws <- lapply(d$where, function(w) {
+      if (is.na(w) || !nzchar(trimws(w))) NULL else .ars_where(w, ds)
+    })
+    bad <- vapply(ws, function(w) is.null(w) || !length(w), NA)
+    if (any(bad)) {
+      miss(tag, "groups", sprintf(paste(
+        "group %s: %s has no ARS WhereClause (a comparison of one variable",
+        "with values, joined by & | !); the analysis is grouped by it in the",
+        "program, not in the ARS"), gid, paste0("`", ifelse(
+          is.na(d$where[bad]), "(no condition)", d$where[bad]), "`", collapse = ", ")))
+      return(NULL)
+    }
+    base <- paste("AG", ds, gid, sep = "_")
+    n <- sum(vapply(groupings, function(g) identical(g$base, base), NA))
+    id <- if (n) paste0(base, "_", n + 1L) else base
+    lab <- stats::na.omit(d$label)
+    g <- list(id = id, name = if (length(lab)) lab[1L] else gid,
+              dataDriven = FALSE,
+              groups = lapply(seq_len(nrow(d)), function(k) c(list(
+                id = paste0(id, "_", k),
+                name = if (is.na(d$level[k])) (if (length(lab)) lab[1L] else gid) else d$level[k],
+                level = 1L, order = k), .ars_cond_fields(ws[[k]]))))
+    groupings[[length(groupings) + 1L]] <<- c(list(key = key, base = base),
+                                              list(model = g), list(id = id))
+    id
+  }
+
   subsets <- list()
   subset <- function(where, ds, tag) {
     if (is.na(where)) return(NULL)
@@ -447,7 +546,12 @@ tfl_ars <- function(ard_spec, table_spec = NULL, report_spec = NULL,
   # an analysis on an analysis data: its analysis set, the dataset it is made
   # from, and its conditions and the analysis's together; what else it does
   # (columns added or derived, one row per subject ...) ARS has no place for
-  an <- x$analyses
+  # (an analysis of a set of records reads its dataset under the set's
+  # condition and its own, as the program writes it: .records_expand())
+  an <- .item_attach(x, .records_expand(x, x$analyses))
+  # (an item whose `where` reads its condition rows' params: not a condition
+  # of the data -- the rows' own, which are said below)
+  an <- .item_param_where(an)
   ad <- .adata_sheet(x)
   dcol <- .data_col(an)
   for (i in which(!is.na(dcol))) {
@@ -461,7 +565,7 @@ tfl_ars <- function(ard_spec, table_spec = NULL, report_spec = NULL,
       paste0("(", w, ")", collapse = " & ")
     an$population_id[i] <- .adata_pop(ad_o, dcol[i])
     an$dataset[i] <- .adata_dataset(ad_o, dcol[i])
-    for (cn in c("subjects_in", "add", "derive", "arrange", "distinct", "code", "then", "join", "levels")) {
+    for (cn in c("subjects_in", "subjects_by", "add", "derive", "arrange", "distinct", "code", "then", "join", "levels")) {
       for (j in which(!is.na(rows[[cn]]))) {
         miss(tag, paste0("analysis_data$", cn), sprintf(
           "%s: `%s` -- ARS reads the ADaM as it is, by a WhereClause",
@@ -470,6 +574,15 @@ tfl_ars <- function(ard_spec, table_spec = NULL, report_spec = NULL,
     }
   }
   if (!is.null(an$data)) an$data <- NA_character_
+  # what an item's own columns do to the data it counts, which the ARS has no
+  # place for: said for each item, the one a parent only runs too
+  for (i in seq_len(nrow(an))) {
+    r <- an[i, , drop = FALSE]
+    if (isTRUE(tolower(r$type %||% "") %in% c("model", "value")) || is.na(r$method %||% NA)) next
+    for (u in .ars_item_unmapped(r)) {
+      miss(paste(r$output_id, r$analysis_id, sep = " / "), u$item, u$reason)
+    }
+  }
   a <- .ard_spec_flat(an)
   analyses <- list()
   # each ARS analysis, what it was written from: the spec row, its method,
@@ -535,6 +648,17 @@ tfl_ars <- function(ard_spec, table_spec = NULL, report_spec = NULL,
     if (overall) r$by <- NA_character_
     out <- r$output_id
     tag <- paste(out, r$analysis_id, sep = " / ")
+    if (overall) {
+      # (the program's Total counts the subjects that have a value of the by
+      # variable: a missing or blank group is not in it, as the headings' N)
+      bv <- .split_bar(a$by[i])
+      miss(tag, "overall", sprintf(paste(
+        "the Total column counts the subjects with a value of %s in the",
+        "program (`%s`): a missing or blank group is left out; the ARS's",
+        "total has no such condition"), paste(bv, collapse = ", "),
+        paste(c(sprintf("!is.na(%s)", bv), sprintf("!%s %%in%% \"\"", bv)),
+              collapse = "`, `")))
+    }
     m <- r$method
     # (a `type: model|value` item -- a kept object, no method -- makes no
     # ARD: no ARS analysis, #1268)
@@ -644,6 +768,10 @@ tfl_ars <- function(ard_spec, table_spec = NULL, report_spec = NULL,
                                    collapse = " ")
     if (overall && !is.null(lbl)) lbl <- paste(lbl, "(overall)")
     g_by <- vapply(by, grouping, "", ds = ds, out = out)
+    # the groups sheet's groups: the analysis in each level (group2 in the program)
+    g_cond <- unlist(lapply(.split_bar(r$groups %||% NA), cond_grouping,
+                            ds = ds, tag = tag))
+    g_by <- c(g_by, as.character(g_cond))
     aid <- function(...) paste(c("An", out, r$analysis_id,
                                  if (overall) "TOTAL", ...),
                                collapse = "_")
@@ -685,7 +813,7 @@ tfl_ars <- function(ard_spec, table_spec = NULL, report_spec = NULL,
       mz <- method("total_n", if (m == "total_n") stats else character(),
                    tag = tag)
       bv <- if (m == "total_n") by else vars
-      gv <- vapply(bv, grouping, "", ds = ds, out = out)
+      gv <- c(vapply(bv, grouping, "", ds = ds, out = out), as.character(g_cond))
       id <- add_analysis(r, aid(), lbl %||% "Number of subjects", ds, subj,
                          mz, gv, ss = ss, pur = pur, rea = rea, role = "groupn",
                          m = "total_n")

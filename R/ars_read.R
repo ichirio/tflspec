@@ -83,16 +83,37 @@ tfl_read_ars_json <- function(path) {
 
 # -- WhereClauses as R -----------------------------------------------------
 
-.ars_r_value <- function(v) {
-  v <- as.character(unlist(v))
-  num <- grepl("^-?[0-9]+(\\.[0-9]+)?$", v)
-  ifelse(num, v, q(v))
+# A condition's values as R writes them.  A WhereClause value is text, with
+# no type, so the form has to be right for a character column and a numeric
+# one alike:
+#  * text that is exactly how R writes a number (65, 0.5, -1: plain digits,
+#    no leading zero, no trailing zero after the point, up to 15 digits)
+#    stays a number: `AGE == 65` and `AGE >= 65` hold for a numeric column,
+#    and `==` / `%in%` for a character column too (R compares as text);
+#  * any other text keeps its quotes: SITEID == "001" must not become 001
+#    (the number 1, which no subject has), nor "1.0" 1.0;
+#  * `ordering` (< <= > >=): a plain decimal number is a number whatever its
+#    form, since a comparison of text ("9" >= "65") is not one of numbers.
+# A number the JSON holds as one is a number.
+.r_value_text <- function(v, ordering = FALSE) {
+  v <- unlist(v)
+  if (is.null(v)) return(character())
+  is_num <- is.numeric(v) & is.finite(v)
+  txt <- as.character(v)
+  txt[is_num] <- vapply(v[is_num], format, "", scientific = FALSE, digits = 15L, trim = TRUE)
+  digits <- nchar(gsub("[^0-9]", "", txt))
+  plain <- grepl("^-?(0|[1-9][0-9]*)(\\.[0-9]*[1-9])?$", txt) & txt != "-0"
+  decimal <- grepl("^-?[0-9]+(\\.[0-9]+)?$", txt)
+  bare <- is_num | ((if (ordering) decimal else plain) & digits <= 15L)
+  ifelse(bare, txt, q(txt))
 }
+
+.ars_r_value <- function(v, ordering = FALSE) .r_value_text(v, ordering)
 
 .ars_r_cond <- function(w, top = TRUE) {
   if (!is.null(w$condition)) {
     c <- w$condition
-    v <- .ars_r_value(c$value)
+    v <- .ars_r_value(c$value, ordering = c$comparator %in% c("GT", "GE", "LT", "LE"))
     op <- c(EQ = "==", NE = "!=", GT = ">", GE = ">=", LT = "<",
             LE = "<=")[c$comparator]
     if (c$comparator %in% c("IN", "NOTIN") || (!is.na(op) && length(v) > 1L)) {
@@ -330,6 +351,24 @@ tfl_ars_to_specs <- function(ars, table = FALSE) {
       length(rest)))
   }
 
+  # a grouping with no single variable is by conditions: a group of the
+  # groups sheet, a level a group.  One a condition of which has no R form
+  # is left out, and said (its analyses are then not grouped by it)
+  cond_groups <- list()
+  for (gid in names(grps)) {
+    g <- grps[[gid]]
+    if (!is.null(g$groupingVariable) || !length(g$groups)) next
+    w <- vapply(g$groups, .ars_r_cond, "")
+    lv <- vapply(g$groups, function(z) z$name %||% NA_character_, "")
+    if (anyNA(w)) {
+      miss(gid, "analysisGroupings", sprintf(paste(
+        "grouping %s: a group's condition has no R form: the analyses",
+        "grouped by it are not grouped by it"), gid))
+      next
+    }
+    cond_groups[[gid]] <- data.frame(group_id = gid, label = g$name %||% NA_character_,
+                                     level = lv, where = w, stringsAsFactors = FALSE)
+  }
   # each analysis as a row
   gvar <- function(gid) grps[[gid]]$groupingVariable %||% NA_character_
   rows <- list()
@@ -342,6 +381,15 @@ tfl_ars_to_specs <- function(ars, table = FALSE) {
       mm <- .ars_method_of(meths[[a$methodId]] %||% list())
       g <- a$orderedGroupings %||% list()
       g <- g[order(vapply(g, function(z) as.integer(z$order %||% 0L), 1L))]
+      # (the groupings by conditions are the analysis's `groups`)
+      is_cond <- vapply(g, function(z) is.null(grps[[z$groupingId]]$groupingVariable) &&
+                          length(grps[[z$groupingId]]$groups) > 0L, NA)
+      cg <- vapply(g[is_cond], function(z) z$groupingId, "")
+      for (z in cg[!cg %in% names(cond_groups)]) {
+        miss(tag, "orderedGroupings", sprintf("grouping %s is by conditions the spec cannot hold", z))
+      }
+      cg <- cg[cg %in% names(cond_groups)]
+      g <- g[!is_cond]
       gv <- vapply(g, function(z) gvar(z$groupingId), "")
       res <- vapply(g, function(z) isTRUE(z$resultsByGroup), NA)
       pre <- paste0("An_", o, "_")
@@ -442,6 +490,7 @@ tfl_ars_to_specs <- function(ars, table = FALSE) {
         population_id = a$analysisSetId %||% NA_character_, where = where,
         by = by, variables = vars, level = level, statistics = stats,
         args = args, code = mm$code %||% NA_character_,
+        groups = if (length(cg)) paste(cg, collapse = " | ") else NA_character_,
         name = a$name %||% NA_character_,
         purpose = a$purpose$controlledTerm %||% NA_character_,
         reason = a$reason$controlledTerm %||% NA_character_,
@@ -453,7 +502,7 @@ tfl_ars_to_specs <- function(ars, table = FALSE) {
   analyses <- list()
   keyof <- function(r) paste(r$output_id, r$method, r$dataset,
                              r$population_id, r$where, r$statistics,
-                             r$args, r$purpose, r$reason, sep = "\r")
+                             r$args, r$purpose, r$reason, r$groups, sep = "\r")
   for (r in rows) {
     j <- NA_integer_
     if (r$tfl_made && length(analyses)) {
@@ -526,6 +575,7 @@ tfl_ars_to_specs <- function(ars, table = FALSE) {
     }, ""),
     statistics = vapply(analyses, `[[`, "", "statistics"),
     strata = NA_character_,
+    groups = vapply(analyses, function(r) r$groups %||% NA_character_, ""),
     denominator = NA_character_,
     formats = NA_character_,
     args = vapply(analyses, function(r) {
@@ -569,8 +619,13 @@ tfl_ars_to_specs <- function(ars, table = FALSE) {
   for (cn in setdiff(.ard_spec_sheets$analyses, names(an))) {
     an[[cn]] <- rep(NA_character_, nrow(an))
   }
-  ard <- tfl_ard_spec(list(study = study, datasets = ds, populations = pop,
-                           analyses = an[.ard_spec_sheets$analyses]))
+  used_cg <- unique(unlist(lapply(an$groups, .split_bar)))
+  sheets <- list(study = study, datasets = ds, populations = pop,
+                 analyses = an[.ard_spec_sheets$analyses])
+  if (length(used_cg)) {
+    sheets$groups <- do.call(rbind, unname(cond_groups[used_cg]))
+  }
+  ard <- tfl_ard_spec(sheets)
 
   # the report spec: outputs, their files and display sections
   outs <- by_id("outputs")
@@ -635,7 +690,7 @@ tfl_ars_to_specs <- function(ars, table = FALSE) {
   if (isTRUE(table)) {
     v <- list()
     for (g in grps) {
-      if (isTRUE(g$dataDriven) || !length(g$groups)) next
+      if (isTRUE(g$dataDriven) || !length(g$groups) || is.null(g$groupingVariable)) next
       lv <- vapply(g$groups, function(z) z$name %||% "", "")
       v[[length(v) + 1L]] <- list(
         variable = g$groupingVariable,

@@ -323,6 +323,12 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
           item = paste0("codelists: ", if (is.na(sp$list[i])) "" else sp$list[i], src),
           level = sp$level[i], message = sp$message[i])
     }
+    # the same for adam_meta's text columns (a code 001 read as 1)
+    am <- attr(study$adam_meta, "problems")
+    for (i in seq_len(NROW(am))) {
+      add(output_id = NA_character_, part = "study",
+          item = paste0("adam_meta: ", am$part[i]), level = am$level[i], message = am$message[i])
+    }
     # a study code list named like an ADaM column adam_meta does not map:
     # study$adam has no levels of it (the name is not a mapping)
     for (w in .study_list_unmapped(study)) {
