@@ -43,13 +43,4 @@
 
 # The column that holds a variable's numeric order: the study helpers say it
 # (inst/helpers/study_helpers.R, .partner_name()), the one place
-.partner_name <- function(v) {
-  e <- .partner_env$e
-  if (is.null(e)) {
-    e <- new.env()
-    sys.source(system.file("helpers", "study_helpers.R", package = "tflspec"), envir = e)
-    .partner_env$e <- e
-  }
-  e$.partner_name(v)
-}
-.partner_env <- new.env()
+.partner_name <- function(v) .helpers_env()$.partner_name(v)
