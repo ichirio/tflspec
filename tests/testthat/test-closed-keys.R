@@ -169,13 +169,13 @@ test_that("a YAML tag tflspec does not read stops, naming the line; known tags, 
                             "j: 1 # !bad", "k: |", "  text !bad", "l: 2", "- !r a, !b")), 0L)
   f <- withr::local_tempfile(fileext = ".yml")
   writeLines(c("id: T-1", "kind: table", "analysis:", "  total_label: !R toupper('all')"), f)
-  e <- expect_error(tflspec:::.yaml_read(f), "line 4: `!R`")
+  e <- expect_error(tflspec:::.yaml_read_spec(f), "line 4: `!R`")
   expect_match(conditionMessage(e), basename(f), fixed = TRUE)
   expect_match(conditionMessage(e), "`!r` (R code)", fixed = TRUE)
   expect_error(tfl_read_output(f), "line 4: `!R`")
   # a file written by a newer tflspec says so, for a tag and for a key
   writeLines(c("spec_version: 99", "id: T-1", "kind: table", "x: !new 1"), f)
-  expect_error(tflspec:::.yaml_read(f), "this tflspec reads up to")
+  expect_error(tflspec:::.yaml_read_spec(f), "this tflspec reads up to")
   d <- withr::local_tempdir()
   write_study_yml(d, c("study_id: S-1", "packages:", "  tflspec: '99.1.0'", "mystery: 1"))
   e <- keys_err(tfl_read_study_spec(d))
@@ -224,4 +224,11 @@ test_that("page: a line's text with an unquoted comma is a key that is no word: 
   # a mistyped word is still a typo with its near name
   p <- tflspec:::.page_key_problems(list(footer = list(`1` = list(lefft = "x"))), "T-1.yml")
   expect_match(p$text, "did you mean", fixed = TRUE)
+})
+
+test_that("the reader the written programs carry has nothing of the tag check in it", {
+  # (tfl_helpers_code() carries .yaml_read() and what it calls: a package
+  # environment there would stop every program)
+  expect_false(any(grepl("yaml_tags|yaml_newer", tfl_helpers_code())))
+  expect_silent(parse(text = tfl_helpers_code()))
 })

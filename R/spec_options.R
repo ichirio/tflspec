@@ -161,7 +161,7 @@
   f <- file.path(spec, .study_file("options"))
   out <- list(rounding = NULL, tokens = list(), options = list())
   if (!file.exists(f)) return(out)
-  y <- .yaml_read(f, handlers = .yaml_handlers())
+  y <- .yaml_read_spec(f, handlers = .yaml_handlers())
   if (is.null(y)) return(out)
   if (!is.list(y) || (length(y) && is.null(names(y)))) {
     .spec_keys_raise(.spec_keys_rows(.study_path("options"), .study_file("options"), "shape", paste0(
@@ -195,7 +195,7 @@
   for (s in .study_series_copies(spec)) {
     f <- file.path(spec, .study_file("series"), s, .study_file("options"))
     if (!file.exists(f)) next
-    y <- tryCatch(.yaml_read(f, handlers = .yaml_handlers()), error = function(e) NULL)
+    y <- tryCatch(.yaml_read_spec(f, handlers = .yaml_handlers()), error = function(e) NULL)
     tk <- if (is.list(y) && .is_map(y$tokens)) .page_args(y$tokens)
     for (nm in names(tk)) {
       if (is.null(out[[nm]])) out[[nm]] <- tk[[nm]]
@@ -302,7 +302,7 @@ tfl_study_rounding <- function(study, value) {
   if (!length(tokens)) return(tokens)
   f <- file.path(spec, .study_file("options"))
   co <- if (!is.null(company)) company else if (file.exists(f))
-    tryCatch(.yaml_read(f, handlers = .yaml_handlers())$tokens, error = function(e) NULL)
+    tryCatch(.yaml_read_spec(f, handlers = .yaml_handlers())$tokens, error = function(e) NULL)
   if (!length(co) || !is.list(co)) return(tokens)
   same <- vapply(names(tokens), function(nm) {
     !is.null(co[[nm]]) && identical(as.character(co[[nm]]), as.character(tokens[[nm]]))
@@ -316,7 +316,7 @@ tfl_study_rounding <- function(study, value) {
 # file and no rounding: nothing written.  The file is returned, invisibly.
 .options_yml_set_rounding <- function(spec, rounding) {
   f <- file.path(spec, .study_file("options"))
-  y <- if (file.exists(f)) .yaml_read(f, handlers = .yaml_handlers()) else NULL
+  y <- if (file.exists(f)) .yaml_read_spec(f, handlers = .yaml_handlers()) else NULL
   if (!is.list(y)) y <- list()
   r <- .rounding_of(rounding)
   if (is.null(r) && !file.exists(f)) return(invisible(NULL))

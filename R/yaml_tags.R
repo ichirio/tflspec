@@ -98,3 +98,10 @@
                paste(one, collapse = ", "), if (nzchar(note)) paste0("\n", note) else ""),
        call. = FALSE)
 }
+
+# A SPEC file read with its tags checked.  (Not .yaml_read() itself: the
+# written programs carry that one, and what it calls, in their helpers.)
+.yaml_read_spec <- function(path, ...) {
+  .yaml_tags_check(paste(.read_utf8(path), collapse = "\n"), path)
+  .yaml_read(path, ...)
+}

@@ -318,7 +318,7 @@
 
 # One definition file as read (an empty file: an empty map)
 .tpl_def_read <- function(f, handlers) {
-  y <- .yaml_read(f, handlers = handlers)
+  y <- .yaml_read_spec(f, handlers = handlers)
   if (is.null(y)) y <- list()
   if (!is.list(y) || (length(y) && !.series_is_map(y))) {
     stop(f, ": a template definition is a map of its keys.", call. = FALSE)

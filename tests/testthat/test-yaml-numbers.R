@@ -11,7 +11,7 @@ yn_study <- function(root) {
   writeLines(c("id: 14.10", "kind: table", "label: 1.10",
                "template:", "  name: tflspec_v1/t_dm_baseline", "  continuous: [AGE]", "  categorical: [SEX]",
                "tokens:", "  DRAFT: 0123",
-               "page:", "  max_rows: 26", "  footnotes:", "    1: {left: 14.10}",
+               "page:", "  footnotes:", "    1: {left: 14.10}",
                "codelists:", "  SEX:", "    - {value: 010, label: 1.10}"),
              file.path(d, "spec", "outputs", "14.10.yml"))
   d
