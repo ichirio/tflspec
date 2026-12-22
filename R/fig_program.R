@@ -419,7 +419,7 @@
 #' * **`ggsave()`**'s width, height (in its `units`), dpi and file are the
 #'   `rtfplot` item's (`render_width`, `render_height`, `render_dpi`, `format`, `file`).
 #' * **Every other line** (reading and deriving the data, an object of the
-#'   data's) is the data part: one code step, in the program's order.
+#'   data's) is the data part: one data row of `code:`, in the program's order.
 #'   `library()` / `require()` and `print()` are left out.
 #'
 #' The calls are read as [tfl_args_from_r()] reads them, ggplot2's
@@ -427,8 +427,9 @@
 #'
 #' @param code The program: R code, a character vector (its lines) or a
 #'   file's path (`.R`).
-#' @return A list: `data` (`source: code` and its `steps`, none when every
-#'   line is the plot's), `content` (the items, the image's last) and the
+#' @return A list: `data` (the report's data rows, spec 1-10: one row of
+#'   `code:`, the program's data lines, named for the object they make last;
+#'   none when every line is the plot's), `content` (the items, the image's last) and the
 #'   attributes `objects` (the names read in place, a character vector)
 #'   and `problems` ([tfl_schema_check()]'s of every item, with the column
 #'   `item`, its position in the content).
@@ -693,12 +694,17 @@ tfl_fig_content_from_r <- function(code) {
   }
   # an object of constants is the data part's no more, but where its name is left
   data_lines <- data_lines[!nzchar(line_const) | line_const %in% left]
-  steps <- if (length(data_lines)) {
-    list(list(step = "code", label = "the program's data", code = data_lines))
+  # the data part: one data row of `code:` (spec 1-10), named for the
+  # object it makes last (the one its value is)
+  rows <- if (length(data_lines)) {
+    txt <- paste(data_lines, collapse = "\n")
+    made <- tryCatch(.code_assigns(txt), error = function(e) NA)
+    made <- made[!is.na(made)]
+    list(list(id = if (length(made)) made[length(made)] else "data", code = tfl_r(txt)))
   } else {
     list()
   }
-  out <- list(data = list(source = "code", steps = steps), content = content)
+  out <- list(data = rows, content = content)
   attr(out, "objects") <- unique(c(read_in, if_flags, fns_used))
   probs <- lapply(seq_along(content), function(i) {
     its <- if (inherits(content[[i]], "tfl_plot")) content[[i]]$items else content[i]

@@ -313,7 +313,7 @@
   f <- file.path(dir, p$file)
   if (!file.exists(f)) {
     .stop_part_missing(part, f, sprintf("Series %s (%s)", series, dir),
-                       sprintf("Put the series' %s there (the series holds its standards, canon 12-12).", p$file))
+                       sprintf("Put the series' %s there (the series holds its standards).", p$file))
   }
   .spec_part_cached(f, part)
 }
