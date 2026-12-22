@@ -32,14 +32,19 @@
   series_fns = "tflspec.series_fns",
   # the environment that holds them defined, for a run in the session: set
   # by tfl_content_run(), read by .spec_fun()
-  series_env = "tflspec.series_env",
-  # (never a maker's input: tflspec's own in-memory runs set these, or a
-  # read of a template file for a moment)
-  plain_ns = "tflspec.plain_ns", user_attached = "tflspec.user_attached")
+  series_env = "tflspec.series_env")
 
 # the context's options that only shape the code's text, not what a read of
 # the sheets gives (the sheets' memo leaves them out of its key)
-.code_context_text_only <- c("paths", "attached", "plain_ns", "user_attached")
+.code_context_text_only <- c("paths", "attached")
+
+# What tflspec hands itself while it makes code -- its own in-memory run
+# (code with plain `pkg::` names), the packages a program's own code
+# attaches -- is no option: a session cannot set it.  It is kept here,
+# set by .ctx_set() and read by .ctx() like the options, and unset in a
+# code context.
+.code_internal <- c("plain_ns", "user_attached")
+.code_internal_state <- new.env(parent = emptyenv())
 
 # Every option a maker reads, by its name: the context's and the ones read
 # outside it today (a figure made inside a program; the company's ARD
@@ -49,21 +54,44 @@
   fig_in_program = "tflspec.fig_in_program", ard_functions = "tflspec.ard_functions",
   ard_passed_args = "tflspec.ard_passed_args", ard_model_args = "tflspec.ard_model_args")
 
-# The value of a code option by its name (.code_options), `default` when unset
+# The value of a code option by its name (.code_options, or tflspec's own
+# hand-off, .code_internal), `default` when unset
 .ctx <- function(name, default = NULL) {
+  if (name %in% .code_internal) {
+    return(if (exists(name, envir = .code_internal_state, inherits = FALSE)) {
+      get(name, envir = .code_internal_state, inherits = FALSE)
+    } else default)
+  }
   getOption(.code_options[[name]], default)
+}
+
+# the hand-off's values by name (NULL: unset); the values they had
+.ctx_internal_set <- function(values) {
+  old <- lapply(stats::setNames(names(values), names(values)), function(k) .ctx(k))
+  for (k in names(values)) {
+    if (is.null(values[[k]])) {
+      if (exists(k, envir = .code_internal_state, inherits = FALSE)) rm(list = k, envir = .code_internal_state)
+    } else {
+      assign(k, values[[k]], envir = .code_internal_state)
+    }
+  }
+  old
 }
 
 # Set code options by name (a named list; NULL unsets one); the values they
 # had, by the same names, for .ctx_set(old) afterwards
 .ctx_set <- function(values) {
   nm <- names(values)
-  if (!length(values) || is.null(nm) || !all(nm %in% names(.code_options))) {
-    stop(".ctx_set(): `values` names only ", paste(names(.code_options), collapse = ", "), ".",
-         call. = FALSE)
+  if (!length(values) || is.null(nm) || !all(nm %in% c(names(.code_options), .code_internal))) {
+    stop(".ctx_set(): `values` names only ",
+         paste(c(names(.code_options), .code_internal), collapse = ", "), ".", call. = FALSE)
   }
-  old <- options(stats::setNames(values, unname(.code_options[nm])))
-  invisible(stats::setNames(unname(old[unname(.code_options[nm])]), nm))
+  int <- nm %in% .code_internal
+  old_int <- .ctx_internal_set(values[int])
+  opt <- values[!int]
+  old <- if (length(opt)) options(stats::setNames(opt, unname(.code_options[names(opt)]))) else list()
+  old_opt <- stats::setNames(unname(old[unname(.code_options[names(opt)])]), names(opt))
+  invisible(c(old_int, old_opt)[nm])
 }
 
 # base R's options a maker's format() reads: R's defaults
@@ -83,5 +111,8 @@
   for (k in nm) set[.code_context_options[[k]]] <- list(context[[k]])
   old <- options(c(set, .code_context_base))
   on.exit(options(old), add = TRUE)
+  # (tflspec's own hand-off: unset, as the context's options)
+  old_int <- .ctx_internal_set(stats::setNames(rep(list(NULL), length(.code_internal)), .code_internal))
+  on.exit(.ctx_internal_set(old_int), add = TRUE)
   expr
 }
