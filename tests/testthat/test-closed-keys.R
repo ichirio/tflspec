@@ -170,3 +170,29 @@ test_that("a YAML tag tflspec does not read stops, naming the line; known tags, 
   expect_no_match(conditionMessage(keys_err(tfl_read_study_spec(d))), "Update tflspec")
 })
 
+test_that("tfl_check_spec() warns while COMPANY or STATUS print the series' sample value (SR1369, K29)", {
+  d <- withr::local_tempdir("sample-tok")
+  file.copy(list.files(system.file("extdata", "spec-yaml", package = "tflspec"), full.names = TRUE),
+            d, recursive = TRUE)
+  copy_series_templates(d, series = "tflspec_v1")
+  copy_series_parts(d)
+  f <- file.path(d, "outputs", "T-14-1-1.yml")
+  base <- readLines(f, warn = FALSE)
+  sample_rows <- function(tokens = character()) {
+    writeLines(c(base, if (length(tokens)) c("tokens:", paste0("  ", tokens))), f)
+    p <- suppressWarnings(suppressMessages(tfl_check_spec(d, adam = FALSE)))
+    p[p$output_id %in% "T-14-1-1" & p$item %in% c("{COMPANY}", "{STATUS}"), , drop = FALSE]
+  }
+  # the sample's page prints both: they are the series' values
+  p <- sample_rows()
+  expect_setequal(p$item, c("{COMPANY}", "{STATUS}"))
+  expect_true(all(p$level == "warning" & p$part == "page"))
+  expect_match(p$message[p$item == "{COMPANY}"], "prints \"Sample Pharma\", the series' sample value", fixed = TRUE)
+  # a COMPANY of its own: no row for it, STATUS stays
+  expect_identical(sample_rows("COMPANY: Acme Corp")$item, "{STATUS}")
+  # the series' own words are what is compared with, not DRAFT / Sample Pharma
+  writeLines("tokens: {COMPANY: Demo Inc, STATUS: FINAL}",
+             file.path(tflspec:::.study_series_root(d), "tflspec_v1", "options.yml"))
+  expect_setequal(sample_rows(c("COMPANY: Demo Inc"))$item, c("{COMPANY}", "{STATUS}"))
+  expect_identical(nrow(sample_rows(c("COMPANY: Acme Corp", "STATUS: DRAFT"))), 0L)
+})
