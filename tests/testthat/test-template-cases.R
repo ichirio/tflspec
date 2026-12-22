@@ -63,13 +63,15 @@ test_that("#1462 point 2: t_listing_summary leaves a subject with no group out, 
   expect_equal(sum(grepl("1 subject(s) with no TRT01A left out", msgs, fixed = TRUE)), 1L)
 })
 
-# the report's RTF as text, the ids of the compared reports taken out
+# the report's RTF as text, the ids of the compared reports and the time taken out
 tc_text <- function(d, id, lines, kind = "table") {
   writeLines(c(paste("id:", id), paste("kind:", kind), "label: x", "template:", lines),
              file.path(d, "spec", "outputs", paste0(id, ".yml")))
   f <- suppressWarnings(suppressMessages(tfl_run_output(id, dir = d)))
   x <- paste(readLines(f, warn = FALSE), collapse = "\n")
   x <- gsub("\\\\[A-Za-z0-9*-]+ ?|[{}]", "", x)
+  # (the minute it was made is not the table's)
+  x <- gsub("Generated on: [0-9A-Za-z]+ +[0-9:]+", "Generated on:", x)
   gsub("Table [0-9]+", "Table", gsub("T-[A-Z]+[0-9]", "T", x))
 }
 
