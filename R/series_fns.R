@@ -429,7 +429,7 @@
 #'
 #' A series may bring R functions of its own (its `R/` folder, or the
 #' installed package its `series.yml` names), each with a definition in its
-#' roxygen `@section tflspec:` (tflspec#1096).  They are in the function
+#' roxygen `@section tflspec:`.  They are in the function
 #' dictionary only for the reports of a template of that series:
 #' `tfl_schema()`, `tfl_arg_defs()`, `tfl_schema_check()` and the code
 #' writers see them inside this scope.  A tool that shows or checks a

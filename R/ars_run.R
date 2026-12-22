@@ -57,6 +57,30 @@
 #'   and `AnalysisId` given back as the spec's `output_id` and the ARS
 #'   analysis id.  With `keep = TRUE`, attribute `dir`.
 #' @seealso [tfl_ars()], [tfl_build_ard()]
+#' @examples
+#' \donttest{
+#' # siera's programmes read the data with readr
+#' if (requireNamespace("siera", quietly = TRUE) &&
+#'     requireNamespace("readr", quietly = TRUE) &&
+#'     requireNamespace("cards", quietly = TRUE)) {
+#'   sp <- tfl_ard_spec(list(
+#'     study = data.frame(key = "id", value = "USUBJID"),
+#'     datasets = data.frame(dataset = c("ADSL", "ADAE"),
+#'                           path = c("adam/ADSL.rds", "adam/ADAE.rds")),
+#'     populations = data.frame(population_id = "SAF", dataset = "ADSL",
+#'                              where = "SAFFL == \"Y\""),
+#'     analyses = data.frame(output_id = "T1", analysis_id = "TEAE",
+#'                           method = "hierarchical", dataset = "ADAE",
+#'                           population_id = "SAF", where = "TRTEMFL == \"Y\"",
+#'                           by = "TRTA", variables = "AEBODSYS | AEDECOD",
+#'                           args = "over_variables = TRUE")))
+#'   ard <- tfl_ars_ard(tfl_ars(sp, profile = "siera",
+#'                              purpose = "PRIMARY OUTCOME MEASURE"),
+#'                      list(ADSL = as.data.frame(cards::ADSL),
+#'                           ADAE = as.data.frame(cards::ADAE)))
+#'   head(ard[, c("OutputId", "variable", "stat_name", "stat")])
+#' }
+#' }
 #' @export
 tfl_ars_ard <- function(ars, adam, dir = tempfile("tfl_ars_"), keep = FALSE) {
   .ard_need("siera", "tfl_ars_ard()")
