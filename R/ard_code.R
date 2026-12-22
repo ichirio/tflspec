@@ -3052,6 +3052,12 @@
       paste0("    ", steps, c(rep(" |>", length(steps) - 1L), "")))
   } else if (!own_data) sprintf("  data <- %s", data)
   inner <- unlist(strsplit(inner, "\n", fixed = TRUE))
+  # (a model of a subgroup: its reference arm must have a record in it,
+  # else no estimate; see ard_regression_checked() in the study helpers)
+  if (identical(r$method, "regression")) {
+    row <- paste(sprintf("%s = %s", setdiff(p, c("where", "data")), setdiff(p, c("where", "data"))), collapse = ", ")
+    inner <- sub("cardx::ard_regression(", sprintf("ard_regression_checked(.row = c(%s), ", row), inner, fixed = TRUE)
+  }
   c(sprintf("# %s: in each condition row (%s)", r$analysis_id, paste(p, collapse = ", ")),
     sprintf("%s <- dplyr::tribble(", tab),
     paste0("  ", paste0("~", p, collapse = ", "), ","),

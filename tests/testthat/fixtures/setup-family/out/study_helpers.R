@@ -555,6 +555,61 @@ keep_stats <- function(ard, stats) {
   ard[ard$stat_name %in% stats, , drop = FALSE]
 }
 
+# cardx::ard_regression() for the condition rows of a model (a subgroup):
+# the model's first arm term (the formula's first variable, a factor whose
+# first level is the reference: the data's relevel()) must have a usable
+# record of that reference in the rows the model uses (the rows with no
+# missing value in the formula).  Else R would take the next level as the
+# reference, and a ratio against it would stand where the reference's is
+# read.  So the row is the ARD of a model with no estimate: the n_obs of each
+# arm (and its n_event for a Surv()), a message naming the condition `.row`.
+# An arm with no event gives no estimate either (a ratio of 0 or infinity).
+# Another factor term keeps the model: its rows name the reference the fit
+# used.  With no record at all coxph() stops, and this is its answer too.
+#   data |> ard_regression_checked(.row = c(subgroup = "SEX"), formula = ..., ...)
+ard_regression_checked <- function(data, formula, ..., .row = NULL) {
+  fit <- function() cardx::ard_regression(data, formula = formula, ...)
+  arm <- all.vars(formula[[3L]])[1L]
+  mf <- tryCatch(stats::model.frame(formula, data = data), error = function(e) NULL)
+  if (is.null(mf) || is.na(arm) || !arm %in% names(data)) return(fit())
+  lv <- if (is.factor(data[[arm]])) levels(data[[arm]]) else character()
+  used <- if (arm %in% names(mf)) as.character(mf[[arm]]) else character()
+  resp <- mf[[1L]]
+  surv <- inherits(resp, "Surv")
+  ev <- if (surv) as.integer(resp[, ncol(resp)]) else NULL
+  where <- if (length(.row)) paste0(" (", paste(names(.row), .row, sep = " = ", collapse = ", "), ")") else ""
+  none <- if (surv) lv[vapply(lv, function(l) !any(ev[used == l] == 1L), NA) & lv %in% used] else character()
+  if (length(lv) && lv[1L] %in% used && !lv[1L] %in% none) {
+    # (an arm with no event: its ratio runs to 0, no estimate for it)
+    out <- withCallingHandlers(fit(), warning = function(w) {
+      if (length(none) && grepl("coefficient may be infinite|converged before", conditionMessage(w))) {
+        invokeRestart("muffleWarning")
+      }
+    })
+    if (!length(none)) return(out)
+    message("A condition", where, ": no event in the arm(s) ", paste(none, collapse = ", "),
+            "; their hazard ratios have no estimate.")
+    est <- c("estimate", "std.error", "statistic", "p.value", "conf.low", "conf.high")
+    lev <- vapply(out$variable_level, function(x) if (length(x)) as.character(x[[1L]]) else NA_character_, "")
+    out$stat[out$variable %in% arm & out$stat_name %in% est & lev %in% none] <- list(NA_real_)
+    return(out)
+  }
+  message("A condition", where, ": the reference arm ", if (length(lv)) lv[1L] else paste("of", arm),
+          if (length(lv) && lv[1L] %in% none) " has no event" else " has no usable record",
+          "; no estimate (the n of each arm only).")
+  n <- if (length(lv)) vapply(lv, function(l) sum(used == l), 0L) else 0L
+  nm <- if (length(lv)) lv else NA_character_
+  ard <- dplyr::tibble(variable = arm, variable_level = as.list(nm), context = "regression",
+                       stat_name = "n_obs", stat_label = "n_obs", stat = as.list(n))
+  if (surv && length(lv)) {
+    ard <- dplyr::bind_rows(ard, dplyr::mutate(ard, stat_name = "n_event", stat_label = "n_event",
+      stat = as.list(vapply(lv, function(l) sum(ev[used == l] == 1L), 0L))))
+  }
+  ard$fmt_fun <- list(NULL); ard$warning <- list(NULL); ard$error <- list(NULL)
+  class(ard) <- c("card", class(ard))
+  ard
+}
+
 # The rows of a group no record fell in dropped: a group a code list
 # names that the data does not have (the baseline visit in the change's
 # records, whose level the code list put back) has N = 0 and nothing else;
