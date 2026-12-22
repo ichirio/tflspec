@@ -448,7 +448,8 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
                               "the steps are kept whole in content_more (YAML)"))
     }
     pset <- .planner_set(o, e[["population"]], tpl)
-    if (!is.na(.na_scalar(unlist(e[["population"]]))) && is.na(pset)) {
+    tocset <- .na_scalar(unlist(e[["population"]]))
+    if (!is.na(tocset) && !identical(pset, tocset)) {
       .sheets_not_kept(sprintf(paste0("%s: the TOC's analysis set %s is not kept: the report's data names ",
                                       "%s, and the sheets' population column is the report's set"),
                                id, .na_scalar(unlist(e[["population"]])),

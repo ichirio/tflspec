@@ -108,6 +108,8 @@ old_form_triggers <- list(
   listing_data_map = function() of_report("kind: listing", "template: {name: tflspec_v1/page_standard}",
                                           "data: {source: dataset, dataset: ADAE, sort: [USUBJID]}",
                                           "content: []"),
+  figure_data_map = function() of_report(on_fig, "data:", "  source: code",
+                                         "  steps: [{step: read, dataset: ADTTE}]", "content: []"),
   analysis_map = function() of_report(on_tpl, "analysis:", "  analyses:",
                                       "    - {id: AGE, method: continuous, data: adsl_sub, variables: [AGE]}"),
   defaults_page = function() of_study(defaults = c("page:", "  header: {}")),
