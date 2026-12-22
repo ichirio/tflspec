@@ -51,7 +51,7 @@
 #' @param kind `"table"` (the default), `"listing"` or `"figure"`: a kind
 #'   of tflspec's `spec/kinds.yml`.
 #' @param label The report's label (`NA`: none).
-#' @param common Removed: a report has no `common:` (spec 9-3); its set
+#' @param common Removed: a report has no `common:`; its set
 #'   is the data's ([tfl_set_report_set()]), its set's label the report's
 #'   `tokens = list(OUTPUT_POPULATION = )`.  Given, it stops.
 #' @param population Removed: the set is the data's ([tfl_set_report_set()]).
@@ -64,12 +64,12 @@
 #'   (`id`, `from`, `subjects_in`, `where` ..., one dataset each; in a YAML file
 #'   the report's flat `data:` list) in the report's built data (a records
 #'   table that still has the map: a list, `source = "dataset"` and
-#'   `dataset`).  A figure's data is its data rows only (spec 1-10): its old
+#'   `dataset`).  A figure's data is its data rows only: its old
 #'   map (`source = "code"` with `steps` ...) stops.  A listing's records are a definition
 #'   (`list(id = "adae_sub", from = "ADAE", population = "SAF", where = ...,
 #'   arrange = ...)`): it prints the last one.  Its old map (`source =
 #'   "dataset"` with `dataset`, `population`, `where`, `sort` or `steps`)
-#'   stops (spec 9-3, SR0021).
+#'   stops.
 #' @param ard The report's part of the study ARD, made in the ARD stage
 #'   before any report (a list: `analyses`, and `analysis_data` for a figure);
 #'   `NULL` none.  A table's or listing's definitions are `data:` in a file.
@@ -364,7 +364,7 @@ print.tfl_item <- function(x, ...) {
 #'
 #' @section Several objects in one report:
 #' One report (one RTF, one template) can hold several objects on its pages
-#' (canon 11-28).  Its content makes them, each named: object cards
+#' Its content makes them, each named: object cards
 #' (`- {name, from, calls}`: `from` the object it starts from -- `ard`, the
 #' report's `data`, an object made above or a study dataset of
 #' `spec/data.yml` -- and `calls` its items), or its own code

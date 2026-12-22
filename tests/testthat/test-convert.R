@@ -604,7 +604,7 @@ test_that("a report's ai: block, which no sheet holds, stays through the sheets 
   expect_identical(t1$label, "Demographics, edited")
   expect_null(tfl_read_output(out("L-1"))$ai)
   # renamed in the sheets: the new id is a new report (no file to keep from),
-  # the old file is left as it was
+  # the old file is left as it was, and what it keeps is said (10-2-1-5-1)
   ren <- function(x) {
     if (is.data.frame(x) && "output_id" %in% names(x)) x$output_id[x$output_id %in% "T-1"] <- "T-9"
     else if (is.list(x) && !is.data.frame(x)) x[] <- lapply(x, ren)
@@ -613,7 +613,7 @@ test_that("a report's ai: block, which no sheet holds, stays through the sheets 
   before <- readLines(out("T-1"))
   sh2 <- sh
   sh2[c("planner", "table", "ard", "listing")] <- lapply(sh2[c("planner", "table", "ard", "listing")], ren)
-  suppressWarnings(suppressMessages(tfl_yaml_from_sheets(sh2, to, overwrite = TRUE)))
+  expect_message(suppressWarnings(tfl_yaml_from_sheets(sh2, to, overwrite = TRUE)), "T-1 (`ai:`)", fixed = TRUE)
   expect_null(tfl_read_output(out("T-9"))$ai)
   expect_identical(readLines(out("T-1")), before)
 })

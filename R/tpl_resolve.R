@@ -81,7 +81,7 @@
 #'   \item{`if: x, then: a, else: b`}{`a` when `x` is something (not
 #'     nothing, `FALSE`, `""` or empty), else `b` (default nothing).  With
 #'     `is: v`, when `x` is the value `v`; with `has: v`, when the list
-#'     `x` holds the value `v` (text, after `as.character()`; SR0936).  An
+#'     `x` holds the value `v` (text, after `as.character()`).  An
 #'     `if:` takes `is:` or `has:`, not both.}
 #'   \item{`last: x`}{the last element of the list `x`.}
 #'   \item{`but_last: x`}{all but the last (nothing for fewer than two).}
@@ -95,7 +95,7 @@
 #'     derived name stops: a name inside `t` means one thing.}
 #'   \item{`pairs: x, key: k, value: v`}{a map from the table `x` (a list of
 #'     rows): each row's column `k` the name, its column `v` the value, in
-#'     the rows' order (SR0943).  A row without `k` gives nothing; one
+#'     the rows' order.  A row without `k` gives nothing; one
 #'     without `v` gives nothing for its name.  A name twice stops.}
 #'   \item{`given: [name, ...]`}{`TRUE` when the report itself set any of
 #'     these arguments (a default, a series' or a study's value does not
@@ -131,7 +131,7 @@
 #' param), and `when: {x: value}` when `x` equals the value (text, after
 #' `as.character()`; a list of values: one of them; a list param never
 #' equals).  `x` is a param of the template or a name of its
-#' `derive:` (SR0104; `"{x}"` places the item when its value is `TRUE`).  Any
+#' `derive:` (`"{x}"` places the item when its value is `TRUE`).  Any
 #' other form stops, naming the template or report and the item.  It is read
 #' once the params and `derive:` are set, before the rows and cards are
 #' filled in, and taken off the items placed.  An item whose condition fails

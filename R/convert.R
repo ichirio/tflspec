@@ -398,6 +398,9 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
   ids <- ids[!is.na(ids) & nzchar(ids)]
   toc <- list()
   decoded <- NULL
+  # (the TOC being written over: its labels, to tell a report's own label
+  # the sheets did not change, and its reports' files, #1379)
+  old_toc <- .conv_old_toc(to)
   for (id in ids) {
     prow <- if (!is.null(plan)) plan[!is.na(plan$output_id) & plan$output_id == id, , drop = FALSE] else NULL
     rrow <- scope(sp$report, id)
@@ -466,10 +469,14 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
     # its `ai:`, the AI's assumptions and points to confirm -- stays as the
     # file had it)
     out <- .conv_keep_unheld(out, f)
+    # (the file's own label and its items' order, where the sheets did not
+    # change them, #1379)
+    out <- .conv_keep_form(out, f, old_toc[id])
     tfl_write_output(out, f)
     files <- c(files, f)
   }
   put(.study_path("toc"), list(outputs = toc))
+  .conv_unheld_left(to, ids)
 
   # what tfl_sheets_from_yaml() could not hold (its `not_converted`: output,
   # part, reason) is listed with the rest, and said once; a study that lost
@@ -504,6 +511,82 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
   keep <- setdiff(intersect(.output_keys$key, names(old)), c(.conv_sheet_keys, names(out)))
   for (k in keep) if (!is.null(old[[k]])) out[k] <- list(old[[k]])
   out
+}
+
+# The labels of the TOC being written over in the study folder `to`, by
+# report id (NA: a report with none); none when there is no TOC
+.conv_old_toc <- function(to) {
+  f <- .study_path("toc", to)
+  y <- if (file.exists(f)) tryCatch(.yaml_read(f), error = function(e) NULL)
+  ents <- Filter(function(e) is.list(e) && is.character(e$id) && length(e$id) == 1L, y$outputs %||% list())
+  if (!length(ents)) return(stats::setNames(character(), character()))
+  stats::setNames(vapply(ents, function(e) {
+    lb <- e$label
+    if (is.character(lb) && length(lb) == 1L) lb else NA_character_
+  }, ""), vapply(ents, `[[`, "", "id"))
+}
+
+# The form of the report's file `f` being written over that the sheets do
+# not hold, kept where the sheets did not change it: the file's own
+# `label`, when the sheets' label (one a report: the TOC's) is the label
+# of the TOC being written over (`toc_label`); and the file's order of the
+# content's items, when the sheets give the same items in another order
+# (they write plan_levels() before plan_labels()).  No file, or a file of
+# another report: `out` as it is.
+.conv_keep_form <- function(out, f, toc_label = NA_character_) {
+  if (!file.exists(f)) return(out)
+  old <- tryCatch(tfl_read_output(f), error = function(e) NULL)
+  if (!inherits(old, "tfl_output") || !identical(old$id, out$id)) return(out)
+  lb <- old$label
+  if (length(toc_label) == 1L && !is.na(toc_label) && identical(out$label, unname(toc_label)) &&
+      is.character(lb) && length(lb) == 1L && !is.na(lb) && !identical(lb, out$label)) {
+    out$label <- lb
+  }
+  a <- out$content
+  b <- old$content
+  items <- function(x) is.list(x) && !is.object(x) && is.null(names(x)) && length(x) > 1L
+  if (items(a) && items(b) && length(a) == length(b)) {
+    key <- function(x) lapply(x, function(it) .items_to_list(list(it)))
+    ka <- key(a)
+    kb <- key(b)
+    at <- integer()
+    for (k in kb) {
+      m <- which(vapply(ka, identical, NA, k))
+      m <- setdiff(m, at)
+      if (!length(m)) {
+        at <- NULL
+        break
+      }
+      at <- c(at, m[1L])
+    }
+    if (!is.null(at)) out$content <- a[at]
+  }
+  out
+}
+
+# The reports' files the sheets no longer name (a report whose id the
+# sheets changed, or took out) with report keys no sheet holds (`ai:`):
+# kept by no report written now, said by name (spec 10-2-1-5-1)
+.conv_unheld_left <- function(to, ids) {
+  dir <- .study_path("outputs", to)
+  fs <- list.files(dir, "[.]yml$", full.names = TRUE)
+  fs <- fs[!tools::file_path_sans_ext(basename(fs)) %in% ids]
+  said <- character()
+  for (f in fs) {
+    old <- tryCatch(tfl_read_output(f), error = function(e) NULL)
+    if (!inherits(old, "tfl_output") || old$id %in% ids) next
+    keys <- setdiff(intersect(.output_keys$key, names(old)), .conv_sheet_keys)
+    keys <- keys[!vapply(old[keys], is.null, NA)]
+    if (length(keys)) {
+      said <- c(said, sprintf("%s (%s)", old$id, paste0("`", keys, ":`", collapse = ", ")))
+    }
+  }
+  if (length(said)) {
+    message(sprintf(paste0("tfl_yaml_from_sheets(): %s: what no sheet holds is not carried to another ",
+                           "report (a report renamed on the sheets keeps none of it); its file is left as it was."),
+                    paste(said, collapse = "; ")))
+  }
+  invisible(said)
 }
 
 # -- sources ------------------------------------------------------------------

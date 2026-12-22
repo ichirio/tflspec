@@ -308,7 +308,7 @@ tfl_km_summary <- function(ard, stats = c("n", "events", "median_ci"), labels = 
 #' the column `by` has at least `min` groups (its values found in the
 #' data, missing ones aside), else a stop that says why the groups are
 #' needed.  The series template f_km puts it on its records when its
-#' summary asks for a comparison (SR0940).
+#' summary asks for a comparison.
 #'
 #' @param data A data frame.
 #' @param by The group column's name.
