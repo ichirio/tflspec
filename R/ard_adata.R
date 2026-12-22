@@ -528,7 +528,7 @@
     # and the row's own R (`then`)
     # the order of the values of the variables the analyses show, by their
     # numeric partner (AVISIT by AVISITN), after the derive, and only where
-    # no code list or levels of the row's own give one (SR1462)
+    # no code list or levels of the row's own give one (tflspec#1462)
     # (and the keys the rows are arranged by: a listing's pages and rows)
     ord <- setdiff(c(order[[id]], .arrange_reads(arr)),
                    c(names(levels), .levels_vars(r$levels %||% NA), subj))

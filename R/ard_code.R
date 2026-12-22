@@ -1214,7 +1214,7 @@
 
 # The columns an analysis shows as columns or pages: its by and strata, and
 # those of the calls of a template item (the order of a category's values is
-# set on these, SR1462; the categories of a categorical analysis are put in
+# set on these, tflspec#1462; the categories of a categorical analysis are put in
 # their order when the data are read, .ard_category_vars())
 .row_order_vars <- function(r) {
   own <- unlist(lapply(c(r$by, r$strata), .split_bar))
