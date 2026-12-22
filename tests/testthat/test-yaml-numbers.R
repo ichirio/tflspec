@@ -74,3 +74,21 @@ test_that("a key named label inside a content card's arguments is a column, not 
   expect_identical(w$label, 3)
   expect_identical(w$.values, 1.5)
 })
+
+test_that("the id of a report in toc.yml, of a row of data.yml and of a content item is read as written", {
+  read <- function(...) {
+    f <- withr::local_tempfile(fileext = ".yml")
+    writeLines(c(...), f)
+    tflspec:::.yaml_read_file(f)
+  }
+  toc <- read("outputs:", "  - {id: 14.10, label: 2.0}")
+  expect_identical(toc$outputs[[1L]], list(id = "14.10", label = "2.0"))
+  d <- read("records:", "  - {id: 010, dataset: ADAE, label: 1.0}",
+            "groups:", "  - {id: DOSE, label: 1.0, levels: [{level: 0.50, where: a}]}")
+  expect_identical(d$records[[1L]][c("id", "label")], list(id = "010", label = "1.0"))
+  expect_identical(d$groups[[1L]]$label, "1.0")
+  expect_identical(d$groups[[1L]]$levels[[1L]]$level, "0.50")
+  o <- read("content:", "  - plan_columns: {widths: {label: 3.0}}", "    id: 010")
+  expect_identical(o$content[[1L]]$id, "010")
+  expect_identical(o$content[[1L]]$plan_columns$widths$label, 3)
+})

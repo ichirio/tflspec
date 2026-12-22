@@ -561,7 +561,8 @@ tfl_read_output <- function(path) {
 
 # Is the value at `path` text, as written?  A report's `id` and `label`, the
 # study's own fields, the `id`, `label`, `analysis_id` and `dataset` of a row
-# of the data, analysis, population and dataset lists, the tokens, a page's
+# of the SPEC's lists (toc.yml's reports, data.yml's, a report's data rows,
+# analyses and content items), the tokens, a page's
 # titles, footnotes, header and footer lines, a code list's value and label
 .yaml_text_slot <- function(path) {
   keys <- path[nzchar(path)]
@@ -572,8 +573,11 @@ tfl_read_output <- function(path) {
   # (the keys of a row of the SPEC's own lists; never an argument of a content
   # card or a page call: `plan_columns: {widths: {label: 3.0}}` names a column)
   if (length(path) == 3L && !nzchar(path[[2L]]) &&
-      path[[1L]] %in% c("data", "analysis", "analyses", "populations", "datasets", "toc") &&
-      last %in% c("id", "label", "analysis_id", "dataset")) return(TRUE)
+      path[[1L]] %in% c("data", "analysis", "analyses", "populations", "datasets", "records",
+                        "objects", "groups", "outputs", "content") &&
+      last %in% c("id", "label", "any_label", "analysis_id", "dataset")) return(TRUE)
+  # (a level of a group of data.yml: its name)
+  if (length(path) == 5L && identical(path[c(1L, 3L, 5L)], c("groups", "levels", "level"))) return(TRUE)
   if ("tokens" %in% keys) return(TRUE)
   if (keys[[1L]] == "page" && any(keys %in% c("titles", "footnotes", "header", "footer")) &&
       !last %in% "row_height_twips") return(TRUE)
