@@ -14,8 +14,16 @@ tc_study <- function(root, series = "tflspec_v1/t_pk_conc") {
   pc <- merge(adsl[c("USUBJID", "TRT01A")],
               data.frame(PARAMCD = "DRUGX", ATPT = c("1 hr", "2 hr"), ATPTN = 1:2, stringsAsFactors = FALSE))
   pc$AVAL <- round(stats::runif(nrow(pc), 1, 9), 2)
+  adsl$AGE <- c(31, 45, 52, 60, 67, 39, 48, 55, 62, 71, 44, NA)
+  adsl$AGEGR1 <- ifelse(adsl$AGE < 50, "<50", ">=50")
+  adsl$RACE <- rep(c("WHITE", "ASIAN", "WHITE"), 4)
+  lb <- data.frame(USUBJID = adsl$USUBJID, PARAMCD = "ALT", AVISIT = "Week 4",
+                   BNRIND = c("NORMAL", "NORMAL", "HIGH", "NORMAL", "LOW", "NORMAL", "HIGH", NA, "NORMAL", "NORMAL", "LOW", "HIGH"),
+                   ANRIND = c("NORMAL", "HIGH", "HIGH", "LOW", "NORMAL", "NORMAL", NA, "NORMAL", "HIGH", "NORMAL", "NORMAL", "HIGH"),
+                   stringsAsFactors = FALSE)
   haven::write_xpt(adsl, file.path(d, "adam", "adsl.xpt"))
   haven::write_xpt(pc, file.path(d, "adam", "adpc.xpt"))
+  haven::write_xpt(lb, file.path(d, "adam", "adlb.xpt"))
   suppressMessages(.test_study_init(d, adam = "adam", study_id = "TC-1"))
   suppressMessages(copy_series_templates(d, series))
   d
@@ -50,4 +58,39 @@ test_that("#1462 point 2: t_listing_summary leaves a subject with no group out, 
   msgs <- tc_run(d, "T-2", c("  name: tflspec_v1/t_listing_summary", "  population: SAF", "  from: ADPC",
                              "  by: [TRT01A]", "  param_var: PARAMCD", "  across: ATPT"))
   expect_equal(sum(grepl("1 subject(s) with no TRT01A left out", msgs, fixed = TRUE)), 1L)
+})
+
+# the report's RTF as text, the ids of the compared reports taken out
+tc_text <- function(d, id, lines, kind = "table") {
+  writeLines(c(paste("id:", id), paste("kind:", kind), "label: x", "template:", lines),
+             file.path(d, "spec", "outputs", paste0(id, ".yml")))
+  f <- suppressWarnings(suppressMessages(tfl_run_output(id, dir = d)))
+  x <- paste(readLines(f, warn = FALSE), collapse = "\n")
+  x <- gsub("\\\\[A-Za-z0-9*-]+ ?|[{}]", "", x)
+  gsub("Table [0-9]+", "Table", gsub("T-[A-Z]+[0-9]", "T", x))
+}
+
+test_that("#1462 point 3: sample_dm_rows and sample_dm_fn have t_summary's Total (no subject of no group in it)", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  d <- tc_study(withr::local_tempdir())
+  suppressMessages(copy_series_templates(d, c("tflspec_v1/t_summary", "tflspec_v1/sample_dm_rows", "tflspec_v1/sample_dm_fn")))
+  common <- c("  population: SAF", "  by: [TRT01A]", "  total: true")
+  a <- tc_text(d, "T-A1", c("  name: tflspec_v1/t_summary", common, "  continuous: [AGE]", "  categorical: [AGEGR1, SEX, RACE]"))
+  b <- tc_text(d, "T-A2", c("  name: tflspec_v1/sample_dm_rows", common))
+  e <- tc_text(d, "T-A3", c("  name: tflspec_v1/sample_dm_fn", common))
+  expect_identical(b, a)
+  expect_identical(e, a)
+})
+
+test_that("#1462 point 4: sample_shift_fn has t_shift's Total column, column order and counts", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  d <- tc_study(withr::local_tempdir())
+  suppressMessages(copy_series_templates(d, c("tflspec_v1/t_shift", "tflspec_v1/sample_shift_fn")))
+  common <- c("  by: [TRT01A]", "  total: true", "  post_total: true")
+  a <- tc_text(d, "T-S1", c("  name: tflspec_v1/t_shift", common))
+  b <- tc_text(d, "T-S2", c("  name: tflspec_v1/sample_shift_fn", common,
+                            "  conditions:", "    - {analysis_id: ALT, param: ALT}"))
+  expect_identical(b, a)
 })
