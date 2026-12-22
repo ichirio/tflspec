@@ -51,7 +51,7 @@
 # of the TOC (toc.yml): the program's sections follow it.  `output_id`:
 # those reports' rows alone (and the study's own), so that one report's
 # mistake stops that report, not every other.
-.ard_spec_of_study <- function(study, output_id = NULL, sheets = NULL, any_record = TRUE) {
+.ard_spec_of_study <- function(study, output_id = NULL, sheets = NULL, any_record = TRUE, outputs = NULL) {
   if (is.null(study$dir)) {
     .ard_stop("A YAML study's ARD: read the study with tfl_read_study_spec(dir).")
   }
@@ -72,7 +72,8 @@
   # kinds (a figure, a listing, a listing with a summary part have none); `any_record = FALSE`: the
   # report's own analyses only (the data checks, which ANY_RECORD would
   # only repeat)
-  outs <- tfl_read_outputs(study$dir, skip_bad = TRUE)
+  # (`outputs`: the reports the caller has, .ard_spec_of_output())
+  outs <- outputs %||% tfl_read_outputs(study$dir, skip_bad = TRUE)
   if (isTRUE(any_record)) {
     # (`output_id`: those reports alone -- the rows of the others are
     # dropped below anyway; each report resolved for every one made a check
@@ -123,6 +124,18 @@
   spec$figures <- .fig_ids(outs)
   list(spec = spec, codelists = .report_codelists(study, outs,
                                b$table$codelists, output_id))
+}
+
+# The ARD definition and code lists the data part of the report `output` is
+# written from: `output` as it is given, not its file -- a report edited or
+# made in the session and not saved yet reads its own rows (its file's were
+# read: an edited condition was left out, and a new report's data was not
+# found, tflplanner#1203).  No other report's rows are read
+.ard_spec_of_output <- function(output, study) {
+  if (!inherits(study, "tfl_study_spec")) return(.ard_spec_of_study(study, output_id = output$id))
+  outs <- stats::setNames(list(output), output$id)
+  .ard_spec_of_study(study, output_id = output$id, outputs = outs,
+                     sheets = tfl_sheets_from_spec(study, outs, templates = "expand"))
 }
 
 # The figures of `outputs` with analysis items (`a`) none of which makes an

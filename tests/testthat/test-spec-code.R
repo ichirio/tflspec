@@ -212,7 +212,7 @@ test_that("tfl_table_code(): one pipe from the ARD, normalize_ard() its first st
                           method = c("continuous", "hierarchical"),
                           dataset = c("ADSL", "ADAE"), by = "TRTA",
                           variables = c("AGE", "AEBODSYS | AEDECOD"),
-                          args = c(NA, "over_variables = TRUE"))))
+                          args = c(NA, "over_variables = TRUE, denominator = adsl"))))
   c1 <- no_bign(tfl_table_code(sp, "T-1", pipe = "|>"))
   expect_identical(c1[1:3], c("plan <- ard |>", "  normalize_ard() |>",
                               "  table_plan(cols = \"TRTA\", rows = c(group = \"variable\"))"))

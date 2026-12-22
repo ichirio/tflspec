@@ -679,10 +679,28 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
     return(tfl_r(v))
   }
   if (col %in% list_cols) return(as.list(.conv_split(v)))
-  if (v %in% c("TRUE", "FALSE")) return(identical(v, "TRUE"))
+  # (a number or a logical only in a column whose type says so: a text that
+  # looks like one -- '1.10', '007', 'TRUE', a token, a title -- stays text)
+  ty <- .conv_col_types()[col]
+  if (is.na(ty)) return(v)
+  if (identical(unname(ty), "bool")) return(if (v %in% c("TRUE", "FALSE")) identical(v, "TRUE") else v)
   n <- suppressWarnings(as.numeric(v))
   if (!is.na(n) && grepl("^-?[0-9.]+$", v)) return(if (n == round(n) && !grepl("[.]", v)) as.integer(n) else n)
   v
+}
+
+# The sheet columns that hold a number (`int`, `num`) or a logical (`bool`):
+# the table sheets' columns .ard_spec_types types the same in every sheet
+# that has them, and the ARD sheets' own (`overall`, `optional`, `missing_row`)
+# and the listing columns' `width`.  Any other column is text, as written.
+.conv_col_types <- function() {
+  all <- unlist(unname(lapply(.ard_spec_types, function(t) t)))
+  one <- vapply(split(unname(all), names(all)), function(v) {
+    if (length(unique(v)) == 1L && v[[1L]] %in% c("int", "num", "bool")) v[[1L]] else NA_character_
+  }, "")
+  one <- one[!is.na(one)]
+  c(one, c(overall = "bool", optional = "bool", missing_row = "bool", width = "num",
+    collapse_repeats = "bool", wrap = "bool"))
 }
 
 # An item's condition rows (a data frame, .item_cond_rows()) as YAML's list
