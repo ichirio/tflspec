@@ -23,7 +23,7 @@
 #'   .outputs_dir .own_content_data .page_config_flat .page_known
 #'   .page_output_tokens_used .parts_objects .pop_unknown_text
 #'   .population_flags .report_fold_series .report_set .review_empty
-#'   .review_levels .rounding_lines .rv .schema_formals .schema_split
+#'   .review_levels .rounding_default .rounding_lines .rv .schema_formals .schema_split
 #'   .series_functions_dir .series_layout .series_spec_file
 #'   .series_style_below .series_template_file .series_template_rows
 #'   .series_templates .series_templates_dir .shell_code_of .spec_dir
@@ -31,7 +31,7 @@
 #'   .study_path .study_rounding_option .study_series_root .study_set_ids
 #'   .study_spec_or_null .style_def_page .style_series_default .subject_data
 #'   .subject_key .toc_fields .tpl_args_placed .tpl_is_file_name
-#'   .tpl_is_style_name .tpl_plot_routed .tpl_set_arg .tpl_set_fill
+#'   .tpl_is_style_name .tpl_set_arg .tpl_set_fill
 #'   .tpl_set_param .tpl_shown .tpl_changed_args .tpl_source_in .tpl_spec_in
 #'   .tpl_spec_of .yaml_flow_tags .yaml_handlers .yaml_out_handlers .yaml_read
 #'   .yaml_read_file .yaml_write pp_shape_names
@@ -104,6 +104,7 @@
 #' @rawNamespace export(.report_set)
 #' @rawNamespace export(.review_empty)
 #' @rawNamespace export(.review_levels)
+#' @rawNamespace export(.rounding_default)
 #' @rawNamespace export(.rounding_lines)
 #' @rawNamespace export(.rv)
 #' @rawNamespace export(.schema_formals)
@@ -136,7 +137,6 @@
 #' @rawNamespace export(.tpl_args_placed)
 #' @rawNamespace export(.tpl_is_file_name)
 #' @rawNamespace export(.tpl_is_style_name)
-#' @rawNamespace export(.tpl_plot_routed)
 #' @rawNamespace export(.tpl_set_arg)
 #' @rawNamespace export(.tpl_set_fill)
 #' @rawNamespace export(.tpl_set_param)

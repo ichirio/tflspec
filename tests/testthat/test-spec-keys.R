@@ -220,15 +220,17 @@ test_that("a study one key stops is checked without it: the key once, the report
   expect_true(any(r$output_id %in% "T-SUM" & grepl("plan_cells", r$item)))
 })
 
-test_that("plot: a figure's settings of maps are plot:, plots: {} is none", {
+test_that("plot:, plots: and compose: on a figure report are an old form (a figure designer's settings)", {
   d <- withr::local_tempdir()
   f <- file.path(d, "F-1.yml")
-  for (p in c("plot: {colours: {CR: darkgreen}}", "plot: {legend_labels: {A: Drug A}}", "plots: {}")) {
-    writeLines(c("id: F-1", "kind: figure", "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_figure]}", p), f)
-    expect_s3_class(tfl_read_output(f), "tfl_output")
+  for (k in c("plot", "plots", "compose")) {
+    writeLines(c("id: F-1", "kind: figure", "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_figure]}",
+                 paste0(k, ": {theme: bw}")), f)
+    e <- keys_err(tfl_read_output(f))
+    expect_identical(e$keys, k)
+    expect_identical(e$problems$form, "fig_design_keys")
+    expect_match(conditionMessage(e), "a figure designer's settings) is no longer read", fixed = TRUE)
   }
-  writeLines(c("id: F-1", "kind: figure", "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_figure]}", "plot: {colours: {CR: x}, km: {data: [], content: []}}"), f)
-  expect_identical(keys_err(tfl_read_output(f))$keys, "plot")
 })
 
 test_that("force: an old form of defaults.yml; the spec beside the stop keeps the file's block", {
@@ -245,7 +247,7 @@ test_that("force: an old form of defaults.yml; the spec beside the stop keeps th
   expect_error(tfl_study_rounding(s, c("sas", "r")), "one value")
   # a report with no kind: "?"
   g <- file.path(d, "T-1.yml")
-  writeLines(c("id: T-1", "plot: {x_label: a}"), g)
+  writeLines(c("id: T-1", "ggplot2_version: 3.5.0"), g)
   expect_match(conditionMessage(keys_err(tfl_read_output(g))), "not of a ? one", fixed = TRUE)
 })
 
@@ -299,18 +301,17 @@ test_that("a report: every key it does not take, its maps' too, in one stop nami
   expect_identical(keys_err(tfl_read_output(f))$keys, "last_step")
 })
 
-test_that("plot / plots: the value's shape names the other key; contents: is an old form", {
+test_that("contents: is an old form; content: of maps is its shape's problem", {
   d <- withr::local_tempdir()
   f <- file.path(d, "F-1.yml")
-  writeLines(c("id: F-1", "kind: figure", "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_figure]}", "plot: {km: {theme: bw}}", "contents: [{plan_x: {}}]"), f)
+  writeLines(c("id: F-1", "kind: figure", "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_figure]}", "contents: [{plan_x: {}}]"), f)
   e <- keys_err(tfl_read_output(f))
-  expect_setequal(e$keys, c("plot", "contents"))
-  expect_match(conditionMessage(e), "`plot`: holds plots by name, which is `plots:`", fixed = TRUE)
+  expect_identical(e$keys, "contents")
   expect_identical(e$problems$form[e$problems$key == "contents"], "contents")
   expect_match(conditionMessage(e), "`contents`: a report's `contents:", fixed = TRUE)
-  writeLines(c("id: F-1", "kind: figure", "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_figure]}", "plots: {theme: bw}", "content: {plan_x: {}}"), f)
+  writeLines(c("id: F-1", "kind: figure", "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_figure]}", "content: {plan_x: {}}"), f)
   e <- keys_err(tfl_read_output(f))
-  expect_setequal(e$keys, c("plots", "content"))
+  expect_identical(e$keys, "content")
   expect_match(conditionMessage(e), "several objects on the report's pages are named items of it",
                fixed = TRUE)
 })
@@ -351,20 +352,20 @@ test_that("options.yml: one form; a value it does not take is the classed stop",
   expect_s3_class(e, "tflspec_spec_keys")
   expect_identical(e$keys, "rounding")
   expect_match(conditionMessage(e), "takes \"sas\" or \"r\", not \"half\"", fixed = TRUE)
-  expect_null(tfl_study_rounding(e$spec))
+  expect_identical(tfl_study_rounding(e$spec), tflspec:::.rounding_default())
   writeLines(c("rounding: sas", "page: {}"), file.path(d, "spec", "options.yml"))
   expect_identical(keys_err(tfl_read_study_spec(d))$keys, "page")
   # tfl_study_rounding(): the one reader and writer
   unlink(file.path(d, "spec", "options.yml"))
   s <- tfl_read_study_spec(d)
-  expect_null(tfl_study_rounding(s))
+  expect_identical(tfl_study_rounding(s), tflspec:::.rounding_default())
   s <- tfl_study_rounding(s, "r")
   expect_identical(tfl_study_rounding(s), "r")
   f <- tfl_write_study_part(s, "options")
   expect_identical(basename(f), "options.yml")
   expect_identical(readLines(f)[1L], tflspec:::.rounding_yaml("r"))
   expect_identical(tfl_study_rounding(tfl_read_study_spec(d)), "r")
-  expect_null(tfl_study_rounding(tfl_study_rounding(s, NULL)))
+  expect_identical(tfl_study_rounding(tfl_study_rounding(s, NULL)), tflspec:::.rounding_default())
   expect_error(tfl_study_rounding(list()), "tfl_read_study_spec")
 })
 

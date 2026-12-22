@@ -301,3 +301,14 @@ reports' `plan_paginate_rows` args, `output` and `spec_output`), and in
 `out/<study>/tfl/<id>.R` (only the `plan_paginate_rows(max_rows = )`
 line).  Unchanged: `in/edited.rds`, `in/sheets.rds`, `out/edited/`,
 `out/sheets/`.
+
+## The figure designer's figures: an old form
+
+A figure designer's design (its layers as content, its data steps, `plot:`,
+`plots:`, `compose:`) is an old form: a report program of one stops.  The
+`sample` and `sample-company` F-14-2-3 and F-14-2-4 were designs; their
+YAML is now a report of the series' figure templates (F-14-2-3
+`tflspec_v1/f_km`, F-14-2-4 `tflspec_v1/f_forest_hr`), and
+`out/<study>/{tfl,data}/` of the two is the program made from it.  In
+`edited`, the designs (F-14-2-3, F-14-2-4, F-95, F-99-2, F-TPL) hold the
+old form's stop (`ERROR: ...`).  `in/*.rds` did not change.

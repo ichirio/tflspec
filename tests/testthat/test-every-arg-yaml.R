@@ -83,6 +83,9 @@ ea_with <- list(
 ea_allow <- c(
   rtf_tables.space_before = "rtfreporter takes it only with page_break: false (.page_flow_args())",
   rtf_figures.space_before = "rtfreporter takes it only with page_break: false (.page_flow_args())",
+  rtf_figures.render_width = "a figure of cards is drawn at its rtfplot card's size (the test's F-1 is cards)",
+  rtf_figures.render_height = "a figure of cards is drawn at its rtfplot card's size (the test's F-1 is cards)",
+  rtf_figures.render_dpi = "a figure of cards is drawn at its rtfplot card's dpi (the test's F-1 is cards)",
   generate_rtfreport.overwrite = "the run writes the RTF (tflplanner's runner), not the report's code",
   analysis.params = "params name the conditions' columns: with no conditions they change nothing",
   `analysis.overall=FALSE` = "FALSE is what an analysis with no overall does",
