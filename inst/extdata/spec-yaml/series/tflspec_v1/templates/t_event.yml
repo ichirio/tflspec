@@ -201,6 +201,7 @@ derive:
   # as it is)
   event_by_first: {first: "{by}"}
   event_by_rest: {rest: "{by}"}
+  event_by_third: {rest: "{event_by_rest}"}
   event_inner_label: {each: "{event_by_rest}", from: 2, to: {line: "{index}", cols: group}}
   event_inner: {each: "{event_by_rest}", from: 2, to: {line: "{index}", cols: .values, span: "{item}", text: "{{col{index}}}"}}
   event_lines: {each: "{by}", from: 2, to: "{index}"}
@@ -245,6 +246,11 @@ analysis:
     # (the row's id as the ARD's variable: one row of the table a condition)
     post: !r dplyr::mutate(variable = .env$analysis_id)
     formats: "{formats}"
+check:
+  - fail: {value: "{event_by_third}"}
+    args: [by]
+    message: "At most two by variables: the groups and their sub-groups (arm, then sex). Three or more are not laid out by this template."
+
 content:
   - table_plan: {cols: "{by}", rows: {group: variable}, label: !r NA}
   - plan_levels: {variable: "{event_ids}"}

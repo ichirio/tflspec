@@ -2769,7 +2769,7 @@
   c(sprintf("# %s: each depth an analysis (%s); the by counts are BIGN's", id,
             paste(ids, collapse = ", ")),
     sprintf("%s <- %s |>", name, name),
-    if (length(arms)) sprintf("  dplyr::filter(!variable %%in%% %s) |>", .c_str(arms)),
+    if (length(arms)) sprintf("  dplyr::filter(!variable %%in%% %s) |>", .lay(.c_str(arms), width = Inf)),
     "  dplyr::mutate(analysis_id = dplyr::case_when(",
     paste0("    ", cases, c(rep(",", length(cases) - 1L), "))")))
 }

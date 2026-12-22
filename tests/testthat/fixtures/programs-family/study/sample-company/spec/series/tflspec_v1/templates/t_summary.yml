@@ -281,6 +281,7 @@ derive:
   # is each by column's own, so a column of two has none
   summary_by_first: {first: "{by}"}
   summary_by_rest: {rest: "{by}"}
+  summary_by_third: {rest: "{summary_by_rest}"}
   summary_inner_label: {each: "{summary_by_rest}", from: 2, to: {line: "{index}", cols: row_label}}
   summary_inner: {each: "{summary_by_rest}", from: 2, to: {line: "{index}", cols: .values, span: "{item}", text: "{{col{index}}}"}}
   summary_lines: {each: "{summary_by_rest}", from: 2, to: "{index}"}
@@ -301,6 +302,9 @@ derive:
   # column header, when the table has no record (spec 3-1-13, 3-1-13-2, 3-9-14, 3-9-14-1)
   summary_empty: {if: "{empty_text}", then: {text: "{empty_text}", when: !r "records_none(ard)", position: replace}}
 check:
+  - fail: {value: "{summary_by_third}"}
+    args: [by]
+    message: "At most two by variables: the groups and their sub-groups (arm, then sex). Three or more are not laid out by this template."
   - fail: {if: "{any_vars}", else: true}
     message: "Give continuous or categorical (or both): the variables of the rows."
     args: [continuous, categorical]

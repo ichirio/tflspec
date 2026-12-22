@@ -291,3 +291,26 @@ test_that("SR1319: one by variable keeps its header (a list of one too)", {
   expect_match(x, "Placebo", fixed = TRUE)
   expect_match(x, "Drug10PlaceboTotalCharacteristic(N=5)(N=6)(N=11)", fixed = TRUE)
 })
+
+test_that("SR1319: t_hierarchy by two variables prints the arms' N and the Total; three by variables stop", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  d <- tc_study(withr::local_tempdir())
+  suppressMessages(copy_series_templates(d, c("tflspec_v1/t_hierarchy", "tflspec_v1/t_summary", "tflspec_v1/t_event", "tflspec_v1/t_shift")))
+  for (tot in c("true", "false")) {
+    x <- gsub("[^A-Za-z0-9()=.]", "", tc_text(d, "T-B4", c("  name: tflspec_v1/t_hierarchy", "  population: SAF",
+      "  from: ADLB", "  by: [TRT01A, SEX]", "  hierarchy: [PARAMCD, ANRIND]", paste0("  total: ", tot))))
+    expect_false(grepl("N=NA", x, fixed = TRUE))
+    expect_match(x, "Drug10(N=5)", fixed = TRUE)
+    expect_match(x, "Placebo(N=6)", fixed = TRUE)
+    expect_equal(grepl("Total(N=11)", x, fixed = TRUE), tot == "true")
+  }
+  more <- list(t_hierarchy = "  hierarchy: [PARAMCD, ANRIND]", t_summary = "  categorical: [RACE]",
+               t_event = c("  from: ADLB", "  events:", "    - {id: HI, label: A high value, where: !r ANRIND == \"HIGH\"}"),
+               t_shift = character())
+  for (t in names(more)) {
+    writeLines(c("id: T-B9", "kind: table", "label: x", "template:", paste0("  name: tflspec_v1/", t), "  population: SAF",
+                 "  by: [TRT01A, SEX, AGEGR1]", more[[t]]), file.path(d, "spec", "outputs", "T-B9.yml"))
+    expect_error(suppressMessages(tfl_run_output("T-B9", dir = d)), "At most two by variables")
+  }
+})
