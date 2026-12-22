@@ -144,3 +144,13 @@ test_that("tfl_check_spec() warns when the template's where and the data row's w
   expect_identical(nrow(rows(FALSE, TRUE)), 0L)
 })
 
+
+test_that("page: a line's text with an unquoted comma is a key that is no word: the stop says to quote it", {
+  pg <- yaml::yaml.load("footer:\n  '5': {left: MedDRA version 27.0, fictional dictionary.}")
+  p <- tflspec:::.page_key_problems(pg, "T-1.yml")
+  expect_identical(nrow(p), 1L)
+  expect_match(p$text, "a text with a comma must be quoted", fixed = TRUE)
+  # a mistyped word is still a typo with its near name
+  p <- tflspec:::.page_key_problems(list(footer = list(`1` = list(lefft = "x"))), "T-1.yml")
+  expect_match(p$text, "did you mean", fixed = TRUE)
+})

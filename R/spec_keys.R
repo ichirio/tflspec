@@ -781,9 +781,14 @@
       for (ln in names(lines)) {
         cells <- lines[[ln]]
         if (!.is_map(cells)) next
-        p <- .spec_keys_bind(p, .spec_keys_find(cells, "page_line", file,
-                                                c(path, b, if (bn != "body") bn, ln),
-                                                label = "a line of `page:`"))
+        q <- .spec_keys_find(cells, "page_line", file, c(path, b, if (bn != "body") bn, ln),
+                             label = "a line of `page:`")
+        # (a key that is no word -- `{left: MedDRA 27.0, a dictionary.}` makes the
+        # key "a dictionary." -- is a text with a comma: say to quote it)
+        word <- grepl("^[A-Za-z_][A-Za-z0-9_]*$", sub("^.*: ", "", q$key))
+        q$text[!word & q$kind == "unknown"] <- paste0(
+          "not a cell: a text with a comma must be quoted (`left: \"text, more\"`).")
+        p <- .spec_keys_bind(p, q)
       }
     }
   }
