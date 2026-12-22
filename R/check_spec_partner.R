@@ -2,8 +2,8 @@
 # AVISITN, PARAM by PARAMN): used when the pair is one to one.  A partner with
 # a missing number, a text with two numbers or a number with two texts is not
 # used -- the values stay in today's order -- and the data check says which.
-# Only for a column a report shows as rows, columns or pages (its by, strata
-# and variables), not for every column of a dataset.
+# Only for a column a report shows as columns or pages (its by and strata),
+# not for every column of a dataset.
 .check_partner_rows <- function(study, adam, ids, get_df = NULL) {
   if (is.null(adam) || isFALSE(adam) || is.null(study$dir) || !length(ids)) return(.check_rows())
   x <- tryCatch(suppressMessages(suppressWarnings(.ard_spec_of_study(study, any_record = FALSE)$spec)),

@@ -83,3 +83,70 @@ test_that("the data check names a partner that is not one to one, for a variable
   # PARAM is in the data with its partner not one to one, but the report does not show it
   expect_identical(sum(ck$item == "data ADVS PARAM"), 0L)
 })
+
+# a report of its own: ADVS made by `then` (a relabelled visit), shown by it and by AVISIT
+op_then <- function(then = TRUE, arrange = FALSE) {
+  c("spec_version: 3", "id: T-9", "kind: table", "label: SYSBP by visit label",
+    "data:", "  - id: adsl_saf", "    from: ADSL", "    population: SAF",
+    "  - id: advs_saf", "    from: ADVS", "    subjects_in: adsl_saf",
+    "    where: !r PARAMCD == \"SYSBP\"",
+    if (arrange) "    arrange: [AVISIT]",
+    if (then) "    then: !r dplyr::mutate(VISL = ifelse(AVISIT == \"BASELINE\", \"Base\", AVISIT))",
+    "analysis:", "  - id: BIGN", "    method: categorical", "    data: adsl_saf", "    variables: [TRT01A]",
+    "  - id: SYSBP", "    method: continuous", "    data: advs_saf",
+    paste0("    by: [", if (then) "VISL, ", "AVISIT]"), "    variables: [AVAL]", "    statistics: ['N', mean]")
+}
+
+op_code <- function(lines) {
+  d <- withr::local_tempdir(.local_envir = parent.frame())
+  bds_study(d)
+  writeLines(lines, file.path(d, "spec", "outputs", "T-9.yml"))
+  list(d = d, code = paste(suppressMessages(tfl_ard_code(tfl_read_study_spec(d), output_id = "T-9",
+                                                          save = FALSE, part = "all")), collapse = "\n"))
+}
+
+test_that("a data row's `then` never sees a factor the step made; the variables it makes are ordered", {
+  skip_if_not_installed("haven")
+  skip_if_not_installed("cards")
+  r <- op_code(op_then(then = TRUE))
+  ard <- suppressMessages(tfl_build_ard(tfl_read_study_spec(r$d), dir = r$d, output_id = "T-9", save = FALSE))
+  a <- as.data.frame(ard)
+  s <- a[a$variable %in% "AVAL" & a$stat_name == "N", ]
+  visl <- unique(vapply(s$group1_level, function(z) as.character(z[[1L]]), ""))
+  # the relabelled visits are text, not factor codes
+  expect_true("Base" %in% visl)
+  expect_false(any(grepl("^[0-9]+$", visl)))
+  # the step comes after `then` (nothing before it: no arrange on the variable)
+  expect_false(grepl("order_levels(c(\"AVISIT\"), one_to_one = TRUE)", sub("(?s)^.*?advs_saf <-", "", r$code, perl = TRUE) |>
+                       (\(z) sub("(?s)mutate\\(VISL.*$", "", z, perl = TRUE))(), fixed = TRUE))
+  expect_match(r$code, "mutate\\(VISL[^|]*\\) \\|>\\s+order_levels\\(c\\(\"VISL\", \"AVISIT\"\\), one_to_one = TRUE\\)", perl = TRUE)
+})
+
+test_that("arrange and `then` on an ordered variable: order, arrange, text again, then, order again", {
+  skip_if_not_installed("haven")
+  r <- op_code(op_then(then = TRUE, arrange = TRUE))
+  at <- function(p) regexpr(p, r$code, fixed = TRUE)[[1L]]
+  first <- at("order_levels(c(\"AVISIT\"), one_to_one = TRUE)")
+  arr <- at("dplyr::arrange(AVISIT)")
+  txt <- at("order_levels(c(\"AVISIT\"), back_to_text = TRUE)")
+  thn <- at("mutate(VISL")
+  again <- at("order_levels(c(\"VISL\", \"AVISIT\"), one_to_one = TRUE)")
+  expect_true(all(c(first, arr, txt, thn, again) > 0L))
+  expect_true(first < arr && arr < txt && txt < thn && thn < again)
+  # no `then`: as before (the step once, no text step)
+  r2 <- op_code(op_then(then = FALSE, arrange = TRUE))
+  expect_false(grepl("back_to_text", r2$code, fixed = TRUE))
+  expect_identical(lengths(regmatches(r2$code, gregexpr("one_to_one = TRUE)", r2$code, fixed = TRUE))), 2L)
+})
+
+test_that("order_levels(back_to_text): only the variables the step ordered are text again", {
+  e <- op_env()
+  d <- data.frame(AVISIT = c("Week 4", "Baseline", "Week 12"), AVISITN = c(4, 0, 12),
+                  SEX = factor(c("F", "M", "F")), stringsAsFactors = FALSE)
+  d <- e$order_levels(d, c("AVISIT", "SEX"), one_to_one = TRUE)
+  expect_true(is.factor(d$AVISIT))
+  d <- dplyr::arrange(d, AVISIT)
+  t <- e$order_levels(d, c("AVISIT", "SEX"), back_to_text = TRUE)
+  expect_identical(t$AVISIT, c("Baseline", "Week 4", "Week 12"))
+  expect_true(is.factor(t$SEX))
+})

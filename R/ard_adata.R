@@ -533,14 +533,23 @@
     ord <- setdiff(c(order[[id]], .arrange_reads(arr)),
                    c(names(levels), .levels_vars(r$levels %||% NA), subj))
     ord <- ord[!grepl("^(TRT|ARM|ACTARM)", ord)]
+    # With a `then` (the row's own R, which must not see a factor this step
+    # made): the keys it arranges by are ordered first, made text again after
+    # the arrange, and the variables are ordered again after the `then`, so
+    # that the ones it makes are ordered too
+    arrv <- intersect(ord, .arrange_reads(arr))
+    pre <- if (length(thn)) arrv else ord
     steps <- c(steps0, jn$steps, .derive_steps(r$derive),
-               if (length(ord)) .order_levels_step(ord, one_to_one = TRUE),
+               if (length(pre)) .order_levels_step(pre, one_to_one = TRUE),
                # the columns kept: the subject, those the analyses read on
                # it (their by, strata, variables), the ones asked for, and
                # those `levels` and `arrange` read
                if (length(keep)) sprintf("dplyr::select(%s)",
-                                         paste(unique(c(subj, keep, reads[[id]], .levels_reads(r$levels %||% NA),
-                                                        .arrange_reads(arr))),
+                                         paste(c(unique(c(subj, keep, reads[[id]], .levels_reads(r$levels %||% NA),
+                                                          .arrange_reads(arr))),
+                                                 # (the partners the order after `then` reads)
+                                                 if (length(thn) && length(ord))
+                                                   sprintf("dplyr::any_of(%s)", .lay(.c_str(paste0(ord, "N")), width = Inf))),
                                                collapse = ", ")),
                # the same rows as the data it is made from: the same levels --
                # but a dataset read as it is has none yet
@@ -554,8 +563,10 @@
                # to choose the row `distinct` keeps, `then:` arranges first)
                if (length(arr)) sprintf("dplyr::arrange(%s)",
                                         paste(.arrange_terms(arr), collapse = ", ")),
+               if (length(thn) && length(arrv)) .order_levels_step(arrv, back_to_text = TRUE),
                # the R the row adds after its keys, as written (a step each)
-               thn)
+               thn,
+               if (length(thn) && length(ord)) .order_levels_step(ord, one_to_one = TRUE))
     out <- c(out, .make_code(id, base, steps))
   }
   out

@@ -1259,10 +1259,11 @@
 }
 
 # order_levels() as a step of a read: the categories named when there are
-.order_levels_step <- function(cats, from = NULL, one_to_one = FALSE) {
+.order_levels_step <- function(cats, from = NULL, one_to_one = FALSE, back_to_text = FALSE) {
   args <- c(if (length(cats)) .lay(.c_str(cats), width = Inf),
             if (length(from)) paste("from =", from),
-            if (one_to_one) "one_to_one = TRUE")
+            if (one_to_one) "one_to_one = TRUE",
+            if (back_to_text) "back_to_text = TRUE")
   sprintf("order_levels(%s)", paste(args, collapse = ", "))
 }
 

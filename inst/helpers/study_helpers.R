@@ -163,7 +163,16 @@ reorder_by <- function(x, by) {
 # `one_to_one = TRUE` (a report's own step, after its derive): a category is
 # put in its partner's order only when the partner is one to one with it.
 #   adlb |> order_levels(c("AVISIT", "PARAM"), one_to_one = TRUE)
-order_levels <- function(data, vars = NULL, from = NULL, ..., one_to_one = FALSE) {
+# `back_to_text = TRUE`: the variables `one_to_one` made factors are text again
+# (the row's own R, `then:`, is written after it and sees text).
+order_levels <- function(data, vars = NULL, from = NULL, ..., one_to_one = FALSE,
+                         back_to_text = FALSE) {
+  if (isTRUE(back_to_text)) {
+    for (v in intersect(vars, names(data))) {
+      if (isTRUE(attr(data[[v]], "by_partner"))) data[[v]] <- as.character(data[[v]])
+    }
+    return(data)
+  }
   lists <- list(...)
   if (length(lists)) data <- set_levels(data, ...)
   arms <- grep("^(TRT|ARM|ACTARM)", names(data), value = TRUE)
@@ -214,6 +223,7 @@ order_levels <- function(data, vars = NULL, from = NULL, ..., one_to_one = FALSE
     if (identical(src, data)) key <- x
     first <- vapply(lv, function(l) suppressWarnings(min(src[[pair]][key %in% l], na.rm = TRUE)), 0)
     data[[v]] <- factor(x, levels = lv[order(first, match(lv, lv))])
+    if (isTRUE(one_to_one) && !v %in% arms) attr(data[[v]], "by_partner") <- TRUE
   }
   data
 }
