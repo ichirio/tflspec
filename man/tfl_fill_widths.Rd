@@ -69,7 +69,11 @@ writeLines(c("datasets:", "  - {dataset: ADSL, level: ADaM, path: adam/adsl.rds}
            file.path(d, "spec", "data.yml"))
 writeLines(c("rounding: sas", "tokens: {COMPANY: Sample Pharma, STATUS: DRAFT}"),
            file.path(d, "spec", "options.yml"))
-o <- tfl_output("T-1", "table",
+# (a study reads its own copy of a series: tflplanner makes it in a real study)
+dir.create(file.path(d, "spec", "series"), showWarnings = FALSE)
+file.copy(system.file("series", "tflspec_v1", package = "tflspec"),
+          file.path(d, "spec", "series"), recursive = TRUE)
+o <- tfl_output("T-1", "table", label = "Demographics",
                 template = list(name = c("tflspec_v1/page_standard", "tflspec_v1/style_table")))
 o$ard <- list(analyses = list(list(id = "AGE", method = "continuous", dataset = "ADSL",
                                    population = "SAF", by = list("TRT01A"),

@@ -318,7 +318,7 @@ params:
     step: content
     tier: usual
     description: "The statistics of the summary table inside the panel, in this order: per group (n, events, median, median_ci) a column each, the comparison (hr, hr_ci of each group against ref_group; pvalue, the log-rank test's) rows under the groups. Leave it out (the default) for no table, and no analysis for it."
-    help: {ja: "図の枠の中の要約の表に出す統計量（この順）。群ごとの統計量（n・events・median・median_ci）は 1 つずつ列に、比較（hr・hr_ci は各群と `ref_group` の群の比、pvalue は log-rank 検定）は群の下の行に出す。書かない時（既定）は、表も、そのための解析も作らない。"}
+    help: {ja: "図の枠の中の要約の表に出す統計量（この順）。群ごとの統計量（n・events・median・median_ci）は 1 つずつ列に、比較（hr・hr_ci は各群と `ref_group` の群の比、pvalue は log-rank 検定）は群の下の行に出す。書かない時（デフォルト）は、表も、そのための解析も作らない。"}
   ref_group:
     type: level
     input: pick
@@ -346,7 +346,7 @@ params:
     tier: other
     label: {en: "Summary decimals", ja: "要約の小数の桁"}
     description: "The decimals of the summary table's statistics; one left out keeps its default. A p-value below the last decimal is shown as <0.0001 (4 decimals)."
-    help: {ja: "要約の表の統計量の小数の桁。書かない統計量は既定の桁。最後の桁より小さい p 値は、`<0.0001`（4 桁の時）と示す。"}
+    help: {ja: "要約の表の統計量の小数の桁。書かない統計量はデフォルトの桁。最後の桁より小さい p 値は、`<0.0001`（4 桁の時）と示す。"}
   summary_position:
     type: enum[top_right|top_left|bottom_right|bottom_left]
     input: pick

@@ -301,7 +301,7 @@ params:
     tier: usual
     description: "The y axis title. None - Mean (95% CI), of conf_level, for the
       default statistics, else the estimate's name."
-    help: {ja: "y 軸のタイトル。指定しない時は、既定の統計量なら Mean (95% CI)（水準は `conf_level`）、それ以外は推定値の名前。"}
+    help: {ja: "y 軸のタイトル。指定しない時は、デフォルトの統計量なら Mean (95% CI)（水準は `conf_level`）、それ以外は推定値の名前。"}
   axis_title_width:
     type: number
     input: text

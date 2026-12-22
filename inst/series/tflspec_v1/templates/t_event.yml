@@ -72,7 +72,7 @@ params:
     tier: key
     label: {en: "Records kept", ja: "残すレコードの条件"}
     description: "A condition on the records rec_sub keeps, as R (TRTEMFL == \"Y\"); none - every record of the analysis set's subjects."
-    help: {ja: "rec_sub に残す記録の条件（R の式。例 TRTEMFL == \"Y\"）。指定しない時は、解析対象集団の被験者の全記録。"}
+    help: {ja: "rec_sub に残すレコードの条件（R の式。例 TRTEMFL == \"Y\"）。指定しない時は、解析対象集団の被験者の全レコード。"}
   by:
     role: group
     free: false

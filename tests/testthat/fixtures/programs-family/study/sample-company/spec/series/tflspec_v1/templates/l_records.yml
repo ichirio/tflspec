@@ -5,10 +5,10 @@
 # and the analysis set (population) are arguments, and so are the records
 # kept (`where`: a serious event, a severe one ...; lst_sub's `where`) and
 # the subjects kept besides the analysis set (`subject_where`, adsl_sub's),
-# none by default (canon 12-07); a report's `data:` row of the same id
+# none by default; a report's `data:` row of the same id
 # still adds to its row.  A listing has no analysis step (no
-# BIGN, canon 2026-11-15: an output that counts nothing passes its data on)
-# and applies no labels (canon 2026-11-12: a listing prints the data's values).
+# BIGN: an output that counts nothing passes its data on)
+# and applies no labels.
 # One plan_listing of type multiline (a column's values stacked in its
 # cell, the columns kept to the page): one listing template a
 # plan_listing type, no `type` param (owner 12-07, PRINCIPLES 2b2c867); a
@@ -44,7 +44,7 @@ params:
     tier: key
     label: {en: "Records kept", ja: "残すレコードの条件"}
     description: "A condition on the records lst_sub keeps, as R (AESER == \"Y\"); none - every record of the analysis set's subjects."
-    help: {ja: "lst_sub に残す記録の条件（R の式。例 AESER == \"Y\"）。指定しない時は、解析対象集団の被験者の全記録。"}
+    help: {ja: "lst_sub に残すレコードの条件（R の式。例 AESER == \"Y\"）。指定しない時は、解析対象集団の被験者の全レコード。"}
   subject_where:
     type: r
     input: condition

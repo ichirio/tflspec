@@ -242,7 +242,7 @@ params:
     tier: other
     label: {en: "N column", ja: "N の列"}
     description: "Whether the column of the rows' subjects (N) is shown (false, for one, when n_by_arm has each arm's)."
-    help: {ja: "行ごとの症例数（N）の列を示すか。`n_by_arm` で群ごとの数を示す時などは false。"}
+    help: {ja: "行ごとの被験者数（N）の列を示すか。`n_by_arm` で群ごとの数を示す時などは false。"}
   n_by_arm:
     type: list<level>
     input: pick
@@ -291,7 +291,7 @@ derive:
   strata_text: {join: "{strata}", sep: ", "}
   # the model's arms: those with subjects, the reference first (`ref`, else
   # the first in the code list's order) -- set after the code lists, which
-  # give the data their list's order (tflspec#1342)
+  # give the data their list's order
   ref_groups: {if: "{ref}", then: 'stats::relevel(droplevels(as.factor({by})), ref = "{ref}")', else: 'droplevels(as.factor({by}))'}
   cox_formula:
     if: "{strata}"

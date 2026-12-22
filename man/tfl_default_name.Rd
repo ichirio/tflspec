@@ -22,7 +22,7 @@ The name, a string.
 }
 \description{
 The name a screen and the AI kit give an object a person adds to a
-report, so that both give the same (OBJECTS.md B-9): a data row
+report, so that both give the same: a data row
 \verb{<dataset, lower case>_sub} (\code{adsl_sub}; \code{adsl_sub2}, \code{adsl_sub3} ...
 when the report has it), a new object \verb{<kind>_<n>} (\code{plot_1},
 \code{model_1}, \code{value_1}; a kind tflspec does not know, \verb{obj_<n>}), the
