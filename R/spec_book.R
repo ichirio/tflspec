@@ -181,6 +181,15 @@ tfl_write_report_spec <- function(spec, path) {
 #' @return `path`, invisibly.
 #' @seealso [tfl_write_table_spec()], [tfl_write_ard_spec()],
 #'   [tfl_write_listing_spec()]
+#' @examples
+#' sp <- tfl_table_spec(
+#'   tables = data.frame(output_id = "T1", cols = "TRT01A"),
+#'   cells = data.frame(output_id = "T1", variable = "AGE",
+#'                      template = "{mean} ({sd})"))
+#' f <- tempfile(fileext = ".xlsx")
+#' tfl_write_specs(f, table = sp)
+#' readxl::excel_sheets(f)
+#' unlink(f)
 #' @export
 tfl_write_specs <- function(path, ard = NULL, table = NULL, report = NULL,
                             listing = NULL) {
