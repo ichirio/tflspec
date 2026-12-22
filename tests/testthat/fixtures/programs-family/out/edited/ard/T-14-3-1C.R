@@ -9,6 +9,9 @@ stopifnot("run it from the study folder" = file.exists("study.yml"))
 # this run of the program: the study's setup runs once in it
 options(tflplanner.run = basename(tempfile("run")))
 source("programs/study_setup.R")
+# the ADaM it uses, as the study's setup reads them
+adsl <- study$adam$adsl
+adae <- study$adam$adae
 
 report_id <- "T-14-3-1C"
 

@@ -87,8 +87,6 @@ sets \code{R_LIBS} for the child R it starts and puts it back.\tabular{lcll}{
    \code{tflspec.ard_sources} \tab  \tab unset: no source files recorded \tab The setup files an ARD is built with (written by the study's setup, read by \code{save_ard()}). \cr
    \code{tflspec.ggplot2_version} \tab yes \tab unset: the installed ggplot2's major.minor \tab The ggplot2 version the figure code targets. \cr
    \code{tflspec.outputs_dir} \tab yes \tab unset: \code{spec/outputs} \tab The folder of the report files, relative to the study folder (the AI drafts). \cr
-   \code{tflspec.plain_ns} \tab yes \tab unset (FALSE) \tab Internal: tflspec's own in-memory run, code with plain \verb{pkg::} names. \cr
-   \code{tflspec.user_attached} \tab yes \tab unset \tab Internal: the packages a program's own code attaches, set while code is made. \cr
    \code{tflspec.fig_in_program} \tab  \tab unset (FALSE) \tab Internal: a figure's code is made as part of a program. \cr
    \code{rtfreporter.ard_pipe} \tab yes \tab \verb{\|>} \tab The pipe the generated ARD code is written with (\verb{\%>\%}, \verb{\|>}, \code{rstudio}). \cr
    \code{rtfreporter.font_size_half_points} \tab yes \tab 18 \tab The font size a figure's page size is measured in. \cr

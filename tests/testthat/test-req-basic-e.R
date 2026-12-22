@@ -206,22 +206,6 @@ test_that("SR0616 what the sheets cannot move is written to spec/_not_converted.
   expect_true("adam_meta" %in% vapply(nc, function(e) e$sheet, ""))
 })
 
-test_that("SR0617 a figure comes back as the designer's definition (design) or as its items (items)", {
-  d <- rbe_study()
-  writeLines(c("id: F-1", "kind: figure", "label: Fig one",
-               "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_figure]}",
-               "data: [{id: data, from: ADSL, population: SAF}]",
-               "content:", "  - ggplot: {data: data, mapping: {x: AGE, y: AGE}}",
-               "  - geom_point: {size: 2}"),
-             file.path(d, "spec", "outputs", "F-1.yml"))
-  a <- tfl_read_outputs(d)[["F-1"]]
-  sh <- suppressMessages(tfl_sheets_from_yaml(d))
-  for (fg in c("design", "items")) {
-    to <- rbe_to_yaml(sh, figures = fg)
-    expect_identical(tfl_read_outputs(to)[["F-1"]]$content, a$content, info = fg)
-  }
-})
-
 test_that("SR0618 a report with no template cell takes its kind's standard template of the series", {
   d <- rbe_sample()
   sh <- suppressMessages(tfl_sheets_from_yaml(d))

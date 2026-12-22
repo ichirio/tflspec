@@ -11,6 +11,8 @@ stopifnot("run it from the study folder" = file.exists("study.yml"))
 options(tflplanner.run = basename(tempfile("run")))
 # the study's setup: its packages, data, helpers and rounding, the reports' page
 source("programs/study_setup.R")
+# the ADaM it uses, as the study's setup reads them
+adsl <- study$adam$adsl
 
 report_id <- "T-91"
 

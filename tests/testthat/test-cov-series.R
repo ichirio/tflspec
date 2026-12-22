@@ -66,9 +66,12 @@ test_that("the option's folder is found after dir, and its source is option", {
 
 # ---- series.yml's shapes ----------------------------------------------------
 
-test_that("an empty series.yml is a series with no values and no descriptions", {
+test_that("a series.yml with only its name is a series with no values and no descriptions", {
   root <- cs_root()
   cs_make(root, lines = character())
+  # (an empty one names no series: it stops)
+  expect_error(tfl_series_read("demo_v1", dir = root), "writes no name:", fixed = TRUE)
+  cs_make(root, lines = "name: demo_v1")
   s <- tfl_series_read("demo_v1", dir = root)
   expect_s3_class(s, "tfl_series")
   expect_identical(s$values, list())
