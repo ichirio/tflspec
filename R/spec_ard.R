@@ -75,7 +75,14 @@
     .ard_stop("A YAML study's ARD: read the study with tfl_read_study_spec(dir).")
   }
   # (`sheets`: the study's sheets, when the caller has them already)
-  b <- sheets %||% .sheets_of_study(study$dir)
+  # (a report asked for by its id, nothing else given: its own file's sheets
+  # alone, not the whole study's -- the sheets of the others are filtered away
+  # below anyway; the checks and the app ask for no id here and keep the
+  # whole study's memo)
+  one <- if (isTRUE(asked) && is.null(sheets) && is.null(outputs) && !is.null(output_id)) {
+    .sheets_of_reports(study, output_id)
+  }
+  b <- sheets %||% one$sheets %||% .sheets_of_study(study$dir)
 
   ids <- vapply(study$toc$outputs %||% list(), function(e) e$id %||% NA_character_, "")
   in_toc <- function(d) {
@@ -97,7 +104,8 @@
   # (`outputs`: the reports the caller has, .ard_spec_of_output())
   # (the reports asked for are read alone, from their own files; the study's
   # reports all when one is not found that way, to say which there are)
-  outs <- outputs %||% (if (!is.null(output_id)) .read_outputs_some(study$dir, output_id)) %||%
+  outs <- outputs %||% one$outputs %||%
+    (if (!is.null(output_id)) .read_outputs_some(study$dir, output_id)) %||%
     tfl_read_outputs(study$dir, skip_bad = TRUE)
   # (an id that is no report: said, not an empty result)
   if (isTRUE(asked) && length(missing <- setdiff(output_id, c(names(outs), ids)))) {
