@@ -366,7 +366,7 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
   # spec/options.yml: the study sheet's rounding.  Only `rounding:` is
   # written; a file there keeps its `tokens:` (the sheets have none)
   if (!is.null(sp)) {
-    of <- .options_yml_set_rounding(file.path(to, tfl_study_layout()[["spec"]]), .study_rounding(sp))
+    of <- .options_yml_set_rounding(file.path(to, tfl_study_layout()[["spec"]]), .study_rounding(sp, default = FALSE))
     if (!is.null(of)) files <- c(files, of)
   }
   # (the reports read below: a reference's rows are the study's lists')
