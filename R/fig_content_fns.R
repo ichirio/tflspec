@@ -502,37 +502,18 @@ forest_hr <- function(ard, params = list(), codelists = NULL) {
   o <- pp_default_options("forest")
   opt <- function(k, d) { x <- o[[k]]; if (is.null(x) || identical(x, "")) d else x }
   base_size <- as.numeric(opt("base_size", 10))
-  shape <- pp_shape_code(opt("point_shape", "solid_square"))
   line_width <- as.numeric(opt("line_width", 0.5))
-  g <- ggplot2::ggplot(pts, ggplot2::aes(x = .data$estimate, y = .data$y)) +
-    ggplot2::geom_vline(xintercept = 1, linetype = opt("ref_linetype", "dashed"),
-                        colour = opt("ref_line_colour", "grey50"),
-                        linewidth = as.numeric(opt("ref_line_width", 0.5))) +
-    ggplot2::geom_errorbar(ggplot2::aes(xmin = .data$conf.low, xmax = .data$conf.high),
-                           orientation = "y", width = as.numeric(opt("errorbar_width", 0.25)),
-                           linewidth = line_width, na.rm = TRUE)
-  g <- g + if (isTRUE(p$size_by_n)) {
-    ggplot2::geom_point(ggplot2::aes(size = .data$n_obs), shape = shape, na.rm = TRUE)
-  } else {
-    ggplot2::geom_point(shape = shape, size = as.numeric(opt("point_size", 2.5)), na.rm = TRUE)
-  }
-  if (isTRUE(p$size_by_n)) g <- g + ggplot2::scale_size_area(max_size = 4, guide = "none")
-  if (!is.null(p$favours)) {
-    g <- g + ggplot2::annotate("text", x = c(1, 1), y = 0, label = paste0(c("", "  "), p$favours, c("  ", "")),
-                               hjust = c(1, 0), size = base_size / ggplot2::.pt * 0.8)
-  }
+  g <- .fig_interval_layers(ggplot2::ggplot(pts, ggplot2::aes(x = .data$estimate, y = .data$y)),
+                            pts, ref = 1, opt = opt, size_by_n = p$size_by_n)
+  if (!is.null(p$favours)) g <- g + .fig_favours_layer(p$favours, 1, 0, base_size)
   # the x axis even about 1 (log): the favours' labels a half each; an end
   # given, the panel ends there (the other end its mirror), and an interval
   # that goes beyond has an arrow at that end
   m <- max(abs(log(c(pts$conf.low, pts$conf.high, p$x_breaks, 0.5, 2))), na.rm = TRUE) * 1.05
   given <- .forest_hr_limits(p$x_min, p$x_max)
   lim <- given %||% exp(c(-m, m))
-  ends <- .forest_hr_arrows(pts, lim)
-  if (nrow(ends)) {
-    g <- g + ggplot2::geom_segment(ggplot2::aes(x = .data$x, xend = .data$xend, y = .data$y, yend = .data$y),
-                                   data = ends, inherit.aes = FALSE, linewidth = line_width,
-                                   arrow = grid::arrow(length = grid::unit(2, "mm")))
-  }
+  ends <- .fig_interval_arrows(pts, lim, log = TRUE)
+  if (nrow(ends)) g <- g + .fig_arrow_layer(ends, line_width)
   g +
     ggplot2::scale_x_log10(breaks = p$x_breaks %||% ggplot2::waiver(), limits = lim,
                            oob = function(x, ...) x,
@@ -548,18 +529,6 @@ forest_hr <- function(ard, params = list(), codelists = NULL) {
     ggplot2::theme(axis.text.y.left = ggplot2::element_text(hjust = 0),
                    axis.text.y.right = ggplot2::element_text(hjust = 0, family = "mono"),
                    legend.position = "none")
-}
-
-# The arrows of the intervals that go beyond the axis's ends `lim`: a row
-# each, the last 4% of the axis (log) up to the end (an interval that is
-# wholly beyond an end is its arrow alone)
-.forest_hr_arrows <- function(rows, lim) {
-  d <- (log(lim[[2L]]) - log(lim[[1L]])) * 0.04
-  low <- which(rows$conf.low < lim[[1L]])
-  high <- which(rows$conf.high > lim[[2L]])
-  data.frame(y = rows$y[c(low, high)],
-             x = rep(c(lim[[1L]] * exp(d), lim[[2L]] * exp(-d)), c(length(low), length(high))),
-             xend = rep(lim, c(length(low), length(high))))
 }
 
 # A number as text with `digits` decimals, rounded by the study's rule
@@ -689,7 +658,7 @@ forest_hr <- function(ard, params = list(), codelists = NULL) {
     pieces[[length(pieces) + 1L]] <- r
   }
   rows <- do.call(rbind, pieces)
-  rows$y <- rev(seq_len(nrow(rows)))
+  rows$y <- .fig_row_y(nrow(rows))
   rownames(rows) <- NULL
   # the text columns at the right, each as wide as its widest (a mono font):
   # N, each n_by_arm arm's events/subjects, the hazard ratio (95% CI)
@@ -697,9 +666,8 @@ forest_hr <- function(ard, params = list(), codelists = NULL) {
             stats::setNames(lapply(arm_cols, function(k) ifelse(rows$head, "", rows[[k]])),
                             if (length(n_by_arm)) paste(n_by_arm, "E/N") else character()),
             stats::setNames(list(rows$txt), hr_header))
-  pad <- function(x, w) formatC(x, width = -w)
-  w <- vapply(names(cols), function(k) max(nchar(c(k, cols[[k]]))), 0)
-  rows$txt <- do.call(paste, c(Map(pad, cols, w), sep = "  "))
-  attr(rows, "heading") <- paste(unlist(Map(pad, names(cols), w)), collapse = "  ")
+  txt <- .fig_text_columns(cols)
+  rows$txt <- txt$rows
+  attr(rows, "heading") <- txt$heading
   rows
 }
