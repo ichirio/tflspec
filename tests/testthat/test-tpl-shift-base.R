@@ -383,6 +383,12 @@ test_that("SR0918 t_shift with by [TRT01A, SEX] and total: the Total column's he
     warning = function(x) { w <<- c(w, conditionMessage(x)); invokeRestart("muffleWarning") })
   txt <- readLines(r$rtf, warn = FALSE)
   expect_false(any(grepl("N=NA", txt, fixed = TRUE)))
-  expect_true(any(grepl("Total", txt, fixed = TRUE)))
+  # (the subjects counted from the data: each group's, the Total their sum)
+  sl <- tflspec::adsl
+  arm <- as.character(sl$TRT01A)[sl$SAFFL %in% "Y" & !is.na(sl$TRT01A) & nzchar(as.character(sl$TRT01A))]
+  n <- table(arm)
+  head <- gsub("\\\\[a-z0-9]+ ?", "", grep("N=", txt, value = TRUE))
+  expect_true(any(grepl(sprintf("Total (N=%d)", length(arm)), head, fixed = TRUE)))
+  for (a in names(n)) expect_true(any(grepl(sprintf("%s (N=%d)", a, n[[a]]), head, fixed = TRUE)), label = a)
   expect_false(any(grepl("printed as NA", w, fixed = TRUE)))
 })
