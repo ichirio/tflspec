@@ -36,14 +36,34 @@
     !is.null(v) && !inherits(v, "tfl_unset") && length(v) == 1L && !is.na(v) &&
       nzchar(trimws(as.character(unclass(v))))
   }, w)
+  raw <- vapply(keep, function(v) trimws(as.character(unclass(v))), "")
+  # (a condition the template's and the report's rows add up to carries whose
+  # it is, `# condition of ...`: .where_both(); an empty one is none)
+  mark <- " *# condition of [^\n]*$"
+  owner <- ifelse(grepl(mark, raw), sub("^.*# condition of ([^\n]*)$", "\\1", raw), NA_character_)
+  items_all <- sub(mark, "", raw)
+  full <- nzchar(trimws(items_all))
+  keep <- keep[full]
+  items <- items_all[full]
+  owner <- owner[full]
   if (!length(keep)) return(NULL)
-  items <- vapply(keep, function(v) trimws(as.character(unclass(v))), "")
   # (a report's own row before its template fills it: joined once filled)
   if (any(grepl(.tr_ref_re, items))) return(w)
   txt <- do.call(.tpl_and, as.list(items))
+  if (length(items) > 1L && any(!is.na(owner))) txt <- .tpl_and_owned(items, owner)
   out <- if (any(vapply(keep, inherits, NA, "tfl_r"))) tfl_r(txt) else txt
   if (length(items) > 1L) attr(out, "tfl_where_items") <- unname(items)
   out
+}
+
+# the conditions joined as .tpl_and() does, each after a comment of whose it is
+.tpl_and_owned <- function(items, owner) {
+  x <- vapply(vapply(items, .r_no_comments, ""), function(v) {
+    e <- tryCatch(str2lang(v), error = function(err) NULL)
+    if (is.call(e) && as.character(e[[1L]]) %in% c("|", "||")) sprintf("(%s)", v) else v
+  }, "")
+  owner[is.na(owner)] <- "the template"
+  paste0(sprintf("# condition of %s\n%s", owner, x), collapse = " &\n")
 }
 
 # R code without its `#` comments (one inside a string stays), the lines kept;

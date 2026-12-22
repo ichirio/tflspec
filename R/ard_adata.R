@@ -208,6 +208,22 @@
   })))
 }
 
+# A row's condition that is the template's and the report's together
+# (`# condition of ...` before each, SR1379): after the filter, the message
+# that no record meets them all, naming each condition and whose it is.  NULL
+# for a condition of one origin
+.where_none_step <- function(whr, id) {
+  if (!grepl("^# condition of ", whr)) return(NULL)
+  parts <- strsplit(sub("^# condition of ", "", whr), "\n# condition of ")[[1L]]
+  say <- vapply(parts, function(p) {
+    o <- sub("\n.*$", "", p)
+    cnd <- trimws(sub(" *&\\s*$", "", trimws(sub("^[^\n]*\n", "", p))))
+    sprintf("%s: %s", o, gsub("\\s+", " ", cnd))
+  }, "", USE.NAMES = FALSE)
+  msg <- sprintf("Data row %s: no record meets all the conditions (%s).", id, paste(say, collapse = "; "))
+  sprintf("(\\(d) { if (!nrow(d)) message(%s); d })()", deparse(msg))
+}
+
 # The pieces of a `then` (R text): its steps at the top-level `|>`s, each
 # one a step of the data's pipe (the text itself when it does not split)
 .then_steps <- function(x) {
@@ -460,7 +476,7 @@
     # the subjects an analysis data above kept (a report's own analysis set)
     if (!is.na(r$subjects_in)) pop <- r$subjects_in
     whr <- if (!is.na(r$where)) r$where
-    flt <- if (!is.null(whr)) sprintf("dplyr::filter(%s)", whr)
+    flt <- if (!is.null(whr)) c(sprintf("dplyr::filter(%s)", whr), .where_none_step(whr, id))
     add <- .split_bar(r$add)
     keep <- .split_bar(r$keep)
     dis <- .split_bar(r$distinct)
