@@ -140,7 +140,7 @@ test_that("a report with flow-style !unset is read by tfl_read_output()", {
 test_that("a report written and read again is the same", {
   out <- tfl_read_output(yml_fixture("outputs", "T-14-1-1.yml"))
   out$content[[6L]]$args$bold <- tfl_unset()
-  out$page$rtf_tables <- list(border = tfl_call("rtf_border", list(top = "single")))
+  out$page$rtf_titles <- list(border = tfl_call("rtf_border", list(top = "single")))
   f <- withr::local_tempfile(fileext = ".yml")
   tfl_write_output(out, f)
   txt <- readLines(f)
@@ -149,7 +149,7 @@ test_that("a report written and read again is the same", {
   expect_true(any(grepl("!unset", txt, fixed = TRUE)))
   back <- tfl_read_output(f)
   expect_s3_class(back$content[[6L]]$args$bold, "tfl_unset")
-  expect_s3_class(back$page$rtf_tables$border, "tfl_call")
+  expect_s3_class(back$page$rtf_titles$border, "tfl_call")
   # the parts compared without the unset (its value is nothing)
   back$content[[6L]]$args$bold <- NULL
   out$content[[6L]]$args$bold <- NULL

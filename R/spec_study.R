@@ -195,6 +195,7 @@ tfl_read_study_spec <- function(dir) {
   p <- .data_yml_key_problems(data_yml, file.path("spec", .study_file("data")))
   .spec_keys_raise(p)
   data_yml <- .data_yml_clean(data_yml, p)
+  .data_yml_check_rows(data_yml, file.path("spec", .study_file("data")))
   out <- structure(list(
     study = study,
     data = .calls_in(data_yml),

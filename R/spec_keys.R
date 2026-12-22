@@ -790,3 +790,33 @@
   p
 }
 .keys_without <- function(x, drop) x[!names(x) %in% drop]
+
+# What data.yml's populations and datasets must be (SR1366, SR1367): an id
+# or a dataset given twice, and a population with no `dataset:`, are errors
+# that name it.  `y`, data.yml as a list.
+.data_yml_check_rows <- function(y, file = "spec/data.yml") {
+  msg <- character()
+  rows <- function(top) {
+    x <- y[[top]]
+    if (is.list(x) && is.null(names(x))) Filter(.is_map, x) else list()
+  }
+  pops <- rows("populations")
+  ids <- vapply(pops, function(r) .na_scalar(unlist(r[["id"]])), "")
+  for (id in unique(ids[!is.na(ids) & duplicated(ids)])) {
+    msg <- c(msg, sprintf("`populations:` has the id `%s` twice; an id names one analysis set, so remove or rename one.", id))
+  }
+  no_ds <- vapply(pops, function(r) is.null(r[["dataset"]]) || is.na(.na_scalar(unlist(r[["dataset"]]))), NA)
+  for (i in which(no_ds)) {
+    msg <- c(msg, sprintf(paste0("population `%s` has no `dataset:`; write the dataset it is a set of ",
+                                 "(`dataset: ADSL`)."), if (is.na(ids[i])) sprintf("row %d", i) else ids[i]))
+  }
+  ds <- vapply(rows("datasets"), function(r) .na_scalar(unlist(r[["dataset"]])), "")
+  for (d in unique(ds[!is.na(ds) & duplicated(ds)])) {
+    msg <- c(msg, sprintf("`datasets:` has the dataset `%s` twice; give each dataset one row.", d))
+  }
+  if (length(msg)) {
+    stop(sprintf("%s: %s", file, paste(msg, collapse = sprintf("\n%s: ", file))), call. = FALSE)
+  }
+  invisible(y)
+}
+

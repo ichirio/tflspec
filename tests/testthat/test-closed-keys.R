@@ -68,3 +68,18 @@ test_that("a report's page: with a typo stops when the report is read", {
   expect_s3_class(e, "tflspec_spec_keys")
   expect_match(conditionMessage(e), "did you mean `page: footnotes:`", fixed = TRUE)
 })
+
+test_that("data.yml: an id twice, a dataset twice and a population with no dataset stop (SR1366, SR1367)", {
+  err <- function(lines) tryCatch(tfl_read_study_spec(data_study(lines)), error = function(e) conditionMessage(e))
+  m <- err(c("populations:", "  - {id: SAF, dataset: ADSL, where: 'a == 1'}",
+             "  - {id: SAF, dataset: ADSL, where: 'a == 2'}"))
+  expect_match(m, "`populations:` has the id `SAF` twice", fixed = TRUE)
+  expect_match(m, "spec/data.yml", fixed = TRUE)
+  m <- err(c("datasets:", "  - {dataset: ADSL, path: a.xpt}", "  - {dataset: ADSL, path: b.xpt}"))
+  expect_match(m, "`datasets:` has the dataset `ADSL` twice", fixed = TRUE)
+  m <- err(c("populations:", "  - {id: SAF, where: 'a == 1'}"))
+  expect_match(m, "population `SAF` has no `dataset:`", fixed = TRUE)
+  expect_no_error(tfl_read_study_spec(data_study(c("populations:", "  - {id: SAF, dataset: ADSL}",
+                                                   "  - {id: FAS, dataset: ADSL}"))))
+})
+
