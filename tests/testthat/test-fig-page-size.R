@@ -43,13 +43,3 @@ test_that("the report step sizes only what is said", {
   expect_true(any(grepl("rtf_figures(plot, width_twips = 13680)", code, fixed = TRUE)))
 })
 
-test_that("an old design's size is read as nothing: its report's now", {
-  d <- tflspec:::.fig_design_from_list(list(plot = list(width = 9, height = 5, units = "in", dpi = 150)))
-  expect_null(d$plot$width)
-  expect_identical(d$plot$dpi, 150)
-  expect_false("width" %in% tfl_fig_parts()$field[tfl_fig_parts()$piece == "plot"])
-  # a script of its own: saved at the size it is given
-  code <- tfl_fig_design_code(tfl_fig_template("box_by_group", group = "TRT01A"), "f", width_in = 8, height_in = 3)
-  expect_true("fig_width  <- 8" %in% code)
-  expect_true("fig_height <- 3" %in% code)
-})

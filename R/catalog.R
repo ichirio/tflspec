@@ -137,7 +137,7 @@ tfl_fig_catalog <- function(status = NULL) {
 #' Figure types and styles
 #'
 #' The implemented rows of [tfl_fig_catalog()]: the types and styles the
-#' figure designer's templates draw ([tfl_fig_templates()]).
+#' figure templates draw.
 #'
 #' @return A data frame: `type`, `style`, `default`, `description`.
 #' @export

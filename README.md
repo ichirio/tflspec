@@ -134,31 +134,20 @@ rows a page) and `listing_cols` (one row a printed column).
 ```r
 spec  <- tfl_read_listing_spec("spec/listing_figure_spec.xlsx")
 tfl_listing_code(spec, "L-16-2-7", datasets = catalog)   # the program
-pages <- tfl_listing(adae, spec, "L-16-2-7")             # or the pages
 ```
 
-`tfl_as_listing_spec()` writes a listing coded with rtfreporter back as a
-spec.
+## Figures
 
-## Figure design
-
-A figure is a YAML design -- its data steps, statistics and layers -- that
-`tfl_fig_design_code()` writes as a ggplot2 script depending only on dplyr
-and ggplot2 (+ ggsurvfit / patchwork). Start from one of 28 templates:
-
-```r
-d <- tfl_fig_template("km_risk_table", param = "OS", group = "TRT01P")
-tfl_check_fig_design(d, adam)
-cat(tfl_fig_design_code(d), sep = "\n")
-```
+A figure is a report on one of the series' figure templates, with its
+arguments; its content is function calls (`content:`), and its program
+draws it with ggplot2 (+ ggsurvfit / patchwork). A ggplot2 script becomes
+a figure's content with `tfl_fig_content_from_r()`.
 
 | KM with the number at risk | forest plot | mean by visit |
 |---|---|---|
 | ![A Kaplan-Meier plot by arm with the number at risk under the x axis](man/figures/quick_km_risk.png) | ![A forest plot of hazard ratios by subgroup with their intervals](man/figures/type_forest_hr.png) | ![Mean and standard error by visit, one line per arm, with n under the axis](man/figures/type_mean_se_n.png) |
 
 `tfl_fig_style()` holds every look-and-feel value of a study's figures.
-The older sheet-based figure spec (`tfl_fig_spec()`, `tfl_fig_code()`)
-remains for now; new work should use the figure design.
 
 ## CDISC ARS
 

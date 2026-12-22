@@ -99,19 +99,5 @@ list(
   rc("L01", function(s) { s$listings$listing_cols <- s$listings$listing_cols[0, ]; s },
      "L-1", "listings", "", "", level = "hand", data = FALSE),
   rc("L02", function(s) { s$listings$listing_cols$vars[2] <- "AETERM"; s },
-     "L-1", "listing_cols", "2", "vars", level = "error"),
-  rc("F01", function(s) {
-       s$figures <- list(`F-1` = tfl_fig_design(
-         data = list(list(step = "read", dataset = "ADSL"),
-                     list(step = "derive", variable = "X"))))
-       s
-     }, "F-1", "design", "data[2] derive", "expr", level = "hand", data = FALSE),
-  rc("F02", function(s) {
-       s$figures <- list(`F-1` = tfl_fig_template("km_simple", group = "TRT01A"))
-       s
-     }, "F-1", "design", "layers", "", data = FALSE),
-  rc("F03", function(s) {
-       s$figures <- list(`F-1` = tfl_fig_design(data = list(list(step = "read", dataset = "ADXX"))))
-       s
-     }, "F-1", "design", "data[1] read", "dataset", level = "error")
+     "L-1", "listing_cols", "2", "vars", level = "error")
 )

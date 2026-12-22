@@ -25,18 +25,3 @@ test_that("a dataset with no path in data.yml is not a missing file", {
   expect_null(tflspec:::.data_missing_message(list(list(dataset = "ADSL", path = "")), dir = tempdir()))
 })
 
-test_that("a missing `by` variable is named, in any language and either quotes", {
-  # (the listing's printed row names its dataset, spec 9-3)
-  ro <- structure(list(data = list(source = "dataset", data = "adae_sub"),
-                       ard = list(analysis_data = list(list(id = "adae_sub", from = "ADAE")))),
-                  template = list(args = list(by = c("AESEV", "NOSUCH"))))
-  want <- "`by` names 'NOSUCH', which the dataset ADAE does not have"
-  for (m in c("object 'NOSUCH' not found",
-              "ℹ In argument: `NOSUCH == 1`.\nCaused by error:\n! オブジェクト 'NOSUCH' がありません",
-              "object ‘NOSUCH’ not found")) {
-    expect_error(tflspec:::.listing_by_hint(simpleError(m), ro), want, fixed = TRUE)
-  }
-  # another name in quotes: the error as it was
-  expect_error(tflspec:::.listing_by_hint(simpleError("object 'OTHER' not found"), ro),
-               "object 'OTHER' not found", fixed = TRUE)
-})

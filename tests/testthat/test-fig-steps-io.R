@@ -10,46 +10,6 @@ io_design <- function(data, layers = list(list(layer = "point", x = "AVAL", y = 
 }
 code_of <- function(d) paste(tfl_fig_design_code(d), collapse = "\n")
 
-test_that("no in or out: the steps' objects as before", {
-  d <- io_design(list(list(step = "read", dataset = "ADTTE"),
-                      list(step = "param", value = "OS"),
-                      list(step = "survfit", time = "AVAL", censor = "CNSR")))
-  o <- tfl_fig_objects(d)
-  expect_identical(o$out, c("df", "df", "fit"))
-  expect_identical(o[["in"]], c(NA, "df", "df"))
-  # (the program names df after its data: adtte_sub)
-  expect_match(code_of(d), "fit <- survfit2(Surv(AVAL, CNSR == 0) ~ 1, data = adtte_sub, conf.type = \"log-log\")", fixed = TRUE)
-})
-
-test_that("a step into another object: an assignment of its own; a named step reads it", {
-  d <- io_design(list(list(step = "read", dataset = "ADTTE"),
-                      list(step = "param", value = "OS"),
-                      list(step = "filter", expr = "AVAL > 0", out = "df_ev"),
-                      list(step = "survfit", time = "AVAL", censor = "CNSR", `in` = "df_ev")))
-  code <- code_of(d)
-  # (a read: its factors ordered first, order_levels(), #603 6b)
-  expect_match(code, "adtte_sub <- adtte |>\n  order_levels() |>\n  filter(PARAMCD == \"OS\")", fixed = TRUE)
-  expect_match(code, "df_ev <- adtte_sub |>\n  filter(AVAL > 0)", fixed = TRUE)
-  expect_match(code, "data = df_ev, conf.type = \"log-log\")", fixed = TRUE)
-  # the steps after it go on df_ev (the object above them)
-  d2 <- io_design(c(d$data, list(list(step = "derive", variable = "M", expr = "AVAL / 30"))))
-  expect_identical(tfl_fig_objects(d2)[["in"]][5L], "fit")
-  d3 <- io_design(list(list(step = "read", dataset = "ADTTE"),
-                       list(step = "filter", expr = "AVAL > 0", out = "df_ev"),
-                       list(step = "derive", variable = "M", expr = "AVAL / 30")))
-  expect_match(code_of(d3), "df_ev <- adtte_sub |>\n  filter(AVAL > 0) |>\n  mutate(M = AVAL / 30)", fixed = TRUE)
-})
-
-test_that("a second read makes df2; df is kept", {
-  d <- io_design(list(list(step = "read", dataset = "ADTTE"),
-                      list(step = "read", dataset = "ADSL"),
-                      list(step = "flag", variable = "SAFFL")))
-  expect_identical(tfl_fig_objects(d)$out, c("df", "df2", "df2"))
-  code <- code_of(d)
-  expect_match(code, "adtte_sub <- adtte", fixed = TRUE)
-  expect_match(code, "df2 <- adsl |>\n  order_levels() |>\n  filter(SAFFL == \"Y\")", fixed = TRUE)
-})
-
 test_that("any function: its arguments as written, the object it reads as its data", {
   d <- io_design(list(list(step = "read", dataset = "ADTTE"),
                       list(step = "function", fn = "survival::survfit", name = "fit2",

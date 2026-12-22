@@ -244,8 +244,7 @@ tfl_content_run <- function(output, data, study = NULL) {
     .ard_stop("tfl_content_run(): `output` is a report, tfl_output().")
   }
   # (a template not applied yet: its cards are not the report's, and a figure
-  # would draw nothing; a resolved report of a registered template still
-  # names it)
+  # would draw nothing)
   tpl <- if (!isTRUE(attr(output, "resolved"))) .tpl_spec_of(output)
   if (!is.null(tpl)) {
     .ard_stop(sprintf(paste0("tfl_content_run(): the template of %s (%s) is not applied yet; give the report ",
@@ -278,8 +277,6 @@ tfl_content_run <- function(output, data, study = NULL) {
   # the study's code lists the content names (`!r study$codelists$SEX`): their
   # values, as the program's setup has them
   output$content <- .study_refs_eval(output$content, attr(output, "study_codelists"))
-  # a template's `widths = "auto"` with no code list for the arms: the ARD's
-  output$content <- .tpl_auto_widths(output, data)
   # the code lists' labels: the ARD holds the codes, so the plan has them
   if (identical(output$kind, "table")) {
     output$content <- .tpl_labels_items(output$content, output$codelists, covered = TRUE)
@@ -379,9 +376,8 @@ tfl_content_run <- function(output, data, study = NULL) {
 #'
 #' A report whose content is its own code (`content: !r`, any kind: the
 #' code leaves `content`) is that code, after the data's steps.  A figure's
-#' content is its layers, as the figure designer has them
-#' ([tfl_fig_design_code()] of the design the report stands for: its
-#' `data` steps and statistics, the layers, its code lists): the figure
+#' content is its layers (the code of the design the report stands for:
+#' its `data` steps and statistics, the layers, its code lists): the figure
 #' in `content`, not saved.
 #'
 #' @param output A report ([tfl_output()]), resolved.
@@ -400,26 +396,14 @@ tfl_content_run <- function(output, data, study = NULL) {
 #' @param pipe `"|>"`, `"%>%"` or `"rstudio"` (RStudio's Insert Pipe
 #'   Operator); `NULL` follows `getOption("rtfreporter.ard_pipe")`, else
 #'   `"|>"`.
-#' @param template For a resolved template report (`template: {name,
-#'   args}`, [tfl_resolve_output()]): `"call"` (default) writes the
-#'   template's call, `plan <- tpl_<name>(ard, ...)` with the arguments its
-#'   SPEC gives and the study's defaults it took, then the study's and the
-#'   report's own lines after it, each marked (a template whose set has its
-#'   `extends`, demog: the study's items in the call's `study =`, only the
-#'   report's own after it); `"items"` writes the items
-#'   it stands for, as for any report (and so does `"call"`, with a message,
-#'   when the call cannot say the report's own table roles, data or
-#'   normalization).  A figure's template (`km`): its data steps
-#'   written out, then `content <- tfl_tpl(<data>, "<name>", ...)` and the
-#'   report's own items `+`-ed after it; `"items"` (or a report that
-#'   replaces one of the template's layers) writes its design.  A figure
+#' @param template `"call"` (default) or `"items"`.  A figure
 #'   of a series template (`<series>/<template>`, resolved by
 #'   [tfl_template_resolve()]) whose template names its content in `figure:`
 #'   (`km_curves`, `forest_hr`): `content <- km_curves(km_fit = km_fit,
 #'   ard = ard, params = list(...))` (the study's `fig_setup.R` defines it,
-#'   so the program runs without tflspec) -- the function [tfl_figure_fn()]
-#'   finds, with the report's resolved arguments, one a line (the model
-#'   `km_fit` written before it).
+#'   so the program runs without tflspec) -- the template's function,
+#'   with the report's resolved arguments, one a line (the model
+#'   `km_fit` written before it); `"items"` writes its design.
 #' @param study The study ([tfl_read_study_spec()]) or its folder; for a listing
 #'   of records (`data: {source: dataset}`) the code starts with its data
 #'   part, as [tfl_listing_code()] `part = "data"` writes it (the dataset
@@ -487,10 +471,8 @@ tfl_content_code <- function(output, data = NULL, plan = "plan", pipe = NULL,
              .content_code(output, data = data, plan = plan, pipe = pipe, template = template,
                            study = study, piped = piped)))
   }
-  # a figure: its layers, as the figure designer writes them; a template
-  # SPEC's (resolved), its data steps and the template's call (the A use)
+  # a figure: its layers, as the figure designer writes them
   if (identical(output$kind, "figure")) {
-    tp <- attr(output, "template")
     # (a series template's: its `figure:` content function's call)
     series <- .content_fig_series_code(output)
     if (!is.null(series) && identical(match.arg(template), "call")) return(series)
@@ -502,12 +484,6 @@ tfl_content_code <- function(output, data = NULL, plan = "plan", pipe = NULL,
                      code = sprintf("stop(%s)", q(conditionMessage(e))),
                      subjects = NULL))
     attr(output, "fig_subjects") <- sj$subjects
-    if (is.list(tp) && identical(match.arg(template), "call")) {
-      if (isTRUE(tp$ok)) return(.fig_code_with_subjects(.content_fig_tpl_code(output), sj))
-      message(sprintf(paste0("%s: the template's call cannot say this report's own data or ",
-                             "a layer of the template it replaces; its design is written."),
-                      output$id))
-    }
     return(.fig_code_with_subjects(.content_fig_code(output, .series_study_dir(study)), sj))
   }
   if (!output$kind %in% .kind_tabular()) {
@@ -536,20 +512,6 @@ tfl_content_code <- function(output, data = NULL, plan = "plan", pipe = NULL,
   # a table of records (its data a dataset: a table_plan(value = ) with
   # its parts) has no ARD to normalize
   if (identical(output$data$source, "dataset")) output$content <- .content_drop_data_steps(output$content)
-  # a template SPEC (resolved): the template's call and the lines after it
-  # (the A use); `template = "items"` writes the items it stands for (B),
-  # and so does a table of records (pk_conc: its parts' objects, each its
-  # plan, are the program's, not the call's)
-  tp <- attr(output, "template")
-  if (!is.null(tp) && identical(match.arg(template), "call") && identical(output$kind, "table") &&
-      !identical(output$data$source, "dataset")) {
-    if (isTRUE(tp$ok)) {
-      return(.content_tpl_code(output, data = data %||% output$data$object %||% "ard",
-                               plan = plan, pipe = pipe))
-    }
-    message(sprintf(paste0("%s: the template's call cannot say this report's own data, table ",
-                           "roles or normalize_ard() arguments; its items are written."), output$id))
-  }
   # BIGN's rows: the headings' N, not the table's (.bign_applies()); the
   # lines that take them out go just before the table, on the object it
   # reads (after the data's steps: normalize_ard() keeps BIGN's rows), as

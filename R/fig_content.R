@@ -43,8 +43,6 @@
 }
 # the content's last item (one function: the schema's `figure: image`)
 .fig_image_fn <- function() .fn_def_plot_fns("image")[[1L]]
-# tflspec's own items, written as the code they stand for
-.fig_own_fns <- c("tfl_ard_number", "tfl_risk_panel", "tfl_text_column", "tfl_n_panel")
 # An item that reads the report's ARD (the schema's `reads: ard`), or one that is given
 # R that reads `ard` -- f_km's tfl_km_summary(ard = ard, ...) (SR0162), its
 # scales' labels = tfl_legend_n(ard, ...) (SR1223)
@@ -1124,9 +1122,8 @@ tfl_plot <- function(name, items = list(), from = "own", input = NULL, form = c(
       # receiving function's `join`; R code and the like `+`, as before)
       joins <- character()
       # (the report's own layer code, `layer_code: {code}`: statements on
-      # `p` after the other items -- one expression or several -- as a
-      # template's figure writes them, R/tpl_fig_code.R: the item's piece,
-      # as the figure model reads it)
+      # `p` after the other items -- one expression or several: the item's
+      # piece, as the figure model reads it)
       layer_code <- list()
       for (it in p$items) {
         fn <- .schema_fn_name(it$fn)
@@ -1341,8 +1338,9 @@ tfl_plot <- function(name, items = list(), from = "own", input = NULL, form = c(
 
 #' A figure design as a figure report's content
 #'
-#' Converts a figure design of the designer (its pieces and `plot:`
-#' settings; [tfl_fig_design()]) once into a figure report's `content:` of
+#' Used by the conversion of an old study only (`.conv_output()`).
+#' Converts a figure design of the old figure designer (its data steps,
+#' layers and `plot:` settings, as a list) once into a figure report's `content:` of
 #' function calls, one item a call: the plot's first item (`ggplot`,
 #' `ggsurvfit`), its layers by their functions (`geom_line`,
 #' `add_censor_mark`, `geom_hline` ...), its settings (`scale_*`, `coord_*`,
@@ -1354,7 +1352,9 @@ tfl_plot <- function(name, items = list(), from = "own", input = NULL, form = c(
 #' ([tfl_fig_setup_code()]): the palette is `scale_colour_tfl()` and the
 #' theme `theme_tfl()`, as the setup has them.
 #'
-#' @param design A [tfl_fig_design()] (or its list).
+#' @param design The design: a list of `data` (its steps), `layers`, `plot`
+#'   (the figure-wide settings) and, for a composed figure, `plots` and
+#'   `compose`.
 #' @param population The report's analysis set (a population id), or `NULL`:
 #'   its subjects row (`{id: adsl_sub, from: ADSL, population: <set>}`) the
 #'   records rows read.
@@ -1366,12 +1366,7 @@ tfl_plot <- function(name, items = list(), from = "own", input = NULL, form = c(
 #'   objects, `type: model` / `value` with `code:` on `data`, as f_km's
 #'   km_fit), `content` (the items: [tfl_item()] and [tfl_plot()]),
 #'   `template`.
-#' @examples
-#' d <- tfl_fig_template("km_simple", data = "ADTTE", param = "TTDE",
-#'                       pop = "SAFFL", group = "TRT01A")
-#' x <- tfl_fig_content_from_design(d)
-#' vapply(x$content, function(it) it$fn, "")
-#' @export
+#' @noRd
 tfl_fig_content_from_design <- function(design, population = NULL) {
   x <- .fig_design_items(design)
   # (the report's data: rows and analysis items, spec 1-10; #1268)

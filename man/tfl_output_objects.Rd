@@ -12,9 +12,7 @@ tfl_output_objects(output, study = NULL)
 \item{study}{The study (\code{\link[=tfl_read_study_spec]{tfl_read_study_spec()}}), or \code{NULL}.  With it
 the list also has the data the ARD program makes itself (an analysis
 set's subjects, an analysis's own condition), and a data's \code{used_by}
-the analyses that read it as the program does (\code{\link[=tfl_ard_data_names]{tfl_ard_data_names()}});
-a registry template's rows are expanded with the study's analysis
-sets.}
+the analyses that read it as the program does (\code{\link[=tfl_ard_data_names]{tfl_ard_data_names()}}).}
 }
 \value{
 A data frame, one row an object: \code{output_id}; \code{object} (the

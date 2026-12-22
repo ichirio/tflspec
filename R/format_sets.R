@@ -130,8 +130,7 @@
 # ---- the report over the standard (one map) ----------------------------------
 
 # A report's formats map over the standard's (a template's default, the
-# series' or the study's), name by name as .tr_merge_map() and
-# .tpl_merge_named() do, after the standard's keys a set of the report takes
+# series' or the study's), name by name as .tr_merge_map() does, after the standard's keys a set of the report takes
 # the place of are taken out: under the report's "*", the standard's "*" and
 # its statistics of a set (the continuous statistics); under a report's
 # variable set (AGE: continuous_0), the standard's AGE:<stat> and AGE map.
@@ -447,9 +446,8 @@
 # is a key a parameter's), and the PARAMCD entries of every item put
 # together on the last (rtfreporter's later call replaces a key whole).
 # `stats`: the continuous statistics the report's ARD computes, each of
-# which a set must give; `shown`: the parameters the report shows (NULL:
-# every one).
-.digsets_content <- function(content, sets, pfmt = NULL, stats = character(), shown = NULL,
+# which a set must give.
+.digsets_content <- function(content, sets, pfmt = NULL, stats = character(),
                              where = "plan_digits") {
   if (inherits(content, "tfl_r") || !length(content)) return(content)
   is_dg <- vapply(content, function(it) {
@@ -468,9 +466,8 @@
   }
   pmap <- list()
   if (length(pfmt)) {
-    p <- if (is.null(shown)) pfmt else pfmt[names(pfmt) %in% shown]
-    for (k in names(p)) {
-      v <- .digset_value(p[[k]], sets, sprintf("study.yml: settings: params: %s", k))
+    for (k in names(pfmt)) {
+      v <- .digset_value(pfmt[[k]], sets, sprintf("study.yml: settings: params: %s", k))
       pmap[[k]] <- v
     }
   }
@@ -607,11 +604,8 @@
   })))
   by_pc <- any(vapply(an, function(r) is.list(r) && "PARAMCD" %in% flat(r$by), NA))
   pfmt <- if (by_pc) .study_param_formats(study, sets)
-  tp <- attr(output, "template")
-  shown <- if (is.list(tp)) flat(tp$args$params)
-  if (!length(shown)) shown <- NULL
   where <- sprintf("%s: plan_digits", output$id %||% "report")
-  output$content <- .digsets_content(output$content, sets, pfmt, stats, shown, where)
+  output$content <- .digsets_content(output$content, sets, pfmt, stats, where = where)
   # the sets it uses, each with its statistics: the cells' own digits on one
   # of them stop
   used <- list()
@@ -641,14 +635,5 @@
   }
   .fmtset_cells_clash(output$content, used, output$id %||% "report")
   attr(output, "study_format_sets") <- sets
-  # (a template's call cannot say the study's sets: its items are written)
-  if (is.list(tp) && any(vapply(output$content, function(it) {
-    inherits(it, "tfl_item") && any(vapply(c(it$args, it$args$PARAMCD), function(v) {
-      !is.null(attr(v, "tfl_digset"))
-    }, NA))
-  }, NA))) {
-    tp$ok <- FALSE
-    attr(output, "template") <- tp
-  }
   output
 }

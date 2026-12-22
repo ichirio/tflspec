@@ -36,7 +36,6 @@
 # the closed list of choice sources: R/arg_choice_sources.R (tfl_choice_sources())
 
 .arg_steps <- c("data", "analysis", "content", "page")
-.arg_default_kinds <- c("value", "study", "series", "unset", "fixed")
 # required: must be given; key: shown even at its default; usual and other:
 # folded
 .arg_tiers <- c("required", "key", "usual", "other")

@@ -299,40 +299,6 @@ test_that("an empty study list is kept by name: a reference to it says it is emp
   expect_match(rr$message[rr$item == "SEX"], "GENDER, which the study has not got", fixed = TRUE)
 })
 
-test_that("a writer's new rows are by report, place, list and code, not by message (S3)", {
-  d <- srf_study(c(srf_trt, "SEX: {list: X}", "AGEGR1: {list: Z}"))
-  st <- tfl_read_study_spec(d)
-  outs <- tfl_read_outputs(d)
-  old <- tfl_check_study_refs(st, outs)
-  expect_identical(old$list, c("X", "Z"))
-  # broken on X and Z; add X: Z's row has other words (the study's list
-  # names), but it is not new, so a save goes through
-  st$codelists$X <- c(F = "Female", M = "Male")
-  new <- tfl_check_study_refs(st, outs)
-  expect_identical(new$list, "Z")
-  expect_false(identical(new$message, old$message[old$list == "Z"]))
-  expect_identical(nrow(tflspec:::.check_rows_new(new, old)), 0L)
-  # a break the edit makes is new: a code taken out of a list a pick names
-  srf_put(d, c(srf_trt, "SEX: {list: SEX, codes: [F, M]}", "AGEGR1: {list: Z}"))
-  st <- tfl_read_study_spec(d)
-  outs <- tfl_read_outputs(d)
-  old <- tfl_check_study_refs(st, outs)
-  st$codelists$SEX <- c(F = "Female")
-  add <- tflspec:::.check_rows_new(tfl_check_study_refs(st, outs), old)
-  expect_identical(add$item, "SEX")
-  expect_identical(add$code, "M")
-  # two codes missing, one put back: the row left is not new
-  srf_put(d, c(srf_trt, "SEX: {list: SEX, codes: [F, U, X]}"))
-  outs <- tfl_read_outputs(d)
-  st <- tfl_read_study_spec(d)
-  old <- tfl_check_study_refs(st, outs)
-  expect_identical(old$code, "U | X")
-  st$codelists$SEX <- c(F = "Female", M = "Male", U = "Unknown")
-  new <- tfl_check_study_refs(st, outs)
-  expect_identical(new$code, "X")
-  expect_identical(nrow(tflspec:::.check_rows_new(new, old)), 0L)
-})
-
 test_that("the xlsx import says when the study cannot be read, not skip the check in silence (S6, N6)", {
   skip_if_not_installed("openxlsx")
   skip_if_not_installed("readxl")

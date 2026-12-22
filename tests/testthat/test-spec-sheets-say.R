@@ -91,12 +91,6 @@ test_that("a figure written as items comes back with its items and data, either 
     expect_null(b$common[["population"]], info = fg)
     expect_false(any(x$sh$not_converted$output %in% "F-1"), info = fg)
   }
-  # the design list as a file (spec/figures/<id>.yml) keeps the items too
-  f <- withr::local_tempfile(fileext = ".yml")
-  tfl_write_fig_design(x$sh$figures[["F-1"]], f)
-  expect_match(paste(readLines(f), collapse = "\n"), "limits: !r c(0, 10)", fixed = TRUE)
-  y <- .conv_read_fig(f)
-  expect_identical(lapply(y$content, .item_from_list), a$content)
 })
 
 test_that("what a figure of items has no place for is named in the notes, by report id", {

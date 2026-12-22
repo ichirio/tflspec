@@ -1,7 +1,7 @@
 # The study's reports read once for a pass over its reports.
 #
 # A check that goes report by report -- tfl_check_spec() (its data checks,
-# and with `build = TRUE` each report built), tfl_check_build(), the AI's
+# and with `build = TRUE` each report built), the AI's
 # check of its drafts -- read the study's reports (tfl_read_outputs()) again
 # for each report: in each report's ARD definition (.ard_spec_of_study()),
 # its data paths, a listing's records.  Every report read once for each

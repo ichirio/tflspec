@@ -134,10 +134,8 @@
 .pure_memo_max <- 5000L
 
 # What a value kept across calls may depend on besides its key: the
-# package's and rtfreporter's options (.call_once_options()) and the figure
-# designer's catalog (tfl_fig_add_layer() bumps its version; the schema
-# entries are read from it)
-.kept_state <- function() list(.call_once_options(), .fig_registry$version %||% 0L)
+# package's and rtfreporter's options (.call_once_options())
+.kept_state <- function() list(.call_once_options())
 
 .keep_pure <- function(kind, key, f) {
   k <- paste(kind, rlang::hash(key))

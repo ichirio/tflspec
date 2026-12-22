@@ -362,20 +362,3 @@ test_that("study.yml series_settings: stops naming each series; nothing else doe
                "<series>: move these values into C:/studies/S-1/spec/series/<series>/",
                class = "tflspec_spec_keys")
 })
-
-test_that(".series_fmt_list(): empty, unnamed, VAR:stat, and numbers that stay numbers", {
-  empty <- list(base = list(), vars = list())
-  expect_identical(tflspec:::.series_fmt_list(NULL), empty)
-  expect_identical(tflspec:::.series_fmt_list(list()), empty)
-  expect_error(tflspec:::.series_fmt_list(list(1, 2)), "formats: is a map")
-  expect_error(tflspec:::.series_fmt_list(list(a = 1, 2)), "formats: is a map")
-  expect_error(tflspec:::.series_fmt_list(list(`:mean` = 1)), "formats: :mean is VAR:stat")
-  expect_error(tflspec:::.series_fmt_list(list(`AGE:` = 1)), "formats: AGE: is VAR:stat")
-  f <- tflspec:::.series_fmt_list(c(N = 0, mean = 2.5, big = 1e12, `AGE:mean` = 1, `AGE:sd` = 2))
-  expect_identical(f$base$N, 0L)
-  expect_identical(f$base$mean, 2.5)
-  expect_identical(f$base$big, 1e12)
-  expect_identical(f$vars, list(AGE = list(mean = 1L, sd = 2L)))
-  f <- tflspec:::.series_fmt_list(list(mean = "xx.x", na = NA_real_, two = c(1, 2)))
-  expect_identical(f$base, list(mean = "xx.x", na = NA_real_, two = c(1, 2)))
-})

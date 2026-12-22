@@ -35,9 +35,8 @@ cv_rows <- function(p, part, item = NULL) {
   p[keep, , drop = FALSE]
 }
 
-test_that("a `study` that is no study stops tfl_check_spec() and tfl_check_build()", {
+test_that("a `study` that is no study stops tfl_check_spec()", {
   expect_error(tfl_check_spec(list()), "is a study read with tfl_read_study_spec()", fixed = TRUE)
-  expect_error(tfl_check_build(list()), "is a study read with tfl_read_study_spec()", fixed = TRUE)
 })
 
 test_that("an ARD program that cannot be written: a program warning; the code in its codes: none", {

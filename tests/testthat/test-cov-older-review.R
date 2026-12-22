@@ -505,39 +505,3 @@ test_that("A17 skips a report whose ARD run said nothing, and reads no analysis_
   expect_match(out[[1L]]$message, "AGE (TRT01A): a fictional note", fixed = TRUE)
 })
 
-# ---- figures ---------------------------------------------------------------
-
-test_that("a figure design that cannot be read is one S01 row", {
-  r <- tfl_review_spec(figures = list(`F-1` = "not a design"))
-  r <- .cov_rv_rows(r, "S01")
-  expect_identical(r$output_id, "F-1")
-  expect_identical(r$area, "figure")
-})
-
-test_that("a design problem other than a missing field is an S01 row of the figure", {
-  d <- tfl_fig_design(data = list(list(step = "read", dataset = "ADSL")),
-                      layers = list(list(geom = "point", x = "AGE", y = "AGE")))
-  r <- .cov_rv_rows(tfl_review_spec(figures = list(`F-1` = d)), "S01")
-  expect_match(r$row, "^layers\\[1\\]")
-  expect_identical(r$area, "figure")
-  expect_match(r$message, "unknown layer")
-})
-
-test_that("F03 says a problem it has no words for as it stands", {
-  r <- tflspec:::.rv_f03("F-1", "layer 1", "x", "something fictional")
-  expect_identical(r$rule, "F03")
-  expect_identical(r$message, "layer 1 x something fictional")
-})
-
-test_that("the facts' frames hold a row per value, typed by class", {
-  cols <- data.frame(name = c("A", "B", "C", "D", "E"),
-                     class = c("numeric", "logical", "Date", "character", "character"))
-  cols$values <- list(NULL, NULL, NULL, c("x", "y"), NULL)
-  f <- tflspec:::.facts_frames(list(datasets = list(ADXX = list(columns = cols))))
-  expect_identical(nrow(f$ADXX), 2L)
-  expect_true(is.numeric(f$ADXX$A))
-  expect_true(is.logical(f$ADXX$B))
-  expect_s3_class(f$ADXX$C, "Date")
-  expect_identical(f$ADXX$D, c("x", "y"))
-  expect_identical(f$ADXX$E, c(NA_character_, NA_character_))
-})

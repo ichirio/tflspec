@@ -96,7 +96,7 @@ sheets); \code{spec_output}: the report in the study's spec as it is;
 \code{template_listing}: a listing made from a template;
 \item \code{listing}: \code{NULL}, or \code{list(own = )} when the listing sheets define it
 (\code{own}: it starts from its analysis data or analysis set);
-\item a figure's: \code{design} (\code{\link[=tfl_fig_design]{tfl_fig_design()}}, or \code{NULL}), \code{ard_source}
+\item a figure's: \code{design} (its content read as a figure design, or \code{NULL}), \code{ard_source}
 (\code{list(kind = , id = , file = , step = )}: none, own, table or
 import), \code{adata} (\code{list(ids = , reads = )}: its analysis data and the
 datasets they read), \code{fig_codelists} and \code{size} (its size on the page:

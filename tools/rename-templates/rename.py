@@ -28,8 +28,8 @@ SERIES_PREFIX = r"(?:tflspec_v1|tflspec_test|<series>|\{series\})/"
 REMOVED_TARGET = {"standard_a4": "standard_letter", "small_a4": "small_letter"}
 
 PROTECTED_FILES = {"DESCRIPTION", "NEWS.md"}
-# files that hold the old -> new map on purpose (R2, the migration: tfl_spec_rename_templates())
-EXCLUDED_PATHS = {"R/spec_rename.R", "tests/testthat/test-spec-rename.R", "man/tfl_spec_rename_templates.Rd"}
+# files that hold the old -> new map on purpose (the old names' guard, the old form old_template_name)
+EXCLUDED_PATHS = {"R/spec_old_forms.R", "tests/testthat/test-spec-rename.R"}
 # this tool's own folder (its map and rules name the old names on purpose)
 EXCLUDED_PREFIXES = ("tools/rename-templates/",)
 PROTECTED_LINE = [("inst/ai/tflspec-ai-user-manual.md", re.compile(r"manual documents tflspec|packageVersion"))]

@@ -21,7 +21,7 @@
 # A figure report resolved from a series template (tfl_template_resolve():
 # its `template` attribute is the template's name, `<series>/<template>`)
 # whose template names its content in `figure:` (km_curves, forest_hr): the
-# program calls that function (.fig_content_table(), tfl_figure_fn()) with
+# program calls that function (.fig_content_table()) with
 # the report's resolved arguments -- the model object when the function
 # takes one (km_fit, made from the data the program's data part made), the
 # ARD (`ard`) and the appearance `params` -- into `content`.  NULL when the

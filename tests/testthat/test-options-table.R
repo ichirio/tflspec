@@ -26,10 +26,6 @@ test_that("a default the code needs is read from the table", {
   expect_identical(.option_default("rtfreporter.font_size_half_points"), 18)
   expect_null(.option_default("tflspec.paths"))
   expect_error(.option_default("tflspec.nope"), "no such option")
-  withr::local_options(rtfreporter.ard_pipe = NULL)
-  expect_identical(.option_get("rtfreporter.ard_pipe"), "|>")
-  withr::local_options(rtfreporter.ard_pipe = "%>%")
-  expect_identical(.option_get("rtfreporter.ard_pipe"), "%>%")
 })
 
 test_that("the help page lists every option", {

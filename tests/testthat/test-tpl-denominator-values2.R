@@ -3,26 +3,6 @@
 # `by`, an analysis data's id, or "data" (the records' subjects).  The column
 # headings' N is not moved, except for header_n = "denominator" on ae_overview.
 
-d2_pops <- list(list(id = "SAF", label = "Safety Analysis Set"),
-                list(id = "ITT", label = "Intent-To-Treat Analysis Set"))
-d2_codelists <- list(TRT01A = c("Drug X", "Control"), TRT01P = c("Drug X", "Control"))
-
-d2_expand <- function(name, args = list(), ...) {
-  base <- switch(name,
-    summary = list(population = "SAF", by = "TRT01A", categorical = "SEX"),
-    demog = list(population = "SAF", by = "TRT01A", categorical = "SEX"),
-    disposition = list(population = "SAF", by = "TRT01A", categorical = "EOSSTT"),
-    ae_overview = list(population = "SAF", by = "TRT01A"),
-    orr = list(population = "ITT"))
-  tfl_template_expand(name, c(base, args, list(...)), codelists = d2_codelists, population = d2_pops)
-}
-d2_an <- function(x, id) Filter(function(a) identical(a$id, id), x$ard$analyses)[[1L]]
-d2_ids <- function(x) vapply(x$ard$analysis_data, function(d) d$id, "")
-d2_all_msg <- function(tpl, by = "TRT01A") {
-  sprintf(paste0("%s: denominator takes NULL (the analysis set), \"data\" (the records' subjects), ",
-                 "a number, numbers named by the values of %s, or an analysis data's id."), tpl, by)
-}
-
 # ---- a report: the unknown data id ----
 
 d2_study <- function(root) {
@@ -89,46 +69,6 @@ d2_skip <- function() {
   skip_if_not_installed("rtfreporter")
 }
 
-# a report of a template: its ARD (as a data frame), the header's text and the program
-d2_report <- function(s, name, args, own = NULL) {
-  f <- file.path(s$dir, "spec", "outputs", "T-DV.yml")
-  pop <- args$population %||% "SAF"
-  args$population <- NULL
-  # (`by` is required, no default; disposition's status variable too)
-  if (name %in% c("summary", "disposition", "ae_overview") && is.null(args$by)) args$by <- "TRT01A"
-  if (name == "disposition" && is.null(args$categorical)) args$categorical <- "EOSSTT"
-  tfl_write_output(tfl_set_report_set(tfl_output("T-DV", "table",
-                              template = c(list(name = name), c(
-                                # (demog, summary and disposition take the analysis set from the
-                                # report's `population:`)
-                                if (!name %in% c("demog", "stf_t02_demog", "summary", "disposition")) {
-                                  list(population = pop)
-                                }, args)),
-                              ard = own), pop), f)
-  st <- tfl_read_study_spec(s$dir)
-  ard <- suppressMessages(tfl_build_ard(st, output_id = "T-DV", dir = s$dir, save = FALSE))
-  ro <- tfl_resolve_output(tfl_read_output(f), st)
-  p <- suppressMessages(tfl_content_run(ro, ard))
-  pg <- suppressMessages(rtfreporter::plan_apply(p, "pages"))
-  hdr <- vapply(unlist(pg[[1L]]$col_header, recursive = FALSE), function(z) {
-    paste(as.character(unlist(z)), collapse = "")
-  }, "")
-  list(ard = as.data.frame(ard), header = gsub("\n", " ", hdr, fixed = TRUE),
-       code = paste(suppressMessages(tfl_ard_code(st, output_id = "T-DV")), collapse = "\n"))
-}
-
-# the n, N and p the ARD gives a level of a variable in an arm (NA: not a statistic of it)
-d2_cells <- function(ard, var, level, arm, analysis = NULL) {
-  chr1 <- function(z) vapply(z, function(v) paste(as.character(unlist(v)), collapse = "|"), "")
-  k <- ard$variable == var & chr1(ard$variable_level) == level & chr1(ard$group1_level) == arm
-  if (!is.null(analysis)) k <- k & ard$analysis_id == analysis
-  a <- ard[k, ]
-  vapply(c(n = "n", N = "N", p = "p"), function(s) {
-    i <- match(s, a$stat_name)
-    if (is.na(i)) NA_real_ else as.numeric(unlist(a$stat[[i]]))
-  }, 0)
-}
-
 # ---- the numbers, by hand, from the data ----
 
 d2_by_hand <- function(s) {
@@ -143,9 +83,6 @@ d2_by_hand <- function(s) {
        # women of the safety set, a report's own analysis data (adsl_female)
        fem = vapply(arms, function(a) sum(saf$TRT01A == a & saf$SEX == "F"), 0L))
 }
-d2_own <- list(analysis_data = list(list(
-  id = "adsl_female", from = "ADSL", population = "SAF",
-  where = tfl_r("SEX == \"F\""))))
 
 test_that("hand counts of the fixture: the checks below rest on them", {
   d2_skip()
@@ -161,14 +98,3 @@ test_that("hand counts of the fixture: the checks below rest on them", {
   # the events kept, a record each: 5 and 3
   expect_identical(unname(vapply(h$arms, function(a) sum(h$ev$TRT01A == a), 0L)), c(5L, 3L))
 })
-
-# the denominators of each form: the N of an arm
-d2_forms <- function(h, records = FALSE) {
-  c(list(
-    set = list(den = NULL, N = h$set),
-    one = list(den = 20, N = c("Drug X" = 20L, Control = 20L)),
-    vec = list(den = c("Drug X" = 7, Control = 8), N = c("Drug X" = 7L, Control = 8L)),
-    itt = list(den = "adsl_itt", N = h$itt),
-    own = list(den = "adsl_female", N = h$fem)),
-    if (records) list(data = list(den = "data", N = h$tested)))
-}

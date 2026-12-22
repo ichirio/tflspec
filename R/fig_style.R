@@ -280,13 +280,6 @@ tfl_read_fig_style <- function(path) {
   out
 }
 
-# A marker row by label (case-insensitive), or NULL.
-.fs_marker <- function(label, style = tfl_fig_style()) {
-  m <- style$markers
-  i <- match(tolower(label), tolower(m$marker))
-  if (is.na(i)) NULL else as.list(m[i, ])
-}
-
 # ---- the study's copy (spec/defaults.yml's `figure_style:`) ----------------------
 
 # The figure style standard a study keeps: spec/defaults.yml's
@@ -422,4 +415,33 @@ tfl_read_fig_style <- function(path) {
   v <- .fs_get("axis_title_width")
   if (is.na(v)) v <- .fs_get("axis_title_width", NA, .fig_style_builtin())
   if (is.na(v)) .fig_title_width_default else as.numeric(v)
+}
+
+# ---- the figure presets the designer and the AI kit read ----
+
+pp_themes <- c("boxed", "L_axis", "minimal", "classic")
+
+#' Colour palette presets
+#'
+#' Named palettes (e.g. `response`) are matched to data values by name;
+#' unnamed palettes are assigned to values in order.
+#' @return A named list of character vectors.
+#' @export
+tfl_fig_palettes <- function() .fs_palettes()
+
+# Shape names accepted in the spec, mapped to ggplot2 point shapes.
+pp_shape_names <- c(
+  circle = 21, square = 22, diamond = 23, triangle = 24, triangle_down = 25,
+  x = 4, plus = 3, dot = 16, solid_square = 15, solid_triangle = 17,
+  star = 8, open_circle = 1
+)
+
+# A figure kind's option values: the figure style standard's (tfl_fig_style();
+# a type's rows over the blank-type rows), a blank one "".
+pp_default_options <- function(type = NA) {
+  base <- lapply(.fs_all(type), function(v) if (is.na(v)) "" else v)
+  # (a company's style with no axis_title_width row: the option is still
+  # one, blank -- the built-in width then applies)
+  if (is.null(base$axis_title_width)) base$axis_title_width <- ""
+  base
 }

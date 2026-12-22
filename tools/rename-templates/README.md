@@ -45,8 +45,8 @@ ambiguous) before committing.
 ## Files it leaves alone
 
 - `DESCRIPTION`, `NEWS.md`, the AI manual's version line.
-- `R/spec_rename.R`, `tests/testthat/test-spec-rename.R`,
-  `man/tfl_spec_rename_templates.Rd`: they hold the old -> new map on purpose.
+- `R/spec_old_forms.R` (its old names part), `tests/testthat/test-spec-rename.R`:
+  they hold the old -> new map on purpose.
 - This folder.
 - `inst/validation/requirements.csv`, `deviations.csv`,
   `traceability_review.csv`: spec-owned text (synced from tfl_dev); only
@@ -57,4 +57,5 @@ ambiguous) before committing.
 - `sample_ai.py <tree>`: `ai: false` (tflspec 1-5-8, SR1198) on every copy
   of the `sample_*` templates, copied.yml md5 recomputed.
 - `allow_row.py <tflspec tree>`: the name-branches-allowed.csv row for
-  R/spec_rename.R's map.
+  R/spec_rename.R's map (a one-off: that file and its rename function are
+  gone, the map is in R/spec_old_forms.R).

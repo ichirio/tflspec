@@ -483,8 +483,7 @@ figure:
 ```
 
 `tfl_template_to_spec()` writes this key for the series templates
-`tflspec_v1/f_km_fn` and `tflspec_v1/f_forest_hr`. `tfl_figure_fn()`
-returns the function of a name.
+`tflspec_v1/f_km_fn` and `tflspec_v1/f_forest_hr`.
 
 The functions can also be called directly. Here is the call above on the
 example data. The legend shows each arm's N from BIGN:

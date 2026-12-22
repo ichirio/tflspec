@@ -11,5 +11,5 @@ A data frame: \code{type}, \code{style}, \code{default}, \code{description}.
 }
 \description{
 The implemented rows of \code{\link[=tfl_fig_catalog]{tfl_fig_catalog()}}: the types and styles the
-figure designer's templates draw (\code{\link[=tfl_fig_templates]{tfl_fig_templates()}}).
+figure templates draw.
 }

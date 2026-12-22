@@ -170,7 +170,6 @@ reference:
       - tfl_args_to_r
       - tfl_schema_check
       - tfl_check_spec
-      - tfl_check_build
       - tfl_spec_r_exprs
       - tfl_study_refs
       - tfl_check_study_refs
@@ -181,7 +180,6 @@ reference:
       - tfl_content_source
       - tfl_bign_values
       - tfl_convert_sheets_to_yaml
-      - tfl_spec_rename_templates
       - tfl_write_spec_xlsx
       - tfl_import_spec_xlsx
       - tfl_sheets_from_yaml
@@ -233,32 +231,20 @@ reference:
     desc: Two sheets keyed by `output_id`, the pages and the program.
     contents:
       - tfl_listing_spec
-      - tfl_listing
       - tfl_listing_code
-      - tfl_as_listing_spec
   - title: Figures
     desc: >
-      A figure as a YAML design -- its data steps, statistics and layers --
-      and the ggplot2 script it stands for.
+      A figure report's content: function calls, and the ggplot2 script it
+      stands for.
     contents:
-      - tfl_fig_design
-      - tfl_fig_content_from_design
       - tfl_fig_content_from_r
-      - tfl_fig_forest_analyses
-      - tfl_fig_templates
-      - tfl_fig_parts
-      - tfl_fig_objects
       - tfl_fig_page_size
-      - tfl_fig_add_layer
-      - tfl_fig_calls
-      - tfl_fig_compat
       - tfl_r
   - subtitle: Figure content functions
     desc: >
       The ggplot a figure template names in its `figure:` key, drawn from
       what the template's analysis makes (a model, the ARD).
     contents:
-      - tfl_figure_fn
       - km_curves
       - forest_hr
       - tfl_km_summary
@@ -272,18 +258,10 @@ reference:
       - tfl_fig_setup_code
       - tfl_time_unit_days
       - tfl_fig_palettes
-  - subtitle: Figure spec (sheets)
+  - subtitle: Figure types
     desc: >
-      The older sheet-based figure spec, kept while the design is decided
-      ([Discussion #63](https://github.com/ichirio/tflspec/discussions/63)),
-      and the catalogue of figure types.
+      The catalogue of figure types.
     contents:
-      - tfl_fig_spec
-      - tfl_fig_spec_template
-      - tfl_read_fig_spec
-      - tfl_example_fig_spec
-      - tfl_fig_code
-      - tfl_write_fig_code
       - tfl_fig_types
       - tfl_fig_catalog
   - title: CDISC ARS export and import
@@ -340,8 +318,6 @@ reference:
       - tfl_check_ard_function
       - tfl_ard_conditions
       - tfl_check_ars
-      - tfl_fig_advice
-      - tfl_check_fig_spec
   - title: Review of the whole definition
     desc: >
       Every report's problems at once, one row each: what cannot be used,
