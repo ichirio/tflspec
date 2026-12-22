@@ -198,7 +198,7 @@ test_that("tfl_check_spec() warns while COMPANY or STATUS print the series' samp
   # (COMPANY is this series' sample now; STATUS DRAFT, the study's own, is not)
   expect_identical(sample_rows(c("COMPANY: Demo Inc"))$item, "{COMPANY}")
   expect_identical(nrow(sample_rows(c("COMPANY: Acme Corp", "STATUS: DRAFT"))), 0L)
-
+})
 
 test_that("page: a line's text with an unquoted comma is a key that is no word: the stop says to quote it", {
   pg <- yaml::yaml.load("footer:\n  '5': {left: MedDRA version 27.0, fictional dictionary.}")
