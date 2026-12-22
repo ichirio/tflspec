@@ -389,6 +389,7 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
   # an argument the installed function does not have: said now, with the
   # version, rather than by the program when it runs
   w <- c(.ard_args_unknown(x), .strat_ci_problems(x), .den_population_warnings(x),
+         .arrange_distinct_warnings(x),
          if (blank_notes) .blank_text_notes(x))
   if (length(w)) warning(paste(w, collapse = "\n  "), call. = FALSE)
   x
@@ -403,6 +404,18 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
   sprintf(paste("%s / %s: `denominator: population` and no `population_id`: the row has no analysis set,",
                 "so the percentages are of the column; give a `population_id`"),
           a$output_id[i], a$analysis_id[i])
+}
+
+# A data row with `distinct` and `arrange`: distinct runs first (spec 1-10-13),
+# so the sort does not choose the record that is kept
+.arrange_distinct_warnings <- function(x) {
+  d <- x$analysis_data
+  i <- which(!is.na(d$distinct %||% NA) & !is.na(d$arrange %||% NA))
+  sprintf(paste(
+    "%s: `distinct` runs before `arrange`, so the sort does not choose the record that is kept (the first one is).",
+    "To keep the first record of the sort, give `arrange` and put the step in `then`:",
+    "`then: dplyr::distinct(%s, .keep_all = TRUE)`"),
+    d$data_id[i], gsub("\\s*\\|\\s*", ", ", d$distinct[i]))
 }
 
 # The sheets as tfl_ard_spec() reads them: the analysis data in shape (none,
