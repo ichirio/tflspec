@@ -830,6 +830,33 @@ ard_or_none <- function(data, fn, by = NULL, variables = NULL, ...) {
 # SOC / PT rows.  The same arguments as cards::ard_stack_hierarchical().
 # (A nested count split by a graded column's worst level is the program's
 # own call of ard_hierarchical_worst(), below.)
+# The any row (over_variables = TRUE) counts a subject whose record has no
+# term (a missing SOC or PT): cards leaves such a record out of the whole
+# stack, so the any row is made again from the data with "(no term)" for a
+# missing term, and replaces the first's.  The SOC and PT rows stay as cards
+# gave them.
+.any_row_with_no_term <- function(ard, data, cl, env, ...) {
+  if (!isTRUE(tryCatch(eval(cl$over_variables, env), error = function(e) FALSE))) return(ard)
+  vars <- tryCatch(names(tidyselect::eval_select(cl$variables, data, env = env)),
+                   error = function(e) character())
+  if (!length(vars) || !any(Reduce(`|`, lapply(vars, function(v) is.na(data[[v]]))))) return(ard)
+  for (v in vars) {
+    x <- data[[v]]
+    if (is.factor(x)) x <- factor(x, levels = c(levels(x), "(no term)"))
+    x[is.na(x)] <- "(no term)"
+    data[[v]] <- x
+  }
+  all <- cards::ard_stack_hierarchical(data, ...)
+  ov <- ard$variable %in% "..ard_hierarchical_overall.."
+  ov2 <- all$variable %in% "..ard_hierarchical_overall.."
+  same <- function(col) is.null(ard[[col]]) || identical(as.character(unlist(ard[[col]][ov])),
+                                                          as.character(unlist(all[[col]][ov2])))
+  if (sum(ov) != sum(ov2) || !identical(ard$stat_name[ov], all$stat_name[ov2]) ||
+      !all(vapply(c("group1_level", "group2_level"), same, NA))) return(ard)
+  ard$stat[ov] <- all$stat[ov2]
+  ard
+}
+
 ard_hierarchical_or_none <- function(data, ...) {
   if (nrow(data)) {
     # a group (an arm) the records have none of: cards counts the groups of
@@ -850,7 +877,10 @@ ard_hierarchical_or_none <- function(data, ...) {
         }
       }
     }
-    return(cards::ard_stack_hierarchical(data, ...))
+    ard <- cards::ard_stack_hierarchical(data, ...)
+    cl0 <- match.call()
+    env0 <- parent.frame()
+    return(.any_row_with_no_term(ard, data, cl0, env0, ...))
   }
   cl <- match.call()
   env <- parent.frame()
