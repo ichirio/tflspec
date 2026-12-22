@@ -564,7 +564,6 @@
 "","","","SR0249","R/check_spec_static.R: .check_digit_key_rows(); R/check_spec.R: tfl_check_spec() / man/tfl_check_spec.Rd"
 "","","","SR0250","R/check_spec_static.R: .check_population_rows(); R/check_spec.R: tfl_check_spec() / man/tfl_check_spec.Rd"
 "","","","SR0251","R/check_spec_static.R: .check_population_rows(); R/check_spec.R: tfl_check_spec() / man/tfl_check_spec.Rd"
-"","","","SR0252","R/check_spec_static.R: .check_population_rows(); R/check_spec.R: tfl_check_spec() / man/tfl_check_spec.Rd"
 "","","","SR0253","R/check_spec_static.R: .check_set_rows(); R/check_spec.R: tfl_check_spec() / man/tfl_check_spec.Rd"
 "","","","SR0254","R/check_spec_static.R: .check_set_rows(); R/check_spec.R: tfl_check_spec() / man/tfl_check_spec.Rd"
 "","","","SR0255","R/check_spec_static.R: .check_set_rows(); R/check_spec.R: tfl_check_spec() / man/tfl_check_spec.Rd"
