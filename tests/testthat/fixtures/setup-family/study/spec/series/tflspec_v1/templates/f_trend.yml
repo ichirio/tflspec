@@ -151,7 +151,8 @@ params:
     step: analysis
     tier: usual
     description: The statistic of the ARD drawn as the lower limit (mean_lcl,
-      geo_lcl, conf.low ...).
+      geo_lcl, conf.low ...; mean_lse is the mean minus 1 SE, mean_lsd minus 1
+      SD, which are not confidence limits).
   upper:
     type: string
     input: pick
@@ -160,7 +161,8 @@ params:
     step: analysis
     tier: usual
     description: The statistic of the ARD drawn as the upper limit (mean_ucl,
-      geo_ucl, conf.high ...).
+      geo_ucl, conf.high ...; mean_use is the mean plus 1 SE, mean_usd plus 1
+      SD, which are not confidence limits).
   conf_level:
     type: number
     input: text
