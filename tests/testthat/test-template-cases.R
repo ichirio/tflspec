@@ -177,3 +177,27 @@ test_that("SR1376: a parameter with no category after baseline at all comes out,
   expect_equal(sum(n[post %in% c("HIGH", "LOW", "NORMAL")]), 0L)
   expect_gt(sum(n[post %in% "Missing"]), 0L)
 })
+
+test_that("#1462 point 8: t_shift warns for a subject with two records in one group, whatever their categories", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  skip_if_not_installed("cards")
+  d <- tc_study(withr::local_tempdir())
+  suppressMessages(copy_series_templates(d, "tflspec_v1/t_shift"))
+  writeLines(c("id: T-W", "kind: table", "label: x", "template:", "  name: tflspec_v1/t_shift", "  by: [TRT01A]"),
+             file.path(d, "spec", "outputs", "T-W.yml"))
+  adam <- function(lb) list(ADSL = tflspec:::.ai_chr(haven::read_xpt(file.path(d, "adam", "adsl.xpt"))),
+                            ADLB = tflspec:::.ai_chr(lb))
+  lb <- haven::read_xpt(file.path(d, "adam", "adlb.xpt"))
+  rows <- function(lb) {
+    p <- tfl_check_spec(d, "T-W", adam = adam(lb))
+    p[grepl("n counts records", p$message, fixed = TRUE), , drop = FALSE]
+  }
+  expect_identical(nrow(rows(lb)), 0L)
+  # a second Week 4 record of one subject, in another cell (its category after baseline differs)
+  lb2 <- rbind(lb, transform(lb[3L, ], ANRIND = "LOW"))
+  w <- rows(lb2)
+  expect_identical(nrow(w), 1L)
+  expect_identical(w$level, "warning")
+  expect_match(w$message, "groups: TRT01A, PARAMCD)", fixed = TRUE)
+})
