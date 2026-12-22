@@ -86,8 +86,6 @@
 \alias{.spec_dir}
 \alias{.spec_kind_sheets}
 \alias{.spec_version}
-\alias{.step_keeps_population}
-\alias{.step_keeps_population_text}
 \alias{.study_file}
 \alias{.study_files}
 \alias{.study_part_file}
