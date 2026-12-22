@@ -28,7 +28,7 @@ test_that("the generated reader code per extension is as it was", {
   expect_identical(code("rds"), "readRDS('a')")
   expect_identical(code("xpt"), "haven::read_xpt('a')")
   expect_identical(code("sas7bdat"), "haven::read_sas('a')")
-  expect_identical(code("csv"), "utils::read.csv('a')")
+  expect_identical(code("csv"), "read_csv_data('a')")
   expect_identical(code("parquet"), "arrow::read_parquet('a')")
   expect_match(code("RDA"), "^local[(][{] e <- new.env[(][)]; load[(]'a'")
 })
@@ -71,4 +71,34 @@ test_that("a report's step keys are the keys marked step in .spec_keys", {
   expect_setequal(tflspec:::.cl_step_parts(),
                   c("data", "ard", "content", "template",
                     "plot", "plots", "figure", "compose"))
+})
+
+test_that("a CSV dataset keeps its text, in the session and in the written program (#1460)", {
+  f <- tempfile(fileext = ".csv")
+  on.exit(unlink(f))
+  # BOM, CRLF, a quoted cell with comma, quote and a Japanese word, blank cells, "NA" as a value
+  txt <- paste0("﻿", paste(c(
+    'USUBJID,SUBJID,SEX,AGE,WT,CTRY,N1,BIG,NOTE',
+    'S-1,001,F,34,1.10,NA,1,123456789012345678,"a, ""b"" 日本"',
+    'S-2,002,F,41,2.5,US,,2,',
+    'S-3,003,F,-7,3,,3,3,x'), collapse = "\r\n"), "\r\n")
+  writeBin(charToRaw(enc2utf8(txt)), f)
+  a <- tflspec:::.data_read(f)
+  # the written program: the helper as the generated code carries it, run on its own
+  env <- new.env(parent = baseenv())
+  eval(parse(text = tflspec:::.study_helper_blocks("read_csv_data")), env)
+  b <- eval(parse(text = tflspec:::.data_code(f, tflspec:::.path_code(f))), env)
+  expect_identical(a, b)
+  expect_named(a, c("USUBJID", "SUBJID", "SEX", "AGE", "WT", "CTRY", "N1", "BIG", "NOTE"))
+  expect_identical(a$SUBJID, c("001", "002", "003"))
+  expect_identical(a$SEX, c("F", "F", "F"))
+  expect_identical(a$WT, c("1.10", "2.5", "3"))
+  expect_identical(a$CTRY, c("NA", "US", ""))
+  expect_identical(a$AGE, c(34L, 41L, -7L))
+  expect_identical(a$N1, c(1L, NA, 3L))
+  expect_identical(a$BIG, c("123456789012345678", "2", "3"))
+  expect_identical(a$NOTE[1L], "a, \"b\" 日本")
+  expect_false(any(vapply(a, is.logical, NA)))
+  # the program carries the helper it calls
+  expect_true("read_csv_data" %in% tflspec:::.fig_helpers_carried(tflspec:::.data_code(f, "'a'")))
 })

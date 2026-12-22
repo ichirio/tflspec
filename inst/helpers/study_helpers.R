@@ -75,6 +75,35 @@ missing_level <- function(x, label = "Missing") {
   factor(x, levels = unique(c(lv, label)))
 }
 
+# A CSV file as a data frame whose text is never changed by reading it: the
+# file is read as UTF-8 (a byte-order mark dropped), every cell as text, "NA"
+# and a blank cell as they are.  A column becomes a number only when its text
+# comes back exactly from the number (no leading zero, no trailing zero after
+# the point, no sign or exponent form, at most 15 digits; a blank cell is
+# then NA): "001", "1.10", "NA" or "F" keep the column text.  Nothing is ever
+# read as TRUE / FALSE.  The same on every platform and in every locale.
+#   adsl <- read_csv_data("data/adam/adsl.csv")
+read_csv_data <- function(file) {
+  txt <- readLines(file, warn = FALSE, encoding = "UTF-8")
+  if (!length(txt)) stop("no lines available in input", call. = FALSE)
+  txt[1L] <- sub("^\ufeff", "", txt[1L])
+  x <- utils::read.csv(text = txt, colClasses = "character", na.strings = character(),
+                       encoding = "UTF-8", stringsAsFactors = FALSE)
+  for (v in names(x)) {
+    s <- x[[v]]
+    full <- nzchar(s)
+    if (!any(full)) next
+    t <- s[full]
+    if (!all(grepl("^-?(0|[1-9][0-9]*)([.][0-9]*[1-9])?$", t)) || any(t == "-0") ||
+        any(nchar(gsub("[-.]", "", t)) > 15L)) next
+    n <- rep(NA_real_, length(s))
+    n[full] <- as.numeric(t)
+    if (!any(grepl(".", t, fixed = TRUE)) && all(abs(n[full]) < 2^31)) n <- as.integer(n)
+    x[[v]] <- n
+  }
+  x
+}
+
 blank_as_na <- function(data) {
   for (v in names(data)) {
     x <- data[[v]]
