@@ -394,10 +394,10 @@ test_that("SR1019 ard_risk_diff(): an ARD with no hierarchical or subjects rows 
 test_that("SR1021 keep_min_pct(): met_in total on subjects rows with no Total row is an error that says to put the Total in the ARD", {
   skip_if_not_installed("cards")
   e <- helper_env()
-  arms <- cards::ard_tabulate(adsl, by = TRT01A, variables = SAFFL)
+  arms <- cards::ard_tabulate_value(adsl, by = TRT01A, variables = SAFFL, value = list(SAFFL = "Y"))
   expect_error(e$keep_min_pct(arms, 5, "total"), "Total.*total: true")
   # (with the Total's rows bound under it, or with any / all, the ARD is as it was)
-  both <- dplyr::bind_rows(arms, cards::ard_tabulate(adsl, variables = SAFFL))
+  both <- dplyr::bind_rows(arms, cards::ard_tabulate_value(adsl, variables = SAFFL, value = list(SAFFL = "Y")))
   expect_identical(e$keep_min_pct(both, 5, "total"), both)
   expect_identical(e$keep_min_pct(arms, 5, "any"), arms)
   expect_identical(e$keep_min_pct(arms, 5, "all"), arms)
