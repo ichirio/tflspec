@@ -184,7 +184,7 @@ tfl_output <- function(id, kind = "table",
 .output_new <- function(id, kind = "table", label = NA_character_, common = NULL,
                         data = NULL, codelists = list(), content = list(), page = list(),
                         ard = NULL, template = NULL, population = NULL, tokens = list(), ...) {
-  kind <- .kind_in(kind, paste0("tfl_output(): ", id))
+  kind <- match.arg(kind, .kinds())
   # (an argument that is no more: an old key of a report stops with its new
   # form, any other name says it is no argument)
   extra <- names(list(...))
