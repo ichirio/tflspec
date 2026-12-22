@@ -76,7 +76,7 @@
     part("data_groups", c("id", "label", "levels")),
     part("data_levels", c("level", "where")),
     part("series_yml", c("spec_version", "name", "package", "label", "released", "needs", "fixes",
-                         "values", "descriptions", "codelists", "styles")),
+                         "values", "descriptions", "codelists", "groups", "styles")),
     # a `page:` line's cells (R/spec_report.R .page_band())
     part("page_line", c("left", "center", "right", "row_height_twips")))
 })
@@ -750,13 +750,13 @@
 # supplies itself
 .page_call_args <- function(fn) {
   s <- tfl_schema(fn)
-  skip <- c("doc", "rows", "tables", "figures", "file_path", "report", "...",
-            if (identical(fn, "rtf_document")) c("page", "style", "tokens", "file"),
-            if (identical(fn, "rtf_titles")) "titles", if (identical(fn, "rtf_footnotes")) "footnotes")
-  setdiff(unique(c(names(s$args), s$formals)), skip)
+  setdiff(unique(c(names(s$args), s$formals, unlist(s$also))), unlist(s$supplied))
 }
-.page_call_fns <- c("rtf_page", "rtf_style", "rtf_document", "rtf_tables", "rtf_figures",
-                    "rtf_titles", "rtf_footnotes", "rtf_header", "rtf_footer", "generate_rtfreport")
+# the calls `page:` holds: the schema entries that say what a report supplies
+.page_call_fns <- function() {
+  s <- tfl_schema()
+  names(s)[vapply(s, function(e) is.list(e) && !is.null(e$supplied), logical(1))]
+}
 
 # A `page:` map (`pg`) of a report, a template or a style: its keys, the
 # arguments of its `rtf_*` calls and the cells of its lines.  A key that is
@@ -767,7 +767,7 @@
   top <- c(.page_config_keys, "layout", "generate_rtfreport", "report")
   p <- .spec_keys_find(.keys_without(pg, c("tokens", "rtf_default_format")), "page", file, path, ok = top,
                        label = "`page:`")
-  for (fn in intersect(.page_call_fns, names(pg))) {
+  for (fn in intersect(.page_call_fns(), names(pg))) {
     if (.is_map(pg[[fn]])) {
       p <- .spec_keys_bind(p, .spec_keys_find(pg[[fn]], "page", file, c(path, fn),
                                               ok = .page_call_args(fn), label = sprintf("`%s:`", fn)))
