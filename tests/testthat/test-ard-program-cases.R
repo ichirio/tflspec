@@ -4,7 +4,7 @@ pc_data <- function(dir) {
   adsl <- data.frame(
     USUBJID = sprintf("DMY-%03d", 1:11),
     TRT01A = c(rep("Drug X", 5), rep("Placebo", 5), NA),
-    SAFFL = "Y", stringsAsFactors = FALSE)
+    SAFFL = c(rep("Y", 10), "N"), ENRLFL = "Y", stringsAsFactors = FALSE)
   adae <- data.frame(
     USUBJID = c("DMY-001", "DMY-001", "DMY-002", "DMY-003", "DMY-006", "DMY-007", "DMY-011", "DMY-011"),
     AEBODSYS = c("A", "A", "A", "B", "A", "B", "A", "B"),
@@ -21,7 +21,8 @@ pc_spec <- function(analyses, analysis_data = NULL, populations = TRUE) {
   tfl_ard_spec(list(
     study = d(key = "id", value = "USUBJID"),
     datasets = d(dataset = c("ADSL", "ADAE"), path = c("adsl.rds", "adae.rds")),
-    populations = if (populations) d(population_id = "SAF", dataset = "ADSL", where = "SAFFL == \"Y\"") else
+    populations = if (populations) d(population_id = c("SAF", "ENR"), dataset = "ADSL",
+                                     where = c("SAFFL == \"Y\"", "ENRLFL == \"Y\"")) else
       d(population_id = character(), dataset = character(), where = character()),
     analysis_data = analysis_data, analyses = analyses))
 }
@@ -39,14 +40,14 @@ test_that("the Total's N leaves out subjects with no by value: the default denom
   pc_data(dir)
   an <- data.frame(output_id = "T1", analysis_id = c("SOC", "TAB"),
     method = c("cards::ard_stack_hierarchical", "cards::ard_tabulate"), dataset = "ADAE",
-    population_id = "SAF", by = "TRT01A", variables = c("AEBODSYS | AEDECOD", "AESEV"),
+    population_id = "ENR", by = "TRT01A", variables = c("AEBODSYS | AEDECOD", "AESEV"),
     overall = "yes", args = c(NA, "denominator = adsl_sub"), stringsAsFactors = FALSE)
   sp <- pc_spec(an)
   txt <- paste(tfl_ard_code(sp, save = FALSE, part = "body"), collapse = "\n")
   expect_match(txt, "denominator = filter(adsl_sub, !is.na(TRT01A)", fixed = TRUE)
   ard <- suppressMessages(tfl_build_ard(sp, dir = dir, save = FALSE))
   u <- as.data.frame(cards::unlist_ard_columns(ard))
-  # plain R: 10 subjects have an arm (DMY-011 has none)
+  # plain R: 10 subjects have an arm (DMY-011, enrolled but not in the safety set, has none)
   tot <- u[u$analysis_id == "SOC" & is.na(u$group1_level) & u$variable == "AEBODSYS" &
              u$variable_level == "A" & u$stat_name == "N", ]
   expect_equal(unique(tot$stat), 10)
@@ -102,7 +103,7 @@ test_that("a denominator of numbers per arm: a subject with no arm is out of the
   dir <- withr::local_tempdir()
   pc_data(dir)
   an <- data.frame(output_id = "T1", analysis_id = "TAB", method = "cards::ard_tabulate",
-    dataset = "ADAE", population_id = "SAF", by = "TRT01A", variables = "AESEV",
+    dataset = "ADAE", population_id = "ENR", by = "TRT01A", variables = "AESEV",
     denominator = "c(\"Drug X\" = 5, \"Placebo\" = 5)", stringsAsFactors = FALSE)
   sp <- pc_spec(an)
   ard <- suppressMessages(suppressWarnings(tfl_build_ard(sp, dir = dir, save = FALSE)))
