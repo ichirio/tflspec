@@ -222,7 +222,6 @@ derive:
   # rows, each page its own N (the study helper bign_values(page = ))
   evt_ards: {if: "{page_by}", then: [{by: ["{by}", "{page_by}"]}]}
   evt_rows: {if: "{page_by}", then: {page: "{page_by}", group: variable}, else: {group: variable}}
-  evt_normalize: {if: "{page_by}", then: {keys: ["{by}", "{page_by}"]}}
   evt_page_then: {if: "{page_by}", then: !r 'page_subjects("{page_by}", "{missing_label}")'}
   evt_hide: {if: "{page_by}", then: {cols: [page]}}
   evt_paginate:
@@ -268,7 +267,6 @@ analysis:
     post: !r dplyr::mutate(variable = .env$analysis_id)
     formats: "{formats}"
 content:
-  - normalize_ard: "{evt_normalize}"
   - table_plan: {cols: "{by}", rows: "{evt_rows}", label: !r NA}
   - plan_levels: {variable: "{event_ids}"}
     id: order

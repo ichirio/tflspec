@@ -101,8 +101,8 @@
 .bign_page <- function(content) {
   key <- NULL
   for (it in content) {
-    if (identical(.schema_fn_name(it$fn), "plan_paginate_rows") && is.character(it$args$page_by) &&
-        length(it$args$page_by) == 1L) key <- it$args$page_by
+    # (the card that gives `page_by` is the one: its key says it)
+    if (is.character(it$args$page_by) && length(it$args$page_by) == 1L) key <- it$args$page_by
   }
   if (is.null(key)) return(NULL)
   for (it in content) {

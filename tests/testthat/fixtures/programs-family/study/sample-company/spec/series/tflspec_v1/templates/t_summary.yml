@@ -298,7 +298,6 @@ derive:
   # each page its own N
   sum_ards: {if: "{page_by}", then: [{by: ["{by}", "{page_by}"]}]}
   sum_rows: {if: "{page_by}", then: {page: "{page_by}", group: variable}, else: {group: variable}}
-  sum_normalize: {if: "{page_by}", then: {keys: ["{by}", "{page_by}"]}}
   # (a subject with no value of page_by: a last page, missing_label, so that
   # no subject drops out of the pages)
   sum_page_then: {if: "{page_by}", then: !r 'page_subjects("{page_by}", "{missing_label}")'}
@@ -357,7 +356,6 @@ analysis:
     missing_label: "{missing_label}"
     formats: "{formats}"
 content:
-  - normalize_ard: "{sum_normalize}"
   - table_plan: {cols: "{by}", rows: "{sum_rows}"}
   - plan_labels: "{labels}"
     id: labels
