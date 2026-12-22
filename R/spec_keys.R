@@ -49,7 +49,7 @@
     part("report", "analysis", field = TRUE, step = TRUE, obj = "ard"),
     part("report", "content", field = TRUE, step = TRUE),
     part("report", c("tokens", "page"), field = TRUE),
-    part("report", c("plot", "figure", "plots", "compose"), kinds = "figure", step = TRUE),
+    part("report", "figure", kinds = "figure", step = TRUE),
     part("report", "ggplot2_version", kinds = "figure"),
     part("report", c("note", "ai")),
     part("report_ai", c("assumptions", "confirm")),
@@ -103,6 +103,9 @@
     c("report", "settings", "report_settings"),
     c("report", "ard", "ard_key"),
     c("report", "layers", "report_layers"),
+    c("report", "plot", "fig_design_keys"),
+    c("report", "plots", "fig_design_keys"),
+    c("report", "compose", "fig_design_keys"),
     c("report", "outputs", "report_outputs"),
     c("report", "base", "report_outputs"),
     c("report", "contents", "contents"),
@@ -226,8 +229,8 @@
                              near = near, takes = takes))
     }
     .spec_keys_rows(file, paste0(pre, k), "unknown", paste0(
-      "not a key. Your own memo: write it ", memo, ". A new need: it is not a key ",
-      "(spec-keys-v2), ask for it in an Issue."), takes = takes)
+      "not a key. Your own memo: write it ", memo, ". A new need: it is not a key yet, ",
+      "ask for it in an Issue."), takes = takes)
   })
   do.call(rbind, rows)
 }
@@ -471,8 +474,26 @@
 # (NA: the method names none, a keyword such as `custom`); `any` TRUE when
 # the function takes any other key -- its `...` (the schema's `dots` of
 # style named, or a `...` formal) -- or when it cannot be found (its own
-# check says so: the ARD sheets' validator, the program)
+# check says so: the ARD sheets' validator, the program).
+# In a pass (R/call_once.R: a study's read) a method's keys are found once:
+# each report asked for them again, each time finding the series' methods
+# catalog and the schema.  Kept only while the catalog's and the series'
+# options and the libraries are the same objects, and only the keys the
+# catalog or the schema give -- a study's own function (`own`) is looked up
+# each time
 .analysis_item_keys <- function(method) {
+  if (!isTRUE(.call_once$on)) return(.analysis_item_keys_now(method))
+  m <- if (is.character(method) && length(method) == 1L && !is.na(method)) method else ""
+  k <- paste0("analysis_item_keys\r", m)
+  ctx <- list(getOption("tflspec.ard_methods"), .ctx("series_dir"),
+              getOption("tflspec.series_packages"), .libPaths())
+  hit <- .call_once$keep[[k]]
+  if (!is.null(hit) && identical(hit$ctx, ctx)) return(hit$value)
+  v <- .analysis_item_keys_now(method)
+  if (is.null(v$own)) .call_once$keep[[k]] <- list(ctx = ctx, value = v)
+  v
+}
+.analysis_item_keys_now <- function(method) {
   own <- .yaml_known_keys$analysis
   none <- list(keys = own, any = FALSE, fn = NA_character_)
   m <- if (is.character(method) && length(method) == 1L && !is.na(method)) method else ""
@@ -523,12 +544,6 @@
   invisible()
 }
 
-# The names a figure's `plot:` holds: the designer's figure-wide settings
-# (.fig_plot_fields()) and the ones a template reads from it
-.plot_setting_names <- function() {
-  unique(c(.fig_plot_fields()$field, "risk_title", "facet", "scales"))
-}
-
 # Two frames of problems as one (.spec_keys_rows()); an empty one adds
 # nothing, and is not bound (a report's maps are mostly without a problem)
 .spec_keys_bind <- function(p, q) {
@@ -552,6 +567,11 @@
     p <- .spec_keys_bind(p, .spec_keys_find(y[["page"]]["tokens"], "report_page", file, "page",
                                   ok = .page_config_keys))
   }
+  # (an old `page: rtf_default_format:`, rtf_style's now)
+  if (.is_map(y[["page"]]) && "rtf_default_format" %in% names(y[["page"]])) {
+    p <- .spec_keys_bind(p, row("page: rtf_default_format", "old_form", .old_form_text("page_rtf_default_format"),
+                      form = "page_rtf_default_format"))
+  }
   tpl <- y[["template"]]
   if (.is_tpl_spec(tpl) && !.tpl_is_file_name(tpl$name) && "ard" %in% names(tpl)) {
     p <- .spec_keys_bind(p, row("template: ard", "old_form", .old_form_text("template_ard"),
@@ -560,6 +580,13 @@
   if (.is_map(y[["ai"]])) p <- .spec_keys_bind(p, .spec_keys_find(y[["ai"]], "report_ai", file, "ai"))
   named <- function(x) is.list(x) && !is.null(names(x))
   an <- y[["analysis"]]
+  # (what a method takes, once a method: a report asks it for each of its
+  # analyses, and it reads the methods catalog and the schema each time)
+  aks <- list()
+  item_keys <- function(m) {
+    k <- paste0("m:", if (is.character(m) && length(m) == 1L && !is.na(m)) m else "")
+    aks[[k]] %||% (aks[[k]] <<- .analysis_item_keys(m))
+  }
   if (named(an)) {
     p <- .spec_keys_bind(p, .spec_keys_find(an, "analysis", file, "analysis",
                                   ok = .yaml_known_keys$analysis_part, label = "`analysis:`"))
@@ -570,7 +597,7 @@
       # it takes -- is the template's, not known here.  No later key check of the
       # merged row exists: a key its method does not take reaches the method's
       # own call)
-      ak <- .analysis_item_keys(a[["method"]])
+      ak <- item_keys(a[["method"]])
       path <- c("analysis", "analyses", a[["id"]] %||% "?")
       if (is.null(a[["method"]]) && !is.null(a[["id"]]) && .is_tpl_spec(tpl)) {
         # (only a key a typo away from one of the row's own keys stops here)
@@ -600,25 +627,6 @@
                                       ok = .yaml_known_keys$data, label = "a data line"))
       }
     }
-  }
-  # (two keys a letter apart, both right: the value's shape says which.  A
-  # `plot:` of maps is one figure's when a name of it is a setting --
-  # `colours: {CR: darkgreen}` -- and none of its maps holds a plot's parts)
-  maps_of_maps <- function(x) .is_map(x) && length(x) && all(vapply(x, .is_map, NA))
-  plot_parts <- c("data", "content", "template")
-  plots_like <- function(x) {
-    maps_of_maps(x) && (!any(names(x) %in% .plot_setting_names()) ||
-                          any(vapply(x, function(m) any(names(m) %in% plot_parts), NA)))
-  }
-  if (!is.null(y[["plot"]]) && plots_like(y[["plot"]])) {
-    p <- .spec_keys_bind(p, row("plot", "shape", paste0(
-      "holds plots by name, which is `plots:` (a composed figure); `plot:` is one figure's ",
-      "settings (`theme`, `base_size` ...).")))
-  }
-  if (length(y[["plots"]]) && !maps_of_maps(y[["plots"]])) {
-    p <- .spec_keys_bind(p, row("plots", "shape", paste0(
-      "is the plots of a composed figure, by name (`plots: {km: {...}}`); one figure's ",
-      "settings are `plot:`.")))
   }
   if (.is_map(y[["content"]]) && !inherits(y[["content"]], "tfl_r")) {
     p <- .spec_keys_bind(p, row("content", "shape", paste0(

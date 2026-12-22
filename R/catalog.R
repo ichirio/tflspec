@@ -140,6 +140,8 @@ tfl_fig_catalog <- function(status = NULL) {
 #' figure templates draw.
 #'
 #' @return A data frame: `type`, `style`, `default`, `description`.
+#' @examples
+#' head(tfl_fig_types())
 #' @export
 tfl_fig_types <- function() {
   x <- tfl_fig_catalog("implemented")

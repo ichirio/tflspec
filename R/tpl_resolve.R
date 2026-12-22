@@ -946,13 +946,15 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
 # across calls (tflspec#1392: the cold path folded each report two or three
 # times, in as many calls) by what the fold reads -- the report, the
 # study, the package's options, the series functions in scope -- and the
-# stamp of every file of the study's spec folder (.spec_files_stamp(): its
-# copies of the series, its defaults, code lists and reports): a file
-# written again is read again.  A study with no spec folder
+# stamp of the files of the study's spec folder but its reports'
+# (.spec_files_stamp(): its copies of the series, its defaults and code
+# lists): a file written again is read again.  A fold reads no report's
+# file: its own report is in the key, and none reads another's.  Hashing
+# every report's file was most of a kept fold's time (tflplanner#1203).  A study with no spec folder
 # of its own, or one not read from a folder: folded each time.
 .tr_resolve_of <- function(output, study) {
   fold <- function() .tr_resolve(.output_to_list(output), study = .tr_study_of(study))
-  stamp <- .spec_files_stamp(study$dir)
+  stamp <- .spec_files_stamp(study$dir, outputs = FALSE)
   if (is.null(stamp)) return(fold())
   fns <- .ctx("series_fns")
   .keep_pure("tr_resolve", list(output, .tr_study_of(study), .kept_state(),

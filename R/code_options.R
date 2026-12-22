@@ -72,6 +72,7 @@
 #' | `tflspec.series_dir` | yes | unset: no extra series folder | Folders searched for template series before the packages' and tflspec's own. |
 #' | `tflspec.series_packages` |  | unset: no company package | Company packages whose `inst/series` is searched; a package adds itself in `.onLoad()`. |
 #' | `tflspec.series_fns` | yes | unset: no series functions | The functions of a report's template series; set per report, read by `tfl_schema()`. |
+#' | `tflspec.series_env` | yes | unset: no series functions | The environment that holds those functions while a report's code runs in a session; set per report. |
 #' | `tflspec.fig_style` | yes | unset: the built-in figure style | The company's figure style (`tfl_read_fig_style()`). |
 #' | `tflspec.ard_methods` | yes | unset: the built-in ARD methods | The company's ARD methods, on top of the built-in ones. |
 #' | `tflspec.ard_statistics` | yes | unset: the built-in ARD statistics | The company's ARD statistics, on top of the built-in ones. |

@@ -793,22 +793,6 @@ rtf_style:
     header: {type: "map<string, object>", description: "rtf_header()'s style arguments: font, font_size_half_points, row_height_twips, markup, the cell padding, border, color."}
     footer: {type: "map<string, object>", description: "rtf_footer()'s style arguments, as header."}
 
-rtf_default_format:
-  package: rtfreporter
-  description: "The document's text defaults: removed in rtfreporter 0.9.0 (rtf_style()); an old SPEC's page.rtf_default_format is read as rtf_style's shared level. A legacy page key only: tflspec never writes a call to it."
-  args:
-    font_size_half_points: {type: integer}
-    row_height_twips: {type: integer}
-    cell_padding_left_twips: {type: integer}
-    cell_padding_right_twips: {type: integer}
-    cell_padding_top_twips: {type: integer}
-    cell_padding_bottom_twips: {type: integer}
-    markup: {type: "enum[script|relational|all|none]|list<enum[script|relational]>"}
-    title_format: {type: string}
-    footnote_format: {type: string}
-    title_width: {type: "number|string"}
-    footnote_width: {type: "number|string"}
-
 rtf_document:
   package: rtfreporter
   description: The document -- its font, watermark and program.
@@ -3122,7 +3106,7 @@ coord_cartesian:
   label: {en: Visible range, ja: 表示の範囲}
   visible: [xlim, ylim, clip]
   args:
-    xlim: {type: "list<number|date>|r", label: {en: X range, ja: x の範囲}, help: "Two numbers, or two dates on a date axis, 2024-01-01 (NA: the data's)."}
+    xlim: {type: "list<number|date>|r", label: {en: X range, ja: x の範囲}, help: "Two numbers, or two dates on a date axis, YYYY-MM-DD (NA: the data's)."}
     ylim: {type: "list<number|date>|r", label: {en: Y range, ja: y の範囲}}
     clip: {type: "enum[on|off]", label: {en: Clip, ja: はみ出し}}
 
@@ -3722,8 +3706,8 @@ scale_x_date:
   label: {en: X axis (dates), ja: x 軸（日付）}
   visible: [date_breaks, date_labels, limits]
   args:
-    limits: {type: "list<date|string|number>|r", label: {en: Range, ja: 範囲}, help: "Two dates, 2024-01-01 (NA: the data's); written as.Date(c(...))."}
-    breaks: {type: "list<date|string|number>|call<breaks_*, extended_breaks, pretty_breaks>|tilde|lambda|r", label: {en: Breaks, ja: 目盛り}, help: "Dates, 2024-01-01; or date_breaks (\"1 month\")."}
+    limits: {type: "list<date|string|number>|r", label: {en: Range, ja: 範囲}, help: "Two dates, YYYY-MM-DD (NA: the data's); written as.Date(c(...))."}
+    breaks: {type: "list<date|string|number>|call<breaks_*, extended_breaks, pretty_breaks>|tilde|lambda|r", label: {en: Breaks, ja: 目盛り}, help: "Dates, YYYY-MM-DD; or date_breaks (\"1 month\")."}
 
 scale_y_date:
   package: ggplot2
@@ -3733,8 +3717,8 @@ scale_y_date:
   label: {en: Y axis (dates), ja: y 軸（日付）}
   visible: [date_breaks, date_labels, limits]
   args:
-    limits: {type: "list<date|string|number>|r", label: {en: Range, ja: 範囲}, help: "Two dates, 2024-01-01 (NA: the data's); written as.Date(c(...))."}
-    breaks: {type: "list<date|string|number>|call<breaks_*, extended_breaks, pretty_breaks>|tilde|lambda|r", label: {en: Breaks, ja: 目盛り}, help: "Dates, 2024-01-01; or date_breaks (\"1 month\")."}
+    limits: {type: "list<date|string|number>|r", label: {en: Range, ja: 範囲}, help: "Two dates, YYYY-MM-DD (NA: the data's); written as.Date(c(...))."}
+    breaks: {type: "list<date|string|number>|call<breaks_*, extended_breaks, pretty_breaks>|tilde|lambda|r", label: {en: Breaks, ja: 目盛り}, help: "Dates, YYYY-MM-DD; or date_breaks (\"1 month\")."}
 
 scale_x_datetime:
   package: ggplot2

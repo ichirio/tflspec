@@ -1,8 +1,7 @@
 #' Check a study's SPEC against the packages installed: one call
 #'
 #' Everything tflspec can say about a study's reports before their programs
-#' run, in one table, each row at one of three levels -- the person's
-#' definition of 2026-10-29:
+#' run, in one table, each row at one of three levels:
 #'
 #' * `error`: the file cannot be read as a SPEC (its YAML, or a key or a
 #'   value the schema does not have, an analysis the ARD definition
@@ -123,8 +122,8 @@
 #'   variables, the data row's where, duplicates in the data).  Not for the
 #'   methods that count records or events or each subject once themselves,
 #'   data with no subject variable, or a step that cannot be run here
-#'   (`then`, `code`, condition rows).  And a data row's `subjects_by` (spec
-#'   1-10-3-2): a column of it that is not in the row's data or in the data
+#'   (`then`, `code`, condition rows).  And a data row's `subjects_by`: a
+#'   column of it that is not in the row's data or in the data
 #'   of its `subjects_in`, where the columns are known here, is an `error`
 #'   row naming the data row.
 #'
@@ -165,7 +164,8 @@
 #'   haven::write_xpt(as.data.frame(lapply(adsl, chr)), file.path(d, "adam", "adsl.xpt"))
 #'   dir.create(file.path(d, "spec", "outputs"), recursive = TRUE, showWarnings = FALSE)
 #'   writeLines(c("spec_version: 3", "study_id: STUDY", "title: Example study",
-#'              "settings: {output_path: output/tfl, program_dir: programs/tfl, file: '{output_id}.rtf'}",
+#'              "settings:", "  output_path: output/tfl", "  program_dir: programs/tfl",
+#'              "  file: '{output_id}.rtf'",
 #'              "keys: {id: USUBJID}"), file.path(d, "study.yml"))
 #'   writeLines(c("datasets:", "  - {dataset: ADSL, level: ADaM, path: adam/adsl.xpt}",
 #'              "populations:", "  - id: SAF", "    dataset: ADSL",
@@ -238,6 +238,10 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
         # (keys it does not take: a row a key, R/spec_keys.R)
         if (inherits(r, "tflspec_spec_keys")) {
           rows[[length(rows) + 1L]] <- .spec_keys_check_rows(r$problems, id)
+        } else if (inherits(r, "tflspec_old_form") && r$form %in% c("figure_data_map", "listing_data_map")) {
+          # (a figure's or a listing's old data map: one error on its `data`,
+          # spec 1-12-7-2 SR1339, #1268)
+          add(output_id = id, part = "data", item = "data", level = "error", message = .data_map_check_text)
         } else if (inherits(r, "tflspec_no_template")) {
           # (no template: the report's row, every report names one)
           add(output_id = id, part = "template", item = "template", level = "error", message = one(r))
@@ -248,6 +252,12 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
         next
       }
       if (inherits(r, "tfl_output")) r <- list(r)
+      # (a table's `data:` written as a map: the check's error, spec
+      # 1-12-7-2 SR1339 -- its reader keeps it until #1394 moves it)
+      if (.file_data_is_map(f)) {
+        add(output_id = sub("\\.ya?ml$", "", basename(f)), part = "data", item = "data",
+            level = "error", message = .data_map_check_text)
+      }
       for (o in r) {
         outs[[o$id]] <- o
         # (a report file is `<id>.yml`, spec 5-1-4-1; every report has a
@@ -402,13 +412,8 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
       # (an own function defined nowhere: a mistyped method, R/check_spec_own_fn.R)
       rows[[length(rows) + 1L]] <- .check_own_fn_rows(own_fns, o, id, study)
     }
-    # (a `plot:` key that does nothing in the template: a warning of the report;
-    # a rounding argument is an error of it, SR0359)
-    ro <- tryCatch(withCallingHandlers(tfl_resolve_output(o, study, tokens = tokens),
-      tfl_plot_key_unused = function(w) {
-        add(output_id = id, part = "plot", item = w$key, level = "warning", message = w$text)
-        invokeRestart("muffleWarning")
-      }), error = function(e) e)
+    # (a rounding argument is an error of the report, SR0359)
+    ro <- tryCatch(tfl_resolve_output(o, study, tokens = tokens), error = function(e) e)
     if (inherits(ro, "error")) {
       add(output_id = id, part = "content", item = if (inherits(ro, "tflspec_rounding_arg")) ro$item else "",
           level = "error", message = one(ro))
@@ -470,24 +475,11 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
       }
       next
     }
+    # a figure designer's design (its layers as the content): an old form
     if (identical(ro$kind, "figure") && !.fig_new_content(ro$content)) {
-      bad_design <- function(e) {
-        data.frame(part = "", field = "", problem = conditionMessage(e), stringsAsFactors = FALSE)
-      }
-      p <- tryCatch(tfl_check_fig_design(.fig_design_of_output(ro, study$dir)), error = bad_design)
-      # the design tflplanner opens (the sheets' one: a template expanded,
-      # its plot settings joined) is checked as it checks it, so a draft it
-      # would refuse is an error here
-      pd <- tryCatch(suppressWarnings(
-        tfl_sheets_from_spec(study, stats::setNames(list(o), id), templates = "expand")$figures[[id]]),
-        error = function(e) NULL)
-      if (is.list(pd) && length(Filter(length, pd))) {
-        p <- unique(rbind(p, tryCatch(tfl_check_fig_design(structure(pd, class = "tfl_fig_design")),
-                                      error = bad_design)))
-      }
-      if (nrow(p)) {
-        add(output_id = id, part = "figure", item = paste0(p$part, "$", p$field),
-            level = "error", message = p$problem)
+      if (length(ro$content)) {
+        add(output_id = id, part = "figure", item = "content", level = "error",
+            message = .old_form_text("fig_design"))
       }
       next
     }
@@ -740,4 +732,19 @@ tfl_check_fix_text <- function(problems, language = "en", output_id = NULL) {
     if (requireNamespace(p, quietly = TRUE)) as.character(utils::packageVersion(p)) else NA_character_
   }, "")
   data.frame(package = pk, installed = unname(v), stringsAsFactors = FALSE)
+}
+
+# A report's `data:` written as a map (`source`, `object`, `steps` ...),
+# not as data rows: spec 1-10-1-1 (SR1336), its check's error 1-12-7-2
+# (SR1339)
+.data_map_check_text <- paste0(
+  "data must be a list of data rows; the map form ({source: ..., object: ..., ",
+  "steps: ...}) is no longer read: write each dataset as a row `- {id: <name>, from: <DATASET>, ...}`")
+
+# Does the report file `f` write its `data:` as a map?
+.file_data_is_map <- function(f) {
+  y <- tryCatch(suppressWarnings(.yaml_read_file(f, handlers = list(r = function(x) x))),
+                error = function(e) NULL)
+  d <- if (is.list(y)) y[["data"]]
+  is.list(d) && length(names(d)) > 0L && any(nzchar(names(d)))
 }

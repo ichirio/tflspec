@@ -276,6 +276,16 @@ checked identical when rewritten).  No program's text in
   `out/*/data/`, `out/*/study_setup.R` and `_snaps/golden-rtf.md`.
 
 
+- 2026-12-20 (tflspec#1268, spec 1-10-1-1): a report's `data:` is data rows
+  only; a figure's `data:` map is no longer read.  Rewritten by a one-off script
+  (not kept): the `data:` of F-14-2-1..4 in `study/sample/` and
+  `study/sample-company/` and the same reports' `output` and `spec_output` in
+  `in/sample.rds` and `in/sample-company.rds` -- a figure's population its
+  subjects row (`{id: adsl_sub, from: ADSL, population: SAF}`), its steps a
+  records row (`where`, `then`) and analysis items (F-14-2-3's `fit`, a
+  `type: model` item; F-14-2-4's `est`, a `type: value` item, its rows after
+  its `analysis_data` rows).  No file under `out/` changed.
+
 ## Rows a page: each template's own value (12-18)
 
 The series has one rows-a-page value per template (`max_rows_t_summary`,
@@ -291,3 +301,14 @@ reports' `plan_paginate_rows` args, `output` and `spec_output`), and in
 `out/<study>/tfl/<id>.R` (only the `plan_paginate_rows(max_rows = )`
 line).  Unchanged: `in/edited.rds`, `in/sheets.rds`, `out/edited/`,
 `out/sheets/`.
+
+## The figure designer's figures: an old form
+
+A figure designer's design (its layers as content, its data steps, `plot:`,
+`plots:`, `compose:`) is an old form: a report program of one stops.  The
+`sample` and `sample-company` F-14-2-3 and F-14-2-4 were designs; their
+YAML is now a report of the series' figure templates (F-14-2-3
+`tflspec_v1/f_km`, F-14-2-4 `tflspec_v1/f_forest_hr`), and
+`out/<study>/{tfl,data}/` of the two is the program made from it.  In
+`edited`, the designs (F-14-2-3, F-14-2-4, F-95, F-99-2, F-TPL) hold the
+old form's stop (`ERROR: ...`).  `in/*.rds` did not change.

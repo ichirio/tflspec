@@ -33,6 +33,8 @@
       "Company packages whose `inst/series` is searched; a package adds itself in `.onLoad()`."),
     o("tflspec.series_fns", "tflspec", TRUE, NULL, "unset: no series functions",
       "The functions of a report's template series; set per report, read by `tfl_schema()`."),
+    o("tflspec.series_env", "tflspec", TRUE, NULL, "unset: no series functions",
+      "The environment that holds those functions while a report's code runs in a session; set per report."),
     o("tflspec.fig_style", "tflspec", TRUE, NULL, "unset: the built-in figure style",
       "The company's figure style (`tfl_read_fig_style()`)."),
     o("tflspec.ard_methods", "tflspec", TRUE, NULL, "unset: the built-in ARD methods",

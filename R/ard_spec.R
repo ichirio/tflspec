@@ -1497,7 +1497,7 @@ tfl_ard_spec_hash <- function(spec, output_id, dir = ".", codelists = NULL) {
   src <- .fp_path(.split_bar(.study_value(spec, "source", NA)))
   src_md5 <- vapply(src, function(f) {
     p <- file.path(dir, f)
-    if (file.exists(p)) .fp_file_md5(p) else "missing"
+    if (file.exists(p)) .fp_file_md5_kept(p) else "missing"
   }, "")
   ad <- .adata_of(.adata_sheet(spec), output_id)
   ad <- ad[ad$data_id %in% .adata_used(ad, a), , drop = FALSE]
@@ -1619,6 +1619,9 @@ tfl_build_ard <- function(spec, dir = ".", output_id = NULL, save = TRUE,
   owd <- setwd(dir)
   on.exit(setwd(owd), add = TRUE)
   e <- new.env(parent = globalenv())
+  # (the series' own functions an analysis calls, as study_setup.R's
+  # source() loop defines them for the program)
+  .ard_series_fns_eval(spec, e)
   # (a stop in an analysis's call names the analysis: the cards or model
   # message alone does not say which of the report's analyses to fix)
   tryCatch(.eval_study_code(code, e, spec, ".", output_id = output_id), error = function(err) {

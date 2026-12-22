@@ -243,7 +243,7 @@
 #'   column its dataset does not have (one the spec derives: ARS has no
 #'   derivation) is one siera cannot run.  `NULL`: not checked.
 #' @param references The outputs that print another output's analyses (a
-#'   figure printing a table's median and hazard ratio, #293): a data frame
+#'   figure printing a table's median and hazard ratio): a data frame
 #'   with `output_id` (the figure), `source` (the table) and `analysis_id`
 #'   (the table's analysis), a row each.  Such an output is an ARS
 #'   `Output` (its displays and file, from the report spec) whose list of
@@ -536,6 +536,9 @@ tfl_ars <- function(ard_spec, table_spec = NULL, report_spec = NULL,
     out <- r$output_id
     tag <- paste(out, r$analysis_id, sep = " / ")
     m <- r$method
+    # (a `type: model|value` item -- a kept object, no method -- makes no
+    # ARD: no ARS analysis, #1268)
+    if (isTRUE(tolower(r$type %||% "") %in% c("model", "value")) || is.na(m %||% NA)) next
     # a keyword's function name is the keyword's method
     km <- .method_key(m, keys)
     if (!is.na(km)) m <- keys$method[km]

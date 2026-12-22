@@ -2,8 +2,8 @@
 #'
 #' The AI kit, which moves to tflplanner, calls these tflspec functions (and
 #' reads these objects).  They are internal: their names and arguments may
-#' change at any time, and no one else should use them.  tflspec#1153 cuts
-#' the list down.
+#' change at any time, and no one else should use them.  The list will get
+#' shorter.
 #'
 #' @name tflspec-for-tflplanner
 #' @aliases .ai_adam_files .ai_asm_write .ai_assumption_value .ai_confirm_rows
@@ -14,7 +14,8 @@
 #'   .ai_spec_settings .ai_table_widths .ai_widths_again
 #'   .ai_widths_assumptions .ai_widths_on_read .ai_widths_print
 #'   .ai_widths_read .ai_widths_remember .ai_widths_unset .ai_write_text
-#'   .ard_need .ard_stop .calls_helper .check_rel_path .codelists_norm
+#'   .ard_need .ard_stop .call_once_close .call_once_open .calls_helper
+#'   .check_rel_path .codelists_norm
 #'   .content_to_check .conv_is_tpl_spec .csv_read .csv_write .data_both
 #'   .data_both_text .data_file_must_exist .define_vl_empty .fig_pkg_env
 #'   .fig_strip_library .file_safe .is_map .is_part .is_r .listing_data_of
@@ -26,12 +27,11 @@
 #'   .series_functions_dir .series_layout .series_spec_file
 #'   .series_style_below .series_template_file .series_template_rows
 #'   .series_templates .series_templates_dir .shell_code_of .spec_dir
-#'   .spec_kind_sheets .spec_version .step_keeps_population
-#'   .step_keeps_population_text .study_file .study_files .study_part_file
+#'   .spec_kind_sheets .spec_version .study_file .study_files .study_part_file
 #'   .study_path .study_rounding_option .study_series_root .study_set_ids
 #'   .study_spec_or_null .style_def_page .style_series_default .subject_data
 #'   .subject_key .toc_fields .tpl_args_placed .tpl_is_file_name
-#'   .tpl_is_style_name .tpl_plot_routed .tpl_set_arg .tpl_set_fill
+#'   .tpl_is_style_name .tpl_set_arg .tpl_set_fill
 #'   .tpl_set_param .tpl_shown .tpl_changed_args .tpl_source_in .tpl_spec_in
 #'   .tpl_spec_of .yaml_flow_tags .yaml_handlers .yaml_out_handlers .yaml_read
 #'   .yaml_read_file .yaml_write pp_shape_names
@@ -67,6 +67,8 @@
 #' @rawNamespace export(.ai_write_text)
 #' @rawNamespace export(.ard_need)
 #' @rawNamespace export(.ard_stop)
+#' @rawNamespace export(.call_once_close)
+#' @rawNamespace export(.call_once_open)
 #' @rawNamespace export(.calls_helper)
 #' @rawNamespace export(.check_rel_path)
 #' @rawNamespace export(.codelists_norm)
@@ -118,8 +120,6 @@
 #' @rawNamespace export(.spec_dir)
 #' @rawNamespace export(.spec_kind_sheets)
 #' @rawNamespace export(.spec_version)
-#' @rawNamespace export(.step_keeps_population)
-#' @rawNamespace export(.step_keeps_population_text)
 #' @rawNamespace export(.study_file)
 #' @rawNamespace export(.study_files)
 #' @rawNamespace export(.study_part_file)
@@ -136,7 +136,6 @@
 #' @rawNamespace export(.tpl_args_placed)
 #' @rawNamespace export(.tpl_is_file_name)
 #' @rawNamespace export(.tpl_is_style_name)
-#' @rawNamespace export(.tpl_plot_routed)
 #' @rawNamespace export(.tpl_set_arg)
 #' @rawNamespace export(.tpl_set_fill)
 #' @rawNamespace export(.tpl_set_param)
@@ -202,8 +201,8 @@ tfl_report_printed_titles <- function(spec, output_id, fill = TRUE) {
 
 #' @section tfl_reports_printed_titles():
 #' The printed titles of several reports, or of every report, in one call
-#' (tflplanner's K05 over a study): the study's reports are read once
-#' (tflspec#1389).  A named list, never simplified: its names the ids in
+#' (tflplanner's K05 over a study): the study's reports are read
+#' once.  A named list, never simplified: its names the ids in
 #' the order given (`output_ids = NULL`: every report, in
 #' [tfl_read_outputs()]'s order), each element what
 #' `tfl_report_printed_titles(spec, id, fill)` gives (`character()` when

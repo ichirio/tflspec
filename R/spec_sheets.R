@@ -96,6 +96,8 @@ tfl_sheets_from_yaml <- function(dir, templates = c("sheet", "expand")) {
 .output_adata_rows <- function(o, s) {
   lapply(.output_data_rows(o), function(a) {
     a <- .entry_pop_inject(a, .rows_set(o), .pop_from(s$data$populations, .rows_set(o)))
+    # (a `where` list: its items as YAML in the cell, R/data_rows.R)
+    if (!is.null(a[["where"]])) a[["where"]] <- .where_cell(a[["where"]])
     m <- lapply(a, .sheet_cell)
     m$data_id <- m$id
     m$id <- NULL
@@ -448,7 +450,8 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
                               "the steps are kept whole in content_more (YAML)"))
     }
     pset <- .planner_set(o, e[["population"]], tpl)
-    if (!is.na(.na_scalar(unlist(e[["population"]]))) && is.na(pset)) {
+    tocset <- .na_scalar(unlist(e[["population"]]))
+    if (!is.na(tocset) && !identical(pset, tocset)) {
       .sheets_not_kept(sprintf(paste0("%s: the TOC's analysis set %s is not kept: the report's data names ",
                                       "%s, and the sheets' population column is the report's set"),
                                id, .na_scalar(unlist(e[["population"]])),
@@ -623,23 +626,24 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
       # report's `template` cell, P10)
       fd <- list(data = o$data$steps, content = .items_to_list(o$content))
       if (!is.null(o$template) && is.null(style_of(o))) fd <- c(list(template = o$template), fd)
-      for (k in c("ggplot2_version", "plot", "plots", "compose", "figure", "note")) if (!is.null(o[[k]])) fd[[k]] <- o[[k]]
+      for (k in c("ggplot2_version", "figure", "note")) if (!is.null(o[[k]])) fd[[k]] <- o[[k]]
       figures[[id]] <- fd
       # what the design list has no place for is said, by the report
       # (its analysis set is the planner's population column, .report_set())
       lost <- c(setdiff(names(o$data), c("steps", "code", "datasets", "ard", "source", "population")),
                 if (!is.null(o$data$source) && !identical(o$data$source, "code")) "source")
-      lost <- c(lost, setdiff(names(o), c(.output_fields, "template", "ggplot2_version", "plot", "plots", "compose",
+      lost <- c(lost, setdiff(names(o), c(.output_fields, "template", "ggplot2_version",
                                           "figure", "note")))
       if (length(lost)) {
         note(id, "figure", paste0("a figure of items: ", paste(unique(lost), collapse = ", "),
                                    " is not kept (the design list has no place for it)"))
       }
     } else if (o$kind == "figure") {
-      # (the report's design: an item of a function call its piece)
-      oc <- o
-      if (code_content) oc$content <- list()
-      fd <- .fig_design_of_output(oc, study$dir)
+      # (a figure designer's layers as its content: an old form)
+      if (!code_content && length(o$content)) {
+        .old_form_stop("fig_design", paste0("tfl_sheets_from_spec(): report ", id))
+      }
+      fd <- .fig_design_of_output(o, study$dir)
       fd$template <- if (!is.null(o$template) && is.null(style_of(o))) o$template
       if (!is.null(o$figure)) fd$figure <- o$figure
       # a figure that is its own code and nothing of the designer's has no
@@ -1054,16 +1058,15 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
 }
 
 .page_known <- c("header", "footer", "titles", "footnotes", "tokens", "page", "report",
-                 "rtf_page", "rtf_style", "rtf_default_format", "rtf_document", "rtf_tables",
-                 "rtf_titles",
-                 "rtf_footnotes", "rtf_figures", "rtf_header", "rtf_footer", "generate_rtfreport")
+                 "rtf_page", "rtf_style", "rtf_document", "rtf_tables", "rtf_titles", "rtf_footnotes",
+                 "rtf_figures", "rtf_header", "rtf_footer", "generate_rtfreport")
 
 # `page:`'s rtfreporter arguments as the page and report sheets' columns
 # (the inverse of the converter's .page_put()): list(page = , report = ),
 # each a named list of cells
 .page_columns <- function(page) {
   cell <- .sheet_cell
-  page <- .page_style_norm(page)
+  page <- .page_old_format_check(page)
   pr <- list(page = list(), report = list())
   for (sh in names(.page_map)) {
     m <- .page_map[[sh]]
@@ -1106,7 +1109,7 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
 # The rtfreporter arguments of a page no page or report sheet column says:
 # list(<fn> = list(<arg> = value)); a font table of more than one font whole
 .page_more <- function(page) {
-  page <- .page_style_norm(page)
+  page <- .page_old_format_check(page)
   said <- character()
   for (sh in names(.page_map)) {
     m <- .page_map[[sh]]

@@ -3,10 +3,10 @@
 #' A SPEC's formats, checked once, as the ARD or plan_digits() writes them
 #'
 #' A SPEC says the digits of a table's numbers in one map, `formats`,
-#' whichever way the template formats them (canon 2026-11-11): the ARD's
+#' whichever way the template formats them: the ARD's
 #' formats (cards' `fmt_fun`, the ARD's `stat_fmt`) or the table's
 #' `rtfreporter::plan_digits()`.  `tfl_formats()` checks the map once and
-#' writes it as that way takes it; the YAML stays the map (SR1185).
+#' writes it as that way takes it; the YAML stays the map.
 #'
 #' The map's keys:
 #' * a statistic (`N: 0`, `mean: 1`, `sd: 2`): its format everywhere;
@@ -14,8 +14,7 @@
 #'   variable's own, always;
 #' * a name whose value is a map of its own (a nested key, `AUCLST: {mean:
 #'   2}`): a parameter's own, that PARAMCD value's, when the analysis's `by`
-#'   has PARAMCD; else the variable's own, the same as `"AUCLST:mean": 2`
-#'   (SR1186, canon 2026-11-18).
+#'   has PARAMCD; else the variable's own, the same as `"AUCLST:mean": 2`.
 #'
 #' An exception wins over the statistic's format for that statistic only.
 #'
@@ -36,7 +35,7 @@
 #' @param route `"ard"` (default): the analysis's `formats` text, as the ARD
 #'   definition's `analyses` sheet holds it (`N=0 | mean=1 | AGE:sd=2 |
 #'   PARAMCD:AUCLST:mean=2`: a nested key `PARAMCD:<value>:<statistic>`, a
-#'   flat one `<variable>:<statistic>`, the same form both ways, SR1188).
+#'   flat one `<variable>:<statistic>`, the same form both ways).
 #'   `"plan_digits"`: the arguments of `plan_digits()`.
 #' @param by The analysis's `by` (names), for `route = "plan_digits"`:
 #'   whether a nested key is a parameter's (`by` has PARAMCD) or a

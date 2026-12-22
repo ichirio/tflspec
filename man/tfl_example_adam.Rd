@@ -20,3 +20,8 @@ DOR, days), \code{ADRS} (OVR per visit + BOR) and \code{ADTR} (best percent chan
 sum of diameters; \code{SDIAM} over time), \code{ADLOT} (lines of therapy), \code{ADAE},
 \code{ADLB} (ALT / AST / BILI) and \code{ADPC} (concentrations).
 }
+\examples{
+adam <- tfl_example_adam(n = 20)
+names(adam)
+head(adam$ADSL[, 1:6])
+}

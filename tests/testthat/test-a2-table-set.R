@@ -159,10 +159,10 @@ test_that("tfl_set_report_set(): writes where the reader reads, once, never in c
 test_that("sheets and back: the TOC line carries the report's set by one rule, a table's and a figure's alike", {
   skip_if_not_installed("openxlsx")
   # (canon 11-15 (1): the TOC line names the analysis set for every kind;
-  # a table's set on its subjects rows, a figure's on its data map)
+  # a table's set on its subjects rows, a figure's on its data row, #1268)
   ta <- ts_tables()[[1L]]
   fm <- spec_output("figure", "F-M", label = "Map", content = tfl_r("p <- NULL"))
-  fm$data <- list(source = "code", population = "SAF")
+  fm$data <- list(list(id = "adsl_sub", from = "ADSL", population = "SAF"))
   dir <- ts_dir(list(ta, fm))
   # (TOC lines that name no set: the set comes from the reports' data)
   writeLines(c("outputs:", "  - id: T-A", "    kind: table", "  - id: F-M", "    kind: figure"),
@@ -178,7 +178,7 @@ test_that("sheets and back: the TOC line carries the report's set by one rule, a
   expect_identical(pops[c("T-A", "F-M")], c(`T-A` = "SAF", `F-M` = "SAF"))
   # (and each report's set is where its data says it: one place)
   back <- tfl_read_outputs(to)
-  expect_identical(back[["F-M"]]$data$population, "SAF")
+  expect_identical(back[["F-M"]]$data[[1L]]$population, "SAF")
   expect_identical(tfl_report_set(back[["F-M"]]), tfl_report_set(back[["T-A"]]))
   expect_null(back[["F-M"]]$common$population)
 })

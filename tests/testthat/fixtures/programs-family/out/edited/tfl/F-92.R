@@ -23,7 +23,7 @@ source("programs/tfl/fig_setup.R")
 
 # the ARD of T-14-1-1 (its own file, made by programs/ard/T-14-1-1.R)
 ard <- read_ard("T-14-1-1")
-# (the definition it was made from: the report records it, #293)
+# (the definition it was made from: the report records it)
 ard_built <- ard_fingerprint("T-14-1-1")
 
 # ---- content: your code ----------------------------------------------------

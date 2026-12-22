@@ -25,6 +25,15 @@
 #' @param path The workbook to write.
 #' @return Invisibly, a list: `path`, `sheets` (the names written),
 #'   `not_in_xlsx` (a data frame: `output`, `part`, `reason`).
+#' @examples
+#' d <- tempfile("study")
+#' dir.create(d)
+#' file.copy(system.file("extdata", "spec-yaml", package = "tflspec"), d,
+#'           recursive = TRUE)
+#' f <- tempfile(fileext = ".xlsx")
+#' tfl_write_spec_xlsx(file.path(d, "spec-yaml"), f)
+#' openxlsx::getSheetNames(f)
+#' unlink(c(d, f), recursive = TRUE)
 #' @export
 tfl_write_spec_xlsx <- function(dir, path) {
   .ard_need("openxlsx", "tfl_write_spec_xlsx()")
@@ -64,6 +73,7 @@ tfl_write_spec_xlsx <- function(dir, path) {
     # (the report's set, its data's, is the set of its subjects definition: .rows_set())
     for (e in o$ard$analysis_data %||% list()) {
       e <- .entry_pop_inject(e, .rows_set(o), .pop_from(s$data$populations, .rows_set(o)))
+      if (!is.null(e[["where"]])) e[["where"]] <- .where_cell(e[["where"]])
       add_rows("analysis_data", list(.flat_map(c(list(output_id = id), e), "analysis_data", id, note)))
     }
     for (e in o$ard$analyses %||% list()) {
