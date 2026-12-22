@@ -50,6 +50,26 @@ params:
     step: analysis
     tier: required
     description: The column variable(s); the groups across.
+  page_by:
+    type: column
+    input: pick
+    choices: vars(adsl_sub)
+    default: ~
+    step: analysis
+    tier: other
+    description: A subject variable (SEX, AGEGR1); the table makes a page for each
+      of its values, in its code list's order, and the headings' N, the
+      percentages, the counts and the Total column of a page are of that value's
+      subjects alone.  Empty for one table.  Subjects with no value are a last
+      page, Missing.
+  page_heading:
+    type: string
+    input: text
+    default: "{value}"
+    step: content
+    tier: other
+    description: The heading of a page of page_by ({value} its
+      value).
   continuous:
     type: list<column>
     input: pick
@@ -273,6 +293,20 @@ derive:
   # count that tells an empty table (spec 3-9-4-1, 3-9-14)
   cell_statistics: {tokens: "{cells}"}
   continuous_statistics: {unique: [N, "{cell_statistics}", "{statistics}"]}
+  # page_by: the page variable one more group of every analysis (the item's
+  # by stays the groups, its Total column kept per page), a page key of the rows,
+  # each page its own N
+  sum_ards: {if: "{page_by}", then: [{by: ["{by}", "{page_by}"]}]}
+  sum_rows: {if: "{page_by}", then: {page: "{page_by}", group: variable}, else: {group: variable}}
+  sum_normalize: {if: "{page_by}", then: {keys: ["{by}", "{page_by}"]}}
+  # (a subject with no value of page_by: a last page, missing_label, so that
+  # no subject drops out of the pages)
+  sum_page_then: {if: "{page_by}", then: !r 'page_subjects("{page_by}", "{missing_label}")'}
+  sum_hide: {if: "{page_by}", then: {cols: [page]}}
+  sum_paginate:
+    if: "{page_by}"
+    then: {max_rows: "{max_rows}", split: group_safe, page_by: page, heading: "{page_heading}", heading_at: title, na_label: Missing}
+    else: {max_rows: "{max_rows}", split: group_safe}
   # something to summarise: a continuous or a categorical variable
   any_vars: {if: "{continuous}", then: true, else: "{categorical}"}
   # plan_empty's arguments, or nothing (no card): the sentence alone, no
@@ -287,11 +321,13 @@ data:
     from: "{from}"
     population: "{population}"
     where: "{where}"
+    then: "{sum_page_then}"
 analysis:
   - id: BIGN
     label: Subjects per group
     method: categorical
     data: "{col_header_n_data}"
+    by: ["{page_by}"]
     variables: ["{by}"]
     formats: "{formats}"
   - id: CONT
@@ -301,6 +337,7 @@ analysis:
     data: adsl_sub
     by: ["{by}"]
     overall: "{total}"
+    ards: "{sum_ards}"
     variables: "{continuous}"
     statistics: "{continuous_statistics}"
     formats: "{formats}"
@@ -311,6 +348,7 @@ analysis:
     data: adsl_sub
     by: ["{by}"]
     overall: "{total}"
+    ards: "{sum_ards}"
     variables: "{categorical}"
     # (N, the analysis's own denominator, stays in the ARD: canon 2026-11-16)
     statistics: [n, N, p]
@@ -319,7 +357,8 @@ analysis:
     missing_label: "{missing_label}"
     formats: "{formats}"
 content:
-  - table_plan: {cols: "{by}", rows: {group: variable}}
+  - normalize_ard: "{sum_normalize}"
+  - table_plan: {cols: "{by}", rows: "{sum_rows}"}
   - plan_labels: "{labels}"
     id: labels
   - plan_nest: "{nest}"
@@ -336,7 +375,9 @@ content:
     id: header
   - plan_empty: "{summary_empty}"
     id: empty
-  - plan_paginate_rows: {max_rows: "{max_rows}", split: group_safe}
+  - plan_hide: "{sum_hide}"
+    id: page_hide
+  - plan_paginate_rows: "{sum_paginate}"
     id: paginate
 page:
   titles: ~
