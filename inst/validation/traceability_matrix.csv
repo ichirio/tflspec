@@ -752,7 +752,7 @@
 "","","","SR0671","R/define.R: tfl_read_define_spec() / man/tfl_read_define_spec.Rd; R/define.R: tfl_define_profile() / man/tfl_define_profile.Rd"
 "","","","SR0672","R/define.R: tfl_read_define_spec() / man/tfl_read_define_spec.Rd; R/define.R: tfl_define_profile() / man/tfl_define_profile.Rd"
 "","","","SR0673","R/define.R: tfl_define_codelists() / man/tfl_define_codelists.Rd"
-"","","","SR0911","R/series_layout.R: .series_layout() / man/tflspec-for-tflplanner.Rd; R/series_layout.R: .series_spec_file() / man/tflspec-for-tflplanner.Rd; R/series_layout.R: .series_templates_dir() / man/tflspec-for-tflplanner.Rd; R/series_layout.R: .series_template_file() / man/tflspec-for-tflplanner.Rd; R/series_layout.R: .series_functions_dir() / man/tflspec-for-tflplanner.Rd"
+"","","","SR0911","R/series_layout.R: .series_layout(); R/series_layout.R: .series_spec_file() / man/tflspec-for-tflplanner.Rd; R/series_layout.R: .series_templates_dir() / man/tflspec-for-tflplanner.Rd; R/series_layout.R: .series_template_file() / man/tflspec-for-tflplanner.Rd; R/series_layout.R: .series_functions_dir()"
 "","","","SR0912","R/study_files.R: .study_files() / man/tflspec-for-tflplanner.Rd; R/study_files.R: .study_file() / man/tflspec-for-tflplanner.Rd; R/study_files.R: .study_path() / man/tflspec-for-tflplanner.Rd"
 "","","","SR0035","R/object_list.R: tfl_output_objects() / man/tfl_output_objects.Rd; R/object_list.R: tfl_output_rename() / man/tfl_output_rename.Rd"
 "","","","SR0047","R/tpl_chain.R: .cards_over(); R/tpl_chain.R: .tpl_def(); R/tpl_resolve.R: tfl_template_resolve() / man/tfl_template_resolve.Rd"

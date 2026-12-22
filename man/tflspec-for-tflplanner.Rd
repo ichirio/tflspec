@@ -2,12 +2,9 @@
 % Please edit documentation in R/tflplanner_exports.R, R/tpl_data_fields.R
 \name{tflspec-for-tflplanner}
 \alias{tflspec-for-tflplanner}
-\alias{.ai_adam_files}
 \alias{.ai_asm_write}
 \alias{.ai_assumption_value}
 \alias{.ai_confirm_rows}
-\alias{.ai_data_paths}
-\alias{.ai_data_paths_text}
 \alias{.ai_facts_series}
 \alias{.ai_folder_assumptions}
 \alias{.ai_half_width}
@@ -16,7 +13,6 @@
 \alias{.ai_id_regex}
 \alias{.ai_id_type}
 \alias{.ai_is_ja}
-\alias{.ai_listing_functions}
 \alias{.ai_listing_widths_set}
 \alias{.ai_one_line}
 \alias{.ai_paths_from_ai}
@@ -37,13 +33,10 @@
 \alias{.call_once_open}
 \alias{.calls_helper}
 \alias{.check_rel_path}
-\alias{.codelists_norm}
 \alias{.content_to_check}
 \alias{.conv_is_tpl_spec}
 \alias{.csv_read}
 \alias{.csv_write}
-\alias{.data_both}
-\alias{.data_both_text}
 \alias{.data_file_must_exist}
 \alias{.define_vl_empty}
 \alias{.fig_pkg_env}
@@ -74,8 +67,6 @@
 \alias{.rv}
 \alias{.schema_formals}
 \alias{.schema_split}
-\alias{.series_functions_dir}
-\alias{.series_layout}
 \alias{.series_spec_file}
 \alias{.series_style_below}
 \alias{.series_template_file}
@@ -102,11 +93,7 @@
 \alias{.tpl_args_placed}
 \alias{.tpl_is_file_name}
 \alias{.tpl_is_style_name}
-\alias{.tpl_plot_routed}
 \alias{.tpl_set_arg}
-\alias{.tpl_set_fill}
-\alias{.tpl_set_param}
-\alias{.tpl_shown}
 \alias{.tpl_changed_args}
 \alias{.tpl_source_in}
 \alias{.tpl_spec_in}
