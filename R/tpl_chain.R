@@ -593,11 +593,11 @@
 # ---- a report renames a template's data row (spec 1-10-17-3, SR1361) -------
 # `{id: adsl_sub, new_id: my_adsl}`: the row of that id is merged as any row
 # (the other keys of the entry apply), then its `id` is the new one, at its
-# place.  Nothing written is rewritten: a reference still on the old id (the
-# template's too) is a check error (.tpl_dangling_rows()); only what is not
-# written follows, a records row's blank `subjects_in` (.data_rows_subjects_follow()).
-# A template's own references following the rename would be one more step
-# here, with no change to the file format.
+# place.  What the TEMPLATE wrote that names the row follows it
+# (.tpl_follow_rename(): whole values, and the symbols of its R code); a
+# reference the REPORT wrote with the old id is a check error
+# (.tpl_dangling_rows()).  What is not written follows too, a records row's
+# blank `subjects_in` (.data_rows_subjects_follow()).
 
 # The new id, or a stop: it must be a valid id, the entry must name a row of
 # the template (`k`), and no other row (the template's, or one the report
@@ -619,6 +619,77 @@
                  where, new, id), call. = FALSE)
   }
   new
+}
+
+# The renames a report's data rows write, old id by new id (the entry's own
+# `id` and `new_id`; what is not a name is left to .data_row_rename_id())
+.data_rows_renames <- function(data) {
+  if (!is.list(data) || !is.null(names(data))) return(character())
+  one <- function(e) {
+    if (!is.list(e) || inherits(e, "tfl_unset")) return(NULL)
+    id <- e[["id"]]
+    nid <- e[["new_id"]]
+    if (is.character(id) && is.character(nid) && length(id) == 1L && length(nid) == 1L &&
+        !is.na(id) && !is.na(nid) && !identical(trimws(nid), id)) stats::setNames(trimws(nid), id)
+  }
+  unlist(lapply(data, one))
+}
+
+# What the TEMPLATE wrote that names a renamed row reads the new id (`renames`:
+# old id by new id): a value that is the id, anywhere in `x` but the keys that
+# name or describe a thing.  The report's own references are not touched
+# (they stay check errors).  The template's R code (`!r`, or a derived value) names the row as an
+# object: .r_symbols_renamed().
+.tpl_follow_rename <- function(x, renames) {
+  if (!length(renames) || is.null(x) || inherits(x, "tfl_unset")) return(x)
+  if (inherits(x, "tfl_r")) {
+    for (i in seq_along(x)) x[i] <- .r_symbols_renamed(as.character(unclass(x))[i], renames)
+    return(x)
+  }
+  if (is.list(x)) {
+    skip <- c("id", "label", "note", "description", "help", "title", "name", "params")
+    for (k in seq_along(x)) {
+      if (!is.null(names(x)) && names(x)[k] %in% skip) next
+      x[k] <- list(.tpl_follow_rename(x[[k]], renames))
+    }
+    return(x)
+  }
+  if (is.character(x) && !is.object(x)) {
+    hit <- !is.na(x) & x %in% names(renames)
+    x[hit] <- unname(renames[x[hit]])
+    # (a text of R: a derived value, `!r` aside; a text that does not parse stays)
+    for (i in which(!hit)) x[i] <- .r_symbols_renamed(x[i], renames)
+  }
+  x
+}
+
+# R code with the names of renamed objects (`renames`: old by new) replaced:
+# the parser's SYMBOL tokens only, each at its place, so the layout, strings
+# and comments stay as written.  Not a name after `$` or `@`, not an
+# argument's name (SYMBOL_SUB), not a call's (SYMBOL_FUNCTION_CALL).  Code
+# that does not parse is left as it is (the check reports it).  The limit: a
+# column named exactly like the data row, in a pipe, is the object to the
+# parser and is renamed with it.
+.r_symbols_renamed <- function(text, renames) {
+  if (is.na(text) || !any(vapply(names(renames), grepl, NA, x = text, fixed = TRUE))) return(text)
+  pd <- tryCatch(utils::getParseData(parse(text = text, keep.source = TRUE)), error = function(e) NULL)
+  if (is.null(pd)) return(text)
+  pd <- pd[pd$terminal, , drop = FALSE]
+  pd <- pd[order(pd$line1, pd$col1), , drop = FALSE]
+  after_dollar <- c(FALSE, pd$token[-nrow(pd)] %in% c("'$'", "'@'"))
+  hit <- which(pd$token == "SYMBOL" & pd$text %in% names(renames) & !after_dollar)
+  if (!length(hit)) return(text)
+  lines <- strsplit(text, "\n", fixed = TRUE)[[1L]]
+  for (k in rev(hit)) {
+    l <- pd$line1[k]
+    # (the parser's columns count a tab up to the next 8: the character there)
+    cols <- Reduce(function(n, ch) if (ch == "\t") (n %/% 8L + 1L) * 8L else n + 1L,
+                   strsplit(lines[l], "")[[1L]], accumulate = TRUE, 0L)[-1L]
+    at <- match(pd$col1[k], cols)
+    lines[l] <- paste0(substr(lines[l], 1L, at - 1L), renames[[pd$text[k]]],
+                       substr(lines[l], at + nchar(pd$text[k]), nchar(lines[l])))
+  }
+  paste(lines, collapse = "\n")
 }
 
 .data_row_rename <- function(row, new) {
