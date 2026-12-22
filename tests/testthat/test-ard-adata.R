@@ -402,6 +402,15 @@ test_that("a row's keys run in one order: where, add, join, derive, keep, levels
   expect_match(code[i], "select\\(USUBJID[^)]*ASTDT")
 })
 
+test_that("a subject-level row with `add` is still accepted (the screen offers add on records rows only)", {
+  ad <- ad_rows()
+  ad$add[1] <- "TRT01A"
+  an <- an_rows()[1, ]
+  x <- expect_no_error(ad_spec(ad, an))
+  # (a row of a population keeps its subjects; the program is made, no problem)
+  expect_length(grep("^adsl_sub <-", tfl_ard_code(x, output_id = "T1", save = FALSE, part = "body")), 1L)
+})
+
 test_that("an analysis_data sheet with a filled label column stops, an empty one is dropped", {
   ad <- ad_rows()
   ad$label <- c("Safety set", NA, NA, NA)
