@@ -885,6 +885,12 @@
                                      !identical(data, "NULL")) {
     .blank_as_na(data, .unlisted_vars(r, codelists))
   } else data
+  # (a denominator of numbers per group has no group for a subject with no
+  # `by` value: that subject is out of the count, as of the Total's)
+  if (!is.null(first) && !is.null(by) && !is.null(names(.den_numbers(r$denominator))) &&
+        !identical(first, "NULL") && !identical(first, ".x")) {
+    first <- .cl("dplyr::filter", c(list(first), .by_shown_step(r$by)$args))
+  }
   # a program's nested counts: through the study helper that makes the ARD
   # of no records too (cards stops on none), and a model from a formula through
   # the one that gives no estimate where a term has no reference (SR1374); the
@@ -2037,9 +2043,19 @@
   .cl("dplyr::filter", c(list(den), .by_shown_step(by)$args))
 }
 
+# (the `denominator` argument as a named one, or as the unnamed text
+# `denominator = x` of the method's defaults and of the row's `args`)
 .den_by_shown <- function(node, by) {
   i <- match("denominator", names(node$args))
   if (!is.na(i)) node$args[[i]] <- .den_shown(node$args[[i]], by)
+  rx <- "^denominator\\s*=\\s*"
+  for (j in which(vapply(node$args, function(a) is.character(a) && length(a) == 1L &&
+                           grepl(rx, a), NA))) {
+    node$args[[j]] <- .den_shown(sub(rx, "", node$args[[j]]), by)
+    nm <- names(node$args) %||% rep("", length(node$args))
+    nm[j] <- "denominator"
+    names(node$args) <- nm
+  }
   node
 }
 
