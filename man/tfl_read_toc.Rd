@@ -35,8 +35,7 @@ Reads a study's list of outputs from a workbook or a \code{.csv} in the
 company's own layout, through \code{map} -- which of its columns is what --
 and gives the report sheets of a table spec: \code{report} (\code{output_id},
 \code{type}, \code{program}, \code{file}, \code{note}), \code{titles} and \code{footnotes}.  The
-result goes to \code{\link[=tfl_write_specs]{tfl_write_specs()}} / \code{\link[=tfl_write_report_spec]{tfl_write_report_spec()}} or into
-tflplanner.  Nothing else (the table, the ARD) is made.
+result goes to \code{\link[=tfl_table_spec]{tfl_table_spec()}} or into tflplanner.  Nothing else (the table, the ARD) is made.
 }
 \details{
 \itemize{
