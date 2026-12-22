@@ -325,7 +325,10 @@ summary.tfl_review <- function(object, ...) {
   x <- lapply(names(.ard_spec_sheets), function(s) {
     d <- ard[[s]]
     if (is.null(d)) d <- data.frame()
-    .normalize_ard_sheet(d, s)
+    d <- .normalize_ard_sheet(d, s)
+    # (a data row's `where` list, YAML in its cell: the one condition)
+    if (identical(s, "analysis_data") && nrow(d)) d$where <- .where_cells_joined(d$where)
+    d
   })
   names(x) <- names(.ard_spec_sheets)
   structure(x, class = "tfl_ard_spec")
@@ -838,7 +841,8 @@ summary.tfl_review <- function(object, ...) {
                 args = c(ad$data_id[i], v, ds)))
       }
     }
-    # `arrange` runs after derive and before keep: its columns are those so far;
+    # `arrange` runs last of the keys, and keep keeps its columns: its
+    # columns are those after derive;
     # an element that is not X, -X or desc(X) is reported as it stands
     have_arr <- c(avail, later, .split_bar(ad$add[i]))
     for (v in setdiff(.levels_reads(ad[["levels"]][i] %||% NA), c(have_arr, pcols$name))) {
