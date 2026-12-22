@@ -300,8 +300,8 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
       o <- "report"
     } else {
       o <- .tr_origin(torig, paste0("params.", p, ".default"))
-      val <- .tr_typed_value(.tpl_follow_rename(def, follow), defs$type[[i]], p, if (identical(o, "report")) "the report" else o,
-                             template, who)
+      val <- .tr_typed_value(.tpl_follow_rename(def, follow), defs$type[[i]], p,
+                             if (identical(o, "report")) "the report" else o, template, who)
     }
     if (inherits(val, "tfl_unset")) val <- NULL
     if (!is.null(val)) attr(val, "fixed") <- attr(val, "origin") <- attr(val, "origins") <- NULL
