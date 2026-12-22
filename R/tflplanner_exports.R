@@ -14,7 +14,8 @@
 #'   .ai_spec_settings .ai_table_widths .ai_widths_again
 #'   .ai_widths_assumptions .ai_widths_on_read .ai_widths_print
 #'   .ai_widths_read .ai_widths_remember .ai_widths_unset .ai_write_text
-#'   .ard_need .ard_stop .calls_helper .check_rel_path .codelists_norm
+#'   .ard_need .ard_stop .call_once_close .call_once_open .calls_helper
+#'   .check_rel_path .codelists_norm
 #'   .content_to_check .conv_is_tpl_spec .csv_read .csv_write .data_both
 #'   .data_both_text .data_file_must_exist .define_vl_empty .fig_pkg_env
 #'   .fig_strip_library .file_safe .is_map .is_part .is_r .listing_data_of
@@ -26,8 +27,7 @@
 #'   .series_functions_dir .series_layout .series_spec_file
 #'   .series_style_below .series_template_file .series_template_rows
 #'   .series_templates .series_templates_dir .shell_code_of .spec_dir
-#'   .spec_kind_sheets .spec_version .step_keeps_population
-#'   .step_keeps_population_text .study_file .study_files .study_part_file
+#'   .spec_kind_sheets .spec_version .study_file .study_files .study_part_file
 #'   .study_path .study_rounding_option .study_series_root .study_set_ids
 #'   .study_spec_or_null .style_def_page .style_series_default .subject_data
 #'   .subject_key .toc_fields .tpl_args_placed .tpl_is_file_name
@@ -67,6 +67,8 @@
 #' @rawNamespace export(.ai_write_text)
 #' @rawNamespace export(.ard_need)
 #' @rawNamespace export(.ard_stop)
+#' @rawNamespace export(.call_once_close)
+#' @rawNamespace export(.call_once_open)
 #' @rawNamespace export(.calls_helper)
 #' @rawNamespace export(.check_rel_path)
 #' @rawNamespace export(.codelists_norm)
@@ -118,8 +120,6 @@
 #' @rawNamespace export(.spec_dir)
 #' @rawNamespace export(.spec_kind_sheets)
 #' @rawNamespace export(.spec_version)
-#' @rawNamespace export(.step_keeps_population)
-#' @rawNamespace export(.step_keeps_population_text)
 #' @rawNamespace export(.study_file)
 #' @rawNamespace export(.study_files)
 #' @rawNamespace export(.study_part_file)
