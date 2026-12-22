@@ -111,7 +111,7 @@
   old <- .ctx_set(list(plain_ns = TRUE, study_setup = FALSE))
   on.exit(.ctx_set(old), add = TRUE)
   if (is.null(ard)) {
-    s <- .ard_spec_of_study(study, output_id = o$id)
+    s <- .ard_spec_of_output(o, study)
     ard <- s$spec
     codelists <- codelists %||% s$codelists
   }

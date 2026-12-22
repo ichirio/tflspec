@@ -200,6 +200,31 @@ test_that("tfl_data_code(): each object the table and its parts read, a dataset 
   expect_identical(tfl_data_code(o, d), code)
 })
 
+test_that("tfl_data_code() writes the report it is given, not its file: a new listing and an edited one", {
+  skip_if_not_installed("haven")
+  d <- ep_study(withr::local_tempdir())
+  st <- tfl_read_study_spec(d)
+  saved <- tfl_read_outputs(d)[["X-l_records"]]
+  code <- function(o) paste(unlist(tfl_data_code(o, st)), collapse = "\n")
+  before <- code(saved)
+  expect_match(before, "adae", fixed = TRUE)
+  # a report with no file yet: the same data (its own name aside)
+  new <- saved
+  new$id <- "L-NEW"
+  expect_identical(code(new), before)
+  # an edit not saved yet: its condition is in the code, the file as it was
+  edited <- saved
+  edited$template$where <- tfl_r("AESER == \"Y\"")
+  expect_no_match(before, "AESER", fixed = TRUE)
+  expect_match(code(edited), "AESER == \"Y\"", fixed = TRUE)
+  expect_identical(code(saved), before)
+  # ... and in the code of its content, and in its records
+  expect_match(paste(tfl_content_code(tfl_resolve_output(edited, st), study = st), collapse = "\n"),
+               "AESER == \"Y\"", fixed = TRUE)
+  recs <- tflspec:::.listing_data_of(tfl_resolve_output(edited, st), st, d)
+  expect_true(all(recs$AESER == "Y"))
+})
+
 test_that("the schema knows table_plan's value (a records table: the column the cells show)", {
   p <- tfl_schema_check(tfl_item("table_plan", list(cols = "ATPT", rows = list(subject = tfl_r("~ \"{USUBJID}\"")),
                                                     value = "AVAL")))
