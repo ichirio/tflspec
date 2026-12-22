@@ -1536,6 +1536,16 @@ bign_values <- function(ard, labels = NULL, total = NULL) {
       }
       paste(p, collapse = "____")
     }
+    # (with more than two column variables each line of the heading has its
+    # groups' N: a group of the first d variables is the sum of its cells, as
+    # a subject is in one cell)
+    if (k > 2L) {
+      parts <- strsplit(names(cells), "____", fixed = TRUE)
+      for (d in seq(2L, k - 1L)) {
+        up <- vapply(parts, function(p) paste(p[seq_len(d)], collapse = "____"), "")
+        cells <- c(cells, tapply(cells[seq_along(parts)], up, sum))
+      }
+    }
     names(cells) <- vapply(names(cells), lab1, "")
     n <- c(n, cells[!names(cells) %in% names(n)])
   }

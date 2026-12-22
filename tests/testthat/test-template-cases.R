@@ -327,7 +327,7 @@ test_that("SR1319: t_shift by two variables: the arms' N once, each cell's N whe
   expect_match(off, "F(N=3)M(N=3)", fixed = TRUE)
 })
 
-test_that("SR1319: one by variable keeps its header (a list of one too); three stop with a clear message", {
+test_that("SR1319: one by variable keeps its header (a list of one too)", {
   skip_on_cran()
   skip_if_not_installed("haven")
   d <- tc_study(withr::local_tempdir())
@@ -337,15 +337,74 @@ test_that("SR1319: one by variable keeps its header (a list of one too); three s
   expect_identical(one("[TRT01A]"), one("TRT01A"))
   x <- tc_flat(one("[TRT01A]"))
   expect_match(x, "Drug10PlaceboTotalCharacteristic(N=5)(N=6)(N=11)", fixed = TRUE)
-  # three are not meant: a stop naming the argument
-  expect_error(one("[TRT01A, SEX, AGEGR1]", "RACE"), "At most two by variables")
 })
 
-test_that("SR1319: t_hierarchy by two variables prints the arms' N and the Total; three by variables stop", {
+# the per-template extras of a report
+tc_more <- list(
+  t_summary = "  categorical: [AGEGR1]",
+  t_event = c("  from: ADLB", "  events:", "    - {id: HI, label: A high value, where: !r ANRIND == \"HIGH\"}"),
+  t_hierarchy = c("  from: ADLB", "  hierarchy: [PARAMCD, ANRIND]"),
+  t_shift = character())
+
+# (the by variable AGEGR1 is no analysis variable at the same time)
+tc_more3 <- replace(tc_more, "t_summary", "  categorical: [RACE]")
+
+test_that("SR1319, SR0918: three by variables, a line each from the outside in, the N on every line (no Total column)", {
   skip_on_cran()
   skip_if_not_installed("haven")
   d <- tc_study(withr::local_tempdir())
-  suppressMessages(copy_series_templates(d, c("tflspec_v1/t_hierarchy", "tflspec_v1/t_summary", "tflspec_v1/t_event", "tflspec_v1/t_shift")))
+  suppressMessages(copy_series_templates(d, paste0("tflspec_v1/", names(tc_more))))
+  for (t in names(tc_more)) {
+    x <- tc_flat(tc_text(d, "T-B9", c(paste0("  name: tflspec_v1/", t), "  population: SAF",
+                                      "  by: [TRT01A, SEX, AGEGR1]", tc_more3[[t]], "  total: false")))
+    expect_false(grepl("N=NA", x, fixed = TRUE), info = t)
+    expect_match(x, "Drug10(N=5)Placebo(N=6)", fixed = TRUE, info = t)
+    # sex lines: Drug 10 F 3, M 2; Placebo F 3, M 3
+    expect_match(x, "F(N=3)M(N=2)F(N=3)M(N=3)", fixed = TRUE, info = t)
+    # the last line: Drug 10 F <50 2, >=50 1; M <50 0, >=50 2; Placebo F 1 and 2, M 2 and 1
+    expect_match(x, "50(N=2)=50(N=1)50(N=0)=50(N=2)50(N=1)=50(N=2)50(N=2)=50(N=1)", fixed = TRUE, info = t)
+  }
+})
+
+test_that("SR1319: three by variables with a Total column: the values only on the inner lines, the Total's N once", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  d <- tc_study(withr::local_tempdir())
+  suppressMessages(copy_series_templates(d, paste0("tflspec_v1/", names(tc_more))))
+  for (t in names(tc_more)) {
+    x <- tc_flat(tc_text(d, "T-B9", c(paste0("  name: tflspec_v1/", t), "  population: SAF",
+                                      "  by: [TRT01A, SEX, AGEGR1]", tc_more3[[t]], "  total: true")))
+    expect_false(grepl("N=NA", x, fixed = TRUE), info = t)
+    expect_match(x, "Drug10(N=5)Placebo(N=6)Total(N=11)", fixed = TRUE, info = t)
+  }
+})
+
+test_that("SR1319, SR0918: a level of the second variable one arm lacks (no male in Drug 10): its column N=0, counts 0", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  d <- tc_study(withr::local_tempdir())
+  a <- haven::read_xpt(file.path(d, "adam", "adsl.xpt"))
+  a$SEX[c(8, 10)] <- "F"
+  haven::write_xpt(a, file.path(d, "adam", "adsl.xpt"))
+  suppressMessages(copy_series_templates(d, paste0("tflspec_v1/", names(tc_more))))
+  for (t in names(tc_more)) for (tot in c("false", "true")) {
+    x <- tc_flat(tc_text(d, "T-B9", c(paste0("  name: tflspec_v1/", t), "  population: SAF",
+                                      "  by: [TRT01A, SEX]", tc_more[[t]], paste0("  total: ", tot))))
+    expect_false(grepl("N=NA", x, fixed = TRUE), info = t)
+    # Drug 10: 5 subjects, all F; M none.  Placebo: F 3, M 3
+    expect_match(x, "Drug10(N=5)Placebo(N=6)", fixed = TRUE, info = t)
+    # (t_shift with its Total column keeps the values only: the Total group is one cell)
+    if (!(t == "t_shift" && tot == "true"))
+      expect_match(x, "F(N=5)M(N=0)F(N=3)M(N=3)", fixed = TRUE, info = paste(t, tot))
+    else expect_match(x, "FMFMTotal", fixed = TRUE)
+  }
+})
+
+test_that("SR1319: t_hierarchy by two variables prints the arms' N and the Total", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  d <- tc_study(withr::local_tempdir())
+  suppressMessages(copy_series_templates(d, c("tflspec_v1/t_hierarchy")))
   for (tot in c("true", "false")) {
     x <- gsub("[^A-Za-z0-9()=.]", "", tc_text(d, "T-B4", c("  name: tflspec_v1/t_hierarchy", "  population: SAF",
       "  from: ADLB", "  by: [TRT01A, SEX]", "  hierarchy: [PARAMCD, ANRIND]", paste0("  total: ", tot))))
@@ -353,13 +412,5 @@ test_that("SR1319: t_hierarchy by two variables prints the arms' N and the Total
     expect_match(x, "Drug10(N=5)", fixed = TRUE)
     expect_match(x, "Placebo(N=6)", fixed = TRUE)
     expect_equal(grepl("Total(N=11)", x, fixed = TRUE), tot == "true")
-  }
-  more <- list(t_hierarchy = "  hierarchy: [PARAMCD, ANRIND]", t_summary = "  categorical: [RACE]",
-               t_event = c("  from: ADLB", "  events:", "    - {id: HI, label: A high value, where: !r ANRIND == \"HIGH\"}"),
-               t_shift = character())
-  for (t in names(more)) {
-    writeLines(c("id: T-B9", "kind: table", "label: x", "template:", paste0("  name: tflspec_v1/", t), "  population: SAF",
-                 "  by: [TRT01A, SEX, AGEGR1]", more[[t]]), file.path(d, "spec", "outputs", "T-B9.yml"))
-    expect_error(suppressMessages(tfl_run_output("T-B9", dir = d)), "At most two by variables")
   }
 })
