@@ -190,20 +190,6 @@
   stop(e)
 }
 
-# One report of the study by its id: its own file `<id>.yml` read alone, so
-# that another report's broken file stops nothing (a report file is named
-# after its id); with no such file, the study's reports are read, each error
-# naming its file
-.read_one_output <- function(id, dir) {
-  f <- list.files(.outputs_dir(dir), paste0("^", gsub(".", "[.]", id, fixed = TRUE), "[.]ya?ml$"),
-                  recursive = TRUE, full.names = TRUE)
-  if (length(f) == 1L) {
-    o <- tfl_read_output(f)
-    if (inherits(o, "tfl_output") && identical(o$id, id)) return(o)
-  }
-  tfl_read_outputs(dir)[[id]]
-}
-
 #' Build a report's RTF from its YAML file
 #'
 #' One line to make a report's RTF from the study's files: the report read
@@ -220,7 +206,7 @@
 #' @export
 tfl_run_output <- function(output, dir = ".", overwrite = TRUE) {
   if (is.character(output) && length(output) == 1L) {
-    output <- if (file.exists(output)) tfl_read_output(output) else .read_one_output(output, dir)
+    output <- if (file.exists(output)) tfl_read_output(output) else tfl_read_outputs(dir)[[output]]
   }
   if (!inherits(output, "tfl_output")) .ard_stop("tfl_run_output(): no such report.")
   old <- setwd(dir)
