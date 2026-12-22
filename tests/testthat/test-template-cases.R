@@ -201,3 +201,11 @@ test_that("#1462 point 8: t_shift warns for a subject with two records in one gr
   expect_identical(w$level, "warning")
   expect_match(w$message, "groups: TRT01A, PARAMCD)", fixed = TRUE)
 })
+
+test_that("#1462 point 8: a `then` with a filter after its mutate is no mutate-only step", {
+  only <- tflspec:::.only_mutate
+  expect_true(only("dplyr::mutate(A = f(B, \"|>\"))"))
+  expect_false(only("dplyr::mutate(A = 1) |> dplyr::filter(A > 0)"))
+  expect_false(only("drop_no_group(c(\"TRT01A\"))"))
+  expect_false(only("dplyr::mutate(A = "))
+})

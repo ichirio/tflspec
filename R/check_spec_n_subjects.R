@@ -118,7 +118,7 @@
     # (a `then` that is only dplyr::mutate() changes columns, not who has how
     # many records: not run here, not a reason to say nothing)
     th <- cell(row, "then")
-    th <- th[!grepl("^\\s*dplyr::mutate[(]", th)]
+    th <- th[!vapply(th, .only_mutate, NA)]
     if (length(c(cell(row, "code"), th))) return(NULL)
     df <- .nsub_add(df, x, ad, id, unlist(lapply(cell(row, "add"), .split_bar)), subj, get_df)
     if (is.null(df)) return(NULL)
@@ -204,4 +204,11 @@
     "Check the subject variable, the group variables, the data row's where, and duplicates ",
     "in the data."), hit, tot, if (tot == 1L) "" else "s", ex, subj,
     if (length(g)) paste(g, collapse = ", ") else "none")
+}
+
+# Is a step of a row's own R one call of dplyr::mutate() and nothing more
+# (`mutate(...) |> filter(...)` is a call of filter())?
+.only_mutate <- function(code) {
+  e <- tryCatch(str2lang(code), error = function(err) NULL)
+  is.call(e) && paste(deparse(e[[1L]]), collapse = "") %in% c("dplyr::mutate", "mutate")
 }
