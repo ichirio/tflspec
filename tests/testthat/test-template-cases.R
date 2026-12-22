@@ -131,6 +131,34 @@ test_that("SR1376: t_shift has a Missing column when a record lacks the category
   }
 })
 
+test_that("SR1376: the Missing column is there also when the report writes its own data row, with and without missing_row", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  d <- tc_study(withr::local_tempdir())
+  suppressMessages(copy_series_templates(d, c("tflspec_v1/t_shift")))
+  rule <- "dplyr::arrange(match(ANRIND, c(\"HIGH\", \"LOW\", \"NORMAL\"))) |> dplyr::distinct(USUBJID, PARAMCD, .keep_all = TRUE)"
+  for (mr in c("true", "false")) {
+    writeLines(c("id: T-M6", "kind: table", "label: x", "template:", "  name: tflspec_v1/t_shift", "  by: [TRT01A]",
+                 "  total: true", "  post_total: true", paste0("  missing_row: ", mr),
+                 "data:", "  - id: rec_sub", paste0("    then: !r '", rule, "'")),
+               file.path(d, "spec", "outputs", "T-M6.yml"))
+    ard <- as.data.frame(suppressMessages(tfl_build_ard(tfl_read_study_spec(d), dir = d, output_id = "T-M6", save = FALSE)))
+    ard <- ard[ard$stat_name %in% "n" & ard$analysis_id %in% "ALT", ]
+    gl <- grep("^group[0-9]+_level$", names(ard), value = TRUE)
+    chr <- function(col) vapply(col, function(z) if (length(z)) as.character(z)[1L] else NA_character_, "")
+    x <- data.frame(grp = chr(ard[[gl[1L]]]), post = chr(ard[[gl[length(gl)]]]), base = chr(ard$variable_level),
+                    n = as.integer(unlist(ard$stat)), stringsAsFactors = FALSE)
+    cells <- x[x$post %in% c("HIGH", "LOW", "NORMAL", "Missing"), ]
+    # the one record with no category after baseline: Placebo, baseline HIGH; and the column in every group
+    expect_equal(cells$n[cells$grp %in% "Placebo" & cells$post %in% "Missing" & cells$base %in% "HIGH"], 1L, info = mr)
+    expect_true(all(c("Placebo", "Drug 10") %in% cells$grp[cells$post %in% "Missing"]), info = mr)
+    # a group's cells add up to its subjects (6 and 5), the missing ones in them; the one Drug 10
+    # subject with no baseline category is a row of its own, so it is not there without missing_row
+    expect_equal(sum(cells$n[cells$grp %in% "Placebo"]), 6L, info = mr)
+    expect_equal(sum(cells$n[cells$grp %in% "Drug 10"]), if (mr == "true") 5L else 4L, info = mr)
+  }
+})
+
 test_that("SR1376: t_shift without such a record has no Missing column, and the code list order stays", {
   skip_on_cran()
   skip_if_not_installed("haven")
