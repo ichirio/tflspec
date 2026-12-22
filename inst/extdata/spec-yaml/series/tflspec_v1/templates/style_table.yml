@@ -10,19 +10,15 @@ name: style_table
 label: Standard table look
 content:
   - id: cells
-    plan_cells: {categorical: [!r "n == 0 ~ '0'", !series count_cell], na: "-"}
+    plan_cells: {categorical: [!r "n == 0 ~ '0'", "{n:.0f} ({p:.1f%})"], na: "-"}
+  - id: col_header
+    plan_col_header:
+      lines:
+        - {row_label: "", .values: "{col}"}
+        - {row_label: Characteristic, .values: "(N={n})"}
   - id: stub
-    plan_stub: {name: row_label, heading: "", before: true}
+    plan_stub: {name: row_label, before: true}
   - id: blanks
     plan_blanks: {where: between_groups, first: true, last: true, counted: true}
-  - id: columns
-    plan_columns: {widths: {row_label: 40, .values: 18}}
   - id: style
-    plan_style: {align_count_pct: true}
-  - id: header
-    plan_col_header:
-      header:
-        - {line: "1", cols: row_label}
-        - {line: "1", cols: .values, span: each, text: "{col}"}
-        - {line: "2", cols: row_label, text: Characteristic}
-        - {line: "2", cols: .values, span: each, text: "(N={n})"}
+    plan_style: {border_header: {fn: rtf_border, args: {top: true, bottom: true}}}
