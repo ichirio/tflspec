@@ -441,7 +441,10 @@
   m <- lapply(m, .page_args)
   lines <- lapply(m, function(cells) {
     v <- c(l = cells$left %||% NA, c = cells$center %||% NA, r = cells$right %||% NA)
-    v[!is.na(v)]
+    v <- v[!is.na(v)]
+    # (a written `\n` is a line break, as the finished RTF has it: .listing_label())
+    v[] <- .listing_label(v)
+    v
   })
   keep <- !vapply(lines, function(v) .ard_spec_empty_line(v, tokens), NA)
   if (!any(keep)) return(NULL)
