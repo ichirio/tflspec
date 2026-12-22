@@ -46,11 +46,11 @@ test_that("options.yml `rounding:` holds the study's rounding; the setup writes 
   expect_identical(tfl_study_setup_code(st)[1:2], c(
     "# the study's rounding (every ARD and report program)",
     "options(rtfreporter.rounding = \"r\", cards.round_type = \"round-to-even\")"))
-  # a study that says none: the default (SR0357); a report's own setup leaves it to the study's
+  # a study that says none: the default (SR0357), in a study's report setup too
   st0 <- tfl_read_study_spec(system.file("extdata", "spec-yaml", package = "tflspec"))
   expect_identical(tflspec:::.study_rounding(st0), tflspec:::.rounding_default())
   expect_null(tflspec:::.study_rounding(st0, default = FALSE))
-  expect_false(any(grepl("rounding|round_type", tfl_report_setup_code(st0))))
+  expect_true(any(grepl("rtfreporter.rounding", tfl_report_setup_code(st0), fixed = TRUE)))
 })
 
 test_that("options.yml takes `rounding`, `tokens` and `options`; a key it does not take and a bad value stop", {
@@ -390,8 +390,8 @@ test_that("the setup a program writes sets cards' rounding with the study's", {
   st_r <- tfl_report_setup_code(sr_study("r"))
   expect_true(any(grepl("cards.round_type = \"round-half-up\"", st_sas, fixed = TRUE)))
   expect_true(any(grepl("cards.round_type = \"round-to-even\"", st_r, fixed = TRUE)))
-  # (a study that says none: the study's setup file gives the default, see test-rounding-default.R)
-  expect_false(any(grepl("cards.round_type", tfl_report_setup_code(
+  # (a study that says none: the default's, see test-rounding-default.R)
+  expect_true(any(grepl("cards.round_type", tfl_report_setup_code(
     tfl_read_study_spec(system.file("extdata", "spec-yaml", package = "tflspec"))), fixed = TRUE)))
   # the workbook's study rounding
   wb <- function(v) tfl_table_spec(
