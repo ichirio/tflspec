@@ -176,6 +176,22 @@ test_that("forest_hr()'s text rounds by the study's rule, as a table's {x:.2f}",
   expect_true(grepl("0.12 (0.06, ", forest_hr(hr)$data$txt, fixed = TRUE))
 })
 
+test_that("forest_hr(): a conf.high of 1000 or more, or infinite, prints NE and draws no point or line", {
+  skip_if_not_installed("ggplot2", "3.5.2")
+  one <- function(hi) data.frame(analysis_id = "HR", variable = "TRT01A", variable_level = "Drug X",
+                                 stat_name = c("estimate", "conf.low", "conf.high"),
+                                 stat = c(2, 0.5, hi), stringsAsFactors = FALSE)
+  for (hi in c(1000, 5e6, Inf)) {
+    p <- forest_hr(one(hi))
+    expect_identical(trimws(p$data$txt), "NE")
+    expect_true(all(is.na(p$data[c("estimate", "conf.low", "conf.high")])))
+  }
+  # (just under the limit: drawn and printed)
+  p <- forest_hr(one(999))
+  expect_false(identical(trimws(p$data$txt), "NE"))
+  expect_false(anyNA(p$data[c("estimate", "conf.low", "conf.high")]))
+})
+
 # Two conditions' HR rows: the overall row of 30 events, a subgroup of 6
 .fcf_hr_rows <- function() {
   one <- function(sub, lvl, arm, st) data.frame(
