@@ -406,7 +406,7 @@ tfl_legend_n <- function(ard, by, id = "BIGN", codelist = NULL, env = parent.fra
 #' to draw.  It stops, naming the first subject, when a subject has more than
 #' one record.  A record with no `x` or no `y` value is left out, and on a log
 #' axis a record whose value is 0 or less; each is counted in a message that
-#' gives the number of subjects.  The group variable `by` is made a factor in
+#' gives the number of subjects (with `facet`, of subjects in a panel).  The group variable `by` is made a factor in
 #' the order of the report's code list (`cl_<by>`), else the order it has in
 #' the data.
 #'
@@ -442,9 +442,9 @@ tfl_scatter_points <- function(data, x, y, by = NULL, facet = NULL, log_x = FALS
   xv <- num(data[[x]])
   yv <- num(data[[y]])
   na <- is.na(xv) | is.na(yv)
-  left_out(length(unique(data[[id]][na])), paste0("no value of ", x, " or ", y))
+  left_out(length(unique(key[na])), paste0("no value of ", x, " or ", y))
   bad <- !na & ((log_x & xv <= 0) | (log_y & yv <= 0))
-  left_out(length(unique(data[[id]][bad])),
+  left_out(length(unique(key[bad])),
            paste0("a value of 0 or less on a log axis (", paste(c(if (log_x) x, if (log_y) y), collapse = ", "), ")"))
   out <- data[!na & !bad, , drop = FALSE]
   out[[x]] <- xv[!na & !bad]

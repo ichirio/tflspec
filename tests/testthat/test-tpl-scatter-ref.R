@@ -115,25 +115,38 @@ test_that("SR1043 SR1044 SR1247: axis titles wrap; shared arguments are f_box's;
   expect_true(all(c("x_min", "x_max", "y_min", "y_max", "legend_n") %in% sc$name))
 })
 
-test_that("SR1022: the preview and the written program give the same figure; the numbers of the points", {
+test_that("SR1022 SR1032 SR1040: the written program runs; the points drawn and the subjects left out are the subjects with a record", {
   skip_on_cran()
   skip_if_not_installed("haven")
   skip_if_not_installed("cards")
   skip_if_not_installed("rtfreporter")
   d <- withr::local_tempdir()
   data <- tplfig_study(d, c("adsl", "adlb"), "SC-1")
-  f <- file.path(d, "spec", "outputs", "F-SC.yml")
-  writeLines(c("id: F-SC", "kind: figure", "label: ALT, baseline against cycle 2", "template:",
-               "  name: tflspec_v1/f_scatter_ref", "  from: ADLB", "  by: TRT01A", "  x: BASE", "  y: AVAL",
-               "  where: !r 'PARAMCD == \"ALT\" & AVISIT == \"CYCLE 2 DAY 1\"'",
-               "  ref_x: [40]", "  ref_y: [40]", "  identity_line: true", "  log_x: true", "  log_y: true"), f)
-  st <- tfl_read_study_spec(d)
-  o <- tfl_read_output(f)
-  r <- tplfig_check(o, d, data)
-  # by hand: the safety set's subjects with an ALT at cycle 2
   saf <- data$adsl$USUBJID[data$adsl$SAFFL == "Y"]
-  lb <- data$adlb[data$adlb$PARAMCD == "ALT" & data$adlb$AVISIT == "CYCLE 2 DAY 1" & data$adlb$USUBJID %in% saf, ]
-  drawn <- lb[!is.na(lb$BASE) & !is.na(lb$AVAL) & lb$BASE > 0 & lb$AVAL > 0, ]
-  b <- ggplot2::ggplot_build(suppressMessages(tfl_content_run(r$ro, data, study = st)))
-  expect_equal(nrow(b$data[[4L]]), nrow(drawn))
+  lb <- data$adlb[data$adlb$USUBJID %in% saf & data$adlb$AVISIT == "CYCLE 2 DAY 1", ]
+  st <- NULL
+  run <- function(id, lines) {
+    f <- file.path(d, "spec", "outputs", paste0(id, ".yml"))
+    writeLines(c(paste0("id: ", id), "kind: figure", "label: Baseline against cycle 2", "template:",
+                 "  name: tflspec_v1/f_scatter_ref", "  from: ADLB", "  by: TRT01A", "  x: BASE", "  y: AVAL", lines), f)
+    st <<- tfl_read_study_spec(d)
+    ro <- tfl_resolve_output(tfl_read_output(f), st)
+    msg <- testthat::capture_messages(p <- tfl_content_run(ro, data, study = st))
+    # the written program (the report's own run) makes the figure's file
+    suppressMessages(tfl_run_output(id, dir = d))
+    expect_true(file.exists(file.path(d, "output", "tfl", paste0(id, ".rtf"))))
+    list(points = ggplot2::ggplot_build(p)$data[[1L]], msg = msg)
+  }
+  left <- function(msg) sum(as.numeric(sub(" subjects? left out.*$", "", grep("left out", msg, value = TRUE))))
+  # one panel: the safety set's subjects with an ALT at cycle 2 (a value of 0 or less on a log axis is left out)
+  alt <- lb[lb$PARAMCD == "ALT", ]
+  r <- run("F-SC-1", c("  where: !r 'PARAMCD == \"ALT\" & AVISIT == \"CYCLE 2 DAY 1\"'", "  log_x: true", "  log_y: true"))
+  expect_equal(nrow(r$points) + left(r$msg), nrow(alt))
+  ok <- !is.na(alt$BASE) & !is.na(alt$AVAL) & alt$BASE > 0 & alt$AVAL > 0
+  expect_equal(nrow(r$points), sum(ok))
+  expect_equal(sort(as.vector(table(r$points$colour))), sort(as.vector(table(alt$TRT01A[ok]))))
+  # two panels: a subject in each
+  two <- lb[lb$PARAMCD %in% c("ALT", "AST"), ]
+  r <- run("F-SC-2", c("  where: !r 'PARAMCD %in% c(\"ALT\", \"AST\") & AVISIT == \"CYCLE 2 DAY 1\"'", "  facet: PARAMCD"))
+  expect_equal(nrow(r$points) + left(r$msg), nrow(two))
 })
