@@ -115,12 +115,15 @@ test_that("read_ard() gives a report's own ARD file, or stops naming the ARD pro
   saveRDS(ard, "output/ard/report/T-1.rds")
   got <- e$read_ard("T-1")
   expect_identical(got, ard)
-  # a file with no rows stops, as the generated reads do (the file's and the
-  # program's names made from the id as tflplanner makes them)
+  # a file with no rows stops and says so: the ARD was made, no record meets the
+  # report's analysis set and `where` (never "run it first"); a file never made
+  # says which program to run (its name made from the id as tflplanner makes it)
   saveRDS(ard[0, ], "output/ard/report/T_3.rds")
   expect_error(e$read_ard("T 3"),
-               "The ARD of T 3 has no rows: run programs/ard/T_3.R first.",
+               "The ARD of T 3 has no rows: no record meets its analysis set and `where`.",
                fixed = TRUE)
+  expect_error(e$read_ard("T 4"), "There is no ARD of T 4", fixed = TRUE)
+  expect_error(e$read_ard("T 4"), "programs/ard/T_4.R first", fixed = TRUE)
   expect_error(e$read_ard(c("T-1", "T-2")), "one output id")
 })
 
@@ -414,6 +417,16 @@ subj_ard <- function(total = TRUE) {
   if (total) a <- dplyr::bind_rows(a, cards::ard_tabulate_value(d, variables = c(FEM, OLD, NOBODY), value = v))
   list(ard = a, data = d)
 }
+
+test_that("SR1323 ard_risk_diff(): an arm that is no level of the by column stops, naming the levels the data have", {
+  skip_if_not_installed("cards")
+  skip_if_not_installed("ratesci")
+  e <- helper_env()
+  x <- subj_ard()
+  msg <- tryCatch(e$ard_risk_diff(x$ard, c("Drug X", "Placebo")), error = function(e) conditionMessage(e))
+  expect_match(msg, "Drug X and Placebo are not both levels of the by column (", fixed = TRUE)
+  expect_match(msg, "Control", fixed = TRUE)
+})
 
 test_that("SR1011 SR1012 SR1016 SR1017 ard_risk_diff(): a subjects ARD gives each condition's difference and interval, as ratesci does, Total unused", {
   skip_if_not_installed("cards")

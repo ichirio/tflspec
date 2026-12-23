@@ -63,7 +63,7 @@ lsb_chr <- function(v) {
     as.character(x[[1L]]), "")
 }
 
-test_that("t_listing_summary: resolves to a listing, its summary part and the ARD item", {
+test_that("SR1130 t_listing_summary: resolves to a listing, its summary part and the ARD item", {
   res <- function(...) {
     tfl_template_resolve(list(id = "X", kind = "table", template = list(
       name = "tflspec_v1/t_listing_summary", population = "SAF", from = "ADPP",
@@ -108,7 +108,7 @@ test_that("t_listing_summary: resolves to a listing, its summary part and the AR
                by = "TRT01A", across = "PARAMCD")
   for (a in c("population", "from", "by", "across")) {
     expect_error(tfl_template_resolve(list(id = "X", kind = "table", template = base[names(base) != a])),
-                 a, info = a)
+                 paste0("t_listing_summary needs ", a), fixed = TRUE, info = a)
   }
 })
 

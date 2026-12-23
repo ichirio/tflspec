@@ -685,7 +685,15 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
 # the table sheets' columns .ard_spec_types types the same in every sheet
 # that has them, and the ARD sheets' own (`overall`, `optional`, `missing_row`)
 # and the listing columns' `width`.  Any other column is text, as written.
+# (made once: it is the same table for every cell)
+.conv_col_types_memo <- new.env(parent = emptyenv())
+
 .conv_col_types <- function() {
+  if (is.null(.conv_col_types_memo$v)) .conv_col_types_memo$v <- .conv_col_types_make()
+  .conv_col_types_memo$v
+}
+
+.conv_col_types_make <- function() {
   all <- unlist(unname(lapply(.ard_spec_types, function(t) t)))
   one <- vapply(split(unname(all), names(all)), function(v) {
     if (length(unique(v)) == 1L && v[[1L]] %in% c("int", "num", "bool")) v[[1L]] else NA_character_

@@ -180,7 +180,6 @@ reference:
       - tfl_bign_values
       - tfl_convert_sheets_to_yaml
       - tfl_write_spec_xlsx
-      - tfl_import_spec_xlsx
       - tfl_sheets_from_yaml
   - title: Table spec and table plan
     desc: >
@@ -247,6 +246,7 @@ reference:
       - tfl_legend_n
       - tfl_code_labels
       - tfl_check_groups
+      - tfl_check_ref
   - subtitle: Figure style
     desc: Every look-and-feel value of a study's figures, in one place.
     contents:
@@ -288,7 +288,6 @@ reference:
       - tfl_resolve_output
       - tfl_convert_sheets_to_yaml
       - tfl_write_spec_xlsx
-      - tfl_import_spec_xlsx
   - title: Reading and writing workbooks, the TOC
     desc: >
       An old table definition workbook is read; a company's table of

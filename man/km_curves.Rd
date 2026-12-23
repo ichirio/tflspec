@@ -26,7 +26,9 @@ title-cased: \code{Time (Days)}); \code{{time_unit}} is filled.
 title wraps onto a new line, at the spaces between words (\code{50});
 \code{NULL}, \code{NA} or \code{tfl_unset()}: no wrap.
 \item \code{x_breaks}, \code{y_breaks}: the breaks of the time axis and of the y axis
-(0 to 1); \code{NULL}: ggplot2's, and the figure style's step.
+(0 to 1); \code{NULL}: the time axis's by \code{time_unit} (every 3 months, 4 weeks,
+1 year or 7 days; a longer step when more than 12 would be drawn), and the
+figure style's step.
 \item \code{x_min}, \code{x_max}, \code{y_min}, \code{y_max}: where the axes start and end (the
 time axis starts at 0, the y axis is 0 to 1); \code{NULL}: those.  Only what
 is shown: the estimates do not change.  An axis that starts after 0

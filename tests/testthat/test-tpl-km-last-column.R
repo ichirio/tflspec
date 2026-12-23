@@ -27,9 +27,8 @@ test_that("f_km's time axis reaches the last shown break, no further", {
   # an axis that ends between breaks is the data's
   expect_lt(xr(plot_of("  x_breaks: [0, 5, 10, 15, 20]"))[2L], 25)
   expect_gt(xr(plot_of("  x_breaks: [0, 5, 10, 15, 20]"))[2L], 20)
-  # no breaks: ggplot2's own, the last one within 5% of the end
-  b <- scales::extended_breaks()(c(0, end))
-  expect_gte(xr(plot_of(character()))[2L], max(b[b <= end * 1.05]))
+  # no breaks: every 3 months (SR1392); the tick 24 is just behind the end 23.92 and is taken in
+  expect_equal(xr(plot_of(character()))[2L], 24)
   # x_max given: the plot ends there, the scale's reach changes nothing shown
   p <- plot_of(c("  x_breaks: [0, 5, 10, 15, 20, 25]", "  x_max: 20"))
   expect_equal(p$coordinates$limits$x, c(0, 20))
@@ -41,4 +40,28 @@ test_that("f_km's time axis reaches the last shown break, no further", {
   p <- plot_of(c("  x_breaks: [0, 5, 10, 15, 20, 25]", "  x_min: 5", "  x_max: 20"))
   expect_equal(p$coordinates$limits$x, c(5, 20))
   expect_equal(xr(p)[2L], 25)
+})
+
+test_that("f_km's legend keys show the line, long enough for its pattern; the censor mark is in no key, but each group's own shape is", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  skip_if_not_installed("cards")
+  skip_if_not_installed("ggsurvfit")
+  d <- withr::local_tempdir()
+  data <- tplfig_study(d, c("adsl", "adtte"), "KM-3")
+  plot_of <- function(lines) {
+    f <- file.path(d, "spec", "outputs", "F-KM.yml")
+    writeLines(c("id: F-KM", "kind: figure", "label: Overall survival", "template:", "  name: tflspec_v1/f_km",
+                 "  population: ITT", "  param: OS", "  by: TRT01A", lines), f)
+    st <- tfl_read_study_spec(d)
+    tfl_content_run(tfl_resolve_output(tfl_read_output(f), st), data, study = st)
+  }
+  hidden <- function(p) vapply(p$layers, function(l) isFALSE(l$show.legend), NA)
+  p <- plot_of(c("  colours: [black, black]", "  linetypes: [dashed, dotdash]"))
+  expect_true(any(hidden(p)))
+  # (two repeats of dotdash, 11 line widths, at the default width 0.3 mm)
+  inches <- grid::convertWidth(p$theme$legend.key.width, "in", valueOnly = TRUE)
+  expect_gte(inches, 2 * 11 * 0.3 * ggplot2::.pt / 96)
+  # (each group's own shape tells the groups apart: no layer is out of the keys)
+  expect_false(any(hidden(plot_of("  shapes: {Control: triangle, Drug X: square}"))))
 })

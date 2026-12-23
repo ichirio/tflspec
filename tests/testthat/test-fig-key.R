@@ -8,7 +8,7 @@ fk_lines <- function() {
            "template:", "  name: tflspec_v1/f_km_fn", "  population: ITT", "  param: OS", "  time_unit: months",
            "  by: TRT01A"),
     forest = c("id: F-22", "kind: figure", "label: Forest", "data:", "  - id: adsl_sub", "    population: ITT",
-               "template:", "  name: tflspec_v1/f_forest_hr", "  param: OS", "  subgroup_vars: [SEX]",
+               "template:", "  name: tflspec_v1/f_forest_hr", "  ref: Drug X", "  param: OS", "  subgroup_vars: [SEX]",
                "  by: TRT01A", "  comparison: Drug X",
                "  conditions:", "    - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}"))
 }
@@ -35,7 +35,7 @@ fk_spec <- function(lines, d) {
 # the lines after the first (a comment saying where the call came from)
 fk_body <- function(code) as.character(code)[-1L]
 
-test_that("tfl_template_to_spec() writes the content function's card for a series figure template", {
+test_that("SR0155 tfl_template_to_spec() writes the content function's card for a series figure template", {
   skip_on_cran()
   skip_if_not_installed("haven")
   d <- file.path(tempdir(), "fig-key-1")

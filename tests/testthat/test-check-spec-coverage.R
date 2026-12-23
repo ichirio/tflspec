@@ -229,13 +229,15 @@ test_that("ne-na: data that cannot be read give no row; a record's `!=` is a stu
   o <- cv_table()
   o$ard$analyses[[1L]]$where <- "SEX != \"F\""
   cv_put(d, o)
+  # (the notes about variables with no code list are not what is counted here)
+  rows <- function(ck) nrow(ck[!grepl("^No code list for|has no code list of", ck$message), , drop = FALSE])
   off <- tfl_check_spec(d, adam = FALSE)
   # data that are no data: as without
   expect_identical(tfl_check_spec(d, adam = 42), off)
   df <- data.frame(USUBJID = paste0("S", 1:4), SEX = c("F", "M", NA, NA), SAFFL = "Y",
                    TRT01A = "Drug X", AGE = c(30, 40, 50, 60), stringsAsFactors = FALSE)
   p <- tfl_check_spec(d, adam = list(ADSL = df))
-  expect_identical(nrow(p), nrow(off) + 1L)
+  expect_identical(rows(p), nrow(off) + 1L)
   # a study record whose `where` has `!=`: a row of the study (no report), with all reports only
   cat("records:\n  - {id: NOTF, dataset: ADSL, where: !r SEX != \"M\", label: Not M}\n",
       file = file.path(d, "spec", "data.yml"), append = TRUE)
@@ -245,9 +247,9 @@ test_that("ne-na: data that cannot be read give no row; a record's `!=` is a stu
   expect_true(is.na(r$output_id))
   expect_identical(r$level, "warning")
   expect_match(r$message, "`SEX != \"M\"` drops 2 rows of ADSL where SEX is NA", fixed = TRUE)
-  expect_identical(nrow(tfl_check_spec(d, "T-1", adam = list(ADSL = df))), nrow(off) + 1L)
+  expect_identical(rows(tfl_check_spec(d, "T-1", adam = list(ADSL = df))), nrow(off) + 1L)
   # the record's form that keeps them: no row
   ok <- df
   ok$SEX[is.na(ok$SEX)] <- "F"
-  expect_identical(nrow(tfl_check_spec(d, adam = list(ADSL = ok))), nrow(off))
+  expect_identical(rows(tfl_check_spec(d, adam = list(ADSL = ok))), nrow(off))
 })

@@ -21,7 +21,7 @@ sfc_km <- function() {
 sfc_forest <- function() {
   sfc_report(c(
     "id: F-2", "kind: figure", "label: Forest",
-    "template:", "  name: tflspec_v1/f_forest_hr", "  param: OS", "  subgroup_vars: [SEX]",
+    "template:", "  name: tflspec_v1/f_forest_hr", "  ref: Drug X", "  param: OS", "  subgroup_vars: [SEX]",
     "  by: TRT01A", "  comparison: Drug X",
     "  conditions:", "    - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}"))
 }
@@ -55,7 +55,7 @@ test_that("every content function of the table is a series figure template's one
   }
 })
 
-test_that("a km_simple report's program calls km_curves() with its resolved arguments", {
+test_that("SR0802 a km_simple report's program calls km_curves() with its resolved arguments", {
   o <- tfl_template_resolve(sfc_km(), study = sfc_study)
   expect_identical(.fig_content_card(o)$name, "km_curves")
   code <- tfl_content_code(o)
@@ -74,7 +74,7 @@ test_that("a km_simple report's program calls km_curves() with its resolved argu
   expect_no_error(parse(text = code, keep.source = FALSE))
 })
 
-test_that("a forest_hr report's program calls forest_hr() on the ARD with its comparison", {
+test_that("SR0828 a forest_hr report's program calls forest_hr() on the ARD with its comparison", {
   o <- tfl_template_resolve(sfc_forest(), study = sfc_study)
   expect_identical(.fig_content_card(o)$name, "forest_hr")
   code <- tfl_content_code(o)
