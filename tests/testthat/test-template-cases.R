@@ -349,3 +349,23 @@ test_that("SR1378: a subject with no group and another with a group and a missin
   expect_length(r, 1L)
   expect_match(r, "Missing0.*1.+[(]16[.]7[)].*1.+[(]9[.]1[)]$")
 })
+
+test_that("SR1378: a report's own where on the subject row (added to the template's): a missing value only among the subjects it takes out gives no Missing row", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  d <- tc_study(withr::local_tempdir(), "tflspec_v1/t_summary")
+  f <- file.path(d, "adam", "adsl.xpt")
+  adsl <- haven::read_xpt(f)
+  # (a man with a treatment group and no age group; the women have one)
+  adsl$AGEGR1[adsl$SEX == "M"][1L] <- NA_character_
+  haven::write_xpt(adsl, f)
+  made <- function(id, where) {
+    writeLines(c(paste("id:", id), "kind: table", "label: x", "template:", tc_miss_lines(),
+                 if (where) c("data:", "  - id: adsl_sub", "    where: !r 'SEX == \"F\"'")),
+               file.path(d, "spec", "outputs", paste0(id, ".yml")))
+    x <- paste(readLines(suppressWarnings(suppressMessages(tfl_run_output(id, dir = d))), warn = FALSE), collapse = "\n")
+    grepl("Missing", x, fixed = TRUE)
+  }
+  expect_true(made("T-M4", FALSE))
+  expect_false(made("T-M5", TRUE))
+})
