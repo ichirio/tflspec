@@ -148,3 +148,27 @@ test_that("a part file is read once while it is the same; changed, it is read ag
   expect_identical(tfl_read_setup_code(f), x)
   expect_identical(n, 2L)
 })
+
+test_that("table_data: a report whose ARD was never made stops; an empty ARD (no record) goes on (SR1278)", {
+  b <- tfl_builtin_standards()
+  code <- b$code_templates$code[b$code_templates$name == "table_data"]
+  d <- withr::local_tempdir()
+  f <- file.path(d, "R-1.rds")
+  run <- function() {
+    src <- gsub("{ARD_PROGRAM}", "programs/ard/R-1.R", gsub("{ARD}", f, code, fixed = TRUE), fixed = TRUE)
+    e <- new.env()
+    e$report_id <- "R-1"
+    eval(parse(text = src), e)
+    e$ard
+  }
+  # (never made: the message of the report program, word for word)
+  expect_error(run(), "The study ARD has no rows for R-1: run programs/ard/R-1.R first.", fixed = TRUE)
+  # (made, with no record: the rows of the report, none)
+  saveRDS(data.frame(output_id = character(), population_id = character(), variable = character(),
+                     stat = I(list())), f)
+  expect_identical(nrow(run()), 0L)
+  expect_identical(names(run()), c("variable", "stat"))
+  # (made: its rows)
+  saveRDS(data.frame(output_id = c("R-1", "R-2"), population_id = "SAF", variable = c("A", "B")), f)
+  expect_identical(run()$variable, "A")
+})

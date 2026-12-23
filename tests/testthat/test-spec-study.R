@@ -103,9 +103,9 @@ test_that("a YAML report's RTF path: the TOC's file, else the study's, in output
   s <- tfl_read_study_spec(dir)
   expect_identical(tfl_report_path(spec_output("table", "T-1"), study = s), "output/tfl/T-1.rtf")
   expect_identical(tfl_report_path(spec_output("table", "T-2"), study = s), "output/tfl/t2_T-2.rtf")
-  # no settings: the report's id, no folder
+  # no settings: the report's id in output/tfl (SR1373)
   s$study$settings <- NULL
-  expect_identical(tfl_report_path(spec_output("table", "T-1"), study = s), "T-1.rtf")
+  expect_identical(tfl_report_path(spec_output("table", "T-1"), study = s), "output/tfl/T-1.rtf")
   expect_error(tfl_report_path(spec_output("table", "T-1")), "study")
 })
 

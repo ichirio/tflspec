@@ -39,8 +39,11 @@ mr_rows <- function(s, var, lvl = "A", comparison = NULL) {
   tflspec:::.forest_hr_rows(ard, comparison)
 }
 
-mr_cox <- function(d, ref = "Placebo") {
+# the ratios of each arm against `ref`; with `cmp`, the model of those two arms
+# (SR1398: a figure's ratio is of the records of the two arms compared)
+mr_cox <- function(d, ref = "Placebo", cmp = NULL) {
   d <- d[!is.na(d$AVAL), ]
+  if (!is.null(cmp)) d <- d[d$TRT01A %in% c(ref, cmp), ]
   d$TRT01A <- stats::relevel(factor(d$TRT01A), ref)
   m <- summary(survival::coxph(survival::Surv(AVAL, CNSR == 0) ~ TRT01A, data = d))$conf.int
   stats::setNames(m[, 1], sub("^TRT01A", "", rownames(m)))
@@ -54,22 +57,22 @@ test_that("SR1374: the reference arm absent, or with no event: NE, n as counted"
   # (all arms there: the rows are as survival's)
   r <- mr_rows(s, "G_NOREF", "B", comparison = "Drug 10")
   b <- s$tte[s$tte$G_NOREF == "B", ]
-  expect_equal(r$estimate[r$level == "B"], unname(mr_cox(b)["Drug 10"]), tolerance = 1e-6)
-  expect_equal(r$estimate[r$level == "ALL"], unname(mr_cox(s$tte)["Drug 10"]), tolerance = 1e-6)
+  expect_equal(r$estimate[r$level == "B"], unname(mr_cox(b, cmp = "Drug 10")["Drug 10"]), tolerance = 1e-6)
+  expect_equal(r$estimate[r$level == "ALL"], unname(mr_cox(s$tte, cmp = "Drug 10")["Drug 10"]), tolerance = 1e-6)
   # the reference arm not in the subgroup: no ratio against another arm
   for (cmp in c("Drug 10", "Drug 20")) {
     r <- mr_rows(s, "G_NOREF", "A", comparison = cmp)
     a <- r[r$level == "A", ]
     expect_true(is.na(a$estimate)); expect_equal(a$txt, "NE")
-    expect_equal(a$n_obs, sum(s$tte$G_NOREF == "A"))
-    expect_equal(r$estimate[r$level == "ALL"], unname(mr_cox(s$tte)[cmp]), tolerance = 1e-6)
+    expect_equal(a$n_obs, sum(s$tte$G_NOREF == "A" & s$tte$TRT01A == cmp))
+    expect_equal(r$estimate[r$level == "ALL"], unname(mr_cox(s$tte, cmp = cmp)[cmp]), tolerance = 1e-6)
   }
   # the reference arm there with no event
   r <- mr_rows(s, "G_NOEV", "A", comparison = "Drug 10")
   a <- r[r$level == "A", ]
   expect_equal(a$txt, "NE")
   expect_true(is.na(a$estimate))
-  expect_equal(a$n_obs, 30)
+  expect_equal(a$n_obs, sum(s$tte$G_NOEV == "A" & s$tte$TRT01A %in% c("Placebo", "Drug 10")))
 })
 
 test_that("SR1374: a missing comparison arm is NE, the reference being there; an empty subgroup n = 0", {

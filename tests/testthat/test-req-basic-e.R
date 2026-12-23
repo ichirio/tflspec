@@ -85,7 +85,7 @@ test_that("SR0606 tfl_import_spec_xlsx() reads the workbook and reports what it 
     x$value[x$name == "OUTPUT_POPULATION"] <- "Edited population"
     x
   })
-  r <- tfl_import_spec_xlsx(d, f, write = FALSE)
+  r <- tflspec:::tfl_import_spec_xlsx(d, f, write = FALSE)
   expect_true(all(c("changes", "added", "missing", "ignored", "files") %in% names(r)))
   expect_true(any(r$changes$sheet == "tokens" & r$changes$to == "Edited population"))
   # (write = FALSE: the files stay as they were)
@@ -102,7 +102,7 @@ test_that("SR0607 tfl_import_spec_xlsx() puts the edited workbook back into the 
     x$center[x$line == "2"] <- "Demographics (edited)"
     x
   })
-  tfl_import_spec_xlsx(d, f)
+  tflspec:::tfl_import_spec_xlsx(d, f)
   o <- tfl_read_outputs(d)[["T-14-1-1"]]
   expect_identical(o$page$titles[["2"]]$center, "Demographics (edited)")
 })
@@ -116,7 +116,7 @@ test_that("SR0608 tfl_import_spec_xlsx() checks the workbook's grammar: a line n
     x$line[1L] <- "first"
     x
   })
-  expect_error(tfl_import_spec_xlsx(d, f, write = FALSE), "line")
+  expect_error(tflspec:::tfl_import_spec_xlsx(d, f, write = FALSE), "line")
 })
 
 test_that("SR0609 the study_codelists sheet, edited, is the study's code list in defaults.yml", {
@@ -141,7 +141,7 @@ test_that("SR0611 a workbook with an old form stops the import", {
     x$center[nrow(x)] <- "Old"
     x
   })
-  expect_error(tfl_import_spec_xlsx(d, f, write = FALSE), "@old")
+  expect_error(tflspec:::tfl_import_spec_xlsx(d, f, write = FALSE), "@old")
 })
 
 test_that("SR0884 tfl_import_spec_xlsx() returns each change as one row: sheet, key, column, from, to", {
@@ -157,7 +157,7 @@ test_that("SR0884 tfl_import_spec_xlsx() returns each change as one row: sheet, 
     x$center[x$line == "2"] <- "Demographics (edited)"
     x
   })
-  r <- tfl_import_spec_xlsx(d, f, write = FALSE)
+  r <- tflspec:::tfl_import_spec_xlsx(d, f, write = FALSE)
   expect_named(r$changes, c("sheet", "key", "column", "from", "to"))
   expect_identical(nrow(r$changes), 2L)
   expect_identical(sort(r$changes$sheet), c("titles", "tokens"))

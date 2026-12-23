@@ -158,7 +158,12 @@ it is an error too, saying so.  The study's lists themselves (when
 every report is checked; \code{output_id} \code{NA}, \code{part} \code{"study"}, \code{item}
 \code{"codelists: <list>"}): a code twice is an \code{error} (the study reads its
 first label and still opens), a code that is a number in the YAML (an
-unquoted \code{01}) a \code{warning} to quote it.  The packages' installed versions come with
+unquoted \code{01}) a \code{warning} to quote it.  With \code{adam}, a report that uses
+text variables the study has no code list of (an analysis's \code{by}, a
+categorical analysis's \code{variables}) gets one \code{note}, \code{part} \code{"codelists"},
+\code{item} the variables: their order is not set by a code list and a value with
+0 subjects does not appear (no note for a number, a factor, or a variable
+with a list of the study, the series, the report or the define).  The packages' installed versions come with
 it, as an attribute.  A GUI's check button and the AI's run call it.
 
 A table's column header N: a header text with \code{{n}} (and no \code{values} of

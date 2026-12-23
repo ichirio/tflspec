@@ -147,7 +147,7 @@ test_that("`under` in the flat-view workbook: written, edited and taken back", {
   openxlsx::removeWorksheet(wb, "codelists"); openxlsx::addWorksheet(wb, "codelists")
   openxlsx::writeData(wb, "codelists", x, keepNA = FALSE)
   openxlsx::saveWorkbook(wb, f, overwrite = TRUE)
-  r <- tfl_import_spec_xlsx(d, f)
+  r <- tflspec:::tfl_import_spec_xlsx(d, f)
   expect_true(any(r$changes$sheet == "codelists" & r$changes$column == "under" &
                     r$changes$to == "PARENT"))
   o <- tfl_read_outputs(d)[["T-14-1-1"]]
