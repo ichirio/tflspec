@@ -113,6 +113,18 @@
 .where_cell <- function(w) {
   items <- attr(w, "tfl_where_items")
   if (is.null(items)) return(w)
+  # (whose each part is: a `# condition of ...` item before the owner's first one)
+  own <- attr(w, "tfl_where_owners")
+  if (length(own) == length(items) && any(!is.na(own))) {
+    out <- character()
+    prev <- "\001"
+    for (i in seq_along(items)) {
+      if (!is.na(own[i]) && !identical(own[i], prev)) out <- c(out, paste0("# condition of ", own[i]))
+      prev <- own[i]
+      out <- c(out, items[i])
+    }
+    items <- out
+  }
   sq <- function(s) paste0("'", gsub("'", "''", s, fixed = TRUE), "'")
   paste0("[", paste(vapply(items, sq, ""), collapse = ", "), "]")
 }
@@ -132,7 +144,10 @@
 .where_cells_joined <- function(x) {
   vapply(x, function(v) {
     items <- .where_cell_items(v)
-    if (is.null(items)) v else if (!length(items)) NA_character_ else do.call(.tpl_and, as.list(items))
+    if (is.null(items)) v else if (!length(items)) NA_character_ else {
+      j <- .where_join(lapply(items, tfl_r))
+      if (is.null(j)) NA_character_ else if (is.list(j)) do.call(.tpl_and, as.list(items[!grepl("^# condition of ", items)])) else as.character(unclass(j))
+    }
   }, "", USE.NAMES = FALSE)
 }
 
