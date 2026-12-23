@@ -101,7 +101,8 @@ test_that("f_km' program is the card chain, ggsurvfit() + ... + add_risktable()"
                            "size = tfl_num(\"censor_size\", \"km\"), stroke = tfl_num(\"censor_stroke\", \"km\"), ",
                            "show.legend = FALSE) +"),
                     flat(code), fixed = TRUE))
-  expect_true(grepl(paste0("add_risktable(risktable_stats = \"n.risk\", stats_label = \"Number of Patients at Risk\""),
+  expect_true(grepl(paste0("add_risktable(risktable_stats = \"{ifelse(n.risk == 0 & n.event == 0 & ",
+                           "n.censor == 0, '', n.risk)}\", stats_label = \"Number of Patients at Risk\""),
                     flat(code), fixed = TRUE))
   expect_true(grepl("Number of Patients at Risk", flat(code), fixed = TRUE))
   expect_true(any(grepl("labs(x = \"Time (Months)\", y = \"Survival Probability\")", code, fixed = TRUE)))
