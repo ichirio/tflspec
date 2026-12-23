@@ -146,9 +146,9 @@ test_that("t_by_visit max_rows (SR1405): a parameter's pages break between visit
   rpt <- function(id, extra) c(bv_report(id, c(bv_tpl, extra)),
                                "  value_labels:", "    PARAMCD: !r study$codelists$PARAMCD",
                                "    AVISIT: !r study$codelists$AVISIT")
-  # 12 rows: a visit's block is 5 rows (its name, four statistics), the
-  # page's blank first and last rows count too: two visits to a page
-  r <- bds_run(d, "T-1", rpt("T-1", "  max_rows: 12"))
+  # 13 rows: a visit's block is 6 rows (its name, four statistics, a blank
+  # row), the page's blank first row counts too: two visits to a page
+  r <- bds_run(d, "T-1", rpt("T-1", "  max_rows: 13"))
   pages <- bv_pages(readLines(r$rtf, warn = FALSE))
   st <- tfl_read_study_spec(d)
   n_plan <- length(rtfreporter::plan_apply(withr::with_dir(d, tflspec:::.output_build_content(
@@ -185,16 +185,16 @@ test_that("t_by_visit max_rows (SR1405): a parameter's pages break between visit
   expect_true(any(grepl("Visit 1 (Cont.)", p2[[2L]], fixed = TRUE)))
 })
 
-test_that("t_by_visit: a parameter that fits a page is as before (a page each, no cut)", {
+test_that("SR1412: t_by_visit has a blank row under the column header, between the visits and after the last one", {
   bds_skip()
   d <- bds_study(withr::local_tempdir())
-  old <- c("content:", "  - plan_paginate_group: {col: param, keep: false, heading: \"Parameter: {value}\", heading_at: title}",
-           "    id: paginate")
-  rtf_of <- function(id, extra) {
-    x <- readLines(bds_run(d, id, c(bv_report(id, bv_tpl), extra))$rtf, warn = FALSE)
-    gsub("[0-9]{2}[A-Za-z]{3}[0-9]{4}( +[0-9:]+)?", "", x)
-  }
-  new <- rtf_of("T-1", character())
-  expect_identical(length(bv_pages(new)), 2L)
-  expect_identical(new, rtf_of("T-1", old))
+  pages <- bv_pages(readLines(bds_run(d, "T-1", bv_report("T-1", bv_tpl))$rtf, warn = FALSE))
+  expect_length(pages, 2L)
+  p <- pages[[1L]]
+  body <- p[seq(grep("Visit\\cell", p, fixed = TRUE)[1L] + 1L, length(p))]
+  body <- body[grepl("\\row", body, fixed = TRUE)]
+  what <- ifelse(grepl("(BASELINE|DAY 1)\\cell", body, perl = TRUE), "visit",
+                 ifelse(grepl("(n|SD\\)|Median|Max)\\cell", body, perl = TRUE), "stat", "blank"))
+  # three visits, four statistics each
+  expect_identical(what, c("blank", rep(c("visit", rep("stat", 4L), "blank"), 3L)))
 })
