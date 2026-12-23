@@ -759,3 +759,42 @@ test_that("SR1319: a subject with no value of a by variable: the group's N in ea
   expect_match(x3, "50(N=1)=50(N=1)50(N=2)=50(N=1)", fixed = TRUE)
   expect_false(grepl("N=NA", x3, fixed = TRUE))
 })
+
+test_that("SR1319: the Total's N is of the subjects the Total column counts (a subject with no value of a by variable is in no column), the arms' N keep the group's", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  d <- tc_study(withr::local_tempdir(), "tflspec_v1/t_summary")
+  suppressMessages(copy_series_templates(d, c("tflspec_v1/t_event")))
+  a0 <- haven::read_xpt(file.path(d, "adam", "adsl.xpt"))
+  put <- function(f) { a <- a0; f(a) -> a; haven::write_xpt(a, file.path(d, "adam", "adsl.xpt")) }
+  S <- function() tc_flat
+  run <- function(by, extra, tot = "true", name = "t_summary") tc_flat(tc_text(d, "T-Q2", c(paste0("  name: tflspec_v1/", name), "  population: SAF",
+                                          paste0("  by: [", by, "]"), paste0("  total: ", tot), extra)))
+  cat1 <- "  categorical: [RACE]"
+  # nobody missing: as before (11 in the Total, the arms 5 and 6)
+  put(identity)
+  x <- run("TRT01A, AGEGR1", cat1)
+  expect_match(x, "Drug10(N=5)Placebo(N=6)Total(N=11)", fixed = TRUE)
+  # a missing third value (subject 3: Placebo, F, no age group): the Total is 10, and so is the % denominator (4 of 10)
+  put(function(a) { a$AGEGR1[3] <- NA; a })
+  x <- run("TRT01A, AGEGR1", cat1)
+  expect_match(x, "Drug10(N=5)Placebo(N=6)Total(N=10)", fixed = TRUE)
+  expect_match(x, "ASIAN1(50.0)1(33.3)1(33.3)1(50.0)4(40.0)", fixed = TRUE)
+  # a missing second value (subject 4: Drug 10, no sex)
+  put(function(a) { a$SEX[4] <- NA; a })
+  x <- run("TRT01A, SEX", cat1)
+  expect_match(x, "Drug10(N=5)Placebo(N=6)Total(N=10)", fixed = TRUE)
+  # both, three by variables: 9
+  put(function(a) { a$AGEGR1[3] <- NA; a$SEX[4] <- NA; a })
+  x <- run("TRT01A, SEX, AGEGR1", cat1)
+  expect_match(x, "Drug10(N=5)Placebo(N=6)Total(N=9)", fixed = TRUE)
+  # page_by SEX, a missing age group on page F (subject 3): that page's Total is 5, page M's 5
+  put(function(a) { a$AGEGR1[3] <- NA; a })
+  x <- run("TRT01A, AGEGR1", cat1)
+  x <- run("TRT01A, AGEGR1", c(cat1, "  page_by: SEX"))
+  expect_match(tc_page_text(x, "F"), "Drug10(N=3)Placebo(N=3)Total(N=5)", fixed = TRUE)
+  expect_match(tc_page_text(x, "M"), "Drug10(N=2)Placebo(N=3)Total(N=5)", fixed = TRUE)
+  # t_event with event_count: the same Total
+  x <- run("TRT01A, AGEGR1", c("  from: ADLB", "  events:", "    - {id: HI, label: A high value, where: !r ANRIND == \"HIGH\"}", "  event_count: true"), name = "t_event")
+  expect_match(x, "Drug10(N=5)Placebo(N=6)Total(N=10)", fixed = TRUE)
+})

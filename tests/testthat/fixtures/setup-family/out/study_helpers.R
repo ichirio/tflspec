@@ -1702,6 +1702,13 @@ bign_values <- function(ard, labels = NULL, total = NULL, page = NULL) {
     }
     cl
   }
+  # (the Total's N: of the subjects its column counts.  With several column variables a
+  # subject with no value of one is in no column and not in the Total, so it is the sum
+  # of the deepest cells, the denominator of the Total's %; one variable: the groups' sum)
+  tot_n <- function(arms, cl) {
+    deep <- if (k > 1L && length(cl)) cl[lengths(strsplit(names(cl), "____", fixed = TRUE)) == k] else NULL
+    if (length(deep)) sum(deep) else sum(arms)
+  }
   # one group with two different N: an error (the header would take the first).
   # The same N twice is fine.  Other rows are other groups: another report's or analysis,
   # another variable's (TRT01A "Y" and SAFFL "Y"), a page, a parameter, a
@@ -1741,13 +1748,14 @@ bign_values <- function(ard, labels = NULL, total = NULL, page = NULL) {
     cpage <- attr(cells, "page", exact = TRUE)
     per <- lapply(split(seq_len(sum(keep)), pl[keep]), function(i) {
       v <- stats::setNames(as.numeric(unlist(b$stat))[keep][i], arm[i])
+      pv <- unique(pl[keep][i])
+      cl <- if (!is.null(cells) && length(pv) == 1L) cells[!is.na(cpage) & cpage == pv]
       if (is.character(total) && length(total) == 1L && !is.na(total) && nzchar(total) && !total %in% names(v)) {
-        v <- c(v, stats::setNames(sum(v), total))
+        v <- c(v, stats::setNames(tot_n(v, cl), total))
         if (k > 1L) v <- c(v, stats::setNames(v[[total]], paste(rep(total, k), collapse = "____")))
       }
-      pv <- unique(pl[keep][i])
-      if (!is.null(cells) && length(pv) == 1L) {
-        cl <- add_sums(cells[!is.na(cpage) & cpage == pv])
+      if (!is.null(cl)) {
+        cl <- add_sums(cl)
         names(cl) <- vapply(names(cl), lab1, "")
         v <- c(v, cl[!names(cl) %in% names(v)])
       }
@@ -1766,7 +1774,7 @@ bign_values <- function(ard, labels = NULL, total = NULL, page = NULL) {
   }
   if (is.character(total) && length(total) == 1L && !is.na(total) && nzchar(total) &&
         !total %in% names(n)) {
-    n <- c(n, stats::setNames(sum(n), total))
+    n <- c(n, stats::setNames(tot_n(n, cells), total))
     # (the Total of several column variables sits under Total____Total)
     if (k > 1L) n <- c(n, stats::setNames(n[[total]], paste(rep(total, k), collapse = "____")))
   }
