@@ -272,7 +272,9 @@
 #'     title wraps onto a new line, at the spaces between words (`50`);
 #'     `NULL`, `NA` or `tfl_unset()`: no wrap.
 #'   - `x_breaks`, `y_breaks`: the breaks of the time axis and of the y axis
-#'     (0 to 1); `NULL`: ggplot2's, and the figure style's step.
+#'     (0 to 1); `NULL`: the time axis's by `time_unit` (every 3 months, 4 weeks,
+#'     1 year or 7 days; a longer step when more than 12 would be drawn), and the
+#'     figure style's step.
 #'   - `x_min`, `x_max`, `y_min`, `y_max`: where the axes start and end (the
 #'     time axis starts at 0, the y axis is 0 to 1); `NULL`: those.  Only what
 #'     is shown: the estimates do not change.  An axis that starts after 0
@@ -352,8 +354,14 @@ km_curves <- function(km_fit, ard = NULL, params = list(), codelists = NULL) {
   if (length(lty)) {
     g <- g + ggplot2::scale_linetype_manual(values = lty, breaks = lv, labels = lab)
   }
+  # (no x_breaks: the ticks follow the time unit, time_breaks() (SR1392): the figure program's own
+  # helper where it runs there, else the package's one -- by name, so that the program's copy of
+  # this function does not carry the package's lookup)
+  ticks <- get0("time_breaks", mode = "function") %||%
+    utils::getFromNamespace(".fig_helpers_env", "tflspec")()$time_breaks
+  ticks <- ticks(p$time_unit, max(km_fit$time, na.rm = TRUE), p$x_min, p$x_max)
   g <- g +
-    ggplot2::scale_x_continuous(limits = c(0, NA), breaks = p$x_breaks %||% ggplot2::waiver(),
+    ggplot2::scale_x_continuous(limits = c(0, NA), breaks = p$x_breaks %||% ticks,
                                 expand = ggplot2::expansion(mult = c(0, 0.03))) +
     ggplot2::scale_y_continuous(limits = c(0, 1), breaks = p$y_breaks %||% seq(0, 1, as.numeric(opt("y_by", 0.2))),
                                 expand = ggplot2::expansion(mult = c(0, 0.02)))

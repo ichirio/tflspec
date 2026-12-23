@@ -30,8 +30,11 @@ test_that("f_km, km_simple and forest_hr stop without param: it is required", {
                "tflspec_v1/f_km needs param", fixed = TRUE)
   expect_error(req_resolve("f_forest_hr", "by: TRT01A", kind = "figure"),
                "tflspec_v1/f_forest_hr needs param", fixed = TRUE)
+  # (and `ref`, the reference arm: required too, no default, SR0833)
+  expect_error(req_resolve("f_forest_hr", "param: PFS", "by: TRT01A", kind = "figure"),
+               "tflspec_v1/f_forest_hr needs ref", fixed = TRUE)
   # the parameter feeds adtte_sub's where
-  o <- req_resolve("f_forest_hr", "param: PFS", "by: TRT01A", kind = "figure")
+  o <- req_resolve("f_forest_hr", "param: PFS", "by: TRT01A", "ref: Control", kind = "figure")
   rows <- stats::setNames(o$data, vapply(o$data, `[[`, "", "id"))
   expect_identical(as.character(rows$adtte_sub$where), "PARAMCD == \"PFS\"")
   o <- req_resolve("f_km_fn", "population: FAS", "param: PFS", "by: TRT01A", kind = "figure")

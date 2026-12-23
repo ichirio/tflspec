@@ -432,10 +432,10 @@ test_that("SR0938 SR0162 summary_stats places the card and its rows: COX for hr,
   for (it in o$content) expect_identical(nrow(tfl_schema_check(it)), 0L, info = it$fn)
   # (no comparison: the records' steps are the time only)
   expect_identical(as.character(kmc_rows(o)$adtte_sub$then), "tte_time(\"months\")")
-  o <- tfl_template_resolve(kmc_report("  summary_stats: [n, hr_ci]"), study = kmc_study)
+  o <- tfl_template_resolve(kmc_report("  summary_stats: [n, hr_ci]", "  ref_group: Drug A"), study = kmc_study)
   expect_identical(kms_analyses(o), c("KM", "EVENTS", "COX"))
   expect_true(grepl("tfl_check_groups(\"TRT01P\"", as.character(kmc_rows(o)$adtte_sub$then), fixed = TRUE))
-  o <- tfl_template_resolve(kmc_report("  summary_stats: [hr]"), study = kmc_study)
+  o <- tfl_template_resolve(kmc_report("  summary_stats: [hr]", "  ref_group: Drug A"), study = kmc_study)
   expect_identical(kms_analyses(o), c("KM", "EVENTS", "COX"))
   o <- tfl_template_resolve(kmc_report("  summary_stats: [median, pvalue]", "  summary_position: bottom_left"),
                             study = kmc_study)
@@ -537,7 +537,7 @@ kms_build <- function(extra, env = parent.frame(), adam = tfl_example_adam()) {
 test_that("SR0162 SR0937 SR0939 f_km's summary on SAMPLE-01: 2 groups, the numbers the ARD's", {
   skip_on_cran()
   for (p in c("ggsurvfit", "survival", "haven", "cards", "cardx", "broom.helpers")) skip_if_not_installed(p)
-  b <- kms_build(c("  by: TRT01P", "  summary_stats: [n, events, median_ci, hr_ci, pvalue]"))
+  b <- kms_build(c("  by: TRT01P", "  summary_stats: [n, events, median_ci, hr_ci, pvalue]", "  ref_group: Drug A"))
   expect_setequal(unique(b$ard$analysis_id), c("KM", "EVENTS", "COX", "LOGRANK"))
   r <- tflspec:::.kms_rows(b$ard, c("n", "events", "median_ci", "hr_ci", "pvalue"),
                            list(km = "KM", events = "EVENTS", cox = "COX", logrank = "LOGRANK"),
@@ -581,7 +581,7 @@ test_that("SR0940 f_km's summary on SAMPLE-01, 1 group: per group only builds; a
                            list(km = "KM", events = "EVENTS"), tflspec:::.kms_labels)
   expect_length(r, 2L)
   for (s in c("hr_ci", "pvalue")) {
-    expect_error(suppressMessages(kms_build(c("  by: STUDYID", paste0("  summary_stats: [n, ", s, "]")))),
+    expect_error(suppressMessages(kms_build(c("  by: STUDYID", paste0("  summary_stats: [n, ", s, "]"), "  ref_group: X"))),
                  "1 group of STUDYID.*take them out of summary_stats", info = s)
   }
 })
@@ -638,9 +638,9 @@ test_that("SR1220 SR1221 SR1222 SR1223 f_km's summary: its reference group, stra
                    sprintf("%s (N=%d)", names(n), as.integer(n)))
   expect_match(kmc_model(ro), "~ TRT01P,", fixed = TRUE)
   # nothing given: the first group with subjects, no strata, no N
-  flat <- kmc_flat("  summary_stats: [hr, pvalue]")
+  flat <- kmc_flat("  summary_stats: [hr, pvalue]", "  ref_group: Drug A")
   expect_false(grepl("tfl_legend_n", flat, fixed = TRUE))
-  code <- paste(unlist(lapply(tfl_template_resolve(kmc_report("  summary_stats: [hr, pvalue]"),
+  code <- paste(unlist(lapply(tfl_template_resolve(kmc_report("  summary_stats: [hr, pvalue]", "  ref_group: Drug A"),
                                                    study = kmc_study)$ard$analyses, function(a) as.character(a$args))),
                 collapse = "\n")
   expect_false(grepl("strata(", code, fixed = TRUE))
@@ -713,7 +713,29 @@ test_that("SR0939 a level of the ARD with no subjects is not the reference, and 
                "compare the groups, and the data have 1 group")
 })
 
-test_that("SR0939 the real program, first code-list arm with no subjects: the HR is against the first arm with subjects, not NE", {
+test_that("SR1220 SR1391 f_km: ref_group is required with hr or hr_ci; missing stops before the data, one no group has names the groups", {
+  skip_on_cran()
+  for (p in c("ggsurvfit", "survival", "haven", "cards", "cardx", "broom.helpers")) skip_if_not_installed(p)
+  # (missing: the resolve's stop, naming the argument and the group variable)
+  for (st in c("[n, hr_ci]", "[hr]", "[hr, pvalue]")) {
+    e <- tryCatch(tfl_template_resolve(kmc_report(paste0("  summary_stats: ", st)), study = kmc_study),
+                  error = function(e) e)
+    expect_s3_class(e, "tflspec_template_args_missing")
+    expect_match(conditionMessage(e),
+                 "tflspec_v1/f_km: needs ref_group for hr and hr_ci: give the reference group, one of the values of TRT01P.",
+                 fixed = TRUE)
+  }
+  # (no hr, no hr_ci: nothing is asked, ref_group given or not)
+  expect_no_error(tfl_template_resolve(kmc_report("  summary_stats: [n, pvalue]"), study = kmc_study))
+  expect_no_error(tfl_template_resolve(kmc_report("  summary_stats: [n, pvalue]", "  ref_group: Drug A"), study = kmc_study))
+  expect_no_error(tfl_template_resolve(kmc_report(), study = kmc_study))
+  # (a value no group has: the groups of the data, the first line says it all)
+  expect_error(kms_build(c("  by: TRT01P", "  summary_stats: [n, hr_ci]", "  ref_group: Placebo")),
+               "Give the reference group in `ref_group`: the groups of TRT01P in the data are Drug A, Drug B.",
+               fixed = TRUE)
+})
+
+test_that("SR0939 the real program, first code-list arm with no subjects: the HR is against ref_group (Drug B), not NE", {
   skip_on_cran()
   for (p in c("ggsurvfit", "survival", "haven", "cards", "cardx", "broom.helpers")) skip_if_not_installed(p)
   # three arms in the code list (Drug A, B, C); Drug A's subjects are left out by subject_where
@@ -728,7 +750,7 @@ test_that("SR0939 the real program, first code-list arm with no subjects: the HR
     adam[[x]] <- d
   }
   b <- suppressWarnings(kms_build(c("  by: TRT01P", "  subject_where: TRT01P != 'Drug A'",
-                                    "  summary_stats: [n, hr_ci, pvalue]"), adam = adam))
+                                    "  summary_stats: [n, hr_ci, pvalue]", "  ref_group: Drug B"), adam = adam))
   r <- tflspec:::.kms_rows(b$ard, c("n", "hr_ci", "pvalue"), kms_ids, tflspec:::.kms_labels)
   expect_identical(vapply(r, `[[`, "", 1L)[-1L],
                    c("Drug A", "Drug B", "Drug C", "HR (95% CI), Drug C vs Drug B", "p-value"))
@@ -747,7 +769,7 @@ test_that("SR0939 the real program, first code-list arm with no subjects: the HR
 test_that("SR0939 the real program with a text by (no code list, no factor): the HR rows build", {
   skip_on_cran()
   for (p in c("ggsurvfit", "survival", "haven", "cards", "cardx", "broom.helpers")) skip_if_not_installed(p)
-  b <- suppressWarnings(kms_build(c("  by: SEX", "  summary_stats: [n, hr_ci, pvalue]")))
+  b <- suppressWarnings(kms_build(c("  by: SEX", "  summary_stats: [n, hr_ci, pvalue]", "  ref_group: F")))
   r <- tflspec:::.kms_rows(b$ard, c("n", "hr_ci", "pvalue"), kms_ids, tflspec:::.kms_labels)
   nm <- vapply(r, `[[`, "", 1L)
   expect_match(nm[length(nm) - 1L], "^HR \\(95% CI\\), M vs F$")
@@ -758,7 +780,7 @@ test_that("SR0938 conf_level: the headings follow it, and it reaches the KM and 
   expect_identical(tflspec:::.kms_labels_for(0.9)$median_ci, "Median (90% CI)")
   expect_identical(tflspec:::.kms_labels_for(0.975)$hr_ci, "HR (97.5% CI)")
   expect_identical(tflspec:::.kms_labels_for(0.95), tflspec:::.kms_labels)
-  o <- tfl_template_resolve(kmc_report("  summary_stats: [median_ci, hr_ci]", "  conf_type: plain",
+  o <- tfl_template_resolve(kmc_report("  summary_stats: [median_ci, hr_ci]", "  ref_group: Drug A", "  conf_type: plain",
                                        "  conf_level: 0.9"), study = kmc_study)
   an <- stats::setNames(o$ard$analyses, vapply(o$ard$analyses, function(a) a$id, ""))
   flat <- function(x) gsub("\\s+", " ", paste(as.character(x$args), collapse = " "))
@@ -771,7 +793,7 @@ test_that("SR0938 conf_level: the headings follow it, and it reaches the KM and 
 test_that("SR0938 SR0941 f_km's rows on SAMPLE-01 with conf_type plain and conf_level 0.9: the fit's and coxph's intervals", {
   skip_on_cran()
   for (p in c("ggsurvfit", "survival", "haven", "cards", "cardx", "broom.helpers")) skip_if_not_installed(p)
-  b <- kms_build(c("  by: TRT01P", "  summary_stats: [median_ci, hr_ci]", "  conf_type: plain",
+  b <- kms_build(c("  by: TRT01P", "  summary_stats: [median_ci, hr_ci]", "  ref_group: Drug A", "  conf_type: plain",
                    "  conf_level: 0.9"))
   adtte <- merge(b$adam$ADTTE[b$adam$ADTTE$PARAMCD == "OS", setdiff(names(b$adam$ADTTE), "TRT01P")],
                  b$adam$ADSL[b$adam$ADSL$FASFL == "Y", c("USUBJID", "TRT01P")], by = "USUBJID")
@@ -893,10 +915,10 @@ test_that("SR0424 SR0988 f_km's conf_level against its analyses' conf.level (ard
   def <- tflspec:::.tpl_def("tflspec_v1/f_km")
   expect_identical(def$params$conf_level$ard_arg, "conf.level")
   # the levels equal: COX takes conf_level, no row
-  p <- kmc_check(c("  conf_level: 0.9", "  summary_stats: [median_ci, hr_ci]"))
+  p <- kmc_check(c("  conf_level: 0.9", "  summary_stats: [median_ci, hr_ci]", "  ref_group: Drug A"))
   expect_false(any(grepl("conf.level", p$item, fixed = TRUE)))
   # the levels differ: the report's COX row at 0.95 (written), a warning
-  p <- kmc_check(c("  conf_level: 0.9", "  summary_stats: [median_ci, hr_ci]",
+  p <- kmc_check(c("  conf_level: 0.9", "  summary_stats: [median_ci, hr_ci]", "  ref_group: Drug A",
                    "analysis:", "  - id: COX",
                    "    args: !r 'formula = survival::Surv(AVAL, CNSR == 0) ~ TRT01P, method = \"coxph\", package = \"survival\", exponentiate = TRUE, conf.level = 0.95'"))
   w <- p[p$item == "COX$conf.level", , drop = FALSE]
@@ -905,7 +927,7 @@ test_that("SR0424 SR0988 f_km's conf_level against its analyses' conf.level (ard
   expect_identical(w$output_id, "F-9")
   expect_match(w$message, "`conf_level` 0.9, and the analysis COX computes `conf.level` at 0.95", fixed = TRUE)
   # not written: the function's default (ard_regression() passes 0.95 on)
-  p <- kmc_check(c("  conf_level: 0.9", "  summary_stats: [hr_ci]",
+  p <- kmc_check(c("  conf_level: 0.9", "  summary_stats: [hr_ci]", "  ref_group: Drug A",
                    "analysis:", "  - id: COX",
                    "    args: !r 'formula = survival::Surv(AVAL, CNSR == 0) ~ TRT01P, method = \"coxph\", package = \"survival\"'"))
   w <- p[p$item == "COX$conf.level", , drop = FALSE]

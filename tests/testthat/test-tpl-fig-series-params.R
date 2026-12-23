@@ -16,7 +16,7 @@ sp_report <- function(text) {
 
 sp_forest_lines <- c(
   "id: F-2", "kind: figure", "label: Forest",
-  "template:", "  name: tflspec_v1/f_forest_hr", "  param: OS", "  subgroup_vars: [SEX]",
+  "template:", "  name: tflspec_v1/f_forest_hr", "  ref: Drug X", "  param: OS", "  subgroup_vars: [SEX]",
   "  by: TRT01A", "  comparison: Drug X",
   "  conditions:", "    - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}")
 
