@@ -1587,11 +1587,26 @@ bign_values <- function(ard, labels = NULL, total = NULL, page = NULL) {
         has_g <- !is.na(vapply(seq_len(nrow(b)), function(i) lev1(b[[gl[[1L]]]], i), ""))
         cb <- b[vr %in% vr[[length(vr)]] & has_g, , drop = FALSE]
         if (nrow(cb)) {
-          key <- vapply(seq_len(nrow(cb)), function(i) {
+          # (with a page variable it is one more group of the rows: its value is
+          # the page of the cell, not a part of the cell's name)
+          gname <- sub("_level$", "", gl)
+          pg_of <- function(i) if (is.null(page)) rep(FALSE, length(gl)) else
+            vapply(gname, function(g) as.character(cb[[g]][i]) %in% page, NA)
+          cell_page <- rep(NA_character_, nrow(cb))
+          key <- character(nrow(cb))
+          full <- logical(nrow(cb))
+          for (i in seq_len(nrow(cb))) {
             g <- vapply(gl, function(cl) lev1(cb[[cl]], i), "")
-            paste(c(g[!is.na(g)], lev1(cb$variable_level, i)), collapse = "____")
-          }, "")
-          cells <- stats::setNames(as.numeric(unlist(cb$stat)), key)
+            ip <- pg_of(i)
+            if (any(ip)) cell_page[i] <- g[ip][1L]
+            g <- g[!ip]
+            key[i] <- paste(c(g[!is.na(g)], lev1(cb$variable_level, i)), collapse = "____")
+            # (the rows of the second call only: the earlier groups all there; with
+            # a page, the first call's rows have the page group alone)
+            full[i] <- sum(!is.na(g)) >= k - 1L
+          }
+          cells <- stats::setNames(as.numeric(unlist(cb$stat))[full], key[full])
+          attr(cells, "page") <- cell_page[full]
         }
       }
       b <- b[vr %in% vr[[1L]], , drop = FALSE]
@@ -1635,10 +1650,36 @@ bign_values <- function(ard, labels = NULL, total = NULL, page = NULL) {
       hit <- arm %in% names(labels)
       arm[hit] <- unname(labels[arm[hit]])
     }
+    # (two column variables: each page's cells, arm____value, as the table
+    # without a page has them; the groups' sums for three or more)
+    cpage <- attr(cells, "page", exact = TRUE)
+    lab1 <- function(x) {
+      p <- strsplit(x, "____", fixed = TRUE)[[1L]]
+      if (is.character(labels) && !is.null(names(labels))) {
+        hit <- p %in% names(labels)
+        p[hit] <- unname(labels[p[hit]])
+      }
+      paste(p, collapse = "____")
+    }
     per <- lapply(split(seq_len(sum(keep)), pl[keep]), function(i) {
       v <- stats::setNames(as.numeric(unlist(b$stat))[keep][i], arm[i])
-      if (is.character(total) && length(total) == 1L && !is.na(total) && nzchar(total) && !total %in% names(v))
+      if (is.character(total) && length(total) == 1L && !is.na(total) && nzchar(total) && !total %in% names(v)) {
         v <- c(v, stats::setNames(sum(v), total))
+        if (k > 1L) v <- c(v, stats::setNames(v[[total]], paste(rep(total, k), collapse = "____")))
+      }
+      pv <- unique(pl[keep][i])
+      if (!is.null(cells) && length(pv) == 1L) {
+        cl <- cells[!is.na(cpage) & cpage == pv]
+        if (k > 2L && length(cl)) {
+          parts <- strsplit(names(cl), "____", fixed = TRUE)
+          for (d in seq(2L, k - 1L)) {
+            up <- vapply(parts, function(p) paste(p[seq_len(d)], collapse = "____"), "")
+            cl <- c(cl, tapply(cl[seq_along(parts)], up, sum))
+          }
+        }
+        names(cl) <- vapply(names(cl), lab1, "")
+        v <- c(v, cl[!names(cl) %in% names(v)])
+      }
       v
     })
     return(list(n = function(data) {

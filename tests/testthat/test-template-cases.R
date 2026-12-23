@@ -489,3 +489,102 @@ test_that("SR1319: t_hierarchy by two columns with a Total and event_count: each
   # (any event: 9 subjects, 15 events; Nausea: 6 subjects, 7 events)
   expect_equal(c(sum(a$x[a$id == "ANY" & a$g1 == "n (%)" & a$stat == "n"]), sum(a$x[a$id == "ANY" & a$g1 == "Events"])), c(9, 15))
 })
+
+# The fold's own combination test (SR1305, SR1312 to SR1314, SR1309, SR1310, SR1318, SR1319, SR0918):
+# a finished RTF of page_by, two by variables, a Total and event_count together; the numbers by plain R
+# from the study's data (the safety set: subjects 1 to 11; odd Placebo, even Drug 10; F 1 to 6, M 7 to 11)
+tc_plain <- function(d) {
+  adsl <- as.data.frame(haven::read_xpt(file.path(d, "adam", "adsl.xpt")))
+  adsl <- adsl[adsl$SAFFL == "Y" & !is.na(adsl$TRT01A), ]
+  lb <- as.data.frame(haven::read_xpt(file.path(d, "adam", "adlb.xpt")))
+  list(adsl = adsl, lb = merge(lb, adsl[c("USUBJID", "TRT01A", "SEX", "AGEGR1")], by = "USUBJID"))
+}
+tc_page_text <- function(x, v) {
+  # (the page of SEX = v: from its title to the next page's title)
+  st <- regexpr(paste0("SEX", v, "(Drug|Characteristic)"), x)
+  nxt <- regexpr("SEX[FM](Drug|Characteristic)", substring(x, st + 4L))
+  substring(x, st, if (nxt > 0) st + 3L + nxt else nchar(x))
+}
+
+test_that("The fold: page_by with two by variables and a Total, in a finished RTF of t_summary, t_event, t_hierarchy", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  d <- tc_study(withr::local_tempdir())
+  suppressMessages(copy_series_templates(d, paste0("tflspec_v1/", c("t_summary", "t_event", "t_hierarchy"))))
+  pl <- tc_plain(d)
+  ev <- c("  from: ADLB", "  events:", "    - {id: HI, label: A high value, where: !r ANRIND == \"HIGH\"}",
+          "    - {id: NO, label: A normal value, where: !r ANRIND == \"NORMAL\"}")
+  more <- list(t_summary = "  categorical: [RACE]", t_event = ev,
+               t_hierarchy = c("  from: ADLB", "  hierarchy: [PARAMCD, ANRIND]"))
+  for (t in names(more)) for (tot in c("true", "false")) {
+    x <- tc_flat(tc_text(d, "T-C1", c(paste0("  name: tflspec_v1/", t), "  population: SAF", more[[t]],
+                                      "  by: [TRT01A, AGEGR1]", "  page_by: SEX", paste0("  total: ", tot))))
+    for (v in c("F", "M")) {
+      pg <- tc_page_text(x, v)
+      nd <- sum(pl$adsl$SEX == v & pl$adsl$TRT01A == "Drug 10")
+      np <- sum(pl$adsl$SEX == v & pl$adsl$TRT01A == "Placebo")
+      head <- sprintf("Drug10(N=%d)Placebo(N=%d)%s", nd, np, if (tot == "true") sprintf("Total(N=%d)", nd + np) else "")
+      expect_match(pg, head, fixed = TRUE, info = paste(t, tot, v))
+      expect_false(grepl("N=NA", pg, fixed = TRUE), info = paste(t, tot, v))
+      if (tot == "false") {
+        # each cell's N under its arm: the age groups' subjects of the page
+        cells <- vapply(c("Drug 10", "Placebo"), function(a) paste0(vapply(c("<50", ">=50"), function(g) {
+          sprintf("%s(N=%d)", sub("<", "", sub(">", "", g)), sum(pl$adsl$SEX == v & pl$adsl$TRT01A == a & pl$adsl$AGEGR1 == g))
+        }, ""), collapse = ""), "")
+        expect_match(pg, paste0(cells, collapse = ""), fixed = TRUE, info = paste(t, v, "cells' N"))
+      }
+    }
+  }
+})
+
+test_that("The fold: t_event with event_count and page_by: each page's n (%) and events against the data", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  d <- tc_study(withr::local_tempdir())
+  suppressMessages(copy_series_templates(d, "tflspec_v1/t_event"))
+  pl <- tc_plain(d)
+  x <- tc_flat(tc_text(d, "T-C2", c("  name: tflspec_v1/t_event", "  population: SAF", "  from: ADLB",
+    "  events:", "    - {id: HI, label: A high value, where: !r ANRIND == \"HIGH\"}",
+    "    - {id: NO, label: A normal value, where: !r ANRIND == \"NORMAL\"}",
+    "  by: [TRT01A]", "  page_by: SEX", "  event_count: true", "  total: true")))
+  for (v in c("F", "M")) {
+    pg <- tc_page_text(x, v)
+    big <- vapply(c("Drug 10", "Placebo"), function(a) sum(pl$adsl$SEX == v & pl$adsl$TRT01A == a), 1L)
+    for (e in list(c("HI", "HIGH", "Ahighvalue"), c("NO", "NORMAL", "Anormalvalue"))) {
+      r <- pl$lb[pl$lb$SEX == v & pl$lb$ANRIND %in% e[2], ]
+      cell <- function(a) {
+        rr <- r[r$TRT01A == a, ]
+        n <- length(unique(rr$USUBJID))
+        paste0(if (n == 0) "0" else n, if (n == 0) "" else sprintf("(%s)", if (n == big[[a]]) "100" else sprintf("%.1f", 100 * n / big[[a]])), nrow(rr))
+      }
+      ntot <- length(unique(r$USUBJID))
+      tot <- paste0(ntot, sprintf("(%s)", if (ntot == sum(big)) "100" else sprintf("%.1f", 100 * ntot / sum(big))), nrow(r))
+      expect_match(pg, paste0(e[3], cell("Drug 10"), cell("Placebo"), tot), fixed = TRUE, info = paste(v, e[1]))
+    }
+  }
+})
+
+test_that("The fold: t_hierarchy min_pct is judged inside each page (SR1383), t_shift has two by variables and a Total", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  d <- tc_study(withr::local_tempdir())
+  suppressMessages(copy_series_templates(d, c("tflspec_v1/t_hierarchy", "tflspec_v1/t_shift")))
+  pl <- tc_plain(d)
+  x <- tc_flat(tc_text(d, "T-C3", c("  name: tflspec_v1/t_hierarchy", "  population: SAF", "  from: ADLB",
+    "  hierarchy: [PARAMCD, ANRIND]", "  by: [TRT01A]", "  page_by: SEX", "  min_pct: 70", "  total: true")))
+  for (v in c("F", "M")) {
+    pg <- tc_page_text(x, v)
+    # a term is shown when some arm of the page has at least 70 percent of the page's arm
+    shown <- vapply(c("NORMAL", "HIGH", "LOW"), function(a) any(vapply(c("Drug 10", "Placebo"), function(arm) {
+      big <- sum(pl$adsl$SEX == v & pl$adsl$TRT01A == arm)
+      big > 0 && length(unique(pl$lb$USUBJID[pl$lb$SEX == v & pl$lb$TRT01A == arm & pl$lb$ANRIND %in% a])) / big >= 0.7
+    }, NA)), NA)
+    for (a in names(shown)) expect_equal(grepl(a, pg, fixed = TRUE), unname(shown[[a]]), info = paste(v, a))
+  }
+  # (page F shows no term, page M NORMAL only: the pages differ)
+  expect_false(grepl("NORMAL", tc_page_text(x, "F"), fixed = TRUE))
+  expect_true(grepl("NORMAL", tc_page_text(x, "M"), fixed = TRUE))
+  # t_shift has no page_by: two by variables and a Total make a finished RTF
+  y <- tc_flat(tc_text(d, "T-C4", c("  name: tflspec_v1/t_shift", "  population: SAF", "  by: [TRT01A, AGEGR1]", "  total: true")))
+  expect_match(y, "Drug10(N=5)Placebo(N=6)Total(N=11)", fixed = TRUE)
+})
