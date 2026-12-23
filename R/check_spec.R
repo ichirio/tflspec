@@ -631,9 +631,11 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
     # table's plan items run only when it is laid out), in a folder of its
     # own that is removed with whatever the writing left beside it
     tmp <- tempfile("check-build")
+    notes <- new.env()
     e <- tryCatch({
       built <- .output_build_content(outs[[id]], study)
-      tryCatch(.output_write_rtf(outs[[id]], built, study, file.path(tmp, paste0(id, ".rtf"))),
+      tryCatch(.output_write_rtf(outs[[id]], built, study, file.path(tmp, paste0(id, ".rtf")),
+                                 notes = notes),
                error = function(e) .ard_stop(paste0("the RTF: ", conditionMessage(e))))
       NULL
     }, error = function(e) e, finally = unlink(tmp, recursive = TRUE))
@@ -642,6 +644,11 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
         output_id = id, part = "build", item = "", level = "error",
         message = paste("the report cannot be made:", .ai_one_line(conditionMessage(e))))
       next
+    }
+    # a cell template of the report's own that its rows never reach
+    if (!is.null(notes$msgs)) {
+      rows[[length(rows) + 1L]] <- .check_unreached_rows(id, notes$msgs, built, outs[[id]]$content,
+                                                         .cell_templates_before(outs[[id]], study))
     }
     # a table, listing or figure made, not placed (`page: layout:`) and not
     # used by another object: a note, not a stop (canon 11-28); a helper
