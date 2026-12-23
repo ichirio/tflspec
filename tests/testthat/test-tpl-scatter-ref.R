@@ -1,0 +1,139 @@
+# tflspec_v1/f_scatter_ref: one point a subject, x against y, coloured by
+# group, with reference lines, an identity line, labels of the four areas,
+# panels, log axes and equal axes.  The package's sample data (fictional)
+# only; the numbers are counted by hand from small data frames.
+# Spec: tfl_dev spec/tflspec/03-series-tflspec-v1.md 3-27.
+
+sr_resolve <- function(extra = character(), base = c("  from: ADLB", "  by: TRT01A", "  x: BASE", "  y: AVAL")) {
+  f <- tempfile(fileext = ".yml")
+  on.exit(unlink(f))
+  writeLines(c("id: F-1", "kind: figure", "label: Baseline against post-baseline", "template:",
+               "  name: tflspec_v1/f_scatter_ref", base, extra), f)
+  tfl_template_resolve(.series_read_yaml(f), study = list(settings = list()))
+}
+
+sr_code <- function(extra = character(), ...) paste(tfl_content_code(sr_resolve(extra, ...)), collapse = "\n")
+
+# six subjects, two groups; S5 has no y, S6 a y of 0
+sr_data <- data.frame(USUBJID = paste0("S", 1:6), ARM = c("B", "A", "A", "B", "A", "B"),
+                      X = c(1, 2, 3, 4, 5, 6), Y = c(2, 3, NA, 5, 6, 0))
+
+test_that("SR1022 SR1023 SR1030 SR1031: points by group; from, by, x and y are required; the safety set", {
+  code <- sr_code()
+  expect_match(code, "geom_point(", fixed = TRUE)
+  expect_match(code, "aes(x = BASE, y = AVAL, colour = TRT01A)", fixed = TRUE)
+  for (p in c("from", "by", "x", "y")) {
+    base <- c("  from: ADLB", "  by: TRT01A", "  x: BASE", "  y: AVAL")
+    expect_error(sr_resolve(base = base[!startsWith(base, paste0("  ", p, ":"))]), p, info = p)
+  }
+  o <- sr_resolve()
+  expect_identical(attr(o, "args")$population, "SAF")
+})
+
+test_that("SR1024 SR1025 SR1029: adsl_sub and rec_sub, the where only; no analysis, no ARD", {
+  o <- sr_resolve("  where: !r 'PARAMCD == \"ALT\"'")
+  r <- stats::setNames(o$ard$analysis_data, vapply(o$ard$analysis_data, `[[`, "", "id"))
+  expect_identical(names(r), c("adsl_sub", "rec_sub"))
+  expect_identical(as.character(r$rec_sub$where), "PARAMCD == \"ALT\"")
+  expect_length(o$ard$analyses, 0L)
+  code <- sr_code()
+  for (f in c("max(", "min(", "tail(", "last(")) expect_false(grepl(f, code, fixed = TRUE), info = f)
+})
+
+test_that("SR1026 SR1027 SR1028: more than one record a subject is an error naming the first subject", {
+  d <- rbind(sr_data, sr_data[c(3, 2), ])
+  expect_error(tfl_scatter_points(d, "X", "Y"), "2 subjects have more than one.*the first is S2.*`where`")
+  # one subject in two panels is one record in each
+  d <- rbind(cbind(sr_data, P = "ALT"), cbind(sr_data, P = "AST"))
+  expect_no_error(suppressMessages(tfl_scatter_points(d, "X", "Y", facet = "P")))
+  d <- rbind(d, d[2L, ])
+  expect_error(tfl_scatter_points(d, "X", "Y", facet = "P"), "in each P.*1 subject has more than one.*first is S2")
+})
+
+test_that("SR1032 SR1040: a subject with no value, or 0 or less on a log axis, is counted and left out", {
+  expect_message(p <- tfl_scatter_points(sr_data, "X", "Y"), "1 subject left out.*no value of X or Y")
+  expect_identical(p$USUBJID, c("S1", "S2", "S4", "S5", "S6"))
+  m <- testthat::capture_messages(p <- tfl_scatter_points(sr_data, "X", "Y", log_y = TRUE))
+  expect_match(m, "1 subject left out of the figure: no value", all = FALSE)
+  expect_match(m, "1 subject left out of the figure: a value of 0 or less on a log axis (Y)", fixed = TRUE, all = FALSE)
+  expect_identical(p$USUBJID, c("S1", "S2", "S4", "S5"))
+})
+
+test_that("SR1033 SR1034 SR1035: the reference lines in the figure style's look; the identity line", {
+  code <- sr_code(c("  ref_x: [1, 3]", "  ref_y: [2]", "  identity_line: true"))
+  expect_match(code, "geom_vline(\n    xintercept = c(1, 3),", fixed = TRUE)
+  expect_match(code, "geom_hline(\n    yintercept = 2,", fixed = TRUE)
+  expect_match(code, "linetype = tfl_setting(\"ref_linetype\")", fixed = TRUE)
+  expect_match(code, "geom_abline(\n    slope = 1,", fixed = TRUE)
+  expect_false(grepl("geom_abline|geom_vline|geom_hline", sr_code()))
+})
+
+test_that("SR1036 SR1037: the texts of the four areas; one ref_x and one ref_y are needed", {
+  code <- sr_code(c("  ref_x: [1]", "  ref_y: [2]", "  quadrant_labels: {top_left: High, bottom_right: Low}"))
+  expect_match(code, "label = \"High\"", fixed = TRUE)
+  expect_match(code, "label = \"Low\"", fixed = TRUE)
+  expect_equal(lengths(regmatches(code, gregexpr("annotate(", code, fixed = TRUE))), 2L)
+  for (e in list("  ref_y: [2]", c("  ref_x: [1, 2]", "  ref_y: [2]"), c("  ref_x: [1]"))) {
+    expect_error(sr_resolve(c("  quadrant_labels: {top_left: High}", e)), "one ref_x and one ref_y")
+  }
+})
+
+test_that("SR1038 SR1039 SR1041: panels, log axes, equal axes", {
+  code <- sr_code(c("  facet: PARAMCD", "  facet_ncol: 2", "  log_x: true", "  log_y: true", "  equal_axes: true"))
+  expect_match(code, "facet_wrap(facets = ggplot2::vars(PARAMCD), ncol = 2)", fixed = TRUE)
+  expect_match(code, "scale_x_log10()", fixed = TRUE)
+  expect_match(code, "scale_y_log10()", fixed = TRUE)
+  expect_match(code, "coord_fixed(", fixed = TRUE)
+  plain <- sr_code()
+  expect_false(grepl("facet_wrap|log10|coord_fixed", plain))
+})
+
+test_that("SR1042: the groups are in the code list's order", {
+  cl_arm <- c(B = "Drug B", A = "Drug A")
+  p <- tfl_scatter_points(sr_data, "X", "Y", by = "ARM")
+  expect_identical(levels(p$ARM), c("B", "A"))
+  # no list: the order of the data
+  rm(cl_arm)
+  expect_identical(levels(tfl_scatter_points(sr_data, "X", "Y", by = "ARM")$ARM), c("B", "A"))
+  d <- sr_data[order(sr_data$ARM), ]
+  expect_identical(levels(tfl_scatter_points(d, "X", "Y", by = "ARM")$ARM), c("A", "B"))
+})
+
+test_that("SR1043 SR1044 SR1247: axis titles wrap; shared arguments are f_box's; the common arguments exist", {
+  code <- sr_code(c("  x_label: one two three four", "  axis_title_width: 10"))
+  expect_match(code, "x = \"one two\\nthree four\"", fixed = TRUE)
+  sc <- tfl_arg_defs(template = "tflspec_v1/f_scatter_ref")
+  bx <- tfl_arg_defs(template = "tflspec_v1/f_box")
+  for (a in c("subject_where", "log_y", "x_label", "colours", "shapes", "legend_position", "legend_title",
+              "legend_n", "x_breaks", "y_breaks", "y_min", "y_max", "axis_title_width")) {
+    s <- sc[sc$name == a, ]
+    b <- bx[bx$name == a, ]
+    for (k in intersect(setdiff(names(s), c("default", "help_en", "help_ja", "description")), names(b))) {
+      expect_identical(s[[k]], b[[k]], info = paste(a, k))
+    }
+  }
+  expect_true(all(c("x_min", "x_max", "y_min", "y_max", "legend_n") %in% sc$name))
+})
+
+test_that("SR1022: the preview and the written program give the same figure; the numbers of the points", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  skip_if_not_installed("cards")
+  skip_if_not_installed("rtfreporter")
+  d <- withr::local_tempdir()
+  data <- tplfig_study(d, c("adsl", "adlb"), "SC-1")
+  f <- file.path(d, "spec", "outputs", "F-SC.yml")
+  writeLines(c("id: F-SC", "kind: figure", "label: ALT, baseline against cycle 2", "template:",
+               "  name: tflspec_v1/f_scatter_ref", "  from: ADLB", "  by: TRT01A", "  x: BASE", "  y: AVAL",
+               "  where: !r 'PARAMCD == \"ALT\" & AVISIT == \"CYCLE 2 DAY 1\"'",
+               "  ref_x: [40]", "  ref_y: [40]", "  identity_line: true", "  log_x: true", "  log_y: true"), f)
+  st <- tfl_read_study_spec(d)
+  o <- tfl_read_output(f)
+  r <- tplfig_check(o, d, data)
+  # by hand: the safety set's subjects with an ALT at cycle 2
+  saf <- data$adsl$USUBJID[data$adsl$SAFFL == "Y"]
+  lb <- data$adlb[data$adlb$PARAMCD == "ALT" & data$adlb$AVISIT == "CYCLE 2 DAY 1" & data$adlb$USUBJID %in% saf, ]
+  drawn <- lb[!is.na(lb$BASE) & !is.na(lb$AVAL) & lb$BASE > 0 & lb$AVAL > 0, ]
+  b <- ggplot2::ggplot_build(suppressMessages(tfl_content_run(r$ro, data, study = st)))
+  expect_equal(nrow(b$data[[4L]]), nrow(drawn))
+})

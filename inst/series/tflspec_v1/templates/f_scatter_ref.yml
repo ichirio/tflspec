@@ -81,6 +81,7 @@ params:
     step: analysis
     tier: required
     label: {en: "x variable", ja: "x の変数"}
+    sample: BASE
     description: The x axis variable (BASE, a peak value ...); one value a subject.
     help: {ja: "x 軸の変数（BASE、ピーク値など）。被験者ごとに 1 つの値。"}
   y:
@@ -91,6 +92,7 @@ params:
     step: analysis
     tier: required
     label: {en: "y variable", ja: "y の変数"}
+    sample: AVAL
     description: The y axis variable (AVAL, a peak value ...); one value a subject.
     help: {ja: "y 軸の変数（AVAL、ピーク値など）。被験者ごとに 1 つの値。"}
   facet:
@@ -355,8 +357,8 @@ derive:
   y_title_text: {last: ["{sp_y_name}", "{y_label}"]}
   y_title: {wrap: "{y_title_text}", width: "{axis_title_width}"}
   # (checks: quadrant_labels need one reference line each way)
-  sp_q_no_x: {if: "{ref_x}", then: "", else: "{quadrant_labels}"}
-  sp_q_no_y: {if: "{ref_y}", then: "", else: "{quadrant_labels}"}
+  sp_q_no_x: {if: "{ref_x}", then: "", else: true}
+  sp_q_no_y: {if: "{ref_y}", then: "", else: true}
   sp_q_many_x: {but_last: "{ref_x}"}
   sp_q_many_y: {but_last: "{ref_y}"}
   sp_q_bad: {first: ["{sp_q_no_x}", "{sp_q_no_y}", "{sp_q_many_x}", "{sp_q_many_y}"]}

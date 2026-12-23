@@ -22,6 +22,9 @@ ep_with <- list(
   f_km.legend_inside = list(list("content", "legend_position", "inside")),
   # (an axis title longer than the widths walked)
   f_km.axis_title_width = list(list("content", "x_label", strrep("word ", 30))),
+  f_scatter_ref.axis_title_width = list(list("content", "x_label", strrep("word ", 30))),
+  f_scatter_ref.facet_ncol = list(list("content", "facet", "PARAMCD")),
+  f_scatter_ref.quadrant_labels = list(list("content", "ref_x", c(1)), list("content", "ref_y", c(1))),
   f_box.axis_title_width = list(list("content", "x_label", strrep("word ", 30))),
   f_trend.axis_title_width = list(list("content", "x_label", strrep("word ", 30))),
   # (a discrete x has a break at each value)
