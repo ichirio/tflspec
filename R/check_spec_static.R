@@ -153,6 +153,16 @@
   c(own, unlist(lapply(unclass(x), .check_items, fns = fns), recursive = FALSE))
 }
 
+# Does the report's template (a name, or its spec) have a time axis: both a
+# `time_unit` and an `x_label` argument in its definition?  FALSE for a
+# template that cannot be read.
+.check_has_time_axis <- function(tpl) {
+  nm <- if (is.list(tpl)) tpl$name else tpl
+  if (!is.character(nm) || length(nm) != 1L || is.na(nm)) return(FALSE)
+  d <- tryCatch(tfl_arg_defs(template = nm), error = function(e) NULL)
+  !is.null(d) && all(c("time_unit", "x_label") %in% d$name)
+}
+
 .check_static_rows <- function(o, id, study = NULL) {
   rows <- list(.check_rows())
   add <- function(...) rows[[length(rows) + 1L]] <<- .check_rows(output_id = id, ...)
@@ -207,11 +217,12 @@
       }
     }
   }
-  # a KM figure's time axis with no unit
-  tn <- as.character((if (is.list(tpl)) tpl$name else tpl) %||% "")
+  # a time axis with no unit: a figure whose template has a time axis (a
+  # `time_unit` and an `x_label` argument -- the KM figures: f_km, f_km_fn and
+  # the samples; the definition says it, not the template's name)
   xl <- args$x_label
-  if (identical(o$kind, "figure") && length(tn) == 1L && grepl("^km", tn) &&
-      is.character(xl) && length(xl) == 1L && !grepl("(", xl, fixed = TRUE)) {
+  if (identical(o$kind, "figure") && is.character(xl) && length(xl) == 1L && !grepl("(", xl, fixed = TRUE) &&
+      .check_has_time_axis(tpl)) {
     add(part = "figure", item = "x_label", level = "warning", message = sprintf(paste0(
       "the time axis \"%s\" has no unit: write it with the data's (AVALU), ",
       "\"%s (Months)\""), xl, xl))
