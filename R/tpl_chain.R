@@ -1303,6 +1303,40 @@
   .then_both(base, over, nm, id, base_owner, where)
 }
 
+# The same R text? Compared as parsed expressions (a blank, a line break, a
+# quote style do not make two conditions); as trimmed text when one does not
+# parse (it has a `{name}` still to fill)
+.r_same <- function(a, b) {
+  a <- as.character(unclass(a))[1L]
+  b <- as.character(unclass(b))[1L]
+  pa <- tryCatch(str2lang(a), error = function(e) NULL)
+  pb <- tryCatch(str2lang(b), error = function(e) NULL)
+  if (is.null(pa) || is.null(pb)) return(identical(trimws(a), trimws(b)))
+  identical(pa, pb)
+}
+
+# A step's text with `|>` put after its last code, on that line, whatever
+# follows (a comment, a blank line, CRLF): the text parsed (a `{name}` still
+# to fill read as a name of the same length), the pipe set after the last
+# token that is not a comment
+.pipe_after <- function(x) {
+  x <- gsub("\r\n?", "\n", as.character(unclass(x))[1L])
+  x <- sub("[[:space:]]+$", "", x)
+  chk <- x
+  m <- gregexpr("\\{[^{}]*\\}", chk)
+  regmatches(chk, m) <- lapply(regmatches(chk, m), function(h) vapply(h, function(z) strrep("x", nchar(z)), ""))
+  pd <- tryCatch(utils::getParseData(parse(text = chk, keep.source = TRUE)), error = function(e) NULL)
+  if (!is.null(pd)) pd <- pd[pd$terminal & pd$token != "COMMENT", , drop = FALSE]
+  if (is.null(pd) || !nrow(pd)) {
+    # (it does not parse: the pipe at the end of the last line that has no comment)
+    return(paste0(x, " |>"))
+  }
+  last <- pd[which.max(pd$line2 * 100000L + pd$col2), ]
+  ln <- strsplit(x, "\n", fixed = TRUE)[[1L]]
+  ln[last$line2] <- paste0(substr(ln[last$line2], 1L, last$col2), " |>", substring(ln[last$line2], last$col2 + 1L))
+  paste(ln, collapse = "\n")
+}
+
 # the conditions of a `where` value, as they are (each with its class)
 .where_items <- function(x) {
   if (is.null(x) || .tpl_is_unset(x)) return(list())
@@ -1323,8 +1357,8 @@
   clean <- function(v) trimws(as.character(unclass(v))[1L])
   b <- .where_items(base)
   o <- Filter(Negate(is_sentinel), .where_items(over))
-  seen <- vapply(Filter(Negate(is_sentinel), b), clean, "")
-  o <- o[!vapply(o, clean, "") %in% seen]
+  seen <- Filter(Negate(is_sentinel), b)
+  o <- o[!vapply(o, function(z) any(vapply(seen, function(y) .r_same(y, z), NA)), NA)]
   if (!length(b) && !length(o)) return(NULL)
   if (!length(o)) return(base)
   if (!length(b)) return(over)
@@ -1342,10 +1376,10 @@
 .then_both <- function(base, over, nm, id, base_owner, where) {
   btxt <- trimws(as.character(unclass(base))[1L])
   otxt <- trimws(as.character(unclass(over))[1L])
-  if (identical(btxt, otxt)) return(over)
+  if (.r_same(btxt, otxt)) return(over)
   bo <- attr(base, "tfl_owner") %||% base_owner %||% "above"
   tag <- inherits(over, "tfl_r") || inherits(base, "tfl_r")
-  res <- paste0(.then_owned(over, nm, nm == "report"), " |>\n",
+  res <- paste0(.pipe_after(.then_owned(over, nm, nm == "report")), "\n",
                 .then_owned(base, bo, FALSE))
   if (tag) res <- tfl_r(res) else attr(res, "tfl_owner") <- nm
   res
@@ -1360,7 +1394,7 @@
     if (is.null(th) || !is.character(th)) next
     th <- as.character(unclass(th))[1L]
     if (!grepl("# step of the template ", th, fixed = TRUE)) next
-    seg <- strsplit(th, "\\|>\\s*\n(?=# (the report's|step of the template) )", perl = TRUE)[[1L]]
+    seg <- strsplit(th, "\\|>[^\n]*\n(?=# (the report's|step of the template) )", perl = TRUE)[[1L]]
     if (length(seg) < 2L) next
     own <- function(x) {
       m <- regmatches(x, regexpr("# step of the template [^\n]*", x))
