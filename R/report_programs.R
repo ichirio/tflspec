@@ -380,6 +380,12 @@
 .rp_table_dataset_lines <- function(ctx) {
   o <- ctx$report$spec_output
   if (is.null(o) || inherits(o$content, "tfl_r")) return(NULL)
+  # (the report the program's content is written from is this one with its
+  # tokens, which no records are made from: that one, so that it is resolved
+  # once for both, tflplanner#749)
+  full <- .rp_y(ctx)$output
+  bare <- function(x) x[setdiff(names(x), "tokens")]
+  if (!is.null(full) && identical(bare(full), bare(o))) o <- full
   dc <- .rp_table_objects_code(o, ctx$study)
   if (!length(dc)) NULL else unlist(dc, use.names = FALSE)
 }
@@ -387,13 +393,16 @@
 # ... by object, its ARD left out: list(data = <lines>, adpc = <lines>)
 .rp_table_objects_code <- function(o, study) {
   # (a template report: its records are the template's, once it is resolved)
+  # (it is given on as its file says it: a resolved one was resolved again,
+  # and one more time for the content, tflplanner#749)
+  said <- o
   if (is.list(o$template)) {
     o <- tfl_resolve_output(o, study)
   }
   own <- identical(o$data[["source"]], "dataset")
   parts <- any(vapply(o$content %||% list(), function(it) identical(it$fn, "plan_append"), NA))
   if (!own && !parts) return(list())
-  tfl_data_code(o, study, ard = FALSE)
+  tfl_data_code(said, study, ard = FALSE)
 }
 
 # the lines that read one dataset of the catalog into an object named
