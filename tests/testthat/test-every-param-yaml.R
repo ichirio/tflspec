@@ -147,7 +147,7 @@ ep_walk_tpl <- function(d, tpl, first_only = FALSE) {
   defs <- tfl_arg_defs(template = tpl, study_dir = d)
   # (the resolve's and the checks' warnings are not what is walked)
   run <- function(o) suppressWarnings({
-    tfl_write_output(o, f)
+    tfl_write_output(ep_with_rows(o), f)
     back <- tfl_read_output(f)
     list(back = back, code = ep_code(st, back))
   })
