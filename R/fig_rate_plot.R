@@ -157,6 +157,9 @@ rate_plot <- function(ard, params = list(), codelists = NULL) {
   dat <- .rate_plot_data(ard, p)
   if (!nrow(dat$rows)) return(.rate_plot_empty(p$empty_text))
   by <- dat$by
+  # the groups in the report's code list's order (a group the list lacks after them)
+  cl <- .fig_codelist(by, codelists[[by]], env)
+  dat$arms <- c(intersect(names(cl), dat$arms), setdiff(dat$arms, names(cl)))
   arm_text <- tfl_code_labels(by, codelists[[by]], env)
   arm_lab <- if (isTRUE(p$legend_n) && "BIGN" %in% .fig_fn_chr(as.data.frame(ard)$analysis_id)) {
     tfl_legend_n(as.data.frame(ard), by, codelist = codelists[[by]], env = env)
