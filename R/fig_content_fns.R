@@ -652,7 +652,7 @@ forest_hr <- function(ard, params = list(), codelists = NULL) {
   base_size <- as.numeric(opt("base_size", 10))
   line_width <- as.numeric(opt("line_width", 0.5))
   g <- .fig_interval_layers(ggplot2::ggplot(pts, ggplot2::aes(x = .data$estimate, y = .data$y)),
-                            pts, ref = c(1, p$ref_x), opt = opt, size_by_n = p$size_by_n)
+                            pts, ref = 1, opt = opt, size_by_n = p$size_by_n, ref_more = p$ref_x)
   if (!is.null(p$favours)) g <- g + .fig_favours_layer(p$favours, 1, 0, base_size)
   # the x axis even about 1 (log): the favours' labels a half each; an end
   # given, the panel ends there (the other end its mirror), and an interval

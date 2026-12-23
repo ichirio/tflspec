@@ -285,7 +285,7 @@ test_that("SR1064 SR1076 SR1077 f_rate_plot: groups coded A and B with labels in
   f <- file.path(d, "spec", "outputs", "RP-L.yml")
   writeLines(c("id: RP-L", "kind: figure", "label: Rates", "template:", "  name: tflspec_v1/f_rate_plot",
                "  population: SAF", "  by: TRT01A", "  risk_diff_arms: [A, B]", "  row_var: AEDECOD",
-               "  where: !r TRTEMFL == \"Y\"", "  n_by_arm: [A]", "  max_rows: 100", tplfig_arm_codelist()), f)
+               "  where: !r TRTEMFL == \"Y\"", "  n_by_arm: [A]", "  max_rows: 100", tplfig_arm_colours(), tplfig_arm_codelist()), f)
   st <- tfl_read_study_spec(d)
   tfl_write_output(tfl_template_to_spec(tfl_read_output(f), st), f)
   st <- tfl_read_study_spec(d)
@@ -295,6 +295,10 @@ test_that("SR1064 SR1076 SR1077 f_rate_plot: groups coded A and B with labels in
   lab <- tplfig_arm_labels(rp_part(g, 2L))
   expect_identical(lab$codes, c("B", "A"))
   expect_identical(lab$labels, c("Control", "Drug X"))
+  # the colours the report gives by code stay with their group, B first now
+  pts <- ggplot2::ggplot_build(rp_part(g, 2L))$data[[1L]]
+  expect_identical(unique(pts$colour[pts$group == 1L]), "#0000FF")
+  expect_identical(unique(pts$colour[pts$group == 2L]), "#FF0000")
   # the n/N column says the label of A; the difference is A minus B, by hand from the labels' data
   expect_true("Drug X n/N" %in% rp_part(g, 4L)$layers[[2L]]$data$label)
   est <- rp_part(g, 3L)$data

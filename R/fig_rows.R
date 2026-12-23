@@ -39,14 +39,21 @@
 # The marks of the rows `pts` (columns estimate, conf.low, conf.high, y) on `g`:
 # the reference line at `ref`, the interval lines, the points (`size_by_n`: by
 # the column n_obs).  `opt` is pp_default_options("forest")'s reader
-# (key, default).
-.fig_interval_layers <- function(g, pts, ref, opt, size_by_n = FALSE) {
+# (key, default).  `ref_more`: more reference lines, as the one at `ref`, a
+# layer of their own (the forest plot's `ref_x`).
+.fig_interval_layers <- function(g, pts, ref, opt, size_by_n = FALSE, ref_more = NULL) {
   line_width <- as.numeric(opt("line_width", 0.5))
   shape <- pp_shape_code(opt("point_shape", "solid_square"))
   g <- g +
     ggplot2::geom_vline(xintercept = ref, linetype = opt("ref_linetype", "dashed"),
                         colour = opt("ref_line_colour", "grey50"),
-                        linewidth = as.numeric(opt("ref_line_width", 0.5))) +
+                        linewidth = as.numeric(opt("ref_line_width", 0.5)))
+  if (length(ref_more)) {
+    g <- g + ggplot2::geom_vline(xintercept = ref_more, linetype = opt("ref_linetype", "dashed"),
+                                 colour = opt("ref_line_colour", "grey50"),
+                                 linewidth = as.numeric(opt("ref_line_width", 0.5)))
+  }
+  g <- g +
     ggplot2::geom_errorbar(ggplot2::aes(xmin = .data$conf.low, xmax = .data$conf.high),
                            orientation = "y", width = as.numeric(opt("errorbar_width", 0.25)),
                            linewidth = line_width, na.rm = TRUE)

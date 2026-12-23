@@ -99,3 +99,9 @@ tplfig_arm_labels <- function(p) {
   lb <- unname(sc$get_labels(br))
   list(codes = br[br %in% c("A", "B")], labels = lb[br %in% c("A", "B")])
 }
+# the colours of the groups by code, a line of the template's arguments: B blue, A red, the others green
+tplfig_arm_colours <- function() {
+  cd <- tplfig_arm_codes()
+  col <- stats::setNames(c("#0000FF", "#FF0000", rep("#00FF00", length(cd) - 2L)), names(cd))
+  paste0("  colours: {", paste0(names(col), ": \"", col, "\"", collapse = ", "), "}")
+}

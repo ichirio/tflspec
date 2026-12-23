@@ -162,11 +162,15 @@ test_that("SR1022 SR1042 f_scatter_ref: groups coded A and B with labels in the 
   f <- file.path(d, "spec", "outputs", "F-SC-L.yml")
   writeLines(c("id: F-SC-L", "kind: figure", "label: Baseline against cycle 2", "template:",
                "  name: tflspec_v1/f_scatter_ref", "  from: ADLB", "  by: TRT01A", "  x: BASE", "  y: AVAL",
-               "  where: !r 'PARAMCD == \"ALT\" & AVISIT == \"CYCLE 2 DAY 1\"'", tplfig_arm_codelist()), f)
+               "  where: !r 'PARAMCD == \"ALT\" & AVISIT == \"CYCLE 2 DAY 1\"'", tplfig_arm_colours(), tplfig_arm_codelist()), f)
   st <- tfl_read_study_spec(d)
   ro <- tfl_resolve_output(tfl_read_output(f), st)
   p <- suppressMessages(tfl_content_run(ro, data, study = st))
   g <- tplfig_arm_labels(p)
+  # the colours the report gives by code stay with their group, B first now
+  b <- ggplot2::ggplot_build(p)$data[[1L]]
+  expect_identical(unique(b$colour[b$group == 1L]), "#0000FF")
+  expect_identical(unique(b$colour[b$group == 2L]), "#FF0000")
   expect_identical(g$codes, c("B", "A"))
   expect_identical(g$labels, c("Control", "Drug X"))
   # the points of each group are the safety set's subjects with a value, by hand from the labels' data
