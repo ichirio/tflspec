@@ -10,6 +10,7 @@
 "R/ard_spec.R",".ard_spec_shaped"
 "R/ard_spec.R",".na_or"
 "R/ard_spec.R",".split_bar"
+"R/arg_defs.R",".arg_type_problem"
 "R/ars_model.R","tfl_ars"
 "R/ars_model.R","tfl_ars_unmapped"
 "R/check_spec.R",".check_rel_path"
