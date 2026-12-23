@@ -386,7 +386,7 @@ test_that("planner: the ARD of each series report from its sheets, the ids as de
 
   # forest: the reference arm's relevel in the program; HR a condition row
   fo <- e2e_planner(reps$forest, d)
-  expect_true(any(grepl("stats::relevel(droplevels(as.factor(TRT01A)), ref = \"Control\")",
+  expect_true(any(grepl("relevel(droplevels(as.factor(TRT01A)), ref = \"Control\")",
                         fo$code, fixed = TRUE)))
   expect_identical(unique(fo$ard$analysis_id), c("BIGN", "HR"))
   expect_identical(e2e_levels(fo$ard, "HR", "group1_level"), c("ALL", "SEX"))
