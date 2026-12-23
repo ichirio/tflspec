@@ -176,3 +176,38 @@ test_that("SR1022 SR1042 f_scatter_ref: groups coded A and B with labels in the 
   expect_identical(tabulate(ggplot2::ggplot_build(p)$data[[1L]]$group, 2L),
                    c(sum(lb$TRT01A == "Control"), sum(lb$TRT01A == "Drug X")))
 })
+
+# one report of f_scatter_ref on the labelled groups, the arguments given as `lines`
+tsr_labelled <- function(lines, id = "F-SC-K") {
+  d <- withr::local_tempdir(.local_envir = parent.frame())
+  data <- tplfig_study(d, c("adsl", "adlb"), "SC-K", recode = tplfig_arm_recode)
+  f <- file.path(d, "spec", "outputs", paste0(id, ".yml"))
+  writeLines(c(paste0("id: ", id), "kind: figure", "label: Baseline against cycle 2", "template:",
+               "  name: tflspec_v1/f_scatter_ref", "  from: ADLB", "  by: TRT01A", "  x: BASE", "  y: AVAL",
+               "  where: !r 'PARAMCD == \"ALT\" & AVISIT == \"CYCLE 2 DAY 1\"'", lines, tplfig_arm_codelist()), f)
+  st <- tfl_read_study_spec(d)
+  ro <- tfl_resolve_output(tfl_read_output(f), st)
+  suppressMessages(tfl_content_run(ro, data, study = st))
+}
+
+test_that("SR1410 f_scatter_ref: colours keyed by the groups' labels go to the groups; a key that is none stops and names the groups", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  skip_if_not_installed("cards")
+  b <- ggplot2::ggplot_build(tsr_labelled(tplfig_arm_colours("label")))$data[[1L]]
+  expect_identical(unique(b$colour[b$group == 1L]), "#0000FF")
+  expect_identical(unique(b$colour[b$group == 2L]), "#FF0000")
+  expect_error(tsr_labelled("  colours: {Drug Q: red}"),
+               "`colours` names \"Drug Q\": the groups of TRT01A are .*B \\(Control\\)")
+})
+
+test_that("SR1410 f_scatter_ref: shapes keyed by the groups' labels go to the groups; a key that is none stops and names the groups", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  skip_if_not_installed("cards")
+  by_label <- ggplot2::ggplot_build(tsr_labelled(tplfig_arm_shapes("label")))$data[[1L]]
+  by_code <- ggplot2::ggplot_build(tsr_labelled(tplfig_arm_shapes("code")))$data[[1L]]
+  expect_identical(by_label$shape, by_code$shape)
+  expect_identical(length(unique(by_label$shape)), 2L)
+  expect_error(tsr_labelled("  shapes: {Drug Q: square}"), "`shapes` names \"Drug Q\": the groups of TRT01A are")
+})
