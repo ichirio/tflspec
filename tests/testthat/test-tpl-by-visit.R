@@ -171,6 +171,11 @@ test_that("t_by_visit max_rows (SR1405): a parameter's pages break between visit
   vis <- function(ps) unlist(lapply(ps, function(p) sub(".*(Visit [0-9]).*", "\\1", grep("Visit [0-9]\\\\cell", p, value = TRUE))))
   expect_identical(vis(pages[1:5]), paste("Visit", 1:9))
   expect_identical(vis(pages[6:10]), paste("Visit", 1:9))
+  # the headings' N: BIGN counts the groups, not the parameters, so the
+  # program's call has no page: the arm's N on every page
+  code <- tfl_content_code(tfl_resolve_output(tfl_read_outputs(d)[["T-1"]], st), study = st)
+  expect_true(any(grepl("^bign <- bign_values(ard)", code)))
+  expect_false(any(grepl("page = ", code, fixed = TRUE)))
   expect_match(pages[[1L]][1L], "Systolic Blood Pressure", fixed = TRUE)
   expect_match(pages[[6L]][1L], "Weight", fixed = TRUE)
   # a visit longer than a page: cut inside, its name again on the next page

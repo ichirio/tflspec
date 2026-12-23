@@ -98,7 +98,7 @@
 # The page variable of a table made a page for each value of a subject
 # variable (page_by): the table_plan() row key that plan_paginate_rows(
 # page_by = ) names, as the variable it holds; NULL for none
-.bign_page <- function(content) {
+.bign_page <- function(content, output = NULL) {
   key <- NULL
   for (it in content) {
     # (the card that gives `page_by` is the one: its key says it)
@@ -108,9 +108,24 @@
   for (it in content) {
     if (!.card_has_editor(.schema_fn_name(it$fn), "roles")) next
     r <- it$args$rows
-    if (!is.null(r) && !is.null(names(r)) && key %in% names(r)) return(as.character(unlist(r[[key]])))
+    if (!is.null(r) && !is.null(names(r)) && key %in% names(r)) {
+      return(.bign_page_if_by(as.character(unlist(r[[key]])), output))
+    }
   }
   NULL
+}
+
+# The page variable only when the ARD's definition makes BIGN by it (the
+# BIGN item's `by` holds it): each page then has its own N.  A BIGN item
+# that counts the groups alone (a page for each parameter) gives every page
+# the same N, so no `page`; an output with no BIGN item keeps what the
+# content says.
+.bign_page_if_by <- function(page, output) {
+  items <- c(output$ard$analyses, output$analysis$analyses)
+  big <- Filter(function(a) identical(as.character(a$id), .bign_id), items)
+  if (!length(big)) return(page)
+  by <- as.character(unlist(lapply(big, function(a) a$by)))
+  if (any(page %in% by)) page else NULL
 }
 
 # The Total column's heading when the content makes one: its plan_total()
@@ -321,7 +336,7 @@ tfl_content_run <- function(output, data, study = NULL) {
   # BIGN's rows: the headings' N, not the table's (.bign_applies())
   if (.bign_applies(output)) {
     v <- tfl_bign_values(data, labels = .bign_labels(output$content, .bign_var(output$content)),
-                         total = .bign_total(output$content), page = .bign_page(output$content))
+                         total = .bign_total(output$content), page = .bign_page(output$content, output))
     data <- tfl_bign_drop(data)
     if (!is.null(v)) output$content <- .bign_header_items(output$content, v)
   }
@@ -561,7 +576,7 @@ tfl_content_code <- function(output, data = NULL, plan = "plan", pipe = NULL,
   bign_pre <- function(obj) if (bign) .bign_code(obj, n = bign_n,
                                                    labels = .bign_labels(output$content, .bign_var(output$content)),
                                                    total = .bign_total(output$content),
-                                                   page = .bign_page(output$content))
+                                                   page = .bign_page(output$content, output))
   # the object the pipe starts from: the output's own name for it, else
   # the ARD when the content normalizes it, else the normalized data
   # the data's steps (`data.steps`, the Rework, the old process_code): R

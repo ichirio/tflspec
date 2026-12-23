@@ -36,17 +36,6 @@ test_that("tfl_bign_values(): BIGN's n by group, one number with no group, NULL 
   expect_identical(unique(tfl_bign_drop(bs_ard())$analysis_id), "S1")
 })
 
-test_that("tfl_bign_values(page = ): BIGN that carries no page key gives the table's N for every page", {
-  # (a page for each parameter, the headings' N of the analysis set)
-  expect_identical(tfl_bign_values(bs_ard(), page = "PARAMCD"), tfl_bign_values(bs_ard()))
-  # (BIGN by the page's value: each page its own)
-  per <- bs_ard()[1:2, ]
-  per$group1 <- c("PARAMCD", "PARAMCD")
-  per$group1_level <- I(list("ALT", "AST"))
-  n <- tfl_bign_values(per, page = "PARAMCD")$n
-  expect_true(is.function(n))
-})
-
 test_that("SR0134: a group with two different header Ns is an error; the same N twice, more groups, or no BIGN are not", {
   a <- bs_ard()
   a$output_id <- "T-1"

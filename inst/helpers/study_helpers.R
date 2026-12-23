@@ -1746,8 +1746,6 @@ bign_values <- function(ard, labels = NULL, total = NULL, page = NULL) {
   # (a page for each value of `page`, a subject variable: each page's own
   # N, the function a page's table calls with its rows; a column of the
   # page key's name holds the value)
-  # (BIGN counts the subjects of each group, not by the page's value: a
-  # page for each parameter, the headings' N the same on every page)
   if (!is.null(page)) {
     gk <- grep("^group[0-9]+$", names(b), value = TRUE)
     pl <- rep(NA_character_, nrow(b))
@@ -1756,9 +1754,6 @@ bign_values <- function(ard, labels = NULL, total = NULL, page = NULL) {
       pl[on] <- vapply(b[[paste0(g, "_level")]][on], function(x) as.character(x[[1L]]), "")
     }
     keep <- nzchar(nm) & !is.na(pl)
-    if (!any(keep)) page <- NULL
-  }
-  if (!is.null(page)) {
     arm <- nm[keep]
     if (is.character(labels) && !is.null(names(labels))) {
       hit <- arm %in% names(labels)
