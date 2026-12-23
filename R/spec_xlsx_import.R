@@ -473,8 +473,7 @@ tfl_import_spec_xlsx <- function(dir, path, write = TRUE) {
   # a study the check cannot read before the import has no old error, every
   # error of the converted result is new)
   if (!inherits(old, "error")) {
-    key <- function(d) paste(d$output_id, d$part, d$item, d$message, sep = "
-")
+    key <- function(d) paste(d$output_id, d$part, d$item, d$message, sep = "")
     add <- add[!key(add) %in% key(err(old)), , drop = FALSE]
   }
   if (nrow(add)) {
