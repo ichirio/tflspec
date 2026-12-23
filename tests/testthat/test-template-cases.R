@@ -414,3 +414,29 @@ test_that("SR1319: t_hierarchy by two variables prints the arms' N and the Total
     expect_equal(grepl("Total(N=11)", x, fixed = TRUE), tot == "true")
   }
 })
+
+test_that("SR1319: t_hierarchy two or three by columns with a Total, event_count and worst_var together: they work, or stop clearly", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  d <- tc_study(withr::local_tempdir())
+  suppressMessages(copy_series_templates(d, "tflspec_v1/t_hierarchy"))
+  base <- c("  name: tflspec_v1/t_hierarchy", "  population: SAF", "  from: ADLB", "  hierarchy: [PARAMCD, AVISIT]")
+  run <- function(by, tot, opt = character()) tc_flat(tc_text(d, "T-G1", c(base, paste0("  by: ", by), paste0("  total: ", tot), opt)))
+  # by hand (ADLB has one row a subject): HIGH is subjects 3 (Placebo F), 9 (Placebo M), 2 (Drug 10 F)
+  for (by in c("[TRT01A, SEX]", "[TRT01A, SEX, AGEGR1]")) for (tot in c("true", "false")) {
+    for (opt in list(character(), "  event_count: true", c("  worst_var: ANRIND", "  worst_levels: [NORMAL, LOW, HIGH]"))) {
+      x <- run(by, tot, opt)
+      info <- paste(by, tot, paste(opt, collapse = " "))
+      expect_false(grepl("N=NA", x, fixed = TRUE), info = info)
+      expect_match(x, "Drug10(N=5)Placebo(N=6)", fixed = TRUE, info = info)
+      expect_equal(grepl("Total(N=11)", x, fixed = TRUE), tot == "true", info = info)
+      if (any(grepl("event_count", opt))) expect_match(x, "Events", fixed = TRUE, info = info)
+    }
+  }
+  # the three together, two by columns: the Total's group has two columns (n (%) and Events),
+  # so the second line keeps the values only; without a Total it has each cell's N
+  expect_match(run("[TRT01A, SEX]", "true", "  event_count: true"), "FMFMTotal", fixed = TRUE)
+  expect_match(run("[TRT01A, SEX]", "false", "  event_count: true"), "F(N=3)M(N=2)F(N=3)M(N=3)", fixed = TRUE)
+  expect_error(tc_text(d, "T-G2", c(base, "  by: [TRT01A, SEX]", "  event_count: true", "  worst_var: ANRIND", "  worst_levels: [NORMAL, LOW, HIGH]")),
+               "event_count and worst_var")
+})
