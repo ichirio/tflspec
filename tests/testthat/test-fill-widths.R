@@ -139,7 +139,7 @@ test_that("a code listing's widths are fitted to the data, as integers in the SP
   wc <- fw_code_w(d, "L-1")
   expect_false(anyNA(wc))
   # the fitted number is not the first guess, and the id fits on one line
-  guess <- vapply(.ai_listing_widths(fw_code("L-9", fw_cols()))$content[[1L]]$args$cols,
+  guess <- vapply(.widths_listing_guess(fw_code("L-9", fw_cols()))$content[[1L]]$args$cols,
                   function(cl) cl$args$width, 1L)
   expect_false(identical(wc, guess))
   expect_gte(wc[1L], max(nchar(tflspec::adae$USUBJID)))
@@ -231,7 +231,7 @@ test_that("with no data the code listing gets the first guess as before and the 
   before <- readLines(fw_file(d, "L-2"))
   set <- suppressMessages(tfl_fill_widths(d))
   expect_identical(set, "L-1")
-  guess <- .ai_listing_widths(fw_code("L-1", fw_cols()))
+  guess <- .widths_listing_guess(fw_code("L-1", fw_cols()))
   expect_identical(fw_code_w(d, "L-1"),
                    vapply(guess$content[[1L]]$args$cols, function(cl) cl$args$width, 1L))
   expect_identical(fw_code_w(d, "L-1")[1L], 12L)
@@ -276,16 +276,16 @@ test_that("above 5,000 records the fit is made on an even-spaced sample, and giv
   big <- adae[sample(nrow(adae), 20000L, replace = TRUE), ]
   rownames(big) <- NULL
   # a short data set is not sampled
-  expect_identical(tflspec:::.ai_fit_sample(adae), adae)
-  s <- tflspec:::.ai_fit_sample(big)
+  expect_identical(tflspec:::.widths_fit_sample(adae), adae)
+  s <- tflspec:::.widths_fit_sample(big)
   expect_identical(nrow(s), 5000L)
   # no random numbers: the same rows every time
-  expect_identical(tflspec:::.ai_fit_sample(big), s)
+  expect_identical(tflspec:::.widths_fit_sample(big), s)
   vs <- c("USUBJID", "TRT01A", "AEDECOD", "ASTDT", "AENDT", "AESEV", "AEREL")
   spec <- rtfreporter::listing_spec(lapply(vs, function(v) rtfreporter::listing_col(v, label = v)))
   w <- function(d) vapply(rtfreporter::fit_listing_widths(d, spec)$cols, function(cl) cl$width, 1L)
   expect_identical(w(s), w(big))
-  expect_identical(w(tflspec:::.ai_fit_sample(big)), w(s))
+  expect_identical(w(tflspec:::.widths_fit_sample(big)), w(s))
 })
 
 # ---- the tables' ARD is built once for all of them; the listings read the study once ----

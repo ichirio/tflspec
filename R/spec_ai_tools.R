@@ -1,25 +1,7 @@
 # General tools that tflspec's own code uses (a message on one line, reading
-# an ADaM dataset, the ADaM files of a folder, the functions a listing's
-# content may call, report numbers, writing a text file).  They stay in
+# an ADaM dataset, report numbers, writing a text file).  They stay in
 # tflspec when the AI kit moves to tflplanner (they were in the R/ai_*.R
 # files).
-
-# The ADaM files of a folder, one a dataset: of a dataset in several forms
-# (adsl.sas7bdat and adsl.xpt, adsl.xpt and adsl.rds), the one read is the
-# first of .sas7bdat, .xpt, .rds, .parquet (#523)
-# (not .csv: tflplanner's AI reader has no csv branch, and a csv in the folder
-# may be a define or a spec, not a dataset; #1183)
-.ai_adam_exts <- setdiff(.data_exts, "csv")
-.ai_adam_files <- function(dir, full = FALSE) {
-  files <- list.files(dir, pattern = .data_pattern(.ai_adam_exts), ignore.case = TRUE,
-                      full.names = full)
-  if (!length(files)) return(files)
-  nm <- toupper(tools::file_path_sans_ext(basename(files)))
-  rank <- match(tolower(tools::file_ext(files)), .ai_adam_exts)
-  o <- order(nm, rank)
-  files <- files[o][!duplicated(nm[o])]
-  files[order(toupper(tools::file_path_sans_ext(basename(files))))]
-}
 
 # A data frame's factors as character (as an XPT file holds them).
 .ai_chr <- function(d) {
@@ -33,8 +15,8 @@
 # NA (blank_as_na(), the study helper: a character column's "" and a
 # factor's "" level), then the levels of the code lists the study's
 # adam_meta maps to `dataset`'s variables (adam_levels: define_xml | define_spec)
-.ai_read_adam <- function(path, dataset = NULL, study = NULL) {
-  d <- .ai_read_dataset(path)
+.read_adam <- function(path, dataset = NULL, study = NULL) {
+  d <- .read_dataset_file(path)
   for (v in names(d)) {
     x <- d[[v]]
     if (is.character(x)) {
@@ -50,19 +32,13 @@
 }
 
 # A dataset file as a data frame (see .data_formats)
-.ai_read_dataset <- function(path) as.data.frame(.data_read(path))
+.read_dataset_file <- function(path) as.data.frame(.data_read(path))
 
-# The functions a listing's content may call: kinds.yml's listing cards the
-# AI check knows (SR0061, SR0062): the ones a listing template places,
-# plan_empty (its empty_text, SR0756), plan_hide and plan_row_group (by)
-.ai_listing_functions <- c("plan_listing", "plan_paginate_rows", "plan_blanks", "plan_empty",
-                           "plan_hide", "plan_row_group")
-
-.ai_one_line <- function(x) trimws(gsub("\\s+", " ", x))
+.spec_one_line <- function(x) trimws(gsub("\\s+", " ", x))
 
 # A report number inside a text: an optional kind (Table, Figure, Listing,
 # T, F, L, or the Japanese words), then two numbers or more.
-.ai_id_regex <- paste0(
+.output_id_regex <- paste0(
   "(?i)(?<![A-Za-z0-9])(?:(table|figure|listing|tab|fig|lst|t|f|l|",
   "\u8868|\u56f3|\u4e00\u89a7)[ ._-]?)?",
   # (a part's letter: as written, t15.1.5.1a, t15.1.5.1.a, -a or _a; one
@@ -72,7 +48,7 @@
 # Full-width letters, digits and punctuation (\uff01-\uff5e, as Japanese
 # workbooks may write a number: \uff14.1.1) as their ASCII ones; the
 # ideographic space as a space.
-.ai_half_width <- function(x) {
+.half_width <- function(x) {
   if (!length(x) || !any(grepl("[\uff01-\uff5e\u3000]", x, perl = TRUE))) return(x)
   vapply(x, function(z) {
     if (is.na(z)) return(z)
@@ -86,27 +62,27 @@
 
 # A report number's key: the kind's letter (T, F, L; none when not said),
 # then its numbers joined with dots.
-.ai_id_key <- function(x) {
-  x <- trimws(.ai_half_width(x))
+.output_id_key <- function(x) {
+  x <- trimws(.half_width(x))
   out <- rep(NA_character_, length(x))
-  ok <- grepl(.ai_id_regex, x, perl = TRUE)
+  ok <- grepl(.output_id_regex, x, perl = TRUE)
   num <- vapply(x, function(z) {
-    if (!grepl(.ai_id_regex, z, perl = TRUE)) return(NA_character_)
-    n <- sub(paste0("(?s)^.*?", .ai_id_regex, ".*$"), "\\2", z, perl = TRUE)
+    if (!grepl(.output_id_regex, z, perl = TRUE)) return(NA_character_)
+    n <- sub(paste0("(?s)^.*?", .output_id_regex, ".*$"), "\\2", z, perl = TRUE)
     # (a part's letter after a separator is the letter written straight on:
     # 15.1.5.1.a, 15.1.5.1-a and 15.1.5.1a are one key, 15.1.5.1A)
     sub("[.]([A-Z])$", "\\1", toupper(gsub("[._-]", ".", n)))
   }, "", USE.NAMES = FALSE)
-  tp <- .ai_id_type(x)
+  tp <- .output_id_type(x)
   letter <- c(table = "T", figure = "F", listing = "L")[tp]
   out[ok] <- paste0(ifelse(is.na(letter[ok]), "", letter[ok]), num[ok])
   out
 }
 
-.ai_id_type <- function(x) {
+.output_id_type <- function(x) {
   k <- tolower(vapply(x, function(z) {
-    if (!grepl(.ai_id_regex, z, perl = TRUE)) return("")
-    sub(paste0("(?s)^.*?", .ai_id_regex, ".*$"), "\\1", z, perl = TRUE)
+    if (!grepl(.output_id_regex, z, perl = TRUE)) return("")
+    sub(paste0("(?s)^.*?", .output_id_regex, ".*$"), "\\1", z, perl = TRUE)
   }, "", USE.NAMES = FALSE))
   out <- rep(NA_character_, length(k))
   out[k %in% c("table", "tab", "t", "\u8868")] <- "table"
@@ -117,7 +93,7 @@
 
 # Text (one string, or lines) to a file as UTF-8 bytes whatever the
 # session's locale (a Japanese Windows R in CP932 too), "\n" line ends.
-.ai_write_text <- function(text, file) {
+.write_text_utf8 <- function(text, file) {
   text <- paste(enc2utf8(as.character(text)), collapse = "\n")
   # a file the agent reads: its paths from ai/, the agent's folder (#528)
   if (.ai_for_agent(file)) text <- .ai_paths_from_ai(text)

@@ -33,19 +33,6 @@ test_that("the generated reader code per extension is as it was", {
   expect_match(code("RDA"), "^local[(][{] e <- new.env[(][)]; load[(]'a'")
 })
 
-test_that("the AI tools read the table's formats but csv, in its order", {
-  dir <- tempfile("fmt")
-  dir.create(dir)
-  on.exit(unlink(dir, recursive = TRUE))
-  d <- data.frame(A = 1)
-  saveRDS(d, file.path(dir, "adsl.rds"))
-  utils::write.csv(d, file.path(dir, "adsl.csv"), row.names = FALSE)
-  utils::write.csv(d, file.path(dir, "adae.csv"), row.names = FALSE)
-  writeLines("x", file.path(dir, "notes.txt"))
-  got <- basename(tflspec:::.ai_adam_files(dir))
-  expect_identical(got, "adsl.rds")
-})
-
 test_that("a part file and study.yml share the spec_version rule", {
   chk <- function(v) tflspec:::.spec_version_check(v)$state
   v <- tflspec:::.spec_version

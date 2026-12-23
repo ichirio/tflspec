@@ -464,7 +464,7 @@ tfl_import_spec_xlsx <- function(dir, path, write = TRUE) {
   new <- chk()
   if (inherits(new, "error")) {
     stop("tfl_import_spec_xlsx(): nothing written: the study cannot be read after the workbook's changes (",
-         .ai_one_line(conditionMessage(new)), ")", call. = FALSE)
+         .spec_one_line(conditionMessage(new)), ")", call. = FALSE)
   }
   err <- function(d) d[d$level %in% "error", , drop = FALSE]
   add <- err(new)

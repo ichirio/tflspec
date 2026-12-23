@@ -10,16 +10,16 @@ test_that("a style's widths are the fallback: a template's own widths go over th
   auto <- list(name = "stf_t02_demog", args = list())
   expect_identical(tflspec:::.tpl_get("stf_t02_demog", "test")$params$widths$default, "auto")
   # (a template that says its widths, "auto": the style's do not count)
-  expect_false(tflspec:::.ai_has_widths(pc("defaults", auto)))
-  expect_false(tflspec:::.ai_has_widths(pc("style:small_table", auto)))
+  expect_false(tflspec:::.widths_given(pc("defaults", auto)))
+  expect_false(tflspec:::.widths_given(pc("style:small_table", auto)))
   # (no template, one with no widths param (pk_conc), or widths NULL: the
   # style's are the report's)
-  expect_true(tflspec:::.ai_has_widths(pc("defaults", list(name = "pk_conc", args = list()))))
-  expect_true(tflspec:::.ai_has_widths(pc("defaults")))
-  expect_true(tflspec:::.ai_has_widths(pc("defaults", list(name = "stf_t02_demog", args = list(widths = NULL)))))
+  expect_true(tflspec:::.widths_given(pc("defaults", list(name = "pk_conc", args = list()))))
+  expect_true(tflspec:::.widths_given(pc("defaults")))
+  expect_true(tflspec:::.widths_given(pc("defaults", list(name = "stf_t02_demog", args = list(widths = NULL)))))
   # (the template's or the report's own item always counts)
-  expect_true(tflspec:::.ai_has_widths(pc("template:stf_t02_demog", auto)))
-  expect_true(tflspec:::.ai_has_widths(pc("own", auto)))
+  expect_true(tflspec:::.widths_given(pc("template:stf_t02_demog", auto)))
+  expect_true(tflspec:::.widths_given(pc("own", auto)))
 })
 
 test_that("widths auto replaces the style's fixed widths in place, its other arguments kept", {

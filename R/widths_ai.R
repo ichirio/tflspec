@@ -19,7 +19,7 @@
 # "defaults" or "style:<name>") are the fallback: they are the report's
 # widths unless its template says its own (`widths` "auto" or given, canon
 # 11-10, 1.29), which go over them -- then they do not count here.
-.ai_has_widths <- function(o) {
+.widths_given <- function(o) {
   if (inherits(o$content, "tfl_r")) return(TRUE)
   own_say <- .tpl_says_widths(o)
   any(vapply(o$content %||% list(), function(it) {
@@ -52,8 +52,8 @@
 # (`own`, as its file has it) with them as a plan_columns item, after its
 # table_plan (an item there without widths gets them); NULL when it says
 # them already or the plan's columns cannot be read.
-.ai_table_widths <- function(own, resolved, plan) {
-  if (.ai_has_widths(resolved) || inherits(own$content, "tfl_r")) return(NULL)
+.widths_table <- function(own, resolved, plan) {
+  if (.widths_given(resolved) || inherits(own$content, "tfl_r")) return(NULL)
   cols <- tryCatch(rtfreporter::plan_layers(plan)$columns, error = function(e) NULL)
   if (is.null(cols) || !length(cols$names)) return(NULL)
   stub <- setdiff(cols$names, cols$spread)
@@ -77,13 +77,13 @@
       if (length(setdiff(cols$spread, names(body))) && length(rt) < length(w)) {
         w <- c(w[rt], list(.values = w[[setdiff(seq_along(w), rt)[1L]]]))
       }
-      return(.ai_put_widths(own, w))
+      return(.widths_put(own, w))
     }
   }
   w <- stats::setNames(as.list(rep(if (length(stub) > 1L) 2L else if (hier) 4L else 3L,
                                    length(stub))), stub)
   if (length(cols$spread)) w[[".values"]] <- 1L
-  .ai_put_widths(own, w)
+  .widths_put(own, w)
 }
 
 # What the row headings keep at least, in characters: their content (the
@@ -137,7 +137,7 @@
 
 # The report with the widths `w` in its plan_columns item (after its
 # table_plan; an item there without widths gets them)
-.ai_put_widths <- function(own, w) {
+.widths_put <- function(own, w) {
   items <- own$content %||% list()
   at <- which(vapply(items, function(it) .card_has_role(it$fn, "columns"), NA))
   if (length(at)) {
@@ -156,7 +156,7 @@
 # longest of its header's lines and of what its variables print -- an id
 # 12, a date 10, a number 8, a text 20 (the ADaM's kind, else the name's
 # ending) -- at most 40
-.ai_listing_widths <- function(o, vars = NULL) {
+.widths_listing_guess <- function(o, vars = NULL) {
   if (!identical(o$kind, "listing") || inherits(o$content, "tfl_r")) return(o)
   # (its records' dataset: the `from` of the row it prints, spec 9-3)
   ds <- toupper(as.character(unlist(.listing_row(o)[["from"]]) %||% ""))
@@ -193,28 +193,28 @@
 # The widths R gave a study's tables (ai/widths.yml, by report): an answer
 # read again (every run.R reads them all) keeps them, and the report its
 # key -- not built again for widths it had.  Each entry holds the widths and
-# a fingerprint of the draft they were made for (.ai_widths_print()): they
+# a fingerprint of the draft they were made for (.widths_print()): they
 # are put back only while the draft is that one, else made again from its
 # build.
-.ai_widths_file <- function(dir) file.path(dir, "ai", "widths.yml")
+.widths_file <- function(dir) file.path(dir, "ai", "widths.yml")
 
-.ai_widths_read <- function(dir) {
-  f <- .ai_widths_file(dir)
+.widths_read <- function(dir) {
+  f <- .widths_file(dir)
   if (!file.exists(f)) return(list())
   tryCatch(.yaml_read(f), error = function(e) list()) %||% list()
 }
 
-.ai_widths_remember <- function(dir, id, w, print = NULL) {
-  x <- .ai_widths_read(dir)
+.widths_remember <- function(dir, id, w, print = NULL) {
+  x <- .widths_read(dir)
   x[[id]] <- c(if (!is.null(print)) list(draft = print), list(widths = w))
-  .ai_write_text(yaml::as.yaml(x), .ai_widths_file(dir))
+  .write_text_utf8(yaml::as.yaml(x), .widths_file(dir))
 }
 
 # A fingerprint of a report as the widths are made from it: resolved over
 # its layers, the widths of its plan_columns
 # left out (so it is the same before and after they are written), as the
 # text its file would hold.  NULL when it cannot be resolved.
-.ai_widths_print <- function(o, st) {
+.widths_print <- function(o, st) {
   tryCatch({
     ro <- tfl_resolve_output(o, st)
     items <- ro$content
@@ -239,12 +239,12 @@
 # while its draft is the one they were made for (`st`: the study)
 .ai_widths_again <- function(o, known, st) {
   e <- known[[o$id]]
-  if (!identical(o$kind, "table") || is.null(e) || .ai_has_widths(o) ||
+  if (!identical(o$kind, "table") || is.null(e) || .widths_given(o) ||
       inherits(o$content, "tfl_r")) return(o)
   if (!is.list(e) || !is.character(e$draft) || !is.list(e$widths) || is.null(st)) return(o)
-  now <- .ai_widths_print(o, st)
+  now <- .widths_print(o, st)
   if (is.null(now) || !identical(now, e$draft)) return(o)
-  .ai_put_widths(o, e$widths)
+  .widths_put(o, e$widths)
 }
 
 # The ARD of the tables `ids`, built together (the study is read into sheets
@@ -252,7 +252,7 @@
 # build, so then the tables are halved and each half built, down to the one
 # that stops it: its entry is FALSE (built alone it stops the same way: the
 # caller leaves it).  A list by id.
-.ai_build_ard_split <- function(st, ids, sheets = NULL) {
+.widths_build_ard_split <- function(st, ids, sheets = NULL) {
   out <- stats::setNames(vector("list", length(ids)), ids)
   go <- function(ix) {
     if (!length(ix)) return(invisible())
@@ -277,9 +277,9 @@
 # The tables of an answer just written with no widths: each built (its
 # ARD, its plan) from the study folder, its widths written into its file
 # and remembered; a table that cannot be built is left to run.R
-.ai_widths_on_read <- function(outs, paths, dir, remember = TRUE, sheets = NULL) {
+.widths_on_read <- function(outs, paths, dir, remember = TRUE, sheets = NULL) {
   todo <- which(vapply(outs, function(o) {
-    identical(o$kind, "table") && !inherits(o$content, "tfl_r") && !.ai_has_widths(o)
+    identical(o$kind, "table") && !inherits(o$content, "tfl_r") && !.widths_given(o)
   }, NA))
   set <- character()
   if (!length(todo)) return(invisible(set))
@@ -292,7 +292,7 @@
   # or that cannot be resolved, is not built)
   ros <- lapply(todo, function(i) tryCatch({
     ro <- tfl_resolve_output(outs[[i]], st)
-    if (.ai_has_widths(ro)) NULL else ro
+    if (.widths_given(ro)) NULL else ro
   }, error = function(e) NULL))
   need <- todo[!vapply(ros, is.null, NA)]
   # their ARD is built once, for all of them (the study is read into sheets
@@ -302,7 +302,7 @@
   if (length(need) && is.null(sheets)) {
     sheets <- tryCatch(tfl_sheets_from_yaml(".", templates = "expand"), error = function(e) NULL)
   }
-  batch <- .ai_build_ard_split(st, vapply(outs[need], function(o) o$id, ""), sheets = sheets)
+  batch <- .widths_build_ard_split(st, vapply(outs[need], function(o) o$id, ""), sheets = sheets)
   for (k in seq_along(todo)) {
     i <- todo[[k]]
     o <- outs[[i]]
@@ -313,7 +313,7 @@
         .ard_build(st, dir = ".", output_id = o$id, save = FALSE, sheets = sheets)))
       if (!is.null(ard$output_id)) ard <- ard[ard$output_id %in% o$id, , drop = FALSE]
       plan <- suppressMessages(suppressWarnings(tfl_content_run(ro, ard)))
-      .ai_table_widths(o, ro, plan)
+      .widths_table(o, ro, plan)
     }, error = function(e) {
       # (the cause, for the caller that says why no widths were written)
       .widths_why[[o$id]] <- conditionMessage(e)
@@ -322,7 +322,7 @@
     if (is.null(w)) next
     tfl_write_output(w, paths[i])
     pc <- Filter(function(it) .card_has_role(it$fn, "columns"), w$content)
-    if (isTRUE(remember)) .ai_widths_remember(".", o$id, pc[[1L]]$args$widths, .ai_widths_print(o, st))
+    if (isTRUE(remember)) .widths_remember(".", o$id, pc[[1L]]$args$widths, .widths_print(o, st))
     set <- c(set, o$id)
   }
   invisible(set)
@@ -333,10 +333,10 @@
 
 # The reports of an answer whose widths R sets (a table with none, a
 # listing with a column with none): their ids
-.ai_widths_unset <- function(outs) {
+.widths_unset <- function(outs) {
   names(outs)[vapply(outs, function(o) {
     if (inherits(o$content, "tfl_r")) return(FALSE)
-    if (identical(o$kind, "table")) return(!.ai_has_widths(o))
+    if (identical(o$kind, "table")) return(!.widths_given(o))
     if (!identical(o$kind, "listing")) return(FALSE)
     any(vapply(o$content %||% list(), function(it) {
       .card_is_head(it$fn, "listing") && any(vapply(it$args$cols %||% list(), function(cl) {
@@ -348,10 +348,10 @@
 
 # The assumption a report whose widths R set carries: they are the default
 # ones, for now (none when the answer gave them, read from the shell)
-.ai_widths_assumptions <- function(ids, language = "en", fitted = character()) {
+.widths_assumptions <- function(ids, language = "en", fitted = character()) {
   if (!length(ids)) return(NULL)
-  ja <- .ai_is_ja(language)
-  out <- .ai_widths_assumptions_default(ids, ja)
+  ja <- .widths_lang_is_ja(language)
+  out <- .widths_assumptions_default(ids, ja)
   # a listing whose widths were fitted to its data says so (value `fitted
   # widths`; the others `default widths`)
   at <- out$output_id %in% fitted
@@ -370,7 +370,7 @@
   out
 }
 
-.ai_widths_assumptions_default <- function(ids, ja) {
+.widths_assumptions_default <- function(ids, ja) {
   data.frame(output_id = ids, where = "content", item = "widths",
              assumption = if (ja) {
                paste0("\u5217\u5e45: \u65e2\u5b9a\u306e\u6bd4\u7387\u3092\u4eee\u306b\u8a2d\u5b9a\u3057\u307e\u3057\u305f",
@@ -390,7 +390,7 @@
 
 # Is the chat's language (study.yml's `ai: language`, "ja" or its name)
 # Japanese?  The texts the tool adds to a report's assumptions follow it
-.ai_is_ja <- function(language) {
+.widths_lang_is_ja <- function(language) {
   x <- tolower(as.character(language %||% "en")[1L])
   !is.na(x) && x %in% c("ja", "jp", "japanese", "ja-jp", "\u65e5\u672c\u8a9e")
 }

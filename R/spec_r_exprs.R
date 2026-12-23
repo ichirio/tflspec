@@ -89,7 +89,7 @@ tfl_spec_r_exprs <- function(spec, study = NULL) {
                    error = function(e) e)
     if (inherits(st, "error")) {
       return(.r_exprs_rows(NA_character_, "study", .study_file("study"), "unreadable",
-                           error = .ai_one_line(conditionMessage(st))))
+                           error = .spec_one_line(conditionMessage(st))))
     }
   }
   if (!is.null(st)) {
@@ -115,7 +115,7 @@ tfl_spec_r_exprs <- function(spec, study = NULL) {
         }
         rows[[length(rows) + 1L]] <- .r_exprs_rows(
           sub("\\.ya?ml$", "", basename(f)), "file", basename(f), "unreadable",
-          error = paste("the YAML cannot be read as a report file:", .ai_one_line(conditionMessage(r))))
+          error = paste("the YAML cannot be read as a report file:", .spec_one_line(conditionMessage(r))))
         next
       }
       outs <- c(outs, if (inherits(r, "tfl_output")) list(r) else r)
@@ -136,7 +136,7 @@ tfl_spec_r_exprs <- function(spec, study = NULL) {
     rows[[length(rows) + 1L]] <- tryCatch(
       .r_exprs_report(o, id, study_dir, methods),
       error = function(e) .r_exprs_rows(id, "file", id, "unreadable", error = paste(
-        "the R of the report could not be read:", .ai_one_line(conditionMessage(e)))))
+        "the R of the report could not be read:", .spec_one_line(conditionMessage(e)))))
   }
   out <- do.call(rbind, rows)
   rownames(out) <- NULL
@@ -181,7 +181,7 @@ tfl_spec_r_exprs <- function(spec, study = NULL) {
 .r_exprs_study <- function(study) {
   rows <- list(.r_exprs_rows())
   for (r in .r_study_roots(unclass(study), strict = TRUE)) {
-    lv <- tryCatch(r$leaves(), error = function(e) list(list(at = r$key, error = .ai_one_line(conditionMessage(e)))))
+    lv <- tryCatch(r$leaves(), error = function(e) list(list(at = r$key, error = .spec_one_line(conditionMessage(e)))))
     for (lf in lv) {
       rows[[length(rows) + 1L]] <- .r_exprs_leaf_row(lf, NA_character_, "study",
                                                      paste0(r$file, ": ", paste(lf$at, collapse = "$")))
@@ -270,7 +270,7 @@ tfl_spec_r_exprs <- function(spec, study = NULL) {
   if (is.list(x$analysis) && is.null(names(x$analysis)) && all(vapply(x$analysis, is.list, NA))) {
     lv <- Filter(function(l) !identical(l$at[1L], "analysis"), lv)
     lv <- c(lv, tryCatch(.r_entry_leaves(x$analysis, "analysis", strict = TRUE),
-                         error = function(e) list(list(at = "analysis", error = .ai_one_line(conditionMessage(e))))))
+                         error = function(e) list(list(at = "analysis", error = .spec_one_line(conditionMessage(e))))))
   }
   steps <- if (is.list(x$data) && !is.null(names(x$data))) x$data$steps
   if (is.list(steps)) {
@@ -309,7 +309,7 @@ tfl_spec_r_exprs <- function(spec, study = NULL) {
         isTRUE(tryCatch(.fig_is_figure_fn(fn), error = function(e) FALSE))) {
       e <- tryCatch(suppressWarnings(.fig_item_lang(v)), error = function(e) e)
       if (inherits(e, "error")) {
-        out[[length(out) + 1L]] <<- list(at = at, error = .ai_one_line(conditionMessage(e)))
+        out[[length(out) + 1L]] <<- list(at = at, error = .spec_one_line(conditionMessage(e)))
       } else if (is.call(e)) {
         a <- as.list(e)[-1L]
         nm <- names(a) %||% rep("", length(a))

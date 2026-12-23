@@ -5,7 +5,7 @@
 
 # spec/_assumptions.yml written from its rows: each a mapping, its id and
 # kind first, an empty field left out; the path
-.ai_asm_write <- function(d, rows) {
+.assumptions_write <- function(d, rows) {
   f <- .study_path("assumptions", d)
   ord <- c("id", "kind", "output_id", "where", "item", "assumption", "value", "question",
            "status", "note")
@@ -14,14 +14,14 @@
     r <- as.list(rows[i, ord, drop = FALSE])
     r[!vapply(r, function(z) is.null(z) || is.na(z[1L]), NA)]
   })
-  .ai_write_text(yaml::as.yaml(lst, indent.mapping.sequence = TRUE), f)
+  .write_text_utf8(yaml::as.yaml(lst, indent.mapping.sequence = TRUE), f)
   f
 }
 
 # spec/_assumptions.yml as the review's frame: output_id, sheet (where),
 # item, assumption, value, question; `all`: also each row's id and kind (R/ai_assumptions.R),
 # its status (`fixed` once the agent applied the person's answer) and note
-.ai_folder_assumptions <- function(dir, all = FALSE) {
+.assumptions_rows <- function(dir, all = FALSE) {
   extra <- c("id", "kind", "status", "note")
   empty <- data.frame(output_id = character(), sheet = character(), item = character(),
                       assumption = character(), value = character(),
@@ -48,10 +48,10 @@
     if (is.character(e)) e <- list(assumption = e)
     r <- data.frame(output_id = cell(e, "output_id"), sheet = cell(e, "where"),
                     item = cell(e, "item"), assumption = cell(e, "assumption"),
-                    value = .ai_assumption_value(e$value),
+                    value = .assumption_value_text(e$value),
                     question = cell(e, "question"), stringsAsFactors = FALSE)
     if (isTRUE(all)) for (k in extra) r[[k]] <- cell(e, k)
-    for (k in others) r[[k]] <- .ai_assumption_value(e[[k]])
+    for (k in others) r[[k]] <- .assumption_value_text(e[[k]])
     r
   })
   do.call(rbind, c(list(empty), rows))
@@ -216,7 +216,7 @@
 
 # A report's `ai: confirm` marks (its file's), as rows: output_id, where,
 # item, why
-.ai_confirm_rows <- function(o) {
+.report_confirm_rows <- function(o) {
   cf <- o$ai$confirm
   empty <- data.frame(output_id = character(), where = character(), item = character(),
                       why = character(), stringsAsFactors = FALSE)
@@ -231,7 +231,7 @@
 
 # An assumption's `value` -- the value the AI used -- as text: a scalar as
 # it is, a list or a vector (the arms, the variables) joined with ", "
-.ai_assumption_value <- function(v) {
+.assumption_value_text <- function(v) {
   if (is.null(v) || !length(v)) return(NA_character_)
   v <- unlist(v, use.names = FALSE)
   if (!length(v)) return(NA_character_)

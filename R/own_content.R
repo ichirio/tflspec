@@ -145,7 +145,7 @@
     p <- z$path
     .data_file_must_exist(toupper(r), p, dir)
     if (!grepl("^([A-Za-z]:)?[/\\\\]", p)) p <- file.path(dir, p)
-    data[[r]] <- .ai_read_adam(p, toupper(r), study)
+    data[[r]] <- .read_adam(p, toupper(r), study)
   }
   if (.own_has_analyses(output) && is.null(data$ard)) {
     a <- suppressMessages(tfl_build_ard(study, dir = dir, output_id = output$id, save = FALSE))
