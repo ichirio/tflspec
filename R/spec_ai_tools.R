@@ -1,25 +1,7 @@
 # General tools that tflspec's own code uses (a message on one line, reading
-# an ADaM dataset, the ADaM files of a folder, the functions a listing's
-# content may call, report numbers, writing a text file).  They stay in
+# an ADaM dataset, report numbers, writing a text file).  They stay in
 # tflspec when the AI kit moves to tflplanner (they were in the R/ai_*.R
 # files).
-
-# The ADaM files of a folder, one a dataset: of a dataset in several forms
-# (adsl.sas7bdat and adsl.xpt, adsl.xpt and adsl.rds), the one read is the
-# first of .sas7bdat, .xpt, .rds, .parquet (#523)
-# (not .csv: tflplanner's AI reader has no csv branch, and a csv in the folder
-# may be a define or a spec, not a dataset; #1183)
-.ai_adam_exts <- setdiff(.data_exts, "csv")
-.ai_adam_files <- function(dir, full = FALSE) {
-  files <- list.files(dir, pattern = .data_pattern(.ai_adam_exts), ignore.case = TRUE,
-                      full.names = full)
-  if (!length(files)) return(files)
-  nm <- toupper(tools::file_path_sans_ext(basename(files)))
-  rank <- match(tolower(tools::file_ext(files)), .ai_adam_exts)
-  o <- order(nm, rank)
-  files <- files[o][!duplicated(nm[o])]
-  files[order(toupper(tools::file_path_sans_ext(basename(files))))]
-}
 
 # A data frame's factors as character (as an XPT file holds them).
 .ai_chr <- function(d) {
@@ -51,12 +33,6 @@
 
 # A dataset file as a data frame (see .data_formats)
 .ai_read_dataset <- function(path) as.data.frame(.data_read(path))
-
-# The functions a listing's content may call: kinds.yml's listing cards the
-# AI check knows (SR0061, SR0062): the ones a listing template places,
-# plan_empty (its empty_text, SR0756), plan_hide and plan_row_group (by)
-.ai_listing_functions <- c("plan_listing", "plan_paginate_rows", "plan_blanks", "plan_empty",
-                           "plan_hide", "plan_row_group")
 
 .ai_one_line <- function(x) trimws(gsub("\\s+", " ", x))
 
