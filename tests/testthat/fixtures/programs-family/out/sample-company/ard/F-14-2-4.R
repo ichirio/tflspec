@@ -38,7 +38,10 @@ adtte_sub <- adtte |>
     relationship = "many-to-one"
   ) |>
   filter(PARAMCD == "TTSKIN") |>
-  mutate(TRT01A = droplevels(as.factor(TRT01A)))
+  tfl_check_ref("TRT01A", "Control") |>
+  mutate(
+    TRT01A = if (length(TRT01A)) relevel(droplevels(as.factor(TRT01A)), ref = "Control") else droplevels(as.factor(TRT01A))
+  )
 
 # ---- analyses ----
 # BIGN: Subjects per group
@@ -107,7 +110,7 @@ adtte_sub <- adtte |>
 ard <- bind_items(.ard_bign, .ard_hr)
 # the report's ARD into its own file, with the fingerprint of its
 # definition (tfl_ard_spec_hash())
-save_ard(ard, report_id, definition = "5ac41e709cd33c3cdd9d17f8fbd237a6")
+save_ard(ard, report_id, definition = "69ef2d284d25ca5efbeee1021adef471")
 
 # the end of this run
 options(tflplanner.run = NULL)

@@ -27,9 +27,8 @@ test_that("f_km's time axis reaches the last shown break, no further", {
   # an axis that ends between breaks is the data's
   expect_lt(xr(plot_of("  x_breaks: [0, 5, 10, 15, 20]"))[2L], 25)
   expect_gt(xr(plot_of("  x_breaks: [0, 5, 10, 15, 20]"))[2L], 20)
-  # no breaks: ggplot2's own, the last one within 5% of the end
-  b <- scales::extended_breaks()(c(0, end))
-  expect_gte(xr(plot_of(character()))[2L], max(b[b <= end * 1.05]))
+  # no breaks: every 3 months (SR1392); the tick 24 is just behind the end 23.92 and is taken in
+  expect_equal(xr(plot_of(character()))[2L], 24)
   # x_max given: the plot ends there, the scale's reach changes nothing shown
   p <- plot_of(c("  x_breaks: [0, 5, 10, 15, 20, 25]", "  x_max: 20"))
   expect_equal(p$coordinates$limits$x, c(0, 20))

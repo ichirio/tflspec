@@ -550,8 +550,8 @@ tfl_table_code <- function(spec, output_id = NULL, data = "ard",
   items <- .bign_header_items(items, tfl_r("bign"))
   used <- isTRUE(attr(items, "used"))
   attr(items, "used") <- NULL
-  c(.bign_code(data, n = used, labels = .bign_labels(items, .bign_var(items)),
-               total = .bign_total(items)),
+  c(.bign_code(data, n = used, labels = .bign_labels(items, .bign_vars(items)),
+               total = .bign_total(items), page = .bign_page(items)),
     .content_table_code(items, data = data, plan = plan, pipe = pipe))
 }
 

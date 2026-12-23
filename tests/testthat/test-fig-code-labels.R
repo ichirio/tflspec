@@ -32,12 +32,12 @@ fcl_codelists <- c("codelists:", "  TRT01A: [{value: P, label: Control}, {value:
                    "  SEX: [{value: M, label: Male}, {value: F, label: Female}]")
 fcl_reports <- list(
   km = paste("template: {name: tflspec_v1/f_km, population: ITT, param: OS, by: TRT01A,",
-             "risktable: true, summary_stats: [n, median, hr]}"),
+             "risktable: true, summary_stats: [n, median, hr], ref_group: P}"),
   km_n = "template: {name: tflspec_v1/f_km, population: ITT, param: OS, by: TRT01A, legend_n: true}",
   km_fn = "template: {name: tflspec_v1/f_km_fn, population: ITT, param: OS, by: TRT01A}",
   box = "template: {name: tflspec_v1/f_box, population: SAF, from: ADLB, param: ALT, by: TRT01A, value: AVAL}",
   trend = "template: {name: tflspec_v1/f_trend, population: SAF, from: ADLB, param: ALT, by: TRT01A, value: CHG}",
-  forest = c("template:", "  name: tflspec_v1/f_forest_hr", "  population: ITT", "  param: OS",
+  forest = c("template:", "  name: tflspec_v1/f_forest_hr", "  ref: P", "  population: ITT", "  param: OS",
              "  subgroup_vars: [SEX]", "  by: TRT01A", "  n_by_arm: [A, P]", "  conditions:",
              "    - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}",
              "    - {subgroup: SEX, subgroup_lvl: M, where: !r SEX == \"M\"}"))

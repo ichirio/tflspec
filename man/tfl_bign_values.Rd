@@ -5,7 +5,7 @@
 \alias{tfl_bign_drop}
 \title{BIGN: the column headings' N, apart from the table's rows}
 \usage{
-tfl_bign_values(ard, labels = NULL, total = NULL)
+tfl_bign_values(ard, labels = NULL, total = NULL, page = NULL)
 
 tfl_bign_drop(ard)
 }
@@ -21,6 +21,11 @@ numbers are named as the columns are.  \code{NULL}: the codes.}
 \item{total}{The Total column's heading, when the table has one
 (\code{plan_total()}'s label, "Total" when it gives none): its N is the
 groups' sum, under that name.  \code{NULL} (default): no Total column.}
+
+\item{page}{The name of the variable the table's pages are of (a table
+with a page for each value of a subject variable), when BIGN counts by
+it too.  The numbers are then each page's own: \code{n} is a function of
+the page's data.  \code{NULL} (default): one table.}
 }
 \value{
 \code{tfl_bign_values()}: \code{list(n = )}, the n of each group named by
