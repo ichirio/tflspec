@@ -49,6 +49,9 @@
   keep <- keep[full]
   items <- raw[full]
   owner <- owner[full]
+  # (the same condition in the template's and the report's stands once; known only once filled)
+  dup <- duplicated(gsub("\\s+", "", items))
+  keep <- keep[!dup]; items <- items[!dup]; owner <- owner[!dup]
   if (!length(keep)) return(NULL)
   # (a report's own row before its template fills it: joined once filled)
   if (any(grepl(.tr_ref_re, items))) return(w)

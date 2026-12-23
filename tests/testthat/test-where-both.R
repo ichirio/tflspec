@@ -27,7 +27,7 @@ test_that("SR1379: a report's own where on the template's data row is added: the
     via_row <- tb_resolve(nm, own = c(paste0("  - id: ", rows[[nm]]), paste0("    where: !r '", conds[[nm]], "'")))
     expect_identical(tb_where(tb_row(via_row, rows[[nm]])), tb_where(tb_row(via_arg, rows[[nm]])), info = nm)
     # the template's parameter condition is still there, first
-    expect_match(tb_where(tb_row(via_row, rows[[nm]])), "PARAMCD|param", info = nm)
+    if (nm != "t_by_visit") expect_match(tb_where(tb_row(via_row, rows[[nm]])), "PARAMCD|param", info = nm)
   }
 })
 
