@@ -344,11 +344,11 @@ derive:
   sp_use_range_any: {first: ["{sp_x_range}", "{sp_y_range}"]}
   sp_use_range: {if: "{equal_axes}", else: "{sp_use_range_any}"}
   sp_equal: {if: "{equal_axes}", then: true}
-  sp_lim_floor: {if: "{sp_logs}", then: "0", else: "-Inf"}
-  sp_logs: {first: ["{log_x}", "{log_y}"]}
-  sp_lim: {value: '(function(v) range(v[is.finite(v) & v > {sp_lim_floor}]))(as.numeric(c(rec_sub${x}, rec_sub${y})))'}
   sp_use_facet: {if: "{facet}", then: true}
   sp_facets: {if: "{facet}", then: "ggplot2::vars({facet})"}
+  sp_floor_y: {if: "{log_y}", then: "0", else: "-Inf"}
+  sp_lim_floor: {if: "{log_x}", then: "0", else: "{sp_floor_y}"}
+  sp_lim: {value: '(function(v) range(v[is.finite(v) & v > {sp_lim_floor}]))(as.numeric(c(rec_sub${x}, rec_sub${y})))'}
   # titles: the variable's label in the study's code lists, else its name
   sp_x_name: {label: "{x}"}
   x_title_text: {last: ["{sp_x_name}", "{x_label}"]}

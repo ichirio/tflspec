@@ -145,7 +145,7 @@ test_that("the percentages' denominator is BIGN's or its own row and the items s
   # (the shipped templates and the test series' ones: demog, ae_soc_pt,
   # lab_tox_shift, orr_subgroup, listing)
   ts <- c(series_templates(), series_templates(test_path("fixtures", "series", "tflspec_test")))
-  expect_length(ts, 21L)
+  expect_length(ts, 22L)
   for (nm in c("demog", "ae_soc_pt", "lab_tox_shift", "t_shift", "t_summary",
                "t_hierarchy")) {
     a <- ts[[paste0(nm, ".yml")]]$analysis

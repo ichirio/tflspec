@@ -86,3 +86,4 @@
 "R/review.R",".row_note"
 "R/table_spec.R",".ard_spec_split"
 "R/table_spec.R",".table_spec_problems"
+"R/fig_content_fns.R","tfl_scatter_points"
