@@ -382,7 +382,8 @@ tfl_content_run <- function(output, data, study = NULL) {
   # (its template's series' own functions in scope, as tfl_content_code()
   # has them: tflspec#1096)
   # (and defined, for a table's plan that calls one: .spec_fun())
-  senv <- .fig_series_fns_eval(output, study, new.env(parent = globalenv()))
+  # (where the packages its program attaches are found, as in a program: #1057)
+  senv <- .fig_series_fns_eval(output, study, new.env(parent = .own_code_parent()))
   old <- .ctx_set(list(series_env = if (length(ls(senv))) senv))
   on.exit(.ctx_set(old), add = TRUE)
   .with_series_fns(output, .content_run(output, data, study),
