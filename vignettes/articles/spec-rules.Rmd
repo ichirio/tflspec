@@ -424,20 +424,21 @@ cat(tfl_study_setup_code(tfl_read_study_spec(study)), sep = "\n")
 The setting is part of each ARD's fingerprint, so changing it marks the
 ARD outdated. Under `none`, a report's own levels and labels still work.
 
-## 4. Figures: `figure: {name, args}`
+## 4. Figures: a figure content function's card
 
-A figure report may name its content as a figure content function. The
-report SPEC key is `figure:`, with the function's `name` and its `args`.
-There are two functions:
+A figure report may draw its content with a figure content function. It is
+the one card of the report's `content:`, written like any other card,
+`- <function>: {<args>}`. There are two functions:
 
-- `km_curves`: Kaplan-Meier curves. Its `args` are the model's `by`,
+- `km_curves`: Kaplan-Meier curves. Its arguments are the model's `by`,
   `time` and `censor`, then the function's params (`time_unit`,
   `x_label`, `y_label`, `legend`).
 - `forest_hr`: a forest plot of hazard ratios. It reads the ARD's `HR`
-  analysis. Its `args` are its params (`comparison`, `favours` ...).
+  analysis. Its arguments are its params (`comparison`, `favours` ...).
 
-A report with `figure:` has no `content:`. An unknown name, or a missing
-model argument, stops with a message.
+The card is the content alone. An argument the function does not take, or
+a missing model argument, stops with a message. The old key `figure:`
+stops too, saying to write the card.
 
 ```{cat, engine.opts = list(file = file.path(outputs, "F-1.yml"), lang = "yaml")}
 id: F-1
@@ -456,14 +457,13 @@ data:
     then: !r tte_time("months")
 analysis:
   - {id: BIGN, method: categorical, data: adsl_sub, variables: [TRT01A]}
-figure:
-  name: km_curves
-  args:
-    by: TRT01A
-    time: AVAL
-    censor: CNSR
-    time_unit: months
-    legend: bottom
+content:
+  - km_curves:
+      by: TRT01A
+      time: AVAL
+      censor: CNSR
+      time_unit: months
+      legend: bottom
 ```
 
 `tfl_content_code()` writes the call:
@@ -476,13 +476,12 @@ cat(tfl_content_code(km), sep = "\n")
 A forest plot needs only its params:
 
 ```yaml
-figure:
-  name: forest_hr
-  args:
-    comparison: Drug X
+content:
+  - forest_hr:
+      comparison: Drug X
 ```
 
-`tfl_template_to_spec()` writes this key for the series templates
+`tfl_template_to_spec()` writes this card for the series templates
 `tflspec_v1/f_km_fn` and `tflspec_v1/f_forest_hr`.
 
 The functions can also be called directly. Here is the call above on the

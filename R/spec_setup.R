@@ -73,8 +73,8 @@
 #' @param study The study: what [tfl_read_study_spec()] gives, or a
 #'   table / report spec of the sheets (its `study` sheet's `rounding`, its
 #'   `datasets` sheet).
-#' @return A character vector, one element per line; `character()` when the
-#'   study says no rounding and has no dataset.  With a dataset, the first
+#' @return A character vector, one element per line: the rounding's
+#'   `options()` first (`r` when the study says none).  With a dataset, the first
 #'   line says the study's `adam_levels`.
 #' @seealso [tflspec_code_options]
 #' @examples
@@ -87,13 +87,14 @@ tfl_study_setup_code <- function(study) {
          "or a table / report spec of the sheets.", call. = FALSE)
   }
   rnd <- .study_rounding(study)
-  out <- character()
-  if (!is.null(rnd)) {
-    ct <- .cards_round_type(rnd)
-    ro <- c(list("options", rtfreporter.rounding = rnd), if (!is.null(ct)) list(cards.round_type = ct))
-    out <- c("# the study's rounding (every ARD and report program)",
-             .spec_call_code(do.call(.spec_call, ro), 0L))
-  }
+  ct <- .cards_round_type(rnd)
+  ro <- c(list("options", rtfreporter.rounding = rnd), if (!is.null(ct)) list(cards.round_type = ct))
+  # (a study that sets none uses sas, and the comment says so: SR0357)
+  out <- c(if (is.null(.study_rounding(study, default = FALSE)))
+             c(sprintf("# the study sets no rounding, so %s is used;", rnd),
+               "# `rounding: sas` in spec/options.yml is the choice for numbers compared with SAS output")
+           else "# the study's rounding (every ARD and report program)",
+           .spec_call_code(do.call(.spec_call, ro), 0L))
   al <- .study_adam_levels(study)
   dl <- .study_data_lines(.study_catalog(study), .study_codelists(study),
                           if (inherits(study, "tfl_study_spec")) study$adam_meta,
@@ -347,14 +348,10 @@ tfl_study_setup_code <- function(study) {
 # The study's rounding (.study_rounding(), its force) set as rtfreporter's
 # option for an in-process build
 # (tfl_run_output(), tflplanner::tfl_ai_run()), as the programs' setup sets it; the
-# options as they were, to put back.  A study that says none leaves the
-# option as it is.
+# options as they were, to put back.  A study that says none: the default.
 .study_rounding_option <- function(study) {
   rnd <- .study_rounding(study)
-  if (is.null(rnd)) return(list())
-  ct <- .cards_round_type(rnd)
-  if (is.null(ct)) return(options(rtfreporter.rounding = rnd))
-  options(rtfreporter.rounding = rnd, cards.round_type = ct)
+  options(rtfreporter.rounding = rnd, cards.round_type = .cards_round_type(rnd))
 }
 
 # The study's rounding as cards' option says it (cards formats the ARD's

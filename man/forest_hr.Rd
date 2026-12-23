@@ -2,7 +2,7 @@
 % Please edit documentation in R/fig_content_fns.R
 \name{forest_hr}
 \alias{forest_hr}
-\title{Hazard ratio by subgroup: the figure content of forest_hr}
+\title{Hazard ratio by subgroup: the figure content of f_forest_hr}
 \usage{
 forest_hr(ard, params = list(), codelists = NULL)
 }
@@ -58,7 +58,7 @@ its list's order, and the \code{n_by_arm} columns by their arms' labels
 A ggplot.
 }
 \description{
-The ggplot of the template \code{forest_hr} (its \code{figure: forest_hr}): a
+The ggplot of the template \code{f_forest_hr} (its content card \code{forest_hr}): a
 forest plot of the ARD's \code{HR} -- \code{cardx::ard_regression()} of a Cox
 model, exponentiated, one per condition row (the rows tagged
 \code{group1 = "subgroup"}, \verb{group1_level = <subgroup>}, \code{group2 = "subgroup_lvl"}, \verb{group2_level = <level>}; the first, ALL/ALL, the

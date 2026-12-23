@@ -95,25 +95,19 @@ reads_invariant <- function(r) {
   expect_true(all(!is.na(r$reads) | (!is.na(r$reason) & nzchar(r$reason))))
 }
 
-test_that("M1: an object item that reads `ard`, or an ard_stats step in a plot of a composed figure, is seen", {
+test_that("M1: an object item that reads `ard` is seen", {
   f1 <- reads_fig("F1", ard = list(analyses = reads_est))
-  f2 <- reads_fig("F2")
-  f2$plots <- list(a = list(layers = list(list(layer = "point"))),
-                   b = list(stats = list(list(step = "ard_stats"))))
   f3 <- reads_fig("F3")
-  f3$plots <- list(a = list(layers = list(list(layer = "point"))))
-  r <- tfl_ard_reads(reads_study(), list(F1 = f1, F2 = f2, F3 = f3))
-  expect_identical(r$report, c("F1", "F2"))
-  expect_identical(r$reason, c("no source", "no source"))
-  expect_identical(r$kind, c("source", "source"))
+  r <- tfl_ard_reads(reads_study(), list(F1 = f1, F3 = f3))
+  expect_identical(r$report, "F1")
+  expect_identical(r$reason, "no source")
+  expect_identical(r$kind, "source")
   reads_invariant(r)
 })
 
-test_that("M2: a report with figure: and no analyses reads an ARD; with analyses its own", {
-  f1 <- reads_fig("F1")
-  f1$figure <- list(name = "forest_hr")
-  f2 <- reads_fig("F2", ard = list(analyses = reads_an("HR")))
-  f2$figure <- list(name = "forest_hr")
+test_that("M2: a report drawn by a content function's card and no analyses reads an ARD; with analyses its own", {
+  f1 <- reads_fig("F1", content = list(tfl_item("forest_hr", list())))
+  f2 <- reads_fig("F2", ard = list(analyses = reads_an("HR")), content = list(tfl_item("forest_hr", list())))
   r <- tfl_ard_reads(reads_study(), list(F1 = f1, F2 = f2))
   expect_identical(r$report, c("F1", "F2"))
   expect_identical(r$reads, c(NA, "F2"))

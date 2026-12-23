@@ -192,7 +192,7 @@
   # the study's rounding (options.yml): a table's own rounding takes the
   # study's, warned of when it differs
   out$content <- .rounding_over(out$content, study, out, own = own_said)
-  attr(out, "study_rounding") <- .study_rounding(study)
+  attr(out, "study_rounding") <- .study_rounding(study, default = FALSE)
   # the study's format sets (settings.format_sets): plan_digits()' set names
   # opened, the parameters' sets of settings.params (R/format_sets.R)
   out <- .fmtsets_output(out, study)
@@ -323,9 +323,9 @@
 # report SPEC, its template marks dropped
 .report_fold_series_tpl <- function(output, study) {
   out <- .tr_resolve_of(output, study)
-  # (a figure whose template names its content, `figure:`: its call takes
-  # the resolved arguments, .fig_content_key())
-  args <- if (!is.null(out$figure)) attr(out, "args")
+  # (a figure drawn by a content function's card: its call takes the
+  # resolved arguments, .fig_content_key())
+  args <- if (!is.null(.fig_content_card(out))) attr(out, "args")
   attr(out, "template") <- attr(out, "args") <- attr(out, "origins") <- NULL
   attr(out, "page_template") <- NULL
   if (!is.null(args)) attr(out, "args") <- args

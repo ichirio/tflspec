@@ -5,6 +5,8 @@
 test_that("a report of every bundled template, minimal and full, has no error and no warning", {
   skip_on_cran()
   d <- ep_study(withr::local_tempdir())
+  # (the company's own COMPANY and STATUS: the series' sample values are a warning, SR1369)
+  writeLines("tokens: {COMPANY: Acme Corp, STATUS: FINAL}", file.path(d, "spec", "options.yml"))
   st <- suppressMessages(tfl_read_study_spec(d))
   found <- character()
   # (one record a subject and parameter, as a real report picks them)

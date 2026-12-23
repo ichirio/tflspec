@@ -1,97 +1,54 @@
 # the figure style of the company standards, the figures' packages, and the figure checks
 source("programs/tfl/fig_setup.R")
 
-# ---- data ------------------------------------------------------------------
-# ---- code lists: each value in its order, as it is in the data ----
-# (a value a list does not have stops the program: add it to the list)
-cl_trt01a <- c("Drug X", "Control")
-
-# the ARD of T-14-2-2 (its own file, made by programs/ard/T-14-2-2.R)
-ard <- read_ard("T-14-2-2")
-# (the definition it was made from: the report records it)
-ard_built <- ard_fingerprint("T-14-2-2")
-
-# the data: ADTTE (data catalog)
-adtte <- readRDS("data/adam/adtte.rds")
-adtte <- blank_as_na(adtte)
-
-# the report's subjects: its analysis set (its data's population)
+# the report's analysis data (its ARD definition)
+# ---- input data ----
 adsl <- readRDS("data/adam/adsl.rds") |>
   blank_as_na() |>
   order_levels()
+adtte <- readRDS("data/adam/adtte.rds") |>
+  blank_as_na() |>
+  order_levels(from = adsl)
 
+# ---- data ----
 # adsl_sub: the subjects. population SAF (Safety Analysis Set)
 adsl_sub <- filter(adsl, SAFFL == "Y")
-
+# adtte_sub: the records. ADTTE of the subjects of adsl_sub, TRT01A from ADSL
 adtte_sub <- adtte |>
-  order_levels() |>
+  select(-any_of("TRT01A")) |>
   inner_join(
-    select(adsl_sub, USUBJID),
+    select(adsl_sub, USUBJID, TRT01A),
     by = "USUBJID",
     relationship = "many-to-one"
   ) |>
   filter(PARAMCD == "TTSKIN") |>
-  tte_time("days") |>
-  set_levels(TRT01A = cl_trt01a)
+  tte_time("days")
 
-fit <- survfit2(Surv(AVAL, CNSR == 0) ~ TRT01A, data = adtte_sub, conf.type = "log-log")
+# km_fit: a model, kept as km_fit (not in the ARD)
+km_fit <- survfit2(Surv(AVAL, CNSR == 0) ~ TRT01A, data = adtte_sub, conf.type = "log-log", conf.int = 0.95)
 
-# the numbers it prints, from the ARD
-ard_label_1 <- paste0(
-  "Median (days), Drug X: ",
-  ard_value(ard, "KM", "prob", "estimate", TRT01A = "Drug X", level = 0.5,
-            digits = 0)
-)
-ard_label_2 <- paste0(
-  "Median (days), Control: ",
-  ard_value(ard, "KM", "prob", "estimate", TRT01A = "Control", level = 0.5,
-            digits = 0)
-)
-ard_label_3 <- paste0(
-  "HR, Drug X vs Control: ",
-  ard_value(ard, "HR", "TRT01A", "estimate", level = "Drug X", digits = 2),
-  " (95% CI ",
-  ard_value(ard, "HR", "TRT01A", "conf.low", level = "Drug X", digits = 2),
-  ", ",
-  ard_value(ard, "HR", "TRT01A", "conf.high", level = "Drug X", digits = 2),
-  ")"
-)
-
+# ---- data ------------------------------------------------------------------
 # ---- plot ------------------------------------------------------------------
-# the treatment palette, a colour for each TRT01A
-pal <- tfl_colours("treatment", levels(factor(adtte_sub$TRT01A)))
-
-plot <- ggsurvfit(fit, linewidth = 0.3) +
-  add_censor_mark(shape = 4, size = 3, stroke = 0.6) +
-  geom_hline(yintercept = 0.5, linetype = "dashed", colour = "grey50",
-             linewidth = 0.3) +
-  annotate(
-    "text", x = 0, y = -Inf, hjust = 0, vjust = -2.1, size = 3,
-    label = ard_label_1
+content <- ggsurvfit(
+    x = km_fit,
+    type = "survival",
+    linewidth = tfl_num("line_width", "km")
   ) +
-  annotate(
-    "text", x = 0, y = -Inf, hjust = 0, vjust = -0.6, size = 3,
-    label = ard_label_2
+  add_censor_mark(
+    shape = tfl_setting("censor_shape", "km"),
+    size = tfl_num("censor_size", "km"),
+    stroke = tfl_num("censor_stroke", "km")
   ) +
-  annotate(
-    "text", x = Inf, y = 0.15, hjust = 1.02, vjust = -0.6, size = 3,
-    label = ard_label_3
-  ) +
-  scale_colour_manual(values = pal, breaks = names(pal)) +
-  scale_y_continuous(breaks = seq(0, 1, by = 0.2)) +
+  scale_colour_tfl(palette = "treatment", labels = tfl_code_labels("TRT01A")) +
+  scale_fill_tfl(palette = "treatment", labels = tfl_code_labels("TRT01A")) +
+  scale_y_continuous(breaks = seq(0, 1, by = tfl_num("y_by", "km"))) +
   coord_cartesian(ylim = c(0, 1)) +
   labs(x = "Time (Days)", y = "Probability of No Skin Disorder") +
-  theme_tfl(theme = "boxed") +
-  theme(
-    legend.position        = "inside",
-    legend.position.inside = c(0.98, 0.98),
-    legend.justification   = c(1, 1),
-    legend.background      = element_rect(colour = "black", fill = "white", linewidth = 0.3),
-    legend.title           = element_blank()
+  theme_tfl() +
+  theme(legend.position = "bottom") +
+  add_risktable(
+    risktable_stats = "{ifelse(n.risk == 0 & n.event == 0 & n.censor == 0, '', n.risk)}",
+    stats_label = "Number of Patients at Risk",
+    size = tfl_num("risk_text_size", "km"),
+    theme = list(theme_risktable_default(), scale_y_discrete(labels = tfl_code_labels("TRT01A")))
   )
-
-# the figure checks: dropped rows, colours against the standard
-tfl_check(plot)
-
-# the figure drawn at its size on the page: 8.33 x 4.79 in (its own size), 300 dpi
-plot <- fig_sized(plot, width_in = 8.33, height_in = 4.79, dpi = 300)

@@ -11,7 +11,7 @@ yn_study <- function(root) {
   writeLines(c("id: 14.10", "kind: table", "label: 1.10",
                "template:", "  name: tflspec_v1/t_dm_baseline", "  continuous: [AGE]", "  categorical: [SEX]",
                "tokens:", "  DRAFT: 0123",
-               "page:", "  max_rows: 26", "  footnotes:", "    1: {left: 14.10}",
+               "page:", "  rtf_page: {margin_top_in: 1.50}", "  footnotes:", "    1: {left: 14.10}",
                "codelists:", "  SEX:", "    - {value: 010, label: 1.10}"),
              file.path(d, "spec", "outputs", "14.10.yml"))
   d
@@ -28,7 +28,7 @@ test_that("an id, label, token, footnote and code list text written as 14.10, 1.
   expect_identical(o$codelists$SEX[[1L]]$value, "010")
   expect_identical(o$codelists$SEX[[1L]]$label, "1.10")
   # (a number where a number is meant stays one)
-  expect_identical(o$page$max_rows, 26L)
+  expect_identical(o$page$rtf_page$margin_top_in, 1.5)
   s <- tfl_read_study_spec(d)$study
   expect_identical(s$study_id, "0123")
   expect_identical(s$tokens$VER, "1.10")

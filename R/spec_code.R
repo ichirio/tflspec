@@ -82,8 +82,9 @@
 }
 
 # A step's argument that is R and reads the table's ARD (`when =
-# records_none(ard)` of plan_empty()) is run as the program runs it: the ARD
-# as `ard`, the study helpers (tfl_helpers_code()) in reach.  Made only for a
+# records_none(ard)` of plan_empty()) or its data (`plan_levels(PARAMCD =
+# listed_levels(data$PARAMCD))`) is run as the program runs it: the data as
+# `ard` and `data`, the study helpers (tfl_helpers_code()) in reach.  Made only for a
 # step with such an argument; NULL for the others.  Why t_summary needs it:
 # the other tables' plan_empty() has no `when` and takes rtfreporter's "auto"
 # (no body row, or the ARD's overall row 0), which rtfreporter judges itself.
@@ -94,12 +95,13 @@
 .spec_ard_env <- function(cl, data) {
   reads_ard <- function(a) {
     inherits(a, "tfl_spec_expr") &&
-      "ard" %in% tryCatch(all.vars(parse(text = a$text)), error = function(e) character())
+      any(c("ard", "data") %in% tryCatch(all.vars(parse(text = a$text)), error = function(e) character()))
   }
   if (!any(vapply(cl$args, reads_ard, NA))) return(NULL)
   e <- new.env(parent = .spec_run_env())
   eval(parse(text = tfl_helpers_code()), e)
   assign("ard", data, envir = e)
+  assign("data", data, envir = e)
   e
 }
 

@@ -251,6 +251,12 @@ tfl_content_run <- function(output, data, study = NULL) {
                              "resolved, tfl_resolve_output(output, study)."),
                       output$id, paste(tpl$name, collapse = ", ")))
   }
+  # the study's rounding (sas when it says none), as its programs' setup sets
+  # it, for the run
+  if (is.list(study)) {
+    old_r <- .study_rounding_option(study)
+    on.exit(options(old_r), add = TRUE)
+  }
   # (its template's series' own functions in scope, as tfl_content_code()
   # has them: tflspec#1096)
   # (and defined, for a table's plan that calls one: .spec_fun())
@@ -278,6 +284,8 @@ tfl_content_run <- function(output, data, study = NULL) {
   }
   for (it in output$content) .schema_need_version(it)
   output$content[] <- lapply(output$content, .page_heading_item)
+  # (a listing's labels as the program has them: `\n` is a line break)
+  if (identical(output$kind, "listing")) output$content <- .content_listing_labels(output$content)
   # the study's code lists the content names (`!r study$codelists$SEX`): their
   # values, as the program's setup has them
   output$content <- .study_refs_eval(output$content, attr(output, "study_codelists"))
@@ -403,7 +411,7 @@ tfl_content_run <- function(output, data, study = NULL) {
 #'   `"|>"`.
 #' @param template `"call"` (default) or `"items"`.  A figure
 #'   of a series template (`<series>/<template>`, resolved by
-#'   [tfl_template_resolve()]) whose template names its content in `figure:`
+#'   [tfl_template_resolve()]) whose content is a content function's card
 #'   (`km_curves`, `forest_hr`): `content <- km_curves(km_fit = km_fit,
 #'   ard = ard, params = list(...))` (the study's `fig_setup.R` defines it,
 #'   so the program runs without tflspec) -- the template's function,
@@ -478,7 +486,7 @@ tfl_content_code <- function(output, data = NULL, plan = "plan", pipe = NULL,
   }
   # a figure: its layers, as the figure designer writes them
   if (identical(output$kind, "figure")) {
-    # (a series template's: its `figure:` content function's call)
+    # (a content function's card, `- km_curves: {...}`: the function's call)
     series <- .content_fig_series_code(output)
     if (!is.null(series) && identical(match.arg(template), "call")) return(series)
     # the report's subjects (its analysis set), made as its program's data

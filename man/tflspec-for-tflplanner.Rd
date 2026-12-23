@@ -2,6 +2,7 @@
 % Please edit documentation in R/tflplanner_exports.R, R/tpl_data_fields.R
 \name{tflspec-for-tflplanner}
 \alias{tflspec-for-tflplanner}
+\alias{.adam_meta_used}
 \alias{.ai_adam_files}
 \alias{.ai_asm_write}
 \alias{.ai_assumption_value}
@@ -70,6 +71,7 @@
 \alias{.report_set}
 \alias{.review_empty}
 \alias{.review_levels}
+\alias{.rounding_default}
 \alias{.rounding_lines}
 \alias{.rv}
 \alias{.schema_formals}
@@ -102,7 +104,6 @@
 \alias{.tpl_args_placed}
 \alias{.tpl_is_file_name}
 \alias{.tpl_is_style_name}
-\alias{.tpl_plot_routed}
 \alias{.tpl_set_arg}
 \alias{.tpl_set_fill}
 \alias{.tpl_set_param}
