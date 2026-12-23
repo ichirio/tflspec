@@ -1,0 +1,93 @@
+# The column header written in one argument, col_header (SR1399 to SR1404):
+# one basic test for each row, with an ordinary report.
+
+ch_report <- function(tpl = "t_summary", ...) {
+  args <- list(population = "SAF", by = "TRT01A", continuous = "AGE", categorical = "SEX")
+  if (tpl != "t_summary") args <- list(by = "TRT01A")
+  list(id = "X", kind = "table",
+       template = c(list(name = paste0("tflspec_v1/", tpl)), utils::modifyList(args, list(...))))
+}
+ch_study <- list(settings = list())
+
+# the header cells the resolved report hands to plan_col_header
+ch_card <- function(report) {
+  o <- tfl_template_resolve(report, study = ch_study)
+  for (it in unclass(o)[["content"]]) {
+    if (identical(unclass(it)[["fn"]], "plan_col_header")) return(unclass(it)[["args"]][["header"]])
+  }
+}
+
+test_that("SR1399: the whole column header is one argument, cells with line, cols, span, text", {
+  r <- ch_report()
+  r$template$col_header <- list(
+    list(line = "1", cols = "row_label", text = "Arm"),
+    list(line = "1", cols = ".values", span = "each", text = "{col}\n(N={n})"))
+  cells <- tflspec:::.ch_frame(ch_card(r))
+  expect_identical(cells$text, c("Arm", "{col}\n(N={n})"))
+  # the row-label column is a column like the others: a cell may sit on it with text
+  expect_identical(cells$cols, c("row_label", ".values"))
+})
+
+test_that("SR1400: absent and ~ give the header the table's own arguments make", {
+  r <- ch_report(by = c("TRT01A", "SEX"), total = TRUE)
+  a <- tfl_col_header_auto(r, study = ch_study)
+  expect_identical(a$line, c("1", "1", "2", "2", "2"))
+  expect_true("TRT01A" %in% a$span)
+  expect_identical(attr(a, "keys"), c("TRT01A", "SEX"))
+  r0 <- r; r0$template["col_header"] <- list(NULL)
+  expect_equal(tflspec:::.ch_frame(ch_card(r0)), tflspec:::.ch_frame(a), ignore_attr = TRUE)
+  # one by: the arm names over Characteristic and (N={n})
+  a1 <- tfl_col_header_auto(ch_report(), study = ch_study)
+  expect_identical(a1$text, c(NA, "{col}", "Characteristic", "(N={n})"))
+})
+
+test_that("SR1401: a header equal to the automatic one is unedited; a changed one is kept and fitted", {
+  r <- ch_report()
+  expect_true(tfl_col_header_unedited(r, study = ch_study))
+  r$template$col_header <- tflspec:::.ch_cells(tfl_col_header_auto(r, study = ch_study))
+  expect_true(tfl_col_header_unedited(r, study = ch_study))
+  r$template$col_header[[3L]]$text <- "Variable"
+  expect_false(tfl_col_header_unedited(r, study = ch_study))
+  # a second by: the edited text stays, the first by gets its line
+  r$template$by <- c("TRT01A", "SEX")
+  f <- tfl_col_header_fit(r, study = ch_study)
+  expect_true("Variable" %in% f$header$text)
+  expect_identical(f$added, "TRT01A")
+  expect_identical(nrow(f$header), 6L)
+  expect_identical(attr(f$header, "lines")$variable[1:2], c("TRT01A", "SEX"))
+})
+
+test_that("SR1402: an edited header with no line for a column variable stops, naming it and ~", {
+  r <- ch_report()
+  r$template$col_header <- tflspec:::.ch_cells(tfl_col_header_auto(r, study = ch_study))
+  r$template$by <- c("TRT01A", "SEX")
+  # (the second by's value line is there ({col} is the last key); the first by has none)
+  expect_error(tfl_template_resolve(r, study = ch_study), "no line for TRT01A")
+  expect_error(tfl_template_resolve(r, study = ch_study), "~")
+  # more lines than needed is no error
+  r2 <- ch_report()
+  r2$template$col_header <- c(tflspec:::.ch_cells(tfl_col_header_auto(r2, study = ch_study)),
+                              list(list(line = "3", cols = "row_label", text = "extra")))
+  expect_no_error(tfl_template_resolve(r2, study = ch_study))
+})
+
+test_that("SR1403: a cell may carry align, bold, border_top and border_bottom", {
+  r <- ch_report()
+  r$template$col_header <- list(
+    list(line = "1", cols = "row_label", text = "Arm", bold = TRUE, border_bottom = TRUE),
+    list(line = "1", cols = ".values", span = "each", text = "{col}", align = "center"))
+  cells <- tflspec:::.ch_frame(ch_card(r))
+  expect_identical(cells$bold, c("true", NA))
+  expect_identical(cells$align, c(NA, "center"))
+})
+
+test_that("SR1404: t_event, t_listing_summary and t_pk_conc have col_header, the row-label column is row_label", {
+  for (tpl in c("t_event", "t_listing_summary", "t_pk_conc")) {
+    expect_true("col_header" %in% tfl_arg_defs(template = paste0("tflspec_v1/", tpl))$name, info = tpl)
+  }
+  a <- tfl_col_header_auto(list(id = "X", kind = "table", template = list(
+    name = "tflspec_v1/t_event", from = "ADAE", by = "TRT01A",
+    events = list(list(id = "ANY", label = "Any event")))), study = ch_study)
+  expect_true("row_label" %in% a$cols)
+  expect_false("group" %in% a$cols)
+})

@@ -253,7 +253,7 @@ params:
     default: ~
     step: content
     tier: key
-    description: "The whole column header, one row a cell (line, cols, span, text, and align, bold, border_top, border_bottom when wanted), as the tables sheet's col_header. Absent or ~: the header the table's own arguments make (the group names with their N over n (%); with event_count a column of events for each group). Given, it replaces that header whole."
+    description: "The whole column header, one row a cell (line, cols, span, text, and align, bold, border_top, border_bottom when wanted). Absent or ~: the header the table's own arguments make (the group names with their N over n (%); with event_count a column of events for each group). Given, it replaces that header whole."
   max_rows:
     type: number
     input: text
