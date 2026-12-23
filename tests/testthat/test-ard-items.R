@@ -282,7 +282,7 @@ test_that("SR1378: missing_level() counts only the rows of a group (in_group())"
   missing_level <- e$missing_level; in_group <- e$in_group
   x <- c("a", NA, "b")
   g <- c("X", NA, "Y")
-  expect_identical(levels(missing_level(x, "Missing", in_group(g))), c("a", "b"))
+  expect_identical(missing_level(x, "Missing", in_group(g)), x)
   expect_identical(levels(missing_level(x, "Missing")), c("a", "b", "Missing"))
   g2 <- c("X", "Y", "Y")
   expect_identical(levels(missing_level(x, "Missing", in_group(g2))), c("a", "b", "Missing"))
