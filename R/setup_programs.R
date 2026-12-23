@@ -409,6 +409,10 @@ tfl_setup_program <- function(file, meta = list(), study = NULL, ard = NULL,
     "# runs (a program: the global environment; a preview: its own)",
     sprintf("source(%s, local = environment())",
             q(.setup_paths(layout)[["study_helpers"]])),
+    "",
+    "# the study's code lists, read by their exact name: study$codelists$X for a list",
+    "# the study has not got stops and says so (no part of a name is matched)",
+    "study$codelists <- codelists_exact(study$codelists)",
     "")
 }
 

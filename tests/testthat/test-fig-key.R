@@ -52,7 +52,7 @@ test_that("tfl_template_to_spec() writes the content function's card for a serie
   expect_identical(names(k$args)[1:3], c("by", "time", "censor"))
   expect_identical(k$args$by, "TRT01A")
   expect_identical(k$args$time_unit, "months")
-  expect_identical(k$args$legend, "bottom")
+  expect_identical(k$args$legend_position, "bottom")
   fo <- fk_spec(fk_lines()$forest, d)
   # (axis_title_width: the study's figure style's, 50, as resolved)
   expect_identical(.fig_content_key(fo), list(name = "forest_hr", args = list(comparison = "Drug X", overall_label = "All subjects",

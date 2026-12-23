@@ -51,6 +51,25 @@ set_levels <- function(data, ...) {
   data
 }
 
+# The study's code lists read by their exact name: `study$codelists$X` for a
+# list the study has not got stops, naming X, the lists there are and where to
+# write one, where a plain list gives NULL -- or, for RACE, the list RACEGR1
+# (`$` matches the start of a name).  The setup puts a study's lists through
+# it; the program's line stays `study$codelists$RACE`.
+codelists_exact <- function(x) {
+  registerS3method("$", "tfl_codelists", function(x, name) {
+    if (!name %in% names(x)) {
+      stop(sprintf(paste0("study$codelists$%s: the study has not got a code list %s (it has %s); write it in ",
+                          "spec/defaults.yml `codelists:` or in its series'"),
+                   name, name, if (length(names(x))) paste(names(x), collapse = ", ") else "none"),
+           call. = FALSE)
+    }
+    .subset2(x, name)
+  })
+  if (!inherits(x, "tfl_codelists")) class(x) <- c("tfl_codelists", class(x))
+  x
+}
+
 # The levels of a column that set_levels() put a code list on: all of the
 # list's codes (the list narrowed to what the data's filter leaves, as
 # set_levels() was given it), those no record has too, in the list's order.
