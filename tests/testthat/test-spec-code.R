@@ -112,7 +112,7 @@ test_that("tfl_report_code() writes the document tfl_report() makes", {
                         fixed = TRUE)))
 })
 
-test_that("a figure report writes rtf_figures(), at its size on the page", {
+test_that("SR0141 a figure report writes rtf_figures(), at its size on the page", {
   # blank: the figure's own size, as rtfreporter places it
   sp <- tfl_table_spec(report = data.frame(output_id = "F1", type = "figure"))
   code <- tfl_report_code(sp, content = "plots")

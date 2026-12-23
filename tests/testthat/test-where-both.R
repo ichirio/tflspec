@@ -16,7 +16,7 @@ tb_where <- function(r) {
   gsub("\\s+", " ", trimws(gsub("# condition of [^\n]*\n?", "", w)))
 }
 
-test_that("SR1379: a report's own where on the template's data row is added: the row's condition = the argument where", {
+test_that("SR1379 SR0804: a report's own where on the template's data row is added: the row's condition = the argument where", {
   rows <- c(f_km = "adtte_sub", f_km_fn = "adtte_sub", f_forest_hr = "adtte_sub", sample_km_fn = "adtte_sub",
             sample_km_hybrid = "adtte_sub", f_trend = "rec_sub", f_box = "rec_sub", t_by_visit = "rec_sub")
   conds <- c(f_km = "CNSR %in% c(0, 1)", f_km_fn = "CNSR %in% c(0, 1)", f_forest_hr = "CNSR %in% c(0, 1)",
