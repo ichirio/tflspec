@@ -187,16 +187,16 @@
 # The study's sheets as the ARD part of the report `id` reads them: its own
 # file's rows and the study's -- no other report's (the whole study's took
 # 5 s in a 100-report study, at each first preview and after each edit,
-# tflplanner#1203).  A report with no file yet: the whole study's.
+# tflplanner#1203).  The study's rows are the `study` given, not its files'
+# read again: a caller may hold it ahead of them (a dataset's new path not
+# saved yet).  A report with no file yet: the study's rows alone (its own are
+# put on them, .fig_rows_eval()).
 .sheets_of_report <- function(study, id) {
   if (!inherits(study, "tfl_study_spec")) return(.sheets_of_study(study$dir))
   outs <- tfl_read_outputs(study$dir, skip_bad = TRUE)
   ids <- vapply(outs, function(o) o$id %||% NA_character_, "")
-  own <- outs[ids %in% id]
-  if (!length(own)) return(.sheets_of_study(study$dir))
-  # (the study's rows from its files, as the whole study's sheets read them;
-  # the list as tfl_read_outputs() names it: the sheets read the names)
-  tfl_sheets_from_spec(tfl_read_study_spec(study$dir), own[1L], templates = "expand")
+  # (the list as tfl_read_outputs() names it: the sheets read the names)
+  tfl_sheets_from_spec(study, utils::head(outs[ids %in% id], 1L), templates = "expand")
 }
 
 # A sheet's rows `d` with those of the report `id` replaced by `rows`
