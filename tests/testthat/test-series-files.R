@@ -224,7 +224,10 @@ test_that("the percentages' denominator is BIGN's or its own row and the items s
   expect_null(dm[[2]]$analysis_ids)
 })
 
-test_that("every param is an argument definition with closed words", {
+# SR0073: the shipped series' params each carry a `step:`.  Not tested: that an
+# argument is defined once in `params:`, and a user template's `step:` check
+# (tflspec#1124).
+test_that("SR0073 every param is an argument definition with closed words", {
   skip_if(!nzchar(series_dir()), "the series folder is not installed")
   inputs <- c("pick", "text", "condition", "table")
   steps <- c("data", "analysis", "content", "page")

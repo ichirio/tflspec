@@ -115,12 +115,15 @@ test_that("read_ard() gives a report's own ARD file, or stops naming the ARD pro
   saveRDS(ard, "output/ard/report/T-1.rds")
   got <- e$read_ard("T-1")
   expect_identical(got, ard)
-  # a file with no rows stops, as the generated reads do (the file's and the
-  # program's names made from the id as tflplanner makes them)
+  # a file with no rows stops and says so: the ARD was made, no record meets the
+  # report's analysis set and `where` (never "run it first"); a file never made
+  # says which program to run (its name made from the id as tflplanner makes it)
   saveRDS(ard[0, ], "output/ard/report/T_3.rds")
   expect_error(e$read_ard("T 3"),
-               "The ARD of T 3 has no rows: run programs/ard/T_3.R first.",
+               "The ARD of T 3 has no rows: no record meets its analysis set and `where`.",
                fixed = TRUE)
+  expect_error(e$read_ard("T 4"), "There is no ARD of T 4", fixed = TRUE)
+  expect_error(e$read_ard("T 4"), "programs/ard/T_4.R first", fixed = TRUE)
   expect_error(e$read_ard(c("T-1", "T-2")), "one output id")
 })
 

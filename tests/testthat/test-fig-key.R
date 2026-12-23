@@ -35,7 +35,7 @@ fk_spec <- function(lines, d) {
 # the lines after the first (a comment saying where the call came from)
 fk_body <- function(code) as.character(code)[-1L]
 
-test_that("tfl_template_to_spec() writes the content function's card for a series figure template", {
+test_that("SR0155 tfl_template_to_spec() writes the content function's card for a series figure template", {
   skip_on_cran()
   skip_if_not_installed("haven")
   d <- file.path(tempdir(), "fig-key-1")

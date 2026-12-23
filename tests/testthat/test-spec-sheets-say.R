@@ -271,7 +271,7 @@ test_that("an unedited write and import changes nothing: the lines' heights stay
   xl <- withr::local_tempfile(fileext = ".xlsx")
   tfl_write_spec_xlsx(d, xl)
   msgs <- character()
-  r <- withCallingHandlers(tfl_import_spec_xlsx(d, xl, write = TRUE),
+  r <- withCallingHandlers(tflspec:::tfl_import_spec_xlsx(d, xl, write = TRUE),
                            message = function(m) { msgs <<- c(msgs, conditionMessage(m)); invokeRestart("muffleMessage") })
   expect_identical(nrow(r$changes), 0L)
   expect_identical(r$added, character())
@@ -300,7 +300,7 @@ test_that("an edit to a line's text keeps the line's height", {
   h$center[h$output_id %in% "T-2" & h$line == "1"] <- "Own (edited)"
   openxlsx::writeData(wb, "titles", h)
   openxlsx::saveWorkbook(wb, xl, overwrite = TRUE)
-  r <- tfl_import_spec_xlsx(d, xl, write = TRUE)
+  r <- tflspec:::tfl_import_spec_xlsx(d, xl, write = TRUE)
   expect_identical(r$changes$to[r$changes$sheet == "titles"], "center=Own (edited); row_height_twips=500")
   y <- yaml::read_yaml(file.path(d, "spec", "outputs", "T-2.yml"), handlers = .yaml_handlers())
   expect_identical(y$page$titles[["1"]]$center, "Own (edited)")
@@ -312,7 +312,7 @@ test_that("an edit to a line's text keeps the line's height", {
   h$center[nrow(h)] <- "A (edited)"
   openxlsx::writeData(wb, "titles", h)
   openxlsx::saveWorkbook(wb, xl, overwrite = TRUE)
-  expect_error(tfl_import_spec_xlsx(d, xl, write = FALSE), "tfl_series_look_from_sheets", class = "tflspec_old_form")
+  expect_error(tflspec:::tfl_import_spec_xlsx(d, xl, write = FALSE), "tfl_series_look_from_sheets", class = "tflspec_old_form")
 })
 
 test_that("an edit to the records or objects sheet is said, per sheet, and not taken in", {
@@ -328,7 +328,7 @@ test_that("an edit to the records or objects sheet is said, per sheet, and not t
   openxlsx::writeData(wb, "records", r1)
   openxlsx::saveWorkbook(wb, xl, overwrite = TRUE)
   msgs <- character()
-  r <- withCallingHandlers(tfl_import_spec_xlsx(d, xl, write = TRUE),
+  r <- withCallingHandlers(tflspec:::tfl_import_spec_xlsx(d, xl, write = TRUE),
                            message = function(m) { msgs <<- c(msgs, conditionMessage(m)); invokeRestart("muffleMessage") })
   expect_identical(r$ignored, "records")
   expect_length(msgs, 1L)
@@ -343,7 +343,7 @@ test_that("an edit to the records or objects sheet is said, per sheet, and not t
   openxlsx::writeData(wb, "objects", o1)
   openxlsx::saveWorkbook(wb, xl, overwrite = TRUE)
   msgs <- character()
-  r2 <- withCallingHandlers(tfl_import_spec_xlsx(d, xl, write = FALSE),
+  r2 <- withCallingHandlers(tflspec:::tfl_import_spec_xlsx(d, xl, write = FALSE),
                             message = function(m) { msgs <<- c(msgs, conditionMessage(m)); invokeRestart("muffleMessage") })
   expect_setequal(r2$ignored, c("records", "objects"))
   expect_length(msgs, 2L)

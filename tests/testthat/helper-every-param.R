@@ -46,7 +46,8 @@ ep_reports <- list(
   t_pk_conc = c("kind: table", "template:", "  name: tflspec_v1/t_pk_conc",
                 "  population: SAF", "  from: ADLB", "  by: [TRT01A]", "  across: AVISIT"),
   t_listing_summary = c("kind: table", "template:", "  name: tflspec_v1/t_listing_summary",
-                              "  population: SAF", "  from: ADLB", "  by: [TRT01A]", "  across: PARAMCD"),
+                              "  population: SAF", "  from: ADLB", "  by: [TRT01A]", "  across: PARAMCD",
+                              "  where: !r AVISIT == \"BASELINE\""),
   t_shift = c("kind: table", "template:", "  name: tflspec_v1/t_shift",
                     "  by: [TRT01A]"),
   t_by_visit = c("kind: table", "template:", "  name: tflspec_v1/t_by_visit",
@@ -64,19 +65,22 @@ ep_reports <- list(
                       "  population: SAF", "  by: [TRT01A]", "  continuous: [AGE]", "  categorical: [SEX]")
 )
 
+# The report with the second data row a denominator or a header N's data names
+# (adsl_all): added when an argument names it, not before (a row nothing reads
+# is a warning, SR1393)
+ep_with_rows <- function(o, always = FALSE) {
+  if (!always && !any(grepl("adsl_all", unlist(o$template$args), fixed = TRUE))) return(o)
+  ids <- vapply(o$ard$analysis_data, function(r) as.character(r$id), "")
+  if (!"adsl_all" %in% ids) o$ard$analysis_data <- c(o$ard$analysis_data, list(list(id = "adsl_all", from = "ADSL")))
+  o
+}
+
 # the study with every template's report in it (its id X-<template>)
 ep_study <- function(root) {
   d <- as_study(root)
   unlink(list.files(file.path(d, "spec", "outputs"), full.names = TRUE))
   for (nm in names(ep_reports)) {
     txt <- ep_reports[[nm]]
-    # (a template with a denominator or a header N's data row: a second
-    # data row it may name)
-    if (any(tfl_arg_defs(template = paste0("tflspec_v1/", nm))$name %in% c("denominator", "col_header_n_data"))) {
-      at <- grep("^data:$", txt)
-      txt <- if (length(at)) append(txt, c("  - id: adsl_all", "    from: ADSL"), at) else
-        c("data:", "  - id: adsl_all", "    from: ADSL", txt)
-    }
     writeLines(c(paste0("id: X-", nm), paste0("label: ", nm), txt),
                file.path(d, "spec", "outputs", paste0("X-", nm, ".yml")))
   }

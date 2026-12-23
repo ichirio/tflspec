@@ -111,7 +111,7 @@ test_that("a workbook's code list row with no report is refused by the table spe
   openxlsx::saveWorkbook(wb, f, overwrite = TRUE)
   before <- vapply(list.files(d, recursive = TRUE, full.names = TRUE),
                    function(p) unname(tools::md5sum(p)), "")
-  expect_error(tfl_import_spec_xlsx(d, f), msg, fixed = TRUE)
+  expect_error(tflspec:::tfl_import_spec_xlsx(d, f), msg, fixed = TRUE)
   after <- vapply(list.files(d, recursive = TRUE, full.names = TRUE),
                   function(p) unname(tools::md5sum(p)), "")
   expect_identical(after, before)

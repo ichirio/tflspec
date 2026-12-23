@@ -65,5 +65,4 @@
 "R/tpl_report_fold.R",".report_fold_series"
 "R/tpl_report_fold.R",".series_style_below"
 "R/fig_km_summary.R","tfl_check_groups"
-"R/fig_km_summary.R","tfl_km_summary"
 "R/fig_content_fns.R","tfl_scatter_points"
