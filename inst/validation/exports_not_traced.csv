@@ -6,8 +6,6 @@
 "R/check_spec.R",".check_rel_path"
 "R/check_spec.R","tfl_check_fix_text"
 "R/check_spec.R","tfl_check_reports"
-"R/check_spec_static.R",".step_keeps_population"
-"R/check_spec_static.R",".step_keeps_population_text"
 "R/convert.R",".conv_is_tpl_spec"
 "R/define.R",".define_vl_empty"
 "R/fig_call.R",".is_r"

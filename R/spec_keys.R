@@ -471,8 +471,26 @@
 # (NA: the method names none, a keyword such as `custom`); `any` TRUE when
 # the function takes any other key -- its `...` (the schema's `dots` of
 # style named, or a `...` formal) -- or when it cannot be found (its own
-# check says so: the ARD sheets' validator, the program)
+# check says so: the ARD sheets' validator, the program).
+# In a pass (R/call_once.R: a study's read) a method's keys are found once:
+# each report asked for them again, each time finding the series' methods
+# catalog and the schema.  Kept only while the catalog's and the series'
+# options and the libraries are the same objects, and only the keys the
+# catalog or the schema give -- a study's own function (`own`) is looked up
+# each time
 .analysis_item_keys <- function(method) {
+  if (!isTRUE(.call_once$on)) return(.analysis_item_keys_now(method))
+  m <- if (is.character(method) && length(method) == 1L && !is.na(method)) method else ""
+  k <- paste0("analysis_item_keys\r", m)
+  ctx <- list(getOption("tflspec.ard_methods"), .ctx("series_dir"),
+              getOption("tflspec.series_packages"), .libPaths())
+  hit <- .call_once$keep[[k]]
+  if (!is.null(hit) && identical(hit$ctx, ctx)) return(hit$value)
+  v <- .analysis_item_keys_now(method)
+  if (is.null(v$own)) .call_once$keep[[k]] <- list(ctx = ctx, value = v)
+  v
+}
+.analysis_item_keys_now <- function(method) {
   own <- .yaml_known_keys$analysis
   none <- list(keys = own, any = FALSE, fn = NA_character_)
   m <- if (is.character(method) && length(method) == 1L && !is.na(method)) method else ""
@@ -560,6 +578,13 @@
   if (.is_map(y[["ai"]])) p <- .spec_keys_bind(p, .spec_keys_find(y[["ai"]], "report_ai", file, "ai"))
   named <- function(x) is.list(x) && !is.null(names(x))
   an <- y[["analysis"]]
+  # (what a method takes, once a method: a report asks it for each of its
+  # analyses, and it reads the methods catalog and the schema each time)
+  aks <- list()
+  item_keys <- function(m) {
+    k <- paste0("m:", if (is.character(m) && length(m) == 1L && !is.na(m)) m else "")
+    aks[[k]] %||% (aks[[k]] <<- .analysis_item_keys(m))
+  }
   if (named(an)) {
     p <- .spec_keys_bind(p, .spec_keys_find(an, "analysis", file, "analysis",
                                   ok = .yaml_known_keys$analysis_part, label = "`analysis:`"))
@@ -570,7 +595,7 @@
       # it takes -- is the template's, not known here.  No later key check of the
       # merged row exists: a key its method does not take reaches the method's
       # own call)
-      ak <- .analysis_item_keys(a[["method"]])
+      ak <- item_keys(a[["method"]])
       path <- c("analysis", "analyses", a[["id"]] %||% "?")
       if (is.null(a[["method"]]) && !is.null(a[["id"]]) && .is_tpl_spec(tpl)) {
         # (only a key a typo away from one of the row's own keys stops here)

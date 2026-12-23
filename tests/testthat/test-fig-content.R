@@ -98,7 +98,7 @@ test_that("the extension packages' functions: in the catalog, called as pkg::fn"
   expect_identical(.fig_deparse(.fig_item_lang(it)), "theme(axis.title.y = ggtext::element_markdown(size = 9))")
   expect_identical(.fig_deparse(.fig_item_lang(tfl_item("new_scale_colour", list()))),
                    "ggnewscale::new_scale_colour()")
-  o <- spec_output("figure", "F-1", data = list(source = "code", steps = list(list(step = "read", dataset = "ADSL"))),
+  o <- spec_output("figure", "F-1",
                   content = list(tfl_item("ggplot", list(data = "df", mapping = list(x = "AGE", y = "WEIGHTBL", label = "USUBJID"))),
                                  tfl_item("geom_point", list()),
                                  tfl_item("geom_text_repel", list(size = 2, max.overlaps = 5)),
@@ -108,7 +108,7 @@ test_that("the extension packages' functions: in the catalog, called as pkg::fn"
   expect_true("ggrepel" %in% attr(.fig_content_code(o), "needs"))
   skip_if_not_installed("ggrepel")
   adsl <- tfl_example_adam()$ADSL
-  p <- suppressWarnings(spec_content_run(o, list(adsl = adsl[1:20, ])))
+  p <- suppressWarnings(spec_content_run(o, list(df = adsl[1:20, ])))
   expect_s3_class(p, "ggplot")
 })
 
@@ -125,16 +125,12 @@ test_that("a figure of items is its report program's part: the study's helpers a
   # (its program runs after the study's setup, which has tte_time(),
   # fmt_num() and days_per_*: no head, .fig_script_head() is a script of
   # its own's)
+  # (its data is its data rows, made by the program before it: #1268)
   o <- spec_output("figure", "F-1",
-                  data = list(steps = list(list(step = "read", dataset = "ADTTE"),
-                                           list(step = "time_unit", variable = "AVAL", unit = "months"),
-                                           list(step = "time_unit", variable = "ADY", unit = "weeks"))),
                   content = list(
                     tfl_item(".r", list(code = tfl_r("ggplot(df, aes(AVAL, CNSR))"))),
                     tfl_item(".r", list(code = tfl_r("geom_text(aes(label = fmt_num(AVAL, 1)))")))))
   code <- unlist(strsplit(as.character(tfl_content_code(o)), "\n", fixed = TRUE))
-  expect_true(any(grepl("tte_time(\"months\")", code, fixed = TRUE)))
-  expect_true(any(grepl("ADY / days_per_week", code, fixed = TRUE)))
   expect_true(any(grepl("label = fmt_num(AVAL, 1)", code, fixed = TRUE)))
   expect_false(any(grepl("^if [(]!exists", code)))
   expect_false(any(grepl("(tte_time|fmt_num|days_per_week) <-", code)))

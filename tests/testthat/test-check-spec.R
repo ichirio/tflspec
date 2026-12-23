@@ -116,8 +116,8 @@ test_that("function check by package: a figure's ggsurvfit, ggplot2 and tflspec 
   skip_if_not_installed("haven")
   d <- cs_study()
   copy_series_templates(d, series = "tflspec_v1")
-  o <- tfl_output("F-KM", "figure", label = "KM", data = list(population = "SAF"),
-                  template = list(name = "tflspec_v1/f_km", by = "TRT01A"),
+  o <- tfl_output("F-KM", "figure", label = "KM",
+                  template = list(name = "tflspec_v1/f_km", by = "TRT01A", population = "SAF"),
                   content = list(tfl_item("add_censor_mark", list()),
                                  tfl_item("scale_x_continuous", list(name = "Days")),
                                  tfl_item("theme_tfl", list()),

@@ -343,3 +343,28 @@ test_that("a kept value raises its key problems again: a reader that gathers the
   # (and, not gathered, they stop as the first time did)
   expect_error(tflspec:::.keep_pure("test_keys", key, f), "titel")
 })
+
+test_that("a method's keys are kept once a pass: by the catalog's option, not a study's own function", {
+  ak <- tflspec:::.analysis_item_keys
+  # outside a pass: made each time
+  expect_identical(ak("continuous"), tflspec:::.analysis_item_keys_now("continuous"))
+  expect_true(tflspec::.call_once_open())
+  on.exit(tflspec::.call_once_close(), add = TRUE)
+  keep <- get("keep", envir = tflspec:::.call_once)
+  a <- ak("continuous")
+  expect_identical(a, tflspec:::.analysis_item_keys_now("continuous"))
+  expect_false(is.null(keep[["analysis_item_keys\rcontinuous"]]))
+  expect_identical(ak("continuous"), a)
+  # (another catalog in the option: made again, from that catalog)
+  km <- tflspec::tfl_ard_methods()
+  km$call[km$method == "continuous"] <- "base::paste"
+  withr::local_options(tflspec.ard_methods = km)
+  b <- ak("continuous")
+  expect_identical(b$fn, "base::paste")
+  expect_identical(b, tflspec:::.analysis_item_keys_now("continuous"))
+  # (a study's own function, which the schema does not know: not kept)
+  assign("co_own_method", function(x, y) NULL, envir = globalenv())
+  on.exit(rm("co_own_method", envir = globalenv()), add = TRUE)
+  expect_true("y" %in% ak("co_own_method")$keys)
+  expect_null(keep[["analysis_item_keys\rco_own_method"]])
+})

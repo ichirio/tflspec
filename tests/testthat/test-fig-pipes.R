@@ -19,7 +19,7 @@ test_that("the data piped into ggplot() (%>%, |>, a dot) is the data part's obje
   x <- tfl_fig_content_from_r(code)
   expect_identical(fns_of(x$content), c("ggplot", "geom_line", "theme_bw", "rtfplot"))
   expect_identical(x$content[[1]]$args$data, "plot_data")
-  expect_identical(x$data$steps[[1]]$code,
+  expect_identical(fig_rows_code(x),
                    'plot_data <- adlb %>% filter(PARAMCD == "ALT")')
   expect_false(any_r(x$content))
   # the native pipe: R's own f(x, ...); an assigned plot names its data
@@ -27,15 +27,15 @@ test_that("the data piped into ggplot() (%>%, |>, a dot) is the data part's obje
                                 '  geom_point()',
                                 'ggsave("f.png", p, width = 6, height = 4)'))
   expect_identical(x$content[[1]]$args$data, "p_data")
-  expect_identical(x$data$steps[[1]]$code, "p_data <- dplyr::filter(adlb, AVISITN > 0)")
+  expect_identical(fig_rows_code(x), "p_data <- dplyr::filter(adlb, AVISITN > 0)")
   expect_identical(x$content[[3]]$args$render_width, 6)
   # a dot where the data goes; the data computed in ggplot()'s own argument
   x <- tfl_fig_content_from_r(c('adsl %>% mutate(OLD = AGE >= 65) %>%',
                                 '  ggplot(data = ., aes(AGE, fill = OLD)) + geom_histogram(binwidth = 5)'))
-  expect_identical(x$data$steps[[1]]$code, "plot_data <- adsl %>% mutate(OLD = AGE >= 65)")
+  expect_identical(fig_rows_code(x), "plot_data <- adsl %>% mutate(OLD = AGE >= 65)")
   x <- tfl_fig_content_from_r('ggplot(data = fst[fst$n > 10, ], aes(hr, subgroup)) + geom_point()')
   expect_identical(x$content[[1]]$args$data, "plot_data")
-  expect_identical(x$data$steps[[1]]$code, "plot_data <- fst[fst$n > 10, ]")
+  expect_identical(fig_rows_code(x), "plot_data <- fst[fst$n > 10, ]")
   # a name the program uses already is not taken
   x <- tfl_fig_content_from_r(c('plot_data <- 1',
                                 'adsl %>% filter(AGE > 1) %>% ggplot(aes(AGE)) + geom_histogram(bins = plot_data)'))
@@ -50,7 +50,7 @@ test_that("ggsurvfit()'s fit piped in is the data part's object", {
             '  scale_ggsurvfit(x_scales = list(breaks = seq(0, 60, by = 12)))')
   x <- tfl_fig_content_from_r(code)
   expect_identical(x$content[[1]]$args$x, "plot_fit")
-  expect_match(x$data$steps[[1]]$code, "^plot_fit <- adtte %>% ggsurvfit::survfit2\\(")
+  expect_match(fig_rows_code(x), "^plot_fit <- adtte %>% ggsurvfit::survfit2\\(")
   # (a list of a risk table's or a scale's arguments with numbers built of
   # constants is a map still)
   xs <- x$content[[3]]$args$x_scales
@@ -72,14 +72,14 @@ test_that("a layer's data as a part of the plot's data is its formula", {
   expect_identical(d, c("~subset(.x, censored)", "~subset(.x, censored)",
                         "~subset(.x, censored & time > 0)", "~subset(.x, censored)",
                         "~subset(.x, censored)"))
-  expect_identical(x$data$steps, list())
+  expect_identical(x$data, list())
   # another dataset's part is an object of the data part; a name is a name
   x <- tfl_fig_content_from_r(c('ggplot(alt, aes(TRTA, AVAL)) + geom_boxplot() +',
                                 '  geom_point(data = adlb %>% filter(AVAL > 40), colour = "red") +',
                                 '  geom_text(data = lbl, aes(label = n))'))
   expect_identical(x$content[[3]]$args$data, "alt_geom_point")
   expect_identical(x$content[[4]]$args$data, "lbl")
-  expect_identical(x$data$steps[[1]]$code, "alt_geom_point <- adlb %>% filter(AVAL > 40)")
+  expect_identical(fig_rows_code(x), "alt_geom_point <- adlb %>% filter(AVAL > 40)")
   # a column of another object in the condition: not only the plot's data
   expect_null(.fig_prog_layer_subset(quote(km[km$censored & nrow(km) > 1, ]), "km"))
   expect_null(.fig_prog_layer_subset(quote(km[km$censored, ]), "other"))
@@ -101,7 +101,7 @@ test_that("terms in a list, NULL, { } and if () on the program's flags are the t
                    c("ggplot", "geom_point", "geom_hline", "geom_vline", "geom_abline", "geom_rug",
                      "labs", "theme_bw", "theme", "rtfplot"))
   expect_setequal(attr(x, "objects"), c("refs", "show_ref", "show_n"))
-  expect_identical(x$data$steps, list())
+  expect_identical(x$data, list())
   # a condition of the data stays R, as it is
   x <- tfl_fig_content_from_r(c('ggplot(d, aes(x, y)) + geom_point() +',
                                 '  if (nrow(d) > 10) geom_smooth()'))
@@ -122,7 +122,7 @@ test_that("a step on a flag (if (flag) p <- p + ...) is the branch the flag take
   expect_identical(fns_of(x$content),
                    c("ggplot", "geom_line", "geom_ribbon", "scale_y_continuous", "rtfplot"))
   expect_setequal(attr(x, "objects"), c("show_ci", "log_y"))
-  expect_identical(x$data$steps, list())
+  expect_identical(x$data, list())
 })
 
 test_that("theme_update() is the session's theme with its settings; ggplot2:: is dropped", {
@@ -164,7 +164,7 @@ test_that("a piped program written back draws its figure", {
   env$`%>%` <- dplyr::`%>%`
   orig <- withr::with_package("ggplot2", eval(parse(text = code), env))
   env2 <- list2env(list(adlb = adlb), parent = env)
-  withr::with_package("ggplot2", eval(parse(text = gen), env2))
+  withr::with_package("ggplot2", eval(parse(text = c(fig_rows_code(x), gen)), env2))
   b0 <- ggplot2::ggplot_build(orig)
   b1 <- ggplot2::ggplot_build(env2$content)
   expect_equal(b1$data, b0$data)

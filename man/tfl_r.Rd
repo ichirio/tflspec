@@ -59,19 +59,17 @@ of tflspec's \code{spec/kinds.yml}.}
 
 \item{label}{The report's label (\code{NA}: none).}
 
-\item{common}{Removed: a report has no \code{common:} (spec 9-3); its set
+\item{common}{Removed: a report has no \verb{common:} (spec 9-3); its set
 is the data's (\code{\link[=tfl_set_report_set]{tfl_set_report_set()}}), its set's label the report's
 \code{tokens = list(OUTPUT_POPULATION = )}.  Given, it stops.}
 
 \item{data}{What the report reads, its step 1: a list of definitions
 (\code{id}, \code{from}, \code{subjects_in}, \code{where} ..., one dataset each; in a YAML file
-the report's flat \verb{data:} list) in the report's built data; or, for a
-figure (and a records table that still has the map), a
-list (\code{source} -- \code{"ard"}, \code{"code"} or \code{"dataset"} -- and \code{object},
-\code{steps}, \code{code}, \code{dataset} ...).  A listing's records are a definition
-(\code{list(id = "adae_sub", from = "ADAE", population = "SAF", where = ...,
-arrange = ...)}): it prints the last one.  Its old map (\code{source =
-"dataset"} with \code{dataset}, \code{population}, \code{where}, \code{sort} or \code{steps})
+the report's flat \verb{data:} list) in the report's built data (a records
+table that still has the map: a list, \code{source = "dataset"} and
+\code{dataset}).  A figure's data is its data rows only (spec 1-10): its old
+map (\code{source = "code"} with \code{steps} ...) stops.  A listing's records are a definition
+(\code{list(id = "adae_sub", from = "ADAE", population = "SAF", where = ..., arrange = ...)}): it prints the last one.  Its old map (\code{source = "dataset"} with \code{dataset}, \code{population}, \code{where}, \code{sort} or \code{steps})
 stops (spec 9-3, SR0021).}
 
 \item{codelists}{The report's code lists, by variable: each a list of
@@ -143,7 +141,7 @@ for an argument that is itself a constructor's result.
 arguments by name (\code{args}), and where it came from (\code{from}: \code{"own"},
 \code{"defaults"} or \code{"pattern:<name>"}).
 \item \code{tfl_output()}: one report: \code{id}, \code{kind}, \code{label},
-\code{extends}, \code{data}, \code{codelists}, \code{content} (a list of \code{tfl_item}) and
+\code{data}, \code{codelists}, \code{content} (a list of \code{tfl_item}) and
 \code{page}.
 }
 }

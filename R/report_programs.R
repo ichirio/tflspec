@@ -650,6 +650,9 @@
 .rp_fig_design_plot <- function(ctx, design, codelists) {
   r <- ctx$report
   if (!inherits(design, "tfl_fig_design")) design <- .fig_design_from_list(design)
+  # (the data its layers draw: the report's records row, #1268)
+  o <- ctx$report$spec_output %||% ctx$report$output
+  if (is.null(attr(design, "data_name")) && is.list(o)) attr(design, "data_name") <- .fig_rows_data_name(o)
   # a report with an analysis set: its subjects made in the data part, the
   # datasets the design reads joined to them (A2: no step keeps a
   # population); the analysis data its reads name made with them
@@ -670,9 +673,10 @@
   if (!is.null(sj)) {
     read <- c(read, .rp_fig_subjects_lines(sj, adata))
   } else if (length(adata) || .rp_has_objects(ctx)) {
+    # (in the program's data section already: no second section line)
+    dc <- .rp_data_code(ctx, ctx$shared$ard, adata)
     read <- c(read, "# the report's analysis data (its ARD definition)",
-              .rp_data_code(ctx, ctx$shared$ard, adata),
-              "")
+              dc[dc != "# ---- data ----"], "")
   }
   # after the section's line and the code lists (when there are)
   at <- 1L

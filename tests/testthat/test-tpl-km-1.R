@@ -67,8 +67,12 @@ test_that("f_km resolves: its data two rows filled in, its content the cards", {
 test_that("f_km's filters: where on adtte_sub after the parameter, subject_where on adsl_sub (canon 12-07)", {
   r <- kmc_rows(tfl_template_resolve(kmc_report("  where: !r AGEGR1 == \"<65\"",
                                                 "  subject_where: !r SEX == \"F\""), study = kmc_study))
-  expect_identical(as.character(r$adtte_sub$where), "PARAMCD == \"OS\" & (AGEGR1 == \"<65\")")
+  expect_identical(as.character(r$adtte_sub$where), "PARAMCD == \"OS\" & AGEGR1 == \"<65\"")
   expect_s3_class(r$adtte_sub$where, "tfl_r")
+  # (the where list's conditions: one whose top is `|` in parentheses, #1383 C)
+  r2 <- kmc_rows(tfl_template_resolve(kmc_report("  where: !r AGEGR1 == \"<65\" | SEX == \"F\""),
+                                      study = kmc_study))
+  expect_identical(as.character(r2$adtte_sub$where), "PARAMCD == \"OS\" & (AGEGR1 == \"<65\" | SEX == \"F\")")
   expect_identical(as.character(r$adsl_sub$where), "SEX == \"F\"")
   # a report's data row of the same id adds to the template's
   rep <- kmc_report()

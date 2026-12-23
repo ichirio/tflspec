@@ -15,6 +15,9 @@ analysis:
     - id: adsl_saf
       from: ADSL
       population: SAF
+    - id: adtte_sub
+      from: ADTTE
+      where: !r PARAMCD == "TTSKIN"
   analyses:
     - id: HR
       label: Hazard ratio, all subjects
@@ -68,23 +71,18 @@ analysis:
           )
         )
       purpose: SECONDARY OUTCOME MEASURE
-data:
-  source: code
-  steps:
-    - step: read
-      dataset: ADTTE
-    - step: param
-      value: TTSKIN
-    - step: ard_stats
-      name: est
-      analysis_id: HR, HR_SEX, HR_AGEGR1
-      variable: TRT01A
-      stats: n_obs, estimate, conf.low, conf.high
-      by: SEX, AGEGR1
-    - step: code
-      label: 'the rows to draw: the comparison arm, a heading row per subgroup'
-      out: est
-      code: |-
+    - id: est
+      type: value
+      data: adtte_sub
+      code: !r |-
+        est <- ard_stats(
+          ard,
+          c("HR", "HR_SEX", "HR_AGEGR1"),
+          variable = "TRT01A",
+          stats = c("n_obs", "estimate", "conf.low", "conf.high"),
+          by = c("SEX", "AGEGR1")
+        )
+        # the rows to draw: the comparison arm, a heading row per subgroup
         # an upper limit above this is a model that did not converge (an arm
         # with no event in the subgroup): its hazard ratio is NE
         ne_upper <- 1000
@@ -130,6 +128,7 @@ data:
             txt = ifelse(head, "", txt),
             y = rev(row_number())
           )
+        est
 codelists:
   TRT01A:
     - value: Control

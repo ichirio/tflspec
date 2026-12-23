@@ -4,6 +4,9 @@ reads_study <- function() tfl_read_study_spec(system.file("extdata", "spec-yaml"
 
 reads_an <- function(id) list(list(id = id, method = "cards::ard_tabulate", data = "adsl_sub"))
 
+# an object item that reads the ARD (an ard_stats step of old, #1268)
+reads_est <- list(list(id = "est", type = "value", data = "adsl_sub", code = tfl_r("ard_stats(ard, \"HR\")")))
+
 reads_fig <- function(id, source = NULL, ...) {
   page <- if (!is.null(source)) list(report = list(ard_source = source)) else list()
   spec_output("figure", id, page = page, ...)
@@ -47,7 +50,7 @@ test_that("a figure with no source: its own analyses (a template's) or a design 
   outs <- list(
     F1 = reads_fig("F1", template = list(name = "forest_hr", param = "PFS"),
                    ard = list(analyses = reads_an("HR"))),
-    F2 = reads_fig("F2", data = list(steps = list(list(step = "ard_stats")))),
+    F2 = reads_fig("F2", ard = list(analyses = reads_est)),
     F3 = reads_fig("F3"))
   r <- tfl_ard_reads(reads_study(), outs)
   expect_identical(r$report, c("F1", "F2"))
@@ -92,13 +95,11 @@ reads_invariant <- function(r) {
   expect_true(all(!is.na(r$reads) | (!is.na(r$reason) & nzchar(r$reason))))
 }
 
-reads_stats <- list(list(step = "ard_stats"))
-
-test_that("M1: an ard_stats step under data: stats:, or in a plot of a composed figure, is seen", {
-  f1 <- reads_fig("F1", data = list(stats = reads_stats))
+test_that("M1: an object item that reads `ard`, or an ard_stats step in a plot of a composed figure, is seen", {
+  f1 <- reads_fig("F1", ard = list(analyses = reads_est))
   f2 <- reads_fig("F2")
   f2$plots <- list(a = list(layers = list(list(layer = "point"))),
-                   b = list(stats = reads_stats))
+                   b = list(stats = list(list(step = "ard_stats"))))
   f3 <- reads_fig("F3")
   f3$plots <- list(a = list(layers = list(list(layer = "point"))))
   r <- tfl_ard_reads(reads_study(), list(F1 = f1, F2 = f2, F3 = f3))
@@ -133,11 +134,11 @@ test_that("M3: tfl_ard_number as an item, at the top level or inside a named plo
   reads_invariant(r)
 })
 
-test_that("M4: a content of R code is not looked into; its data steps and own analyses still count", {
+test_that("M4: a content of R code is not looked into; its object items and own analyses still count", {
   code <- tfl_r("ggplot(adsl) + geom_bar(aes(SEX))")
   f1 <- reads_fig("F1", content = code)
   f2 <- reads_fig("F2", content = code, ard = list(analyses = reads_an("HR")))
-  f3 <- reads_fig("F3", content = code, data = list(steps = reads_stats))
+  f3 <- reads_fig("F3", content = code, ard = list(analyses = reads_est))
   r <- tfl_ard_reads(reads_study(), list(F1 = f1, F2 = f2, F3 = f3))
   expect_identical(r$report, c("F2", "F3"))
   expect_identical(r$reads, c("F2", NA))
@@ -173,8 +174,7 @@ test_that("S2: a source that is not understood is a row", {
 
 test_that("S3: a template written in map form ({name: }) with analyses of its own is one own row", {
   f1 <- reads_fig("F1", template = list(name = "forest_hr"),
-                  ard = list(analyses = reads_an("HR")),
-                  data = list(steps = reads_stats))
+                  ard = list(analyses = c(reads_an("HR"), reads_est)))
   r <- tfl_ard_reads(reads_study(), list(F1 = f1))
   expect_identical(nrow(r), 1L)
   expect_identical(r$reads, "F1")

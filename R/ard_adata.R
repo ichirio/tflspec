@@ -31,6 +31,8 @@
   hit <- .adata_memo$sheet
   if (!is.null(hit) && identical(hit$raw, d)) return(hit$out)
   out <- .normalize_ard_sheet(d, "analysis_data")
+  # (a `where` list, YAML in its cell: the one condition, R/data_rows.R)
+  if (nrow(out)) out$where <- .where_cells_joined(out$where)
   # (`subjects_in: none`, the key's fixed value, keeps all: blank -- unless
   # the report has a row of that name, #927)
   if (nrow(out) && !is.null(out$subjects_in)) {
@@ -518,26 +520,31 @@
         "; %s from %s", paste(names(j$vars), collapse = ", "), j$data), ""), collapse = ""), ".")
     }
     out <- c(out, .adata_comment(id, what), jn$checks)
-    # what follows the rows: the columns added, derived, the columns kept,
-    # one row per ..., its code lists; then the row's own R (`then`)
+    # what follows the rows, in the order of the row's keys (spec 1-10-13,
+    # 1-10-16; tflplanner 3-6-6-3, tflspec#1383 F): the subjects and `add`
+    # (one join) and `where` above, then `join`, `derive`, `keep`,
+    # `levels` (the code lists, then the row's own), `distinct`, `arrange`,
+    # and the row's own R (`then`)
     steps <- c(steps0, jn$steps, .derive_steps(r$derive),
-               # the rows' order, after the columns are made (distinct
-               # keeps the first row in it)
-               if (length(arr)) sprintf("dplyr::arrange(%s)",
-                                        paste(.arrange_terms(arr), collapse = ", ")),
                # the columns kept: the subject, those the analyses read on
-               # it (their by, strata, variables), and the ones asked for
+               # it (their by, strata, variables), the ones asked for, and
+               # those `levels` and `arrange` read
                if (length(keep)) sprintf("dplyr::select(%s)",
-                                         paste(unique(c(subj, keep, reads[[id]], .levels_reads(r$levels %||% NA))),
+                                         paste(unique(c(subj, keep, reads[[id]], .levels_reads(r$levels %||% NA),
+                                                        .arrange_reads(arr))),
                                                collapse = ", ")),
-               if (length(dis)) sprintf("dplyr::distinct(%s, .keep_all = TRUE)",
-                                        paste(dis, collapse = ", ")),
                # the same rows as the data it is made from: the same levels --
                # but a dataset read as it is has none yet
                if (length(c(steps0, jn$steps, .split_bar(r$derive), dis, add)) ||
                    (is.null(pop) && !from_data)) lv,
                # the row's own levels
                .row_levels_steps(r$levels %||% NA),
+               if (length(dis)) sprintf("dplyr::distinct(%s, .keep_all = TRUE)",
+                                        paste(dis, collapse = ", ")),
+               # the rows' order, last of the keys (a factor by its levels;
+               # to choose the row `distinct` keeps, `then:` arranges first)
+               if (length(arr)) sprintf("dplyr::arrange(%s)",
+                                        paste(.arrange_terms(arr), collapse = ", ")),
                # the R the row adds after its keys, as written (a step each)
                thn)
     out <- c(out, .make_code(id, base, steps))
@@ -552,4 +559,10 @@
 .arrange_terms <- function(x) {
   x <- sub("^desc[(](.*)[)]$", "-\\1", trimws(x))
   ifelse(startsWith(x, "-"), sprintf("dplyr::desc(%s)", substring(x, 2L)), x)
+}
+
+# The columns `arrange` elements read
+.arrange_reads <- function(x) {
+  if (!length(x)) return(character())
+  sub("^-", "", sub("^desc[(](.*)[)]$", "\\1", trimws(x)))
 }

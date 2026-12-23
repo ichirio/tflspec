@@ -25,7 +25,7 @@ test_that("a call of the program's plot function is read as the lines it runs", 
                                 'ggsave("f.png", p, width = 6, height = 4)'))
   expect_identical(fns_of(x$content), c("ggplot", "stat_summary", "labs", "theme_bw", "rtfplot"))
   # (the function's local data named for the call; its definition not kept)
-  expect_identical(x$data$steps[[1]]$code, 'd_alt <- adlb %>% filter(PARAMCD == "ALT")')
+  expect_identical(fig_rows_code(x), 'd_alt <- adlb %>% filter(PARAMCD == "ALT")')
   expect_identical(x$content[[1]]$args$data, "d_alt")
   expect_identical(x$content[[3]]$args$y, "ALT (U/L)")
   expect_identical(x$content[[3]]$args$x, "Week")
@@ -35,7 +35,7 @@ test_that("a call of the program's plot function is read as the lines it runs", 
   # a default taken; the call bare, or printed
   x <- tfl_fig_content_from_r(c(lab_fn, 'print(lab_plot(adlb, "AST"))'))
   expect_identical(x$content[[3]]$args$y, "Value")
-  expect_identical(x$data$steps[[1]]$code, 'd_ast <- adlb %>% filter(PARAMCD == "AST")')
+  expect_identical(fig_rows_code(x), 'd_ast <- adlb %>% filter(PARAMCD == "AST")')
 })
 
 test_that("two calls arranged by patchwork are two plots, their data apart", {
@@ -44,7 +44,7 @@ test_that("two calls arranged by patchwork are two plots, their data apart", {
   expect_identical(fns_of(x$content)[3:4], c("wrap_plots", "rtfplot"))
   expect_identical(x$content[[1]]$items[[1]]$args$data, "d_alt")
   expect_identical(x$content[[2]]$items[[1]]$args$data, "d_ast")
-  expect_identical(x$data$steps[[1]]$code,
+  expect_identical(fig_rows_code(x),
                    c('d_alt <- adlb %>% filter(PARAMCD == "ALT")',
                      'd_ast <- adlb %>% filter(PARAMCD == "AST")'))
   expect_identical(x$content[[3]]$args$ncol, 1L)
@@ -85,7 +85,7 @@ test_that("a plot function that saves its plot: the save is the program's", {
     'fig("ALT")'))
   expect_identical(fns_of(x$content), c("ggplot", "geom_point", "rtfplot"))
   expect_identical(x$content[[3]]$args$render_width, 6)
-  expect_identical(x$data$steps[[1]]$code, 'p_alt_data <- adlb[adlb$PARAMCD == "ALT", ]')
+  expect_identical(fig_rows_code(x), 'p_alt_data <- adlb[adlb$PARAMCD == "ALT", ]')
 })
 
 test_that("a plot function called in a loop is left to the data part", {
@@ -93,7 +93,7 @@ test_that("a plot function called in a loop is left to the data part", {
                                 'for (prm in c("ALT", "AST")) print(lab_plot(adlb, prm))',
                                 'lab_plot(adlb, "ALT")'))
   expect_identical(fns_of(x$content)[1:2], c("ggplot", "stat_summary"))
-  code <- x$data$steps[[1]]$code
+  code <- fig_rows_code(x)
   # (its definition kept: the loop calls it)
   expect_match(code[1], "^lab_plot <- function")
   expect_true(any(grepl("^for \\(prm", code)))
@@ -135,7 +135,7 @@ test_that("a program's plot function reads and draws as the program does", {
   code2 <- tflspec:::.fig_content_code(list(id = "f", data = x$data, content = x$content))
   env2 <- new.env(parent = env)
   env2$ggsave <- function(...) invisible()
-  eval(parse(text = code2), env2)
+  eval(parse(text = c(fig_rows_code(x), code2)), env2)
   back <- env2$content
   expect_s3_class(back, "ggplot")
   expect_identical(ggplot2::layer_data(back)$y, ggplot2::layer_data(orig)$y)

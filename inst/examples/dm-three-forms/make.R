@@ -32,7 +32,8 @@ writeLines(c("spec_version: 3", "study_id: DM3-SAMPLE", "keys: {id: USUBJID}",
              "settings: {output_path: output/tfl, program_dir: programs/tfl}"),
            file.path(d, "study.yml"))
 writeLines(c("datasets:", "  - {dataset: ADSL, level: ADaM, path: adam/adsl.xpt}",
-             "populations:", "  - id: SAF", "    dataset: ADSL", "    where: !r SAFFL == \"Y\""),
+             "populations:", "  - id: SAF", "    dataset: ADSL", "    where: !r SAFFL == \"Y\"",
+             "    label: Safety Population"),
            file.path(d, "spec", "data.yml"))
 writeLines(c("rounding: sas", "tokens: {COMPANY: Sample Pharma, STATUS: DRAFT}"),
            file.path(d, "spec", "options.yml"))

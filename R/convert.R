@@ -956,13 +956,13 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
 
 # Does a report's analysis set go on its data (`data`, the data map the
 # sheets give back; `kind` the report's)?  When the data reads subjects'
-# records (`source: dataset | code`; a figure's data is its code when it
-# says no source, as a figure of items has it) and names no analysis data
+# records (`source: dataset | code`; a figure's data is its data rows,
+# spec 1-10, no map) and names no analysis data
 # of its own (`data: <id>`: that data has the set, .data_population()); a
 # table's is on its subjects rows, as the analysis_data sheet has it (A2-T)
 .set_on_data <- function(kind, data) {
   if (!is.null(data) && !is.list(data)) return(FALSE)
-  src <- data[["source"]] %||% if (identical(kind, "figure")) "code"
+  src <- data[["source"]]
   isTRUE(as.character(src)[1L] %in% c("dataset", "code")) && is.null(data[["data"]])
 }
 
@@ -1079,26 +1079,35 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
   # `figures` says -- there is nothing of the designer's to convert
   by_items <- !is.null(y) && is.null(y$layers) && is.list(y$content) && length(y$content) > 0L
   if (by_items) {
-    items <- list(data = if (!is.null(y$data)) list(steps = y$data),
+    # (its data: data rows, spec 1-10; a design list's steps are written as
+    # rows and analysis items, .fig_steps_as_rows())
+    dd <- if (length(y$data) && all(vapply(y$data, function(s) is.list(s) && !is.null(s$step), NA))) {
+      .fig_steps_as_rows(c(y$data, y$stats), entry$population)
+    } else list(data = y$data)
+    items <- list(data = dd$data, analysis = dd$analysis,
                   content = lapply(unname(y$content), .item_from_list), template = y$template)
   } else if (kind == "figure" && !is.null(fig) && identical(figures, "items")) {
     # the design's content of function calls (R/fig_content.R); a design
     # it cannot convert stays the designer's, said
-    items <- tryCatch(tfl_fig_content_from_design(y), error = function(e) {
+    items <- tryCatch(tfl_fig_content_from_design(y, population = entry$population), error = function(e) {
       note(id, "figure", id, NA, paste("kept as the designer's pieces:", conditionMessage(e)))
       NULL
     })
   }
+  fig_items <- NULL
   if (!is.null(items)) {
-    data <- items$data
+    data <- if (length(items$data)) items$data
+    fig_items <- items$analysis
     content <- items$content
     if (.conv_is_tpl_spec(items$template)) extra$template <- items$template
     if (!is.null(y$ggplot2_version)) extra$ggplot2_version <- y$ggplot2_version
     if (by_items) for (k in c("plot", "plots", "compose", "figure")) if (!is.null(y[[k]])) extra[[k]] <- y[[k]]
   } else if (kind == "figure" && !is.null(fig)) {
-    data <- list(source = "code")
-    if (!is.null(y$data)) data$steps <- y$data
-    if (!is.null(y$stats)) data$stats <- y$stats
+    # (the designer's pieces: its steps written as data rows and analysis
+    # items, spec 1-10)
+    dd <- .fig_steps_as_rows(c(y$data, y$stats), entry$population)
+    data <- if (length(dd$data)) dd$data
+    fig_items <- dd$analysis
     content <- lapply(y$layers %||% list(), function(l) tfl_item(l$layer %||% "layer", l[setdiff(names(l), "layer")]))
     if (.conv_is_tpl_spec(y$template)) extra$template <- y$template
     for (k in c("ggplot2_version", "plot", "plots", "compose", "figure")) if (!is.null(y[[k]])) extra[[k]] <- y[[k]]
@@ -1191,9 +1200,9 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
       }
     }
   } else if (kind %in% c("figure", "listing")) {
-    # a figure with no design, a listing with no rows yet: nothing of a
-    # table's (its data its own code, or a dataset)
-    data <- list(source = if (kind == "figure") "code" else "dataset")
+    # a figure with no design (its data its data rows, spec 1-10), a listing
+    # with no rows yet: nothing of a table's
+    data <- if (kind == "listing") list(source = "dataset")
   } else {
     # the data stage of a table: the study ARD (`object`), then its steps
     # (the rework step of the sheets, R as it was)
@@ -1249,7 +1258,13 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
   # by hand reads, and whether it reads its ARD (ard TRUE)
   fr <- lf$figures
   fr <- if (is.null(fr) || !nrow(fr)) NULL else fr[!is.na(fr$output_id) & fr$output_id == id, , drop = FALSE]
-  if (!is.null(fr) && nrow(fr)) {
+  if (!is.null(fr) && nrow(fr) && identical(kind, "figure") &&
+      any(c("datasets", "ard") %in% names(fr) & !is.na(unlist(fr[1L, intersect(c("datasets", "ard"), names(fr))])))) {
+    # (a figure's data is its data rows, spec 1-10: the figures row's
+    # datasets and ard cells were its data map's, no longer written, #1268)
+    note(id, "figures", id, "datasets", "not converted: a figure's data is its data rows (spec 1-10)")
+  }
+  if (!is.null(fr) && nrow(fr) && !identical(kind, "figure")) {
     if ("datasets" %in% names(fr) && !is.na(fr$datasets[1L]) && nzchar(trimws(fr$datasets[1L]))) {
       data$datasets <- as.list(.conv_split(fr$datasets[1L]))
     }
@@ -1289,6 +1304,8 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
       # a denominator of numbers: a number, or a map by the by's values
       ard_part$analyses <- lapply(ard_part$analyses, function(m) {
         if (!is.null(m$denominator)) m$denominator <- .den_yaml(m$denominator)
+        # (an object item's type after its id, as it is written, #1268)
+        if (!is.null(m$type)) m <- m[c("id", "type", setdiff(names(m), c("id", "type")))]
         if (inherits(m$by, "tfl_unset")) m$by <- list()
         # an item's levels a map; its condition rows and calls from their sheets
         if (is.character(m$levels)) m$levels <- .levels_map(m$levels)
@@ -1306,6 +1323,20 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
         m
       })
     }
+  }
+  # a figure's statistics steps: analysis items (objects) of its own
+  if (length(fig_items)) ard_part$analyses <- c(ard_part$analyses, fig_items)
+  if (identical(kind, "figure") && length(ard_part$analysis_data) && is.list(data) && is.null(names(data))) {
+    # (the sheet's rows are the report's: a design's own rows -- of its
+    # steps, or the subjects row of a design of none -- only when it has none)
+    data <- NULL
+  }
+  # (a figure with no ARD analysis -- none, or only its objects' items --
+  # has its rows as its `data:`, as it was written, #1268)
+  if (identical(kind, "figure") && length(ard_part$analysis_data) && is.null(data) &&
+      all(vapply(ard_part$analyses %||% list(), function(m) isTRUE(m$type %in% c("model", "value")), NA))) {
+    data <- ard_part$analysis_data
+    ard_part$analysis_data <- NULL
   }
   # a listing's records: its data row, the last (spec 9-3, SR0021), of id
   # <dataset in lower case>_sub; a sheet that names one of the report's
@@ -1357,6 +1388,13 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
   if (nrow(rrow)) {
     dc <- if ("data_code" %in% names(rrow)) rrow$data_code[1L] else NA
     cc <- if ("content_code" %in% names(rrow)) rrow$content_code[1L] else NA
+    if (!is.na(dc) && nzchar(trimws(dc)) && kind %in% c("figure", "listing")) {
+      # (a figure's or a listing's data is its data rows, spec 1-10: no map
+      # of code, #1268)
+      stop(sprintf(paste0("%s %s: the report sheet's `data_code` is not read for a %s: its data must be ",
+                          "a list of data rows (spec 1-10), the R as a row's `then:` or `code:` on the ",
+                          "analysis_data sheet."), kind, sQuote(id, FALSE), kind), call. = FALSE)
+    }
     if (!is.na(dc) && nzchar(trimws(dc))) {
       # the data as code; what else the data stage says (a figure's steps)
       # is kept beside it, and said

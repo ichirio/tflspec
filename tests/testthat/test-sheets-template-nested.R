@@ -197,3 +197,17 @@ test_that("demog back to YAML into an empty folder: maps named with no row (shee
   nc <- r$not_converted
   expect_true(any(grepl("analysis_ids", nc$reason) & nc$output %in% "T-11"))
 })
+
+test_that("10-2-6: a template report's own content is a template_rows row of YAML, named on template_maps", {
+  # (a report of a series template, tflspec_v1/t_dm_baseline, with a card
+  # of its own)
+  o <- tfl_set_report_set(tfl_output("T-9", "table", label = "Demographics",
+                                     template = list(name = "tflspec_v1/t_dm_baseline",
+                                                     args = list(by = "TRT01A"))), "SAF")
+  o$content <- list(tfl_item("plan_paginate_rows", list(max_rows = 24L)))
+  expect_no_warning(sh <- tfl_sheets_from_spec(tn_study(), list(`T-9` = o)))
+  expect_identical(sh$template_maps$param, ".content")
+  expect_identical(sh$template_rows$value[sh$template_rows$param == ".content"],
+                   "- plan_paginate_rows:\n    max_rows: 24")
+  expect_false(any(grepl("content", sh$not_converted$reason)))
+})

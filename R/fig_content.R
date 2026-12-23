@@ -1074,26 +1074,33 @@ tfl_plot <- function(name, items = list(), from = "own", input = NULL, form = c(
 
 # ---- the code ---------------------------------------------------------------
 
-# The figure's code from its content: the data part (its steps, as the
-# designer writes them), then each plot (p_<name>, or `name` for one plot)
+# The figure's code from its content (its data is its data rows, made
+# before it by the report's program, spec 1-10): each plot (p_<name>, or `name` for one plot)
 # its items `+`-ed in order, then the arrangement into `name`.  The study's
 # figure setup is around it (theme_tfl(), scale_colour_tfl(),
 # tfl_colours()).  Returns the lines, with the attributes of
 # tfl_fig_design_code()'s (reads, libs, needs, ard).
+# The data a figure report's layers draw, by its data rows (#1268): its
+# records row (the last row with no analysis set), else its subjects row;
+# NULL when it has no row
+.fig_rows_data_name <- function(output) {
+  rows <- Filter(function(r) !is.null(r$id), .output_data_rows(output))
+  rec <- Filter(function(r) is.null(r$population), rows)
+  pick <- if (length(rec)) rec[[length(rec)]] else if (length(rows)) rows[[1L]]
+  if (!is.null(pick)) as.character(pick$id)
+}
+
 .fig_content_code <- function(output, name = "content") {
   parts <- .fig_split_content(output$content)
   lv <- .codelist_levels(.codelists_rows(output$codelists, output$id), output$id)
-  # (the report's subjects, when made: its reads joined to them)
-  d <- .fig_steps_code(output$data$steps %||% list(), lv, order = TRUE,
-                       subjects = attr(output, "fig_subjects"))
   head <- if (length(lv)) .codelists_head(lv)
   plots <- parts$plots
   one <- length(plots) == 1L
   pre <- character()
   body <- character()
-  libs <- c("dplyr", "ggplot2", d$libs)
+  libs <- c("dplyr", "ggplot2")
   needs <- character()
-  ard <- any(vapply(output$data$steps %||% list(), function(s) identical(s$step, "ard_stats"), NA))
+  ard <- FALSE
   k_ard <- 0L
   for (p in plots) {
     target <- if (one) name else .fig_plot_name(p$name)
@@ -1164,19 +1171,16 @@ tfl_plot <- function(name, items = list(), from = "own", input = NULL, form = c(
     libs <- c(libs, "patchwork")
     body <- c(body, .fig_compose_lines(name, plots, parts$compose))
   }
-  # (what a code step does not keep, read after it: stopped)
-  .fig_kept_check(d, c(pre, body))
   code <- c(
     section("data"),
-    head, d$code,
+    head,
     if (length(pre)) c(pre, ""),
     section("plot"),
     .fig_cards_style(output),
     .fig_factor_dodge(body),
     .fig_image_save(output, parts$image, name))
   code <- .code_lines(code)
-  design_like <- list(data = output$data$steps %||% list())
-  code <- .fig_rename_df(code, tfl_fig_data_name(design_like))
+  code <- .fig_rename_df(code, .fig_rows_data_name(output))
   code <- .fig_tidy_names(code)
   needs <- setdiff(unique(needs), c("ggplot2", "ggsurvfit", "patchwork"))
   # no head (.fig_script_head() is a script of its own's): the content is
@@ -1186,7 +1190,7 @@ tfl_plot <- function(name, items = list(), from = "own", input = NULL, form = c(
   # -- tfl_content_run() evaluates both first too; it calls order_levels()
   # of the arms, and its items may call the setup's theme_tfl(), which no
   # head carries
-  .fig_code_out(code, d$reads, unique(libs), needs, ard = ard)
+  .fig_code_out(code, character(), unique(libs), needs, ard = ard)
 }
 
 # The figure style of a card figure's template, where its style (the series'
@@ -1351,11 +1355,27 @@ tfl_plot <- function(name, items = list(), from = "own", input = NULL, form = c(
 #' @param design The design: a list of `data` (its steps), `layers`, `plot`
 #'   (the figure-wide settings) and, for a composed figure, `plots` and
 #'   `compose`.
-#' @return A list: `data` (the report's `data:`, its steps the design's,
-#'   with the x axis's breaks as a `code` step when the figure uses them),
-#'   `content` (the items: [tfl_item()] and [tfl_plot()]), `template`.
+#' @param population The report's analysis set (a population id), or `NULL`:
+#'   its subjects row (`{id: adsl_sub, from: ADSL, population: <set>}`) the
+#'   records rows read.
+#' @return A list: `data` (the report's data rows, spec 1-10: an object of
+#'   the design's steps a row, its steps the row's keys -- `where`,
+#'   `derive` -- or its `then:` R; a code step a row of `code:`; the x
+#'   axis's breaks too when the figure uses them), `analysis` (its
+#'   statistics steps -- survfit, summary ... -- as analysis items that are
+#'   objects, `type: model` / `value` with `code:` on `data`, as f_km's
+#'   km_fit), `content` (the items: [tfl_item()] and [tfl_plot()]),
+#'   `template`.
 #' @noRd
-tfl_fig_content_from_design <- function(design) {
+tfl_fig_content_from_design <- function(design, population = NULL) {
+  x <- .fig_design_items(design)
+  # (the report's data: rows and analysis items, spec 1-10; #1268)
+  d <- .fig_steps_as_rows(x$data$steps, population)
+  list(data = d$data, analysis = d$analysis, content = x$content, template = x$template)
+}
+
+# The design's content items, its data the design's steps (`data$steps`)
+.fig_design_items <- function(design) {
   design <- if (inherits(design, "tfl_fig_design")) design else .fig_design_from_list(design)
   if (length(design$plots)) {
     return(tryCatch(.fig_compose_to_items(design), error = function(e) {
@@ -1641,7 +1661,7 @@ tfl_args_from_r <- function(fn, text) {
     sub <- design$plots[[nm]]
     sub <- if (inherits(sub, "tfl_fig_design")) sub else .fig_design_from_list(sub)
     if (length(sub$plots)) .ard_stop("a composed figure inside a composed figure is not converted.")
-    x <- tfl_fig_content_from_design(sub)
+    x <- .fig_design_items(sub)
     if (inherits(x$content, "tfl_r") || any(vapply(x$content, inherits, NA, "tfl_plot"))) {
       .ard_stop(sprintf("the composed figure's plot `%s` is a figure of its own or has panels: not converted.", nm))
     }

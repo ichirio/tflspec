@@ -246,6 +246,7 @@ test_that("a figure of a `figure:` key: its content code is written with the rep
 # ---- a figure made in a session (canon 11-15: every way applies the set) ----
 
 test_that("a figure made in a session applies its report's set: tfl_content_code(), tfl_content_run(), tfl_run_output()", {
+  skip("designer moves to attic: #1268 B")
   skip_on_cran()
   skip_if_not_installed("haven")
   skip_if_not_installed("withr")
@@ -337,7 +338,7 @@ test_that("figure own code: layer_code with statements is written; an item argum
   km <- function(item) {
     writeLines(c("id: F-1", "kind: figure", "label: KM",
                  "template: {name: tflspec_v1/f_km, population: SAF, param: OS, by: TRT01A}",
-                 "data: {population: SAF}", "content:", item), file.path(out, "F-1.yml"))
+                 "content:", item), file.path(out, "F-1.yml"))
     tfl_resolve_output(tfl_read_outputs(d)[["F-1"]], st)
   }
   # (layer_code: the statements on `p`, several in one)

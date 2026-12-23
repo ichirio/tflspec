@@ -20,10 +20,8 @@ params:
     tier: usual
     description: Whether the risk table is shown.
 data:
-  source: code
-  population: SAF
-  steps:
-    - {step: read, dataset: ADTTE}
+  - {id: adsl_sub, from: ADSL, population: SAF}
+  - {id: adtte_sub, from: ADTTE, subjects_in: adsl_sub}
 content:
   - demo_curves: {data: adtte_sub, strata: "{by}", risktable: "{risktable}", linewidth: !series line_width}
 page:

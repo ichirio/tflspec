@@ -11,6 +11,8 @@
 \alias{.assumption_value_text}
 \alias{.assumptions_rows}
 \alias{.assumptions_write}
+\alias{.call_once_close}
+\alias{.call_once_open}
 \alias{.calls_helper}
 \alias{.check_rel_path}
 \alias{.content_to_check}
@@ -64,8 +66,6 @@
 \alias{.spec_kind_sheets}
 \alias{.spec_one_line}
 \alias{.spec_version}
-\alias{.step_keeps_population}
-\alias{.step_keeps_population_text}
 \alias{.study_file}
 \alias{.study_files}
 \alias{.study_part_file}
@@ -196,6 +196,9 @@ the columns:
 \item \code{kind}: \code{"subject"} for a row with \code{population} (the subjects), else
 \code{"records"} (a row with \code{subjects_in}, or one made from another row).
 \item \code{field}: the row's key.
+\item \code{item}: for a \code{where} list (its conditions joined by \code{&}), 1 .. k, a
+map row each condition, in the list's order; \code{NA} for any other field
+(a \code{where} of one condition included).
 \item \code{input}, \code{tier}, \code{rows}, \code{default}, \code{default_kind}, \code{label_en},
 \code{label_ja}: the key's GUI type, display attribute, the kind of data row
 it is for (\code{subject}, \code{records}, \code{all}), what a blank key is (a list

@@ -13,8 +13,10 @@ test_that("the map of every tflspec_v1 template is made, each {name} a param or 
     tpl <- paste0("tflspec_v1/", t)
     m <- tfl_template_data_fields(tpl)
     expect_s3_class(m, "data.frame")
-    expect_identical(names(m), c("order", "row_id", "kind", "field", "input", "tier", "rows", "default", "default_kind", "label_en", "label_ja",
-                                 "text", "params", "via", "edit"))
+    expect_identical(names(m), c("order", "row_id", "kind", "field", "item", "input", "tier", "rows", "default",
+                                 "default_kind", "label_en", "label_ja", "text", "params", "via", "edit"))
+    # (`item` only on a where list's rows, 1 .. k in a row's where)
+    expect_true(all(is.na(m$item[m$field != "where"])), info = t)
     expect_identical(m$order, seq_len(nrow(m)), info = t)
     expect_true(all(m$kind %in% c("subject", "records")), info = t)
     expect_true(all(m$edit %in% c("param", "part", "fixed")), info = t)
@@ -31,7 +33,7 @@ test_that("the map of every tflspec_v1 template is made, each {name} a param or 
     # (a row's fields in the card's order, rows as the template writes them)
     for (r in unique(m$row_id)) {
       f <- m$field[m$row_id == r]
-      known_f <- f[f %in% card_order]
+      known_f <- unique(f[f %in% card_order])
       expect_identical(known_f, intersect(card_order, known_f), info = paste(t, r))
       expect_identical(f[[1L]], "id")
     }
@@ -39,13 +41,26 @@ test_that("the map of every tflspec_v1 template is made, each {name} a param or 
   }
 })
 
-test_that("f_km's map: where traced to param and where, the kinds of its rows", {
+test_that("f_km's map: its where list a map row each condition, the kinds of its rows", {
   m <- tfl_template_data_fields("tflspec_v1/f_km")
+  # (the where list: the parameter's condition, then the where param; no
+  # computed value between them, #1383 C)
   w <- m[m$row_id == "adtte_sub" & m$field == "where", ]
-  expect_identical(w$text, "{rec_where}")
-  expect_setequal(w$params[[1L]], c("param", "where"))
-  expect_identical(w$via[[1L]], "rec_where")
-  expect_identical(w$edit, "part")
+  expect_identical(w$item, 1:2)
+  expect_identical(w$text, c("PARAMCD == \"{param}\"", "{where}"))
+  expect_identical(w$params[[1L]], "param")
+  expect_identical(w$params[[2L]], "where")
+  expect_identical(lengths(w$via), c(0L, 0L))
+  expect_identical(w$edit, c("part", "param"))
+  # (one condition: one row, no item)
+  s <- m[m$row_id == "adsl_sub" & m$field == "where", ]
+  expect_identical(c(s$text, s$edit), c("{subject_where}", "param"))
+  expect_identical(s$item, NA_integer_)
+  # (a field of a computed value: traced to the params it reads)
+  th <- m[m$row_id == "adtte_sub" & m$field == "then", ]
+  expect_identical(c(th$text, th$edit), c("{rec_then}", "part"))
+  expect_true("rec_then" %in% th$via[[1L]])
+  expect_true(length(th$params[[1L]]) > 0L)
   expect_identical(unique(m$kind[m$row_id == "adsl_sub"]), "subject")
   expect_identical(unique(m$kind[m$row_id == "adtte_sub"]), "records")
   pop <- m[m$row_id == "adsl_sub" & m$field == "population", ]
@@ -57,7 +72,7 @@ test_that("f_km's map: where traced to param and where, the kinds of its rows", 
   sub_in <- m[m$row_id == "adtte_sub" & m$field == "subjects_in", ]
   expect_identical(c(sub_in$text, sub_in$edit), c("adsl_sub", "fixed"))
   expect_identical(m$field[m$row_id == "adtte_sub"],
-                   c("id", "from", "subjects_in", "where", "add", "then"))
+                   c("id", "from", "subjects_in", "where", "where", "add", "then"))
   # (fixed text and params: part)
   l <- tfl_template_data_fields("tflspec_v1/l_records")
   a <- l[l$row_id == "lst_sub" & l$field == "arrange", ]

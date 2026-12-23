@@ -134,8 +134,10 @@ test_that("SR1299 the bundled templates' sample values", {
   # (the dataset its two rows read)
   expect_identical(smp(tfl_arg_defs(template = "tflspec_v1/t_event"), "from"), "ADAE")
   expect_identical(e[[1L]]$where, tfl_r('TRTEMFL == "Y"'))
-  for (nm in c("t_by_visit", "l_records")) {
-    expect_true(all(lengths(tfl_arg_defs(template = paste0("tflspec_v1/", nm))$sample) == 0L), info = nm)
+  # (the group variable and a listing's columns: none, in any template)
+  for (f in list.files(system.file("series", "tflspec_v1", "templates", package = "tflspec"), "[.]yml$")) {
+    d <- tfl_arg_defs(template = paste0("tflspec_v1/", sub("[.]yml$", "", f)))
+    expect_true(all(lengths(d$sample[d$name %in% c("by", "columns")]) == 0L), info = f)
   }
   # a new full report with only what has no sample resolves
   made <- function(nm) {

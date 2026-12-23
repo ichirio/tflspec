@@ -536,6 +536,9 @@ tfl_ars <- function(ard_spec, table_spec = NULL, report_spec = NULL,
     out <- r$output_id
     tag <- paste(out, r$analysis_id, sep = " / ")
     m <- r$method
+    # (a `type: model|value` item -- a kept object, no method -- makes no
+    # ARD: no ARS analysis, #1268)
+    if (isTRUE(tolower(r$type %||% "") %in% c("model", "value")) || is.na(m %||% NA)) next
     # a keyword's function name is the keyword's method
     km <- .method_key(m, keys)
     if (!is.na(km)) m <- keys$method[km]

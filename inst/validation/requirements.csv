@@ -307,7 +307,6 @@
 "SR0249","SR0235","5-11","guard","`plan_digits()` の変数が、どの解析の行の変数でもない (error)","tfl_check_spec","","active","5-11-17 K11 実装済"
 "SR0250","SR0235","5-11","guard","data の行に解析対象集団が 2 つ以上あり、どの BIGN の解析も帳票の集団を示さない (error)","tfl_check_spec","","active","5-11-17 K12 実装済"
 "SR0251","SR0235","5-11","guard","図・一覧が被験者の記録を読み、解析対象集団が無い (warning)","tfl_check_spec","","active","5-11-17 K13 実装済"
-"SR0252","SR0235","5-11","guard","図・一覧の data のステップが、集団のフラグで行を絞り込む (error)","tfl_check_spec","","active","5-11-17 K14 実装済"
 "SR0253","SR0235","5-11","guard","帳票の解析対象集団が、`data.yml` に無い (error)","tfl_check_spec","","active","5-11-17 K15 実装済"
 "SR0254","SR0235","5-11","guard","ページの集団が、どの data の行にも無い (warning)","tfl_check_spec","","active","5-11-17 K16 実装済"
 "SR0255","SR0235","5-11","guard","目次の集団と、帳票の data の集団が違う (warning)","tfl_check_spec","","active","5-11-17 K17 実装済"

@@ -122,7 +122,7 @@ test_that("the catalog's new cards: labelled, their shown arguments typed, each 
 
 test_that("a figure of these runs: mean +/- SE over groups, an ECDF, brewer colours, theme_bw", {
   o <- spec_output("figure", "F-1",
-    data = list(source = "code", steps = list(list(step = "read", dataset = "ADSL"))),
+    data = list(list(id = "df", from = "ADSL")),
     content = list(
       tfl_item("ggplot", list(data = "df", mapping = list(x = "AGEGR1", y = "TRTDURD", colour = "TRT01A",
                                                          group = "TRT01A"))),
@@ -145,7 +145,7 @@ test_that("a figure of these runs: mean +/- SE over groups, an ECDF, brewer colo
   expect_true(any(grepl("fun.args = list(mult = 1)", code, fixed = TRUE)))
   expect_true(any(grepl("scale_colour_brewer(palette = \"Dark2\", name = \"Treatment\")", code, fixed = TRUE)))
   adsl <- tfl_example_adam()$ADSL
-  p <- suppressWarnings(spec_content_run(o, list(adsl = adsl)))
+  p <- suppressWarnings(spec_content_run(o, list(df = adsl)))
   expect_s3_class(p, "ggplot")
   b <- suppressWarnings(ggplot2::ggplot_build(p))
   expect_length(b$data, 3L)

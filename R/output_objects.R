@@ -5,29 +5,12 @@
 #  objects placed by `page: layout:`) is R/page_objects.R's.
 # ============================================================================
 
-# A figure's datasets: those its data steps read, from data.yml's paths
+# A figure's data: its data rows (spec 1-10), each by its id -- the data
+# part of the study's ARD program run from the study folder; the content
+# reads them by name
 .contents_fig_data <- function(o, study, dir) {
-  ds <- study$data$datasets %||% list()
-  have <- toupper(vapply(ds, function(z) z$dataset %||% NA_character_, ""))
-  steps <- o$data$steps %||% list()
-  reads <- unique(toupper(unlist(lapply(steps, function(s) if (is.list(s)) s$dataset))))
   data <- list()
-  for (r in reads) {
-    i <- match(r, have)
-    if (is.na(i)) .ard_stop(sprintf("%s reads %s, which spec/data.yml does not list.", o$id, r))
-    p <- ds[[i]]$path
-    if (!grepl("^([A-Za-z]:)?[/\\\\]", p)) p <- file.path(dir, p)
-    .data_file_must_exist(r, ds[[i]]$path, dir)
-    data[[tolower(r)]] <- .read_adam(p, r, study)
-  }
-  # the report's analysis data its reads name (`data:`): its data part of
-  # the ARD program run from the study folder (tfl_ard_code(part = "data"))
-  ids <- unique(unlist(lapply(steps, function(s)
-    if (is.list(s) && identical(s$step, "read")) .fig_read_data(s))))
-  # (data rows, not steps: every row, by its id; the content reads them by name)
-  if (!length(steps)) {
-    ids <- unique(c(ids, unlist(lapply(.output_data_rows(o), function(r) if (is.list(r)) r$id))))
-  }
+  ids <- unique(unlist(lapply(.output_data_rows(o), function(r) if (is.list(r)) r$id)))
   if (length(ids)) {
     old <- .ctx_set(list(plain_ns = TRUE, study_setup = FALSE))
     on.exit(.ctx_set(old), add = TRUE)

@@ -276,6 +276,16 @@ checked identical when rewritten).  No program's text in
   `out/*/data/`, `out/*/study_setup.R` and `_snaps/golden-rtf.md`.
 
 
+- 2026-12-20 (tflspec#1268, spec 1-10-1-1): a report's `data:` is data rows
+  only; a figure's `data:` map is no longer read.  Rewritten by a one-off script
+  (not kept): the `data:` of F-14-2-1..4 in `study/sample/` and
+  `study/sample-company/` and the same reports' `output` and `spec_output` in
+  `in/sample.rds` and `in/sample-company.rds` -- a figure's population its
+  subjects row (`{id: adsl_sub, from: ADSL, population: SAF}`), its steps a
+  records row (`where`, `then`) and analysis items (F-14-2-3's `fit`, a
+  `type: model` item; F-14-2-4's `est`, a `type: value` item, its rows after
+  its `analysis_data` rows).  No file under `out/` changed.
+
 ## Rows a page: each template's own value (12-18)
 
 The series has one rows-a-page value per template (`max_rows_t_summary`,

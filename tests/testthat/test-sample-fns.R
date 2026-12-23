@@ -180,6 +180,10 @@ test_that("inst/examples/dm-three-forms: programs/ and output/ are what make.R m
   }
   for (f in list.files("output")) {
     expect_identical(sf_body(file.path(to, "output", f)), sf_body(file.path("output", f)), info = f)
+    # (the page header, which sf_body leaves out, prints the analysis set's
+    # label from data.yml, as the committed output has it)
+    expect_match(paste(readLines(file.path(to, "output", f)), collapse = "\n"),
+                 "(Safety Population)", fixed = TRUE, info = f)
   }
   expect_setequal(list.files(file.path(to, "output")), list.files("output"))
 })

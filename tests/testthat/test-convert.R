@@ -160,11 +160,11 @@ test_that("a study's sheets convert to the YAML files, the rest is listed", {
   expect_identical(cols[[1L]]$args$collapse_repeats, TRUE)
   expect_identical(l1$content[[1L]]$args$type, "multiline")
   expect_identical(l1$content[[2L]]$args$max_rows, 22L)
-  # the figure: its steps under data, its layers as items, plot beside
+  # the figure: its steps as data rows (spec 1-10), its layers as items, plot beside
   f1 <- outs[["F-1"]]
   expect_identical(f1$kind, "figure")
-  expect_identical(f1$data$source, "code")
-  expect_identical(f1$data$steps[[1L]]$dataset, "ADTTE")
+  expect_null(names(f1$data))
+  expect_true("ADTTE" %in% vapply(f1$data, function(r) as.character(r$from %||% NA), ""))
   expect_identical(vapply(f1$content, `[[`, "", "fn"), c("km_curve", "hline"))
   expect_identical(f1$plot$x_label, "Time")
   # an old design is read as the designer read it (YAML 1.1: yes is TRUE)
@@ -205,7 +205,7 @@ test_that("the objects route writes what the files route writes", {
   }
 })
 
-test_that("a hand-written figure's datasets and ARD, and a row's note, go to YAML and back", {
+test_that("a hand-written figure's datasets and ARD are not converted (data rows only); a row's note goes to YAML and back", {
   skip_if_not_installed("openxlsx")
   from <- conv_study(withr::local_tempdir())
   books <- file.path(from, "spec", c("table_spec.xlsx", "report_spec.xlsx"))
@@ -221,15 +221,13 @@ test_that("a hand-written figure's datasets and ARD, and a row's note, go to YAM
   sheets$ard$analyses$note <- c("why this analysis", rep(NA, nrow(sheets$ard$analyses) - 1L))
   to <- withr::local_tempdir()
   copy_series_templates(to, series = "tflspec_v1")
-  tfl_yaml_from_sheets(sheets, to, overwrite = TRUE)
+  r <- tfl_yaml_from_sheets(sheets, to, overwrite = TRUE)
   f1 <- tfl_read_outputs(to)[["F-1"]]
-  expect_identical(unlist(f1$data$datasets), c("ADSL", "ADTTE"))
-  expect_true(isTRUE(f1$data$ard))
+  expect_null(f1$data$datasets)
+  expect_true(any(r$not_converted$output == "F-1" & r$not_converted$column == "datasets"))
   t1 <- tfl_read_outputs(to)[[sheets$ard$analyses$output_id[1L]]]
   expect_identical(t1$ard$analyses[[1L]]$note, "why this analysis")
   back <- tfl_sheets_from_yaml(to)
-  expect_identical(back$listing$figures$datasets, "ADSL | ADTTE")
-  expect_identical(back$listing$figures$ard, "TRUE")
   expect_identical(back$ard$analyses$note[1L], "why this analysis")
 })
 
@@ -257,7 +255,7 @@ test_that("a figure with no design gets nothing of a table's", {
   tfl_yaml_from_sheets(sheets, to, overwrite = TRUE)
   f1 <- tfl_read_outputs(to)[["F-1"]]
   expect_identical(f1$kind, "figure")
-  expect_identical(f1$data$source, "code")
+  expect_null(f1$data)
   expect_length(f1$content, 0L)
   # and back: no figure design for it
   expect_null(tfl_sheets_from_yaml(to)$figures[["F-1"]]$template)

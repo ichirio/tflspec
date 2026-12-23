@@ -1,8 +1,8 @@
 # tfl_check_spec(adam = ): an analysis whose n is a count of subjects, with a
 # subject counted more than once in one of its groups (SR1212-SR1214).  For
 # any group (by, strata, per), not one variable: after the data row's steps
-# the check runs here (the conditions, a plain `derive`, `arrange` and
-# `distinct`), the rows of each group are compared with the subjects they
+# the check runs here (the conditions, a plain `derive` and `distinct`),
+# the rows of each group are compared with the subjects they
 # are of.  A data check, with the study's data as the `!=` check reads them
 # (.ne_na_reader()): a warning, nothing rewritten.  The message says what
 # was found and where to look; it does not name a fix, as the check cannot
@@ -78,7 +78,7 @@
 # The rows an analysis counts, as its program makes them: its dataset (with
 # the datasets sheet's derive), the subjects it is joined to, its
 # population's condition and derive (of the same dataset), each analysis
-# data row's condition, derive, arrange and distinct, its own condition and
+# data row's condition, derive and distinct, its own condition and
 # derive.  NULL when a step cannot be run here
 .nsub_rows <- function(x, r, subj, get_df) {
   if (!is.null(.item_conditions(r))) return(NULL)
@@ -111,34 +111,16 @@
     if (length(c(cell(row, "code"), cell(row, "then")))) return(NULL)
     df <- .nsub_derive(.n_keep(df, cell(row, "where")), cell(row, "derive"))
     if (is.null(df)) return(NULL)
-    arr <- unlist(lapply(cell(row, "arrange"), .split_bar))
+    # (`distinct` before `arrange`, tflspec#1383 F: the first row of the
+    # data's own order; the order does not change who is counted)
     dis <- unlist(lapply(cell(row, "distinct"), .split_bar))
     if (length(dis)) {
       if (!all(dis %in% names(df))) return(NULL)
-      ord <- .nsub_order(df, arr)
-      if (is.null(ord)) return(NULL)
-      df <- df[ord, , drop = FALSE]
       df <- df[!duplicated(df[dis]), , drop = FALSE]
     }
   }
   if (is.null(df)) return(NULL)
   .nsub_derive(.n_keep(df, cell(r, "where")), cell(r, "derive"))
-}
-
-# The rows' order of an `arrange` (columns, -column, desc(column)); NULL
-# when one is not a column of `df`
-.nsub_order <- function(df, arr) {
-  if (!length(arr)) return(seq_len(nrow(df)))
-  keys <- lapply(arr, function(t) {
-    t <- trimws(t)
-    desc <- grepl("^-|^desc[(]", t)
-    v <- gsub("^-|^desc[(]|[)]$", "", t)
-    if (!v %in% names(df)) return(NULL)
-    z <- xtfrm(df[[v]])
-    if (desc) -z else z
-  })
-  if (any(vapply(keys, is.null, TRUE))) return(NULL)
-  do.call(order, unname(keys))
 }
 
 # `df` with the columns a derive makes (`NAME = expression | ...`, each in

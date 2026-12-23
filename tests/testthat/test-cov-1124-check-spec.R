@@ -208,19 +208,6 @@ test_that("an entry's named field that is not a field of R is placed by its name
   expect_identical(lv[[1L]]$kinds, character())
 })
 
-# ---- the population steps (R/check_spec_static.R) -------------------------------
-
-test_that("a population that is not a map, or has no id, reads no variables", {
-  pops <- list("SAF", list(where = "SAFFL == \"Y\""), list(id = "ITT", where = "ITTFL == \"Y\""))
-  expect_identical(.check_pop_vars(pops), list(ITT = "ITTFL"))
-})
-
-test_that("a flag step with no variable keeps no population", {
-  pops <- list(list(id = "SAF", where = "SAFFL == \"Y\""))
-  expect_null(.step_keeps_population(list(step = "flag"), pops))
-  expect_null(.step_keeps_population(list(step = "filter", expr = NA), pops))
-})
-
 # ---- the study's code lists (R/check_spec_study_refs.R) -------------------------
 
 c24_study <- function() tfl_read_study_spec(system.file("extdata", "spec-yaml", package = "tflspec"))
