@@ -32,8 +32,9 @@ ep_with <- list(
   f_km.summary_labels = list(list("content", "summary_stats", list("n", "pvalue"))),
   # (the comparison's and the summary's params: only with what they change)
   f_km.ref_group = list(list("content", "summary_stats", list("hr"))),
-  f_km.strata = list(list("content", "summary_stats", list("hr"))),
-  f_km.formats = list(list("content", "summary_stats", list("median", "hr"))),
+  # (a hazard ratio asks for its reference group, SR1220)
+  f_km.strata = list(list("content", "summary_stats", list("hr")), list("content", "ref_group", "Control")),
+  f_km.formats = list(list("content", "summary_stats", list("median", "hr")), list("content", "ref_group", "Control")),
   # (the Total column's heading: only with the column)
   # (the page variable the page heading and the Missing page's name belong to)
   t_summary.page_heading = list(list("analysis", "page_by", "SEX")),
