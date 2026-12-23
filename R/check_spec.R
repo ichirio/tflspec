@@ -579,6 +579,10 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
   .series_fns_scope(sf_was)
   # (with the study's data, each dataset read once for the data checks: a
   # `!=` that drops the rows where the variable is NA)
+  # (the data checks' ARD definition: of these reports, built once)
+  .check_ard$ids <- setdiff(ids, bad)
+  .check_ard$value <- NULL
+  on.exit({ .check_ard$ids <- NULL; .check_ard$value <- NULL }, add = TRUE)
   get_df <- if (!is.null(adam) && !isFALSE(adam) && !is.null(study$dir)) .ne_na_reader(study, adam)
   rows[[length(rows) + 1L]] <- .check_ne_na_rows(study, adam, setdiff(ids, bad), study_wide,
                                                  get_df = get_df)
@@ -623,6 +627,25 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
     .check_rel_path(out_dir, study$dir)
   } else NA_character_
   out
+}
+
+# The ARD definition the data checks read: of the reports the run checks (and
+# the study's own rows), built once for the run -- not once for each data
+# check, and not of every report of the study.  Outside a run, the study's
+# whole as before.  An error is raised for each caller to take as it did.
+.check_ard <- new.env(parent = emptyenv())
+.check_ard$ids <- NULL
+.check_ard$value <- NULL
+.check_ard_spec <- function(study) {
+  if (is.null(.check_ard$ids)) return(.ard_spec_of_study(study, any_record = FALSE)$spec)
+  if (is.null(.check_ard$value)) {
+    .check_ard$value <- list(v = tryCatch(
+      .ard_spec_of_study(study, output_id = .check_ard$ids, any_record = FALSE)$spec,
+      error = function(e) e))
+  }
+  v <- .check_ard$value$v
+  if (inherits(v, "error")) stop(v)
+  v
 }
 
 # One report file as the check takes it: the report read (or the error), the

@@ -3,9 +3,10 @@
 # the bundled ADSL with three reports: X-OK, X-ARG (an argument the function
 # does not have) and X-COL (a variable the data has not).
 
-cf_report <- function(id, cols = "cols", variable = "SEX") {
+cf_report <- function(id, cols = "cols", variable = "SEX", unused = FALSE) {
   c("spec_version: 3", paste0("id: ", id), "kind: table", paste0("label: 'Report ", id, "'"),
     "template:", "  name: [tflspec_v1/page_standard, tflspec_v1/style_table]",
+    if (unused) c("codelists:", "  AGEGR1:", "    - value: '<65'"),
     "data:", "  - id: adsl_saf", "    from: ADSL", "    population: SAF",
     "analysis:", "  - id: CAT", "    label: Sex", "    method: categorical", "    data: adsl_saf",
     "    by: [TRT01A]", paste0("    variables: [", variable, "]"),
@@ -170,4 +171,15 @@ test_that("SR1411 tfl_check_spec() still gives its own columns", {
   d <- cf_study()
   p <- tfl_check_spec(d, "X-ARG", adam = FALSE)
   expect_identical(names(p), c("output_id", "part", "item", "level", "message", "settled_by"))
+})
+
+test_that("SR1411 the same findings come on every call, also the warning given once a session", {
+  skip_if_not_installed("haven")
+  d <- cf_study()
+  writeLines(cf_report("X-UNU", unused = TRUE), file.path(d, "spec", "outputs", "X-UNU.yml"))
+  a <- tfl_check_findings(d, "X-UNU")
+  expect_true(any(grepl("used by no step", a$message, fixed = TRUE)))
+  b <- tfl_check_findings(d, "X-UNU")
+  expect_identical(b$message, a$message)
+  expect_true(all(a$message %in% tfl_check_findings(d, "X-UNU", data = TRUE)$message))
 })

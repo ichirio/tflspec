@@ -449,6 +449,7 @@
 "test-check-findings.R","SR1411 a study folder with ( + [ in its name works","ST0970","SR1411",""
 "test-check-findings.R","SR1411 the datasets are kept between calls with keep_data, and let go by a call without","ST0971","SR1411",""
 "test-check-findings.R","SR1411 tfl_check_spec() still gives its own columns","ST0972","SR1411",""
+"test-check-findings.R","SR1411 the same findings come on every call, also the warning given once a session","ST0973","SR1411",""
 "","","","SR0886","R/ard_spec.R: tfl_ard_code() / man/tfl_ard_code.Rd"
 "","","","SR0003","R/spec_keys.R: .spec_keys_all(); R/spec_keys.R: .spec_keys_of(); R/spec_yaml.R: tfl_read_output() / man/tfl_read_output.Rd"
 "","","","SR0004","R/spec_keys.R: .spec_keys_find(); R/spec_keys.R: .spec_keys_stop(); R/spec_study.R: tfl_read_study_spec() / man/tfl_read_study_spec.Rd; R/spec_yaml.R: tfl_read_output() / man/tfl_read_output.Rd"

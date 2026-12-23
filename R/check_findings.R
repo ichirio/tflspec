@@ -90,6 +90,9 @@ tfl_check_findings <- function(study, output_id = NULL, data = FALSE,
   on.exit(end_keep(), add = TRUE)
   end_yaml <- .findings_keep_yaml()
   on.exit(end_yaml(), add = TRUE)
+  # (the warning of a code list no step uses is given once a session; the
+  # findings are the same on every call)
+  rm(list = ls(.cl_unused_memo, all.names = TRUE), envir = .cl_unused_memo)
   .check_run$study_wide <- isTRUE(study_wide)
   .check_run$last <- NULL
   on.exit({ .check_run$study_wide <- NULL; .check_run$last <- NULL }, add = TRUE)

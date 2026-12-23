@@ -23,7 +23,7 @@
   # (a definition that cannot be made -- a `from` that is no dataset, a
   # population that is none: its message, the report named in it)
   err <- NULL
-  x <- tryCatch(suppressMessages(suppressWarnings(.ard_spec_of_study(study, any_record = FALSE)$spec)),
+  x <- tryCatch(suppressMessages(suppressWarnings(.check_ard_spec(study))),
                 error = function(e) { err <<- e; NULL })
   if (is.null(x)) {
     if (inherits(err, "tflspec_ard_spec_error")) {
