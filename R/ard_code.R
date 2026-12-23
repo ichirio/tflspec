@@ -2245,8 +2245,10 @@
       if (is.null(set)) next
       rest <- sub("^[^\n]*\n", "", code[k])
       steps <- strsplit(set, " |>\n", fixed = TRUE)[[1L]]
-      # (its code lists once, at the end: the subjects' steps put them)
-      steps <- steps[steps != paste0("  ", .levels_step)]
+      # (its code lists once, at the end: the subjects' steps put them -- when
+      # they do not, a row of a `then` only (page_by's page_subjects()), the
+      # set's stay, or the subjects lose their code lists' order)
+      if (grepl(.levels_step, rest, fixed = TRUE)) steps <- steps[steps != paste0("  ", .levels_step)]
       set <- paste(steps, collapse = " |>\n")
       # (the set's condition and the subset are two filter() calls)
       code[k] <- paste0(d, " <- ", set, " |>\n", rest)
