@@ -51,7 +51,19 @@
     t("template", "ai", "logical"),
     t("template", "extends", "text|list"),
     t("template", c("params", "groups", "derive", "check", "data", "analysis", "content", "page",
-                    "figure_style"), "any"))
+                    "figure_style"), "any"),
+    # spec/data.yml's sets, a series' series.yml and a `page:` line: closed
+    # lists (SR0004); their values are read where they are used, no type yet
+    t("data_yml", c("datasets", "populations", "records", "objects", "groups"), "any"),
+    t("data_datasets", c("dataset", "level", "path", "derive"), "any"),
+    t("data_populations", c("id", "dataset", "where", "derive", "label"), "any"),
+    t("data_records", c("id", "dataset", "where", "label", "any_label"), "any"),
+    t("data_objects", c("id", "code", "label"), "any"),
+    t("data_groups", c("id", "label", "levels"), "any"),
+    t("data_levels", c("level", "where"), "any"),
+    t("series_yml", c("spec_version", "name", "package", "label", "released", "needs", "fixes",
+                      "values", "descriptions", "codelists", "groups", "styles"), "any"),
+    t("page_line", c("left", "center", "right", "row_height_twips"), "any"))
 })
 
 # The types of every part: study.yml's fields from inst/spec/study_fields.yml

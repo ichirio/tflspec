@@ -2,6 +2,7 @@
 % Please edit documentation in R/tflplanner_exports.R, R/tpl_data_fields.R
 \name{tflspec-for-tflplanner}
 \alias{tflspec-for-tflplanner}
+\alias{.adam_meta_used}
 \alias{.ai_adam_files}
 \alias{.ai_asm_write}
 \alias{.ai_assumption_value}
