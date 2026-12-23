@@ -22,6 +22,30 @@
 # list's labels), the plan_labels() item the template has taking them, else
 # an item of its own.
 .tpl_labels_items <- function(content, codelists) {
+  .page_levels_labelled(.tpl_labels_items0(content, codelists))
+}
+
+# The page order a template gives (plan_levels(group1 = page_levels(ard, "SEX"))) names the
+# pages by their codes, but the table's pages carry their labels: the order then names them
+# by the labels the content gives the variable, or rtfreporter finds none of the values and
+# falls back to the alphabet (SR1305)
+.page_levels_labelled <- function(content) {
+  if (inherits(content, "tfl_r") || !is.list(content)) return(content)
+  for (k in seq_along(content)) {
+    it <- content[[k]]
+    g <- if (identical(it$fn, "plan_levels")) it$args$group1
+    if (!inherits(g, "tfl_r")) next
+    m <- regmatches(as.character(g), regexec('^page_levels\\(ard, "([^"]+)"\\)$', as.character(g)))[[1L]]
+    if (length(m) != 2L) next
+    lab <- .bign_labels(content, m[[2L]])
+    if (is.null(lab)) next
+    txt <- if (inherits(lab, "tfl_r")) as.character(lab) else paste(deparse(lab, width.cutoff = 500L), collapse = "")
+    content[[k]]$args$group1 <- tfl_r(sprintf('page_levels(ard, "%s", labels = %s)', m[[2L]], txt))
+  }
+  content
+}
+
+.tpl_labels_items0 <- function(content, codelists) {
   if (inherits(content, "tfl_r") || !is.list(content)) return(content)
   dict <- Filter(Negate(is.null), lapply(codelists, .tpl_cl_dict))
   if (!length(dict)) return(content)

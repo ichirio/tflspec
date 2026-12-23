@@ -856,7 +856,8 @@ drop_empty_groups <- function(ard) {
 # subject variable) in their order: the factor's levels the ARD holds
 # (a code list's order, a last Missing page), else as the rows come.
 #   page_levels(ard, "SEX")
-page_levels <- function(ard, var) {
+#   page_levels(ard, "SEX", labels = c(F = "Female", M = "Male"))   # the pages as the table names them
+page_levels <- function(ard, var, labels = NULL) {
   gk <- grep("^group[0-9]+$", names(ard), value = TRUE)
   out <- character()
   for (g in gk) {
@@ -866,7 +867,13 @@ page_levels <- function(ard, var) {
     f <- Find(is.factor, lv)
     out <- c(out, if (!is.null(f)) levels(f) else unique(vapply(lv, function(x) as.character(x[[1L]]), "")))
   }
-  unique(out[!is.na(out)])
+  out <- unique(out[!is.na(out)])
+  # (the table's pages carry the labels of the code list: the order names them so)
+  if (is.character(labels) && !is.null(names(labels))) {
+    hit <- out %in% names(labels)
+    out[hit] <- unname(labels[out[hit]])
+  }
+  out
 }
 
 # The kinds of rows an ARD has that ard_risk_diff() and keep_min_pct() read
@@ -1791,11 +1798,13 @@ bign_values <- function(ard, labels = NULL, total = NULL, page = NULL) {
       }
       v
     })
-    return(list(n = function(data) {
+    fn <- function(data) {
       lv <- unique(as.character(unlist(data[[page]])))
       lv <- lv[!is.na(lv)]
       if (length(lv) == 1L && lv %in% names(per)) per[[lv]] else NULL
-    }))
+    }
+    attr(fn, "page") <- page
+    return(list(n = fn))
   }
   n <- n[nzchar(nm)]
   names(n) <- relab(names(n), 1L)

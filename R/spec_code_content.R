@@ -54,6 +54,68 @@
   out
 }
 
+# The heading's N of every column the table has (SR1319): a table with two or more column
+# variables, whose heading cells say `{n}` over a variable's values, needs the N of the
+# group each such cell stands for -- named as the column is, each part by its own variable's
+# labels.  A column with none stops, naming it: rtfreporter would take the nearest outer
+# group's N (the arm's under a sex's cell), a number that is not the column's.
+# (a heading with no `{n}`, an N that is no named vector, and a table made by a program
+# the heading's values of which are the program's: nothing to check)
+.header_n_check <- function(p, id = NULL) {
+  cols <- p$roles$cols
+  data <- p$data
+  if (length(cols) < 2L || !is.data.frame(data) || !all(cols %in% names(data))) return(invisible(p))
+  n <- NULL
+  cells <- list()
+  labs <- list()
+  for (l in p$layers) {
+    if (identical(l$kind, "header")) {
+      if (!is.null(l$fields$values$n)) n <- l$fields$values$n
+      cells <- c(cells, l$fields$header$cells)
+    } else if (identical(l$kind, "labels")) {
+      for (v in names(l$fields$labels)) labs[[v]] <- l$fields$labels[[v]]
+    }
+  }
+  depth <- unique(unlist(lapply(cells, function(ce) {
+    if (is.character(ce$text) && is.character(ce$span) && any(grepl("{n}", ce$text, fixed = TRUE))) match(ce$span, cols)
+  })))
+  depth <- sort(depth[!is.na(depth)])
+  if (!length(depth)) return(invisible(p))
+  page <- if (is.function(n)) attr(n, "page", exact = TRUE)
+  parts_of <- function(d) {
+    d <- d[stats::complete.cases(d[cols]), cols, drop = FALSE]
+    unique(lapply(seq_len(nrow(d)), function(i) vapply(cols, function(v) {
+      x <- as.character(d[[v]][i])
+      l <- labs[[v]]
+      if (is.character(l) && !is.null(names(l)) && x %in% names(l)) unname(l[x]) else x
+    }, "")))
+  }
+  check <- function(nn, d, where) {
+    if (!is.numeric(nn) || is.null(names(nn))) return()
+    for (pt in parts_of(d)) for (j in depth) {
+      key <- paste(pt[seq_len(j)], collapse = "____")
+      if (!key %in% names(nn)) {
+        .ard_stop(sprintf(paste0("%sthe column heading has no N for the column %s (%s): its cell ",
+                                 "is named %s, and the heading's N are named %s.  A number of the ",
+                                 "outer group would stand in its place."),
+                          if (length(id)) paste0("Report ", id, ": ") else "", paste(pt[seq_len(j)], collapse = " / "),
+                          where, key, paste(utils::head(names(nn), 12L), collapse = ", ")))
+      }
+    }
+  }
+  if (is.function(n)) {
+    if (is.null(page) || !page %in% names(data)) return(invisible(p))
+    for (v in unique(as.character(data[[page]][!is.na(data[[page]])]))) {
+      d <- data[as.character(data[[page]]) %in% v, , drop = FALSE]
+      nn <- n(d)
+      if (is.null(nn)) .ard_stop(sprintf("%sthe column heading has no N for the page %s = %s",
+                                          if (length(id)) paste0("Report ", id, ": ") else "", page, v))
+      check(nn, d, paste0(page, " ", v))
+    }
+  } else check(n, data, "the table")
+  invisible(p)
+}
+
 # the `n` of BIGN's values: the program's `bign$n`, a list's own `n`
 .bign_n_of <- function(value) {
   if (inherits(value, "tfl_r")) return(tfl_r(paste0(unclass(value), "$n")))
@@ -409,6 +471,8 @@ tfl_content_run <- function(output, data, study = NULL) {
   for (cl in pl$steps) p <- run(cl, p)
   # cells only place statistics (canon 11-10): one the ARD lacks stops
   .cells_vs_ard(p, id)
+  # the heading's N of every column: one that is missing stops (SR1319)
+  .header_n_check(p, id)
   p
 }
 
