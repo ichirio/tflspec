@@ -1456,7 +1456,11 @@ tfl_args_from_r <- function(fn, text) {
 }
 
 # The image saved, when its rtfplot item names a file: at its size on the page
-# and its resolution, in its format (`{output_id}` filled)
+# and its resolution, in its format (`{output_id}` filled).  Two writers:
+# a study's program (code option study_setup, its setup sourced) saves with
+# fig_save_pages(), a file a page when the figure is a list of pages
+# (R/fig_paginate.R); code a user runs on its own (tfl_content_code()) only
+# calls what ggplot2 has: ggsave().
 .fig_image_save <- function(output, img, name = "content") {
   if (is.null(img$file) || !nzchar(img$file)) return(character())
   pg <- output$page %||% list()
@@ -1466,7 +1470,8 @@ tfl_args_from_r <- function(fn, text) {
   fmt <- img$format %||% tools::file_ext(file)
   if (!nzchar(fmt)) fmt <- "png"
   c("", "# the image's file",
-    sprintf("ggsave(%s, %s, width = %s, height = %s, dpi = %s, device = %s)",
+    sprintf("%s(%s, %s, width = %s, height = %s, dpi = %s, device = %s)",
+            if (isTRUE(.ctx("study_setup"))) "fig_save_pages" else "ggsave",
             q(file), name, format(sz$width_in), format(sz$height_in),
             format(as.numeric(img$render_dpi %||% 300)), q(fmt)))
 }

@@ -57,6 +57,8 @@ ep_with <- list(
                                           list("analysis", "risk_diff_arms", c("Drug X", "Control"))),
   t_hierarchy.risk_diff_header = list(list("analysis", "risk_diff", TRUE),
                                             list("analysis", "risk_diff_arms", c("Drug X", "Control"))),
+  # (conditions or a variable's values are the rows, not both)
+  f_rate_plot.events = list(list("analysis", "row_var", NULL)),
   t_hierarchy.worst_levels = list(list("analysis", "worst_var", "AESEV"))
 )
 
@@ -66,7 +68,9 @@ ep_allow <- c(
   l_records.formats = "a listing counts nothing: formats is kept as every template has it",
   "f_box.x_angle=\"0\"" = "the default, level",
   "f_trend.x_angle=\"0\"" = "the default, level",
-  t_hierarchy.risk_diff_method = "newcombe is the one method: its only value is the default"
+  t_hierarchy.risk_diff_method = "newcombe is the one method: its only value is the default",
+  "f_rate_plot.sort=\"risk_diff\"" = "the default for a variable's values",
+  f_rate_plot.risk_diff_method = "newcombe is the one method: its only value is the default"
 )
 
 # Values that stop with a message of their own, as they should

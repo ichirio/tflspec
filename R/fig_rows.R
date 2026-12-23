@@ -1,0 +1,130 @@
+# ---- the parts a figure of rows shares ---------------------------------------------
+#
+# A figure with a row a term (the forest plot, the rate plot) puts the row
+# places, the text columns beside the rows, the reference line, the interval
+# lines (with an arrow where one runs past the axis) and the "favours" labels
+# in the same way.  These functions are those parts: each takes the place of
+# the reference line and the kind of the axis (linear or log) as arguments, so
+# one drawing serves a hazard ratio (reference 1, log) and a difference
+# (reference 0, linear).  They read no ARD and count nothing.
+
+# The y places of `n` rows, the first row highest (n, n - 1, ..., 1)
+.fig_row_y <- function(n) rev(seq_len(n))
+
+# Text columns beside the rows, each as wide as its widest cell (a mono font):
+# `cols` a named list of character vectors, one cell a row; the name is the
+# column's heading.  Gives the rows' text (the columns joined by two spaces)
+# and the heading's text over them, as list(rows =, heading =)
+.fig_text_columns <- function(cols) {
+  pad <- function(x, w) formatC(x, width = -w)
+  w <- vapply(names(cols), function(k) max(nchar(c(k, cols[[k]]))), 0)
+  list(rows = do.call(paste, c(Map(pad, cols, w), sep = "  ")),
+       heading = paste(unlist(Map(pad, names(cols), w)), collapse = "  "))
+}
+
+# The arrows of the intervals that go beyond the axis's ends `lim`: a row
+# each, the last 4% of the axis up to the end (an interval that is wholly
+# beyond an end is its arrow alone); `log` says the axis is a log axis
+.fig_interval_arrows <- function(rows, lim, log = FALSE) {
+  tr <- if (log) base::log else identity
+  un <- if (log) base::exp else identity
+  d <- (tr(lim[[2L]]) - tr(lim[[1L]])) * 0.04
+  low <- which(rows$conf.low < lim[[1L]])
+  high <- which(rows$conf.high > lim[[2L]])
+  data.frame(y = rows$y[c(low, high)],
+             x = rep(c(un(tr(lim[[1L]]) + d), un(tr(lim[[2L]]) - d)), c(length(low), length(high))),
+             xend = rep(lim, c(length(low), length(high))))
+}
+
+# The marks of the rows `pts` (columns estimate, conf.low, conf.high, y) on `g`:
+# the reference line at `ref`, the interval lines, the points (`size_by_n`: by
+# the column n_obs).  `opt` is pp_default_options("forest")'s reader
+# (key, default).
+.fig_interval_layers <- function(g, pts, ref, opt, size_by_n = FALSE) {
+  line_width <- as.numeric(opt("line_width", 0.5))
+  shape <- pp_shape_code(opt("point_shape", "solid_square"))
+  g <- g +
+    ggplot2::geom_vline(xintercept = ref, linetype = opt("ref_linetype", "dashed"),
+                        colour = opt("ref_line_colour", "grey50"),
+                        linewidth = as.numeric(opt("ref_line_width", 0.5))) +
+    ggplot2::geom_errorbar(ggplot2::aes(xmin = .data$conf.low, xmax = .data$conf.high),
+                           orientation = "y", width = as.numeric(opt("errorbar_width", 0.25)),
+                           linewidth = line_width, na.rm = TRUE)
+  g <- g + if (isTRUE(size_by_n)) {
+    ggplot2::geom_point(ggplot2::aes(size = .data$n_obs), shape = shape, na.rm = TRUE)
+  } else {
+    ggplot2::geom_point(shape = shape, size = as.numeric(opt("point_size", 2.5)), na.rm = TRUE)
+  }
+  if (isTRUE(size_by_n)) g <- g + ggplot2::scale_size_area(max_size = 4, guide = "none")
+  g
+}
+
+# The "favours" labels under an axis: `favours` (two texts) left and right of
+# `ref`, at the row place `y`
+.fig_favours_layer <- function(favours, ref, y, base_size) {
+  ggplot2::annotate("text", x = c(ref, ref), y = y, label = paste0(c("", "  "), favours, c("  ", "")),
+                    hjust = c(1, 0), size = base_size / ggplot2::.pt * 0.8)
+}
+
+# The arrows past the axis, drawn as `.fig_interval_arrows()` gives them
+.fig_arrow_layer <- function(ends, line_width) {
+  ggplot2::geom_segment(ggplot2::aes(x = .data$x, xend = .data$xend, y = .data$y, yend = .data$y),
+                        data = ends, inherit.aes = FALSE, linewidth = line_width,
+                        arrow = grid::arrow(length = grid::unit(2, "mm")))
+}
+
+# The width, in inches, of the widest of the texts `x` set in `size` points
+# (`face` "plain" or "bold"), measured on a null device: a column of names or
+# numbers is as wide as its widest cell, whatever the rows of a page hold
+.fig_text_width_in <- function(x, size = 8, face = "plain") {
+  x <- as.character(x[!is.na(x)])
+  if (!length(x)) return(0)
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off(), add = TRUE)
+  gp <- grid::gpar(fontsize = size, fontface = face)
+  max(vapply(x, function(s) grid::convertWidth(grid::grobWidth(grid::textGrob(s, gp = gp)), "in",
+                                               valueOnly = TRUE), 0))
+}
+
+# The "favours" labels under an axis, below its tick labels, left and right of
+# `ref`: a layer drawn outside the panel (the plot clips off).  `at` is where
+# `ref` sits across the panel, 0 to 1.
+.fig_favours_below <- function(favours, at, base_size, panel_in = 4, drop_pt = 24) {
+  size <- base_size * 0.8
+  gap <- .fig_favours_gap(base_size)
+  txt <- .fig_favours_text(favours, at, base_size, panel_in)
+  one <- function(label, hjust, x) grid::textGrob(
+    label, x = grid::unit(x, "npc") + grid::unit(if (hjust == 1) -gap else gap, "in"),
+    y = grid::unit(0, "npc") - grid::unit(drop_pt, "pt"),
+    hjust = hjust, vjust = 1, gp = grid::gpar(fontsize = size, lineheight = 0.9))
+  ggplot2::annotation_custom(grid::gTree(children = grid::gList(
+    one(txt[[1L]], 1, at), one(txt[[2L]], 0, at))),
+    xmin = -Inf, xmax = Inf, ymin = -Inf, ymax = Inf)
+}
+
+# two characters' width: the clear gap between a favours text and the line
+.fig_favours_gap <- function(base_size) 2 * .fig_text_width_in("x", base_size * 0.8)
+
+# the two texts, each wrapped at its spaces to fit its half of the panel
+# (`panel_in` inches wide, `at` across it) less the gap
+.fig_favours_text <- function(favours, at, base_size, panel_in = 4) {
+  size <- base_size * 0.8
+  gap <- .fig_favours_gap(base_size)
+  wrap <- function(label, room) {
+    words <- strsplit(label, " ", fixed = TRUE)[[1L]]
+    out <- character()
+    cur <- ""
+    for (w in words) {
+      cand <- if (nzchar(cur)) paste(cur, w) else w
+      if (nzchar(cur) && .fig_text_width_in(cand, size) > room) {
+        out <- c(out, cur)
+        cur <- w
+      } else {
+        cur <- cand
+      }
+    }
+    paste(c(out, cur), collapse = "\n")
+  }
+  list(wrap(favours[[1L]], max(at * panel_in - gap, 0.3)),
+       wrap(favours[[2L]], max((1 - at) * panel_in - gap, 0.3)))
+}

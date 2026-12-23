@@ -65,14 +65,16 @@ gf_reports <- list(
   t_summary = list("table", list(population = "SAF", by = list("TRT01A"), continuous = list("AGE"),
                                        categorical = list("SEX"))),
   f_trend = list("figure", list(population = "SAF", from = "ADLB", param = "ALT",
-                                      by = "TRT01A", value = "CHG"))
+                                      by = "TRT01A", value = "CHG")),
+  f_rate_plot = list("figure", list(population = "SAF", from = "ADAE", by = "TRT01A", row_var = "AEDECOD",
+                                          risk_diff_arms = list("Drug X", "Control")))
 )
 
 # a report's template and its output id ("f_km#options": f_km, "X-f_km-options")
-# the reports to run: the risk difference's needs the package ratesci, and only it
+# the reports to run: the risk difference's needs the package ratesci, and only those
 gf_names <- function() {
   nm <- names(gf_reports)
-  if (requireNamespace("ratesci", quietly = TRUE)) nm else setdiff(nm, "t_hierarchy#risk_diff")
+  if (requireNamespace("ratesci", quietly = TRUE)) nm else setdiff(nm, c("t_hierarchy#risk_diff", "f_rate_plot"))
 }
 
 gf_template <- function(nm) sub("#.*$", "", nm)
