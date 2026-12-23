@@ -1,3 +1,4 @@
+# SR1387 (K30, chapter 5-11)
 # A report's own cell template (`default`, or a bare one) that the ARD rows it
 # is for never reach (tfl_check_spec(build = TRUE), the app's preview reads the
 # rows): rtfreporter picks a cell template by variable, then context, then

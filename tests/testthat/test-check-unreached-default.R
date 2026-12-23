@@ -1,3 +1,4 @@
+# SR1387 (K30)
 # tfl_check_spec(build = TRUE): a cell template of the report's own (`default`,
 # or a bare one) that its ARD rows never reach is a warning row.  Fictional
 # data only: the package's sample ADSL.
@@ -47,7 +48,7 @@ ud_rows <- function(d) {
   r[r$part %in% "build" & r$item %in% "plan_cells.default", , drop = FALSE]
 }
 
-test_that("a report's default cell template that its rows never reach is a warning; named by the context it is quiet", {
+test_that("SR1387, K30: a report's default cell template that its rows never reach is a warning; named by the context it is quiet", {
   skip_on_cran()
   for (p in c("haven", "cards", "rtfreporter")) skip_if_not_installed(p)
   d <- ud_study(file.path(tempdir(), "ud-1"))
