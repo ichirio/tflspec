@@ -125,7 +125,7 @@
   must <- chr("col_header_must")
   use <- .ch_use(env[["col_header"]], env[["col_header_auto"]], keys, must, report)
   list(keys = keys, must = must, off = chr("col_header_off"),
-       automatic = env[["col_header_auto"]], source = use$source,
+       automatic = env[["col_header_auto"]], source = use$source, used = use$cells,
        # (the template's own default header gave way: what it lacks)
        fell_back = if (!report && length(use$missing)) use$missing else character())
 }
@@ -171,7 +171,9 @@
   if (drop && !is.null(report$template)) report$template[["col_header"]] <- NULL
   o <- .tr_resolve(report, template, study)
   info <- attr(o, "col_header")
-  if (!is.null(info)) info$auto <- .ch_card_header(o)
+  # (the header the derive made, wherever the template hands it: a plan_col_header card
+  # or a content function's own argument; not the first card, which a parent may bring)
+  if (!is.null(info)) info$auto <- info$used %||% .ch_card_header(o)
   list(output = o, info = info, given = given)
 }
 

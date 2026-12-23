@@ -197,7 +197,7 @@ test_that("SR1401: tfl_col_header_fit(was =) takes the line of a variable that w
 test_that("SR1400: sample_dm_fn has its automatic header; a template with no col_header says so", {
   a <- tfl_col_header_auto(list(id = "X", kind = "table", template = list(
     name = "tflspec_v1/sample_dm_fn", by = "TRT01A")), study = ch_study)
-  expect_true("{col}" %in% a$text)
+  expect_identical(a$text[!is.na(a$text)], "{col}")
   expect_error(tfl_col_header_auto(list(id = "X", kind = "listing", template = list(
     name = "tflspec_v1/l_records", from = "ADAE", columns = "AEDECOD")), study = ch_study), "has no `col_header`")
 })
@@ -226,4 +226,23 @@ test_that("SR1402: t_shift's own three-line header (arm; a text over the arm; th
   expect_no_error(tfl_template_resolve(ch_report("t_shift", col_header = own), study = ch_study))
   # no line for the categories: a misfit
   expect_error(tfl_template_resolve(ch_report("t_shift", col_header = own[1:4]), study = ch_study), "no line for")
+})
+
+test_that("SR1400: the automatic header is the header the table prints, a card's or a content function's", {
+  for (tpl in c("t_summary", "t_hierarchy", "t_shift", "t_by_visit", "t_event",
+                "t_listing_summary", "t_pk_conc", "sample_dm_fn")) {
+    if (is.null(ep_reports[[tpl]])) next
+    f <- tempfile(fileext = ".yml")
+    writeLines(c("id: X", ep_reports[[tpl]]), f)
+    rep <- .series_read_yaml(f)
+    o <- tfl_template_resolve(rep, study = ch_study)
+    if (is.null(attr(o, "col_header"))) next
+    used <- NULL
+    for (it in unclass(o)[["content"]]) {
+      a <- unclass(it)[["args"]]
+      used <- a[["header"]] %||% a[["col_header"]] %||% used
+    }
+    expect_equal(tflspec:::.ch_frame(tfl_col_header_auto(rep, study = ch_study)),
+                 tflspec:::.ch_frame(used), ignore_attr = TRUE, info = tpl)
+  }
 })
