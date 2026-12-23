@@ -1,7 +1,11 @@
 # With `comparison`, f_forest_hr's hazard ratio, interval and N come from the
 # records of the two arms compared (`ref` and `comparison`), in a study of
 # three arms as well as two.  Fictional data: Drug X's subjects split into
-# Drug X and Drug Y, Control as it is.
+# Drug X and Drug Y, Control as it is; the study's values are the codes P, A, B
+# with a code list (`ref` and `comparison` are the data's values).
+
+# the values are codes; the code list shows them as the arms' names
+f2_labels <- c("codelists:", "  TRT01A: [{value: P, label: Control}, {value: A, label: Drug X}, {value: B, label: Drug Y}]")
 
 f2_study <- function(reports, three = TRUE, tpl = "tflspec_v1/f_forest_hr") {
   d <- tempfile("f2")
@@ -14,8 +18,10 @@ f2_study <- function(reports, three = TRUE, tpl = "tflspec_v1/f_forest_hr") {
     x <- as.data.frame(e[[nm]])
     for (v in intersect(c("TRT01A", "TRT01P"), names(x))) {
       a <- as.character(x[[v]])
-      if (three) a[as.character(x$USUBJID) %in% y & a %in% "Drug X"] <- "Drug Y"
-      x[[v]] <- a
+      # (the study's values are codes, shown by a code list: P Control, A Drug X, B Drug Y)
+      code <- ifelse(a %in% "Control", "P", ifelse(a %in% "Drug X", "A", NA_character_))
+      if (three) code[as.character(x$USUBJID) %in% y & a %in% "Drug X"] <- "B"
+      x[[v]] <- code
     }
     haven::write_xpt(x, file.path(d, "adam", paste0(nm, ".xpt")))
   }
@@ -24,7 +30,7 @@ f2_study <- function(reports, three = TRUE, tpl = "tflspec_v1/f_forest_hr") {
   out <- file.path(d, "spec", "outputs")
   dir.create(out, recursive = TRUE, showWarnings = FALSE)
   for (k in names(reports)) {
-    writeLines(c(paste0("id: ", k), "kind: figure", paste("label:", k), reports[[k]]),
+    writeLines(c(paste0("id: ", k), "kind: figure", paste("label:", k), reports[[k]], f2_labels),
                file.path(out, paste0(k, ".yml")))
   }
   d
@@ -42,7 +48,7 @@ f2_ard <- function(d, id) {
 }
 
 f2_base <- c("template:", "  name: tflspec_v1/f_forest_hr", "  population: ITT", "  param: OS",
-             "  by: TRT01A", "  subgroup_vars: [SEX]", "  ref: Control",
+             "  by: TRT01A", "  subgroup_vars: [SEX]", "  ref: P",
              "  conditions:", "    - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}")
 
 # plain coxph on the records of the arms: HR, interval, N of the model
@@ -62,14 +68,14 @@ f2_rows <- function(ard, comparison) {
 test_that("SR1398 f_forest_hr with comparison: HR, interval and N are the two arms' records, as plain coxph, overall and in a subgroup (three arms)", {
   skip_on_cran()
   for (p in c("haven", "cards", "cardx", "survival", "broom.helpers")) skip_if_not_installed(p)
-  d <- f2_study(list(`F-PAIR` = c(f2_base, "  comparison: Drug Y"), `F-ALL` = f2_base))
+  d <- f2_study(list(`F-PAIR` = c(f2_base, "  comparison: B"), `F-ALL` = f2_base))
   adtte <- as.data.frame(haven::read_xpt(file.path(d, "adam", "adtte.xpt")))
-  expect_true(all(c("Drug X", "Drug Y", "Control") %in% adtte$TRT01A))
-  r <- f2_rows(f2_ard(d, "F-PAIR"), "Drug Y")
+  expect_true(all(c("A", "B", "P") %in% adtte$TRT01A))
+  r <- f2_rows(f2_ard(d, "F-PAIR"), "B")
   all_row <- r[r$subgroup == "ALL", ]
   f_row <- r[r$subgroup == "SEX" & r$level == "F", ]
-  w_all <- f2_cox(adtte, c("Control", "Drug Y"))
-  w_f <- f2_cox(adtte, c("Control", "Drug Y"), adtte$SEX == "F")
+  w_all <- f2_cox(adtte, c("P", "B"))
+  w_f <- f2_cox(adtte, c("P", "B"), adtte$SEX == "F")
   expect_equal(unname(unlist(all_row[, c("estimate", "conf.low", "conf.high")])),
                unname(w_all[c("estimate", "conf.low", "conf.high")]), tolerance = 1e-6)
   expect_equal(all_row$n_obs, unname(w_all[["n"]]))
@@ -79,9 +85,9 @@ test_that("SR1398 f_forest_hr with comparison: HR, interval and N are the two ar
   # (N is not all three arms')
   expect_lt(all_row$n_obs, sum(adtte$PARAMCD == "OS" & adtte$ITTFL == "Y"))
   # (the arms of the other pair: Drug X against Control, as its own pair)
-  r2 <- f2_rows(f2_ard(f2_study(list(`F-PAIR` = c(f2_base, "  comparison: Drug X")), TRUE) -> d2, "F-PAIR"), "Drug X")
+  r2 <- f2_rows(f2_ard(f2_study(list(`F-PAIR` = c(f2_base, "  comparison: A")), TRUE) -> d2, "F-PAIR"), "A")
   a2 <- as.data.frame(haven::read_xpt(file.path(d2, "adam", "adtte.xpt")))
-  expect_equal(r2$estimate[r2$subgroup == "ALL"], unname(f2_cox(a2, c("Control", "Drug X"))[["estimate"]]), tolerance = 1e-6)
+  expect_equal(r2$estimate[r2$subgroup == "ALL"], unname(f2_cox(a2, c("P", "A"))[["estimate"]]), tolerance = 1e-6)
 })
 
 test_that("SR1398 f_forest_hr without comparison: the first group that is not the reference, from the two groups' records (three arms)", {
@@ -89,8 +95,8 @@ test_that("SR1398 f_forest_hr without comparison: the first group that is not th
   for (p in c("haven", "cards", "cardx", "survival", "broom.helpers")) skip_if_not_installed(p)
   d <- f2_study(list(`F-ALL` = f2_base))
   adtte <- as.data.frame(haven::read_xpt(file.path(d, "adam", "adtte.xpt")))
-  r <- f2_rows(f2_ard(d, "F-ALL"), "Drug X")
-  w <- f2_cox(adtte, c("Control", "Drug X"))
+  r <- f2_rows(f2_ard(d, "F-ALL"), "A")
+  w <- f2_cox(adtte, c("P", "A"))
   expect_equal(r$estimate[r$subgroup == "ALL"], unname(w[["estimate"]]), tolerance = 1e-6)
   expect_equal(r$n_obs[r$subgroup == "ALL"], unname(w[["n"]]))
 })
@@ -98,7 +104,7 @@ test_that("SR1398 f_forest_hr without comparison: the first group that is not th
 test_that("SR1398 f_forest_hr in a study of two arms: with comparison the ARD is the one without it", {
   skip_on_cran()
   for (p in c("haven", "cards", "cardx", "survival", "broom.helpers")) skip_if_not_installed(p)
-  d <- f2_study(list(`F-A` = f2_base, `F-B` = c(f2_base, "  comparison: Drug X")), three = FALSE)
+  d <- f2_study(list(`F-A` = f2_base, `F-B` = c(f2_base, "  comparison: A")), three = FALSE)
   a <- f2_ard(d, "F-A")
   b <- f2_ard(d, "F-B")
   # (the report's own id apart)
@@ -111,32 +117,32 @@ test_that("SR1398 SR1390 a comparison no record has stops, naming every group of
   skip_on_cran()
   for (p in c("haven", "cards", "cardx", "survival", "broom.helpers")) skip_if_not_installed(p)
   d <- f2_study(list(`F-BAD` = c(f2_base, "  comparison: Placebo"),
-                     `F-BADREF` = c(sub("ref: Control", "ref: Placebo", f2_base, fixed = TRUE), "  comparison: Drug Y")))
+                     `F-BADREF` = c(sub("ref: P", "ref: Placebo", f2_base, fixed = TRUE), "  comparison: B")))
   first <- function(id) {
     e <- tryCatch(f2_ard(d, id), error = function(e) conditionMessage(e))
     strsplit(e, "\n")[[1L]][[1L]]
   }
   expect_identical(first("F-BAD"),
-                   "Give the comparison group in `comparison`: the groups of TRT01A in the data are Drug X, Control, Drug Y.")
+                   "Give the comparison group in `comparison`: the groups of TRT01A in the data are A, P, B.")
   expect_match(first("F-BADREF"), "Give the reference group in `ref`: the groups of TRT01A in the data are", fixed = TRUE)
-  expect_match(first("F-BADREF"), "Drug Y", fixed = TRUE)
+  expect_match(first("F-BADREF"), "B", fixed = TRUE)
 })
 
 test_that("SR1398 f_forest_hr with comparison: n_by_arm of a third arm is empty, min_events counts the two arms", {
   skip_on_cran()
   for (p in c("haven", "cards", "cardx", "survival", "broom.helpers")) skip_if_not_installed(p)
-  d <- f2_study(list(`F-PAIR` = c(f2_base, "  comparison: Drug Y")))
+  d <- f2_study(list(`F-PAIR` = c(f2_base, "  comparison: B")))
   ard <- f2_ard(d, "F-PAIR")
-  r <- tflspec:::.forest_hr_rows(ard, "Drug Y", n_by_arm = c("Control", "Drug Y", "Drug X"))
+  r <- tflspec:::.forest_hr_rows(ard, "B", n_by_arm = c("P", "B", "A"))
   # (the arms of the pair have events / subjects, the arm cut away none)
   expect_match(r$n_arm1[r$subgroup == "ALL"], "^[0-9]+/[0-9]+$")
   expect_match(r$n_arm2[r$subgroup == "ALL"], "^[0-9]+/[0-9]+$")
   expect_identical(r$n_arm3[r$subgroup == "ALL"], "")
   adtte <- as.data.frame(haven::read_xpt(file.path(d, "adam", "adtte.xpt")))
-  x <- adtte[adtte$PARAMCD == "OS" & adtte$ITTFL == "Y" & adtte$TRT01A %in% c("Control", "Drug Y"), ]
+  x <- adtte[adtte$PARAMCD == "OS" & adtte$ITTFL == "Y" & adtte$TRT01A %in% c("P", "B"), ]
   ev <- sum(x$CNSR == 0)
-  big <- tflspec:::.forest_hr_rows(ard, "Drug Y", min_events = ev + 1)
-  small <- tflspec:::.forest_hr_rows(ard, "Drug Y", min_events = ev)
+  big <- tflspec:::.forest_hr_rows(ard, "B", min_events = ev + 1)
+  small <- tflspec:::.forest_hr_rows(ard, "B", min_events = ev)
   expect_identical(big$txt[big$subgroup == "ALL"], "NC")
   expect_false(identical(small$txt[small$subgroup == "ALL"], "NC"))
 })
@@ -164,19 +170,19 @@ test_that("SR1397 f_km hr and hr_ci: each group against the reference from the t
   skip_on_cran()
   for (p in c("haven", "cards", "cardx", "survival", "broom.helpers")) skip_if_not_installed(p)
   km <- function(extra = character()) c("template:", "  name: tflspec_v1/f_km", "  param: OS", "  by: TRT01A",
-                                       "  population: SAF", "  ref_group: Drug Y", "  summary_stats: [hr, hr_ci]", extra)
+                                       "  population: SAF", "  ref_group: B", "  summary_stats: [hr, hr_ci]", extra)
   d <- f2_study(list(`F-K` = km(), `F-KS` = km("  strata: [SEX]")), tpl = "tflspec_v1/f_km")
   adtte <- as.data.frame(haven::read_xpt(file.path(d, "adam", "adtte.xpt")))
   for (id in c("F-K", "F-KS")) {
     k <- f2_km(f2_ard(d, id))
     st <- id == "F-KS"
-    for (g in c("Control", "Drug X")) {
-      w <- f2_km_pair(adtte, "Drug Y", g, st)
+    for (g in c("P", "A")) {
+      w <- f2_km_pair(adtte, "B", g, st)
       expect_equal(c(f2_km_get(k, g, "estimate"), f2_km_get(k, g, "conf.low"), f2_km_get(k, g, "conf.high")),
                    unname(w), tolerance = 1e-6)
     }
     # (the reference's row once, as the first level of every pair)
-    expect_identical(sum(k$lv == "Drug Y" & k$nm == "reference_row"), 1L)
+    expect_identical(sum(k$lv == "B" & k$nm == "reference_row"), 1L)
   }
 })
 
@@ -184,12 +190,12 @@ test_that("SR1397 f_km in a study of two groups: the one model of the two, as pl
   skip_on_cran()
   for (p in c("haven", "cards", "cardx", "survival", "broom.helpers")) skip_if_not_installed(p)
   d <- f2_study(list(`F-K` = c("template:", "  name: tflspec_v1/f_km", "  param: OS", "  by: TRT01A",
-                               "  population: SAF", "  ref_group: Control", "  summary_stats: [hr, hr_ci]")),
+                               "  population: SAF", "  ref_group: P", "  summary_stats: [hr, hr_ci]")),
                 three = FALSE, tpl = "tflspec_v1/f_km")
   adtte <- as.data.frame(haven::read_xpt(file.path(d, "adam", "adtte.xpt")))
   k <- f2_km(f2_ard(d, "F-K"))
-  w <- f2_km_pair(adtte, "Control", "Drug X")
-  expect_equal(f2_km_get(k, "Drug X", "estimate"), unname(w[["estimate"]]), tolerance = 1e-6)
+  w <- f2_km_pair(adtte, "P", "A")
+  expect_equal(f2_km_get(k, "A", "estimate"), unname(w[["estimate"]]), tolerance = 1e-6)
 })
 
 test_that("SR1397 ard_regression_checked(.pairs =): two groups as without it; an empty level, a pair with no event, a reference that is not the first level", {
