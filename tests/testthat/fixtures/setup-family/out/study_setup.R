@@ -50,6 +50,9 @@ path_runs         <- "runs"
 path_logs_preview <- "logs/preview"
 path_docs         <- "docs"
 
+# the folder the reports' RTFs go to, made when it is missing
+dir.create(path_tfl, recursive = TRUE, showWarnings = FALSE)
+
 study_id          <- "XMP-204"
 study_title       <- "A fictional study of Examplumab in moderate plaque"
 study_short_title <- "XMP-204 plaque study"
