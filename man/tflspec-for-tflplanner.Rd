@@ -34,6 +34,7 @@
 \alias{.ai_write_text}
 \alias{.ard_need}
 \alias{.ard_stop}
+\alias{.arg_type_problem}
 \alias{.call_once_close}
 \alias{.call_once_open}
 \alias{.calls_helper}
