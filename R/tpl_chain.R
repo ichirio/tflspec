@@ -1042,30 +1042,6 @@
   if (length(out)) do.call(rbind, out) else .check_rows()
 }
 
-# A definition of the chain whose `extends:` takes over two or more
-# templates that have processing (params, data, analysis rows: more than a
-# style's page and cards), SR1187: an error row naming the template, the
-# definition and the parents with processing.  One with processing, and any
-# number of styles, is allowed.
-.tpl_two_processing_rows <- function(def, id, template) {
-  out <- list()
-  series <- sub("/.*$", "", template)
-  for (m in attr(def, "multi")) {
-    proc <- m$parents[m$processing]
-    if (length(proc) < 2L) next
-    out[[length(out) + 1L]] <- .check_rows(
-      output_id = id, part = "template", item = sprintf("%s/%s: extends", series, m$definition),
-      level = "error",
-      message = sprintf(paste0("template %s: `%s` extends %s, and %s have processing (params, data, ",
-                               "analysis rows); a definition extends one template with processing, and ",
-                               "any number of styles. Extend one of them, and write what the other ",
-                               "does in `%s` or in a style."),
-                        template, m$definition, paste(m$parents, collapse = ", "),
-                        paste(proc, collapse = " and "), m$definition))
-  }
-  if (length(out)) do.call(rbind, out) else .check_rows()
-}
-
 # The kind stop (plan 12.4): a report of kind `rk` on a definition `def`
 # whose kind-bound blocks and cards exclude it, or have no kind in common.
 # An error row naming each definition and block or card that does not fit.

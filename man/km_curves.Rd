@@ -25,7 +25,21 @@ title-cased: \code{Time (Days)}); \code{{time_unit}} is filled.
 \item \code{axis_title_width}: the number of characters after which an axis
 title wraps onto a new line, at the spaces between words (\code{50});
 \code{NULL}, \code{NA} or \code{tfl_unset()}: no wrap.
-\item \code{legend}: \code{"inside"} (top right), \code{"bottom"} or \code{"none"}.
+\item \code{x_breaks}, \code{y_breaks}: the breaks of the time axis and of the y axis
+(0 to 1); \code{NULL}: ggplot2's, and the figure style's step.
+\item \code{x_min}, \code{x_max}, \code{y_min}, \code{y_max}: where the axes start and end (the
+time axis starts at 0, the y axis is 0 to 1); \code{NULL}: those.  Only what
+is shown: the estimates do not change.  An axis that starts after 0
+hides the start of the curves.
+\item \code{legend_position}: \code{"inside"} (top right), \code{"bottom"}, \code{"right"},
+\code{"top"} or \code{"none"}.
+\item \code{legend_title}: the legend's title (\code{NULL}: none).
+\item \code{legend_n}: \code{FALSE}: the legend's names without their N (\code{TRUE}).
+\item \code{colours}, \code{shapes}, \code{linetypes}: each group's curve colour, censor
+mark shape and line type, named by the group (\code{NULL}: the palette, the
+figure style's mark, solid).
+\item \code{ref_x}, \code{ref_y}: the times and the y values of reference lines drawn in
+the figure style's reference line (\code{NULL}: none).
 }}
 
 \item{codelists}{The report's code lists, each a variable's labels named

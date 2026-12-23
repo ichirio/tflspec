@@ -179,3 +179,10 @@ test_that("SR1252 SR1260: an axis title is the variable's label in the study's c
   expect_identical(title(c(AVAL = "Analysis Value")), "AVISIT")
   expect_identical(title(c(AVISIT = "Analysis Visit"), "  x_label: Visit"), "Visit")
 })
+
+test_that("SR1311: ref_x draws vertical reference lines, as ref_y's", {
+  expect_false(grepl("geom_vline", tr_code(tr_tpl)))
+  code <- tr_code(c(tr_tpl, "  ref_x: [1.5, 3]"))
+  expect_match(code, "geom_vline\\(\\s*xintercept = c\\(1.5, 3\\)")
+  expect_match(code, "tfl_setting(\"ref_line_colour\")", fixed = TRUE)
+})

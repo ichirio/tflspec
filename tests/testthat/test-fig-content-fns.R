@@ -62,7 +62,7 @@ test_that("km_curves() takes its params; an unknown one stops", {
   d <- .fcf_adtte()
   fit <- ggsurvfit::survfit2(survival::Surv(AVAL, CNSR == 0) ~ TRT01A, data = d)
   for (lg in c("inside", "bottom", "none")) {
-    p <- km_curves(fit, NULL, list(legend = lg, x_label = "Months ({time_unit})",
+    p <- km_curves(fit, NULL, list(legend_position = lg, x_label = "Months ({time_unit})",
                                    time_unit = "months", y_label = "S(t)"))
     expect_no_error(ggplot2::ggplot_build(p))
   }
@@ -71,7 +71,9 @@ test_that("km_curves() takes its params; an unknown one stops", {
   sc <- ggplot2::ggplot_build(p)$plot$scales$get_scales("colour")
   expect_equal(unname(sc$get_labels()), c("Control", "Drug X"), ignore_attr = TRUE)
   expect_error(km_curves(fit, NULL, list(colour = "red")), "unknown params colour")
-  expect_error(km_curves(fit, NULL, list(legend = "left")), "should be one of")
+  expect_error(km_curves(fit, NULL, list(legend_position = "left")), "should be one of")
+  # SR1224: one name only: the old `legend` is an unknown param, and the message names legend_position
+  expect_error(km_curves(fit, NULL, list(legend = "bottom")), "unknown params legend.*legend_position")
   expect_error(km_curves(list(), NULL), "survfit")
 })
 
@@ -306,4 +308,65 @@ test_that("SR1227 SR1226: strata stratify the overall row's model only; the numb
   expect_equal(unlist(got[2L, c("estimate", "conf.low", "conf.high")], use.names = FALSE),
                want(survival::Surv(AVAL, CNSR == 0) ~ ARM, adtte[adtte$AGEGR1 == "<65", ]), tolerance = 1e-6)
   expect_identical(as.integer(got$n_obs[1L]), nrow(adtte))
+})
+
+test_that("SR1224: km_curves() takes the common arguments, each once", {
+  skip_if_not_installed("ggplot2", "3.5.2")
+  skip_if_not_installed("ggsurvfit")
+  skip_if_not_installed("survival")
+  skip_if_not_installed("cards")
+  d <- .fcf_adtte()
+  fit <- ggsurvfit::survfit2(survival::Surv(AVAL, CNSR == 0) ~ TRT01A, data = d)
+  ard <- .fcf_bign(d)
+  km <- function(...) km_curves(fit, ard, list(...))
+  built <- function(p) ggplot2::ggplot_build(p)
+  geoms <- function(p) unname(vapply(p$layers, function(l) class(l$geom)[1L], ""))
+  labs_of <- function(p) as.character(built(p)$plot$scales$get_scales("colour")$get_labels())
+  # (nothing given: the figure as before: a step, a censor point, no reference line)
+  p0 <- km()
+  expect_identical(geoms(p0), c("GeomStep", "GeomPoint"))
+  labs0 <- labs_of(p0)
+  expect_match(labs0, "\\(N=20\\)")
+  expect_null(p0$labels$colour)
+  # the axes: only what is shown
+  p <- km(x_min = 50, x_max = 300, y_min = 0.2, y_max = 0.9, x_breaks = c(50, 150, 300), y_breaks = c(0.2, 0.9))
+  lim <- built(p)$layout$coord$limits
+  expect_equal(lim$x, c(50, 300))
+  expect_equal(lim$y, c(0.2, 0.9))
+  expect_equal(unname(built(p)$layout$panel_params[[1L]]$x$breaks[1:3]), c(50, 150, 300))
+  # the legend: its place, its title, the N
+  p <- km(legend_position = "right", legend_title = "Arm", legend_n = FALSE)
+  expect_identical(p$theme$legend.position, "right")
+  expect_identical(p$labels$colour, "Arm")
+  expect_identical(labs_of(p), c("Control", "Drug X"))
+  # the groups' looks: colours, censor shapes, line types
+  p <- km(colours = c(Control = "#112233", `Drug X` = "#445566"), shapes = c(Control = 3, `Drug X` = 1),
+          linetypes = c(Control = "solid", `Drug X` = "dashed"))
+  expect_identical(unname(built(p)$plot$scales$get_scales("colour")$palette(2L)), c("#112233", "#445566"))
+  sh <- built(p)$plot$scales$get_scales("shape")
+  expect_false(is.null(sh))
+  expect_identical(unname(sh$palette(2L)), c(3, 1))
+  expect_true("GeomPoint" %in% geoms(p))
+  expect_false(is.null(built(p)$plot$scales$get_scales("linetype")))
+  # the reference lines
+  p <- km(ref_x = c(100, 200), ref_y = 0.5)
+  expect_identical(sum(geoms(p) == "GeomVline"), 1L)
+  expect_identical(sum(geoms(p) == "GeomHline"), 1L)
+  expect_equal(p$layers[[which(geoms(p) == "GeomVline")]]$data$xintercept %||%
+                 p$layers[[which(geoms(p) == "GeomVline")]]$geom_params$xintercept %||%
+                 p$layers[[which(geoms(p) == "GeomVline")]]$aes_params$xintercept, c(100, 200))
+  # the old name stops
+  expect_error(km(legend = "inside"), "unknown params legend.*legend_position")
+})
+
+test_that("SR1224: forest_hr() draws more reference lines besides the one at 1", {
+  skip_if_not_installed("ggplot2", "3.5.2")
+  skip_if_not_installed("survival")
+  skip_if_not_installed("cardx")
+  hr <- .fcf_hr(.fcf_adtte())
+  vl <- function(p) sum(vapply(p$layers, function(l) class(l$geom)[1L], "") == "GeomVline")
+  p0 <- forest_hr(hr, list(comparison = "Drug X"))
+  p1 <- forest_hr(hr, list(comparison = "Drug X", ref_x = c(0.8, 1.25)))
+  expect_identical(vl(p0), 1L)
+  expect_identical(vl(p1), 2L)
 })

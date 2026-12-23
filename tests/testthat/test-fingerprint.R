@@ -141,3 +141,15 @@ test_that("an md5 worked out in memory is the md5 of the file the bytes were wri
   .hash_memo$bytes <- FALSE
   expect_identical(.fp_bytes_md5(b), unname(tools::md5sum(f)))
 })
+
+test_that("the subjects with a record (ANY_RECORD), which tflspec adds, are no part of the fingerprint", {
+  s <- fp_spec()
+  h <- tfl_ard_spec_hash(s, "T")
+  r <- s$analyses[1L, , drop = FALSE]
+  r$analysis_id <- "ANY_RECORD"
+  r$method <- "subjects"
+  r$label <- "Subjects with a record"
+  s2 <- s
+  s2$analyses <- rbind(s$analyses, r)
+  expect_identical(tfl_ard_spec_hash(s2, "T"), h)
+})
