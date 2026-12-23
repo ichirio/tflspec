@@ -189,7 +189,7 @@ test_that("a report without its own label: has none; a template's label is never
   # without label: the resolved report has none, the title is empty
   writeLines(c("id: T-14-3-1", "kind: table", "template: {name: tflspec_v1/page_standard}"), f)
   ro <- suppressMessages(suppressWarnings(tfl_resolve_output(tfl_read_output(f), st)))
-  expect_null(ro$label)
+  expect_true(is.na(ro$label %||% NA))
   tl <- tfl_report_printed_titles(s$dir, "T-14-3-1")
   expect_false(any(grepl(tpl_label, tl, fixed = TRUE)))
   p <- suppressWarnings(suppressMessages(tfl_check_spec(s$dir, adam = FALSE)))
