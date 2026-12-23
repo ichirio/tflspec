@@ -416,3 +416,181 @@ test_that("SR0960: no record counts, severity breakdowns or risk differences in 
   a <- tfl_arg_defs(template = "tflspec_v1/t_event")
   expect_false(any(grepl("severity|risk|diff|grade|records|n_events", a$name)))
 })
+
+# ---- the number of events (SR1309, SR1318) and the indent (SR1310) ----------
+
+# the events of an ARD: row id, the by values (by variable name -> level) and
+# the count, for the rows of the statistic `events`
+evt_events <- function(a, by, stats = "events") {
+  a <- as.data.frame(a)
+  a <- a[a$stat_name %in% stats & !a$analysis_id %in% c("BIGN", "ANY_RECORD"), , drop = FALSE]
+  one <- function(x) vapply(x, function(v) if (length(v)) as.character(v[[1L]]) else NA_character_, "")
+  lv <- function(key) {
+    out <- rep("Total", nrow(a))
+    for (g in grep("^group[0-9]+$", names(a), value = TRUE)) {
+      on <- a[[g]] %in% key
+      out[on] <- one(a[[paste0(g, "_level")]][on])
+    }
+    out
+  }
+  out <- data.frame(id = as.character(a$analysis_id), stat = as.character(a$stat_name), stringsAsFactors = FALSE)
+  for (b in by) out[[b]] <- lv(b)
+  out$events <- vapply(a$stat, function(s) as.numeric(s[[1L]]), 0)
+  out
+}
+
+# the plain R key: the safety set's TEAE records, with the subject's by values,
+# those meeting `keep`
+evt_plain_events <- function(by, keep = NULL) {
+  saf <- tflspec::adsl[tflspec::adsl$SAFFL == "Y", ]
+  ae <- tflspec::adae[tflspec::adae$TRTEMFL %in% "Y" & tflspec::adae$USUBJID %in% saf$USUBJID, ]
+  for (b in by) ae[[b]] <- saf[[b]][match(ae$USUBJID, saf$USUBJID)]
+  if (!is.null(keep)) ae <- ae[keep(ae), , drop = FALSE]
+  ae
+}
+
+evt_ev_rows <- c(evt_ae[5:11], "    - {id: SUBJ, label: Subjects who died, where: !r DTHFL == \"Y\", data: adsl_sub}")
+
+test_that("SR1309, SR1318: event_count is the records of each row, as plain R counts them; a row of the subjects has no events (no statistic)", {
+  evt_skip()
+  d <- evt_study(withr::local_tempdir())
+  for (by in list("TRT01A", c("TRT01A", "SEX"))) {
+    id <- paste0("E-ev", length(by))
+    r <- evt_run(d, id, c("  from: ADAE", "  where: !r TRTEMFL == \"Y\"",
+                          paste0("  by: [", paste(by, collapse = ", "), "]"), "  total: true",
+                          "  event_count: true", "  events:", evt_ev_rows))
+    ev <- evt_events(r$ard, by)
+      # (a row of the subjects has no events of its own: no `events` row)
+    expect_false("SUBJ" %in% ev$id)
+    expect_setequal(unique(ev$id), c("ANY", "REL", "SER", "DISC", "DTH", "GR3", "NONE"))
+    for (i in seq_len(nrow(ev))) {
+      ae <- evt_plain_events(by, evt_keys[[ev$id[i]]])
+      for (b in by) if (!identical(ev[[b]][i], "Total")) ae <- ae[ae[[b]] %in% ev[[b]][i], , drop = FALSE]
+      if (any(ev[i, by] == "Total")) ae <- ae[Reduce(`&`, lapply(by, function(b) !is.na(ae[[b]]) & nzchar(as.character(ae[[b]])))), , drop = FALSE]
+      expect_identical(ev$events[i], as.numeric(nrow(ae)), label = paste(id, ev$id[i], paste(unlist(ev[i, by]), collapse = "/")))
+    }
+    # a row nobody has: 0 events, and its subjects 0 (the row is kept)
+    expect_true(all(ev$events[ev$id == "NONE"] == 0))
+    # the subjects are as without event_count (the n rows of the same report)
+    off <- evt_run(d, paste0(id, "N"), c("  from: ADAE", "  where: !r TRTEMFL == \"Y\"",
+                                          paste0("  by: [", paste(by, collapse = ", "), "]"), "  total: true",
+                                          "  events:", evt_ev_rows), rtf = FALSE)
+    subj <- function(a) evt_events(a, by, c("n", "N", "p"))
+    expect_identical(subj(r$ard), subj(off$ard), label = id)
+  }
+})
+
+test_that("SR1309: the same numbers as t_hierarchy's any row for the same records", {
+  evt_skip()
+  d <- evt_study(withr::local_tempdir())
+  e <- evt_run(d, "E-evh", c("  from: ADAE", "  where: !r TRTEMFL == \"Y\"", "  by: [TRT01A]", "  total: true",
+                             "  event_count: true", "  events:", "    - {id: ANY, label: Any TEAE}"), rtf = FALSE)
+  writeLines(c("id: H-evh", "kind: table", "label: Records by hierarchy", "template:", "  name: tflspec_v1/t_hierarchy",
+               "  population: SAF", "  from: ADAE", "  by: [TRT01A]", "  hierarchy: [AEBODSYS, AEDECOD]", "  total: true",
+               "  event_count: true", "data:", "  - id: rec_sub", "    where: !r TRTEMFL == \"Y\""),
+             file.path(d, "spec", "outputs", "H-evh.yml"))
+  st <- tfl_read_study_spec(d)
+  h <- suppressWarnings(suppressMessages(tfl_build_ard(st, dir = d, output_id = "H-evh", save = FALSE)))
+  h <- as.data.frame(h)
+  h <- h[h$stat_name %in% "events" & h$variable %in% "..ard_hierarchical_overall..", , drop = FALSE]
+  one <- function(x) vapply(x, function(v) if (length(v)) as.character(v[[1L]]) else "Total", "")
+  # (the Total's rows have no by group in t_hierarchy's ARD: the first group is the measure)
+  hv <- stats::setNames(vapply(h$stat, function(s) as.numeric(s[[1L]]), 0), one(h$group1_level))
+  names(hv)[names(hv) %in% "Events"] <- "Total"
+  ev <- evt_events(e$ard, "TRT01A")
+  expect_identical(stats::setNames(ev$events, ev$TRT01A)[sort(names(hv))], hv[sort(names(hv))])
+  expect_length(hv, 3L)
+})
+
+test_that("SR1309: event_count_header and total_label name the columns; value_header or no from stops", {
+  evt_skip()
+  d <- evt_study(withr::local_tempdir())
+  r <- evt_run(d, "E-evt", c(evt_ae[1:3], "  event_count: true", "  event_count_header: Records",
+                             "  total: true", "  total_label: All", evt_ae[4:6]))
+  txt <- paste(readLines(r$rtf, warn = FALSE), collapse = "\n")
+  expect_true(grepl("Records", txt, fixed = TRUE))
+  expect_true(grepl("All", txt, fixed = TRUE))
+  expect_false(grepl("Events", txt, fixed = TRUE))
+  expect_error(evt_run(d, "E-evv", c(evt_ae[1:3], "  event_count: true", "  value_header: \"{col}\"", evt_ae[4:6]),
+                       rtf = FALSE), "event_count and value_header")
+  # (a row of the subjects only: no records, so no from is needed)
+  expect_no_error(evt_run(d, "E-evf", c("  by: [TRT01A]", "  event_count: true", "  events:",
+                                        "    - {id: SAF, label: Safety, where: !r SAFFL == \"Y\", data: adsl_sub}"), rtf = FALSE))
+})
+
+test_that("SR1318: the events cell of a row of the subjects is empty in the finished table, the others' are as before", {
+  evt_skip()
+  d <- evt_study(withr::local_tempdir())
+  for (tot in c("false", "true")) {
+    r <- evt_run(d, paste0("E-evs", tot), c("  from: ADAE", "  where: !r TRTEMFL == \"Y\"", "  by: [TRT01A]",
+                                           paste0("  total: ", tot), "  event_count: true", "  events:",
+                                           "    - {id: ANY, label: Any TEAE}",
+                                           "    - {id: NOBODY, label: Any fatal TEAE, where: !r AEOUT == \"NO SUCH\"}",
+                                           "    - {id: DIED, label: Died, where: !r DTHFL == \"Y\", data: adsl_sub}"))
+    ev <- evt_events(r$ard, "TRT01A")
+    expect_setequal(ev$id, c("ANY", "NOBODY"))
+    expect_identical(sort(ev$events[ev$id == "ANY"]), if (tot == "true") c(326, 444, 770) else c(326, 444))
+    txt <- paste(readLines(r$rtf, warn = FALSE), collapse = "\n")
+    # the cells of a row (the RTF: `\\cell` ends each, its text after `\\ri0 `)
+    cells <- function(label) {
+      rows <- strsplit(txt, "\\row", fixed = TRUE)[[1L]]
+      row <- rows[grepl(label, rows, fixed = TRUE)]
+      expect_length(row, 1L)
+      x <- strsplit(row, "\\cell", fixed = TRUE)[[1L]]
+      x <- x[grepl("\\ri0", x, fixed = TRUE)]
+      x <- sub("^.*\\\\ri0 ?", "", x)
+      trimws(gsub("\\u160?", " ", x, fixed = TRUE))
+    }
+    died <- cells("Died")
+    any <- cells("Any TEAE")
+    n_col <- if (tot == "true") 3L else 2L
+    expect_length(died, 1L + 2L * n_col)
+    # (the label, then n (%) and events of each group: the events' cells are empty)
+    expect_true(all(nzchar(died[1L + seq(1L, 2L * n_col, by = 2L)])))
+    expect_identical(died[1L + seq(2L, 2L * n_col, by = 2L)], rep("", n_col))
+    expect_true(all(nzchar(any[-1L])))
+    # (a row on the records that nobody has: 0 events, printed as 0, not empty)
+    nobody <- cells("Any fatal TEAE")
+    expect_identical(nobody[1L + seq(2L, 2L * n_col, by = 2L)], rep("0", n_col))
+  }
+})
+
+test_that("SR1309: with the default event_count (false) the ARD and the table are as they were", {
+  evt_skip()
+  d <- evt_study(withr::local_tempdir())
+  r <- evt_run(d, "E-ev0", evt_ae, rtf = FALSE)
+  expect_true(all(r$ard$stat_name %in% c("n", "N", "p")))
+  expect_false(any(grepl("^group[0-9]+$", names(r$ard)) & vapply(r$ard, function(v) "MEASURE" %in% v, NA)))
+})
+
+test_that("SR1310: a row's indent puts its label under the one above; none (0) leaves it as it was", {
+  ev <- evt_rows(list(id = "ANY", label = "Any TEAE"),
+                 list(id = "REL", label = "Related", indent = 1),
+                 list(id = "SER", label = "Serious", indent = 2),
+                 list(id = "NONE", label = "None", indent = 0))
+  r <- evt_resolve(by = "TRT01A", from = "ADAE", events = ev)
+  card <- r$content[[which(vapply(r$content, function(cd) identical(cd$fn, "plan_labels"), NA))[1L]]]$args$variable
+  expect_identical(card$ANY, "Any TEAE")
+  expect_identical(card$REL, paste0(strrep(" ", 4L), "Related"))
+  expect_identical(card$SER, paste0(strrep(" ", 8L), "Serious"))
+  expect_identical(card$NONE, "None")
+  # (indent is a whole number of levels, 0 or more: it is named in the error)
+  for (bad in list(-1, 1.5, "deep")) {
+    e <- tryCatch(evt_resolve(by = "TRT01A", from = "ADAE",
+                              events = evt_rows(list(id = "A", label = "A", indent = bad))), error = identity)
+    expect_s3_class(e, "error")
+    expect_match(conditionMessage(e), "indent", info = format(bad))
+  }
+})
+
+test_that("SR1310: the indented label is in the table", {
+  evt_skip()
+  d <- evt_study(withr::local_tempdir())
+  r <- evt_run(d, "E-evi", c("  from: ADAE", "  where: !r TRTEMFL == \"Y\"", "  by: [TRT01A]", "  events:",
+                             "    - {id: ANY, label: Any TEAE}",
+                             "    - {id: REL, label: Related, where: !r AEREL == \"RELATED\", indent: 1}"))
+  txt <- paste(readLines(r$rtf, warn = FALSE), collapse = "\n")
+  expect_true(grepl("Any TEAE", txt, fixed = TRUE))
+  expect_true(grepl("Related", txt, fixed = TRUE))
+  expect_false(grepl("indent", paste(names(r$ard), collapse = " ")))
+})

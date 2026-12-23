@@ -10,7 +10,7 @@ ep_reports <- list(
   # variables are the report's)
   t_dm_baseline = c("kind: table", "template:", "  name: tflspec_v1/t_dm_baseline",
                      "  continuous: [AGE]", "  categorical: [SEX]"),
-  f_forest_hr = c("kind: figure", "template:", "  name: tflspec_v1/f_forest_hr",
+  f_forest_hr = c("kind: figure", "template:", "  name: tflspec_v1/f_forest_hr", "  ref: Drug X",
                 "  param: OS", "  subgroup_vars: [SEX]",
                 "  by: TRT01A",
                 "  conditions:", "    - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}"),

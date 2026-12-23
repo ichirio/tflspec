@@ -39,7 +39,8 @@
 #' the other terms' rows dropped), `ard_hierarchical_worst()` (a nested count
 #' split by the subject's worst level of a graded column, AESEV: a
 #' program calls it in place of `ard_hierarchical_or_none()` when it gives
-#' `worst`), `ard_risk_diff()` (the
+#' `worst`), `ard_event_count()` (the number of events, the records, beside
+#' the number of subjects of a row of t_event's count), `ard_risk_diff()` (the
 #' difference in the proportion of subjects between two arms in each row of
 #' a nested count, with Newcombe's interval: needs the package ratesci, and
 #' only a program that calls it), `relevel_ard()` (an ARD's

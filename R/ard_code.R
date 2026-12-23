@@ -297,9 +297,10 @@
                        "keep_stats", "save_ard", "fmt_default", "tfl_stats",
                        "complete_hierarchy", "relevel_ard", "drop_empty_groups", "keep_min_pct",
                        "ard_hierarchical_or_none", "ard_hierarchical_worst", "ard_risk_diff",
+                       "ard_event_count",
                        "order_arms", "order_levels", "bind_items",
                        "blank_as_na", "read_csv_data", "missing_level", "tte_time", "tfl_ard_min_n",
-                       "tfl_min_n", "tfl_check_groups", "ard_or_none", "ard_regression_checked",
+                       "tfl_min_n", "tfl_check_groups", "tfl_check_ref", "ard_or_none", "ard_regression_checked",
                        "drop_no_group", "post_missing_level", "listed_levels", "say_no_records",
                        "drop_unused_levels", "in_group")
 
@@ -2783,7 +2784,7 @@
   c(sprintf("# %s: each depth an analysis (%s); the by counts are BIGN's", id,
             paste(ids, collapse = ", ")),
     sprintf("%s <- %s |>", name, name),
-    if (length(arms)) sprintf("  dplyr::filter(!variable %%in%% %s) |>", .c_str(arms)),
+    if (length(arms)) sprintf("  dplyr::filter(!variable %%in%% %s) |>", .lay(.c_str(arms), width = Inf)),
     "  dplyr::mutate(analysis_id = dplyr::case_when(",
     paste0("    ", cases, c(rep(",", length(cases) - 1L), "))")))
 }
