@@ -5,16 +5,17 @@
 # its resolved report.  By default a short form (a few templates, a few minutes);
 # every template with TFLSPEC_HEAVY=true (about 40 minutes).
 
-sw_short <- c("f_forest_hr", "f_km", "t_by_visit", "t_hierarchy")
+sw_short <- c("f_forest_hr", "f_km", "t_by_visit", "t_hierarchy", "t_listing_summary")
 # a report of the template that stops before the row is looked at (no own row involved),
 # or whose base run is no use as it stands: named, with the reason
-sw_excused <- c(
-  t_listing_summary = "the plain report puts two rows in one cell (the test data has no unique subject row)")
+sw_excused <- character()
 
 sw_lines <- function(tp) {
   l <- ep_reports[[tp]]
   # (the forest plot: the study's data has SAF and a Control arm)
   if (tp == "f_forest_hr") l <- sub("  param: OS", "  param: OS\n  population: SAF\n  ref: Control", l, fixed = TRUE)
+  # (one row a subject: the listing's records are one visit's, as a study picks them)
+  if (tp == "t_listing_summary") l <- c(l, "  where: !r AVISIT == \"BASELINE\"")
   unlist(strsplit(l, "\n", fixed = TRUE))
 }
 
