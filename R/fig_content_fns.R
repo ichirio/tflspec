@@ -52,7 +52,18 @@
                  "axis_title_width"),
       titles = "x_label",
       null = "axis_title_width",
-      check = .forest_hr_check))
+      check = .forest_hr_check),
+    rate_plot = list(
+      fn = "rate_plot",
+      model = NULL,
+      params = c("row_var", "row_ids", "row_labels", "risk_diff_arms", "sort", "max_rows", "heading",
+                 "n_by_arm", "risk_diff_text", "risk_diff_cell", "risk_diff_header", "rate_label",
+                 "risk_diff_label", "favours", "rate_max", "rate_breaks", "risk_diff_min",
+                 "risk_diff_max", "risk_diff_breaks", "widths", "axis_title_width", "colours",
+                 "shapes", "legend_position", "legend_title", "legend_n", "conf_level", "empty_text"),
+      titles = c("rate_label", "risk_diff_label"),
+      null = "axis_title_width",
+      check = .rate_plot_check))
 }
 
 # forest_hr()'s rules on its params' values (.fig_content_table() `check`)

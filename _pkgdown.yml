@@ -243,6 +243,7 @@ reference:
     contents:
       - km_curves
       - forest_hr
+      - rate_plot
       - tfl_km_summary
       - tfl_legend_n
       - tfl_code_labels

@@ -255,14 +255,11 @@ test_that("SR1086 a list of pages with a file is a file a page, and a page of th
 
 test_that("SR1086 a generated program saves with fig_save_pages() and writes every page; the standalone code stays ggsave()", {
   skip_if_not_installed("ggplot2")
-  x <- tfl_fig_content_from_design(tfl_fig_template("mean_se", group = "TRT01A"))
-  n <- length(x$content)
-  x$content[[n]] <- tfl_item("rtfplot", list(render_width = 4, render_height = 3, render_dpi = 50,
-                                             file = "{output_id}.png"))
-  o <- spec_output("figure", "F-1", data = x$data, content = x$content)
-  expect_identical(sub("\\(.*$", "", utils::tail(tfl_content_code(o), 1L)), "ggsave")
+  img <- list(render_width = 4, render_height = 3, render_dpi = 50, file = "{output_id}.png")
+  o <- spec_output("figure", "F-1")
+  expect_identical(sub("\\(.*$", "", utils::tail(.fig_image_save(o, img), 1L)), "ggsave")
   old <- .ctx_set(list(study_setup = TRUE))
-  prog <- tryCatch(tfl_content_code(o), finally = .ctx_set(old))
+  prog <- tryCatch(.fig_image_save(o, img), finally = .ctx_set(old))
   save_line <- utils::tail(prog, 1L)
   expect_match(save_line, "^fig_save_pages\\(\"F-1.png\", content,")
   # run with the figure setup (what a study program sources): a list of pages, a file a page

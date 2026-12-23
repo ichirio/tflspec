@@ -72,3 +72,28 @@
                         data = ends, inherit.aes = FALSE, linewidth = line_width,
                         arrow = grid::arrow(length = grid::unit(2, "mm")))
 }
+
+# The width, in inches, of the widest of the texts `x` set in `size` points
+# (`face` "plain" or "bold"), measured on a null device: a column of names or
+# numbers is as wide as its widest cell, whatever the rows of a page hold
+.fig_text_width_in <- function(x, size = 8, face = "plain") {
+  x <- as.character(x[!is.na(x)])
+  if (!length(x)) return(0)
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off(), add = TRUE)
+  gp <- grid::gpar(fontsize = size, fontface = face)
+  max(vapply(x, function(s) grid::convertWidth(grid::grobWidth(grid::textGrob(s, gp = gp)), "in",
+                                               valueOnly = TRUE), 0))
+}
+
+# The "favours" labels under an axis, below its tick labels, left and right of
+# `ref`: a layer drawn outside the panel (the plot clips off).  `at` is where
+# `ref` sits across the panel, 0 to 1.
+.fig_favours_below <- function(favours, at, base_size, drop_pt = 24) {
+  one <- function(label, hjust, x) grid::textGrob(
+    label, x = grid::unit(x, "npc"), y = grid::unit(0, "npc") - grid::unit(drop_pt, "pt"),
+    hjust = hjust, vjust = 1, gp = grid::gpar(fontsize = base_size * 0.8))
+  ggplot2::annotation_custom(grid::gTree(children = grid::gList(
+    one(favours[[1L]], 1, at - 0.01), one(favours[[2L]], 0, at + 0.01))),
+    xmin = -Inf, xmax = Inf, ymin = -Inf, ymax = Inf)
+}
