@@ -341,7 +341,7 @@ test_that("SR0918 t_shift: one by keeps its two header lines; two by, a spanner 
   h <- shb_header(list("TRT01A", "SEX"))
   cell <- function(ln, cols) Filter(function(x) identical(x$line, ln) && identical(x$cols, cols), h)
   expect_identical(cell("1", ".values")[[1L]][c("span", "text")], list(span = "TRT01A", text = "{col1} (N={n})"))
-  expect_identical(cell("2", ".values")[[1L]][c("span", "text")], list(span = "SEX", text = "{col2}"))
+  expect_identical(cell("2", ".values")[[1L]][c("span", "text")], list(span = "SEX", text = "{col2} (N={n})"))
   expect_identical(cell("3", "row_label")[[1L]]$text, "Baseline")
   expect_identical(cell("3", ".values")[[1L]]$span, "each")
 })

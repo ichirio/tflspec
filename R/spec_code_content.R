@@ -95,6 +95,24 @@
   NULL
 }
 
+# The page variable of a table made a page for each value of a subject
+# variable (page_by): the table_plan() row key that plan_paginate_rows(
+# page_by = ) names, as the variable it holds; NULL for none
+.bign_page <- function(content) {
+  key <- NULL
+  for (it in content) {
+    # (the card that gives `page_by` is the one: its key says it)
+    if (is.character(it$args$page_by) && length(it$args$page_by) == 1L) key <- it$args$page_by
+  }
+  if (is.null(key)) return(NULL)
+  for (it in content) {
+    if (!.card_has_editor(.schema_fn_name(it$fn), "roles")) next
+    r <- it$args$rows
+    if (!is.null(r) && !is.null(names(r)) && key %in% names(r)) return(as.character(unlist(r[[key]])))
+  }
+  NULL
+}
+
 # The Total column's heading when the content makes one: its plan_total()
 # items' label and direction, the last given of each (as the layers
 # merge them), the label "Total" when none gives it.  NULL when there is
@@ -120,13 +138,14 @@
 # header's values, when a heading reads it, then the ARD without BIGN's
 # rows -- the study's helpers (study_helpers.R: bign_values(),
 # bign_drop()), so the program runs without tflspec (A10, 2026-11-24)
-.bign_code <- function(obj, n = TRUE, labels = NULL, total = NULL) {
+.bign_code <- function(obj, n = TRUE, labels = NULL, total = NULL, page = NULL) {
   lab <- if (inherits(labels, "tfl_r")) as.character(labels)
          else if (!is.null(labels)) paste(deparse(labels, width.cutoff = 500L), collapse = "")
   c("# BIGN: the column headings' N, apart from the table's rows",
-    if (n) sprintf("bign <- bign_values(%s%s%s)", obj,
+    if (n) sprintf("bign <- bign_values(%s%s%s%s)", obj,
                    if (is.null(lab)) "" else paste0(", labels = ", lab),
-                   if (is.null(total)) "" else paste0(", total = ", q(total))),
+                   if (is.null(total)) "" else paste0(", total = ", q(total)),
+                   if (is.null(page)) "" else paste0(", page = ", q(page))),
     sprintf("%s <- bign_drop(%s)", obj, obj),
     "")
 }
@@ -152,6 +171,10 @@
 #' @param total The Total column's heading, when the table has one
 #'   (`plan_total()`'s label, "Total" when it gives none): its N is the
 #'   groups' sum, under that name.  `NULL` (default): no Total column.
+#' @param page The name of the variable the table's pages are of (a table
+#'   with a page for each value of a subject variable), when BIGN counts by
+#'   it too.  The numbers are then each page's own: `n` is a function of
+#'   the page's data.  `NULL` (default): one table.
 #' @return `tfl_bign_values()`: `list(n = )`, the n of each group named by
 #'   its value (one unnamed number when BIGN has no group), for
 #'   `plan_col_header(values = )`; `NULL` when the ARD has no BIGN row.
@@ -166,8 +189,8 @@
 #' tfl_bign_values(ard, total = "Total")
 #' nrow(tfl_bign_drop(ard))
 #' @export
-tfl_bign_values <- function(ard, labels = NULL, total = NULL) {
-  .helpers_env()$bign_values(ard, labels = labels, total = total)
+tfl_bign_values <- function(ard, labels = NULL, total = NULL, page = NULL) {
+  .helpers_env()$bign_values(ard, labels = labels, total = total, page = page)
 }
 
 #' @rdname tfl_bign_values
@@ -298,7 +321,7 @@ tfl_content_run <- function(output, data, study = NULL) {
   # BIGN's rows: the headings' N, not the table's (.bign_applies())
   if (.bign_applies(output)) {
     v <- tfl_bign_values(data, labels = .bign_labels(output$content, .bign_var(output$content)),
-                         total = .bign_total(output$content))
+                         total = .bign_total(output$content), page = .bign_page(output$content))
     data <- tfl_bign_drop(data)
     if (!is.null(v)) output$content <- .bign_header_items(output$content, v)
   }
@@ -537,7 +560,8 @@ tfl_content_code <- function(output, data = NULL, plan = "plan", pipe = NULL,
   }
   bign_pre <- function(obj) if (bign) .bign_code(obj, n = bign_n,
                                                    labels = .bign_labels(output$content, .bign_var(output$content)),
-                                                   total = .bign_total(output$content))
+                                                   total = .bign_total(output$content),
+                                                   page = .bign_page(output$content))
   # the object the pipe starts from: the output's own name for it, else
   # the ARD when the content normalizes it, else the normalized data
   # the data's steps (`data.steps`, the Rework, the old process_code): R
