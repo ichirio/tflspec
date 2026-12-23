@@ -50,14 +50,14 @@ pb_chr <- function(v) vapply(v, function(x) if (length(x)) as.character(unlist(x
 
 # An ARD's rows as text; with `sex`, the rows of that page, the page's
 # group left out (the rows of the table of those subjects alone)
-pb_cells <- function(a, sex = NULL) {
+pb_cells <- function(a, sex = NULL, page = "SEX") {
   gk <- grep("^group[0-9]+$", names(a), value = TRUE)
   keep <- rep(TRUE, nrow(a))
   parts <- list()
   for (k in gk) {
     nm <- as.character(a[[k]]); lv <- pb_chr(a[[paste0(k, "_level")]])
     if (!is.null(sex)) {
-      s <- nm %in% "SEX"
+      s <- nm %in% page
       keep <- keep & !(s & !lv %in% sex)
       nm[s] <- NA; lv[s] <- NA
     }
@@ -68,7 +68,7 @@ pb_cells <- function(a, sex = NULL) {
   grp <- vapply(seq_len(nrow(a)), function(i) {
     g <- character()
     for (k in gk) {
-      nm <- as.character(a[[k]][i]); if (is.na(nm) || (!is.null(sex) && nm == "SEX")) next
+      nm <- as.character(a[[k]][i]); if (is.na(nm) || (!is.null(sex) && nm == page)) next
       g <- c(g, paste0(nm, "=", pb_chr(a[[paste0(k, "_level")]][i])))
     }
     paste(sort(g), collapse = ",")
@@ -76,7 +76,7 @@ pb_cells <- function(a, sex = NULL) {
   txt <- paste(sub("^(AE_)", "", a$analysis_id), grp, as.character(a$variable),
                cell(a$variable_level), a$stat_name, cell(a$stat), sep = " / ")
   # (a page's own variable rows are not a table's: SEX as a variable)
-  keep <- keep & !as.character(a$variable) %in% "SEX"
+  keep <- keep & !as.character(a$variable) %in% page
   sort(txt[keep])
 }
 
@@ -191,9 +191,16 @@ pb_order <- function(rtf, terms) {
 
 test_that("SR1383 page_by: the rows of a page are in the order of that page's own counts (most frequent first)", {
   pb_skip()
-  # (rtfreporter's `-n@group2` carries the SOC's own count by the SOC's value alone, so a SOC
-  # shared by two pages takes the first page's count: until that is per path, this waits)
-  skip("rtfreporter's sort carry (`-n@key`) is not per page yet")
+  # (rtfreporter's `-n@key` carries a group's own count by the key's value alone, so a SOC
+  # shared by two pages takes the first page's count: this waits for rtfreporter to carry it
+  # per page -- asked by its behaviour: two pages, one SOC, a count each)
+  carry <- utils::getFromNamespace(".ard_sort_carry", "rtfreporter")
+  base <- data.frame(page = c("F", "F", "M", "M"), soc = c("A", "B", "A", "B"),
+                     .depth = 1L, .overall = FALSE, stringsAsFactors = FALSE)
+  got <- carry(list(key = "soc"), "-n@soc", c(1, 2, 2, 1), base,
+               list(list(out = "page"), list(out = "soc")))
+  skip_if(!identical(got, c(1, 2, 2, 1)),
+          "rtfreporter's sort carry (`-n@key`) is not per page yet (its PR: sort-by-path)")
   d <- pb_study(file.path(tempdir(), "pb-ord"))
   on.exit(unlink(d, recursive = TRUE))
   tpl <- pb_cases$hierarchy[[2L]]
@@ -275,4 +282,26 @@ test_that("SR1313 page_by: the page's name is the variable's label and the value
                rtf = TRUE)$rtf
   expect_match(txt(r3), "Sex= F", fixed = TRUE)
   expect_false(grepl("SEX: F", txt(r3), fixed = TRUE))
+})
+
+test_that("SR1305 page_by with two by variables: each page equals the table of its subjects, N of every column", {
+  pb_skip()
+  d <- pb_study(file.path(tempdir(), "pb-two-by"))
+  on.exit(unlink(d, recursive = TRUE))
+  specs <- list(
+    list("t_summary", c("  by: [TRT01A, SEX]", "  categorical: [RACE]", "  total: true"), "where"),
+    list("t_event", c("  from: ADAE", "  where: !r TRTEMFL == \"Y\"", "  by: [TRT01A, SEX]", "  total: true",
+                      "  events:", "    - {id: ANY, label: Any TEAE}"), "subject_where"),
+    list("t_hierarchy", c("  from: ADAE", "  where: !r TRTEMFL == \"Y\"", "  by: [TRT01A, SEX]", "  total: true",
+                          "  hierarchy: [AEBODSYS, AEDECOD]"), "subject_where"))
+  for (cs in specs) {
+    r <- pb_run(d, "P-18", cs[[1L]], c(cs[[2L]], "  page_by: AGEGR1"))
+    pages <- unique(pb_chr(r$ard$group1_level[r$ard$analysis_id == "BIGN" & r$ard$group1 %in% "AGEGR1"]))
+    expect_true(length(pages) >= 2L, info = cs[[1L]])
+    for (p in pages[1:2]) {
+      one <- pb_run(d, "P-19", cs[[1L]], c(cs[[2L]], sprintf("  %s: !r AGEGR1 == \"%s\"", cs[[3L]], p)))$ard
+      a <- r$ard
+      expect_identical(pb_cells(a, p, page = "AGEGR1"), pb_cells(one, page = "AGEGR1"), info = paste(cs[[1L]], p))
+    }
+  }
 })
