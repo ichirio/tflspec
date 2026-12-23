@@ -15,6 +15,11 @@
 #       (`then` steps and added columns do not change the records), so that
 #       a template's own second row (f_km's adtte_cmp, from adtte_sub) is no
 #       difference, and neither is an analysis of the report's own.
+#  K35  (SR1396) an analysis of the template moved to a row that lacks a
+#       step (`then:`) which the template's row, or a row on its way, has:
+#       the steps are compared by the functions they call (an argument the
+#       user set on purpose is no difference); no alarm when the new row is
+#       made `from` the template's row or writes the same functions itself.
 
 # The strings of a value, any depth (a tfl_r is its text)
 .dr_strings <- function(x) {
@@ -79,13 +84,54 @@
        pop = if (length(pop) == 1L) pop else base$pop, subj = subj)
 }
 
+# The functions a text calls (`pkg::fn` as written; no operators), in order
+.dr_calls <- function(txt) {
+  out <- character()
+  walk <- function(e) {
+    if (is.call(e)) {
+      h <- e[[1L]]
+      nm <- if (is.name(h)) as.character(h) else if (is.call(h) && is.name(h[[1L]]) && as.character(h[[1L]]) %in% c("::", ":::")) paste(deparse(h), collapse = "") else NA_character_
+      if (!is.na(nm) && grepl("^[A-Za-z.][A-Za-z0-9._:]*$", nm)) out <<- c(out, nm)
+      if (is.call(h) && is.na(nm)) walk(h)
+      for (a in as.list(e)[-1L]) if (!missing(a)) walk(a)
+    }
+  }
+  for (t in txt) {
+    e <- tryCatch(parse(text = t, keep.source = FALSE), error = function(err) NULL)
+    for (x in as.list(e)) walk(x)
+  }
+  unique(out)
+}
+
+# The steps (`then`) of a row and the rows on its way (`from`) as a list of
+# function name -> the row that has it; NULL when a row's own `code` makes it unknown
+.dr_steps <- function(id, rows, seen = character()) {
+  k <- match(id, .dr_ids(rows))
+  if (is.na(k) || id %in% seen) return(list())
+  r <- rows[[k]]
+  if (length(.dr_strings(r[["code"]]))) return(NULL)
+  up <- .dr_steps(if (length(.dr_strings(r[["from"]])) == 1L) .dr_strings(r[["from"]]) else "", rows, c(seen, id))
+  if (is.null(up)) return(NULL)
+  own <- .dr_calls(.dr_strings(r[["then"]]))
+  c(stats::setNames(as.list(rep(id, length(own))), own), up[setdiff(names(up), own)])
+}
+
+# The rows on the way of a row (itself first)
+.dr_way <- function(id, rows, seen = character()) {
+  k <- match(id, .dr_ids(rows))
+  if (is.na(k) || id %in% seen) return(character())
+  f <- .dr_strings(rows[[k]][["from"]])
+  c(id, if (length(f) == 1L) .dr_way(f, rows, c(seen, id)))
+}
+
 # The rows the report adds and the analyses it changes, as one list:
 # `rt` the report folded with its template alone (.report_fold_series_tpl()
 # of the report without its own `data:` and `analysis:`), `res` the report
 # folded
 .dr_template_alone <- function(o, study) {
+  # (a figure's rows are its `data:`, a table's its ARD's `analysis_data`)
   o$data <- NULL
-  if (is.list(o$ard)) o$ard$analyses <- NULL
+  if (is.list(o$ard)) o$ard[c("analyses", "analysis_data")] <- NULL
   tryCatch(.report_fold_series_tpl(o, study), error = function(e) NULL)
 }
 
@@ -103,9 +149,8 @@
     length(d) == 1L && !grepl("{", d, fixed = TRUE) && !d %in% .dr_ids(rows)
   }, NA))
   if (!dangling && !identical(as.character(o$kind %||% "")[1L], "listing")) {
-    own <- if (is.list(o$data) && is.null(names(o$data))) {
-      Filter(function(r) is.list(r) && length(r[["id"]]) == 1L, o$data)
-    } else list()
+    own <- c(if (is.list(o$data) && is.null(names(o$data))) o$data, o$ard$analysis_data)
+    own <- Filter(function(r) is.list(r) && length(r[["id"]]) == 1L, own)
     for (nm in setdiff(.dr_ids(own), .dr_ids(rows_t))) {
       others <- Filter(function(r) !identical(as.character(r[["id"]]), nm), rows)
       txt <- paste(c(.dr_strings(lapply(res$ard$analyses, identity)), .dr_strings(others),
@@ -150,6 +195,26 @@
                                    "template's argument `where`."), template, paste(says, collapse = "; ")))
       }
     }
+  }
+  # K35: an analysis moved to a row that lacks a step of the template's row
+  for (a in moved) {
+    from_row <- d_t[[a]]
+    to_row <- d_e[[a]]
+    if (!to_row %in% .dr_ids(rows) || !from_row %in% .dr_ids(rows_t)) next
+    if (from_row %in% .dr_way(to_row, rows)) next
+    st_t <- .dr_steps(from_row, rows_t)
+    st_e <- .dr_steps(to_row, rows)
+    if (is.null(st_t) || is.null(st_e)) next
+    lack <- setdiff(names(st_t), names(st_e))
+    if (!length(lack)) next
+    out[[length(out) + 1L]] <- .check_rows(
+      output_id = id, part = "template", item = paste0("analysis: ", a, ": data"), level = "warning",
+      message = sprintf(paste0("the analysis %s reads `%s` instead of the template's `%s`, and `%s` lacks %s ",
+                               "that the template's row has (%s). Write the step under `%s`'s `then:`, or make `%s` ",
+                               "`from: %s`."), a, to_row, from_row, to_row,
+                        paste0("`", lack, "()`", collapse = ", "),
+                        paste0("`", lack, "()` in `", unlist(st_t[lack]), "`", collapse = ", "),
+                        to_row, to_row, from_row))
   }
   do.call(rbind, out)
 }

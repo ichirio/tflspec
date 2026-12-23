@@ -425,6 +425,8 @@
 "test-check-data-rows.R","SR1393, K32: a data row the report adds that no analysis, row or code reads is a warning","ST0946","SR1393",""
 "test-check-data-rows.R","SR1394, K33: only some of the template's analyses on another row: the records differ","ST0947","SR1394",""
 "test-check-data-rows.R","SR1395, K34: an analysis that reads a row neither the template nor the report has is an error that says what to add","ST0948","SR1395",""
+"test-check-data-rows.R","SR1393, K32: the plain case, a table's row the report adds and no analysis reads (2a)","ST0949","SR1393",""
+"test-check-data-rows.R","SR1396, K35: an analysis moved to a row that lacks a step of the template's row is a warning","ST0950","SR1396",""
 "","","","SR0886","R/ard_spec.R: tfl_ard_code() / man/tfl_ard_code.Rd"
 "","","","SR0003","R/spec_keys.R: .spec_keys_all(); R/spec_keys.R: .spec_keys_of(); R/spec_yaml.R: tfl_read_output() / man/tfl_read_output.Rd"
 "","","","SR0004","R/spec_keys.R: .spec_keys_find(); R/spec_keys.R: .spec_keys_stop(); R/spec_study.R: tfl_read_study_spec() / man/tfl_read_study_spec.Rd; R/spec_yaml.R: tfl_read_output() / man/tfl_read_output.Rd"
@@ -826,3 +828,4 @@
 "","","","SR1393","R/check_spec_data_rows.R: .tpl_data_row_rows(); R/tpl_chain.R: .tpl_chain_check_rows() / man/tfl_check_spec.Rd"
 "","","","SR1394","R/check_spec_data_rows.R: .tpl_data_row_rows(); R/tpl_chain.R: .tpl_chain_check_rows() / man/tfl_check_spec.Rd"
 "","","","SR1395","R/tpl_chain.R: .tpl_dangling_rows() / man/tfl_check_spec.Rd"
+"","","","SR1396","R/check_spec_data_rows.R: .tpl_data_row_rows() / man/tfl_check_spec.Rd"
