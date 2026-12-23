@@ -27,8 +27,10 @@
 #' series' and the study's values (`!series`, `!study`, `!fixed`), fills in
 #' the `"{name}"` spots of the template's `data:` rows, analysis items,
 #' content and page, and merges the report's own `data:` rows into the
-#' template's by id, key by key; a report row with `code:` makes the whole
-#' data, and replaces the template's row of its id.  The result is a plain
+#' template's by id, key by key -- but a report row's `where:` is added to the
+#' template's conditions (both hold) and its `then:` runs before the template's
+#' step (`!unset` takes the template's away); a report row with
+#' `code:` makes the whole data, and replaces the template's row of its id.  The result is a plain
 #' report SPEC, as [tfl_read_output()] reads one.
 #'
 #' The template's `page:` holds the page's defaults; the report's `page:`
@@ -375,11 +377,14 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   rows <- tpl$data %||% list()
   renamed <- character()
   if (length(report$data)) {
-    r <- .rows_over(rows, report$data, "report", where = paste0(report$id %||% "the report", ": data"),
-                    rename = TRUE)
+    rid <- vapply(rows, function(e) as.character(unlist(e[["id"]]) %||% NA_character_)[1L], "")
+    r <- .rows_over(rows, report$data, "report", from = stats::setNames(rep(sub("^.*/", "", template), length(rid)), rid),
+                    where = paste0(report$id %||% "the report", ": data"), rename = TRUE)
     rows <- r$rows
     renamed <- r$renamed
   }
+  # (the owner of a step, kept on it for the written program's comment: done)
+  rows <- .rows_strip_owner(rows)
   .tr_when_rows_stop(rows, template)
   raw_rows <- rows
   # (each row filled as a map: a key filled with no value -- nothing, or
@@ -393,6 +398,8 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   rows <- if (!is.null(names(rows))) fill_row(rows) else lapply(rows, fill_row)
   rows <- .tr_den_keep(rows, env, defs$name)
   rows <- .data_rows_subjects_follow(rows, renamed)
+  # (a report's `then:` that takes away a column the template's step needs)
+  .rows_then_check(rows, paste0(report$id %||% "the report", ": data"))
 
   items <- list()
   an_rows <- tpl$analysis %||% list()
