@@ -1411,7 +1411,11 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
       next
     }
     if (!is.list(vl) || is.null(names(vl)) || !all(nzchar(names(vl)))) {
-      stop("template ", template, ": value_labels: ", v, " is a map ({code: text}).", call. = FALSE)
+      # (neither a map, a reference to a code list nor R: the value is shown, a
+      # plain text too, SR1386)
+      shown <- if (is.character(vl)) paste(vl, collapse = ", ") else paste(deparse(vl), collapse = " ")
+      stop("template ", template, ": value_labels: ", v, " is neither a map ({code: text}) nor R: ",
+           shown, call. = FALSE)
     }
     head <- out[[v]]
     if (is.character(head) && length(head) == 1L && !v %in% names(vl)) {

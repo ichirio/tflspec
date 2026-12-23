@@ -356,7 +356,12 @@ test_that("t_summary: labels and value_labels are one plan_labels, every heading
   # a value_labels entry is a map of codes
   sm$template$labels <- NULL
   sm$template$value_labels <- list(SEX = "Female")
-  expect_error(tfl_template_resolve(sm, study = tr_study()), "value_labels: SEX is a map")
+  # (a plain text is none of them: the message shows it, SR1386)
+  expect_error(tfl_template_resolve(sm, study = tr_study()),
+               "value_labels: SEX is neither a map ({code: text}) nor R: Female", fixed = TRUE)
+  sm$template$value_labels <- list(SEX = list("Female", "Male"))
+  expect_error(tfl_template_resolve(sm, study = tr_study()), "value_labels: SEX is neither a map.*Female", perl = TRUE)
+  sm$template$value_labels <- list(SEX = "Female")
   # or R that gives one, not only a study list: kept as R, the heading in front
   sm$template$value_labels <- list(SEX = tfl_r("c(F = \"Woman\", M = \"Man\")"))
   expect_identical(lab(tfl_template_resolve(sm, study = tr_study())), sm$template$value_labels)
