@@ -33,7 +33,7 @@
 #' A report that says its widths is left as it is.  A table that cannot be
 #' built (its data missing) is left too, and named in a message.
 #'
-#' A listing (code, or the `listing` template) whose data can be read gets
+#' A listing (code, or a listing template: l_records) whose data can be read gets
 #' its widths from `rtfreporter::fit_listing_widths()` instead: the records
 #' as its program reads them (its `where`, its subjects), the report's page
 #' and font, written as whole numbers (`listing_col(width = )`; for the
@@ -105,7 +105,7 @@ tfl_fill_widths <- function(study_dir = ".", output_id = NULL, assumption = TRUE
   unset <- setdiff(unset, .ai_widths_inherited(outs[unset], study_dir))
   # the listings: their columns, from their variables and headers
   # (fitted to the data where it can be read, else a guess: tflplanner's R/ai_widths_fit.R)
-  lst <- names(outs)[vapply(outs, function(o) identical(o$kind, "listing") && .ai_listing_todo(o), NA)]
+  lst <- names(outs)[vapply(outs, function(o) identical(o$kind, "listing") && .ai_listing_todo(o, study_dir), NA)]
   # (the study read into sheets once, for the listings and for every table's
   # build: the bridge is the slow part, and the widths written below are not
   # what the ARD is made from)

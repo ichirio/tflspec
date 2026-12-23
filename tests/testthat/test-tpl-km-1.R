@@ -40,7 +40,7 @@ test_that("f_km resolves: its data two rows filled in, its content the cards", {
   expect_identical(r$adtte_sub$add, "TRT01P")
   expect_identical(as.character(r$adtte_sub$where), "PARAMCD == \"OS\"")
   expect_identical(as.character(r$adtte_sub$then), "tte_time(\"months\")")
-  expect_identical(kmc_fns(o), c("ggsurvfit", "add_censor_mark", "scale_colour_tfl", "scale_fill_tfl",
+  expect_identical(kmc_fns(o), c("ggsurvfit", "add_censor_mark", "scale_colour_tfl", "scale_fill_tfl", "scale_x_continuous",
                                  "scale_y_continuous", "coord_cartesian", "labs", "theme_tfl", "theme",
                                  "add_risktable", "rtfplot"))
   # each card passes the schema (the fit and the figure style's values as R)
@@ -116,7 +116,8 @@ test_that("f_km' program is the card chain, ggsurvfit() + ... + add_risktable()"
   expect_true("scale_x_continuous" %in% kmc_fns(o2))
   code2 <- tfl_content_code(o2)
   expect_false(any(grepl("add_risktable", code2, fixed = TRUE)))
-  expect_true(any(grepl("scale_x_continuous(breaks = c(0, 6, 12))", code2, fixed = TRUE)))
+  expect_true(any(grepl("breaks = c(0, 6, 12),", code2, fixed = TRUE)))
+  expect_true(any(grepl("limits = function(x, b = c(0, 6, 12))", code2, fixed = TRUE)))
   expect_true(any(grepl("legend.position = \"inside\"", code2, fixed = TRUE)))
   expect_true(any(grepl("legend.background = element_rect(", code2, fixed = TRUE)))
   o3 <- tfl_template_resolve(kmc_report("  time_unit: days", "  x_breaks: [0, 100, 200]"),
@@ -200,12 +201,12 @@ test_that("f_km with the defaults writes the cards in this order", {
   code <- tfl_content_code(tfl_template_resolve(kmc_report(), study = kmc_study))
   at <- function(pat) grep(pat, code, fixed = TRUE)[1L]
   pos <- c(at("ggsurvfit("), at("add_censor_mark("), at("scale_colour_tfl("), at("scale_fill_tfl("),
-           at("scale_y_continuous("), at("coord_cartesian("), at("labs("), at("theme_tfl("),
+           at("scale_x_continuous("), at("scale_y_continuous("), at("coord_cartesian("), at("labs("), at("theme_tfl("),
            at("legend.position"), at("add_risktable("))
   expect_false(anyNA(pos))
   expect_identical(pos, sort(pos))
   for (gone in c("add_confidence_interval", "add_quantile", "scale_colour_manual", "scale_linetype_manual",
-                 "linetype_aes", "scale_x_continuous", "legend.background", "legend.title")) {
+                 "linetype_aes", "legend.background", "legend.title")) {
     expect_false(any(grepl(gone, code, fixed = TRUE)), info = gone)
   }
   # (conf_type not given: the series' conf_type, log-log)
@@ -260,7 +261,7 @@ test_that("f_km's content params make, or drop, their cards", {
   expect_false(has(code("  conf_band: none"), "add_confidence_interval"))
   # the axis, the legend (its box a card of its own, inside only; no title
   # unless given: labs() without colour, ggsurvfit's none)
-  expect_true(has(code("  x_breaks: [0, 12, 24]"), "scale_x_continuous(breaks = c(0, 12, 24))"))
+  expect_true(has(code("  x_breaks: [0, 12, 24]"), "breaks = c(0, 12, 24),"))
   x <- code("  legend_position: inside", "  legend_inside: bottom_left")
   expect_true(has(x, "c(0.02, 0.02)"))
   expect_true(has(x, "c(0, 0)"))

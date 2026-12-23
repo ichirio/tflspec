@@ -44,6 +44,25 @@ set_levels <- function(data, ...) {
   data
 }
 
+# The study's code lists read by their exact name: `study$codelists$X` for a
+# list the study has not got stops, naming X, the lists there are and where to
+# write one, where a plain list gives NULL -- or, for RACE, the list RACEGR1
+# (`$` matches the start of a name).  The setup puts a study's lists through
+# it; the program's line stays `study$codelists$RACE`.
+codelists_exact <- function(x) {
+  registerS3method("$", "tfl_codelists", function(x, name) {
+    if (!name %in% names(x)) {
+      stop(sprintf(paste0("study$codelists$%s: the study has not got a code list %s (it has %s); write it in ",
+                          "spec/defaults.yml `codelists:` or in its series'"),
+                   name, name, if (length(names(x))) paste(names(x), collapse = ", ") else "none"),
+           call. = FALSE)
+    }
+    .subset2(x, name)
+  })
+  if (!inherits(x, "tfl_codelists")) class(x) <- c("tfl_codelists", class(x))
+  x
+}
+
 # The levels of a column that set_levels() put a code list on: all of the
 # list's codes (the list narrowed to what the data's filter leaves, as
 # set_levels() was given it), those no record has too, in the list's order.
@@ -76,13 +95,25 @@ adam_codes <- function(codelist, meta = study$adam_meta) {
 #   blank_as_na(adsl)
 # A missing value as a level of its own (a categorical variable's missing
 # row): NA becomes `label`, the last level; the other levels and their
-# order kept.  cards counts no NA, so the row needs a level.
-#   missing_level(SEX, "Missing")
-missing_level <- function(x, label = "Missing") {
+# order kept.  cards counts no NA, so the row needs a level.  Only where a
+# value is missing in the table (over the whole table, not by group): `x` as
+# it is when none is (SR1378).  `group`: the rows that are in a group
+# (in_group()); a missing value of a subject no group counts is not the
+# table's.
+#   missing_level(SEX, "Missing", in_group(TRT01A))
+missing_level <- function(x, label = "Missing", group = NULL) {
+  if (!anyNA(if (is.null(group)) x else x[group %in% TRUE])) return(x)
   lv <- if (is.factor(x)) levels(x) else sort(unique(as.character(x[!is.na(x)])))
   x <- as.character(x)
   x[is.na(x)] <- label
   factor(x, levels = unique(c(lv, label)))
+}
+
+# The rows that have a group: no missing value (or blank) in any of the
+# columns given, as the tables count a subject with none in no group.
+#   dplyr::mutate(data, SEX = missing_level(SEX, "Missing", in_group(TRT01A)))
+in_group <- function(...) {
+  !Reduce(`|`, lapply(list(...), function(v) is.na(v) | as.character(v) %in% ""))
 }
 
 # A CSV file as a data frame that keeps the codes it holds (SR1371, SR1372).
@@ -331,6 +362,16 @@ drop_no_group <- function(data, by) {
   data[!gone, , drop = FALSE]
 }
 
+# A factor without the levels no value has (droplevels()), except the levels
+# in `keep`: the item's missing_row label that the factor has itself stays,
+# with 0 (SR1378).  Other types as they are.
+#   drop_unused_levels(SEX, "Missing")
+drop_unused_levels <- function(x, keep = character()) {
+  if (!is.factor(x)) return(x)
+  lv <- levels(x)
+  factor(x, levels = lv[lv %in% c(as.character(x[!is.na(x)]), keep)], ordered = is.ordered(x))
+}
+
 # The data as it is, and a message when it has no record: a data row whose
 # conditions (the template's and the report's, added together) leave none.
 # A step of a data row's pipe, after its filter.
@@ -343,8 +384,12 @@ say_no_records <- function(data, text) {
 # The missing value of a category as a level of its own, but only where there
 # is a missing value: a column of a table that counts the records with no
 # category (a shift table's category after baseline); `x` as it is when none
-# lacks it.
-#   post_missing_level(ANRIND, "Missing")
+# of the rows in a group lacks it.
+#   post_missing_level(ANRIND, "Missing", in_group(TRT01A))
+post_missing_level <- function(x, label = "Missing", group = NULL) {
+  missing_level(x, label, group)
+}
+
 # The subject data of a table paged by a subject variable (`page_by`): the
 # variable is one row a subject, else the table stops and names it; the
 # subjects with no value get the last level, `label`.
@@ -365,10 +410,6 @@ page_subjects <- function(data, var, label = "Missing") {
   }
   data[[var]] <- post_missing_level(data[[var]], label)
   data
-}
-
-post_missing_level <- function(x, label = "Missing") {
-  if (anyNA(x)) missing_level(x, label) else x
 }
 
 # The ids in front: the report, the analysis and its analysis set.  A cards
@@ -1231,7 +1272,10 @@ ard_hierarchical_worst <- function(data, variables, worst, denominator, id, by =
          paste(levs, collapse = ", "), "): ", paste(odd, collapse = ", "),
          "; give every level in worst_levels.", call. = FALSE)
   }
-  all_levs <- unique(c(levs, if (anyNA(val)) missing_label))
+  # (a record with no level counts only in a group: a subject no group has is not the table's)
+  bycols <- intersect(by, names(data))
+  in_grp <- if (length(bycols)) do.call(in_group, unname(as.list(data[bycols]))) else TRUE
+  all_levs <- unique(c(levs, if (anyNA(val[in_grp %in% TRUE])) missing_label))
   # (each by group of the denominator a level, as ard_hierarchical_or_none():
   # an arm with no record still has its columns)
   for (v in intersect(by, intersect(names(data), names(denominator)))) {
