@@ -146,6 +146,13 @@ test_that("SR1057 f_rate_plot: risk_diff_arms that are not two values is an erro
     name = "tflspec_v1/f_rate_plot", population = "SAF", by = "TRT01A", row_var = "AEDECOD", risk_diff_arms = arms))
   expect_error(tfl_template_resolve(rep("Drug X")), "two values of the by variable, the first minus the second")
   expect_error(tfl_template_resolve(rep(c("Drug X", "Control", "Other"))), "the first minus the second")
+  # two values, but one the data's groups lack, or the same twice: the stop names the groups of the data
+  rp_skip()
+  d <- rp_runs()$d
+  for (arms in c("[Drug X, Nope]", "[Drug X, Drug X]")) {
+    expect_error(rp_ard_of(d, "RP-8", c(paste0("  risk_diff_arms: ", arms), "  row_var: AEDECOD")),
+                 "two different values of TRT01A, the first minus the second; the groups in the data are Drug X, Control", info = arms)
+  }
 })
 
 test_that("SR1052 SR1053 SR1056 SR1058 SR1059 SR1060 f_rate_plot: n, N, percent and the difference equal the hand numbers and t_hierarchy's", {
@@ -280,8 +287,11 @@ test_that("SR1064 SR1076 SR1077 f_rate_plot: groups coded A and B with labels in
                "  population: SAF", "  by: TRT01A", "  risk_diff_arms: [A, B]", "  row_var: AEDECOD",
                "  where: !r TRTEMFL == \"Y\"", "  n_by_arm: [A]", "  max_rows: 100", tplfig_arm_codelist()), f)
   st <- tfl_read_study_spec(d)
+  tfl_write_output(tfl_template_to_spec(tfl_read_output(f), st), f)
+  st <- tfl_read_study_spec(d)
+  ard <- as.data.frame(suppressMessages(suppressWarnings(tfl_build_ard(st, dir = d, output_id = "RP-L", save = FALSE))))
   ro <- tfl_resolve_output(tfl_read_output(f), st)
-  g <- suppressMessages(tfl_content_run(ro, data, study = st))
+  g <- suppressMessages(tfl_content_run(ro, c(data, list(ard = ard)), study = st))
   lab <- tplfig_arm_labels(rp_part(g, 2L))
   expect_identical(lab$codes, c("B", "A"))
   expect_identical(lab$labels, c("Control", "Drug X"))
@@ -351,7 +361,9 @@ test_that("SR1082 f_rate_plot: the arguments other templates have are defined as
   }
   same("t_hierarchy", c("from", "min_pct", "min_pct_in", "risk_diff_method", "conf_level", "empty_text", "risk_diff_cell"))
   same("f_box", c("by", "colours", "legend_position", "legend_title", "legend_n", "axis_title_width"))
-  same("t_event", "events")
+  # (t_event's rows have a column `indent` more: the indent of a table's row, none in a figure)
+  te <- tfl_arg_defs(template = "tflspec_v1/t_event")
+  expect_identical(sub(", indent>", ">", te$type[te$name == "events"]), mine$type[mine$name == "events"])
   same("f_forest_hr", c("favours", "n_by_arm"))
 })
 
