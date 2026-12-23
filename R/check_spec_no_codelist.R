@@ -7,8 +7,9 @@
 #  without one (order_levels() in study_helpers.R): by its numeric pair (SEXN
 #  for SEX) when the data has it, else as the ARD sorts text (byte order); and
 #  a level the analysis set has no record of is not made a level, so it does
-#  not appear.  That is said once for a report, naming its variables, as a
-#  note.  Not said of: a variable with a list (the study's, the series', the
+#  not appear.  The note is for the text variables with no number variable: a
+#  pair decides their order in the data, in the study's own hands.  That is said
+#  once for a report, naming its variables, as a note.  Not said of: a variable with a list (the study's, the series', the
 #  report's own, the define's through adam_meta), a number or a date, a column
 #  that is a factor in the data (its levels decide), a continuous analysis's
 #  variable.
@@ -62,6 +63,9 @@
         col <- if (is.data.frame(df) && v %in% names(df)) df[[v]]
         # (a number, a date or a factor: its own order and levels decide)
         if (!is.null(col) && !is.character(col)) next
+        # (its number variable decides the order, order_levels(): SEX by SEXN)
+        pair <- if (is.data.frame(df)) df[[.partner_name(v)]]
+        if (is.numeric(pair)) next
         used <- c(used, v)
       }
     }
@@ -71,8 +75,8 @@
       output_id = id, part = "codelists", item = paste(used, collapse = ", "), level = "note",
       message = sprintf(paste0(
         "report %s: the study has no code list of %s. The order of %s is not set by a code list ",
-        "(the data's number variable, such as SEXN for SEX, decides when it has one, else the values ",
-        "are sorted as text), and a value with 0 subjects does not appear. Add a code list in ",
+        "(the values are sorted as text; the data has no number variable of it, such as SEXN for SEX), ",
+        "and a value with 0 subjects does not appear. Add a code list in ",
         "spec/defaults.yml codelists: (or the report's codelists:) to set the order and to show a ",
         "value with 0 subjects."),
         id, paste(used, collapse = ", "), if (length(used) > 1L) "their values" else "its values"))
