@@ -427,7 +427,7 @@
 #'
 #' @param code The program: R code, a character vector (its lines) or a
 #'   file's path (`.R`).
-#' @return A list: `data` (the report's data rows, spec 1-10: one row of
+#' @return A list: `data` (the report's data rows: one row of
 #'   `code:`, the program's data lines, named for the object they make last;
 #'   none when every line is the plot's), `content` (the items, the image's last) and the
 #'   attributes `objects` (the names read in place, a character vector)

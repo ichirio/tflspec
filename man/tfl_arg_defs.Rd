@@ -110,9 +110,13 @@ function's argument in its \verb{visible:} list or marked \code{main: true} is
 one or several; empty for none.}
 \item{member_of}{the list argument it is a member of (written
 \verb{member_of:}, after its parent); \code{NA} otherwise.}
-\item{role}{a template param's role (\verb{role:}): \code{"population"} for
-the param that is the report's analysis set (one a template at
-most); \code{NA} otherwise.}
+\item{role}{the argument's role (\verb{role:}, one argument a card at
+most): \code{"population"}, a template's analysis set; \code{"source"}, a
+data row's source dataset (\code{fn = "data"}: \code{from}); \code{"group"}, a
+template's groups' variable (the treatment); \code{"records"}, a
+template's records' dataset when it picks two datasets (the other
+is the subjects'); \code{NA} otherwise.  A role param's pick takes only
+the listed values (\code{free} is \code{FALSE}).}
 \item{rows}{(\code{fn = "data"} only) the kind of data row the key is
 for: \code{"subject"} (a row with \code{population}), \code{"records"} (a row
 with \code{subjects_in}) or \code{"all"}.}
@@ -127,6 +131,11 @@ a report gives this one or those.  Empty for none.}
 \item{only_with}{(a list column) the arguments this one needs
 (\verb{only_with:}; \code{by_heading}: \code{by}): a report that gives this one
 gives those too.  Empty for none.}
+\item{placeholders}{(a list column) a text's placeholders
+(\verb{placeholders:}; t_shift's \code{post_header}: \code{col}): the names of the
+placeholders it takes for each column's own value (\code{col}: \code{{col}},
+\code{{col1}} ...).  A text with none of them prints the same over every
+column.  Empty for none.}
 \item{description}{one line.}
 \item{editor}{the tflplanner special editor the definition names, from
 \verb{editor:}: one of \code{roles}, \code{cells}, \code{header_lines}, \code{digits},

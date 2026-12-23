@@ -208,6 +208,22 @@
   })))
 }
 
+# A row's condition that is the template's and the report's together
+# (`# condition of ...` before each, SR1379): after the filter, the message
+# that no record meets them all, naming each condition and whose it is.  NULL
+# for a condition of one origin
+.where_none_step <- function(whr, id) {
+  if (!grepl("^# condition of ", whr)) return(NULL)
+  parts <- strsplit(sub("^# condition of ", "", whr), "\n# condition of ")[[1L]]
+  say <- vapply(parts, function(p) {
+    o <- sub("\n.*$", "", p)
+    cnd <- trimws(sub(" *&\\s*$", "", trimws(sub("^[^\n]*\n", "", p))))
+    sprintf("%s: %s", o, gsub("\\s+", " ", cnd))
+  }, "", USE.NAMES = FALSE)
+  msg <- sprintf("Data row %s: no record meets all the conditions (%s).", id, paste(say, collapse = "; "))
+  sprintf("say_no_records(%s)", deparse(msg))
+}
+
 # The pieces of a `then` (R text): its steps at the top-level `|>`s, each
 # one a step of the data's pipe (the text itself when it does not split)
 .then_steps <- function(x) {
@@ -302,9 +318,11 @@
     if (is.na(from)) {
       add_d(i, "from", sprintf("%s: `from` is blank (a dataset, or an analysis data above)", tag(i)))
     } else if (!from %in% c(dss, above)) {
+      near <- .near_name(from, c(dss, above))
       add_d(i, "from", sprintf(
-        "%s: `from` %s is neither a dataset nor an analysis data above it in the report",
-        tag(i), from))
+        "%s: `from` %s is neither a dataset of the study nor an analysis data above it in the report (datasets: %s).%s",
+        tag(i), from, paste(dss, collapse = ", "),
+        if (!is.na(near)) sprintf(" Did you mean `%s`?", near) else ""))
     }
     p <- ad$population_id[i]
     if (!is.na(p) && !p %in% pops) {
@@ -427,7 +445,8 @@
 # each data's columns the analyses read (kept whatever `keep` says); `dens`:
 # the data an analysis divides by (the denominators)
 .adata_lines <- function(x, ids, subj, levels = NULL,
-                         reads = list(), needs = list(), dens = character()) {
+                         reads = list(), needs = list(), dens = character(),
+                         order = list()) {
   ad <- .adata_sheet(x)
   out <- character()
   lv <- if (length(levels)) .levels_step
@@ -457,7 +476,7 @@
     # the subjects an analysis data above kept (a report's own analysis set)
     if (!is.na(r$subjects_in)) pop <- r$subjects_in
     whr <- if (!is.na(r$where)) r$where
-    flt <- if (!is.null(whr)) sprintf("dplyr::filter(%s)", whr)
+    flt <- if (!is.null(whr)) c(sprintf("dplyr::filter(%s)", whr), .where_none_step(whr, id))
     add <- .split_bar(r$add)
     keep <- .split_bar(r$keep)
     dis <- .split_bar(r$distinct)
@@ -525,13 +544,30 @@
     # (one join) and `where` above, then `join`, `derive`, `keep`,
     # `levels` (the code lists, then the row's own), `distinct`, `arrange`,
     # and the row's own R (`then`)
+    # the order of the values of the variables the analyses show, by their
+    # numeric partner (AVISIT by AVISITN), after the derive, and only where
+    # no code list or levels of the row's own give one (tflspec#1462)
+    # (and the keys the rows are arranged by: a listing's pages and rows)
+    ord <- setdiff(c(order[[id]], .arrange_reads(arr)),
+                   c(names(levels), .levels_vars(r$levels %||% NA), subj))
+    ord <- ord[!grepl("^(TRT|ARM|ACTARM)", ord)]
+    # With a `then` (the row's own R, which must not see a factor this step
+    # made): the keys it arranges by are ordered first, made text again after
+    # the arrange, and the variables are ordered again after the `then`, so
+    # that the ones it makes are ordered too
+    arrv <- intersect(ord, .arrange_reads(arr))
+    pre <- if (length(thn)) arrv else ord
     steps <- c(steps0, jn$steps, .derive_steps(r$derive),
+               if (length(pre)) .order_levels_step(pre, one_to_one = TRUE),
                # the columns kept: the subject, those the analyses read on
                # it (their by, strata, variables), the ones asked for, and
-               # those `levels` and `arrange` read
+               # those `levels`, `distinct` and `arrange` read
                if (length(keep)) sprintf("dplyr::select(%s)",
-                                         paste(unique(c(subj, keep, reads[[id]], .levels_reads(r$levels %||% NA),
-                                                        .arrange_reads(arr))),
+                                         paste(c(unique(c(subj, keep, reads[[id]], .levels_reads(r$levels %||% NA),
+                                                          dis, .arrange_reads(arr))),
+                                                 # (the partners the order after `then` reads)
+                                                 if (length(thn) && length(ord))
+                                                   sprintf("dplyr::any_of(%s)", .lay(.c_str(.partner_name(ord)), width = Inf))),
                                                collapse = ", ")),
                # the same rows as the data it is made from: the same levels --
                # but a dataset read as it is has none yet
@@ -545,8 +581,10 @@
                # to choose the row `distinct` keeps, `then:` arranges first)
                if (length(arr)) sprintf("dplyr::arrange(%s)",
                                         paste(.arrange_terms(arr), collapse = ", ")),
+               if (length(thn) && length(arrv)) .order_levels_step(arrv, back_to_text = TRUE),
                # the R the row adds after its keys, as written (a step each)
-               thn)
+               thn,
+               if (length(thn) && length(ord)) .order_levels_step(ord, one_to_one = TRUE))
     out <- c(out, .make_code(id, base, steps))
   }
   out

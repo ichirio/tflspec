@@ -49,14 +49,12 @@ e2e_reports <- function() {
     km = e2e_rd(c(
       "id: F-1", "kind: figure", "label: Kaplan-Meier",
       "data:", "  - id: adsl_sub", "    population: ITT",
-      "  - id: adtte_sub", "    where: !r PARAMCD == \"TTSKIN\"",
-      "template:", "  name: tflspec_v1/f_km_fn", "  population: ITT", "  param: OS",
+      "template:", "  name: tflspec_v1/f_km_fn", "  population: ITT", "  param: TTSKIN",
       "  by: TRT01A", "  time_unit: days")),
     forest = e2e_rd(c(
       "id: F-2", "kind: figure", "label: Forest",
       "data:", "  - id: adsl_sub", "    population: ITT",
-      "  - id: adtte_sub", "    where: !r PARAMCD == \"TTSKIN\"",
-      "template:", "  name: tflspec_v1/f_forest_hr", "  param: OS", "  subgroup_vars: [SEX]",
+      "template:", "  name: tflspec_v1/f_forest_hr", "  ref: Control", "  param: TTSKIN", "  subgroup_vars: [SEX]",
       "  by: TRT01A",
       "  conditions:", "    - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}"))
   )
@@ -187,16 +185,16 @@ test_that("demog, AE, listing and KM: the program runs on the package's data, BI
   expect_equal(as.numeric(unlist(ls$ard$stat[ls$ard$stat_name == "N"])), nrow(saf))
 })
 
-test_that("forest: the reference arm left empty is the first level", {
+test_that("SR0833 SR1323 forest: the reference arm is ref, first in the model's levels", {
   out <- tfl_template_resolve(e2e_reports()$forest, study = e2e_settings)
   st <- Filter(function(x) identical(x$id, "adtte_sub"), out$data)
-  # (set after the code lists, in the data's `then:`, tflspec#1342: the
-  # first arm with subjects in the data's order)
+  # (set after the code lists, in the data's `then:`, tflspec#1342: the check
+  # of ref, then the arms with subjects, ref first)
   th <- unlist(lapply(st, function(x) as.character(unlist(x$then))))
   expect_length(th, 1L)
-  x <- data.frame(TRT01A = factor(c("B", "A", "B"), levels = c("C", "B", "A")))
-  y <- eval(rlang::parse_expr(sub("^dplyr::mutate[(]TRT01A = (.*)[)]$", "\\1", th)), x)
-  expect_identical(levels(y), c("B", "A"))
+  x <- data.frame(TRT01A = factor(c("Drug X", "Control", "Drug X"), levels = c("Placebo", "Drug X", "Control")))
+  y <- eval(rlang::parse_expr(paste("x |>", th)))$TRT01A
+  expect_identical(levels(y), c("Control", "Drug X"))
 })
 
 # an ARD's rows of one analysis: the levels of a group column, in order
@@ -246,64 +244,6 @@ test_that("ORR, forest and Lab: condition rows through the sheets, the program r
     expect_identical(e2e_worst_total(lab$ard, k[[1L]]), e2e_worst_subjects(data$adlb, saf, k[[2L]]),
                      info = k[[1L]])
   }
-})
-
-test_that("conditions and ards: YAML -> sheets -> YAML, one to one; the workbook keeps their columns", {
-  skip_e2e()
-  d <- file.path(tempdir(), "tpl-e2e-sheets")
-  out <- file.path(tempdir(), "tpl-e2e-sheets-back")
-  unlink(c(d, out), recursive = TRUE)
-  on.exit(unlink(c(d, out), recursive = TRUE))
-  tplfig_study(d, c("adsl", "adrs", "adlb"), id = "E2E-3")
-  reps <- lapply(e2e_reports()[c("orr", "lab")], tfl_template_resolve, study = e2e_settings)
-  for (o in reps) {
-    # (the code SPEC names its kind's style, as tfl_template_to_spec() writes it)
-    o$template <- list(name = paste0("tflspec_v1/", tflspec:::.kind_style(o$kind)))
-    tfl_write_output(o, file.path(d, "spec", "outputs", paste0(o$id, ".yml")))
-  }
-  sh <- tfl_sheets_from_yaml(d)
-  cd <- sh$ard$conditions
-  expect_identical(names(cd)[1:3], c("output_id", "analysis_id", "row"))
-  orr <- cd[cd$analysis_id == "ORR", ]
-  expect_identical(orr$row, c("1", "2"))
-  expect_identical(orr$subgroup, c("ALL", "SEX"))
-  expect_identical(orr$where, c("TRUE", "SEX == \"F\""))
-  # (a column of another item's param: blank here)
-  expect_true(all(is.na(orr$tox_dir)))
-  lab <- cd[cd$analysis_id == "SHIFT", ]
-  expect_identical(lab$param, c("Alanine Aminotransferase (U/L)", "Hemoglobin (g/L)"))
-  ar <- sh$ard$ards
-  expect_identical(ar$by[ar$analysis_id == "SHIFT"],
-                   c("TRT01A | PARAM | tox_dir | base", "TRT01A | PARAM | tox_dir",
-                     "TRT01A | PARAM | tox_dir", "TRT01A | PARAM"))
-  an <- sh$ard$analyses
-  expect_identical(an$levels[an$analysis_id == "SHIFT"],
-                   "PARAM = \"{param}\" | tox_dir = \"{tox_dir}\"")
-
-  copy_series_templates(out, series = "tflspec_v1")
-  suppressMessages(tfl_yaml_from_sheets(sh, out))
-  back <- tfl_sheets_from_yaml(out)
-  expect_identical(back$ard$conditions, sh$ard$conditions)
-  expect_identical(back$ard$ards, sh$ard$ards)
-  expect_identical(back$ard$analyses$levels, an$levels)
-  # the YAML as it was: a list of maps, `where` R; the levels a map
-  y <- tfl_read_output(file.path(out, "spec", "outputs", "T-3.yml"))
-  it <- Filter(function(a) identical(a$id, "ORR"), y$ard$analyses)[[1L]]
-  expect_identical(it$conditions[[2L]]$subgroup_lvl, "F")
-  expect_s3_class(it$conditions[[2L]]$where, "tfl_r")
-  y4 <- tfl_read_output(file.path(out, "spec", "outputs", "T-4.yml"))
-  sh4 <- Filter(function(a) identical(a$id, "SHIFT"), y4$ard$analyses)[[1L]]
-  expect_identical(sh4$levels, list(PARAM = "{param}", tox_dir = "{tox_dir}"))
-  expect_identical(unlist(sh4$ards[[4L]]$by), c("TRT01A", "PARAM"))
-
-  # the workbook: the sheets' own columns kept
-  xl <- tempfile(fileext = ".xlsx")
-  on.exit(unlink(xl), add = TRUE)
-  tfl_write_ard_spec(sh$ard, xl)
-  rb <- tfl_read_ard_spec(xl, check = FALSE)
-  expect_true(all(c("subgroup", "subgroup_lvl", "where", "tox_dir", "param") %in% names(rb$conditions)))
-  expect_identical(rb$conditions$where[rb$conditions$analysis_id == "ORR"], orr$where)
-  expect_identical(rb$ards$variables, sh$ard$ards$variables)
 })
 
 test_that("a condition row's key that is not one of the item's params stops, naming it", {
@@ -446,7 +386,7 @@ test_that("planner: the ARD of each series report from its sheets, the ids as de
 
   # forest: the reference arm's relevel in the program; HR a condition row
   fo <- e2e_planner(reps$forest, d)
-  expect_true(any(grepl("TRT01A = relevel(droplevels(as.factor(TRT01A)), ref = \"Control\")",
+  expect_true(any(grepl("relevel(droplevels(as.factor(TRT01A)), ref = \"Control\")",
                         fo$code, fixed = TRUE)))
   expect_identical(unique(fo$ard$analysis_id), c("BIGN", "HR"))
   expect_identical(e2e_levels(fo$ard, "HR", "group1_level"), c("ALL", "SEX"))
@@ -497,6 +437,8 @@ test_that("Lab with no worst record in the ADaM: record_where TRUE and a then on
   expect_length(i, 1L)
   expect_match(th$code[i], "filter(TRUE)", fixed = TRUE)
   last <- str2lang(th$code[i])[[3L]]
+  # (the order step of the shown variables comes after the then, tflspec#1462)
+  if (deparse(last[[1L]]) == "order_levels") last <- last[[2L]]
   expect_true(deparse(last[[1L]]) %in% c("slice_max", "dplyr::slice_max"))
   expect_true(deparse(last[[2L]][[1L]]) %in% c("filter", "dplyr::filter"))
   expect_identical(e2e_worst_total(th$ard, "ALT_HIGH"), e2e_worst_subjects(data$adlb, saf, "ALT"))

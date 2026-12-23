@@ -48,30 +48,6 @@ test_that("a report's style is its template cell, and comes back as written", {
   expect_true(all(is.na(rp$pattern[rp$output_id %in% names(ex_styles)])))
 })
 
-test_that("the template cells also go through the spec workbook", {
-  skip_if_not_installed("openxlsx")
-  d <- ex_study(ex_styles)
-  sh <- suppressMessages(tfl_sheets_from_yaml(d))
-  f <- withr::local_tempfile(fileext = ".xlsx")
-  suppressMessages(tfl_write_specs(f, table = sh$table, report = sh$table))
-  wb <- openxlsx::loadWorkbook(f)
-  openxlsx::addWorksheet(wb, "_tflplanner")
-  openxlsx::writeData(wb, "_tflplanner", sh$planner, keepNA = FALSE)
-  openxlsx::saveWorkbook(wb, f, overwrite = TRUE)
-  # the workbook holds the report sheet's cell
-  rb <- tfl_read_report_spec(f)$report
-  expect_identical(rb$template[rb$output_id %in% "T-small"], ex_styles[["T-small"]])
-  from <- withr::local_tempdir()
-  file.copy(f, file.path(from, "table_spec.xlsx"))
-  write_study_yml(from, c("study_id: EX-1", "title: A study", "phase: '2'"))
-  to <- withr::local_tempdir()
-  copy_series_templates(to, series = "tflspec_v1")
-  suppressMessages(tfl_convert_sheets_to_yaml(from, to, overwrite = TRUE))
-  for (id in names(ex_styles)) {
-    expect_identical(ex_tpl(to, id), ex_tpl(d, id), info = id)
-  }
-})
-
 test_that("an extends or pattern cell stops the conversion: an old form", {
   d <- ex_study(ex_styles)
   sh <- suppressMessages(tfl_sheets_from_yaml(d))

@@ -34,6 +34,31 @@ CSV keeps text and numbers; a date becomes text and a code with leading
 zeros may become a number.  A variable of the event that is a date, or
 text of digits with a leading zero, is warned about before it is written.
 }
+\examples{
+\donttest{
+# siera's programmes read the data with readr
+if (requireNamespace("siera", quietly = TRUE) &&
+    requireNamespace("readr", quietly = TRUE) &&
+    requireNamespace("cards", quietly = TRUE)) {
+  sp <- tfl_ard_spec(list(
+    study = data.frame(key = "id", value = "USUBJID"),
+    datasets = data.frame(dataset = c("ADSL", "ADAE"),
+                          path = c("adam/ADSL.rds", "adam/ADAE.rds")),
+    populations = data.frame(population_id = "SAF", dataset = "ADSL",
+                             where = "SAFFL == \"Y\""),
+    analyses = data.frame(output_id = "T1", analysis_id = "TEAE",
+                          method = "hierarchical", dataset = "ADAE",
+                          population_id = "SAF", where = "TRTEMFL == \"Y\"",
+                          by = "TRTA", variables = "AEBODSYS | AEDECOD",
+                          args = "over_variables = TRUE")))
+  ard <- tfl_ars_ard(tfl_ars(sp, profile = "siera",
+                             purpose = "PRIMARY OUTCOME MEASURE"),
+                     list(ADSL = as.data.frame(cards::ADSL),
+                          ADAE = as.data.frame(cards::ADAE)))
+  head(ard[, c("OutputId", "variable", "stat_name", "stat")])
+}
+}
+}
 \seealso{
 \code{\link[=tfl_ars]{tfl_ars()}}, \code{\link[=tfl_build_ard]{tfl_build_ard()}}
 }

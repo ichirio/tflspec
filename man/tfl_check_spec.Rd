@@ -23,7 +23,10 @@ tfl_check_spec(
 listing or figure object made and laid out as \code{\link[=tfl_run_output]{tfl_run_output()}}
 does, into a temporary RTF that is removed -- so that a report with no
 row can be made; one that cannot has an \code{error} row, \code{part}
-\code{"build"}.  A few seconds a report.  \code{FALSE} (default): the checks
+\code{"build"}.  A data row whose conditions (the template's and the
+report's, added together) leave no record is a \code{warning} row, item
+\code{"data.where"}, with the conditions and whose each is.  A few seconds a
+report.  \code{FALSE} (default): the checks
 above only.}
 
 \item{adam}{Where the data for the data check come from.  \code{TRUE}
@@ -57,8 +60,8 @@ one of them, and what to check (the subject variable, the group
 variables, the data row's where, duplicates in the data).  Not for the
 methods that count records or events or each subject once themselves,
 data with no subject variable, or a step that cannot be run here
-(\code{then}, \code{code}, condition rows).  And a data row's \code{subjects_by} (spec
-1-10-3-2): a column of it that is not in the row's data or in the data
+(\code{then}, \code{code}, condition rows).  And a data row's \code{subjects_by}: a
+column of it that is not in the row's data or in the data
 of its \code{subjects_in}, where the columns are known here, is an \code{error}
 row naming the data row.
 
@@ -91,8 +94,10 @@ study's ARD definition as a whole and the study's own rows), \code{part}
 (\code{"file"}, \code{"study"}, \code{"ard"}, \code{"content"}, \code{"program"}, \code{"figure"},
 \code{"codelists"}, \code{"build"}), \code{item} (the file, the
 analysis, the function and argument, the figure's part and
-field, or the code list's column), \code{level} (\code{"error"}, \code{"warning"}, \code{"note"}, \code{"check"}) and
-\code{message}.  Its attributes: \code{versions}, a data frame of the key
+field, or the code list's column), \code{level} (\code{"error"}, \code{"warning"}, \code{"note"}, \code{"check"}),
+\code{message} and \code{settled_by}: \code{"user"} for a row only the user can settle (the company's
+own \code{COMPANY} still the series' sample word, say), \code{""} for every row a
+rewritten report can settle.  Its attributes: \code{versions}, a data frame of the key
 packages (\code{package}, \code{installed}, \code{NA} when not installed); \code{ids}, the
 reports checked (the OK ones too); \code{kinds}, each report's kind, named
 by id; \code{outputs_dir}, the folder the report files are in, from the
@@ -100,8 +105,7 @@ study folder.
 }
 \description{
 Everything tflspec can say about a study's reports before their programs
-run, in one table, each row at one of three levels -- the person's
-definition of 2026-10-29:
+run, in one table, each row at one of three levels:
 }
 \details{
 \itemize{
@@ -154,7 +158,12 @@ it is an error too, saying so.  The study's lists themselves (when
 every report is checked; \code{output_id} \code{NA}, \code{part} \code{"study"}, \code{item}
 \code{"codelists: <list>"}): a code twice is an \code{error} (the study reads its
 first label and still opens), a code that is a number in the YAML (an
-unquoted \code{01}) a \code{warning} to quote it.  The packages' installed versions come with
+unquoted \code{01}) a \code{warning} to quote it.  With \code{adam}, a report that uses
+text variables the study has no code list of (an analysis's \code{by}, a
+categorical analysis's \code{variables}) gets one \code{note}, \code{part} \code{"codelists"},
+\code{item} the variables: their order is not set by a code list and a value with
+0 subjects does not appear (no note for a number, a factor, or a variable
+with a list of the study, the series, the report or the define).  The packages' installed versions come with
 it, as an attribute.  A GUI's check button and the AI's run call it.
 
 A table's column header N: a header text with \code{{n}} (and no \code{values} of
@@ -190,7 +199,8 @@ if (requireNamespace("haven", quietly = TRUE)) {
   haven::write_xpt(as.data.frame(lapply(adsl, chr)), file.path(d, "adam", "adsl.xpt"))
   dir.create(file.path(d, "spec", "outputs"), recursive = TRUE, showWarnings = FALSE)
   writeLines(c("spec_version: 3", "study_id: STUDY", "title: Example study",
-             "settings: {output_path: output/tfl, program_dir: programs/tfl, file: '{output_id}.rtf'}",
+             "settings:", "  output_path: output/tfl", "  program_dir: programs/tfl",
+             "  file: '{output_id}.rtf'",
              "keys: {id: USUBJID}"), file.path(d, "study.yml"))
   writeLines(c("datasets:", "  - {dataset: ADSL, level: ADaM, path: adam/adsl.xpt}",
              "populations:", "  - id: SAF", "    dataset: ADSL",

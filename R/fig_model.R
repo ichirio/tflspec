@@ -27,9 +27,8 @@
 # one `+` chain into the figure; a panel is a chain of its own, put under
 # it on the last line).
 #
-# A figure report's content is read into these parts
-# (.fig_design_of_output()); tfl_fig_parts() describes every piece and its
-# fields; tfl_fig_design_code() writes the script.
+# tfl_fig_parts() describes every piece and its fields; a figure's content
+# of cards writes its parts' code through them (R/fig_content.R).
 
 # ---- the pieces ------------------------------------------------------------
 
@@ -481,14 +480,14 @@ tfl_time_unit_days <- function() {
     # (its size is its report's: the report sheet's figure_width_in /
     # figure_height_in, blank the page's body -- tfl_fig_page_size())
     .ff("dpi", "number", "DPI", 300,
-        help = "The resolution only: pixels = inches x dpi. Its size on the page is step 3's (its own size, fit to the page, or inches); the dpi does not change it."),
+        help = "The resolution only: pixels = inches x dpi. Its size on the page is step 4's (its own size, fit to the page, or inches); the dpi does not change it."),
     .ff("add", "pieces", "Additional calls (plot.add)", of = "plot_add",
         help = "Any ggplot2/extension call, after the figure's settings and before any panels."))
 }
 
 #' The pieces of a figure design
 #'
-#' Every piece a figure design (`tfl_fig_design()`) is made of -- the data
+#' Every piece a figure is made of -- the data
 #' steps (those with a `name` make an object of their own: a fit, summary
 #' statistics ...), the figure-wide settings and the layers -- with its
 #' fields.
@@ -519,149 +518,6 @@ tfl_fig_parts <- function() .fig_cached("parts", .fig_parts_build)
   out
 }
 
-# ---- the design -------------------------------------------------------------
-
-#' A figure design
-#'
-#' A figure as three parts (see `tfl_fig_parts()` for every piece):
-#'
-#' * `data`: one ordered list of steps, each a list with `step` and its
-#'   fields.  `read` starts `df`; `join`, `param`, `flag`, `filter`,
-#'   `derive`, `time_unit`, `levels`, `rank` change the object above them;
-#'   `survfit`, `summary`, `summary_by`, `rate`, `count`, `subset` make an
-#'   object of their own, by its `name` (a fit, summary statistics ...),
-#'   which the steps after them change; `code` is the user's own code.
-#'   Consecutive steps on one object are one pipe in the script;
-#' * `plot`: the figure-wide settings (title, axes, colours, theme, legend,
-#'   size), plus `add`: a list of `call`s (below) written after the
-#'   figure's settings and before any panels -- for `theme()`, `scale_*`,
-#'   `coord_*`, `facet_*`, `labs`, `guides` and the like;
-#' * `layers`: what is drawn, in order -- each a list with `layer`
-#'   (`km_curve`, `km_ci`, `censor_mark`, `risk_table`, `n_table`,
-#'   `ref_label`; any layer of the geom catalog -- `line`, `point`,
-#'   `errorbar`, `col`, `text`, `hline`, `ribbon`, `boxplot` ...; `geom` (any function by name), `call` (any
-#'   function, by `fn`, `package`, `data`, `aes`, `pos`, `args` -- checked
-#'   against its own arguments; see [tfl_r()] for raw R in `aes`/`args`),
-#'   `layer_code`) and its fields.
-#'
-#' `tfl_fig_design_code()` writes its script.
-#'
-#' ```yaml
-#' template: km_risk_table
-#' data:
-#' - {step: read, dataset: ADTTE}
-#' - {step: param, value: OS}
-#' - {step: flag, variable: FASFL}
-#' - {step: time_unit, variable: AVAL, unit: months}
-#' - {step: survfit, name: fit, time: AVAL, censor: CNSR, by: TRT01A}
-#' plot: {x_label: Time (Months), y_label: Survival Probability, colour_by: TRT01A,
-#'   legend: inside, x_min: 0, y_min: 0, y_max: 1, y_by: 0.2}
-#' layers:
-#' - {layer: km_curve}
-#' - {layer: censor_mark, shape: x}
-#' - {layer: hline, yintercept: 0.5, linetype: twodash}
-#' - {layer: risk_table}
-#' ```
-#'
-#' A composed figure (two figures, each with its own data):
-#'
-#' ```yaml
-#' plot: {width: 10, height: 4.5}
-#' plots:
-#'   km:   {data: [...], plot: {...}, layers: [...]}
-#'   box:  {data: [...], plot: {...}, layers: [...]}
-#' compose:
-#'   layout: km | box
-#'   add:
-#'   - {fn: plot_layout, args: {widths: [3, 2]}}
-#'   - {fn: plot_annotation, args: {tag_levels: A}}
-#'   - {op: "&", fn: theme, args: {legend.position: bottom}}
-#' ```
-#'
-#' @param data,layers Lists of pieces (each a named list).
-#' @param stats A design of before 0.0.24.9074 kept its named steps (a
-#'   fit, summary statistics ...) apart: they are put after `data`, as one
-#'   list (and its `data_code` / `stats_code` steps are `code`).
-#' @param plot A named list of the figure-wide settings.
-#' @param template The template it was made from (a note).
-#' @param plots A composed figure: a named list of figure designs (each
-#'   with its own `data`, `plot`, `layers`), put together by patchwork as
-#'   `compose` says. The design's own `plot` then holds only its `dpi`
-#'   (its size is its report's), and it has no `data` or `layers` of its
-#'   own.
-#' @param compose With `plots`: `layout`, an expression of the plots' names
-#'   with `|` (side by side), `/` (stacked), `+`, `-` and brackets (default:
-#'   all side by side); `add`, a list of calls written after it, each with
-#'   `op` `"+"` (the default) or `"&"` (every figure) -- `plot_layout`,
-#'   `plot_annotation`, `theme` ... A figure with panels below it (the
-#'   number at risk, n) or with ggsurvfit's `add_risktable` is kept as one
-#'   figure (`wrap_elements()`).
-#' @param ggplot2_version The ggplot2 the script is written for, `"3.5"` or
-#'   `"4.0"`; `NULL`: the design's
-#'   `ggplot2_version`, else the option `tflspec.ggplot2_version`, else the
-#'   installed ggplot2's. Set (anywhere but the installed version), the
-#'   script's header says `# Written for ggplot2 X`.
-#' @param design A `tfl_fig_design`.
-#' @param plot_id The figure's ID: the PNG's name.
-#' @return `tfl_fig_design()`: a `tfl_fig_design`;
-#'   `tfl_fig_design_code()`: the script (a `tfl_code`).
-#' @noRd
-tfl_fig_design <- function(data = list(), stats = list(), plot = list(),
-                           layers = list(), template = NULL, ggplot2_version = NULL,
-                           plots = NULL, compose = NULL) {
-  clean <- function(x) lapply(x, function(p) as.list(p)[!vapply(p, is.null, logical(1))])
-  # one list: the named steps of an older design after its data steps,
-  # and its data_code / stats_code steps as `code`
-  steps <- lapply(c(clean(data), clean(stats)), function(p) {
-    if (identical(p$step, "data_code") || identical(p$step, "stats_code")) p$step <- "code"
-    p
-  })
-  structure(list(template = template, data = steps,
-                 plot = as.list(plot)[!vapply(plot, is.null, logical(1))],
-                 layers = clean(layers),
-                 ggplot2_version = if (!is.null(ggplot2_version)) .fig_norm_version(ggplot2_version),
-                 plots = if (length(plots)) lapply(plots, .fig_as_design),
-                 compose = if (length(compose)) as.list(compose)),
-            class = "tfl_fig_design")
-}
-
-#' @export
-print.tfl_fig_design <- function(x, ...) {
-  cat(yaml::as.yaml(.fig_design_list(x)))
-  invisible(x)
-}
-
-.fig_design_list <- function(design) {
-  x <- unclass(design)
-  # (a figure of items keeps its `content`: tfl_sheets_from_yaml()'s design list)
-  x <- x[intersect(c("template", "ggplot2_version", "data", "plot", "layers",
-                     "plots", "compose", "content"), names(x))]
-  if (length(x$plots)) x$plots <- lapply(x$plots, .fig_design_list)
-  x[!vapply(x, function(v) is.null(v) || !length(v), logical(1))]
-}
-
-.fig_design_from_list <- function(x, study_dir = NULL) {
-  # (a report's design keeps what its data rows make, #1268)
-  out <- .fig_design_from_list_(x, study_dir)
-  for (a in c("data_name", "objects")) attr(out, a) <- attr(x, a, exact = TRUE)
-  out
-}
-.fig_design_from_list_ <- function(x, study_dir = NULL) {
-  # a design of type / style / args (tflspec 0.0.12): one whole-figure layer
-  if (!is.null(x$type)) {
-    return(tfl_fig_design(layers = list(list(
-      layer = "figure", type = x$type, style = x$style, args = x$args %||% list()))))
-  }
-  # (a template SPEC map that is its kind's style, `<series>/style_figure`,
-  # is no design template: the design is its own, .fig_design_of_output())
-  if (is.list(x$template) && .tpl_is_style_name(x$template$name, study_dir)) x$template <- NULL
-  # its size (before 0.0.24.9102 the design's): its report's now
-  if (!is.null(x$plot)) x$plot[c("width", "height", "units")] <- NULL
-  tfl_fig_design(x$data %||% list(), x$stats %||% list(), x$plot %||% list(),
-                 x$layers %||% list(), x$template, x$ggplot2_version,
-                 x$plots, x$compose)
-}
-
 # ---- the code ---------------------------------------------------------------
 
 # a piece's field, else its default ("" / NA = not set)
@@ -682,13 +538,6 @@ print.tfl_fig_design <- function(x, ...) {
   f <- .fig_plot_fields()
   d <- f$default[f$field == field]
   if (!length(d) || is.na(d)) NULL else d
-}
-# The width a figure's axis titles wrap at: its `axis_title_width`, else the
-# figure style standard's (.fs_title_width()); NULL (no wrap) when the
-# figure says `!unset`
-.fig_title_width <- function(plot) {
-  if (inherits(plot[["axis_title_width"]], "tfl_unset")) return(NULL)
-  .pv(plot, "axis_title_width") %||% .fs_title_width()
 }
 .lgl <- function(v) isTRUE(as.logical(v))
 .split_vals <- function(v) {
@@ -1074,8 +923,7 @@ print.tfl_fig_design <- function(x, ...) {
 # The datasets a figure report's read steps read (its analysis data, `data:`,
 # not among them): those the subjects' join applies to
 .fig_output_reads <- function(output) {
-  steps <- c(output$data$steps %||% list(),
-             unlist(lapply(output$plots %||% list(), function(p) p$data), recursive = FALSE))
+  steps <- output$data$steps %||% list()
   unique(toupper(unlist(lapply(steps, function(s) {
     if (is.list(s) && identical(s$step, "read") && is.null(.fig_read_data(s))) s$dataset
   }))))
@@ -1083,7 +931,7 @@ print.tfl_fig_design <- function(x, ...) {
 
 # A figure report's subjects in a session (tfl_content_code(),
 # tfl_content_run()): .fig_output_subjects(), for a figure that reads a
-# dataset (as the program makes them: .rp_fig_design_plot()); NULL for one
+# dataset (as the program makes them: .rp_fig_subjects()); NULL for one
 # that reads none (its ARD, its analysis data) and for a `figure:` key's
 # (its data is its ARD definition's, the set in it)
 .fig_session_subjects <- function(output, study, fn) {
@@ -1264,11 +1112,6 @@ print.tfl_fig_design <- function(x, ...) {
   list(texts = regmatches(lab, m, invert = TRUE)[[1L]], stats = stats)
 }
 
-# the statistics an ard_number prints (its own, and those its label names)
-.ard_label_stats <- function(l) {
-  unique(c(.fv(l, "stat", "ard_number"), .ard_label_parts(l)$stats))
-}
-
 .ard_label_code <- function(l) {
   v <- function(f) .fv(l, f, "ard_number")
   g <- .ard_group(l$group)
@@ -1294,7 +1137,7 @@ print.tfl_fig_design <- function(x, ...) {
   paste0("paste0(\n    ", paste(pieces, collapse = ",\n    "), "\n  )")
 }
 
-.fig_layer_code <- function(l, i, plot, ggplot2_version = NULL) {
+.fig_layer_code <- function(l, i, plot) {
   k <- l$layer
   v <- function(f) .fv(l, f, k)
   dodge <- if (.lgl(v("dodge"))) "position = pd"
@@ -1434,8 +1277,8 @@ print.tfl_fig_design <- function(x, ...) {
     },
     layer_code = list(code = c(lbl(l$label %||% "R code"), .fig_own_layer_code(l$code))),
     call = {
-      res <- .fig_call_code(l, target = "p", plus = !isTRUE(l$base), ggplot2_version = ggplot2_version)
-      out <- list(libs = res$libs, guard = res$guard, features = res$features)
+      res <- .fig_call_code(l, target = "p", plus = !isTRUE(l$base))
+      out <- list(libs = res$libs)
       if (length(res$pkgs)) out$package <- res$pkgs
       if (isTRUE(l$base)) out$base <- res$line else out$code <- c(lbl(paste0("call: ", l$fn)), res$line)
       out
@@ -1445,166 +1288,6 @@ print.tfl_fig_design <- function(x, ...) {
       if (is.null(g)) stop("Unknown layer: ", k, call. = FALSE)
       .fig_geom_code(l, k, g, lbl(.fig_pieces()[[k]]$label))
     })
-}
-
-.fig_axis_code <- function(plot, has_risk, fit, clip = FALSE) {
-  n <- function(f) { x <- .pv(plot, f); if (is.null(x)) NULL else as.numeric(x) }
-  x_min <- n("x_min"); x_max <- n("x_max"); x_by <- n("x_by")
-  y_min <- n("y_min"); y_max <- n("y_max"); y_by <- n("y_by")
-  pre <- character()
-  terms <- list()
-  x_breaks <- FALSE
-  if (!is.null(x_max) && !is.null(x_by)) {
-    pre <- sprintf("x_breaks <- seq(%s, %s, by = %s)", x_min %||% 0, x_max, x_by)
-    x_breaks <- TRUE
-  } else if (has_risk) {
-    pre <- if (!is.null(x_by)) {
-      # (to the first break at or after the last time: the curves reach the axis' end)
-      sprintf("x_breaks <- seq(%s, %s + ceiling((max(%s$time) - %s) / %s - 1e-8) * %s, by = %s)",
-              x_min %||% 0, x_min %||% 0, fit, x_min %||% 0, x_by, x_by, x_by)
-    } else sprintf("x_breaks <- pretty(c(%s, %s))", x_min %||% 0,
-                   if (!is.null(x_max)) x_max else sprintf("max(%s$time)", fit))
-    x_breaks <- TRUE
-  }
-  if (x_breaks) {
-    terms <- c(terms, "scale_x_continuous(breaks = x_breaks, expand = expansion(mult = c(0.02, 0.02)))")
-  } else if (!is.null(x_by)) {
-    terms <- c(terms, sprintf("scale_x_continuous(breaks = scales::breaks_width(%s))", x_by))
-  }
-  if (!is.null(y_by) && !is.null(y_min) && !is.null(y_max)) {
-    terms <- c(terms, sprintf("scale_y_continuous(breaks = seq(%s, %s, by = %s))", y_min, y_max, y_by))
-  } else if (!is.null(y_by)) {
-    terms <- c(terms, sprintf("scale_y_continuous(breaks = scales::breaks_width(%s))", y_by))
-  }
-  xl <- if (x_breaks) "range(x_breaks)" else if (!is.null(x_min) && !is.null(x_max)) sprintf("c(%s, %s)", x_min, x_max)
-  yl <- if (!is.null(y_min) && !is.null(y_max)) sprintf("c(%s, %s)", y_min, y_max)
-  if (.lgl(.pv(plot, "x_log"))) terms <- c(terms, "scale_x_log10()")
-  if (.lgl(.pv(plot, "y_log"))) terms <- c(terms, "scale_y_log10()")
-  if (.lgl(.pv(plot, "equal")) && !is.null(xl)) {
-    terms <- c(terms, sprintf("coord_equal(xlim = %s, ylim = %s)", xl, yl %||% xl))
-  } else if (!is.null(xl) || !is.null(yl) || clip) {
-    terms <- c(terms, sprintf("coord_cartesian(%s)", paste(c(
-      if (!is.null(xl)) paste("xlim =", xl), if (!is.null(yl)) paste("ylim =", yl),
-      if (clip) "clip = \"off\""), collapse = ", ")))
-  }
-  fb <- .pv(plot, "facet_by")
-  if (!is.null(fb)) terms <- c(terms, sprintf("facet_wrap(vars(%s))", fb))
-  list(pre = pre, terms = terms)
-}
-
-# The arms' shapes and line types of the figure style standard
-# (treatment_shapes, treatment_linetypes): used when the standard has them
-# and the figure colours by the arms (the treatment palette)
-.fig_arm_marks <- function(plot) {
-  on <- function(key) {
-    v <- .fs_get(key)
-    !is.null(plot$colour_by) && identical(.pv(plot, "palette"), "treatment") &&
-      length(v) == 1L && !is.na(v) && nzchar(trimws(v))
-  }
-  c(shape = on("treatment_shapes"), linetype = on("treatment_linetypes"))
-}
-
-# The layers that colour by the arms map them to line types (a line, the KM
-# curves) and shapes (a point) too, unless they say their own
-.fig_arm_layers <- function(layers, by, arm) {
-  pieces <- .fig_pieces()
-  lapply(layers, function(l) {
-    k <- l$layer %||% ""
-    if (identical(k, "km_curve")) {
-      if (arm[["linetype"]]) l$.linetype_by <- TRUE
-      return(l)
-    }
-    g <- pieces[[k]]$geom
-    if (is.null(g) || !identical(l$colour, by)) return(l)
-    if (arm[["linetype"]] && "linetype" %in% g$aes && is.null(l$linetype)) l$linetype <- by
-    if (arm[["shape"]] && "shape" %in% g$param) l$.shape_by <- by
-    l
-  })
-}
-
-# `setup`: the program sources the study's figure setup
-# (tfl_fig_setup_code()), whose tfl_colours() gives the palette (and
-# tfl_shapes() / tfl_linetypes() the arms' shapes and line types, `arm`)
-.fig_palette_code <- function(plot, setup = FALSE, arm = c(shape = FALSE, linetype = FALSE)) {
-  out <- .fig_palette_base(plot, setup, arm)
-  own <- .fig_own_colours(plot)
-  if (is.null(own) || is.null(plot$colour_by)) return(out)
-  # the figure's own colours over the palette's (one assignment: the
-  # figure's content items read `pal` as its expression)
-  i <- max(grep("^pal <- ", out))
-  out[i] <- sprintf("pal <- replace(%s, %s, %s)", sub("^pal <- ", "", out[i]),
-                    vec_code(names(own)), vec_code(unname(own)))
-  out
-}
-
-# A figure's own colours (`plot.colours`): a mapping value -> colour, a
-# named vector, or a text "CR = darkgreen, PD = #D62728"; NULL when none
-.fig_own_colours <- function(plot) {
-  x <- plot$colours
-  if (is.null(x) || !length(x) || (length(x) == 1L && (is.na(x) || identical(x, "")))) return(NULL)
-  if (is.list(x)) x <- unlist(x)
-  if (is.null(names(x))) {
-    # split at the commas between pairs, not those inside a call's brackets
-    # (X = rgb(1,0,0))
-    parts <- trimws(strsplit(paste(x, collapse = ","), ",(?![^()]*\\))", perl = TRUE)[[1L]])
-    kv <- strsplit(parts[nzchar(parts)], "=", fixed = TRUE)
-    if (!all(lengths(kv) == 2L)) {
-      stop("plot.colours: value = colour pairs, e.g. CR = darkgreen, PD = #D62728.", call. = FALSE)
-    }
-    x <- stats::setNames(trimws(vapply(kv, `[[`, "", 2L)), trimws(vapply(kv, `[[`, "", 1L)))
-  }
-  call_like <- grepl("(", x, fixed = TRUE)
-  if (any(call_like)) {
-    stop(sprintf(paste0("plot.colours: %s is a call, not a colour R reads: ",
-                        "give a colour name or a hex code (#D62728)."),
-                 paste0("`", x[call_like][1L], "`")), call. = FALSE)
-  }
-  stats::setNames(as.character(x), names(x))
-}
-
-.fig_palette_base <- function(plot, setup = FALSE, arm = c(shape = FALSE, linetype = FALSE)) {
-  pname <- .pv(plot, "palette")
-  pal <- tfl_fig_palettes()[[pname]]
-  if (is.null(pal)) stop("Unknown palette: ", pname, call. = FALSE)
-  by <- plot$colour_by
-  if (!is.null(names(pal))) {
-    return(c(sprintf("# the %s palette: a colour for each value", pname),
-             if (setup) sprintf("pal <- tfl_colours(%s)", q(pname))
-             else sprintf("pal <- %s", vec_code(pal))))
-  }
-  if (is.null(by)) {
-    return(if (setup) sprintf("pal <- c(All = tfl_colours(%s)[[1]])", q(pname))
-           else sprintf("pal <- c(All = %s)", q(pal[[1]])))
-  }
-  # its values in their order: a column made a factor by the code lists
-  # keeps theirs (factor() drops the levels no record has)
-  lv <- sprintf("levels(factor(df$%s))", by)
-  marks <- function(key, obj, fn) {
-    if (!arm[[sub("treatment_", "", sub("s$", "", key))]]) return(NULL)
-    v <- trimws(strsplit(.fs_get(key), ",", fixed = TRUE)[[1L]])
-    if (setup) return(sprintf("%s <- %s(%s)", obj, fn, lv))
-    code <- if (key == "treatment_shapes") sprintf("c(%s)", paste(v, collapse = ", ")) else vec_code(v)
-    sprintf("%s <- setNames(rep_len(%s, length(lv)), lv)", obj, code)
-  }
-  c(sprintf("# the %s palette, a colour for each %s", pname, by),
-    if (setup) sprintf("pal <- tfl_colours(%s, %s)", q(pname), lv) else c(
-      sprintf("lv <- %s", lv),
-      sprintf("pal <- setNames(rep_len(%s, length(lv)), lv)", vec_code(unname(pal)))),
-    marks("treatment_linetypes", "lty", "tfl_linetypes"),
-    marks("treatment_shapes", "shp", "tfl_shapes"))
-}
-
-# The figure's theme: with the study's setup, its theme_tfl() -- a change
-# of the company standard reaches the figure -- when that is the same theme
-# (boxed or L_axis, the standard's base size); else the theme's terms
-.fig_theme_code <- function(plot, setup = FALSE) {
-  th <- .pv(plot, "theme")
-  bs <- .pv(plot, "base_size")
-  if (setup && th %in% c("boxed", "L_axis") &&
-      (is.null(bs) || identical(as.numeric(bs), as.numeric(pp_default_options()$base_size)))) {
-    return(sprintf("theme_tfl(theme = %s)", q(th)))
-  }
-  pp_theme_lines(th, bs)
 }
 
 # A chain of ggplot terms: `target <- first +` then each term on its line;
@@ -1651,335 +1334,26 @@ print.tfl_fig_design <- function(x, ...) {
   .code_piece(paste(as.character(code), collapse = "\n"), "p", "name")
 }
 
-# The figure's chain into `name`: the first layer, the layers, then the
-# items after them.  The user's own layer code (`layer_code`) is a
-# statement on `p`: around it the chain is `p`, and `name <- p` closes it.
-.fig_chain_lines <- function(name, first, items) {
-  stmt <- vapply(items, function(it) !is.null(it$stmt), logical(1))
-  tgt <- if (any(stmt)) "p" else name
-  out <- character()
-  acc <- list(first)
-  started <- FALSE
-  emit <- function() {
-    if (length(acc)) {
-      out <<- c(out, .fig_chain(tgt, acc, append = started))
-      acc <<- list()
-      started <<- TRUE
-    }
-  }
-  for (it in items) {
-    if (!is.null(it$stmt)) {
-      emit()
-      out <- c(out, paste("#", it$label %||% "the layer's own code"), it$stmt)
-    } else {
-      acc <- c(acc, it$term)
-    }
-  }
-  emit()
-  if (any(stmt)) out <- c(out, sprintf("%s <- p", name))
-  out
-}
-
-# One figure's code, in parts: what to library(), the guard, the data
-# section (the steps, the axis breaks, a panel's data), the plot section
-# (the palette, the chain into `name`, the panels under it); `patch`: the
-# figure is itself a patchwork (panels below it); `risktable`: a
-# ggsurvfit with add_risktable (a patchwork once built).  The design's
-# attribute `subjects` (a report program's, .fig_subjects_part()): its
-# reads are the records of the report's subjects.
-.fig_design_body <- function(design, gg, setup = FALSE, name = "fig",
-                             levels = NULL, codelists_head = TRUE,
-                             order = TRUE) {
-  plot <- design$plot
-  d <- .fig_steps_code(design$data, levels, order = order, subjects = attr(design, "subjects"))
-  head <- if (length(levels) && codelists_head) .codelists_head(levels)
-  layers <- design$layers
-  # the arms' shapes and line types, when the standard has them
-  arm <- .fig_arm_marks(plot)
-  if (any(arm)) layers <- .fig_arm_layers(layers, plot$colour_by, arm)
-  kinds <- vapply(layers, function(l) l$layer %||% "", "")
-  fit_of <- function() {
-    r <- layers[kinds == "risk_table"]
-    if (length(r)) .fv(r[[1L]], "fit", "risk_table") else "fit"
-  }
-  lc <- lapply(seq_along(layers), function(i) .fig_layer_code(layers[[i]], i, plot, gg$version))
-  # the ARD numbers' texts: ard_label_1, ard_label_2 ... in the plot's order
-  k <- 0L
-  for (i in seq_along(lc)) {
-    if (is.null(lc[[i]]$pre)) next
-    k <- k + 1L
-    mark <- sprintf(".ARDLABEL%d.", i)
-    lc[[i]]$pre <- gsub(mark, paste0("ard_label_", k), lc[[i]]$pre, fixed = TRUE)
-    lc[[i]]$code <- gsub(mark, paste0("ard_label_", k), lc[[i]]$code, fixed = TRUE)
-  }
-  ard_pre <- unlist(lapply(lc, `[[`, "pre"))
-  clip <- any(vapply(lc, function(x) isTRUE(x$clip_off), logical(1)))
-  ax <- .fig_axis_code(plot, any(kinds == "risk_table"), fit_of(), clip)
-  # the chain starts from the layer that is the plot itself (ggsurvfit(), a
-  # call with base: true) wherever it is -- a report's own layer_code may
-  # come before a template's layers
-  at <- which(vapply(lc, function(x) !is.null(x$base), NA))[1L]
-  first <- if (!is.na(at)) sub("^p <- ", "", lc[[at]]$base) else "ggplot()"
-  panels <- Filter(Negate(is.null), lapply(lc, `[[`, "panel"))
-  add_res <- .fig_plot_add_code(plot$add %||% list(), gg$version)
-  guard_v <- c(unlist(lapply(lc, `[[`, "guard")), add_res$guard)
-  features <- c(unlist(lapply(lc, `[[`, "features")), add_res$features)
-  guard <- .fig_guard_code(guard_v, features)
-  libs <- unique(c("dplyr", "ggplot2", d$libs, unlist(lapply(lc, `[[`, "libs")), add_res$libs))
-  # a catalog layer of another package is called as pkg::fn; it must be there
-  needs <- setdiff(unique(c(unlist(lapply(lc, `[[`, "package")), add_res$pkgs)), "ggplot2")
-  if (any(kinds %in% c("km_curve", "km_ci", "censor_mark"))) libs <- unique(c(libs, "ggsurvfit"))
-  uses_pd <- any(vapply(layers, function(l) .lgl(l$dodge), logical(1)))
-  # (an axis title written empty is no title: NULL, not the variable's
-  # name; one longer than the figure's axis_title_width is written wrapped,
-  # .fig_wrap_title())
-  tw <- .fig_title_width(plot)
-  lab <- function(f) {
-    if (f != "title" && identical(plot[[f]], "")) return("NULL")
-    x <- .pv(plot, f)
-    if (!is.null(x) && f != "title") x <- .fig_wrap_title(x, tw)
-    if (!is.null(x)) q(x)
-  }
-  labs_args <- c(if (!is.null(lab("x_label"))) paste("x =", lab("x_label")),
-                 if (!is.null(lab("y_label"))) paste("y =", lab("y_label")),
-                 if (!is.null(lab("title"))) paste("title =", lab("title")))
-  # the palette's scales, for the aesthetics a layer maps
-  pieces <- .fig_pieces()
-  maps <- function(aes) any(vapply(layers, function(l) {
-    g <- pieces[[l$layer %||% ""]]$geom
-    if (!is.null(g)) return(aes %in% g$aes && !is.null(l[[aes]]))
-    if (identical(l$layer, "geom")) return(aes %in% names(.named(l$aes)))
-    identical(l$layer, "n_table") && aes == "colour"
-  }, logical(1)))
-  # the arms' marks a layer uses: their scales and objects (lty, shp)
-  arm <- c(shape = arm[["shape"]] && any(vapply(layers, function(l) !is.null(l$.shape_by), NA)),
-           linetype = arm[["linetype"]] && (maps("linetype") || any(kinds == "km_curve")))
-  # the legend's text for each value, when the plot says it (legend_labels:
-  # R, a vector named by the values): every scale of the values, so that
-  # the legends stay one
-  ll <- .pv(plot, "legend_labels")
-  # (a code list with labels on the colour variable: the data holds the
-  # codes, the legend shows the labels -- those of the breaks)
-  cb <- plot$colour_by
-  cl_lab <- if (is.character(cb) && length(cb) == 1L && !is.null(names(levels[[cb]])))
-    .cl_name(cb)
-  leg_lab <- function(obj) {
-    if (!is.null(ll)) return(sprintf(", labels = %s", as.character(ll)))
-    if (!is.null(cl_lab)) sprintf(", labels = %s[names(%s)]", cl_lab, obj) else ""
-  }
-  scales <- if (!is.null(plot$colour_by)) list(
-    if (maps("colour") || any(kinds == "km_curve"))
-      sprintf("scale_colour_manual(values = pal, breaks = names(pal)%s)", leg_lab("pal")),
-    if (maps("fill") || any(kinds == "km_ci"))
-      sprintf("scale_fill_manual(values = pal, breaks = names(pal), na.value = \"grey80\"%s)", leg_lab("pal")),
-    if (arm[["linetype"]]) sprintf("scale_linetype_manual(values = lty, breaks = names(lty)%s)", leg_lab("lty")),
-    if (arm[["shape"]]) sprintf("scale_shape_manual(values = shp, breaks = names(shp)%s)", leg_lab("shp")))
-  finish <- c(scales, ax$terms,
-    if (length(labs_args)) sprintf("labs(%s)", paste(labs_args, collapse = ", ")),
-    as.list(.fig_theme_code(plot, setup)),
-    # keys long enough to show the arms' line types
-    if (arm[["linetype"]]) 'theme(legend.key.width = unit(2.5, "lines"))',
-    if (!.lgl(.pv(plot, "x_text"))) "theme(axis.text.x = element_blank(), axis.ticks.x = element_blank())",
-    # the legend's title: blank unless the figure says it
-    if (!is.null(.pv(plot, "legend_title"))) {
-      sprintf("labs(%s)", paste(sprintf("%s = %s", c("colour", "fill", "shape", "linetype"),
-                                        q(.pv(plot, "legend_title"))), collapse = ", "))
-    },
-    as.list(pp_q_legend(.pv(plot, "legend"), title_blank = is.null(.pv(plot, "legend_title")))))
-  # the chain: the layers, the figure's settings, what goes after them,
-  # the plot.add calls, then the user's layer code (statements, in their
-  # order: the last word over the settings)
-  items <- list()
-  own <- list()
-  for (i in seq_along(lc)) {
-    x <- lc[[i]]
-    if (!is.null(x$panel) || is.null(x$code)) next
-    if (identical(kinds[i], "layer_code")) {
-      own <- c(own, list(list(stmt = .fig_own_layer_code(layers[[i]]$code), label = layers[[i]]$label)))
-    } else {
-      items <- c(items, lapply(.fig_terms(x$code), function(t) list(term = t)))
-    }
-  }
-  tail_terms <- c(finish, .fig_terms(unlist(lapply(lc, `[[`, "after"))),
-                  .fig_terms(add_res$lines))
-  items <- c(items, lapply(tail_terms, function(t) list(term = t)), own)
-  chain <- .fig_chain_lines(name, first, items)
-  panel_data <- unlist(lapply(lc, function(x) if (!is.null(x$panel)) x$data))
-  panel_code <- unlist(lapply(lc, function(x) if (!is.null(x$panel)) x$chain))
-  assemble <- if (length(panels)) {
-    side <- vapply(panels, function(p) p$side %||% "below", "")
-    below <- panels[side == "below"]
-    right <- panels[side == "right"]
-    if (length(below) && length(right)) {
-      stop("A figure has its panels below it or at its right, not both.", call. = FALSE)
-    }
-    if (length(right)) {
-      w <- vapply(right, `[[`, numeric(1), "width")
-      sprintf("%s <- %s + plot_layout(widths = %s)", name,
-              paste(c(name, vapply(right, `[[`, "", "name")), collapse = " + "),
-              vec_code(round(c(1 - sum(w), w), 3)))
-    } else {
-      h <- vapply(below, `[[`, numeric(1), "height")
-      sprintf("%s <- %s + plot_layout(heights = %s)", name,
-              paste(c(name, vapply(below, `[[`, "", "name")), collapse = " / "),
-              vec_code(round(c(1 - sum(h), h), 3)))
-    }
-  }
-  n <- function(f) .pv(plot, f)
-  fnames <- vapply(layers, function(l) if (identical(l$layer, "call")) .fig_bare_fn_name(l$fn) else "", "")
-  res <- list(
-    libs = libs, needs = needs, guard = guard, guard_v = guard_v, features = features,
-    reads = d$reads, data = d$data,
-    step1 = c(
-      if (!setup) c(sprintf("# Input data frames: %s", paste(c(pp_ds_name(d$reads), d$data), collapse = ", ")),
-                    if (.fig_uses_ard(design)) "# Input ARD: ard (read with ard_value() / ard_stats(), tfl_helpers_code())",
-                    ""),
-      head,
-      d$code,
-      if (length(ard_pre)) c("# the numbers it prints, from the ARD", ard_pre, ""),
-      ax$pre,
-      if (length(ax$pre)) "",
-      panel_data,
-      ""),
-    step2 = c(
-      .fig_palette_code(plot, setup, arm),
-      if (uses_pd) sprintf("pd <- position_dodge(width = %s)", n("dodge")),
-      "",
-      chain,
-      if (length(panel_code)) c("", panel_code),
-      if (length(assemble)) c("", assemble)),
-    patch = length(panels) > 0L,
-    risktable = any(fnames == "add_risktable") ||
-      any(vapply(lc, function(x) isTRUE(x$risktable), logical(1))))
-  # (what a code step does not keep, read after it: stopped)
-  .fig_kept_check(d, c(ard_pre, ax$pre, panel_data, res$step2))
-  res
-}
-
 # a script's lines, one an element, no two blank lines in a row
 .code_lines <- function(code) {
   code <- unlist(strsplit(paste(code, collapse = "\n"), "\n", fixed = TRUE))
   code[!(code == "" & c(FALSE, utils::head(code, -1L) == ""))]
 }
 
-# saving the PNG, at the size given (inches) and the design's dpi
-.fig_save_code <- function(plot, plot_id, name = "fig", width_in = 7.5, height_in = 4.5) {
-  n <- function(f) .pv(plot, f)
-  c(section("saving the figure"),
-    sprintf("fig_path   <- file.path(\"output\", %s)", q(paste0(.file_safe(plot_id), ".png"))),
-    sprintf("fig_width  <- %s", width_in),
-    sprintf("fig_height <- %s", height_in),
-    sprintf("fig_dpi    <- %s", n("dpi")),
-    sprintf("fig_units  <- %s", q("in")),
-    "",
-    "dir.create(dirname(fig_path), showWarnings = FALSE, recursive = TRUE)",
-    "ggsave(",
-    "  filename = fig_path,",
-    sprintf("  plot     = %s,", name),
-    "  width    = fig_width,",
-    "  height   = fig_height,",
-    "  dpi      = fig_dpi,",
-    "  units    = fig_units",
-    ")")
-}
-
-#' @param setup `TRUE`: the code runs after the study's figure setup
-#'   ([tfl_fig_setup_code()]), so the palette is its `tfl_colours()`; the
-#'   setup attaches the packages, so the code has no header and no
-#'   `library()` (what it needs is in its attributes: below).
-#' @param save `FALSE` leaves out saving the PNG: the code makes the
-#'   figure only (a report program writes it into its RTF, at its size on
-#'   the page: [tfl_fig_page_size()]).
-#' @param width_in,height_in The saved PNG's size in inches (`save`): a
-#'   report's figure is its page's ([tfl_fig_page_size()]).
-#' @param name The name the figure is given.
-#' @param codelists The reports' code lists (a table definition's
-#'   `codelists` sheet, or a data frame with `output_id`, `variable`,
-#'   `value`, `label`, `order`): the rows of `plot_id` are put on the
-#'   figure's data, last of its data steps -- each listed column a factor
-#'   in its list's order, its codes (`cl_<variable>` and `set_levels()`, see
-#'   [tfl_helpers_code()]); a list with labels also gives the legend of the
-#'   colour variable its labels (`labels = cl_<variable>` in the scales).  The arms
-#'   are first put in their numeric order by `order_levels()` (`TRT01P` by
-#'   `TRT01PN`; a study helper, see [tfl_helpers_code()]), first step of each
-#'   dataset read, as the tables' data steps do -- with or without `setup`
-#'   and code lists; a code list wins.
-#'
-#' The script has two sections: `# ---- data ----` (the steps' pipes, one
-#' an object; the axis breaks; a panel's data) and `# ---- plot ----` (the
-#' palette, then one `+` chain into `name`; a panel below it is a chain of
-#' its own, put under it on the last line).  Its attributes say what it
-#' needs: `reads` (the datasets, upper case), `libs` (the packages to
-#' attach), `needs` (the packages called as `pkg::fn`) and `ard` (`TRUE`:
-#' it reads an ARD as `ard`, through an `ard_stats` step or an
-#' `ard_number` layer, with the study helpers' `ard_value()` /
-#' `ard_stats()`; the program puts the ARD there).
-#' @noRd
-tfl_fig_design_code <- function(design, plot_id = "fig", ggplot2_version = NULL,
-                                setup = FALSE, save = TRUE, name = "fig",
-                                codelists = NULL, width_in = 7.5, height_in = 4.5) {
-  design <- if (inherits(design, "tfl_fig_design")) design else .fig_design_from_list(design)
-  gg <- .fig_target_version(ggplot2_version, design)
-  # the report's code lists (its rows of the codelists sheet): on the
-  # figure's data, last of its data steps
-  lv <- .codelist_levels(codelists, plot_id)
-  # the arms in their numeric order (order_levels()), first of each read:
-  # the tables' rule, in every program a design writes
-  order <- TRUE
-  if (length(design$plots)) {
-    return(.fig_compose_code(design, plot_id, gg, setup = setup,
-                             save = save, name = name, levels = lv,
-                             width_in = width_in, height_in = height_in,
-                             order = order))
-  }
-  b <- .fig_design_body(design, gg, setup = setup, name = name, levels = lv,
-                        order = order)
-  b$needs <- .fig_script_needs(c(b$step1, b$step2), b$needs, b$libs, setup)
-  code <- c(
-    # a script of its own says what it is and attaches its packages; with
-    # the study's setup, the program around it does both
-    if (!setup) c(
-      sprintf("# %s: %s", plot_id, design$template %||% "figure design"),
-      sprintf("# Generated by tflspec %s from the figure's design.",
-              utils::packageVersion("tflspec")),
-      if (gg$explicit) sprintf("# Written for ggplot2 %s", gg$version),
-      "",
-      paste0("library(", b$libs, ")"),
-      if (length(b$needs)) sprintf("# also needs: %s (called as pkg::fn)", paste(b$needs, collapse = ", "))),
-    if (setup && gg$explicit) sprintf("# Written for ggplot2 %s", gg$version),
-    if (length(b$guard)) c("", b$guard),
-    .fig_script_head(c(b$step1, b$step2), setup),
-    "",
-    section("data"),
-    b$step1,
-    section("plot"),
-    b$step2,
-    if (save) c("", name, "", .fig_save_code(design$plot, plot_id, name, width_in, height_in)))
-  code <- .fig_rename_df(code, tfl_fig_data_name(design))
-  code <- .fig_tidy_names(code)
-  .fig_code_out(code, b$reads, b$libs, b$needs, ard = .fig_uses_ard(design),
-                data = b$data)
-}
-
 #' The name of a figure's data in its program
 #'
-#' A designed figure's data steps make one data frame that its layers draw
-#' from.  In the program it is named `<dataset>_sub` (`adtte_sub`, `adsl_sub`),
-#' as the ARD programs name the analysis data made in the data step.  Code
-#' of the design's own (a `code` step, a `layer_code` layer) says `df` and is
-#' written with the name too.  A design that reads no dataset (or an analysis
-#' data by its name) keeps `df`, and so does one whose code has the name
-#' already.
+#' A figure's data steps make one data frame that its items draw from.  In
+#' the program it is named `<dataset>_sub` (`adtte_sub`, `adsl_sub`), as
+#' the ARD programs name the analysis data made in the data step.  Code of
+#' its own (a `code` step, a `layer_code` item) says `df` and is written
+#' with the name too.  Steps that read no dataset (or an analysis data by
+#' its name) keep `df`, and so do steps whose code has the name already.
 #'
-#' @param design A `tfl_fig_design()`.
+#' @param design A list whose `data` is the figure's data steps.
 #' @return The name, or `NULL` when the program calls it `df`.
 #' @keywords internal
 #' @noRd
 tfl_fig_data_name <- function(design) {
-  # (a report's design: the row its figure reads, .fig_design_of_output())
-  given <- attr(design, "data_name", exact = TRUE)
-  if (!is.null(given)) return(given)
-  design <- if (inherits(design, "tfl_fig_design")) design else .fig_design_from_list(design)
   st <- design$data %||% list()
   hit <- Filter(function(x) identical(x$step, "read"), st)
   # a read by the name of an analysis data (`data`) has no dataset: `df` stays
@@ -2037,28 +1411,6 @@ tfl_fig_data_name <- function(design) {
   lines
 }
 
-#' Whether a figure's design reads an ARD
-#'
-#' A design reads the figure's ARD (`ard` in its program) when it has an
-#' `ard_stats` step or an `ard_number` layer -- a composed figure, when one
-#' of its figures does: what the script's `attr(, "ard")` says
-#' (`tfl_fig_design_code()`), without writing the script.
-#'
-#' @param design A `tfl_fig_design`.
-#' @return `TRUE` or `FALSE`.
-#' @keywords internal
-#' @noRd
-tfl_fig_uses_ard <- function(design) .fig_uses_ard(design)
-
-# whether a design reads an ARD (`ard`): an ard_stats step, an ard_number
-# layer (a composed figure: one of its figures)
-.fig_uses_ard <- function(design) {
-  if (length(design$plots)) return(any(vapply(design$plots, .fig_uses_ard, NA)))
-  steps <- unlist(lapply(design$data, `[[`, "step"))
-  layers <- unlist(lapply(design$layers, `[[`, "layer"))
-  any(c(steps, layers) %in% c("ard_stats", "ard_number", "ard"))
-}
-
 # the script, with what it needs as attributes
 .fig_code_out <- function(code, reads, libs, needs, ard = FALSE, data = NULL) {
   code <- .drop_attached_ns(.code_lines(code))
@@ -2067,374 +1419,6 @@ tfl_fig_uses_ard <- function(design) .fig_uses_ard(design)
   structure(code, class = "tfl_code", reads = unique(reads),
             libs = unique(libs), needs = unique(needs), ard = isTRUE(ard),
             data = unique(data))
-}
-
-# ---- the checks -------------------------------------------------------------
-
-# An ARD piece's address against the ARD: its analyses, variable,
-# statistics, level and groups there; `one`: exactly one row (an
-# ard_number prints one).  The problems, each list(field, problem).
-.fig_check_ard <- function(ard, analysis_id, variable = NULL, stat = NULL,
-                           group = list(), level = NULL, one = FALSE) {
-  chr <- function(x) {
-    if (!is.list(x)) return(as.character(x))
-    vapply(x, function(v) if (length(v)) as.character(v[[1L]]) else NA_character_, "")
-  }
-  out <- list()
-  bad <- function(f, x) out[[length(out) + 1L]] <<- list(f, x)
-  if (!length(analysis_id)) return(out)
-  miss <- setdiff(analysis_id, ard$analysis_id)
-  if (length(miss)) {
-    bad("analysis_id", paste0("no analysis ", paste(miss, collapse = ", "), " in the ARD"))
-    return(out)
-  }
-  k <- ard$analysis_id %in% analysis_id
-  if (!is.null(variable)) {
-    if (!any(k & ard$variable %in% variable)) {
-      bad("variable", paste0("no variable ", variable, " in ", paste(analysis_id, collapse = ", "),
-                             " (it has ", paste(unique(ard$variable[k]), collapse = ", "), ")"))
-      return(out)
-    }
-    k <- k & ard$variable %in% variable
-  }
-  if (length(stat)) {
-    miss <- setdiff(stat, ard$stat_name[k])
-    if (length(miss)) {
-      bad(if (one) "stat" else "stats",
-          paste0("no statistic ", paste(miss, collapse = ", "), " in ",
-                 paste(c(analysis_id, variable), collapse = " / "), " (it has ",
-                 paste(unique(ard$stat_name[k]), collapse = ", "), ")"))
-      return(out)
-    }
-    k <- k & ard$stat_name %in% stat
-  }
-  if (!is.null(level)) {
-    lv <- chr(ard$variable_level)
-    if (!any(k & lv %in% as.character(level))) {
-      bad("level", paste0("no level ", level, " of ", variable, " in the ARD"))
-      return(out)
-    }
-    k <- k & lv %in% as.character(level)
-  }
-  gcols <- grep("^group[0-9]+$", names(ard), value = TRUE)
-  for (g in names(group)) {
-    hit <- rep(FALSE, nrow(ard))
-    for (col in gcols) {
-      hit <- hit | (chr(ard[[col]]) %in% g &
-                      chr(ard[[paste0(col, "_level")]]) %in% as.character(group[[g]]))
-    }
-    if (!any(k & hit)) {
-      bad("group", paste0("no ", g, " = ", group[[g]], " in ",
-                          paste(analysis_id, collapse = ", "), " of the ARD"))
-      return(out)
-    }
-    k <- k & hit
-  }
-  # (one row a statistic: the label may name several of the address)
-  n <- if (length(stat)) max(tabulate(match(ard$stat_name[k], stat), length(stat))) else sum(k)
-  if (one && n > 1L) {
-    bad("group", sprintf("%d rows of the ARD match; name the group (and level) of one", n))
-  }
-  out
-}
-
-#' @param adam The data ([tfl_read_adam()]): the variables and PARAMCDs the
-#'   design names are looked for in it.
-#' @return `tfl_check_fig_design()`: a data frame of the problems
-#'   (`part`, `field`, `problem`; `part` is e.g. `data[2] join`); no rows
-#'   when there are none. With the target ggplot2 (`ggplot2_version`), a
-#'   function or argument of a `call` the target does not have, or drops,
-#'   is one.
-#' @param ard The ARD the figure reads (its own rows, or the table's it
-#'   names; a cards ARD with `analysis_id`): the `ard_stats` steps' and
-#'   `ard_number` layers' analyses, variables, levels, statistics and
-#'   groups are looked for in it, and an `ard_number` must name one row.
-#'   `NULL`: not checked.
-#' @noRd
-tfl_check_fig_design <- function(design, adam = NULL, ggplot2_version = NULL,
-                                 ard = NULL) {
-  out <- data.frame(part = character(), field = character(), problem = character(),
-                    stringsAsFactors = FALSE)
-  add <- function(p, f, x) out[nrow(out) + 1L, ] <<- list(p, f, x)
-  gg <- tryCatch(.fig_target_version(ggplot2_version, design), error = function(e) {
-    add("design", "ggplot2_version", conditionMessage(e))
-    list(version = .fig_installed_gg())
-  })
-  compat_errors <- function(spec, part) {
-    e <- .fig_compat_walk(spec, gg$version, part)$errors
-    for (r in seq_len(nrow(e))) add(e$part[r], e$field[r], e$problem[r])
-  }
-  adam <- if (!is.null(adam)) pp_prep_adam(adam)
-  if (length(design$plots)) return(rbind(out, .fig_check_compose(design, adam, gg)))
-  pieces <- .fig_pieces()
-  ds <- function(nm) if (!is.null(adam) && !is.null(nm)) adam[[toupper(nm)]]
-  cols <- NULL          # the columns of df, as far as known
-  objects <- list()     # stats objects: their columns (NULL = unknown)
-  # (a report's data rows and analysis items: made by its data part, #1268)
-  for (nm in attr(design, "objects")) objects[nm] <- list(NULL)
-  # (the design's `df` is the report's data row its code draws)
-  if (!is.null(attr(design, "data_name"))) objects["df"] <- list(NULL)
-  check_fields <- function(p, part, kind) {
-    f <- pieces[[kind]]$fields
-    for (i in seq_len(nrow(f))) {
-      v <- p[[f$field[i]]]
-      set <- !is.null(v) && length(v) && !all(is.na(v)) && !identical(v, "")
-      semi_vars <- kind == "join" && f$field[i] == "vars" && identical(p$how, "semi")
-      if (f$required[i] && !set && is.na(f$default[i]) && !semi_vars) {
-        add(part, f$field[i], "is required")
-      }
-      if (!set) next
-      if (f$kind[i] == "choice" && !is.na(f$choices[i]) && kind != "figure") {
-        ch <- strsplit(f$choices[i], " | ", fixed = TRUE)[[1L]]
-        if (!all(as.character(v) %in% ch)) add(part, f$field[i], paste0("'", v, "' is not one of ", paste(ch, collapse = ", ")))
-      }
-      if (f$kind[i] == "number" && suppressWarnings(anyNA(as.numeric(v)))) add(part, f$field[i], "is not a number")
-    }
-    unknown <- setdiff(names(p), c(f$field, "step", "layer"))
-    for (u in unknown) add(part, u, paste0("is not a field of ", kind))
-  }
-  need_var <- function(part, field, vars, where = cols, what = "df") {
-    if (is.null(where)) return()
-    miss <- setdiff(vars, where)
-    if (length(miss)) add(part, field, paste0("no variable ", paste(miss, collapse = ", "), " in ", what))
-  }
-  # a rate / count step's label_cell: the stop its program would make
-  check_label <- function(part, v, k) {
-    tryCatch(.fig_label_code(v, k),
-             error = function(e) add(part, "label_cell", conditionMessage(e)))
-  }
-  # the steps, in order, each on the objects .fig_step_io() says: a step
-  # on rows changes the object it reads (or makes another), a named step
-  # makes one (its columns as far as known)
-  io <- .fig_step_io(design$data)
-  cols_of <- function(nm) {
-    if (nm %in% names(objects)) return(objects[[nm]])
-    if (!is.null(adam) && toupper(nm) %in% names(adam)) return(names(adam[[toupper(nm)]]))
-    NULL
-  }
-  # an object read must be made before -- or be a dataset (adsl ...)
-  known <- function(nm) {
-    nm %in% c(names(objects), "ard") || "?" %in% names(objects) ||
-      (if (!is.null(adam)) toupper(nm) %in% names(adam) else grepl("^ad[a-z0-9_]*$", nm))
-  }
-  for (i in seq_along(design$data)) {
-    s <- design$data[[i]]
-    k <- s$step %||% ""
-    part <- sprintf("data[%d] %s", i, k)
-    if (!k %in% names(pieces) || pieces[[k]]$section != "data") {
-      add(part, "step", "unknown data step")
-      next
-    }
-    check_fields(s, part, k)
-    v <- function(f) .fv(s, f, k)
-    a <- io[[i]][["in"]]
-    o <- io[[i]][["out"]]
-    if (!is.na(a) && !identical(k, "ard") && !known(a)) {
-      add(part, "in", paste0("no object named ", a, " before this step"))
-    }
-    cols <- if (is.na(a)) NULL else cols_of(a)
-    if (k %in% .fig_named_steps) {
-      # (another dataset's rows: df's columns, for its variables taken from df)
-      df_cols <- if (identical(k, "subset")) cols_of("df") else cols
-      new_cols <- switch(k,
-        survfit = {
-          need_var(part, "time", c(v("time"), v("censor"), v("by")), df_cols)
-          character()
-        },
-        summary = , summary_by = {
-          by <- .split_vals(v("by"))
-          need_var(part, "by", c(v("value"), by), df_cols)
-          c(by, "n", "mean", "sd", "se", "lo", "hi")
-        },
-        rate = {
-          by <- .split_vals(v("by"))
-          need_var(part, "by", c(v("category"), by), df_cols)
-          check_label(part, v, k)
-          c(by, "n", "x", "rate", "lcl", "ucl", "label")
-        },
-        count = {
-          by <- .split_vals(v("by"))
-          need_var(part, "by", c(v("category"), by), df_cols)
-          check_label(part, v, k)
-          c(by, v("category"), "n", "pct", "label")
-        },
-        ard_stats = {
-          if (!is.null(ard)) {
-            for (r in .fig_check_ard(ard, .split_vals(v("analysis_id")), v("variable"),
-                                     .split_vals(v("stats")))) add(part, r[[1L]], r[[2L]])
-          }
-          NULL
-        },
-        subset = {
-          ds <- v("dataset")
-          d <- if (toupper(ds) == "DF") df_cols else if (!is.null(adam)) names(adam[[toupper(ds)]])
-          if (!is.null(adam) && toupper(ds) != "DF" && is.null(adam[[toupper(ds)]])) {
-            add(part, "dataset", paste0("no dataset ", ds))
-          }
-          from <- .split_vals(v("from_df"))
-          need_var(part, "from_df", from, cols_of("df"))
-          if (is.null(d)) NULL else union(d, from)
-        },
-        `function` = NULL)
-      objects[o] <- list(new_cols)
-      next
-    }
-    switch(k,
-      read = {
-        # (an analysis data: made by the report's data part, its columns
-        # not known here)
-        d <- if (is.null(.fig_read_data(s))) ds(v("dataset"))
-        if (!is.null(adam) && is.null(d) && is.null(.fig_read_data(s))) {
-          add(part, "dataset", paste0("no dataset ", v("dataset")))
-        }
-        cols <- if (!is.null(d)) names(d)
-      },
-      join = {
-        d <- ds(v("dataset"))
-        if (!is.null(adam) && is.null(d)) add(part, "dataset", paste0("no dataset ", v("dataset")))
-        vars <- .split_vals(v("vars"))
-        src <- sub("^.*=\\s*", "", vars)
-        new <- sub("\\s*=.*$", "", vars)
-        if (!is.null(d)) need_var(part, "vars", c(src, v("by")), names(d), toupper(v("dataset")))
-        if (!is.null(cols)) cols <- union(cols, new)
-      },
-      param = {
-        need_var(part, "variable", v("variable"))
-        if (!is.null(cols) && !is.null(adam) && !is.null(s$value)) {
-          d <- ds(Filter(function(x) identical(x$step, "read"), design$data)[[1L]]$dataset %||% "")
-          if (!is.null(d) && v("variable") %in% names(d)) {
-            miss <- setdiff(.split_vals(s$value), unique(d[[v("variable")]]))
-            if (length(miss)) add(part, "value", paste0("no ", v("variable"), " ", paste(miss, collapse = ", ")))
-          }
-        }
-      },
-      flag = need_var(part, "variable", v("variable")),
-      time_unit = need_var(part, "variable", v("variable")),
-      levels = need_var(part, "variable", c(v("variable"), v("order_by"))),
-      rank = {
-        need_var(part, "by", v("by"))
-        if (!is.null(cols)) cols <- union(cols, v("variable"))
-      },
-      derive = if (!is.null(cols)) cols <- union(cols, v("variable")),
-      # the user's code: what it makes is not known
-      code = {
-        cols <- NULL
-        objects["?"] <- list(NULL)
-      },
-      # an ARD analysis: checked against the ARD definition by the GUI
-      ard = NULL)
-    if (!is.na(o)) objects[o] <- list(cols)   # NULL (unknown columns) keeps the name
-  }
-  cols <- objects[["df"]]
-  f <- .fig_plot_fields()
-  # (a template reads some `plot:` keys itself: the Kaplan-Meier types, the risk
-  # table's title)
-  routed <- .fig_plot_routed(design)
-  for (nm in names(design$plot)) {
-    r <- f[f$field == nm, , drop = FALSE]
-    if (!nrow(r) && nm %in% routed) next
-    if (!nrow(r)) { add("plot", nm, "is not a figure setting"); next }
-    v <- design$plot[[nm]]
-    # (`!unset`: the setting's processing is not done -- no value to check)
-    if (inherits(v, "tfl_unset")) next
-    if (r$kind == "choice" && !is.na(r$choices) &&
-        !as.character(v) %in% strsplit(r$choices, " | ", fixed = TRUE)[[1L]]) {
-      add("plot", nm, paste0("'", v, "' is not one of ", r$choices))
-    }
-    if (r$kind == "number" && suppressWarnings(anyNA(as.numeric(v)))) {
-      add("plot", nm, "is not a number")
-    } else if (nm == "axis_title_width") {
-      # (the stop its program would make: a positive whole number)
-      tryCatch(.fig_wrap_title("x", v), error = function(e) add("plot", nm, conditionMessage(e)))
-    }
-  }
-  if (!is.null(design$plot$colour_by)) need_var("plot", "colour_by", design$plot$colour_by)
-  kinds <- vapply(design$layers, function(l) l$layer %||% "", "")
-  for (i in seq_along(design$layers)) {
-    l <- design$layers[[i]]
-    k <- kinds[i]
-    part <- sprintf("layers[%d] %s", i, k)
-    if (!k %in% names(pieces) || pieces[[k]]$section != "layers") {
-      add(part, "layer", "unknown layer")
-      next
-    }
-    check_fields(l, part, k)
-    if (isTRUE(pieces[[k]]$base) && i != 1L) add(part, "layer", "must be the first layer")
-    if (k %in% c("km_ci", "censor_mark") && !"km_curve" %in% kinds) add(part, "layer", "needs the KM curves layer")
-    if (k == "ard_number" && !is.null(ard)) {
-      for (r in .fig_check_ard(ard, .fv(l, "analysis_id", k), .fv(l, "variable", k),
-                               .ard_label_stats(l), .ard_group(l$group), .fv(l, "level", k),
-                               one = TRUE)) add(part, r[[1L]], r[[2L]])
-    }
-    fl <- pieces[[k]]$fields
-    obj <- NULL
-    if ("data" %in% fl$field) {
-      obj <- .fv(l, "data", k)
-      if (!obj %in% names(objects) && !"?" %in% names(objects)) {
-        add(part, "data", paste0("no data or statistics named ", obj))
-      }
-    }
-    if ("fit" %in% fl$field) {
-      fit <- .fv(l, "fit", k)
-      if (!fit %in% names(objects) && !"?" %in% names(objects)) add(part, "fit", paste0("no fit named ", fit))
-    }
-    if (!is.null(obj) && obj %in% names(objects)) {
-      for (vf in fl$field[fl$kind == "variable"]) {
-        x <- .fv(l, vf, k)
-        if (!is.null(x)) need_var(part, vf, x, objects[[obj]], obj)
-      }
-    }
-    if (k == "call") {
-      extra <- .fig_check_call(l, part)
-      for (r in seq_len(nrow(extra))) add(extra$part[r], extra$field[r], extra$problem[r])
-      compat_errors(l, part)
-      # ggsurvfit's add_* go on a ggsurvfit(): the KM curves layer
-      fnb <- .fig_bare_fn_name(l$fn %||% "")
-      pkg <- .fig_resolve_fn(l$fn %||% "", l$package)$pkg %||% .fig_find_pkg(fnb)
-      if (identical(pkg, "ggsurvfit") && startsWith(fnb, "add_") && !"km_curve" %in% kinds) {
-        add(part, "fn", paste0(fnb, "() needs the KM curves layer (km_curve)"))
-      }
-      if (identical(fnb, "add_risktable")) {
-        if ("risk_table" %in% kinds) {
-          add(part, "fn", "the number at risk twice: add_risktable() and the risk_table layer; keep one")
-        } else if (any(kinds == "n_table")) {
-          add(part, "fn", "add_risktable() cannot be stacked with other panels (n_table); use the risk_table layer")
-        }
-      }
-      if (grepl(.fig_plotwide_re, .fig_bare_fn_name(l$fn %||% ""))) {
-        add(part, "fn", paste0("'", .fig_bare_fn_name(l$fn), "' is a figure-wide function; use plot.add instead of layers"))
-      }
-      if (!is.null(l$aes) && !is.null(obj) && obj %in% names(objects) && !is.null(objects[[obj]])) {
-        for (nm in names(l$aes)) {
-          val <- l$aes[[nm]]
-          if (is.character(val) && length(val) == 1L && !.is_r(val)) need_var(part, paste0("aes$", nm), val, objects[[obj]], obj)
-        }
-      }
-    }
-  }
-  add_list <- design$plot$add %||% list()
-  for (i in seq_along(add_list)) {
-    a <- add_list[[i]]
-    part <- sprintf("plot.add[%d]", i)
-    extra <- .fig_check_call(a, part)
-    for (r in seq_len(nrow(extra))) add(extra$part[r], extra$field[r], extra$problem[r])
-    compat_errors(a, part)
-    fnname <- .fig_bare_fn_name(a$fn %||% "")
-    if (grepl("^facet_", fnname) && !is.null(design$plot$facet_by)) {
-      add(part, "fn", "overrides plot$facet_by (a facet_* is also in plot.add)")
-    }
-    if (grepl("^scale_colou?r_", fnname) && !is.null(design$plot$colour_by)) {
-      add(part, "fn", "overrides plot$colour_by (a scale_colour_*/scale_color_* is also in plot.add)")
-    }
-    if (grepl("^coord_", fnname) &&
-        any(vapply(design$plot[c("x_min", "x_max", "y_min", "y_max")], Negate(is.null), logical(1)))) {
-      add(part, "fn", "overrides plot$x_min/x_max/y_min/y_max (a coord_* is also in plot.add)")
-    }
-    if (grepl("^scale_x_", fnname) && .lgl(design$plot$x_log %||% FALSE)) {
-      add(part, "fn", "overrides plot$x_log (a scale_x_* is also in plot.add)")
-    }
-  }
-  out
 }
 
 # ---- templates --------------------------------------------------------------
@@ -2517,17 +1501,7 @@ tfl_fig_templates <- function() .fig_templates()
   lab[!is.na(lab) & lab != names(lab)]
 }
 
-# The `plot:` keys of a figure design that its template reads itself, not
-# figure settings: by the layer the key went to (.tpl_plot_routed)
-.fig_plot_routed <- function(design) {
-  ls <- Filter(is.list, design$layers %||% list())
-  layout <- names(Filter(function(has) any(vapply(ls, has, NA)), .tpl_plot_routed_layer))
-  as.character(unlist(.tpl_plot_routed[intersect(layout, names(.tpl_plot_routed))], use.names = FALSE))
-}
-
 # ---- a figure script's theme and legend terms, and its print method ----
-
-pp_q_legends <- c("none", "right", "bottom", "top", "inside", "inside_tl", "inside_br", "inside_bl")
 
 # Theme terms of a preset (shared with the engine).
 pp_theme_lines <- function(theme = "boxed", base_size = NULL, opt = NULL) {
@@ -2577,37 +1551,6 @@ pp_theme_lines <- function(theme = "boxed", base_size = NULL, opt = NULL) {
     classic = sprintf("theme_classic(base_size = %s)", bs),
     stop("Unknown theme: ", theme, call. = FALSE)
   )
-}
-
-# The legend's justification at each inside position
-pp_inside_just <- list(
-  inside_tr = c(1, 1), inside_tl = c(0, 1), inside_br = c(1, 0), inside_bl = c(0, 0)
-)
-
-pp_q_legend <- function(legend, title_blank = TRUE) {
-  if (!legend %in% pp_q_legends) {
-    stop("`legend` must be one of: ", paste(pp_q_legends, collapse = ", "), call. = FALSE)
-  }
-  out <- if (legend == "none") {
-    'theme(legend.position = "none")'
-  } else if (grepl("^inside", legend)) {
-    pos <- if (legend == "inside") "inside_tr" else legend
-    j <- pp_inside_just[[pos]]
-    sprintf(paste0("theme(\n",
-                   "  legend.position        = \"inside\",\n",
-                   "  legend.position.inside = %s,\n",
-                   "  legend.justification   = %s,\n",
-                   "  legend.background      = element_rect(colour = \"black\", fill = \"white\", linewidth = 0.3)",
-                   # the legend's title in the same theme()
-                   if (title_blank) ",\n  legend.title           = element_blank()",
-                   "\n)"),
-            vec_code(abs(j - 0.02)), vec_code(j))
-  } else if (title_blank) {
-    sprintf('theme(legend.position = "%s", legend.title = element_blank())', legend)
-  } else {
-    sprintf('theme(legend.position = "%s")', legend)
-  }
-  out
 }
 
 #' Code object of a figure script

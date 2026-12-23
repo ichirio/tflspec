@@ -818,7 +818,7 @@ tfl_output_rename <- function(output, old, new, study = NULL) {
   key <- .obj_stage_keys[[r$stage]]$result_key
   if (is.null(key)) {
     .ard_stop(sprintf(paste0("%s: %s is the %s stage's result: its name can change, but the SPEC has ",
-                             "no key for it yet (OBJECTS.md B-4)."), who, old, r$stage))
+                             "no key for it yet."), who, old, r$stage))
   }
   if (!identical(make.names(new), new)) .ard_stop(sprintf("%s: %s is not an R name.", who, new))
   others <- x$objects[x$objects$code_name != old, , drop = FALSE]
@@ -1016,8 +1016,9 @@ tfl_output_name_check <- function(output, study = NULL) {
     }
   }
   # 11) a name nothing uses (not the template's, not a stage's result; a
-  # listing prints its last data)
-  if (is.null(o$figure)) {
+  # listing prints its last data; a figure drawn by a content function's
+  # card reads its data rows in the call it makes)
+  if (!.fig_has_content_card(o)) {
     for (k in which(mine & !ob$fixed & !ob$used)) {
       add(part = "names", item = ob$spec_name[k], level = "note", message = sprintf(
         "`%s` (%s) is made and not used: nothing names it and no R reads it", ob$spec_name[k], ob$where[k]))

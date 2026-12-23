@@ -18,12 +18,12 @@ report_id <- "T-14-0-1"
 # ---- data: this report's normalized ARD ------------------------------------
 # Example Pharma: this report's rows of output/ard/report/T-14-0-1.rds for T-14-0-1 (programs/tfl/T-14-0-1.R)
 # this report's rows of the study ARD (made by programs/ard/T-14-0-1.R)
+if (!file.exists(file.path(path_ard, "report/T-14-0-1.rds"))) {
+  stop("The study ARD has no rows for ", report_id, ": run programs/ard/T-14-0-1.R first.")
+}
 ard <- readRDS(file.path(path_ard, "report/T-14-0-1.rds")) |>
   filter(output_id == report_id) |>
   select(-c(output_id, population_id))
-if (!nrow(ard)) {
-  stop("The study ARD has no rows for ", report_id, ": run programs/ard/T-14-0-1.R first.")
-}
 
 data <- normalize_ard(ard)
 # Example Pharma: the company's normalization
@@ -35,7 +35,11 @@ data <- data[!is.na(data$stat), , drop = FALSE]
 data <- bign_drop(data)
 
 plan <- table_plan(data, cols = "context", rows = c(group = "variable")) |>
-  plan_cells(default = "{value}", na = "-") |>
+  plan_cells(
+    default = list(n == 0 ~ "0", "{n:.0f} ({p:.1f%})"),
+    study_info = "{value}",
+    na = "-"
+  ) |>
   plan_levels(variable = "INFO") |>
   plan_labels(variable = c(INFO = "Dictionaries and dates of the data")) |>
   plan_col_header(

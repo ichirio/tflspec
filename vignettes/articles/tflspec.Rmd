@@ -55,8 +55,8 @@ subject key), `datasets` (what is read, and columns derived on reading),
 `populations` (the analysis sets), `analysis_data` (named data the analyses
 read, each a report's own; optional) and `analyses`, **one cards / cardx
 call per row**.
-A study normally keeps it as an `.xlsx`; here it is written from R so the
-whole article runs on its own.
+A study keeps it in its YAML spec; here it is written from R so the whole
+article runs on its own.
 
 ```{r}
 df <- function(...) data.frame(..., stringsAsFactors = FALSE)
@@ -77,8 +77,6 @@ ard_spec <- tfl_ard_spec(list(
                 variables = c(NA, "TRT01A", "AGE | BSLD",
                               "AGEGR1 | SEX | RACE | ECOGBL"))))
 
-path <- tfl_write_ard_spec(ard_spec, file.path(study, "ard_spec.xlsx"))
-ard_spec <- tfl_read_ard_spec(path)
 ard_spec$analyses[, c("output_id", "analysis_id", "method", "by", "variables")]
 ```
 
@@ -120,14 +118,13 @@ table:
 
 ```{r}
 ex <- system.file("extdata", "ard-spec", package = "tflspec")
-spec <- tfl_read_report_spec(file.path(ex, c("report.xlsx", "DM.xlsx")),
+spec <- tfl_read_table_spec(file.path(ex, c("report.xlsx", "DM.xlsx")),
                              output_id = "DM")
 spec$cells[, c("variable", "row", "template", "digits")]
 ```
 
-`tfl_read_report_spec()` reads the table sheets and the report sheets
-together (one object serves both); `tfl_read_table_spec()` reads the table
-sheets alone.
+One `tfl_table_spec()` holds the table sheets and the report sheets
+together (one object serves both).
 
 ### The table program
 
@@ -227,7 +224,7 @@ step after the pages are made -- is one more verb piped after the plan.
   analyses.
 - [The table spec](table-spec.html): the table sheets, numbers or the
   ARD's text, the decimals written once, a report's code lists and the
-  variables' labels, and a plan written in code back to a workbook.
+  variables' labels.
 - [Reports](reports.html): headers, footers, titles, footnotes and tokens
   written once for the study, each report's own tokens, the company's
   font and the setup code the report programs share.

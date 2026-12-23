@@ -12,8 +12,7 @@ tfl_ard_statistics(kind = NULL)
 \value{
 A data frame: \code{statistic}, \code{kind}, \code{group}, \code{label}, \code{fmt},
 \code{fun}, \code{note}, \code{min_n} (the values the statistic needs: fewer
-non-missing values give missing, never an error or NaN; blank: no limit,
-SR1167).
+non-missing values give missing, never an error or NaN; blank: no limit).
 }
 \description{
 Each statistic's \code{kind} -- which methods give it: \code{continuous},
@@ -37,4 +36,7 @@ The catalog is the core series' (\code{ard_statistics.yml} of the series
 unless a function that uses it is given \verb{statistics =}: a data frame, or
 the path of its part file (\code{\link[=tfl_read_ard_statistics]{tfl_read_ard_statistics()}}).  A study reads
 its own copy of the series' file.
+}
+\examples{
+head(tfl_ard_statistics("continuous"))
 }

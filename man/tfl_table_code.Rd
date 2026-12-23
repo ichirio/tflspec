@@ -16,7 +16,7 @@ tfl_table_code(
 }
 \arguments{
 \item{spec}{A table definition (\code{\link[=tfl_read_table_spec]{tfl_read_table_spec()}},
-\code{\link[=tfl_table_spec]{tfl_table_spec()}}), or the path(s) of its workbook(s).}
+\code{\link[=tfl_table_spec]{tfl_table_spec()}}).}
 
 \item{output_id}{The table, when the definition has several.}
 
@@ -30,7 +30,7 @@ tfl_table_code(
 Operator); \code{NULL} follows \code{getOption("rtfreporter.ard_pipe")}, else
 \code{"|>"} (see \code{\link[rtfreporter:plan_template]{rtfreporter::plan_template()}}).}
 
-\item{ard_spec}{The ARD definition (\code{\link[=tfl_read_ard_spec]{tfl_read_ard_spec()}}), for
+\item{ard_spec}{The ARD definition (\code{\link[=tfl_ard_spec]{tfl_ard_spec()}}), for
 \code{\link[rtfreporter:normalize_ard]{rtfreporter::normalize_ard()}}'s \code{hierarchy}; \code{NULL} for none.}
 
 \item{normalize}{\code{TRUE} to write \code{\link[rtfreporter:normalize_ard]{rtfreporter::normalize_ard()}} at the
@@ -50,7 +50,6 @@ for each thing the other sheets say -- the same verbs, with the same
 values, that \code{tfl_table_plan(data, spec)} applies.  The program then no
 longer reads the workbook, and what the workbook cannot say (a cell style,
 a step after the pages are made) is written under it by hand.
-\code{\link[=tfl_as_table_spec]{tfl_as_table_spec()}} goes the other way.
 }
 \examples{
 spec <- tfl_read_table_spec(

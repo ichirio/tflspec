@@ -61,7 +61,7 @@ trc_trip <- function(d, sh = tfl_sheets_from_yaml(d), env = parent.frame()) {
 trc_book <- function(sh, env = parent.frame(), d = NULL) {
   f <- withr::local_tempfile(fileext = ".xlsx", .local_envir = env)
   keep <- intersect(names(sh$table), c("study", names(tflspec:::.ard_spec_schema())))
-  tfl_write_table_spec(tfl_table_spec(sh$table[keep]), f)
+  book_write(tfl_table_spec(sh$table[keep]), f)
   wb <- unclass(tfl_read_table_spec(f))
   sh2 <- sh
   sh2$table[intersect(names(wb), keep)] <- wb[intersect(names(wb), keep)]

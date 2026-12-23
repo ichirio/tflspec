@@ -85,7 +85,7 @@ test_that("SR0606 tfl_import_spec_xlsx() reads the workbook and reports what it 
     x$value[x$name == "OUTPUT_POPULATION"] <- "Edited population"
     x
   })
-  r <- tfl_import_spec_xlsx(d, f, write = FALSE)
+  r <- tflspec:::tfl_import_spec_xlsx(d, f, write = FALSE)
   expect_true(all(c("changes", "added", "missing", "ignored", "files") %in% names(r)))
   expect_true(any(r$changes$sheet == "tokens" & r$changes$to == "Edited population"))
   # (write = FALSE: the files stay as they were)
@@ -102,7 +102,7 @@ test_that("SR0607 tfl_import_spec_xlsx() puts the edited workbook back into the 
     x$center[x$line == "2"] <- "Demographics (edited)"
     x
   })
-  tfl_import_spec_xlsx(d, f)
+  tflspec:::tfl_import_spec_xlsx(d, f)
   o <- tfl_read_outputs(d)[["T-14-1-1"]]
   expect_identical(o$page$titles[["2"]]$center, "Demographics (edited)")
 })
@@ -116,7 +116,7 @@ test_that("SR0608 tfl_import_spec_xlsx() checks the workbook's grammar: a line n
     x$line[1L] <- "first"
     x
   })
-  expect_error(tfl_import_spec_xlsx(d, f, write = FALSE), "line")
+  expect_error(tflspec:::tfl_import_spec_xlsx(d, f, write = FALSE), "line")
 })
 
 test_that("SR0609 the study_codelists sheet, edited, is the study's code list in defaults.yml", {
@@ -141,7 +141,7 @@ test_that("SR0611 a workbook with an old form stops the import", {
     x$center[nrow(x)] <- "Old"
     x
   })
-  expect_error(tfl_import_spec_xlsx(d, f, write = FALSE), "@old")
+  expect_error(tflspec:::tfl_import_spec_xlsx(d, f, write = FALSE), "@old")
 })
 
 test_that("SR0884 tfl_import_spec_xlsx() returns each change as one row: sheet, key, column, from, to", {
@@ -157,7 +157,7 @@ test_that("SR0884 tfl_import_spec_xlsx() returns each change as one row: sheet, 
     x$center[x$line == "2"] <- "Demographics (edited)"
     x
   })
-  r <- tfl_import_spec_xlsx(d, f, write = FALSE)
+  r <- tflspec:::tfl_import_spec_xlsx(d, f, write = FALSE)
   expect_named(r$changes, c("sheet", "key", "column", "from", "to"))
   expect_identical(nrow(r$changes), 2L)
   expect_identical(sort(r$changes$sheet), c("titles", "tokens"))
@@ -204,22 +204,6 @@ test_that("SR0616 what the sheets cannot move is written to spec/_not_converted.
   expect_true(length(nc) > 0L)
   expect_true(all(c("sheet", "reason") %in% names(nc[[1L]])))
   expect_true("adam_meta" %in% vapply(nc, function(e) e$sheet, ""))
-})
-
-test_that("SR0617 a figure comes back as the designer's definition (design) or as its items (items)", {
-  d <- rbe_study()
-  writeLines(c("id: F-1", "kind: figure", "label: Fig one",
-               "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_figure]}",
-               "data: [{id: data, from: ADSL, population: SAF}]",
-               "content:", "  - ggplot: {data: data, mapping: {x: AGE, y: AGE}}",
-               "  - geom_point: {size: 2}"),
-             file.path(d, "spec", "outputs", "F-1.yml"))
-  a <- tfl_read_outputs(d)[["F-1"]]
-  sh <- suppressMessages(tfl_sheets_from_yaml(d))
-  for (fg in c("design", "items")) {
-    to <- rbe_to_yaml(sh, figures = fg)
-    expect_identical(tfl_read_outputs(to)[["F-1"]]$content, a$content, info = fg)
-  }
 })
 
 test_that("SR0618 a report with no template cell takes its kind's standard template of the series", {

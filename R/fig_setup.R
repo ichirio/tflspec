@@ -146,9 +146,22 @@ tfl_check_fig <- function(plot, levels = NULL, quiet = FALSE) {
 # order_levels(), tte_time() ...), then programs/tfl/fig_setup.R
 # (tfl_fig_setup_code(): theme_tfl() ... and the days_per_* constants, each
 # unless the session has it -- a study's own value, set in its setup, wins).
-# A report's content code carries none of them (.fig_script_head()): what
+# A report's content code carries none of them: what
 # runs it outside the study's program gives them here, the same lines.
 .study_setup_eval <- function(env) {
   eval(parse(text = tfl_helpers_code(), encoding = "UTF-8"), envir = env)
   .fig_setup_eval(env)
+}
+
+# The figure helpers (inst/fig/fig_helpers.R) as an environment, once a session: the
+# package's own figure functions use the same helper a figure program does
+# (time_breaks(): one rule for the time axis's ticks, SR1392)
+.fig_helpers_env <- function() {
+  if (is.null(.helpers_memo$fig)) {
+    env <- new.env(parent = globalenv())
+    eval(parse(system.file("fig", "fig_helpers.R", package = "tflspec"), keep.source = FALSE,
+               encoding = "UTF-8"), env)
+    .helpers_memo$fig <- env
+  }
+  .helpers_memo$fig
 }

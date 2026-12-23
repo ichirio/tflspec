@@ -5,18 +5,35 @@
 #  function that estimates them from the page, the font and the data:
 #  fit_listing_widths().  So where the study's data can be read, the columns of
 #  a listing that have no width get the fitted one, written as an ordinary
-#  number to change (listing_col(width = ); for the `listing` template, the
+#  number to change (listing_col(width = ); for a listing template (l_records), the
 #  `width` of its entry in `columns:` under `template:`).  Where it cannot (no
 #  data yet, a column the data lacks, an old rtfreporter, a page too narrow
 #  for the columns), the listing gets the first guess, .widths_listing_guess(),
 #  as before.  Reading the data never stops the writer.
 # ============================================================================
 
+# The argument of a template that holds a listing's columns: the one of
+# type `rows<..., width, ...>` (`columns` in l_records), from the template's
+# own definition (its `extends:` chain included), not from its name.  NA for
+# a template that has none (or none that can be read).
+.ai_listing_columns_arg <- function(template, study_dir = ".") {
+  if (!is.character(template) || length(template) != 1L || is.na(template)) return(NA_character_)
+  d <- tryCatch(tfl_arg_defs(template = template, study_dir = study_dir), error = function(e) NULL)
+  if (is.null(d) || !nrow(d)) return(NA_character_)
+  has_width <- vapply(d$type, function(t) {
+    startsWith(t, "rows<") && "width" %in% .type_members(sub("^rows<(.*)>$", "\\1", t), sep = ",")
+  }, NA)
+  if (sum(has_width) != 1L) return(NA_character_)
+  d$name[has_width]
+}
+
 # Where a listing's columns are, and which have no width: a code listing's
-# one plan_listing item (`at`), or the `listing` template's `columns`;
-# `miss` the positions of the columns with no width.  NULL for anything else
-# (several plan_listing items, a report's own code).
-.widths_listing_cols <- function(o) {
+# one plan_listing item (`at`), or a listing template's columns argument
+# (`arg`, .ai_listing_columns_arg()); `miss` the positions of the columns
+# with no width (a column that is not an entry with `vars`, a plain name,
+# is no column of the template: the report stops elsewhere, it is left alone).  NULL for
+# anything else (several plan_listing items, a report's own code).
+.widths_listing_cols <- function(o, study_dir = ".") {
   if (!identical(o$kind, "listing") || inherits(o$content, "tfl_r")) return(NULL)
   at <- which(vapply(o$content %||% list(), function(it) .card_is_head(it$fn, "listing"), NA))
   if (length(at) == 1L) {
@@ -25,19 +42,19 @@
     miss <- vapply(cols, function(cl) inherits(cl, "tfl_call") && is.null(cl$args$width), NA)
     return(list(how = "code", at = at, n = length(cols), miss = which(miss)))
   }
-  cols <- o$template$args$columns
-  if (!length(at) && identical(o$template$name, "listing") && is.list(cols) && length(cols)) {
-    miss <- vapply(cols, function(cl) is.list(cl) && is.null(cl$width), NA)
-    return(list(how = "template", n = length(cols), miss = which(miss)))
-  }
-  NULL
+  if (length(at)) return(NULL)
+  arg <- .ai_listing_columns_arg(o$template$name, study_dir)
+  cols <- if (!is.na(arg)) o$template$args[[arg]]
+  if (is.na(arg) || !is.list(cols) || !length(cols)) return(NULL)
+  miss <- vapply(cols, function(cl) is.list(cl) && is.null(cl$width), NA)
+  list(how = "template", arg = arg, n = length(cols), miss = which(miss))
 }
 
 # Does the listing have a column whose width is to be set (a code listing's
-# by .widths_unset(), or the `listing` template's)?
-.widths_listing_todo <- function(o) {
+# by .widths_unset(), or a listing template's)?
+.widths_listing_todo <- function(o, study_dir = ".") {
   if (length(.widths_unset(list(o = o)))) return(TRUE)
-  info <- .widths_listing_cols(o)
+  info <- .widths_listing_cols(o, study_dir)
   !is.null(info) && identical(info$how, "template") && length(info$miss) > 0L
 }
 
@@ -108,7 +125,7 @@
 
 # The listings among `outs` given widths where their columns have none:
 # fitted to the data where it can be read (.widths_listing_fit()), else
-# the guess (.widths_listing_guess(): a code listing's; the `listing` template
+# the guess (.widths_listing_guess(): a code listing's; a listing template
 # has none to give, so it is left as it is).  A column with a width is
 # never touched: the fit only gives the others theirs.  Reading the data
 # never stops it.  `dir` the study folder; `vars` the ADaM's variables, for
@@ -117,7 +134,7 @@
 .widths_listing_set <- function(outs, dir, vars = NULL, sheets = NULL) {
   written <- fitted <- character()
   todo <- names(outs)[vapply(outs, function(o) {
-    identical(o$kind, "listing") && .widths_listing_todo(o)
+    identical(o$kind, "listing") && .widths_listing_todo(o, dir)
   }, NA)]
   if (!length(todo)) return(list(outs = outs, written = written, fitted = fitted))
   old <- tryCatch(setwd(dir), error = function(e) NULL)
@@ -128,7 +145,7 @@
   if (is.null(sh) && !is.null(st)) sh <- tryCatch(tfl_sheets_from_yaml(".", templates = "expand"), error = function(e) NULL)
   for (id in todo) {
     o <- outs[[id]]
-    info <- .widths_listing_cols(o)
+    info <- .widths_listing_cols(o)  # (the study folder is the working directory here)
     w <- if (!is.null(st) && !is.null(info)) {
       tryCatch(.widths_listing_fit(o, st, sheets = sh), error = function(e) NULL)
     }
@@ -143,7 +160,7 @@
         if (identical(info$how, "code")) {
           o$content[[info$at]]$args$cols[[k]]$args$width <- w[k]
         } else {
-          o$template$args$columns[[k]]$width <- w[k]
+          o$template$args[[info$arg]][[k]]$width <- w[k]
         }
       }
       outs[[id]] <- o

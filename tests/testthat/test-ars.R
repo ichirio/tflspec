@@ -203,18 +203,6 @@ test_that("titles, footnotes and the file go to the output's display", {
   expect_identical(o$fileSpecifications[[1L]]$fileType$controlledTerm, "rtf")
 })
 
-test_that("purpose and reason are columns of the ARD spec workbook", {
-  skip_if_not_installed("readxl")
-  sp <- dm_ae()
-  sp$analyses$reason[1L] <- "SPECIFIED IN PROTOCOL"
-  f <- withr::local_tempfile(fileext = ".xlsx")
-  tfl_write_ard_spec(sp, f)
-  back <- tfl_read_ard_spec(f)
-  expect_identical(back$analyses$purpose, sp$analyses$purpose)
-  expect_identical(back$analyses$reason, sp$analyses$reason)
-  expect_true(all(c("purpose", "reason") %in% tfl_spec_columns("analyses")$column))
-})
-
 test_that("an added subject count never takes an id the output has", {
   # an output whose BIGN is a categorical without a grouping and whose
   # other analysis has no `by`: its percentage needs the count without a

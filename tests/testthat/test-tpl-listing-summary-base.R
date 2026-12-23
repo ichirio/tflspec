@@ -63,7 +63,7 @@ lsb_chr <- function(v) {
     as.character(x[[1L]]), "")
 }
 
-test_that("t_listing_summary: resolves to a listing, its summary part and the ARD item", {
+test_that("SR1130 t_listing_summary: resolves to a listing, its summary part and the ARD item", {
   res <- function(...) {
     tfl_template_resolve(list(id = "X", kind = "table", template = list(
       name = "tflspec_v1/t_listing_summary", population = "SAF", from = "ADPP",
@@ -79,7 +79,8 @@ test_that("t_listing_summary: resolves to a listing, its summary part and the AR
   fns <- vapply(r$content, function(i) i$fn, "")
   # (the listing reads rec_sub's records: the first card, rework, is the data map)
   expect_true("dataset" %in% c(r$data$source, r$ard$data$source))
-  expect_identical(fns[1:3], c("table_plan", "plan_cells", "plan_append"))
+  expect_identical(fns[1:3], c("table_plan", "plan_levels", "plan_cells"))
+  expect_true("plan_append" %in% fns)
   expect_true(all(c("plan_stub", "plan_blanks", "plan_col_header", "plan_paginate_rows",
                     "plan_columns") %in% fns))
   # no param_var: one analysis, SUMM; the pages by the groups alone
@@ -107,7 +108,7 @@ test_that("t_listing_summary: resolves to a listing, its summary part and the AR
                by = "TRT01A", across = "PARAMCD")
   for (a in c("population", "from", "by", "across")) {
     expect_error(tfl_template_resolve(list(id = "X", kind = "table", template = base[names(base) != a])),
-                 a, info = a)
+                 paste0("t_listing_summary needs ", a), fixed = TRUE, info = a)
   }
 })
 
@@ -251,4 +252,31 @@ test_that("t_listing_summary: analysis_ids, decimal_align, split_at and max_rows
   expect_null(item(r, "plan_columns"))
   expect_identical(item(r, "plan_paginate_cols")$at, "TMAX")
   expect_equal(item(r, "plan_paginate_rows")$max_rows, 12)
+})
+
+test_that("t_listing_summary: a code list's value no record has is a column, empty; a narrowed list is not (SR1115)", {
+  lsb_skip()
+  d <- lsb_study(file.path(tempdir(), "lsb-cl"))
+  on.exit(unlink(d, recursive = TRUE))
+  cl <- c("codelists:", "  PARAMCD: [{value: TMAX}, {value: CMAX}, {value: AUCLST}, {value: CLAST}]")
+  cols <- function(txt) vapply(c("TMAX", "CMAX", "AUCLST", "CLAST"), function(v) grepl(v, txt, fixed = TRUE), NA)
+  rtf <- function(id, tpl = lsb_tpl, more = character()) {
+    paste(readLines(lsb_run(d, id, lsb_report(id, tpl, more))$rtf, warn = FALSE), collapse = "\n")
+  }
+  # CLAST has no record: its column is there, last, in the list's place
+  txt <- rtf("LS-1", more = cl)
+  expect_true(all(cols(txt)))
+  at <- vapply(c("TMAX", "CMAX", "AUCLST", "CLAST"), function(v) regexpr(v, txt, fixed = TRUE)[[1L]], 1L)
+  expect_false(is.unsorted(at))
+  # a list narrowed by the report's `where` does not bring back the values it left out
+  where <- "  where: !r PARAMCD %in% c(\"TMAX\", \"CMAX\")"
+  expect_identical(unname(cols(rtf("LS-2", c(lsb_tpl, where), cl))), c(TRUE, TRUE, FALSE, FALSE))
+  # no code list: the values the data has, as before
+  expect_identical(unname(cols(rtf("LS-3"))), c(TRUE, TRUE, TRUE, FALSE))
+  # the program and the preview have the same plan
+  st <- tfl_read_study_spec(d)
+  code <- paste(tfl_content_code(tfl_resolve_output(tfl_read_outputs(d)[["LS-2"]], st)), collapse = "\n")
+  expect_match(code, "plan_levels(PARAMCD = listed_levels(data[[\"PARAMCD\"]]))", fixed = TRUE)
+  expect_match(paste(tfl_data_code("LS-2", st)$data, collapse = "\n"),
+               "set_levels(PARAMCD = intersect(cl_paramcd, c(\"TMAX\", \"CMAX\")))", fixed = TRUE)
 })

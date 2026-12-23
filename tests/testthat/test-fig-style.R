@@ -98,7 +98,6 @@ test_that("tfl_km_risk() reads the table's ARD and checks it", {
 test_that("the built-in style's axis_title_width is 50; a study's figure style is read over it", {
   expect_equal(tflspec:::.fs_get("axis_title_width"), "50")
   expect_equal(tflspec:::.fs_get("axis_title_width", "km"), "50")
-  expect_identical(tflspec:::.fs_title_width(), 50)
   # the study reference reads it as a number
   expect_identical(tflspec:::.tpl_fig_style_read("axis_title_width", NULL), 50)
   st <- list(figure_style = list(settings = list(
@@ -111,20 +110,6 @@ test_that("the built-in style's axis_title_width is 50; a study's figure style i
   expect_identical(tflspec:::.tpl_fig_style_read("axis_title_width", st2), 50)
   # a text value stays text
   expect_identical(tflspec:::.tpl_fig_style_read("theme", NULL), "boxed")
-  # a company's style (options) without the key: the built-in width
-  s <- tfl_fig_style()
-  s$settings <- s$settings[s$settings$key != "axis_title_width", , drop = FALSE]
-  old <- options(tflspec.fig_style = s)
-  on.exit(options(old), add = TRUE)
-  expect_identical(tflspec:::.fs_title_width(), 50)
-  # (a row of the table's own columns, whatever they are)
-  row <- s$settings[1L, , drop = FALSE]
-  row[1L, ] <- NA
-  row$key <- "axis_title_width"
-  row$value <- "30"
-  s$settings <- rbind(s$settings, row)
-  options(tflspec.fig_style = s)
-  expect_identical(tflspec:::.fs_title_width(), 30)
 })
 
 test_that(".fig_wrap_title() wraps an axis title at the spaces between words", {

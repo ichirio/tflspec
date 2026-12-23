@@ -31,7 +31,7 @@ tfl_table_spec(
 vector such as \code{c(rounding = "sas")}.}
 
 \item{report, page, header, footer, titles, footnotes, tokens}{The report sheets, as
-data frames with the columns \code{\link[=tfl_read_report_spec]{tfl_read_report_spec()}} describes.  \code{tables} may instead be a named list of the
+data frames with the columns \code{\link[=tfl_spec_columns]{tfl_spec_columns()}} lists.  \code{tables} may instead be a named list of the
 sheets, or an \code{tfl_table_spec} (returned as it is).}
 }
 \value{
@@ -69,8 +69,9 @@ written after it still wins.
 What is \strong{one for the whole study} by definition, as \code{key} / \code{value}
 rows.  Today that is \code{rounding} --- \code{r} (half to even) or \code{sas} (half
 away from zero), see \code{\link[rtfreporter:round_num]{rtfreporter::round_num()}} --- so that no two tables of one
-study can round differently.  Blank leaves it to
-\code{getOption("rtfreporter.rounding")}.
+study can round differently.  Blank is \code{r} (rtfreporter's own default, unless
+\code{getOption("rtfreporter.rounding")} says otherwise); \code{sas} is the choice for
+numbers that are compared with SAS output.
 }
 
 \section{One rule on the other sheets}{
@@ -386,5 +387,5 @@ The ARD functions and the plan are rtfreporter's:
 }
 
 \seealso{
-\code{\link[=tfl_read_table_spec]{tfl_read_table_spec()}}, \code{\link[=tfl_write_table_spec]{tfl_write_table_spec()}}, \code{\link[=tfl_table_spec_template]{tfl_table_spec_template()}}
+\code{\link[=tfl_read_table_spec]{tfl_read_table_spec()}}
 }

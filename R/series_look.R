@@ -30,7 +30,7 @@
 #'   complete: the cards, each with its `id:` (`cells`, `stub` ...; a
 #'   report's card of the same id replaces it).  A table's making card
 #'   `normalize_ard()` is not written for it: every table's content starts
-#'   with one (canon 12-01); a `normalize_ard()` the rows give arguments to
+#'   with one; a `normalize_ard()` the rows give arguments to
 #'   is written, first.
 #'
 #' `series.yml` is not changed: no row of the sheets is a series value.

@@ -144,10 +144,7 @@ tfl_read_data_code <- function(datasets, dataset, adam_meta = NULL) {
 #'
 #' `tfl_listing_spec()` makes the definition from those two data frames (or a
 #' list holding them, as a GUI keeps them; other elements are ignored) and
-#' checks it.  `tfl_read_listing_spec()` reads it from a workbook -- other
-#' sheets, such as tflplanner's `figures`, are ignored -- and
-#' `tfl_write_listing_spec()` writes it; `tfl_write_listing_spec(tfl_listing_spec(),
-#' path)` gives an empty workbook to fill in.
+#' checks it.
 #'
 #' @param listings The `listings` sheet (a data frame), or a list with
 #'   `listings` and `listing_cols`, or a `tfl_listing_spec`.
@@ -295,52 +292,6 @@ tfl_listing_spec <- function(listings = NULL, listing_cols = NULL,
   p
 }
 
-#' @rdname tfl_listing_spec
-#' @param path The workbook (`.xlsx`).
-#' @param output_id Only these listings; `NULL` for all.
-#' @export
-tfl_read_listing_spec <- function(path, output_id = NULL, check = TRUE) {
-  if (!file.exists(path)) .stop_no_file(path, "tfl_read_listing_spec")
-  sheets <- readxl::excel_sheets(path)
-  if (!"listings" %in% sheets) {
-    .ard_stop(sprintf("%s has no `listings` sheet.", path))
-  }
-  x <- lapply(names(.listing_sheets), function(s) {
-    if (!s %in% sheets) return(NULL)
-    d <- .xlsx_text(path, s)
-    bad <- setdiff(names(d), c(.listing_sheets[[s]], "note"))
-    if (length(bad)) {
-      .ard_stop("Sheet `", s, "` has columns it does not read: ",
-                paste(bad, collapse = ", "))
-    }
-    d
-  })
-  names(x) <- names(.listing_sheets)
-  spec <- tfl_listing_spec(x, check = FALSE)
-  if (!is.null(output_id)) {
-    miss <- setdiff(output_id, spec$listings$output_id)
-    if (length(miss)) {
-      .ard_stop(sprintf("No listing %s in %s.", paste(miss, collapse = ", "),
-                        path))
-    }
-    spec$listings <- spec$listings[spec$listings$output_id %in% output_id, ,
-                                   drop = FALSE]
-    spec$listing_cols <- spec$listing_cols[
-      spec$listing_cols$output_id %in% output_id, , drop = FALSE]
-  }
-  if (check) .listing_check(spec)
-  spec
-}
-
-#' @rdname tfl_listing_spec
-#' @param spec A `tfl_listing_spec`.
-#' @return `tfl_write_listing_spec()`: `path`, invisibly.
-#' @export
-tfl_write_listing_spec <- function(spec, path) {
-  spec <- tfl_listing_spec(spec, check = FALSE)
-  .write_spec_book(unclass(spec)[names(.listing_sheets)], path)
-}
-
 #' @export
 print.tfl_listing_spec <- function(x, ...) {
   l <- x$listings
@@ -358,10 +309,10 @@ print.tfl_listing_spec <- function(x, ...) {
   invisible(x)
 }
 
-# one listing of a definition (or of the workbook at `spec`)
+# one listing of a definition
 .listing_one <- function(spec, output_id) {
   fn <- "tfl_listing_code"
-  spec <- .as_spec(spec, "listing", fn, output_id = output_id)
+  spec <- .as_spec(spec, "listing", fn)
   ids <- spec$listings$output_id
   if (is.null(output_id)) {
     if (length(ids) != 1L) {
@@ -407,7 +358,7 @@ print.tfl_listing_spec <- function(x, ...) {
 #' `content <- as_rtftables(data, listing = lst)`.  The program's setup
 #' (`library(rtfreporter)`) and its report are the caller's.
 #'
-#' @param spec A [tfl_listing_spec()], or the path of its workbook.
+#' @param spec A [tfl_listing_spec()].
 #' @param output_id The listing; may be left out when the definition has one.
 #' @param datasets The data catalog (see [tfl_read_data_code()]); `NULL`:
 #'   `ard`'s.
@@ -447,7 +398,16 @@ tfl_listing_code <- function(spec, output_id = NULL, datasets = NULL,
                              rework = NULL, type = "multiline",
                              codelists = NULL,
                              part = c("all", "data", "content"), ard = NULL) {
-  part <- match.arg(part)
+  .listing_code(spec, output_id, datasets, rework, type, codelists,
+                match.arg(part), ard)
+}
+
+# tfl_listing_code(); `narrow`: the code lists as the data's filter leaves
+# them (.levels_put()) -- for the records of a table, whose columns across
+# are its code list's values (a value its filter leaves out is no column) --
+# not whole, as a listing's are
+.listing_code <- function(spec, output_id, datasets, rework, type, codelists,
+                          part, ard, narrow = FALSE) {
   x <- .listing_one(spec, output_id)
   l <- x$listing
   cols <- x$cols
@@ -510,8 +470,10 @@ tfl_listing_code <- function(spec, output_id = NULL, datasets = NULL,
   # dates as they print: a column of dates becomes its text
   dates <- paste0("dplyr::mutate(dplyr::across(dplyr::where(~ inherits(.x, c(",
                   "\"Date\", \"POSIXt\"", "))), format))")
+  # (`narrow`: the lists' step is marked, and written below with each list as
+  # the data's filter leaves it, .levels_put())
   steps <- c(join, if (!is.na(l$where)) sprintf("dplyr::filter(%s)", l$where),
-             if (length(lv)) .levels_call(lv),
+             if (length(lv)) if (narrow) .levels_step else .levels_call(lv),
              if (is.null(rework)) c(sort, dates))
   # the columns it prints: listing_spec(list(listing_col(...), ...), type =)
   spec <- .cl("listing_spec", c(
@@ -567,7 +529,7 @@ tfl_listing_code <- function(spec, output_id = NULL, datasets = NULL,
     c(if (length(inputs)) c(.adam_meta_block(meta, ds_read), "# ---- input data ----", inputs, ""),
       "# ---- data ----")
   }
-  c(if (length(lv)) .codelists_head(lv),
+  code <- c(if (length(lv)) .codelists_head(lv),
     read,
     unlist(lapply(also, function(d) tfl_read_data_code(datasets, d))),
     if (is.null(rework)) "# its records, in its order; dates as they print",
@@ -575,8 +537,9 @@ tfl_listing_code <- function(spec, output_id = NULL, datasets = NULL,
     if (!is.null(rework)) c("", "# rework", .content_steps_code(rework), "",
                             "# in its order; dates as they print",
                             .make_code("data", "data", c(sort, dates))),
-    if (identical(part, "all")) lay_out) |>
-    .drop_attached_ns()
+    if (identical(part, "all")) lay_out)
+  if (narrow) code <- .levels_put(code, lv)
+  .drop_attached_ns(code)
 }
 
 # ---- the pages -------------------------------------------------------------

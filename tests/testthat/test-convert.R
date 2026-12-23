@@ -16,7 +16,7 @@ conv_study <- function(dir) {
     codelists = data.frame(output_id = c("T-1", "T-1", "T-1"), variable = c("SEX", "ARM", "ARM"),
                            value = c("F", "A", "B"), label = c("Female", "Arm A", "Arm B"),
                            order = c("1", "1", "2"), stringsAsFactors = FALSE))
-  tfl_write_table_spec(tfl_table_spec(tb), file.path(spec, "table_spec.xlsx"))
+  book_write(tfl_table_spec(tb), file.path(spec, "table_spec.xlsx"))
   rp <- list(
     report = data.frame(output_id = c(NA, "T-1", "L-1"), type = c("table", "table", "listing"),
                         file = c("{output_id}.rtf", NA, NA), template = c(NA, "tflspec_v1/page_small+style_table", NA),
@@ -59,8 +59,7 @@ conv_study <- function(dir) {
                                                      collapse_repeats = c("TRUE", NA), stringsAsFactors = FALSE), keepNA = FALSE)
   openxlsx::addWorksheet(wb, "figures")
   openxlsx::saveWorkbook(wb, file.path(spec, "listing_figure_spec.xlsx"))
-  writeLines(c("template: km_simple", "data:", "- step: read", "  dataset: ADTTE", "plot:", "  x_label: Time", "  x_log: yes",
-               "layers:", "- layer: km_curve", "  linewidth: 0.3", "- layer: hline", "  yintercept: 0.5"),
+  writeLines(c("template: km_simple", "data:", "- step: read", "  dataset: ADTTE"),
              file.path(spec, "figures", "F-1.yml"))
   dir
 }
@@ -160,15 +159,12 @@ test_that("a study's sheets convert to the YAML files, the rest is listed", {
   expect_identical(cols[[1L]]$args$collapse_repeats, TRUE)
   expect_identical(l1$content[[1L]]$args$type, "multiline")
   expect_identical(l1$content[[2L]]$args$max_rows, 22L)
-  # the figure: its steps as data rows (spec 1-10), its layers as items, plot beside
+  # the figure: its steps as data rows (#1268), no content yet
   f1 <- outs[["F-1"]]
   expect_identical(f1$kind, "figure")
   expect_null(names(f1$data))
   expect_true("ADTTE" %in% vapply(f1$data, function(r) as.character(r$from %||% NA), ""))
-  expect_identical(vapply(f1$content, `[[`, "", "fn"), c("km_curve", "hline"))
-  expect_identical(f1$plot$x_label, "Time")
-  # an old design is read as the designer read it (YAML 1.1: yes is TRUE)
-  expect_identical(f1$plot$x_log, TRUE)
+  expect_length(f1$content, 0L)
   # what was not converted is listed: the contents without a bridge, the R cells
   nc <- r$not_converted
   expect_true(any(nc$column == "args" & nc$output == "T-1"))
@@ -430,6 +426,8 @@ test_that("a quoted page cell and a written \n mean in the YAML what they mean i
   ry <- tfl_report_code(tfl_resolve_output(o, st), content = "plan", study = st)
   # (the YAML study has a study_id, so STUDY_ID is a token of its code; the sheets' study rows are never STUDY_*)
   ry <- sub("STUDY_ID = \"U-1\", ", "", ry, fixed = TRUE)
+  # (a YAML study with no output_path writes its RTF to the layout's tfl folder, SR1373; the sheets' program has the bare file)
+  ry <- sub("file = \"output/tfl/T-7.rtf\"", "file = \"T-7.rtf\"", ry, fixed = TRUE)
   expect_true(any(grepl("  Indented", rs, fixed = TRUE)))
   expect_identical(ry, rs)
 })
@@ -519,7 +517,7 @@ test_that("a row with no output_id on a page or table sheet stops as an old form
   hd[nrow(hd), "output_id"] <- NA
   openxlsx::writeData(wb, "header", hd, keepNA = FALSE)
   openxlsx::saveWorkbook(wb, x, overwrite = TRUE)
-  expect_error(tfl_import_spec_xlsx(d, x), "tfl_series_look_from_sheets", class = "tflspec_old_form")
+  expect_error(tflspec:::tfl_import_spec_xlsx(d, x), "tfl_series_look_from_sheets", class = "tflspec_old_form")
 })
 
 test_that("the sheets from the YAML and the workbook carry no study-wide rows", {
@@ -570,15 +568,17 @@ test_that("the tokens sheet's rows with no report are the study's own tokens (st
   tfl_write_spec_xlsx(to, x)
   wb <- openxlsx::read.xlsx(x, "tokens")
   expect_identical(wb$value[is.na(wb$output_id) & wb$name %in% "STUDY_NOTE"], "a study note")
-  expect_no_error(suppressMessages(tfl_import_spec_xlsx(to, x)))
+  expect_no_error(suppressMessages(tflspec:::tfl_import_spec_xlsx(to, x)))
   expect_identical(tfl_read_study_spec(to)$study$tokens$STUDY_NOTE, "a study note")
   expect_identical(conv_series_files(to), before)
 })
 
 test_that("a study without a report workbook converts: a sheet that is not there has no rows (not NULL)", {
-  # the shipped onco example's workbooks have no report sheet in the table
-  # workbooks the converter reads (the sheet is NULL there)
-  from <- system.file("examples", "onco", "spec", package = "tflspec")
+  # a study folder with its table workbook and no report workbook: the
+  # report sheets are not there (NULL) for the converter
+  from <- withr::local_tempdir()
+  conv_study(from)
+  unlink(file.path(from, "spec", "report_spec.xlsx"))
   to <- withr::local_tempdir()
   expect_no_error(suppressMessages(suppressWarnings(
     tfl_convert_sheets_to_yaml(from, to, series = "tflspec_v1"))))
@@ -608,7 +608,7 @@ test_that("a report's ai: block, which no sheet holds, stays through the sheets 
   expect_identical(t1$label, "Demographics, edited")
   expect_null(tfl_read_output(out("L-1"))$ai)
   # renamed in the sheets: the new id is a new report (no file to keep from),
-  # the old file is left as it was
+  # the old file is left as it was, and what it keeps is said (10-2-1-5-1)
   ren <- function(x) {
     if (is.data.frame(x) && "output_id" %in% names(x)) x$output_id[x$output_id %in% "T-1"] <- "T-9"
     else if (is.list(x) && !is.data.frame(x)) x[] <- lapply(x, ren)
@@ -617,7 +617,22 @@ test_that("a report's ai: block, which no sheet holds, stays through the sheets 
   before <- readLines(out("T-1"))
   sh2 <- sh
   sh2[c("planner", "table", "ard", "listing")] <- lapply(sh2[c("planner", "table", "ard", "listing")], ren)
-  suppressWarnings(suppressMessages(tfl_yaml_from_sheets(sh2, to, overwrite = TRUE)))
+  expect_message(suppressWarnings(tfl_yaml_from_sheets(sh2, to, overwrite = TRUE)), "T-1 (`ai:`)", fixed = TRUE)
   expect_null(tfl_read_output(out("T-9"))$ai)
   expect_identical(readLines(out("T-1")), before)
+})
+
+test_that("a figure designer's design in the sheets stops as an old form: its layers, plot:, plots:, compose:", {
+  skip_if_not_installed("openxlsx")
+  from <- conv_study(withr::local_tempdir())
+  f <- file.path(from, "spec", "figures", "F-1.yml")
+  for (old in list(c("layers:", "- layer: km_curve", "  linewidth: 0.3"),
+                   c("plot:", "  x_label: Time"),
+                   c("plots:", "  km: {}"),
+                   c("compose:", "  ncol: 1"))) {
+    writeLines(c("template: km_simple", "data:", "- step: read", "  dataset: ADTTE", old), f)
+    to <- withr::local_tempdir()
+    copy_series_templates(to, series = "tflspec_v1")
+    expect_error(tfl_convert_sheets_to_yaml(from, to, overwrite = TRUE), "report F-1: a figure", class = "tflspec_old_form")
+  }
 })

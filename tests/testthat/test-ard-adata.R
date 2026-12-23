@@ -114,7 +114,7 @@ test_that("the sheet and the analyses' data are checked", {
   d <- ad_rows(); d$data_id[3L] <- "adae_teae"
   bad(d, msg = "`data_id` repeated")
   d <- ad_rows(); d$from[2L] <- "adae_ser"
-  bad(d, msg = "neither a dataset nor an analysis data above it")
+  bad(d, msg = "neither a dataset of the study nor an analysis data above it")
   d <- ad_rows(); d$population_id[2L] <- "ITT"
   bad(d, msg = "population ITT is not in `populations`")
   # (no adsl_sub's subjects either: none, SR0237)
@@ -132,27 +132,6 @@ test_that("the sheet and the analyses' data are checked", {
   bad(an = a, msg = "its `data` or a `dataset`; not both")
   a <- an_rows(); a$denominator[2L] <- "adae_none"
   bad(an = a, msg = "denominator(s) adae_none")
-})
-
-test_that("a workbook keeps the sheet; one written before it reads it empty", {
-  skip_if_not_installed("writexl")
-  x <- ad_spec(ad_rows(), an_rows())
-  f <- file.path(withr_tempdir(), "ard_spec.xlsx")
-  tfl_write_ard_spec(x, f)
-  expect_true("analysis_data" %in% readxl::excel_sheets(f))
-  y <- tfl_read_ard_spec(f)
-  expect_identical(y$analysis_data, x$analysis_data[names(y$analysis_data)])
-  expect_identical(tfl_ard_code(y, save = FALSE, part = "body"),
-                   tfl_ard_code(x, save = FALSE, part = "body"))
-  # a workbook of the four sheets (before analysis_data)
-  old <- unclass(ad_spec(NULL, an_rows()[4L, setdiff(names(an_rows()), "data")],
-                         check = FALSE))
-  old$analysis_data <- NULL
-  g <- file.path(withr_tempdir(), "old.xlsx")
-  writexl::write_xlsx(old, g)
-  z <- tfl_read_ard_spec(g)
-  expect_identical(nrow(z$analysis_data), 0L)
-  expect_true(all(is.na(z$analyses$data)))
 })
 
 test_that("ARS: the data's population, first dataset and conditions", {
@@ -410,7 +389,9 @@ test_that("a row's keys run in one order: where, add, join, derive, keep, levels
     then = c(NA, NA, "dplyr::slice_head(n = 1, by = USUBJID)"))
   an <- ad_df(output_id = "T1", analysis_id = "AE", method = "cards::ard_tabulate",
               data = "adae_x", variables = "SERF")
-  code <- tfl_ard_code(ad_spec(ad, an), output_id = "T1", save = FALSE, part = "body")
+  # (the row has both distinct and arrange: the check says what the order does)
+  expect_warning(sp <- ad_spec(ad, an), "`distinct` runs before `arrange`", fixed = TRUE)
+  code <- tfl_ard_code(sp, output_id = "T1", save = FALSE, part = "body")
   i <- grep("^adae_x <-", code)
   expect_length(i, 1L)
   steps <- c(add = "TRT01A", where = "filter(TRTEMFL", join = "left_join(", derive = "mutate(SERF",
@@ -421,6 +402,15 @@ test_that("a row's keys run in one order: where, add, join, derive, keep, levels
   expect_identical(names(sort(at)), names(steps))
   # (keep keeps what arrange reads: arranging after it does not lose ASTDT)
   expect_match(code[i], "select\\(USUBJID[^)]*ASTDT")
+})
+
+test_that("a subject-level row with `add` is still accepted (the screen offers add on records rows only)", {
+  ad <- ad_rows()
+  ad$add[1] <- "TRT01A"
+  an <- an_rows()[1, ]
+  x <- expect_no_error(ad_spec(ad, an))
+  # (a row of a population keeps its subjects; the program is made, no problem)
+  expect_length(grep("^adsl_sub <-", tfl_ard_code(x, output_id = "T1", save = FALSE, part = "body")), 1L)
 })
 
 test_that("an analysis_data sheet with a filled label column stops, an empty one is dropped", {

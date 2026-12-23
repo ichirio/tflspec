@@ -40,7 +40,12 @@ test_that("study.yml's spec_version: 3 is read; none, an older or a newer one st
     expect_identical(e$form, "spec_version")
     m <- conditionMessage(e)
     expect_match(m, "write `spec_version: 3` in study.yml", fixed = TRUE)
-    for (l in tflspec:::.old_form_lines()) expect_true(grepl(l, m, fixed = TRUE), info = l)
+    # (an older version: the list of what changed; none: the one line)
+    if (length(x) > 1L) {
+      for (l in tflspec:::.old_form_lines()) expect_true(grepl(l, m, fixed = TRUE), info = l)
+    } else {
+      expect_lt(length(strsplit(m, "\n")[[1L]]), 3L)
+    }
   }
   expect_match(conditionMessage(tryCatch(tfl_read_study_spec(d), error = function(e) e)),
                "a study.yml with no `spec_version`", fixed = TRUE)
@@ -98,9 +103,9 @@ test_that("a YAML report's RTF path: the TOC's file, else the study's, in output
   s <- tfl_read_study_spec(dir)
   expect_identical(tfl_report_path(spec_output("table", "T-1"), study = s), "output/tfl/T-1.rtf")
   expect_identical(tfl_report_path(spec_output("table", "T-2"), study = s), "output/tfl/t2_T-2.rtf")
-  # no settings: the report's id, no folder
+  # no settings: the report's id in output/tfl (SR1373)
   s$study$settings <- NULL
-  expect_identical(tfl_report_path(spec_output("table", "T-1"), study = s), "T-1.rtf")
+  expect_identical(tfl_report_path(spec_output("table", "T-1"), study = s), "output/tfl/T-1.rtf")
   expect_error(tfl_report_path(spec_output("table", "T-1")), "study")
 })
 

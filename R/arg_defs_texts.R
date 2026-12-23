@@ -5,9 +5,9 @@
 # The keys' labels and one-line help (en, ja; label then help), as the
 # cards show them (tflplanner 3-6-6-3)
 .data_row_texts <- list(
-  id = c("Row ID", "\u884c\u306e ID",
-    "The row's name; analyses and other rows read the row by it.",
-    "\u884c\u306e\u540d\u524d\u3002\u89e3\u6790\u3084\u4ed6\u306e\u884c\u306f\u3053\u306e\u540d\u524d\u3067\u884c\u3092\u8aad\u307f\u307e\u3059\u3002"),
+  id = c("Object name", "\u30aa\u30d6\u30b8\u30a7\u30af\u30c8\u540d",
+    "The name of the R object the row makes in the program; analyses and other rows read it by this name.",
+    "\u884c\u304c\u30d7\u30ed\u30b0\u30e9\u30e0\u3067\u4f5c\u308b R \u30aa\u30d6\u30b8\u30a7\u30af\u30c8\u306e\u540d\u524d\u3002\u89e3\u6790\u3084\u4ed6\u306e\u884c\u306f\u3001\u3053\u306e\u540d\u524d\u3067\u8aad\u307f\u307e\u3059\u3002"),
   from = c("Source data", "\u5143\u30c7\u30fc\u30bf",
     "The dataset the row reads: a study dataset or a row above.",
     "\u884c\u304c\u8aad\u3080\u30c7\u30fc\u30bf\u3002\u8a66\u9a13\u306e\u30c7\u30fc\u30bf\u30bb\u30c3\u30c8\u304b\u3001\u4e0a\u306e\u884c\u3067\u3059\u3002"),
@@ -49,7 +49,10 @@
     "\u4e0a\u306e\u8a2d\u5b9a\u306e\u3042\u3068\u306b\u884c\u306e\u30c7\u30fc\u30bf\u306b\u5b9f\u884c\u3059\u308b R \u30b3\u30fc\u30c9\u3002"),
   code = c("R code", "R \u30b3\u30fc\u30c9",
     "R code for a row the settings cannot express.",
-    "\u8a2d\u5b9a\u3067\u306f\u66f8\u3051\u306a\u3044\u884c\u306e R \u30b3\u30fc\u30c9\u3002")
+    "\u8a2d\u5b9a\u3067\u306f\u66f8\u3051\u306a\u3044\u884c\u306e R \u30b3\u30fc\u30c9\u3002"),
+  new_id = c("New object name", "\u65b0\u3057\u3044\u30aa\u30d6\u30b8\u30a7\u30af\u30c8\u540d",
+    "In a report: the new name of the template's row of the same name; the template's own references follow it.",
+    "\u5e33\u7968\u3067\u3001\u540c\u3058\u540d\u524d\u306e\u30c6\u30f3\u30d7\u30ec\u30fc\u30c8\u306e\u884c\u306e\u65b0\u3057\u3044\u540d\u524d\u3002\u30c6\u30f3\u30d7\u30ec\u30fc\u30c8\u306e\u4e2d\u306e\u53c2\u7167\u3082\u65b0\u3057\u3044\u540d\u524d\u306b\u5408\u308f\u305b\u307e\u3059\u3002")
 )
 
 .analysis_item_texts <- list(

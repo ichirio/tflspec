@@ -15,18 +15,16 @@ test_that("a figure's or a table's data map is one check error on `data` (SR1339
   expect_identical(nrow(r), 1L)
   expect_identical(r$item, "data")
   expect_identical(r$level, "error")
-  expect_match(r$message, "data must be a list of data rows (spec 1-10)", fixed = TRUE)
+  expect_match(r$message, "data must be a list of data rows; the map form", fixed = TRUE)
   # the reader stops on it, as on a listing's (the old-form line)
   expect_error(tfl_read_output(file.path(out, "F-9.yml")), class = "tflspec_old_form")
 })
 
-test_that("the designer writes a report of data rows and analysis items, no map (SR1336)", {
-  d <- tfl_fig_design(
-    data = list(list(step = "read", dataset = "ADTTE"), list(step = "param", value = "TTDE"),
-                list(step = "survfit", name = "fit", time = "AVAL", censor = "CNSR", by = "TRT01A")),
-    layers = list(list(layer = "km_curve")))
-  x <- tfl_fig_content_from_design(d, population = "SAF")
-  o <- tfl_output("F-1", "figure", data = x$data, ard = list(analyses = x$analysis), content = x$content,
+test_that("an old design's steps convert to data rows and analysis items, no map (SR1336)", {
+  steps <- list(list(step = "read", dataset = "ADTTE"), list(step = "param", value = "TTDE"),
+                list(step = "survfit", name = "fit", time = "AVAL", censor = "CNSR", by = "TRT01A"))
+  x <- .fig_steps_as_rows(steps, population = "SAF")
+  o <- tfl_output("F-1", "figure", data = x$data, ard = list(analyses = x$analysis),
                   template = list(name = c("tflspec_v1/page_standard", "tflspec_v1/style_figure")))
   expect_null(names(o$data))
   expect_identical(vapply(o$data, function(r) r$id, ""), c("adsl_sub", "adtte_sub"))
@@ -67,21 +65,16 @@ test_that("a figure's content reads its rows' and items' ids: the check knows th
 })
 
 test_that("a figure's code draws the records row its report names, never a fixed df (#1268)", {
-  src <- test_path("fixtures", "programs-family", "study", "sample")
-  o <- tfl_read_output(file.path(src, "spec", "outputs", "F-14-2-3.yml"))
-  # its records row renamed X: the code reads X
-  ren <- function(x) if (identical(x, "adtte_sub")) "recs_x" else x
-  o$data <- lapply(o$data, function(r) {
-    r$id <- ren(r$id)
-    r
-  })
-  o$ard$analyses <- lapply(o$ard$analyses, function(a) {
-    a$data <- ren(a$data)
-    a
-  })
+  # (cards that say `df`: the code reads the report's records row, recs_x)
+  o <- tfl_output("F-1", "figure",
+                  data = list(list(id = "adsl_sub", from = "ADSL", population = "SAF"),
+                              list(id = "recs_x", from = "ADTTE", subjects_in = "adsl_sub")),
+                  content = list(tfl_item("ggplot", list(data = "df", mapping = list(x = "AVAL", y = "TRT01A"))),
+                                 tfl_item("geom_point", list()), tfl_item("rtfplot", list())),
+                  template = list(name = c("tflspec_v1/page_standard", "tflspec_v1/style_figure")))
   code <- tfl_content_code(o)
-  expect_true(any(grepl("recs_x$TRT01A", code, fixed = TRUE)))
-  expect_false(any(grepl("\\bdf\\$", code)))
+  expect_true(any(grepl("ggplot(data = recs_x,", code, fixed = TRUE)))
+  expect_false(any(grepl("\\bdf\\b", code)))
 })
 
 test_that("a figure's data rows and object items come back from the sheets as they were written (#1268)", {

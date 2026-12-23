@@ -15,16 +15,15 @@ tfl_report_code(
 )
 }
 \arguments{
-\item{spec}{A report definition (\code{\link[=tfl_read_report_spec]{tfl_read_report_spec()}}) narrowed to one
-report, or the path(s) to read it from; or a report of the YAML spec
+\item{spec}{A report definition (\code{\link[=tfl_read_table_spec]{tfl_read_table_spec()}}) narrowed to one
+report; or a report of the YAML spec
 (\code{\link[=tfl_output]{tfl_output()}}, resolved: \code{\link[=tfl_resolve_output]{tfl_resolve_output()}}), its \verb{page:} the
-calls -- \code{rtf_page}, \code{rtf_style} (an old \code{rtf_default_format}: its shared level), \code{rtf_document},
+calls -- \code{rtf_page}, \code{rtf_style}, \code{rtf_document},
 \code{rtf_tables} / \code{rtf_figures}, \code{rtf_titles}, \code{rtf_footnotes}, each its
 arguments, and the lines of \code{header}, \code{footer}, \code{titles} and \code{footnotes}
 (the report's \code{tokens} are its top-level \verb{tokens:}, not part of \verb{page:}).}
 
-\item{output_id}{The report, when \code{spec} is a path or still defines
-several.}
+\item{output_id}{The report, when \code{spec} still defines several.}
 
 \item{content}{The name of the report's content in the program: a plan
 (\code{\link[=tfl_table_code]{tfl_table_code()}}), \code{rtftable} pages (\code{\link[=tfl_listing_code]{tfl_listing_code()}}) or the
@@ -50,7 +49,7 @@ its program (the TOC's \code{program}, else \code{settings: program}, in
 \code{settings: program_dir}).  A report's titles and footnotes print where
 they are written: \code{page: titles} above the table, \code{page: footnotes}
 below it, \code{page: header} / \code{page: footer} in the running header and
-footer (canon 11-12: no setting moves them).}
+footer (no setting moves them).}
 
 \item{tokens}{A named list of text, \code{list(OUTPUT_SECTION = "Demographics")}:
 tokens of a YAML report's own layer, the same layer as its top-level
@@ -71,7 +70,7 @@ rtfreporter.  The document says its file, \code{rtf_document(file = )} --
 \code{\link[=tfl_report_path]{tfl_report_path()}}'s path -- so \code{generate_rtfreport(doc)} writes it.
 }
 \examples{
-spec <- tfl_read_report_spec(
+spec <- tfl_read_table_spec(
   system.file("extdata", "ard-spec", c("report.xlsx", "study.xlsx"),
               package = "tflspec"), output_id = "DM")
 cat(tfl_report_code(spec, content = "plan"), sep = "\n")

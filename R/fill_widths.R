@@ -33,7 +33,7 @@
 #' A report that says its widths is left as it is.  A table that cannot be
 #' built (its data missing) is left too, and named in a message.
 #'
-#' A listing (code, or the `listing` template) whose data can be read gets
+#' A listing (code, or a listing template: l_records) whose data can be read gets
 #' its widths from `rtfreporter::fit_listing_widths()` instead: the records
 #' as its program reads them (its `where`, its subjects), the report's page
 #' and font, written as whole numbers (`listing_col(width = )`; for the
@@ -61,7 +61,8 @@
 #' saveRDS(tflspec::adsl, file.path(d, "adam", "adsl.rds"))
 #' dir.create(file.path(d, "spec", "outputs"), recursive = TRUE, showWarnings = FALSE)
 #' writeLines(c("spec_version: 3", "study_id: STUDY", "title: Example study",
-#'            "settings: {output_path: output/tfl, program_dir: programs/tfl, file: '{output_id}.rtf'}",
+#'            "settings:", "  output_path: output/tfl", "  program_dir: programs/tfl",
+#'            "  file: '{output_id}.rtf'",
 #'            "keys: {id: USUBJID}"), file.path(d, "study.yml"))
 #' writeLines(c("datasets:", "  - {dataset: ADSL, level: ADaM, path: adam/adsl.rds}",
 #'            "populations:", "  - id: SAF", "    dataset: ADSL",
@@ -85,7 +86,10 @@
 #' }
 #' @export
 tfl_fill_widths <- function(study_dir = ".", output_id = NULL, assumption = TRUE) {
-  outs <- tfl_read_outputs(study_dir)
+  # (the reports asked for, each read from its own file alone, tflplanner#749;
+  # NULL: read them all)
+  outs <- if (!is.null(output_id)) .read_outputs_some(study_dir, unique(as.character(output_id)))
+  if (is.null(outs)) outs <- tfl_read_outputs(study_dir)
   if (!is.null(output_id)) {
     bad <- setdiff(output_id, names(outs))
     if (length(bad)) {
@@ -104,7 +108,7 @@ tfl_fill_widths <- function(study_dir = ".", output_id = NULL, assumption = TRUE
   unset <- setdiff(unset, .widths_inherited(outs[unset], study_dir))
   # the listings: their columns, from their variables and headers
   # (fitted to the data where it can be read, else a guess: tflplanner's R/ai_widths_fit.R)
-  lst <- names(outs)[vapply(outs, function(o) identical(o$kind, "listing") && .widths_listing_todo(o), NA)]
+  lst <- names(outs)[vapply(outs, function(o) identical(o$kind, "listing") && .widths_listing_todo(o, study_dir), NA)]
   # (the study read into sheets once, for the listings and for every table's
   # build: the bridge is the slow part, and the widths written below are not
   # what the ARD is made from)
@@ -120,12 +124,14 @@ tfl_fill_widths <- function(study_dir = ".", output_id = NULL, assumption = TRUE
   }
   lst <- lw$written
   # the tables: built, their widths from the printed table
+  rm(list = ls(.widths_why), envir = .widths_why)
   tab <- .widths_on_read(outs, paths, study_dir, remember = FALSE, sheets = sheets)
   set <- c(lst, tab)
   missed <- setdiff(intersect(unset, names(outs)), set)
   if (length(missed)) {
-    message(sprintf("tfl_fill_widths(): %s could not be built; no widths written.",
-                    paste(missed, collapse = ", ")))
+    why <- vapply(missed, function(id) .widths_why[[id]] %||% "its ARD or table could not be built (see tfl_check_spec(build = TRUE))", "")
+    message(paste0(sprintf("tfl_fill_widths(): %s could not be built; no widths written: %s",
+                           missed, why), collapse = "\n"))
   }
   if (isTRUE(assumption) && length(set)) {
     old <- .assumptions_rows(study_dir, all = TRUE)

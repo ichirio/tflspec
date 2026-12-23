@@ -1,11 +1,9 @@
-# ---- a figure's content: its layers in the schema, its design ----------------
+# ---- a figure's content: the schema's entries of the figure parts ---------
 #
-# A figure report's `content:` is its layers, one item a layer of the
-# figure designer (`km_curve: {linewidth: 0.3}`, `ard_number: {...}`), its
-# `data:` the designer's data steps and statistics.  The schema's entries
-# for the layers are made from the designer's own catalog
-# (tfl_fig_parts()), so the two cannot differ; the figure's code is the
-# designer's (tfl_fig_design_code()) of the design the report stands for.
+# The schema's entries for the figure parts' layers (`layer_code` ...) are
+# made from the parts' catalog (tfl_fig_parts()), so the two cannot differ.
+# A figure's content of a figure designer's layers is an old form
+# (.content_fig_code_out()).
 
 # the designer's kinds of field as the schema's types
 .fig_kind_types <- c(variable = "column", variables = "list<column>", flag = "column",
@@ -46,66 +44,20 @@
   out
 }
 
-# The figure design (tfl_fig_design()'s list) a figure report stands for:
-# its data rows and object items as steps, its layers (the content's items, each
-# `layer:` and its fields), and what it says beside them (template, plot,
-# plots, compose)
+# A figure report's list as the sheets hold it (tfl_sheets_from_spec()):
+# its template; no data steps (its data are its data rows, made by its
+# program's data part, #1268) and no layers (a figure designer's layers
+# and settings are an old form)
 .fig_design_of_output <- function(output, study_dir = NULL) {
   fd <- list()
   for (k in c("template", "ggplot2_version")) if (!is.null(output[[k]])) fd[[k]] <- output[[k]]
-  # (a template SPEC, {name, args}: the design is its template's; its kind's
-  # style, `<series>/style_figure`, is no template: the design its own)
+  # (a template SPEC, {name, args}: its name; its kind's style,
+  # `<series>/style_figure`, is no template)
   if (is.list(fd$template)) {
     fd$template <- if (!.tpl_is_style_name(fd$template$name, study_dir)) fd$template$name
   }
-  # (no data steps: its data are its data rows and its object items, which
-  # its program's data part makes before the design's lines, #1268)
-  if (!is.null(output$plot)) fd$plot <- output$plot
-  # (a report's layers are its content's items: a report's `layers:` is an
-  # old form, R/spec_keys.R)
   fd$layers <- list()
-  for (it in output$content) {
-    x <- .fig_item_as_piece(it)
-    if (identical(x$to, "add")) {
-      fd$plot$add <- c(fd$plot$add, list(x$piece))
-    } else {
-      fd$layers <- c(fd$layers, list(x$piece))
-    }
-  }
-  for (k in c("plots", "compose")) if (!is.null(output[[k]])) fd[[k]] <- output[[k]]
-  # (the objects its data part makes: its data rows' and its analysis
-  # items' ids, which tfl_check_fig_design() takes as made, #1268)
-  made <- c(vapply(.output_data_rows(output), function(r) as.character(r$id %||% NA), ""),
-            vapply(output$ard$analyses %||% list(), function(a) as.character(a$id %||% NA), ""))
-  made <- unique(stats::na.omit(made))
-  if (length(made)) attr(fd, "objects") <- made
-  attr(fd, "data_name") <- .fig_rows_data_name(output)
   fd
-}
-
-# A content item as the design's piece: a layer of the designer as it is;
-# an item of a function call (the items form: a template's report adds
-# them after the template's layers) as the design's own pieces for it --
-# tfl_ard_number the `ard_number` layer, a figure-wide function (labs,
-# theme, scale_*) a `plot.add` call, any other a `call` layer
-.fig_item_as_piece <- function(it) {
-  fn <- it$fn
-  pc <- .fig_pieces()[[fn]]
-  if (!is.null(pc) && identical(pc$section, "layers")) {
-    return(list(to = "layer", piece = c(list(layer = fn), it$args)))
-  }
-  if (identical(.schema_fn_name(fn), "tfl_ard_number")) {
-    return(list(to = "layer", piece = c(list(layer = "ard_number"), .fig_args_plain(it$args))))
-  }
-  a <- it$args %||% list()
-  call <- list(fn = fn)
-  if (!is.null(a$data)) call$data <- as.character(a$data)
-  if (!is.null(a$mapping)) call$aes <- a$mapping
-  a$data <- NULL
-  a$mapping <- NULL
-  if (length(a)) call$args <- a
-  if (grepl(.fig_plotwide_re, .fig_bare_fn_name(fn))) return(list(to = "add", piece = call))
-  list(to = "layer", piece = c(list(layer = "call"), call))
 }
 
 # A report's code lists (`codelists:` -- {VARIABLE: [{value, label}]}) as
@@ -126,37 +78,25 @@
 }
 
 # the figure's code, the figure in `content`, not saved (the report's
-# program writes it into its RTF): of its items (R/fig_content.R), or of
-# the designer's design the old content stands for
+# program writes it into its RTF): of its items (R/fig_content.R); a
+# content of a figure designer's layers is an old form that stops
 .content_fig_code <- function(output, study_dir = NULL) as.character(.content_fig_code_out(output, study_dir))
 
 # (the same, with what it calls: attributes libs, reads ...)
 .content_fig_code_out <- function(output, study_dir = NULL) {
   series <- .content_fig_series_code(output)
   if (!is.null(series)) return(series)
-  if (.fig_new_content(output$content)) return(.fig_content_code(output))
-  # (the design as its list: tfl_fig_design_code() reads it as a design;
-  # the report's subjects, when made (.fig_session_subjects()): its reads
-  # joined to them)
-  design <- .fig_design_from_list(.fig_design_of_output(output, study_dir), study_dir)
-  attr(design, "subjects") <- attr(output, "fig_subjects")
-  .fig_design_content_code(design, output$id,
-                           .codelists_rows(output$codelists, output$id))
-}
-
-# A report's figure written from a designer's design: the code that makes
-# `content` (the report's program writes it into its RTF).  It is a part of
-# the report's program, run after the study's helpers: the arms in their
-# numeric order, as the figure of items has them, and no head -- the setup
-# defines the helpers and the units (.fig_script_head()).  The one writer of
-# it: a report's content and a designer's design of that report give the
-# same text.  (tfl_fig_design_code() called by itself, `setup = FALSE`, is a
-# script of its own and carries them.)
-.fig_design_content_code <- function(design, plot_id, codelists = NULL) {
-  old <- .ctx_set(list(fig_in_program = TRUE))
-  on.exit(.ctx_set(old), add = TRUE)
-  tfl_fig_design_code(design, plot_id = plot_id, save = FALSE, name = "content",
-                      codelists = codelists)
+  # (cards, the template's series' own functions known: sample_km_fn's
+  # sample_km_plot makes the plot)
+  if (.fig_is_cards(output, study_dir)) {
+    return(.with_series_fns(output, .fig_content_code(output), study_dir))
+  }
+  if (!length(output$content)) {
+    .ard_stop("tfl_content_code(): report ", output$id %||% "", " is a figure with no content: ",
+              "its content is cards, `- ggplot: {...}` (or `ggsurvfit`, `ggcuminc`) first, ",
+              "`- rtfplot: {...}` last.")
+  }
+  .old_form_stop("fig_design", paste0("tfl_content_code(): report ", output$id %||% ""))
 }
 
 # the figure made: its code run on the objects it reads (`data`: a named
@@ -170,14 +110,31 @@
   for (n in names(data)) assign(n, data[[n]], envir = env)
   .fig_rows_eval(output, data, study, env)
   # the content is a part of the report's program, run after the study's
-  # setup, and carries nothing of it (.fig_script_head()): the setup's
+  # setup, and carries nothing of it: the setup's
   # helpers (the ARD's readers, order_levels(), tte_time(), fmt_num() ...)
   # and figure setup (theme_tfl() ..., the days_per_* constants) first,
-  # as its program has them -- a figure of items, a template's design, a
-  # designer's design alike
+  # as its program has them
   .study_setup_eval(env)
+  .fig_series_fns_eval(output, study, env)
   eval(parse(text = .fig_strip_library(code)), env)
   get("content", envir = env, inherits = FALSE)
+}
+
+# The report's template's series' own functions (R/ beside its series.yml)
+# defined in `env`, as study_setup.R's source() loop defines them for the
+# program: the study's copy when it has one, else the series found in the
+# search folders.  A series with no R/ (its package installed) adds nothing:
+# its calls are `pkg::fn` or the package's exports.
+.fig_series_fns_eval <- function(output, study, env) {
+  # (a resolved report keeps its series in attr "series", its template gone)
+  s <- attr(output, "series", exact = TRUE) %||% .output_tpl_series(output)
+  if (!is.character(s) || length(s) != 1L || is.na(s)) return(invisible(env))
+  dir <- .series_study_dir(study)
+  path <- if (!is.null(dir)) file.path(.study_series_root(dir), s)
+  if (is.null(path) || !file.exists(.series_spec_file(path))) path <- .series_find(s)$path
+  if (is.null(path)) return(invisible(env))
+  for (f in .series_fns_files(.series_fns_dir(path))) sys.source(f, env, keep.source = FALSE)
+  invisible(env)
 }
 
 # A figure's data rows (f_km's adsl_sub, adtte_sub: rows, not steps) made
@@ -230,16 +187,16 @@
 # The study's sheets as the ARD part of the report `id` reads them: its own
 # file's rows and the study's -- no other report's (the whole study's took
 # 5 s in a 100-report study, at each first preview and after each edit,
-# tflplanner#1203).  A report with no file yet: the whole study's.
+# tflplanner#1203).  The study's rows are the `study` given, not its files'
+# read again: a caller may hold it ahead of them (a dataset's new path not
+# saved yet).  A report with no file yet: the study's rows alone (its own are
+# put on them, .fig_rows_eval()).
 .sheets_of_report <- function(study, id) {
   if (!inherits(study, "tfl_study_spec")) return(.sheets_of_study(study$dir))
   outs <- tfl_read_outputs(study$dir, skip_bad = TRUE)
   ids <- vapply(outs, function(o) o$id %||% NA_character_, "")
-  own <- outs[ids %in% id]
-  if (!length(own)) return(.sheets_of_study(study$dir))
-  # (the study's rows from its files, as the whole study's sheets read them;
-  # the list as tfl_read_outputs() names it: the sheets read the names)
-  tfl_sheets_from_spec(tfl_read_study_spec(study$dir), own[1L], templates = "expand")
+  # (the list as tfl_read_outputs() names it: the sheets read the names)
+  tfl_sheets_from_spec(study, utils::head(outs[ids %in% id], 1L), templates = "expand")
 }
 
 # A sheet's rows `d` with those of the report `id` replaced by `rows`

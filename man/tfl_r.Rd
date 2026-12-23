@@ -59,7 +59,7 @@ of tflspec's \code{spec/kinds.yml}.}
 
 \item{label}{The report's label (\code{NA}: none).}
 
-\item{common}{Removed: a report has no \verb{common:} (spec 9-3); its set
+\item{common}{Removed: a report has no \verb{common:}; its set
 is the data's (\code{\link[=tfl_set_report_set]{tfl_set_report_set()}}), its set's label the report's
 \code{tokens = list(OUTPUT_POPULATION = )}.  Given, it stops.}
 
@@ -67,10 +67,10 @@ is the data's (\code{\link[=tfl_set_report_set]{tfl_set_report_set()}}), its set
 (\code{id}, \code{from}, \code{subjects_in}, \code{where} ..., one dataset each; in a YAML file
 the report's flat \verb{data:} list) in the report's built data (a records
 table that still has the map: a list, \code{source = "dataset"} and
-\code{dataset}).  A figure's data is its data rows only (spec 1-10): its old
+\code{dataset}).  A figure's data is its data rows only: its old
 map (\code{source = "code"} with \code{steps} ...) stops.  A listing's records are a definition
 (\code{list(id = "adae_sub", from = "ADAE", population = "SAF", where = ..., arrange = ...)}): it prints the last one.  Its old map (\code{source = "dataset"} with \code{dataset}, \code{population}, \code{where}, \code{sort} or \code{steps})
-stops (spec 9-3, SR0021).}
+stops.}
 
 \item{codelists}{The report's code lists, by variable: each a list of
 \verb{\{value, label\}} entries, or a reference to one of the study's lists,

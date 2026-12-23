@@ -149,7 +149,7 @@
 #' For a study of the YAML spec, give the study ([tfl_read_study_spec()]):
 #' the page of its copy of the series (`page_standard.yml` `page:`) gives the
 #' study's `rtf_document: font_table` (the first font's name),
-#' `rtf_style: font_size_half_points` (an old `rtf_default_format`'s too), `header` and
+#' `rtf_style: font_size_half_points`, `header` and
 #' `footer`, and `study.yml`'s `tokens:` its tokens -- and the lines are the ones
 #' `tfl_report_code(output, setup = TRUE, study = )` refers to.
 #'
@@ -169,8 +169,9 @@
 tfl_report_setup_code <- function(spec) {
   if (inherits(spec, "tfl_study_spec")) {
     # (the same for every report of a study: kept while its spec files are
-    # as they were, tflspec#1392 -- tflplanner asks it for each report)
-    stamp <- .spec_files_stamp(spec$dir)
+    # as they were, tflspec#1392 -- tflplanner asks it for each report; its
+    # reports are in `spec`, no file of theirs is read here)
+    stamp <- .spec_files_stamp(spec$dir, outputs = FALSE)
     if (is.null(stamp)) return(.study_setup_code(spec))
     return(.keep_pure("study_setup_code", list(spec, .kept_state(), stamp),
                       function() .study_setup_code(spec)))
@@ -194,7 +195,7 @@ tfl_report_setup_code <- function(spec) {
   # the study's rounding, once for every report
   # (and the same value for cards, in the same call, as the YAML route writes it)
   # (the study's setup file sets it when option tflspec.study_setup is TRUE)
-  rnd <- .study_rounding(sp)
+  rnd <- .study_rounding(sp, default = FALSE)
   if (!is.null(rnd) && !isTRUE(.ctx("study_setup"))) {
     ct <- .cards_round_type(rnd)
     ro <- c(list("options", rtfreporter.rounding = rnd), if (!is.null(ct)) list(cards.round_type = ct))
@@ -256,9 +257,9 @@ tfl_report_setup_code <- function(spec) {
 #' fields (`spec_version`, `created`, `updated`) are not study facts and are
 #' not marked.  A `tokens:` name of study.yml that equals one of these stops.
 #'
-#' @param spec A report definition ([tfl_read_report_spec()]) narrowed to one
-#'   report, or the path(s) to read it from; or a report of the YAML spec
-#'   ([tfl_output()]), as read or resolved.
+#' @param spec A report definition ([tfl_read_table_spec()]) narrowed to one
+#'   report; or a report of the YAML spec ([tfl_output()]), as read or
+#'   resolved.
 #' @param study For a YAML report as read: the study
 #'   ([tfl_read_study_spec()]), its tokens and fields.
 #' @inheritParams tfl_report
@@ -272,8 +273,7 @@ tfl_report_setup_code <- function(spec) {
 tfl_report_tokens <- function(spec, output_id = NULL, study = NULL, tokens = NULL) {
   spec <- .tokens_for_spec(spec, tokens, "tfl_report_tokens()")
   if (inherits(spec, "tfl_output")) return(.output_tokens(spec, study))
-  sp <- .ard_spec_scope(.as_spec(spec, "table", "tfl_report_tokens",
-                                 output_id = output_id), output_id)
+  sp <- .ard_spec_scope(.as_spec(spec, "table", "tfl_report_tokens"), output_id)
   tk <- .ard_spec_tokens(sp, .ard_spec_report_row(sp))
   if (is.null(tk)) return(stats::setNames(character(), character()))
   vapply(tk, as.character, "")
@@ -307,7 +307,7 @@ tfl_report_tokens <- function(spec, output_id = NULL, study = NULL, tokens = NUL
 #'   as read ([tfl_read_output()]) and its `study`.
 #' @return The code, one element per line.
 #' @examples
-#' spec <- tfl_read_report_spec(
+#' spec <- tfl_read_table_spec(
 #'   system.file("extdata", "ard-spec", c("report.xlsx", "study.xlsx"),
 #'               package = "tflspec"), output_id = "DM")
 #' cat(tfl_report_code(spec, content = "plan"), sep = "\n")
@@ -320,8 +320,7 @@ tfl_report_code <- function(spec, output_id = NULL, content = "content",
       .page_report_steps(spec, study, content, isTRUE(setup)), doc),
       study_dir = .series_study_dir(study)))
   }
-  sp <- .ard_spec_scope(.as_spec(spec, "table", "tfl_report_code",
-                                 output_id = output_id), output_id)
+  sp <- .ard_spec_scope(.as_spec(spec, "table", "tfl_report_code"), output_id)
   .report_steps_code(.report_spec_steps(sp, content, isTRUE(setup)), doc)
 }
 

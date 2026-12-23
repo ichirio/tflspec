@@ -96,7 +96,10 @@ test_that("a sheets-only study's setup writes the slots and languages as the YAM
     rtf_style = list(font_size_half_points = 20L)))
   from_sheets <- tfl_report_setup_code(sp)
   # (the options; the YAML route also writes the configuration's header and footer)
-  expect_identical(from_sheets, tflspec:::.study_setup_code(st)[seq_along(from_sheets)])
+  # (the study's own setup also gives the rounding, the default's here)
+  yml <- tflspec:::.study_setup_code(st)
+  yml <- yml[!grepl("^#|rtfreporter.rounding|cards.round_type", yml)]
+  expect_identical(from_sheets, yml[seq_along(from_sheets)])
   code <- paste(from_sheets, collapse = "\n")
   expect_match(code, "rtfreporter.font = c(latin = \"Times New Roman\", east_asian = \"MS Mincho\")",
                fixed = TRUE)

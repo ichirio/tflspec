@@ -16,3 +16,8 @@ new spec starts with: \code{id} (the subject key).  The ARD's place is fixed
 (each report's \verb{output/ard/report/<id>.rds}, a run's collected
 \code{output/ard/ard.rds}), so no key names it.
 }
+\examples{
+tpl <- tfl_ard_spec_template()
+names(tpl)
+tpl$analyses
+}

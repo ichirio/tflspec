@@ -103,17 +103,6 @@ test_that("the definition becomes code and the code the study ARD", {
   expect_equal(unique(only$output_id), "DM")
 })
 
-test_that("a workbook reads back as written", {
-  skip_if_not_installed("cards")
-  x <- toy_spec(spec_df(list(output_id = "DM", analysis_id = "BIGN",
-                             method = "categorical", population_id = "SAF",
-                             variables = "TRT01A")))
-  f <- file.path(withr_tempdir(), "ard_spec.xlsx")
-  writexl::write_xlsx(c(list(`_README` = data.frame(a = 1)), unclass(x)), f)
-  y <- tfl_read_ard_spec(f)
-  expect_equal(tfl_ard_code(y, save = FALSE)[-2], tfl_ard_code(x, save = FALSE)[-2])
-})
-
 test_that("statistics of the catalog and formats become stat_fmt", {
   skip_if_not_installed("cards")
   skip_if_not_installed("cardx")

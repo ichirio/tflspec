@@ -317,8 +317,8 @@ template:
 ae <- run_report(file.path(tempdir(), "T-AE.yml"))
 ```
 
-The data rows: the report's `where:` is on `rec_sub`, merged into the
-template's row.
+The data rows: the report's `where:` is on `rec_sub`, added to the
+template's conditions (both hold).
 
 ```{r, opts.label = "code"}
 cat(ae$ard_code, sep = "\n")

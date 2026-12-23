@@ -50,12 +50,19 @@ path_runs         <- "runs"
 path_logs_preview <- "logs/preview"
 path_docs         <- "docs"
 
+# the folder the reports' RTFs go to, made when it is missing
+dir.create(path_tfl, recursive = TRUE, showWarnings = FALSE)
+
 study_id          <- NA_character_
 study_title       <- NA_character_
 study_short_title <- NA_character_
 study_compound    <- NA_character_
 study_phase       <- NA_character_
 study_description <- NA_character_
+
+# the study sets no rounding, so r is used;
+# `rounding: sas` in spec/options.yml is the choice for numbers compared with SAS output
+options(rtfreporter.rounding = "r", cards.round_type = "round-to-even")
 
 # the functions the programs call (tflplanner writes them); where this file
 # runs (a program: the global environment; a preview: its own)

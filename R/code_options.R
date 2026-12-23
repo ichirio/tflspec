@@ -72,6 +72,7 @@
 #' | `tflspec.series_dir` | yes | unset: no extra series folder | Folders searched for template series before the packages' and tflspec's own. |
 #' | `tflspec.series_packages` |  | unset: no company package | Company packages whose `inst/series` is searched; a package adds itself in `.onLoad()`. |
 #' | `tflspec.series_fns` | yes | unset: no series functions | The functions of a report's template series; set per report, read by `tfl_schema()`. |
+#' | `tflspec.series_env` | yes | unset: no series functions | The environment that holds those functions while a report's code runs in a session; set per report. |
 #' | `tflspec.fig_style` | yes | unset: the built-in figure style | The company's figure style (`tfl_read_fig_style()`). |
 #' | `tflspec.ard_methods` | yes | unset: the built-in ARD methods | The company's ARD methods, on top of the built-in ones. |
 #' | `tflspec.ard_statistics` | yes | unset: the built-in ARD statistics | The company's ARD statistics, on top of the built-in ones. |
@@ -82,8 +83,6 @@
 #' | `tflspec.ard_sources` |  | unset: no source files recorded | The setup files an ARD is built with (written by the study's setup, read by `save_ard()`). |
 #' | `tflspec.ggplot2_version` | yes | unset: the installed ggplot2's major.minor | The ggplot2 version the figure code targets. |
 #' | `tflspec.outputs_dir` | yes | unset: `spec/outputs` | The folder of the report files, relative to the study folder (the AI drafts). |
-#' | `tflspec.plain_ns` | yes | unset (FALSE) | Internal: tflspec's own in-memory run, code with plain `pkg::` names. |
-#' | `tflspec.user_attached` | yes | unset | Internal: the packages a program's own code attaches, set while code is made. |
 #' | `tflspec.fig_in_program` |  | unset (FALSE) | Internal: a figure's code is made as part of a program. |
 #' | `rtfreporter.ard_pipe` | yes | `\|>` | The pipe the generated ARD code is written with (`%>%`, `\|>`, `rstudio`). |
 #' | `rtfreporter.font_size_half_points` | yes | 18 | The font size a figure's page size is measured in. |

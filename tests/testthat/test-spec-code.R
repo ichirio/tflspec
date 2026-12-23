@@ -14,22 +14,6 @@ sc_ard <- function() {
     .total_n = TRUE)))
 }
 
-sc_plan <- function(d) {
-  table_plan(d, cols = "TRT", rows = c(group = "variable")) |>
-    plan_levels(SEX = c("M", "F")) |>
-    plan_labels(AGE = "Age (years)", SEX = "Sex") |>
-    plan_cells(continuous  = c("n" = "{N:d}", "Mean (SD)" = "{mean} ({sd})"),
-               categorical = "{n:d} ({p:.1f%})", notes = FALSE) |>
-    plan_digits(1, rounding = "sas") |>
-    plan_stub(name = "row_label", before = TRUE) |>
-    plan_blanks(where = "between_groups", first = TRUE) |>
-    plan_paginate_rows(max_rows = 6, split = "group_safe") |>
-    plan_columns(widths = c(4, 2)) |>
-    plan_style(align_count_pct = TRUE) |>
-    plan_col_header(values = list(n = TRUE), rtf_col_header(c("", "{col}"),
-                                                 c("Characteristic", "(N={n})")))
-}
-
 # run the written code with `data` bound, give the plan
 sc_run <- function(code, d, name = "plan") {
   env <- study_env(asNamespace("tflspec"))
@@ -39,35 +23,6 @@ sc_run <- function(code, d, name = "plan") {
 }
 
 sc_pages <- function(p) plan_apply(p, "pages")
-
-test_that("tfl_table_code() writes the plan the definition makes", {
-  skip_if_not_installed("cards")
-  d <- sc_ard()
-  sp <- suppressMessages(tfl_as_table_spec(sc_plan(d), output_id = "T1"))
-  code <- tfl_table_code(sp, data = "data", pipe = "|>", normalize = FALSE)
-  expect_match(code[grep("<- table_plan", code)[1L]], "^plan <- table_plan\\(data, cols = \"TRT\"")
-  # the study's rounding is the setup's option (tfl_report_setup_code()), not each table's
-  expect_false(any(grepl("rounding", code, fixed = TRUE)))
-  expect_true(any(grepl("rtfreporter.rounding = \"sas\"", tfl_report_setup_code(sp), fixed = TRUE)))
-  expect_true(any(grepl("plan_col_header(", code, fixed = TRUE)))
-  expect_true(any(grepl("data.frame(", code, fixed = TRUE)))
-  expect_false(any(grepl("structure(", code, fixed = TRUE)))
-  expect_false(any(grepl("tfl_read_table_spec", code, fixed = TRUE)))
-
-  by_code <- sc_run(code, d)
-  by_spec <- tfl_table_plan(d, sp) |>
-               plan_cells(notes = FALSE)
-  expect_equal(sc_pages(by_code), sc_pages(by_spec))
-  expect_equal(sc_pages(by_code), sc_pages(sc_plan(d)))
-
-  # the names and the pipe are the caller's
-  code2 <- tfl_table_code(sp, data = "dm", plan = "tbl", pipe = "%>%", normalize = FALSE)
-  expect_match(code2[grep("<- table_plan", code2)[1L]], "^tbl <- table_plan\\(dm,")
-  expect_true(any(grepl("%>%$", code2)))
-  expect_false(any(grepl("|>", code2, fixed = TRUE)))
-  expect_error(tfl_table_code(tfl_table_spec(tables = data.frame(
-    output_id = c("A", "B"), cols = "TRT"))), "defines 2 reports")
-})
 
 test_that("a spanning header, widths by name and a hidden column go over too", {
   skip_if_not_installed("cards")
@@ -103,7 +58,7 @@ test_that("the example workbooks write code that runs to the same plan", {
   dir <- system.file("extdata", "ard-spec", package = "tflspec")
   skip_if(!nzchar(dir), "examples not installed")
   for (id in c("DM", "AE", "ORR", "LB", "PK")) {
-    code <- tfl_table_code(file.path(dir, paste0(id, ".xlsx")), pipe = "|>")
+    code <- tfl_table_code(tfl_read_table_spec(file.path(dir, paste0(id, ".xlsx"))), pipe = "|>")
     expect_true(is.character(code) && length(code) > 1L, label = id)
     expect_silent(parse(text = code))
   }
@@ -157,7 +112,7 @@ test_that("tfl_report_code() writes the document tfl_report() makes", {
                         fixed = TRUE)))
 })
 
-test_that("a figure report writes rtf_figures(), at its size on the page", {
+test_that("SR0141 a figure report writes rtf_figures(), at its size on the page", {
   # blank: the figure's own size, as rtfreporter places it
   sp <- tfl_table_spec(report = data.frame(output_id = "F1", type = "figure"))
   code <- tfl_report_code(sp, content = "plots")
@@ -168,23 +123,6 @@ test_that("a figure report writes rtf_figures(), at its size on the page", {
   code <- tfl_report_code(sp, content = "plots")
   expect_true(any(grepl("rtf_figures(plots, width_twips = 13680, height_twips = 9648)",
                         code, fixed = TRUE)))
-})
-
-test_that("a table and its report, written out, make the report the objects make", {
-  skip_if_not_installed("cards")
-  old <- options(rtfreporter.render_time = as.POSIXct("2026-01-01 09:00"))
-  on.exit(options(old), add = TRUE)
-  d <- sc_ard()
-  tsp <- suppressMessages(tfl_as_table_spec(sc_plan(d), output_id = "T1"))
-  rsp <- suppressMessages(tflspec:::.ard_spec_scope(sc_rep_spec(), "T1"))
-  code <- c(tfl_table_code(tsp, data = "data", pipe = "|>", normalize = FALSE),
-            tfl_report_code(rsp, content = "plan"))
-  env <- study_env(asNamespace("tflspec"))
-  env$data <- d
-  suppressMessages(eval(parse(text = code), env))
-  by_objects <- tfl_report(rsp, content = tfl_table_plan(d, tsp) |>
-                                  plan_cells(notes = FALSE))
-  expect_identical(sc_render(env$doc), sc_render(by_objects))
 })
 
 test_that("a report's watermark and a figure's size are report columns", {
@@ -211,164 +149,6 @@ test_that("a report's watermark and a figure's size are report columns", {
                "a number")
 })
 
-test_that("tfl_normalize_code(): the hierarchy and the any-event row the definitions say (#236)", {
-  sp <- tfl_table_spec(tables = data.frame(
-    output_id = c("T-1", "T-2"), cols = "TRTA", rows = c(NA, "group1 = AEBODSYS"),
-    overall_label = c(NA, "Subjects with at least one TEAE")))
-  ard <- tfl_ard_spec(list(
-    datasets = data.frame(dataset = c("ADSL", "ADAE"), path = c("adsl.rds", "adae.rds")),
-    analyses = data.frame(output_id = c("T-1", "T-2"), analysis_id = c("AGE", "AE"),
-                          method = c("continuous", "hierarchical"),
-                          dataset = c("ADSL", "ADAE"), by = "TRTA",
-                          variables = c("AGE", "AEBODSYS | AEDECOD"),
-                          args = c(NA, "over_variables = TRUE"))))
-  expect_identical(tfl_normalize_code(sp, ard, "T-1"), "data <- normalize_ard(ard)")
-  expect_identical(tfl_normalize_code(sp, ard, "T-2"),
-                   paste0("data <- normalize_ard(ard, hierarchy = c(\"AEBODSYS\", \"AEDECOD\"), ",
-                          "overall = \"Subjects with at least one TEAE\")"))
-  expect_identical(tfl_normalize_code(sp, ard, "T-2", ard = "x", data = "d"),
-                   paste0("d <- normalize_ard(x, hierarchy = c(\"AEBODSYS\", \"AEDECOD\"), ",
-                          "overall = \"Subjects with at least one TEAE\")"))
-  # the row is a hierarchy's: without one, say so
-  expect_error(tfl_normalize_code(sp, NULL, "T-2"), "give `ard_spec`")
-  # the column reads and writes back
-  f <- tempfile(fileext = ".xlsx"); on.exit(unlink(f), add = TRUE)
-  tfl_write_table_spec(sp, f)
-  expect_identical(tfl_read_table_spec(f)$tables$overall_label[2L], "Subjects with at least one TEAE")
-})
-
-test_that("tables$stat_groups: one record's statistics in two columns, as plan_stat_groups() (rtfreporter #619)", {
-  skip_if_not_installed("cards")
-  skip_if_not_installed("cardx")
-  skip_if_not_installed("broom", minimum_version = "1.0.8")
-  skip_if_not(utils::packageVersion("rtfreporter") >= "0.8.2.9046")
-  adsl <- cards::ADSL
-  adsl$RESP <- factor(ifelse(adsl$AGE > 75, "Y", "N"), levels = c("Y", "N"))
-  ard <- cards::ard_strata(adsl, .by = ARM, .strata = SEX, .f = ~ cardx::ard_categorical_ci(
-    .x, variables = RESP, value = RESP ~ "Y", method = "clopper-pearson", conf.level = 0.90))
-  sp <- tfl_table_spec(
-    tables = data.frame(output_id = "ORR", cols = "ARM | .stat_group",
-                        rows = "grp1 = group2 | grp2 = group2_level", label = "NA", sort = "FALSE",
-                        stat_groups = "n = N | orr_ci = n, estimate, conf.low, conf.high"),
-    cells = data.frame(output_id = "ORR", variable = c("n", "orr_ci", "orr_ci"),
-                       row = c("1", "1", "2"),
-                       template = c("{N:.0f}", "{n:.0f} ({estimate:.1f%})",
-                                    "{conf.low:.1f%}, {conf.high:.1f%}")))
-  code <- paste(tfl_table_code(sp, "ORR"), collapse = "
-")
-  expect_match(code, "plan_stat_groups(", fixed = TRUE)
-  expect_match(code, "orr_ci = c(\"n\", \"estimate\", \"conf.low\", \"conf.high\")", fixed = TRUE)
-  tab <- suppressMessages(rtfreporter::plan_apply(
-    tfl_table_plan(rtfreporter::normalize_ard(ard), sp, "ORR"), "table"))
-  tab <- as.data.frame(if (is.data.frame(tab)) tab else tab[[1L]])
-  expect_true(all(c("Placebo____n", "Placebo____orr_ci") %in% names(tab)))
-  # a plan says it back
-  back <- tfl_as_table_spec(tfl_table_plan(rtfreporter::normalize_ard(ard), sp, "ORR"),
-                            output_id = "ORR", compare = FALSE)
-  expect_identical(back$tables$stat_groups, "n = N | orr_ci = n, estimate, conf.low, conf.high")
-  expect_error(tfl_table_spec(tables = data.frame(output_id = "X", cols = "ARM", stat_groups = "n N")) |>
-                 tfl_table_code("X"), "not `name = statistic")
-})
-
-test_that("layout$group_heading: a page per arm named with the arm and its N, as plan_paginate_group(heading = ) (rtfreporter #619)", {
-  skip_if_not_installed("cards")
-  skip_if_not(utils::packageVersion("rtfreporter") >= "0.8.2.9046")
-  skip_if_not("heading" %in% names(formals(rtfreporter::plan_paginate_group)))
-  adsl <- cards::ADSL
-  ard <- cards::bind_ard(cards::ard_tabulate(adsl, variables = ARM),
-                         cards::ard_tabulate(adsl, by = ARM, variables = SEX))
-  sp <- tfl_table_spec(
-    tables = data.frame(output_id = "T", cols = ".stat_group",
-                        rows = "arm = ARM | label = variable_level", label = "NA",
-                        stat_groups = "n = n | pct = p"),
-    cells = data.frame(output_id = "T", variable = c("n", "pct"),
-                       template = c("{n}", "{p:.1f%}")),
-    layout = data.frame(output_id = "T", group_page = "TRUE", group_col = "arm",
-                        group_keep = "FALSE", group_heading = "Treatment: {value} (N={n})"))
-  code <- paste(tfl_table_code(sp, "T"), collapse = "\n")
-  expect_match(code, "heading = \"Treatment: {value} (N={n})\"", fixed = TRUE)
-  p <- tfl_table_plan(rtfreporter::normalize_ard(ard), sp, "T")
-  pages <- suppressMessages(rtfreporter::plan_apply(p))
-  n_arm <- table(adsl$ARM)
-  expect_identical(names(pages), sprintf("Treatment: %s (N=%d)", names(n_arm), as.integer(n_arm)))
-  back <- tfl_as_table_spec(p, output_id = "T", compare = FALSE)
-  expect_identical(back$layout$group_heading, "Treatment: {value} (N={n})")
-})
-
-test_that("layout$group_heading_at: where the page names print, said in the plan; a report's auto_section given wins (rtfreporter #672)", {
-  skip_if_not_installed("cards")
-  skip_if_not("heading_at" %in% names(formals(rtfreporter::plan_paginate_group)))
-  adsl <- cards::ADSL
-  ard <- rtfreporter::normalize_ard(cards::bind_ard(cards::ard_tabulate(adsl, variables = ARM),
-                                                    cards::ard_tabulate(adsl, by = ARM, variables = SEX)))
-  sp <- function(at = NA, auto = NA) tfl_table_spec(
-    tables = data.frame(output_id = "T", cols = ".stat_group",
-                        rows = "arm = ARM | label = variable_level", label = "NA",
-                        stat_groups = "n = n | pct = p"),
-    cells = data.frame(output_id = "T", variable = c("n", "pct"),
-                       template = c("{n}", "{p:.1f%}")),
-    layout = data.frame(output_id = "T", group_page = "TRUE", group_col = "arm",
-                        group_keep = "FALSE", group_heading = "Arm: {value}",
-                        group_heading_at = at),
-    report = data.frame(output_id = "T", auto_section = auto),
-    header = data.frame(output_id = "T", line = 1, left = "Table 1"))
-  code <- paste(tfl_table_code(sp("section"), "T"), collapse = "
-")
-  expect_match(code, 'heading_at = "section"', fixed = TRUE)
-  rtf <- function(s) {
-    s <- suppressMessages(tflspec:::.ard_spec_scope(s, "T"))
-    p <- tfl_table_plan(ard, s, "T")
-    f <- tempfile(fileext = ".rtf"); on.exit(unlink(f))
-    suppressMessages(rtfreporter::generate_rtfreport(tfl_report(s, content = p), f, overwrite = TRUE))
-    unname(tools::md5sum(f))
-  }
-  withr::local_options(rtfreporter.render_time = as.POSIXct("2000-01-01", tz = "UTC"))
-  # the plan's word gives the report's auto_section = TRUE, and a blank
-  # report setting does not undo it
-  expect_identical(rtf(sp("section")), rtf(sp(auto = "TRUE")))
-  expect_false(identical(rtf(sp("section")), rtf(sp())))
-  # the report's own setting wins
-  expect_identical(rtf(sp("section", auto = "FALSE")), rtf(sp()))
-  p <- tfl_table_plan(ard, sp("title"), "T")
-  back <- tfl_as_table_spec(p, output_id = "T", compare = FALSE)
-  expect_identical(back$layout$group_heading_at, "title")
-  expect_identical(back$layout$group_heading, "Arm: {value}")
-})
-
-test_that("tables$stack and layout$pages_heading: subgroups as one pair of keys, BY pages named (rtfreporter #619)", {
-  skip_if_not_installed("cards")
-  skip_if_not("stack" %in% names(formals(rtfreporter::normalize_ard)))
-  adsl <- cards::ADSL
-  adsl$ALL <- "All"
-  ard <- cards::bind_ard(
-    cards::ard_tabulate(adsl, variables = ARM),
-    cards::ard_tabulate(adsl, by = c(ARM, ALL), variables = DISCONFL),
-    cards::ard_tabulate(adsl, by = c(SEX, ARM), variables = DISCONFL))
-  sp <- tfl_table_spec(
-    tables = data.frame(output_id = "T", cols = ".stat_group",
-                        rows = "arm = ARM | grp = subgroup | lvl = subgroup_level",
-                        label = "NA", stat_groups = "n = n | pct = p",
-                        stack = "subgroup = ALL, SEX"),
-    cells = data.frame(output_id = "T", variable = c("n", "pct"),
-                       template = c("{n}", "{p:.1f%}")),
-    layout = data.frame(output_id = "T", pages_page_by = "arm", pages_max_rows = "20",
-                        pages_heading = "Treatment: {value} (N={n})"))
-  line <- tfl_normalize_code(sp, output_id = "T")
-  expect_identical(line, "data <- normalize_ard(ard, stack = list(subgroup = c(\"ALL\", \"SEX\")))")
-  data <- eval(parse(text = sub("normalize_ard", "rtfreporter::normalize_ard", line, fixed = TRUE)))
-  code <- paste(tfl_table_code(sp, "T"), collapse = "\n")
-  expect_match(code, "heading = \"Treatment: {value} (N={n})\"", fixed = TRUE)
-  p <- tfl_table_plan(data, sp, "T")
-  pages <- suppressMessages(rtfreporter::plan_apply(p))
-  n_arm <- table(adsl$ARM)
-  expect_identical(names(pages), sprintf("Treatment: %s (N=%d)", names(n_arm), as.integer(n_arm)))
-  back <- tfl_as_table_spec(p, output_id = "T", compare = FALSE)
-  expect_identical(back$layout$pages_heading, "Treatment: {value} (N={n})")
-  expect_error(tfl_normalize_code(tfl_table_spec(tables = data.frame(output_id = "X", cols = "ARM",
-                                                                     stack = "SEX")), output_id = "X"),
-               "tables$stack", fixed = TRUE)
-})
-
 test_that("tables$stack: crossed layers (AGEGR1 * SEX), the slots, stack_sep (rtfreporter #619)", {
   skip_if_not("stack_sep" %in% names(formals(rtfreporter::normalize_ard)))
   line <- function(stack, sep = NA) tfl_normalize_code(tfl_table_spec(tables = data.frame(
@@ -386,36 +166,6 @@ test_that("tables$stack: crossed layers (AGEGR1 * SEX), the slots, stack_sep (rt
   data <- eval(parse(text = sub("normalize_ard", "rtfreporter::normalize_ard",
                                 line("subgroup = SEX, AGEGR1 * SEX"), fixed = TRUE)))
   expect_identical(levels(data$subgroup), c("SEX", "AGEGR1 / SEX"))
-})
-
-test_that("tables$compare: comparison columns from the sheets, as plan_compare() (rtfreporter #625)", {
-  skip_if_not_installed("cards")
-  skip_if_not_installed("cardx")
-  skip_if_not("plan_compare" %in% getNamespaceExports("rtfreporter"))
-  adsl <- cards::ADSL
-  ard <- cards::bind_ard(
-    cards::ard_stack(adsl, .by = ARM, cards::ard_summary(variables = AGE),
-                     cards::ard_tabulate(variables = SEX)),
-    cardx::ard_stats_kruskal_test(adsl, by = ARM, variables = AGE),
-    cardx::ard_stats_chisq_test(adsl, by = ARM, variables = SEX))
-  sp <- tfl_table_spec(
-    tables = data.frame(output_id = "DM", cols = "ARM", rows = "grp = variable",
-                        label = "variable_level", compare = "p"),
-    cells = data.frame(output_id = "DM", variable = c("continuous", "categorical", "p", "p"),
-                       when = c(NA, NA, "p.value < 0.001", NA),
-                       template = c("{mean:.1f}", "{n}", "<0.001", "{p.value:.3f}")))
-  code <- paste(tfl_table_code(sp, "DM"), collapse = "\n")
-  expect_match(code, "plan_compare(", fixed = TRUE)
-  p <- tfl_table_plan(rtfreporter::normalize_ard(ard), sp, "DM")
-  tab <- suppressMessages(rtfreporter::plan_apply(rtfreporter::plan_cells(p, notes = FALSE), "table"))
-  tab <- as.data.frame(if (is.data.frame(tab)) tab else tab[[1L]])
-  expect_true("p" %in% names(tab))
-  expect_false(anyNA(tab$p[match(c("AGE", "SEX"), tab$grp)]))
-  back <- tfl_as_table_spec(p, output_id = "DM", compare = FALSE)
-  expect_identical(back$tables$compare, "p")
-  expect_true(all(c("<0.001", "{p.value:.3f}") %in% back$cells$template[back$cells$variable %in% "p"]))
-  expect_error(tfl_table_code(tfl_table_spec(tables = data.frame(output_id = "X", cols = "ARM", compare = "p")), "X"),
-               "no `cells` row")
 })
 
 test_that("tables$compare: a column's lines from the cells rows' `row` (rtfreporter #625)", {
@@ -451,31 +201,6 @@ test_that("tables$show_keys and stat_groups' .variables / .others (rtfreporter #
   expect_match(code, ".others = \"n\"", fixed = TRUE)
 })
 
-test_that("tables$keep_where / keep_any / keep_parents: plan_filter() from the sheet (rtfreporter #620)", {
-  skip_if_not_installed("cards")
-  skip_if_not("plan_filter" %in% getNamespaceExports("rtfreporter"))
-  ard <- cards::ard_stack_hierarchical(cards::ADAE, variables = c(AESOC, AEDECOD), by = TRTA,
-                                       denominator = cards::ADSL, id = USUBJID)
-  d <- rtfreporter::normalize_ard(ard, hierarchy = c("AESOC", "AEDECOD"))
-  sp <- tfl_table_spec(
-    tables = data.frame(output_id = "AE", cols = "TRTA", rows = "soc = AESOC | pt = AEDECOD",
-                        label = "NA", keep_where = "p >= 0.05", keep_any = "FALSE"),
-    cells = data.frame(output_id = "AE", variable = NA, template = "{n}"))
-  code <- paste(tfl_table_code(sp, "AE"), collapse = "\n")
-  expect_match(code, "plan_filter(p >= 0.05, any = FALSE)", fixed = TRUE)
-  p <- tfl_table_plan(d, sp, "AE")
-  by_spec <- suppressMessages(rtfreporter::plan_apply(p, "table"))
-  by_code <- suppressMessages(rtfreporter::plan_apply(
-    rtfreporter::table_plan(d, cols = "TRTA", rows = c(soc = "AESOC", pt = "AEDECOD"), label = NA) |>
-      rtfreporter::plan_cells("{n}") |> rtfreporter::plan_filter(p >= 0.05, any = FALSE), "table"))
-  expect_identical(by_spec, by_code)
-  back <- tfl_as_table_spec(p, output_id = "AE", compare = FALSE)
-  expect_identical(back$tables$keep_where, "p >= 0.05")
-  expect_identical(back$tables$keep_any, "FALSE")
-  expect_error(tfl_table_code(tfl_table_spec(tables = data.frame(output_id = "X", cols = "TRTA",
-                                                                 keep_where = "p >= ")), "X"), "is not R")
-})
-
 test_that("tfl_table_code(): one pipe from the ARD, normalize_ard() its first step (#302)", {
   sp <- tfl_table_spec(tables = data.frame(
     output_id = c("T-1", "T-2"), cols = "TRTA", rows = c("group = variable", "group1 = AEBODSYS"),
@@ -487,7 +212,7 @@ test_that("tfl_table_code(): one pipe from the ARD, normalize_ard() its first st
                           method = c("continuous", "hierarchical"),
                           dataset = c("ADSL", "ADAE"), by = "TRTA",
                           variables = c("AGE", "AEBODSYS | AEDECOD"),
-                          args = c(NA, "over_variables = TRUE"))))
+                          args = c(NA, "over_variables = TRUE, denominator = adsl"))))
   c1 <- no_bign(tfl_table_code(sp, "T-1", pipe = "|>"))
   expect_identical(c1[1:3], c("plan <- ard |>", "  normalize_ard() |>",
                               "  table_plan(cols = \"TRTA\", rows = c(group = \"variable\"))"))

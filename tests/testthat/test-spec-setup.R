@@ -27,7 +27,7 @@ su_tokens <- list(COMPANY = "Sample Pharma", GONE = tfl_unset())
 su_page <- function() {
   list(
     rtf_document = list(font_table = list(list(name = "Arial"))),
-    rtf_default_format = list(font_size_half_points = 16L),
+    rtf_style = list(font_size_half_points = 16L),
     # (a definition's own bands: its first / last lines, as the series' standard writes them)
     header = list(first = list(list(left = "{COMPANY}", right = "DRAFT"),
                                list(left = "Protocol: {STUDY_ID}", right = "Page {PAGE} of {TOTAL_PAGES}"),
@@ -67,7 +67,12 @@ test_that("a study's setup code from its configuration is what its sheets write:
   # footer_page_standard; the YAML route also the series' other page
   # styles, in their names' order)
   at <- match("header_page_standard <- rtf_header(", sheets)
-  expect_identical(yaml, c(sheets[seq_len(at - 1L)], su_others, sheets[at:length(sheets)]))
+  # (the sheets say no rounding; a study that says none has the default's
+  # options too, SR0357)
+  expect_identical(sheets[1L], "options(rtfreporter.font = \"Arial\", rtfreporter.font_size_half_points = 16)")
+  expect_identical(yaml, c("options(", "  rtfreporter.font = \"Arial\",", "  rtfreporter.rounding = \"r\",",
+                           "  cards.round_type = \"round-to-even\",", "  rtfreporter.font_size_half_points = 16", ")",
+                           sheets[seq_len(at - 1L)[-1L]], su_others, sheets[at:length(sheets)]))
   txt <- paste(yaml, collapse = "\n")
   expect_match(txt, "rtfreporter.font = \"Arial\"", fixed = TRUE)
   expect_match(txt, "rtfreporter.font_size_half_points = 16", fixed = TRUE)
@@ -78,16 +83,18 @@ test_that("a study's setup code from its configuration is what its sheets write:
   expect_match(txt, "footer_page_standard <- rtf_footer(", fixed = TRUE)
 })
 
-test_that("a configuration that says nothing of the page has no setup code but the study's tokens", {
+test_that("a configuration that says nothing of the page has no setup code but the rounding and the study's tokens", {
   # (the study's fields are its tokens, canon 12-01 :521)
   tok <- "options(rtfreporter.tokens = list(STUDY_ID = \"ABC-123\"))"
-  expect_identical(tfl_report_setup_code(su_study(list(), list())), c(tok, su_others))
+  expect_identical(tfl_report_setup_code(su_study(list(), list())),
+                   c("options(rtfreporter.rounding = \"r\", cards.round_type = \"round-to-even\")", tok, su_others))
   pg <- su_page()
   pg$header <- tfl_unset()
   pg$footer <- NULL
   pg$rtf_document <- NULL
   code <- tfl_report_setup_code(su_study(pg, list()))
-  expect_identical(code, c("options(rtfreporter.font_size_half_points = 16)", tok, su_others))
+  expect_identical(code, c("options(", "  rtfreporter.rounding = \"r\",", "  cards.round_type = \"round-to-even\",",
+                           "  rtfreporter.font_size_half_points = 16", ")", tok, su_others))
 })
 
 test_that("a report's program after the setup refers to the setup's names", {

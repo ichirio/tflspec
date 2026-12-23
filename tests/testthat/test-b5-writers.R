@@ -21,30 +21,6 @@ b5_fit <- function(...) c(list(analysis_id = "FIT", type = "model", method = "st
                                args = "formula = AGE ~ SEX", from = "adsl_sub"), list(...))
 b5_code <- function(sp) paste(tfl_ard_code(sp, output_id = "T", save = FALSE), collapse = "\n")
 
-test_that("the analyses sheet has the columns name and from, blank for an item without them", {
-  expect_true(all(c("name", "from") %in% .ard_spec_sheets$analyses))
-  expect_identical(utils::tail(.ard_spec_sheets$analyses, 2L), c("name", "from"))
-  sp <- b5_spec(b5_base())
-  expect_true(all(is.na(sp$analyses$name)) && all(is.na(sp$analyses$from)))
-  # a workbook written before the columns existed reads (they are blank)
-  f <- tempfile(fileext = ".xlsx")
-  on.exit(unlink(f), add = TRUE)
-  tfl_write_ard_spec(sp, f)
-  expect_true(all(c("name", "from") %in% names(readxl::read_excel(f, "analyses"))))
-  old <- unclass(sp)
-  old$analyses <- old$analyses[setdiff(names(old$analyses), c("name", "from"))]
-  openxlsx_book <- openxlsx::createWorkbook()
-  for (s in names(old)) {
-    openxlsx::addWorksheet(openxlsx_book, s)
-    openxlsx::writeData(openxlsx_book, s, old[[s]], keepNA = FALSE)
-  }
-  openxlsx::saveWorkbook(openxlsx_book, f, overwrite = TRUE)
-  expect_false("name" %in% names(readxl::read_excel(f, "analyses")))
-  back <- tfl_read_ard_spec(f)
-  expect_true(all(c("name", "from") %in% names(back$analyses)))
-  expect_true(all(is.na(back$analyses$name)) && all(is.na(back$analyses$from)))
-})
-
 test_that("an item without name and from is written as before, with the columns or without them", {
   without <- b5_spec(b5_base(), list(analysis_id = "AGE", method = "continuous", by = "TRTA",
                                      variables = "AGE", population_id = "SAF"))

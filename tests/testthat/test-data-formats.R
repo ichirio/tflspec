@@ -28,7 +28,7 @@ test_that("the generated reader code per extension is as it was", {
   expect_identical(code("rds"), "readRDS('a')")
   expect_identical(code("xpt"), "haven::read_xpt('a')")
   expect_identical(code("sas7bdat"), "haven::read_sas('a')")
-  expect_identical(code("csv"), "utils::read.csv('a')")
+  expect_identical(code("csv"), "read_csv_data('a')")
   expect_identical(code("parquet"), "arrow::read_parquet('a')")
   expect_match(code("RDA"), "^local[(][{] e <- new.env[(][)]; load[(]'a'")
 })
@@ -56,6 +56,61 @@ test_that("a part file and study.yml share the spec_version rule", {
 
 test_that("a report's step keys are the keys marked step in .spec_keys", {
   expect_setequal(tflspec:::.cl_step_parts(),
-                  c("data", "ard", "content", "template",
-                    "plot", "plots", "figure", "compose"))
+                  c("data", "ard", "content", "template"))
+})
+
+# the study helper as a written program carries it, run on its own
+csv_helper <- function() {
+  env <- new.env(parent = baseenv())
+  eval(parse(text = tflspec:::.study_helper_blocks("read_csv_data")), env)
+  env$read_csv_data
+}
+
+test_that("a CSV dataset keeps its codes and numbers, the same in the session and the program (SR1371, SR1372)", {
+  f <- tempfile(fileext = ".csv")
+  on.exit(unlink(f))
+  # a file as Excel writes it: byte-order mark, CRLF
+  txt <- paste0("\ufeff", paste(c(
+    'USUBJID,SUBJID,SEX,SAFFL,DTHFL,AGE,WT,BIG,AVAL,PCHG,HT,EMPTY',
+    'S-1,001,F,Y,T,34,1.10,123456789012345678,1.25,1e-05,170.50,',
+    'S-2,002,M,Y,F,41,2.5,2,NA,-3.5,165.00,',
+    'S-3,003,F,N,F,-7,3,3,100000,12,,'), collapse = "\r\n"), "\r\n")
+  writeBin(charToRaw(enc2utf8(txt)), f)
+  a <- tflspec:::.data_read(f)
+  b <- eval(parse(text = tflspec:::.data_code(f, tflspec:::.path_code(f))), list(read_csv_data = csv_helper()))
+  expect_identical(a, b)
+  expect_identical(a$SUBJID, c("001", "002", "003"))
+  expect_identical(a$BIG, c("123456789012345678", "2", "3"))
+  expect_identical(a$DTHFL, c("T", "F", "F"))
+  expect_identical(a$SAFFL, c("Y", "Y", "N"))
+  expect_false(any(vapply(a, function(x) is.logical(x) && !all(is.na(x)), NA)))
+  expect_identical(a$AGE, c(34L, 41L, -7L))
+  expect_identical(a$WT, c(1.1, 2.5, 3))
+  expect_identical(a$AVAL, c(1.25, NA, 100000))
+  expect_identical(a$PCHG, c(1e-05, -3.5, 12))
+  expect_identical(a$HT, c(170.5, 165, NA))
+  # nothing in a column: logical NA, as read.csv() gives
+  expect_identical(a$EMPTY, rep(NA, 3L))
+  expect_true("read_csv_data" %in% tflspec:::.fig_helpers_carried(tflspec:::.data_code(f, "'a'")))
+})
+
+test_that("sample datasets written with write.csv() read back as read.csv() reads them (blank and NA missing), but for the ids it would damage (SR1371)", {
+  read <- csv_helper()
+  differs <- character()
+  sets <- list(ADSL = tflspec::adsl, ADAE = tflspec::adae,
+               ADLB = tflspec::adlb, ADTTE = tflspec::adtte)
+  for (nm in names(sets)) {
+    d <- as.data.frame(sets[[nm]])
+    d[] <- lapply(d, function(x) { attributes(x) <- NULL; x })
+    f <- tempfile(fileext = ".csv")
+    utils::write.csv(d, f, row.names = FALSE)
+    a <- read(f)
+    b <- utils::read.csv(f, na.strings = c("", "NA"))
+    for (cn in names(b)) {
+      if (!identical(a[[cn]], b[[cn]])) differs <- c(differs, sprintf("%s %s: %s, was %s", nm, cn, class(a[[cn]])[1L], class(b[[cn]])[1L]))
+    }
+    unlink(f)
+  }
+  # the one column read.csv() would damage: SUBJID, ids with a leading zero
+  expect_identical(differs, "ADSL SUBJID: character, was integer")
 })

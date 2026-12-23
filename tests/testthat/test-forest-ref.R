@@ -61,7 +61,7 @@ test_that("f_forest_hr: the reference is ref, whatever the code list's order", {
   d <- frf_study(list(
     `F-NOLIST` = c(base, "  ref: P"),
     `F-LIST` = c(base, "  ref: P", a_first),
-    `F-DEFAULT` = c(base, a_first)))
+    `F-OTHER` = c(base, "  ref: A", a_first)))
   # (the reference arm's row: an estimate of 1)
   ref_of <- function(x) names(x)[abs(x - 1) < 1e-8]
   no_list <- frf_hr(d, "F-NOLIST")
@@ -70,8 +70,57 @@ test_that("f_forest_hr: the reference is ref, whatever the code list's order", {
   # (the code list's first arm A is not the reference: still P, the same HR)
   expect_identical(ref_of(with_list), "P")
   expect_equal(with_list[sort(names(with_list))], no_list[sort(names(no_list))])
-  # (no ref: the first arm in the code list's order, A; P against it)
-  default <- frf_hr(d, "F-DEFAULT")
-  expect_identical(ref_of(default), "A")
-  expect_equal(default[["P"]], 1 / no_list[["A"]], tolerance = 1e-6)
+  # (the code list's first arm A as the reference: P against it, the inverse)
+  other <- frf_hr(d, "F-OTHER")
+  expect_identical(ref_of(other), "A")
+  expect_equal(other[["P"]], 1 / no_list[["A"]], tolerance = 1e-6)
+})
+
+test_that("SR0833 SR1390 f_forest_hr: ref is required; a ref the data lack stops, naming the arms", {
+  skip_on_cran()
+  for (p in c("haven", "cards", "cardx", "survival", "broom.helpers")) skip_if_not_installed(p)
+  base <- c("template:", "  name: tflspec_v1/f_forest_hr", "  population: ITT", "  param: OS",
+            "  by: TRT01A", "  subgroup_vars: [SEX]")
+  d <- frf_study(list(`F-NONE` = base, `F-WRONG` = c(base, "  ref: Placebo")))
+  first <- function(id) {
+    e <- tryCatch(frf_hr(d, id), error = function(e) conditionMessage(e))
+    expect_type(e, "character")
+    strsplit(e, "\n")[[1]][[1]]
+  }
+  # (no ref: the resolve's own stop, before the data are read)
+  e <- tryCatch(frf_hr(d, "F-NONE"), error = function(e) conditionMessage(e))
+  expect_match(e, "tflspec_v1/f_forest_hr needs ref: give the reference group, one of the values of TRT01A.", fixed = TRUE)
+  # (a ref no record has: the first line says what to do and names the arms)
+  expect_identical(first("F-WRONG"),
+                   "Give the reference group in `ref`: the groups of TRT01A in the data are A, P.")
+})
+
+test_that("SR1390 tfl_check_ref(): the data as they are, or a stop that names the groups", {
+  d <- data.frame(ARM = c("A", "B", NA), AVAL = 1:3)
+  expect_identical(tfl_check_ref(d, "ARM", "B"), d)
+  msg <- "Give the reference group in `ref`: the groups of ARM in the data are A, B."
+  expect_error(tfl_check_ref(d, "ARM", "C"), msg, fixed = TRUE)
+  expect_error(tfl_check_ref(d, "ARM", NULL), msg, fixed = TRUE)
+  expect_error(tfl_check_ref(d, "ARM", NA_character_), msg, fixed = TRUE)
+  expect_error(tfl_check_ref(d, "ARM", ""), msg, fixed = TRUE)
+  expect_error(tfl_check_ref(d, "ARM", "C", arg = "ref_group"), "in `ref_group`", fixed = TRUE)
+  expect_error(tfl_check_ref(d, "NOPE", "A"), "`by` is the name of a column")
+  # (no record: the empty-data stop of the data row says it, not this one)
+  expect_identical(tfl_check_ref(d[0, ], "ARM", "C"), d[0, ])
+})
+
+test_that("SR0836 f_forest_hr: a comparison that is the reference arm stops the figure", {
+  skip_on_cran()
+  for (p in c("haven", "cards", "cardx", "survival", "broom.helpers", "ggplot2")) skip_if_not_installed(p)
+  base <- c("template:", "  name: tflspec_v1/f_forest_hr", "  population: ITT", "  param: OS",
+            "  by: TRT01A", "  ref: P")
+  d <- frf_study(list(`F-SAME` = c(base, "  comparison: P"), `F-OTHER` = c(base, "  comparison: A")))
+  st <- tfl_read_study_spec(d)
+  run <- function(id) {
+    ard <- suppressWarnings(suppressMessages(tfl_build_ard(st, d, output_id = id, save = FALSE)))
+    ro <- tfl_resolve_output(tfl_read_outputs(d)[[id]], st)
+    tfl_content_run(ro, list(ard = ard), study = st)
+  }
+  expect_error(suppressWarnings(run("F-SAME")), "`comparison` (P) is the reference arm", fixed = TRUE)
+  expect_no_error(suppressWarnings(run("F-OTHER")))
 })

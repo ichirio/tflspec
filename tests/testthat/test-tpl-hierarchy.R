@@ -648,3 +648,118 @@ test_that("SR1006 SR1165 ard_hierarchical_worst: two by variables, min_pct sums 
   expect_setequal(pts(h$keep_min_pct(w, 5)), "P1")
   expect_setequal(pts(h$keep_min_pct(w, 3)), c("P1", "Rare"))
 })
+
+# SR1306 SR1315 SR1317 event_count: the events (records) of each row beside its
+# subjects, proved against plain R on the package's ADAE
+hier_events <- function(a) {
+  a <- as.data.frame(a)
+  a <- a[a$stat_name %in% "events", , drop = FALSE]
+  one <- function(x) vapply(x, function(v) if (length(v)) as.character(v[[1L]]) else NA_character_, "")
+  lv <- function(key) {
+    out <- rep(NA_character_, nrow(a))
+    for (g in grep("^group[0-9]+$", names(a), value = TRUE)) {
+      on <- a[[g]] %in% key
+      out[on] <- one(a[[paste0(g, "_level")]][on])
+    }
+    out
+  }
+  arm <- lv("TRT01A")
+  arm[is.na(arm)] <- "Total"
+  soc <- lv("AEBODSYS")
+  var <- as.character(a$variable)
+  pt <- ifelse(var == "AEDECOD", one(a$variable_level), NA_character_)
+  soc <- ifelse(var == "AEBODSYS", one(a$variable_level), soc)
+  data.frame(arm = arm, soc = soc, pt = pt, any = var == "..ard_hierarchical_overall..",
+             events = vapply(a$stat, function(s) as.numeric(s[[1L]]), 0), stringsAsFactors = FALSE)
+}
+
+hier_plain_events <- function(arm) {
+  ae <- tflspec::adae[tflspec::adae$TRTEMFL == "Y" & tflspec::adae$USUBJID %in%
+                        tflspec::adsl$USUBJID[tflspec::adsl$SAFFL == "Y"], ]
+  if (!identical(arm, "Total")) ae <- ae[ae$TRT01A == arm, ]
+  ae
+}
+
+test_that("SR1306 t_hierarchy event_count: each row's records beside its subjects, as plain R counts them", {
+  hier_skip()
+  d <- hier_study(file.path(tempdir(), "hier-ev"))
+  on.exit(unlink(d, recursive = TRUE))
+  for (case in list(list("a", "  total: true"), list("b", c("  total: true", "  min_pct: 30")),
+                    list("c", "  any_row: false"), list("d", c("  any_row: false", "  min_pct: 30")))) {
+    id <- paste0("H-E", case[[1L]])
+    h <- hier_run(d, id, hier_report(id, c(hier_tpl, "  event_count: true", case[[2L]]), hier_teae))
+    ev <- hier_events(h$ard)
+    expect_gt(nrow(ev), 0L, label = id)
+    for (i in seq_len(nrow(ev))) {
+      ae <- hier_plain_events(ev$arm[i])
+      want <- if (ev$any[i]) nrow(ae) else if (!is.na(ev$pt[i])) sum(ae$AEBODSYS == ev$soc[i] & ae$AEDECOD == ev$pt[i]) else
+        sum(ae$AEBODSYS == ev$soc[i])
+      expect_identical(ev$events[i], as.numeric(want), label = paste(id, ev$arm[i], ev$soc[i], ev$pt[i]))
+    }
+    # (the subjects are as without event_count: the n rows of the same call without it)
+    nm <- paste0(id, "N")
+    off <- hier_run(d, nm, hier_report(nm, c(hier_tpl, case[[2L]]), hier_teae), rtf = FALSE)
+    subj <- function(a) {
+      a <- as.data.frame(a)
+      a <- a[a$context %in% "hierarchical" & a$stat_name %in% c("n", "p") & !a$variable %in% "TRT01A", , drop = FALSE]
+      v <- vapply(a$stat, function(s) as.numeric(s[[1L]]), 0)
+      sort(paste(a$stat_name, as.character(a$variable), vapply(a$variable_level, function(x) as.character(x[[1L]]), ""), round(v, 8)))
+    }
+    expect_identical(subj(h$ard), subj(off$ard), label = id)
+  }
+  # the table: the heading, the events' column per group (and the Total's), as the series writes it
+  h <- hier_run(d, "H-Ee", hier_report("H-Ee", c(hier_tpl, "  event_count: true", "  event_count_header: Records",
+                                                  "  total: true", "  total_label: All"), hier_teae))
+  txt <- paste(readLines(h$rtf, warn = FALSE), collapse = "\n")
+  expect_true(grepl("Records", txt, fixed = TRUE))
+  expect_true(grepl("All", txt, fixed = TRUE))
+  expect_false(grepl("Events", txt, fixed = TRUE))
+})
+
+test_that("SR1315 SR1317 t_hierarchy event_count is not with worst_var, risk_diff or value_header", {
+  hier_skip()
+  d <- hier_study(file.path(tempdir(), "hier-ev2"))
+  on.exit(unlink(d, recursive = TRUE))
+  bad <- list(c("  worst_var: AESEV", "  worst_levels: [MILD, MODERATE, SEVERE]"),
+              c("  risk_diff: true", "  risk_diff_arms: [Drug X, Control]"))
+  for (i in seq_along(bad)) {
+    id <- paste0("H-Ef", i)
+    expect_error(hier_run(d, id, hier_report(id, c(hier_tpl, "  event_count: true", bad[[i]]), hier_teae),
+                          rtf = FALSE), "event_count")
+  }
+  expect_error(hier_run(d, "H-Ef3", hier_report("H-Ef3", c(hier_tpl, "  event_count: true",
+                                                           "  value_header: n"), hier_teae), rtf = FALSE),
+               "value_header")
+})
+
+test_that("SR1308 t_hierarchy sort_by: frequency is the default, levels is the letters' order; sort_column only with frequency", {
+  hier_skip()
+  d <- hier_study(file.path(tempdir(), "hier-sort"))
+  on.exit(unlink(d, recursive = TRUE))
+  rows <- function(h) {
+    t <- readLines(h$rtf, warn = FALSE)
+    s <- regmatches(t, regexpr("(GASTROINTESTINAL|BLOOD AND LYMPHATIC|GENERAL DISORDERS)[A-Z ]*", t))
+    unique(sub(" +$", "", s))
+  }
+  fr <- rows(hier_run(d, "H-S1", hier_report("H-S1", hier_tpl, hier_teae)))
+  fr2 <- rows(hier_run(d, "H-S2", hier_report("H-S2", c(hier_tpl, "  sort_by: frequency"), hier_teae)))
+  lv <- rows(hier_run(d, "H-S3", hier_report("H-S3", c(hier_tpl, "  sort_by: levels"), hier_teae)))
+  expect_identical(fr, fr2)
+  expect_identical(fr[1L], "GASTROINTESTINAL DISORDERS")
+  expect_identical(lv, sort(lv))
+  expect_error(hier_run(d, "H-S4", hier_report("H-S4", c(hier_tpl, "  sort_by: levels", "  sort_column: Control"),
+                                               hier_teae), rtf = FALSE), "sort_column")
+})
+
+test_that("SR1307 t_hierarchy total_label is the heading of the Total column; the default is the series' word", {
+  hier_skip()
+  d <- hier_study(file.path(tempdir(), "hier-tl"))
+  on.exit(unlink(d, recursive = TRUE))
+  text <- function(h) paste(readLines(h$rtf, warn = FALSE), collapse = "\n")
+  h <- hier_run(d, "H-Tl1", hier_report("H-Tl1", c(hier_tpl, "  total: true", "  total_label: All subjects"), hier_teae))
+  expect_true(grepl("All subjects", text(h), fixed = TRUE))
+  expect_false(grepl("Total", text(h), fixed = TRUE))
+  h0 <- hier_run(d, "H-Tl2", hier_report("H-Tl2", c(hier_tpl, "  total: true"), hier_teae))
+  expect_true(grepl("Total", text(h0), fixed = TRUE))
+  expect_false(grepl("All subjects", text(h0), fixed = TRUE))
+})

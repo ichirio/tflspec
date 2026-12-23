@@ -13,7 +13,8 @@
 #  program's setup (options(rtfreporter.rounding = , cards.round_type = )),
 #  to an in-process build's options (.study_rounding_option()), and over a
 #  table's own plan_digits(rounding = ) when it is resolved
-#  (.rounding_over()).  A study that says no rounding writes no options().
+#  (.rounding_over()).  A study that says no rounding uses
+#  .rounding_default(): its setup writes the same options() and says so.
 #
 #  The tokens are the lowest layer of the token lookup (.study_tokens()):
 #  a report's top-level `tokens:` (and `tokens =`) > study.yml `tokens:` > options.yml `tokens:`.
@@ -161,7 +162,7 @@
   f <- file.path(spec, .study_file("options"))
   out <- list(rounding = NULL, tokens = list(), options = list())
   if (!file.exists(f)) return(out)
-  y <- .yaml_read(f, handlers = .yaml_handlers())
+  y <- .yaml_read_spec(f, handlers = .yaml_handlers())
   if (is.null(y)) return(out)
   if (!is.list(y) || (length(y) && is.null(names(y)))) {
     .spec_keys_raise(.spec_keys_rows(.study_path("options"), .study_file("options"), "shape", paste0(
@@ -195,7 +196,7 @@
   for (s in .study_series_copies(spec)) {
     f <- file.path(spec, .study_file("series"), s, .study_file("options"))
     if (!file.exists(f)) next
-    y <- tryCatch(.yaml_read(f, handlers = .yaml_handlers()), error = function(e) NULL)
+    y <- tryCatch(.yaml_read_spec(f, handlers = .yaml_handlers()), error = function(e) NULL)
     tk <- if (is.list(y) && .is_map(y$tokens)) .page_args(y$tokens)
     for (nm in names(tk)) {
       if (is.null(out[[nm]])) out[[nm]] <- tk[[nm]]
@@ -224,18 +225,29 @@
   .rounding_spelled(tolower(as.character(rounding)), "the study's rounding")
 }
 
-# The study's rounding, "sas" or "r"; NULL when the study says none.  The
-# one reader: a study spec's options.yml `rounding`; a spec of the sheets (a
-# table / report / ARD spec), its `study` sheet's key `rounding` (the
-# sheets' place for it, which the converter writes to options.yml).
-.study_rounding <- function(study) {
-  if (is.list(study) && is.data.frame(study$study)) {
+# The rounding a study that says none uses (SR0357): the one place that
+# names it.  The setup's comment, every in-process run and tflplanner's
+# screen ask for it here.
+.rounding_default <- function() "r"
+
+# The study's rounding, "sas" or "r".  The one reader: a study spec's
+# options.yml `rounding`; a spec of the sheets (a table / report / ARD spec),
+# its `study` sheet's key `rounding` (the sheets' place for it, which the
+# converter writes to options.yml).  A study that says none uses the default
+# (.rounding_default(), SR0357): `default = FALSE` gives NULL for it instead, for what writes the
+# study's own setting (the converter, the sheets' `study` row).  Any other
+# value stops, naming the two.
+.study_rounding <- function(study, default = TRUE) {
+  r <- if (is.list(study) && is.data.frame(study$study)) {
     st <- study$study
     v <- if (nrow(st) && all(c("key", "value") %in% names(st))) st$value[match("rounding", st$key)]
-    return(if (length(v) && !is.na(v)) as.character(v) else NULL)
+    if (length(v) && !is.na(v)) as.character(v)
+  } else {
+    r <- study$options$rounding
+    if (!is.null(r)) as.character(r)
   }
-  r <- study$options$rounding
-  if (is.null(r)) NULL else as.character(r)
+  if (is.null(r)) return(if (isTRUE(default)) .rounding_default())
+  .rounding_spelled(r, "the study's rounding")
 }
 
 #' The study's rounding, on every report
@@ -243,7 +255,9 @@
 #' The one public reader and writer of the study's rounding: `spec/options.yml`
 #' `rounding:`, which every report and ARD program of the study uses
 #' (`options(rtfreporter.rounding = , cards.round_type = )` in their setup),
-#' whatever a layer, a template or the report itself says.
+#' whatever a layer, a template or the report itself says.  A study with no
+#' `rounding:` uses `r`; `rounding: sas` is the choice for numbers that are
+#' compared with SAS output.
 #' [tfl_write_study_part()] writes it (`part = "options"`), in its one form:
 #'
 #' ```yaml
@@ -254,8 +268,8 @@
 #' @param value `"sas"` (half away from zero) or `"r"` (half to even) to set
 #'   the rounding; `NULL` (or `NA`, `""`) to say none.  Missing: the
 #'   study's rounding is returned.
-#' @return With `value` missing: `"sas"`, `"r"`, or `NULL` when the study
-#'   says none.  Else the study, its `options$rounding` set (write it with
+#' @return With `value` missing: `"sas"` or `"r"` (`"r"` when the study
+#'   says none: it is what the programs use then).  Else the study, its `options$rounding` set (write it with
 #'   [tfl_write_study_part()]).
 #' @examples
 #' d <- system.file("extdata", "spec-yaml", package = "tflspec")
@@ -302,7 +316,7 @@ tfl_study_rounding <- function(study, value) {
   if (!length(tokens)) return(tokens)
   f <- file.path(spec, .study_file("options"))
   co <- if (!is.null(company)) company else if (file.exists(f))
-    tryCatch(.yaml_read(f, handlers = .yaml_handlers())$tokens, error = function(e) NULL)
+    tryCatch(.yaml_read_spec(f, handlers = .yaml_handlers())$tokens, error = function(e) NULL)
   if (!length(co) || !is.list(co)) return(tokens)
   same <- vapply(names(tokens), function(nm) {
     !is.null(co[[nm]]) && identical(as.character(co[[nm]]), as.character(tokens[[nm]]))
@@ -316,7 +330,7 @@ tfl_study_rounding <- function(study, value) {
 # file and no rounding: nothing written.  The file is returned, invisibly.
 .options_yml_set_rounding <- function(spec, rounding) {
   f <- file.path(spec, .study_file("options"))
-  y <- if (file.exists(f)) .yaml_read(f, handlers = .yaml_handlers()) else NULL
+  y <- if (file.exists(f)) .yaml_read_spec(f, handlers = .yaml_handlers()) else NULL
   if (!is.list(y)) y <- list()
   r <- .rounding_of(rounding)
   if (is.null(r) && !file.exists(f)) return(invisible(NULL))

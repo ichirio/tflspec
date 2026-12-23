@@ -33,7 +33,8 @@
                "\u6c7a\u307e\u3063\u305f\u5024", "\u5f15\u6570"),
   description = c(
     "The columns of a data row of this report or a study dataset (vars(<data>)); alone: the current input's.",
-    "The values of a variable (levels(<var>)); another argument's variable: levels(from_args(<arg>)).",
+    paste("The values of a variable (levels(<var>)); another argument's variable: levels(from_args(<arg>));",
+          "of one data: levels(<var>, <data>), the data a data row id, a study dataset or from_args(<arg>)."),
     "The terms of a code list of the study (codelist(<name>)).",
     "The columns of an object (columns(<object>); columns(ard): the ARD's key columns); alone: the current content's.",
     "The study's analysis sets.",
@@ -75,8 +76,10 @@
 #'
 #' A `choices:` entry writes one word, with what it depends on in brackets
 #' (`vars(adsl_sub)`, `levels(SEX)`, `levels(from_args(by))`,
-#' `figure_style(palette)`); several separated by `", "` give the list's
-#' groups in that order (`"objects(data), study_data"`).  In the brackets of
+#' `figure_style(palette)`); `levels()` may name second the data its
+#' variable's values are read from (`levels(PARAMCD, from_args(from))`).
+#' Several separated by `", "` give the list's groups in that order
+#' (`"objects(data), study_data"`).  In the brackets of
 #' `vars()`, `levels()` and `columns()`, `from_args(<arg>)` names the value
 #' of another argument of the card.  `vars` and `columns` may also be
 #' written alone (the current input's columns, the current content's).
@@ -168,15 +171,24 @@ tfl_choice_sources <- function() {
          call. = FALSE)
   }
   # vars(), levels(), columns(), codelist(): one name, or (not codelist)
-  # from_args(<arg>) (the value of another argument).  Nothing else nests.
+  # from_args(<arg>) (the value of another argument); levels() a second, the
+  # data the variable's values are read from (levels(PARAMCD, adtte_sub)).
+  # Nothing else nests.
   name <- "^[A-Za-z.][A-Za-z0-9._]*$"
   one <- words %in% c("vars", "levels", "columns", "codelist") & has
   dep <- "^from_args\\s*[(]\\s*[A-Za-z.][A-Za-z0-9._]*\\s*[)]$"
-  ok <- grepl(name, inner) | (words != "codelist" & grepl(dep, inner))
+  ref_ok <- function(x, w) grepl(name, x) | (w != "codelist" & grepl(dep, x))
+  ok <- vapply(seq_along(inner), function(i) {
+    p <- if (words[i] == "levels") .arg_choice_words(inner[i]) else inner[i]
+    length(p) %in% (if (words[i] == "levels") 1:2 else 1L) && all(ref_ok(p, words[i]))
+  }, NA)
   nest <- one & !ok
   if (any(nest)) {
-    stop(sprintf("%s: %s() takes %s, not %s.", where, words[nest][1L],
-                 if (words[nest][1L] == "codelist") "one name" else "one name or from_args(<arg>)",
+    w <- words[nest][1L]
+    stop(sprintf("%s: %s() takes %s, not %s.", where, w,
+                 switch(w, codelist = "one name",
+                        levels = "a variable and an optional data, each a name or from_args(<arg>)",
+                        "one name or from_args(<arg>)"),
                  q(inner[nest][1L])), call. = FALSE)
   }
   for (w in c("objects", "figure_style")) {
@@ -201,6 +213,8 @@ tfl_choice_sources <- function() {
 .arg_check_choice_deps <- function(choices, names, where) {
   entries <- .arg_choice_words(choices)
   inner <- trimws(sub("^levels[(](.*)[)]$", "\\1", entries[grepl("^levels[(].*[)]$", entries)]))
+  # (the variable, before the data a second part names)
+  inner <- vapply(inner, function(x) .arg_choice_words(x)[1L], "", USE.NAMES = FALSE)
   dep <- inner[inner %in% names]
   if (length(dep)) {
     stop(sprintf("%s: levels(%s) names the argument `%s`; write levels(from_args(%s)).", where,

@@ -17,12 +17,12 @@ report_id <- "T-14-0-1"
 
 # ---- data: this report's ARD -----------------------------------------------
 # this report's rows of the study ARD (made by programs/ard/T-14-0-1.R)
+if (!file.exists(file.path(path_ard, "report/T-14-0-1.rds"))) {
+  stop("The study ARD has no rows for ", report_id, ": run programs/ard/T-14-0-1.R first.")
+}
 ard <- readRDS(file.path(path_ard, "report/T-14-0-1.rds")) |>
   filter(output_id == report_id) |>
   select(-c(output_id, population_id))
-if (!nrow(ard)) {
-  stop("The study ARD has no rows for ", report_id, ": run programs/ard/T-14-0-1.R first.")
-}
 
 # ---- report ----------------------------------------------------------------
 # the table, as spec/outputs/T-14-0-1.yml defines it
@@ -32,7 +32,11 @@ ard <- bign_drop(ard)
 plan <- ard |>
   normalize_ard() |>
   table_plan(cols = "context", rows = c(group = "variable")) |>
-  plan_cells(default = "{value}", na = "-") |>
+  plan_cells(
+    default = list(n == 0 ~ "0", "{n:.0f} ({p:.1f%})"),
+    study_info = "{value}",
+    na = "-"
+  ) |>
   plan_levels(variable = "INFO") |>
   plan_labels(variable = c(INFO = "Dictionaries and dates of the data")) |>
   plan_col_header(

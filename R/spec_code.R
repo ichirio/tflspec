@@ -43,6 +43,11 @@
   if (exists(name, envir = asNamespace("tflspec"), inherits = FALSE)) {
     return(get(name, envir = asNamespace("tflspec"), mode = "function"))
   }
+  # (a series' own function, defined for a run in the session)
+  senv <- .ctx("series_env")
+  if (is.environment(senv) && exists(name, envir = senv, mode = "function", inherits = FALSE)) {
+    return(get(name, envir = senv, mode = "function", inherits = FALSE))
+  }
   get(name, envir = asNamespace("rtfreporter"), mode = "function")
 }
 
@@ -68,11 +73,36 @@
 # an R value among them (`!r rtf_border(top = "single")`, a language object
 # here) runs as the program runs it.  The one way every argument of every
 # verb is run: tfl_table_plan() (the app's preview), tfl_content_run(), a
-# call inside a value.
-.spec_apply <- function(f, args, first = NULL, env = emptyenv()) {
+# call inside a value.  `call_env`: where the arguments' R is evaluated, when
+# it is not .spec_run_env() (.spec_ard_env()).
+.spec_apply <- function(f, args, first = NULL, env = emptyenv(), call_env = NULL) {
   a <- lapply(args, .spec_eval, env = env)
   if (!is.null(first)) a <- c(list(first), a)
-  do.call(f, a, envir = .spec_run_env())
+  do.call(f, a, envir = call_env %||% .spec_run_env())
+}
+
+# A step's argument that is R and reads the table's ARD (`when =
+# records_none(ard)` of plan_empty()) or its data (`plan_levels(PARAMCD =
+# listed_levels(data$PARAMCD))`) is run as the program runs it: the data as
+# `ard` and `data`, the study helpers (tfl_helpers_code()) in reach.  Made only for a
+# step with such an argument; NULL for the others.  Why t_summary needs it:
+# the other tables' plan_empty() has no `when` and takes rtfreporter's "auto"
+# (no body row, or the ARD's overall row 0), which rtfreporter judges itself.
+# t_summary has no overall row, so "auto" cannot see that no subject has a
+# record (3-1-13-2), and rtfreporter does not know ANY_RECORD; the way it
+# offers is `when =` TRUE or FALSE, the caller's judgment (SR1301:
+# `!r records_none(ard)`).
+.spec_ard_env <- function(cl, data) {
+  reads_ard <- function(a) {
+    inherits(a, "tfl_spec_expr") &&
+      any(c("ard", "data") %in% tryCatch(all.vars(parse(text = a$text)), error = function(e) character()))
+  }
+  if (!any(vapply(cl$args, reads_ard, NA))) return(NULL)
+  e <- new.env(parent = .spec_run_env())
+  eval(parse(text = tfl_helpers_code()), e)
+  assign("ard", data, envir = e)
+  assign("data", data, envir = e)
+  e
 }
 
 # Where a step's R is evaluated: with rtfreporter's and tflspec's exports in
@@ -472,10 +502,9 @@
 #' values, that `tfl_table_plan(data, spec)` applies.  The program then no
 #' longer reads the workbook, and what the workbook cannot say (a cell style,
 #' a step after the pages are made) is written under it by hand.
-#' [tfl_as_table_spec()] goes the other way.
 #'
 #' @param spec A table definition ([tfl_read_table_spec()],
-#'   [tfl_table_spec()]), or the path(s) of its workbook(s).
+#'   [tfl_table_spec()]).
 #' @param output_id The table, when the definition has several.
 #' @param data The name of the ARD in the program: the pipe starts from it
 #'   (`plan <- ard |> normalize_ard(...) |> table_plan(...)`).  With
@@ -484,7 +513,7 @@
 #' @param pipe `"|>"`, `"%>%"` or `"rstudio"` (RStudio's Insert Pipe
 #'   Operator); `NULL` follows `getOption("rtfreporter.ard_pipe")`, else
 #'   `"|>"` (see [rtfreporter::plan_template()]).
-#' @param ard_spec The ARD definition ([tfl_read_ard_spec()]), for
+#' @param ard_spec The ARD definition ([tfl_ard_spec()]), for
 #'   [rtfreporter::normalize_ard()]'s `hierarchy`; `NULL` for none.
 #' @param normalize `TRUE` to write [rtfreporter::normalize_ard()] at the
 #'   head of the pipe (its `hierarchy`, `overall` and `stack` from the
@@ -501,8 +530,7 @@ tfl_table_code <- function(spec, output_id = NULL, data = "ard",
                            plan = "plan", pipe = NULL, ard_spec = NULL,
                            normalize = TRUE) {
   study_cl <- attr(spec, "study_codelists")
-  sp <- .ard_spec_scope(.as_spec(spec, "table", "tfl_table_code",
-                                 output_id = output_id), output_id)
+  sp <- .ard_spec_scope(.as_spec(spec, "table", "tfl_table_code"), output_id)
   # (the study sheet's rounding is the setup's option, tfl_report_setup_code());
   # the items no column says (content_more), each in its place, too
   items <- .items_for_program(.plan_content_more(.plan_content_items(sp, ard_spec), sp$tables))
@@ -522,8 +550,8 @@ tfl_table_code <- function(spec, output_id = NULL, data = "ard",
   items <- .bign_header_items(items, tfl_r("bign"))
   used <- isTRUE(attr(items, "used"))
   attr(items, "used") <- NULL
-  c(.bign_code(data, n = used, labels = .bign_labels(items, .bign_var(items)),
-               total = .bign_total(items)),
+  c(.bign_code(data, n = used, labels = .bign_labels(items, .bign_vars(items)),
+               total = .bign_total(items), page = .bign_page(items)),
     .content_table_code(items, data = data, plan = plan, pipe = pipe))
 }
 

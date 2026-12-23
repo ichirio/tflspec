@@ -86,7 +86,7 @@ test_that("the four read stops", {
                "name, from, calls.*`data`")
   # no name
   expect_error(.item_from_list(list(from = "adsl", calls = one)),
-               "without `name:` is not supported yet: it comes with B-5")
+               "needs `name:` (one without a name is not supported yet)", fixed = TRUE)
   # the same, through a file
   expect_error(co_read_text(c("id: F-1", "kind: figure", "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_figure]}", "content:", "  - name: km", "    from: adsl")),
                "needs `calls:`")
@@ -95,7 +95,7 @@ test_that("the four read stops", {
                "name, from, calls")
   expect_error(co_read_text(c("id: F-1", "kind: figure", "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_figure]}", "content:", "  - from: adsl", "    calls:",
                               "      - ggplot: {}")),
-               "B-5")
+               "needs `name:`", fixed = TRUE)
 })
 
 test_that("`from:` names an object made above, or a study dataset", {

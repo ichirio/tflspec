@@ -79,7 +79,6 @@ reference:
       the short R program it stands for (`tfl_ard_code()`), or that program
       run (`tfl_build_ard()`): one study ARD.
     contents:
-      - tfl_read_ard_spec
       - tfl_ard_spec_template
       - tfl_ard_code
       - tfl_ard_data_names
@@ -115,7 +114,7 @@ reference:
     desc: >
       The `datasets`, `populations` and `analysis_data` sheets of the ARD
       spec say what is read and how the analysis data are made (see
-      `tfl_read_ard_spec()`); these write the line that reads a dataset
+      `tfl_ard_spec()`); these write the line that reads a dataset
       and give data to try things on.
     contents:
       - tfl_read_data_code
@@ -181,7 +180,6 @@ reference:
       - tfl_bign_values
       - tfl_convert_sheets_to_yaml
       - tfl_write_spec_xlsx
-      - tfl_import_spec_xlsx
       - tfl_sheets_from_yaml
   - title: Table spec and table plan
     desc: >
@@ -190,11 +188,9 @@ reference:
       (`tfl_table_code()`); a plan written in code back to a workbook.
     contents:
       - tfl_table_spec
-      - tfl_table_spec_template
       - tfl_table_plan
       - tfl_normalize_code
       - tfl_table_code
-      - tfl_as_table_spec
       - tfl_fill_widths
   - title: Template SPEC
     desc: >
@@ -219,7 +215,6 @@ reference:
       The page, the running header and footer, the titles and footnotes,
       the tokens: the document around a table, a listing or a figure.
     contents:
-      - tfl_read_report_spec
       - tfl_report
       - tfl_report_code
       - tfl_report_setup_code
@@ -251,6 +246,7 @@ reference:
       - tfl_legend_n
       - tfl_code_labels
       - tfl_check_groups
+      - tfl_check_ref
   - subtitle: Figure style
     desc: Every look-and-feel value of a study's figures, in one place.
     contents:
@@ -292,17 +288,12 @@ reference:
       - tfl_resolve_output
       - tfl_convert_sheets_to_yaml
       - tfl_write_spec_xlsx
-      - tfl_import_spec_xlsx
   - title: Reading and writing workbooks, the TOC
     desc: >
-      Each spec has its own reader and writer; several specs may share one
-      workbook. A company's table of contents becomes report specs, and an
-      ARD a JSON / YAML / XPT copy.
+      An old table definition workbook is read; a company's table of
+      contents becomes report specs, and an ARD a JSON / YAML / XPT copy.
     contents:
-      - tfl_write_ard_spec
       - tfl_read_table_spec
-      - tfl_write_table_spec
-      - tfl_write_specs
       - tfl_spec_columns
       - tfl_read_toc
       - tfl_write_ard
@@ -327,7 +318,6 @@ reference:
       - tfl_review_spec
       - tfl_review_rules
       - tfl_review_templates
-      - tfl_data_facts
   - title: Helpers
     contents:
       - tflspec_code_options

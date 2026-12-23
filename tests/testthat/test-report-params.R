@@ -213,7 +213,8 @@ test_that("SR1284 default: and sample: of one argument stop; a child's default r
 })
 
 # (the arguments a report always chooses itself: no sample, SR1299)
-rp_per_report <- c("by", "population", "param", "columns")
+# ("ref": the reference group is one of the study's groups, no default and no sample, SR0833)
+rp_per_report <- c("by", "population", "param", "columns", "ref")
 
 test_that("SR1282 SR1299 every required argument of a series template has a default, a sample, or is chosen per report", {
   skip_if(!nzchar(system.file("series", package = "tflspec")), "no series")
@@ -240,14 +241,20 @@ test_that("SR1283 a report of each series template made from its samples resolve
   first <- function(choices, args) {
     w <- choices[[1L]]
     inner <- sub("^[a-z_]+[(](.*)[)]$", "\\1", w)
-    data <- if (startsWith(inner, "adsl")) "ADSL" else args$from
+    # (levels(<var>, <data>): the data a second part names)
+    parts <- trimws(strsplit(inner, ",")[[1L]])
+    arg_of <- function(x) args[[sub("^from_args[(](.*)[)]$", "\\1", x)]]
+    data <- if (length(parts) > 1L) {
+      if (startsWith(parts[[2L]], "from_args(")) arg_of(parts[[2L]]) else parts[[2L]]
+    } else if (startsWith(inner, "adsl")) "ADSL" else args$from
+    inner <- parts[[1L]]
     switch(sub("[(].*$", "", w),
            populations = spec$populations[[1L]]$id,
            study_data = spec$datasets[[1L]]$dataset,
            vars = names(ds(data))[[1L]],
            levels = {
-             var <- if (startsWith(inner, "from_args(")) args[[sub("^from_args[(](.*)[)]$", "\\1", inner)]] else inner
-             sort(unique(ds(args$from)[[var]]))[[1L]]
+             var <- if (startsWith(inner, "from_args(")) arg_of(inner) else inner
+             sort(unique(ds(data)[[var]]))[[1L]]
            },
            stop("no first value for ", w))
   }

@@ -15,7 +15,7 @@ test_that("a cell template in Python's percent form: an error with the tflspec f
 })
 
 test_that("a figure: an argument off with its layer added; a time axis with no unit", {
-  o <- list(kind = "figure", template = list(name = "km", args = km_survival_args(
+  o <- list(kind = "figure", template = list(name = "tflspec_v1/f_km", args = km_survival_args(
     censor_marks = FALSE, risk_table = FALSE, x_label = "Time")),
     content = list(list(fn = "censor_mark", args = list(shape = "plus")),
                    list(fn = "tfl_risk_panel", args = list())))
@@ -27,6 +27,16 @@ test_that("a figure: an argument off with its layer added; a time axis with no u
   expect_identical(nrow(.check_static_rows(o, "F1")), 0L)
   # a template by name alone
   expect_identical(nrow(.check_static_rows(list(kind = "figure", template = "km_simple"), "F2")), 0L)
+  # the rule is by the definition: the KM figures of the series (a time_unit and an
+  # x_label argument) have it, a figure with no time axis does not
+  for (nm in c("f_km", "f_km_fn", "sample_km_fn", "sample_km_hybrid")) {
+    expect_true(.check_has_time_axis(paste0("tflspec_v1/", nm)), info = nm)
+  }
+  for (nm in c("f_box", "f_trend", "f_forest_hr")) expect_false(.check_has_time_axis(paste0("tflspec_v1/", nm)), info = nm)
+  p <- .check_static_rows(list(kind = "figure", template = list(name = "tflspec_v1/f_box", args = list(x_label = "Visit"))), "F3")
+  expect_identical(nrow(p), 0L)
+  p <- .check_static_rows(list(kind = "figure", template = list(name = "tflspec_v1/sample_km_fn", args = list(x_label = "Days on study"))), "F4")
+  expect_identical(p$level, "warning")
 })
 
 test_that("a listing whose every column has a width: a note", {

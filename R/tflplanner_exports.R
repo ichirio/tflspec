@@ -1,14 +1,64 @@
 #' tflspec functions tflplanner uses
 #'
-#' The AI kit, which moves to tflplanner, calls these tflspec functions (and
-#' reads these objects).  They are internal: their names and arguments may
-#' change at any time, and no one else should use them.  tflspec#1153 cuts
-#' the list down.
+#' The AI kit, which moves to tflplanner, and tflplanner's study review (the
+#' rules against the study's data and its ARD run) call these tflspec
+#' functions (and read these objects).  They are internal: their names and
+#' arguments may change at any time, and no one else should use them.  The
+#' list will get shorter.
 #'
 #' @name tflspec-for-tflplanner
+#' @aliases .adam_meta_used .adata_chain .adata_dataset .adata_of .adata_pop
+#'   .ai_facts_series .ai_paths_from_ai .ai_spec_settings .ai_widths_again
+#'   .ard_need .ard_read_problems .ard_read_vars .ard_spec_shaped
+#'   .ard_spec_split .ard_stop .arrange_re .assumption_value_text
+#'   .assumptions_rows .assumptions_write .bar_names .call_once_close
+#'   .call_once_open .calls_helper .check_rel_path .content_to_check
+#'   .conv_is_tpl_spec .csv_read .csv_write .data_file_must_exist
+#'   .define_vl_empty .derive_names .fig_pkg_env .fig_strip_library
+#'   .file_safe .half_width .is_map .is_part .is_r .items_by_row .join_names
+#'   .levels_reads .listing_data_of .method_kind .method_variables .na_or
+#'   .na_scalar .old_form_text .output_from_list .output_id_key
+#'   .output_id_regex .output_id_type .outputs_dir .own_content_data
+#'   .page_config_flat .page_known .page_output_tokens_used .parts_objects
+#'   .pop_unknown_text .population_flags .read_adam .report_confirm_rows
+#'   .report_fold_series .report_set .review_ard_sheets .review_empty
+#'   .review_finish .review_flat .review_levels .review_rows .review_source
+#'   .review_templates .rounding_default .rounding_lines .row_note .rv
+#'   .schema_formals .schema_split .series_spec_file .series_style_below
+#'   .series_template_file .series_template_rows .series_templates
+#'   .series_templates_dir .shell_code_of .spec_dir .spec_kind_sheets
+#'   .spec_one_line .spec_version .split_bar .study_file .study_files
+#'   .study_part_file .study_path .study_rounding_option .study_series_root
+#'   .study_set_ids .study_spec_or_null .style_def_page
+#'   .style_series_default .subject_data .subject_key .table_spec_problems
+#'   .toc_fields .tpl_args_placed .tpl_changed_args .tpl_is_file_name
+#'   .tpl_is_style_name .tpl_set_arg .tpl_source_in .tpl_spec_in
+#'   .tpl_spec_of .widths_assumptions .widths_given .widths_lang_is_ja
+#'   .widths_listing_set .widths_on_read .widths_print .widths_read
+#'   .widths_remember .widths_table .widths_unset .write_text_utf8
+#'   .yaml_flow_tags .yaml_handlers .yaml_out_handlers .yaml_read
+#'   .yaml_read_file .yaml_write pp_shape_names
+#' @keywords internal
+#' @rawNamespace export(.adam_meta_used)
+#' @rawNamespace export(.adata_chain)
+#' @rawNamespace export(.adata_dataset)
+#' @rawNamespace export(.adata_of)
+#' @rawNamespace export(.adata_pop)
+#' @rawNamespace export(.ai_facts_series)
+#' @rawNamespace export(.ai_paths_from_ai)
+#' @rawNamespace export(.ai_spec_settings)
+#' @rawNamespace export(.ai_widths_again)
+#' @rawNamespace export(.ard_need)
+#' @rawNamespace export(.ard_read_problems)
+#' @rawNamespace export(.ard_read_vars)
+#' @rawNamespace export(.ard_spec_shaped)
+#' @rawNamespace export(.ard_spec_split)
+#' @rawNamespace export(.ard_stop)
+#' @rawNamespace export(.arrange_re)
 #' @rawNamespace export(.assumption_value_text)
 #' @rawNamespace export(.assumptions_rows)
 #' @rawNamespace export(.assumptions_write)
+#' @rawNamespace export(.bar_names)
 #' @rawNamespace export(.call_once_close)
 #' @rawNamespace export(.call_once_open)
 #' @rawNamespace export(.calls_helper)
@@ -19,6 +69,7 @@
 #' @rawNamespace export(.csv_write)
 #' @rawNamespace export(.data_file_must_exist)
 #' @rawNamespace export(.define_vl_empty)
+#' @rawNamespace export(.derive_names)
 #' @rawNamespace export(.fig_pkg_env)
 #' @rawNamespace export(.fig_strip_library)
 #' @rawNamespace export(.file_safe)
@@ -26,7 +77,11 @@
 #' @rawNamespace export(.is_map)
 #' @rawNamespace export(.is_part)
 #' @rawNamespace export(.is_r)
+#' @rawNamespace export(.items_by_row)
+#' @rawNamespace export(.join_names)
+#' @rawNamespace export(.levels_reads)
 #' @rawNamespace export(.listing_data_of)
+#' @rawNamespace export(.method_kind)
 #' @rawNamespace export(.method_variables)
 #' @rawNamespace export(.na_or)
 #' @rawNamespace export(.na_scalar)
@@ -47,9 +102,17 @@
 #' @rawNamespace export(.report_confirm_rows)
 #' @rawNamespace export(.report_fold_series)
 #' @rawNamespace export(.report_set)
+#' @rawNamespace export(.review_ard_sheets)
 #' @rawNamespace export(.review_empty)
+#' @rawNamespace export(.review_finish)
+#' @rawNamespace export(.review_flat)
 #' @rawNamespace export(.review_levels)
+#' @rawNamespace export(.review_rows)
+#' @rawNamespace export(.review_source)
+#' @rawNamespace export(.review_templates)
+#' @rawNamespace export(.rounding_default)
 #' @rawNamespace export(.rounding_lines)
+#' @rawNamespace export(.row_note)
 #' @rawNamespace export(.rv)
 #' @rawNamespace export(.schema_formals)
 #' @rawNamespace export(.schema_split)
@@ -64,6 +127,7 @@
 #' @rawNamespace export(.spec_kind_sheets)
 #' @rawNamespace export(.spec_one_line)
 #' @rawNamespace export(.spec_version)
+#' @rawNamespace export(.split_bar)
 #' @rawNamespace export(.study_file)
 #' @rawNamespace export(.study_files)
 #' @rawNamespace export(.study_part_file)
@@ -76,6 +140,7 @@
 #' @rawNamespace export(.style_series_default)
 #' @rawNamespace export(.subject_data)
 #' @rawNamespace export(.subject_key)
+#' @rawNamespace export(.table_spec_problems)
 #' @rawNamespace export(.toc_fields)
 #' @rawNamespace export(.tpl_args_placed)
 #' @rawNamespace export(.tpl_changed_args)
@@ -153,8 +218,8 @@ tfl_report_printed_titles <- function(spec, output_id, fill = TRUE) {
 
 #' @section tfl_reports_printed_titles():
 #' The printed titles of several reports, or of every report, in one call
-#' (tflplanner's K05 over a study): the study's reports are read once
-#' (tflspec#1389).  A named list, never simplified: its names the ids in
+#' (tflplanner's K05 over a study): the study's reports are read
+#' once.  A named list, never simplified: its names the ids in
 #' the order given (`output_ids = NULL`: every report, in
 #' [tfl_read_outputs()]'s order), each element what
 #' `tfl_report_printed_titles(spec, id, fill)` gives (`character()` when

@@ -64,23 +64,3 @@ test_that("the code, run, is what tfl_content_run() makes", {
   expect_identical(pages(env$plan), pages(direct))
 })
 
-test_that("every table case: its code, run, is what its content makes directly", {
-  skip_on_cran()
-  skip_if_not_installed("cards")
-  env <- new.env(parent = globalenv())
-  cases <- source(test_path("fixtures", "table-cases.R"), local = env)$value
-  pages <- function(p) suppressMessages(rtfreporter::plan_apply(p, "table"))
-  n <- 0L
-  for (nm in names(cases)) {
-    p <- eval(cases[[nm]], env)
-    sp <- suppressMessages(tfl_as_table_spec(p, output_id = "T", compare = FALSE))
-    out <- spec_output("table", "T", content = tflspec:::.plan_content_from_sheets(sp, "T"))
-    run_env <- study_env()
-    run_env$data <- p$data
-    eval(parse(text = c("library(rtfreporter)", tfl_content_code(out, data = "data", pipe = "|>"))),
-         run_env)
-    expect_identical(pages(run_env$plan), pages(spec_content_run(out, p$data)), label = nm)
-    n <- n + 1L
-  }
-  expect_gt(n, 40L)
-})

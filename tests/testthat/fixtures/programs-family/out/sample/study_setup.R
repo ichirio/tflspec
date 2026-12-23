@@ -50,6 +50,9 @@ path_runs         <- "runs"
 path_logs_preview <- "logs/preview"
 path_docs         <- "docs"
 
+# the folder the reports' RTFs go to, made when it is missing
+dir.create(path_tfl, recursive = TRUE, showWarnings = FALSE)
+
 study_id          <- "SAMPLE-01"
 study_title       <- "Sample study (tflspec's oncology sample data)"
 study_short_title <- NA_character_
@@ -159,6 +162,10 @@ delayedAssign("adtte", study$adam$adtte)
 # the functions the programs call (tflplanner writes them); where this file
 # runs (a program: the global environment; a preview: its own)
 source("programs/study_helpers.R", local = environment())
+
+# the study's code lists, read by their exact name: study$codelists$X for a list
+# the study has not got stops and says so (no part of a name is matched)
+study$codelists <- codelists_exact(study$codelists)
 
 # ---- the study's setup code (the study's Setup code)
 # Setup code: runs first in every ARD and report program of this study.

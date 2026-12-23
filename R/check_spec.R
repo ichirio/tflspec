@@ -1,8 +1,7 @@
 #' Check a study's SPEC against the packages installed: one call
 #'
 #' Everything tflspec can say about a study's reports before their programs
-#' run, in one table, each row at one of three levels -- the person's
-#' definition of 2026-10-29:
+#' run, in one table, each row at one of three levels:
 #'
 #' * `error`: the file cannot be read as a SPEC (its YAML, or a key or a
 #'   value the schema does not have, an analysis the ARD definition
@@ -52,7 +51,16 @@
 #' every report is checked; `output_id` `NA`, `part` `"study"`, `item`
 #' `"codelists: <list>"`): a code twice is an `error` (the study reads its
 #' first label and still opens), a code that is a number in the YAML (an
-#' unquoted `01`) a `warning` to quote it.  The packages' installed versions come with
+#' unquoted `01`) a `warning` to quote it.  With `adam`, a report that uses
+#' text variables the study has no code list of (an analysis's `by`, a
+#' categorical analysis's `variables`) and no number variable for (`SEXN` for
+#' `SEX`) gets one `note`, `part` `"codelists"`, `item` the variables: their
+#' order is not set by a code list.  One more `note` for the study (`output_id`
+#' `NA`, `part` `"study"`, `item` `"codelists: <variables>"`) names all the
+#' variables the checked reports use with no list, those with a number
+#' variable too: a value nobody has does not appear.  No note for a number, a
+#' factor, or a variable with a list of the study, the series, the report or
+#' the define.  The packages' installed versions come with
 #' it, as an attribute.  A GUI's check button and the AI's run call it.
 #'
 #' A table's column header N: a header text with `{n}` (and no `values` of
@@ -86,8 +94,10 @@
 #'   listing or figure object made and laid out as [tfl_run_output()]
 #'   does, into a temporary RTF that is removed -- so that a report with no
 #'   row can be made; one that cannot has an `error` row, `part`
-#'   `"build"`.  A few seconds a report.  `FALSE` (default): the checks
-#'   above only.
+#'   `"build"`.  A data row whose conditions (the template's and the
+#'   report's, added together) leave no record is a `warning` row, item
+#'   `"data.where"`, with the conditions and whose each is.  A few seconds a
+#'   report.  `FALSE` (default): the checks above only.
 #' @param tokens A named list of text, `list(OUTPUT_SECTION = "Demographics")`:
 #'   tokens of every report's own layer, the same layer as its top-level
 #'   `tokens:` (see [tfl_report()]).  A name in both a report's `tokens:` and
@@ -123,8 +133,8 @@
 #'   variables, the data row's where, duplicates in the data).  Not for the
 #'   methods that count records or events or each subject once themselves,
 #'   data with no subject variable, or a step that cannot be run here
-#'   (`then`, `code`, condition rows).  And a data row's `subjects_by` (spec
-#'   1-10-3-2): a column of it that is not in the row's data or in the data
+#'   (`then`, `code`, condition rows).  And a data row's `subjects_by`: a
+#'   column of it that is not in the row's data or in the data
 #'   of its `subjects_in`, where the columns are known here, is an `error`
 #'   row naming the data row.
 #'
@@ -150,8 +160,10 @@
 #'   (`"file"`, `"study"`, `"ard"`, `"content"`, `"program"`, `"figure"`,
 #'   `"codelists"`, `"build"`), `item` (the file, the
 #'   analysis, the function and argument, the figure's part and
-#'   field, or the code list's column), `level` (`"error"`, `"warning"`, `"note"`, `"check"`) and
-#'   `message`.  Its attributes: `versions`, a data frame of the key
+#'   field, or the code list's column), `level` (`"error"`, `"warning"`, `"note"`, `"check"`),
+#'   `message` and `settled_by`: `"user"` for a row only the user can settle (the company's
+#'   own `COMPANY` still the series' sample word, say), `""` for every row a
+#'   rewritten report can settle.  Its attributes: `versions`, a data frame of the key
 #'   packages (`package`, `installed`, `NA` when not installed); `ids`, the
 #'   reports checked (the OK ones too); `kinds`, each report's kind, named
 #'   by id; `outputs_dir`, the folder the report files are in, from the
@@ -165,7 +177,8 @@
 #'   haven::write_xpt(as.data.frame(lapply(adsl, chr)), file.path(d, "adam", "adsl.xpt"))
 #'   dir.create(file.path(d, "spec", "outputs"), recursive = TRUE, showWarnings = FALSE)
 #'   writeLines(c("spec_version: 3", "study_id: STUDY", "title: Example study",
-#'              "settings: {output_path: output/tfl, program_dir: programs/tfl, file: '{output_id}.rtf'}",
+#'              "settings:", "  output_path: output/tfl", "  program_dir: programs/tfl",
+#'              "  file: '{output_id}.rtf'",
 #'              "keys: {id: USUBJID}"), file.path(d, "study.yml"))
 #'   writeLines(c("datasets:", "  - {dataset: ADSL, level: ADaM, path: adam/adsl.xpt}",
 #'              "populations:", "  - id: SAF", "    dataset: ADSL",
@@ -197,8 +210,15 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
   # read without it -- R/spec_keys.R)
   key_rows <- .check_rows()
   if (is.character(study) && length(study) == 1L) {
+    # (a folder with no study.yml reads as an empty study: said first, so
+    # that the rows after it are not taken for the study's own)
+    if (dir.exists(study) && !file.exists(.study_path("study", study))) {
+      key_rows <- .check_rows(NA_character_, "study", "study.yml", "error", sprintf(
+        "%s has no study.yml: is this the study folder? A study folder has study.yml and spec/.",
+        study))
+    }
     study <- tryCatch(tfl_read_study_spec(study), tflspec_spec_keys = function(e) {
-      key_rows <<- .spec_keys_check_rows(e$problems)
+      key_rows <<- rbind(key_rows, .spec_keys_check_rows(e$problems))
       e$spec
     })
   }
@@ -412,14 +432,11 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
       # (an own function defined nowhere: a mistyped method, R/check_spec_own_fn.R)
       rows[[length(rows) + 1L]] <- .check_own_fn_rows(own_fns, o, id, study)
     }
-    # (a `plot:` key that does nothing in the template: a warning of the report;
-    # a rounding argument is an error of it, SR0359)
-    ro <- tryCatch(withCallingHandlers(tfl_resolve_output(o, study, tokens = tokens),
-      tfl_plot_key_unused = function(w) {
-        add(output_id = id, part = "plot", item = w$key, level = "warning", message = w$text)
-        invokeRestart("muffleWarning")
-      }), error = function(e) e)
+    # (a rounding argument is an error of the report, SR0359)
+    ro <- tryCatch(tfl_resolve_output(o, study, tokens = tokens), error = function(e) e)
     if (inherits(ro, "error")) {
+      # (a kind its template does not make: the chain's row said it, once)
+      if (inherits(ro, "tflspec_kind_mismatch")) next
       add(output_id = id, part = "content", item = if (inherits(ro, "tflspec_rounding_arg")) ro$item else "",
           level = "error", message = one(ro))
       next
@@ -430,6 +447,9 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
       add(output_id = id, part = "page", item = paste0(miss$band, " ", miss$line, ": {", miss$token, "}"),
           level = "error", message = .page_missing_text(miss))
     }
+    # (COMPANY still the series' sample value, printed: SR1369, K29)
+    sm <- .page_sample_token_rows(ro, study, id)
+    if (nrow(sm)) rows[[length(rows) + 1L]] <- sm
     # (a header that shows BIGN's N: the N check looks at that N only)
     if (.bign_shown(ro)) n_shown <- c(n_shown, id)
     # its own titles under a study header that prints the label, the title
@@ -471,36 +491,21 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
     # (R/check_spec_layout.R)
     rows[[length(rows) + 1L]] <- .check_layout_rows(ro, id)
     if (inherits(ro$content, "tfl_r")) next
-    # a figure's content key (`figure: {name, args}`): its name is one of the
-    # table's (.fig_content_table()), its program is written
-    if (identical(ro$kind, "figure") && !is.null(ro$figure)) {
+    # a figure drawn by a content function's card (`- km_curves: {...}`,
+    # .fig_content_table()): its program is written
+    fig_card <- if (identical(ro$kind, "figure")) tryCatch(.fig_content_card(ro), error = function(e) e)
+    if (!is.null(fig_card)) {
       r <- tryCatch(suppressMessages(suppressWarnings(tfl_content_code(ro))), error = function(e) e)
       if (inherits(r, "error")) {
         add(output_id = id, part = "figure", item = "figure", level = "error", message = one(r))
       }
       next
     }
+    # a figure designer's design (its layers as the content): an old form
     if (identical(ro$kind, "figure") && !.fig_new_content(ro$content)) {
-      bad_design <- function(e) {
-        data.frame(part = "", field = "", problem = conditionMessage(e), stringsAsFactors = FALSE)
-      }
-      fd <- tryCatch(.fig_design_of_output(ro, study$dir), error = identity)
-      p <- if (inherits(fd, "error")) bad_design(fd) else tryCatch(tfl_check_fig_design(fd), error = bad_design)
-      # the design tflplanner opens (the sheets' one: a template expanded,
-      # its plot settings joined) is checked as it checks it, so a draft it
-      # would refuse is an error here
-      pd <- tryCatch(suppressWarnings(
-        tfl_sheets_from_spec(study, stats::setNames(list(o), id), templates = "expand")$figures[[id]]),
-        error = function(e) NULL)
-      if (is.list(pd) && length(Filter(length, pd))) {
-        # (with the objects the report's data rows and items make, #1268)
-        p <- unique(rbind(p, tryCatch(tfl_check_fig_design(structure(pd, class = "tfl_fig_design",
-                                                                     objects = attr(fd, "objects", exact = TRUE))),
-                                      error = bad_design)))
-      }
-      if (nrow(p)) {
-        add(output_id = id, part = "figure", item = paste0(p$part, "$", p$field),
-            level = "error", message = p$problem)
+      if (length(ro$content)) {
+        add(output_id = id, part = "figure", item = "content", level = "error",
+            message = .old_form_text("fig_design"))
       }
       next
     }
@@ -571,6 +576,17 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
   rows[[length(rows) + 1L]] <- .check_n_subject_rows(study, adam, setdiff(ids, bad), get_df = get_df)
   # (and a data row's subjects_by, a column of both data, R/check_spec_subjects_by.R)
   rows[[length(rows) + 1L]] <- .check_subjects_by_rows(study, adam, setdiff(ids, bad), get_df = get_df)
+  # (and a column whose numeric partner is not one to one with it, which
+  # order_levels() then leaves in today's order, R/check_spec_partner.R)
+  rows[[length(rows) + 1L]] <- .check_partner_rows(study, adam, setdiff(ids, bad), get_df = get_df)
+  # (and a column variable's group in the data that the report's list of groups lacks,
+  # R/check_spec_groups.R, SR1388)
+  rows[[length(rows) + 1L]] <- .check_groups_rows(study, adam, setdiff(ids, bad), outs, get_df = get_df)
+  # (and the datasets and columns an analysis names, R/check_spec_columns.R)
+  rows[[length(rows) + 1L]] <- .check_columns_rows(study, adam, setdiff(ids, bad), get_df = get_df,
+                                                   said = do.call(rbind, rows)$message)
+  # (and a variable with no code list: its order and its empty levels, R/check_spec_no_codelist.R)
+  rows[[length(rows) + 1L]] <- .check_no_codelist_rows(study, adam, setdiff(ids, bad), outs, get_df = get_df)
   out <- do.call(rbind, rows)
   out <- out[is.na(out$output_id) | out$output_id %in% ids, , drop = FALSE]
   if (isTRUE(build) && !is.null(study$dir)) {
@@ -579,6 +595,8 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
     if (length(clean)) out <- rbind(out, .check_build_rows(outs[clean], study))
   }
   rownames(out) <- NULL
+  # (the rows only the user can settle are marked, R/check_spec_rules.R)
+  out <- .check_settled_by(out)
   attr(out, "versions") <- .check_versions()
   attr(out, "ids") <- ids
   attr(out, "kinds") <- kinds[intersect(ids, names(kinds))]
@@ -616,9 +634,20 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
     # table's plan items run only when it is laid out), in a folder of its
     # own that is removed with whatever the writing left beside it
     tmp <- tempfile("check-build")
+    notes <- new.env()
+    none <- character()
     e <- tryCatch({
-      built <- .output_build_content(outs[[id]], study)
-      tryCatch(.output_write_rtf(outs[[id]], built, study, file.path(tmp, paste0(id, ".rtf"))),
+      # (a data row whose conditions, the template's and the report's, leave no record:
+      # the program says so in a message; the check shows it as a warning)
+      built <- withCallingHandlers(
+        .output_build_content(outs[[id]], study),
+        message = function(m) {
+          if (grepl("no record meets all the conditions", conditionMessage(m), fixed = TRUE)) {
+            none <<- c(none, trimws(conditionMessage(m)))
+          }
+        })
+      tryCatch(.output_write_rtf(outs[[id]], built, study, file.path(tmp, paste0(id, ".rtf")),
+                                 notes = notes),
                error = function(e) .ard_stop(paste0("the RTF: ", conditionMessage(e))))
       NULL
     }, error = function(e) e, finally = unlink(tmp, recursive = TRUE))
@@ -627,6 +656,15 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
         output_id = id, part = "build", item = "", level = "error",
         message = paste("the report cannot be made:", .spec_one_line(conditionMessage(e))))
       next
+    }
+    for (m in unique(none)) {
+      rows[[length(rows) + 1L]] <- .check_rows(
+        output_id = id, part = "build", item = "data.where", level = "warning", message = .spec_one_line(m))
+    }
+    # a cell template of the report's own that its rows never reach
+    if (!is.null(notes$msgs)) {
+      rows[[length(rows) + 1L]] <- .check_unreached_rows(id, notes$msgs, built, outs[[id]]$content,
+                                                         .cell_templates_before(outs[[id]], study))
     }
     # a table, listing or figure made, not placed (`page: layout:`) and not
     # used by another object: a note, not a stop (canon 11-28); a helper
@@ -654,8 +692,10 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
 #' @param problems [tfl_check_spec()]'s result.
 #' @return A data frame, one row a report: `output_id`, `level`
 #'   (`"ERROR"`, `"WARNING"`, `"OK"`), `errors`, `warnings`, `notes`
-#'   (the counts), `confirms` (how many marked to confirm) and `confirm`
-#'   (their texts, `; ` between them; `NA` for none).
+#'   (the counts), `confirms` (how many marked to confirm), `confirm`
+#'   (their texts, `; ` between them; `NA` for none) and `user` (how many
+#'   of the error and warning rows only the user can settle, the
+#'   `settled_by` column of `problems`; 0 when it has none).
 #' @seealso [tfl_check_spec()], [tfl_check_fix_text()]
 #' @keywords internal
 #' @export
@@ -664,7 +704,7 @@ tfl_check_reports <- function(problems) {
   if (!length(ids)) {
     return(data.frame(output_id = character(), level = character(), errors = integer(),
                       warnings = integer(), notes = integer(), confirms = integer(),
-                      confirm = character(), stringsAsFactors = FALSE))
+                      confirm = character(), user = integer(), stringsAsFactors = FALSE))
   }
   n <- function(id, lv) sum(problems$level == lv & (is.na(problems$output_id) | problems$output_id == id))
   errors <- vapply(ids, n, 1L, lv = "error")
@@ -678,6 +718,12 @@ tfl_check_reports <- function(problems) {
              level = ifelse(errors > 0L, "ERROR", ifelse(warnings > 0L, "WARNING", "OK")),
              errors = unname(errors), warnings = unname(warnings), notes = unname(notes),
              confirms = vapply(ids, n, 1L, lv = "check"), confirm = unname(confirm),
+             user = vapply(ids, function(id) {
+               s <- problems$settled_by
+               if (is.null(s)) return(0L)
+               sum(s %in% "user" & problems$level %in% c("error", "warning") &
+                     (is.na(problems$output_id) | problems$output_id == id))
+             }, 1L),
              stringsAsFactors = FALSE, row.names = NULL)
 }
 
@@ -685,7 +731,8 @@ tfl_check_reports <- function(problems) {
 #'
 #' For each report [tfl_check_spec()] put at `ERROR` or `WARNING`, the
 #' text to paste into the agent's chat: which file, which report, what is
-#' wrong where (each `error` and `warning` row), and what not to change --
+#' wrong where (each `error` and `warning` row, but the rows only the user
+#' can settle, `settled_by` `"user"`), and what not to change --
 #' the common rules are in `ai/AGENTS.md` and the instructions, which the
 #' text names rather than repeats.  In English, or in Japanese
 #' (`language = "ja"`); tflspec's own messages stay as they are.
@@ -716,6 +763,9 @@ tfl_check_fix_text <- function(problems, language = "en", output_id = NULL) {
     ins <- if (identical(kind, "figure")) "ai/instructions-figure.md" else "ai/instructions-table.md"
     p <- problems[problems$level %in% c("error", "warning") &
                     (is.na(problems$output_id) | problems$output_id == id), , drop = FALSE]
+    # (a row only the user can settle is not a fix for the agent, R/check_spec_rules.R)
+    if ("settled_by" %in% names(p)) p <- p[!p$settled_by %in% "user", , drop = FALSE]
+    if (!nrow(p)) next
     where <- ifelse(nzchar(p$item), paste0(p$part, ", ", p$item), p$part)
     items <- sprintf("- %s (%s): %s", toupper(p$level), where, p$message)
     txt <- if (ja) c(
@@ -759,7 +809,7 @@ tfl_check_fix_text <- function(problems, language = "en", output_id = NULL) {
 # not as data rows: spec 1-10-1-1 (SR1336), its check's error 1-12-7-2
 # (SR1339)
 .data_map_check_text <- paste0(
-  "data must be a list of data rows (spec 1-10); the map form ({source: ..., object: ..., ",
+  "data must be a list of data rows; the map form ({source: ..., object: ..., ",
   "steps: ...}) is no longer read: write each dataset as a row `- {id: <name>, from: <DATASET>, ...}`")
 
 # Does the report file `f` write its `data:` as a map?

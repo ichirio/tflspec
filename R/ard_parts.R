@@ -42,15 +42,14 @@
 #' function's name (`stats::var`), read and never run.
 #'
 #' A file is given where a catalog is taken -- `statistics =` and
-#' `methods =` of [tfl_ard_spec()], [tfl_read_ard_spec()],
-#' [tfl_write_ard_spec()], [tfl_ard_code()], [tfl_build_ard()], and
+#' `methods =` of [tfl_ard_spec()], [tfl_ard_code()], [tfl_build_ard()], and
 #' `standards$ard_statistics` / `standards$ard_methods` of the program
 #' makers ([tfl_ard_program()], [tfl_setup_program()]) -- as its path, in
 #' place of the data frame.  The file is the whole part: a one-row methods
 #' file gives one method, never merged with another.
 #'
-#' The core series `tflspec_v1` has both beside its `series.yml` (canon
-#' 12-12: the standards are the series', none is tflspec's):
+#' The core series `tflspec_v1` has both beside its `series.yml` (the
+#' standards are the series', none is tflspec's):
 #' `file.path(tfl_series_dir("tflspec_v1"), "ard_methods.yml")`.
 #'
 #' @param file The part file (`ard_methods.yml`, `ard_statistics.yml`).

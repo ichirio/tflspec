@@ -89,7 +89,7 @@ ICH E9 and the CDISC Analysis Results Standard call an analysis set:
 | T-14-2-2 | KM | cardx::ard_survival_survfit | ADTTE | ITT | | TRT01P | y = "survival::Surv(AVAL, 1 - CNSR)", times = c(6, 12) |
 
 ```r
-spec <- tfl_read_ard_spec("spec/ard_spec.xlsx")
+spec <- tfl_ard_spec(sheets)            # the sheets, a list of data frames
 cat(tfl_ard_code(spec), sep = "\n")     # the cards / cardx program
 ard  <- tfl_build_ard(spec)             # or run it: one study ARD
 ```
@@ -106,13 +106,10 @@ The table's roles and the rtfreporter plan verbs, one sheet a grain:
 `col_header`.
 
 ```r
-spec <- tfl_read_report_spec(c("report.xlsx", "tables.xlsx"), output_id = "DM")
+spec <- tfl_table_spec(sheets)          # the table and report sheets
 plan <- tfl_table_plan(normalize_ard(tfl_ard_for(ard, "DM")), spec)
 tfl_table_code(spec)                     # or the program: table_plan() |> plan_*()
 ```
-
-A plan written in code goes back to a workbook with `tfl_as_table_spec()`,
-which names what a sheet cannot carry and compares the RTF.
 
 ## Report spec
 
@@ -132,7 +129,7 @@ Two sheets keyed by `output_id`: `listings` (the dataset, `where`, `sort`,
 rows a page) and `listing_cols` (one row a printed column).
 
 ```r
-spec  <- tfl_read_listing_spec("spec/listing_figure_spec.xlsx")
+spec  <- tfl_listing_spec(listings, listing_cols)
 tfl_listing_code(spec, "L-16-2-7", datasets = catalog)   # the program
 ```
 

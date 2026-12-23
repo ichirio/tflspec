@@ -1,4 +1,4 @@
-# The code SPEC's figure content key, `figure: {name, args}`: a series
+# The code SPEC's figure content card (`- km_curves: {...}`): a series
 # figure template written out (tfl_template_to_spec()), through YAML and the
 # sheets, and its program (tfl_content_code()).  Fictional data only.
 
@@ -8,7 +8,7 @@ fk_lines <- function() {
            "template:", "  name: tflspec_v1/f_km_fn", "  population: ITT", "  param: OS", "  time_unit: months",
            "  by: TRT01A"),
     forest = c("id: F-22", "kind: figure", "label: Forest", "data:", "  - id: adsl_sub", "    population: ITT",
-               "template:", "  name: tflspec_v1/f_forest_hr", "  param: OS", "  subgroup_vars: [SEX]",
+               "template:", "  name: tflspec_v1/f_forest_hr", "  ref: Drug X", "  param: OS", "  subgroup_vars: [SEX]",
                "  by: TRT01A", "  comparison: Drug X",
                "  conditions:", "    - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}"))
 }
@@ -35,7 +35,7 @@ fk_spec <- function(lines, d) {
 # the lines after the first (a comment saying where the call came from)
 fk_body <- function(code) as.character(code)[-1L]
 
-test_that("tfl_template_to_spec() writes figure: {name, args} for a series figure template", {
+test_that("SR0155 tfl_template_to_spec() writes the content function's card for a series figure template", {
   skip_on_cran()
   skip_if_not_installed("haven")
   d <- file.path(tempdir(), "fig-key-1")
@@ -45,22 +45,24 @@ test_that("tfl_template_to_spec() writes figure: {name, args} for a series figur
   km <- fk_spec(fk_lines()$km, d)
   # (B names the style its template's chain folds on, canon 12-01 :520)
   expect_identical(km$template$name, "tflspec_v1/page_standard+style_figure")
-  expect_identical(km$figure$name, "km_curves")
+  expect_null(km$figure)
+  k <- .fig_content_card(km)
+  expect_identical(k$name, "km_curves")
   # the model's arguments, then the function's params
-  expect_setequal(names(km$figure$args)[1:3], c("by", "time", "censor"))
-  expect_identical(km$figure$args$by, "TRT01A")
-  expect_identical(km$figure$args$time_unit, "months")
-  expect_identical(km$figure$args$legend, "bottom")
+  expect_identical(names(k$args)[1:3], c("by", "time", "censor"))
+  expect_identical(k$args$by, "TRT01A")
+  expect_identical(k$args$time_unit, "months")
+  expect_identical(k$args$legend_position, "bottom")
   fo <- fk_spec(fk_lines()$forest, d)
   # (axis_title_width: the study's figure style's, 50, as resolved)
-  expect_identical(fo$figure, list(name = "forest_hr", args = list(comparison = "Drug X", overall_label = "All subjects",
+  expect_identical(.fig_content_key(fo), list(name = "forest_hr", args = list(comparison = "Drug X", overall_label = "All subjects",
                                                                     size_by_n = FALSE, bold_headings = FALSE, n_text = TRUE,
                                                                     hr_cell = "{estimate:.2f} ({conf.low:.2f}, {conf.high:.2f})",
                                                                     conf_level = 0.95,
                                                                     axis_title_width = 50)))
 })
 
-test_that("the key goes through YAML and the sheets, and writes the same call as the template's path", {
+test_that("the card goes through YAML and the sheets, and writes the same call as the template's path", {
   skip_on_cran()
   skip_if_not_installed("haven")
   d <- file.path(tempdir(), "fig-key-2")
@@ -75,24 +77,23 @@ test_that("the key goes through YAML and the sheets, and writes the same call as
     f <- file.path(d, "spec", "outputs", paste0(spec$id, ".yml"))
     tfl_write_output(spec, f)
     txt <- paste(readLines(f), collapse = "\n")
-    expect_match(txt, "figure:\n  name: ", fixed = TRUE, info = k)
+    expect_match(txt, paste0("content:\n  - ", .fig_content_card(spec)$name, ":\n"), fixed = TRUE, info = k)
     back <- tfl_read_output(f)
-    expect_equal(back$figure, spec$figure, info = k)
+    expect_equal(.fig_content_key(back), .fig_content_key(spec), info = k)
     # the program: the same call as the template's own path
     ref <- tfl_content_code(tfl_template_resolve(tflspec:::.series_read_yaml(
       { g <- tempfile(fileext = ".yml"); writeLines(lines, g); g }), study = st$study))
     expect_identical(fk_body(tfl_content_code(back)), fk_body(ref), info = k)
     expect_identical(fk_body(tfl_content_code(spec)), fk_body(ref), info = k)
-    # the sheets: the design list has it, and YAML from the sheets has it again
+    # the sheets, and YAML from the sheets has it again
     sh <- suppressWarnings(tfl_sheets_from_yaml(d))
-    expect_equal(sh$figures[[spec$id]]$figure, spec$figure, info = k)
     out <- file.path(tempdir(), paste0("fig-key-out-", k))
     unlink(out, recursive = TRUE)
     copy_series_templates(out, series = "tflspec_v1")
     suppressMessages(suppressWarnings(tfl_yaml_from_sheets(sh, out)))
     g <- list.files(out, paste0("^", spec$id, "[.]yml$"), recursive = TRUE, full.names = TRUE)
     expect_length(g, 1L)
-    expect_equal(tfl_read_output(g[[1L]])$figure, spec$figure, info = k)
+    expect_equal(.fig_content_key(tfl_read_output(g[[1L]])), .fig_content_key(spec), info = k)
     unlink(out, recursive = TRUE)
     unlink(f)
   }
@@ -121,13 +122,12 @@ test_that("a code SPEC's figure program runs to a ggplot", {
   expect_no_error(ggplot2::ggplot_build(p))
 })
 
-test_that("an unknown figure name, a missing model argument, and figure: with content: stop", {
+test_that("a missing model argument, an unknown argument, and the card beside others stop", {
   o <- spec_output("figure", "F-9")
-  o$figure <- list(name = "waterfall")
-  expect_error(tfl_content_code(o), "km_curves, forest_hr")
-  o$figure <- list(name = "km_curves", args = list(by = "TRT01A"))
-  expect_error(tfl_content_code(o), "needs time, censor")
-  o$figure <- list(name = "forest_hr")
-  o$content <- list(tfl_item("ggplot", list()))
-  expect_error(tfl_content_code(o), "no `content:`")
+  o$content <- list(tfl_item("km_curves", list(by = "TRT01A")))
+  expect_error(tfl_content_code(o), "the card km_curves needs time, censor")
+  o$content <- list(tfl_item("forest_hr", list(colour = "red")))
+  expect_error(tfl_content_code(o), "forest_hr() takes no argument colour", fixed = TRUE)
+  o$content <- list(tfl_item("forest_hr", list()), tfl_item("ggplot", list()))
+  expect_error(tfl_content_code(o), "is that card alone in `content:`", fixed = TRUE)
 })

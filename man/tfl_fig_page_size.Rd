@@ -7,8 +7,7 @@
 tfl_fig_page_size(spec, output_id = NULL, native = c(6.5, 4.5))
 }
 \arguments{
-\item{spec}{A report definition (\code{\link[=tfl_read_report_spec]{tfl_read_report_spec()}}), or the
-path(s) to read it from.}
+\item{spec}{A report definition (\code{\link[=tfl_read_table_spec]{tfl_read_table_spec()}}, \code{\link[=tfl_table_spec]{tfl_table_spec()}}).}
 
 \item{output_id}{The report, when \code{spec} defines several.}
 
