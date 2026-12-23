@@ -84,8 +84,9 @@ test_that("SR1038 SR1039 SR1041: panels, log axes, equal axes", {
   expect_match(code, "scale_x_log10()", fixed = TRUE)
   expect_match(code, "scale_y_log10()", fixed = TRUE)
   expect_match(code, "coord_fixed(", fixed = TRUE)
+  expect_match(sr_code(c("  x_min: 0", "  y_max: 100")), "coord_cartesian(xlim = c(0, NA), ylim = c(NA, 100))", fixed = TRUE)
   plain <- sr_code()
-  expect_false(grepl("facet_wrap|log10|coord_fixed", plain))
+  expect_false(grepl("facet_wrap|log10|coord_fixed|coord_cartesian", plain))
 })
 
 test_that("SR1042: the groups are in the code list's order", {

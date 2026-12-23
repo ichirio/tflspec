@@ -84,7 +84,7 @@ params:
     sample: BASE
     description: The x axis variable (BASE, a peak value ...); one value a subject.
     help: {ja: "x 軸の変数（BASE、ピーク値など）。被験者ごとに 1 つの値。"}
-  y:
+  "y":
     type: column
     input: pick
     choices: vars(rec_sub)
@@ -341,8 +341,9 @@ derive:
   sp_use_y_range: {first: ["{y_min}", "{y_max}"]}
   sp_x_range: {if: "{sp_use_x_range}", then: "c({sp_x_from}, {sp_x_to})"}
   sp_y_range: {if: "{sp_use_y_range}", then: "c({sp_y_from}, {sp_y_to})"}
-  sp_use_range_any: {first: ["{sp_x_range}", "{sp_y_range}"]}
-  sp_use_range: {if: "{equal_axes}", else: "{sp_use_range_any}"}
+  sp_range_any: {first: ["{sp_x_range}", "{sp_y_range}"]}
+  sp_use_range_on: {if: "{sp_range_any}", then: true}
+  sp_use_range: {if: "{equal_axes}", else: "{sp_use_range_on}"}
   sp_equal: {if: "{equal_axes}", then: true}
   sp_use_facet: {if: "{facet}", then: true}
   sp_facets: {if: "{facet}", then: "ggplot2::vars({facet})"}
