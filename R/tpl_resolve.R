@@ -1400,8 +1400,12 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   for (v in names(value_labels)) {
     vl <- value_labels[[v]]
     if (is.null(vl) || inherits(vl, "tfl_unset")) next
-    if (.has_study_ref(vl)) {
-      # a study list (R): the heading goes in front of it in R
+    if (inherits(vl, "tfl_r")) {
+      # R (a study list, c(F = "Female")): the heading goes in front of it in R
+      if (inherits(try(str2lang(as.character(unclass(vl))), silent = TRUE), "try-error")) {
+        stop("template ", template, ": value_labels: ", v, " is neither a map ({code: text}) nor R: ",
+             as.character(unclass(vl)), call. = FALSE)
+      }
       head <- out[[v]]
       out[[v]] <- if (is.null(head)) vl else .tr_label_pair(v, head, vl)
       next
