@@ -64,3 +64,12 @@ test_that("SR1379: .rows_over() adds where lists, template's conditions first", 
   expect_identical(as.character(x$where), "C == 3")
 })
 
+
+test_that("SR1379: two conditions that differ only in blanks are one; a blank inside a string makes them two", {
+  base <- list(list(id = "r", where = tfl_r("PARAMCD == \"OS\"")))
+  one <- function(w) as.character(unclass(.where_join(.rows_over(base, list(list(id = "r", where = tfl_r(w))), "report")$rows[[1L]]$where)))
+  clean <- function(x) trimws(gsub("\\s+", " ", gsub("# condition of [^\n]*\n", "", x)))
+  expect_identical(clean(one("PARAMCD   ==   \"OS\"")), "PARAMCD == \"OS\"")
+  expect_identical(clean(one("PARAMCD == 'OS'")), "PARAMCD == \"OS\"")
+  expect_identical(clean(one("PARAMCD == \"O S\"")), "PARAMCD == \"OS\" & PARAMCD == \"O S\"")
+})

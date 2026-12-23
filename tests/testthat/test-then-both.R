@@ -68,3 +68,24 @@ test_that("SR1380: the owner of a step through a template chain: the nearest to 
   expect_match(th, "step of the template child_tpl", fixed = TRUE)
   expect_match(th, "step of the template base_tpl", fixed = TRUE)
 })
+
+test_that("SR1380: the report's step may end with a newline (YAML block), a comment, CRLF or tabs; the pipe stays after its last code and the program text parses", {
+  both <- function(report_then, tpl_then = "tte_time(\"days\")") {
+    base <- list(list(id = "r", then = tfl_r(tpl_then)))
+    .rows_over(base, list(list(id = "r", then = tfl_r(report_then))), "report")$rows[[1L]]$then
+  }
+  texts <- c("dplyr::filter(AVAL > 12)\n",                                  # a YAML block `|`
+             "dplyr::filter(AVAL > 12) # long only",                        # a trailing comment
+             "dplyr::filter(AVAL > 12)\n# the last line is a comment\n",
+             "# a comment first\ndplyr::filter(AVAL > 12) |>\n  dplyr::mutate(a = 1)",   # several steps
+             "dplyr::filter(AVAL > 12)\r\n",                                # CRLF
+             "\tdplyr::filter(\tAVAL > 12)\t")
+  for (tx in texts) {
+    th <- as.character(unclass(both(tx)))
+    expect_false(grepl("(^|\n)\\s*\\|>", th), info = tx)
+    expect_silent(parse(text = th))
+    expect_length(tflspec:::.then_steps(th), if (grepl("several|mutate", tx)) 3L else 2L)
+  }
+  # the report's own text is not changed by the pipe: its comment stays on its line
+  expect_match(as.character(unclass(both("dplyr::filter(AVAL > 12) # long only"))), "|> # long only", fixed = TRUE)
+})
