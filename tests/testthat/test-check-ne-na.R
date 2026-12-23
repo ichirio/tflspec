@@ -90,8 +90,8 @@ test_that("tfl_check_spec(adam = ): a warning row of the report, counted by tfl_
   skip_if_not_installed("cards")
   d <- ne_study()
   adam <- list(ADSL = ne_df())
-  base <- tfl_check_spec(d, "T-NE", adam = FALSE)
-  p <- tfl_check_spec(d, "T-NE", adam = adam)
+  base <- check_spec_no_cl(d, "T-NE", adam = FALSE)
+  p <- check_spec_no_cl(d, "T-NE", adam = adam)
   w <- p[grepl("drops", p$message, fixed = TRUE), ]
   expect_identical(nrow(w), 2L)
   expect_true(all(w$output_id == "T-NE" & w$part == "ard" & w$level == "warning"))
@@ -111,26 +111,26 @@ test_that("tfl_check_spec(adam = ): no data, no NA, another dataset or no such v
   skip_if_not_installed("haven")
   skip_if_not_installed("cards")
   d <- ne_study()
-  base <- tfl_check_spec(d, "T-NE", adam = FALSE)
-  expect_identical(tfl_check_spec(d, "T-NE", adam = NULL), base)
+  base <- check_spec_no_cl(d, "T-NE", adam = FALSE)
+  expect_identical(check_spec_no_cl(d, "T-NE", adam = NULL), base)
   # data with no NA in SEX and AGE
   ok <- ne_df()
   ok$SEX[is.na(ok$SEX)] <- "M"
   ok$AGE[is.na(ok$AGE)] <- 1
-  expect_identical(tfl_check_spec(d, "T-NE", adam = list(ADSL = ok)), base)
+  expect_identical(check_spec_no_cl(d, "T-NE", adam = list(ADSL = ok)), base)
   # the dataset the condition applies to is not in the data
-  expect_identical(tfl_check_spec(d, "T-NE", adam = list(ADAE = ne_df())), base)
+  expect_identical(check_spec_no_cl(d, "T-NE", adam = list(ADAE = ne_df())), base)
   # the variable is not in the dataset: no row about its NA (the columns the
   # analyses name are said by another check)
-  p <- tfl_check_spec(d, "T-NE", adam = list(ADSL = ne_df()[, c("USUBJID", "SAFFL", "TRT01A")]))
+  p <- check_spec_no_cl(d, "T-NE", adam = list(ADSL = ne_df()[, c("USUBJID", "SAFFL", "TRT01A")]))
   expect_false(any(grepl("drops", p$message, fixed = TRUE)))
   # the form that keeps the NA rows
   o <- tfl_read_output(file.path(d, "spec", "outputs", "T-NE.yml"))
   o$ard$analysis_data[[1L]]$where <- '!SEX %in% "F"'
   o$ard$analyses[[2L]]$where <- '!AGE %in% 0'
   tfl_write_output(o, file.path(d, "spec", "outputs", "T-NE.yml"))
-  expect_identical(nrow(tfl_check_spec(d, "T-NE", adam = list(ADSL = ne_df()))),
-                   nrow(tfl_check_spec(d, "T-NE", adam = FALSE)))
+  expect_identical(nrow(check_spec_no_cl(d, "T-NE", adam = list(ADSL = ne_df()))),
+                   nrow(check_spec_no_cl(d, "T-NE", adam = FALSE)))
 })
 
 # the study's own data: the files of spec/data.yml, from the study folder
@@ -147,12 +147,12 @@ test_that("the default reads the study's data; FALSE turns it off; a folder or a
   skip_if_not_installed("cards")
   d <- ne_study()
   ne_write_data(d)
-  off <- tfl_check_spec(d, "T-NE", adam = FALSE)
-  p <- tfl_check_spec(d, "T-NE")
+  off <- check_spec_no_cl(d, "T-NE", adam = FALSE)
+  p <- check_spec_no_cl(d, "T-NE")
   expect_identical(nrow(p), nrow(off) + 2L)
-  expect_identical(p, tfl_check_spec(d, "T-NE", adam = TRUE))
-  expect_identical(p, tfl_check_spec(d, "T-NE", adam = list(ADSL = ne_df())))
-  expect_identical(tfl_check_spec(d, "T-NE", adam = NULL), off)
+  expect_identical(p, check_spec_no_cl(d, "T-NE", adam = TRUE))
+  expect_identical(p, check_spec_no_cl(d, "T-NE", adam = list(ADSL = ne_df())))
+  expect_identical(check_spec_no_cl(d, "T-NE", adam = NULL), off)
   expect_match(p$message[grepl("analysis data adsl_sub", p$item, fixed = TRUE)],
                "drops 2 rows of ADSL where SEX is NA", fixed = TRUE)
   # the report's level in tfl_check_reports(): the warning counts
@@ -160,7 +160,7 @@ test_that("the default reads the study's data; FALSE turns it off; a folder or a
   expect_identical(tfl_check_reports(off)$warnings + 2L, tfl_check_reports(p)$warnings)
   # a folder of the data: the file as it is
   # (a blank text is not NA there: the SEX condition finds none, AGE does)
-  fo <- tfl_check_spec(d, "T-NE", adam = file.path(d, dirname(tfl_read_study_spec(d)$data$datasets[[1L]]$path)))
+  fo <- check_spec_no_cl(d, "T-NE", adam = file.path(d, dirname(tfl_read_study_spec(d)$data$datasets[[1L]]$path)))
   expect_identical(nrow(fo), nrow(off) + 1L)
 })
 
@@ -171,7 +171,7 @@ test_that("the data the study's file has: a blank is NA, as the program reads it
   df <- ne_df()
   df$SEX[is.na(df$SEX)] <- ""
   ne_write_data(d, df)
-  p <- tfl_check_spec(d, "T-NE")
+  p <- check_spec_no_cl(d, "T-NE")
   expect_match(p$message[grepl("drops", p$message, fixed = TRUE)], "drops 2 rows of ADSL where SEX is NA", fixed = TRUE)
 })
 
@@ -179,10 +179,10 @@ test_that("no file, no study folder, a dataset not listed: no warning, no error"
   skip_if_not_installed("haven")
   skip_if_not_installed("cards")
   d <- ne_study()
-  off <- tfl_check_spec(d, "T-NE", adam = FALSE)
+  off <- check_spec_no_cl(d, "T-NE", adam = FALSE)
   # the study's file is not there
   unlink(file.path(d, tfl_read_study_spec(d)$data$datasets[[1L]]$path))
-  expect_identical(tfl_check_spec(d, "T-NE"), off)
+  expect_identical(check_spec_no_cl(d, "T-NE"), off)
   # a study with no folder
   st <- tfl_read_study_spec(d)
   st$dir <- NULL
@@ -202,18 +202,18 @@ test_that("the data are read for the data checks only, each dataset once", {
   # no `!=` anywhere: read once, for the n of subjects check of the summaries
   d <- ne_study(where = 'SEX == "M"', where2 = "AGE > 0")
   ne_write_data(d)
-  tfl_check_spec(d, "T-NE")
+  check_spec_no_cl(d, "T-NE")
   expect_identical(n$k, 1L)
   # two `!=` conditions of one dataset: one read
   n$k <- 0L
   d <- ne_study()
   ne_write_data(d)
-  p <- tfl_check_spec(d, "T-NE")
+  p <- check_spec_no_cl(d, "T-NE")
   expect_identical(n$k, 1L)
   expect_identical(sum(grepl("drops", p$message, fixed = TRUE)), 2L)
   # off: nothing
   n$k <- 0L
-  tfl_check_spec(d, "T-NE", adam = FALSE)
+  check_spec_no_cl(d, "T-NE", adam = FALSE)
   expect_identical(n$k, 0L)
 })
 
@@ -227,14 +227,14 @@ test_that("one report's check looks at the population its data rows name, as a r
   y$populations <- list(list(id = "SAF", dataset = "ADSL", where = 'SEX != "F"'))
   yaml::write_yaml(y, f)
   hit <- function(p) p[grepl("population SAF", p$item, fixed = TRUE), , drop = FALSE]
-  one <- hit(tfl_check_spec(d, "T-NE"))
+  one <- hit(check_spec_no_cl(d, "T-NE"))
   expect_identical(nrow(one), 1L)
   expect_identical(one$output_id, "T-NE")
   expect_identical(one$level, "warning")
   expect_match(one$message, "`SEX != \"F\"` drops 2 rows of ADSL where SEX is NA", fixed = TRUE)
   # the whole study's check says it once, as the study's (no report)
-  all <- hit(tfl_check_spec(d))
+  all <- hit(check_spec_no_cl(d))
   expect_identical(nrow(all), 1L)
   expect_true(is.na(all$output_id) || !nzchar(all$output_id))
-  expect_identical(nrow(hit(tfl_check_spec(d, "T-NE", adam = FALSE))), 0L)
+  expect_identical(nrow(hit(check_spec_no_cl(d, "T-NE", adam = FALSE))), 0L)
 })

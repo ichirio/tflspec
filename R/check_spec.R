@@ -51,7 +51,16 @@
 #' every report is checked; `output_id` `NA`, `part` `"study"`, `item`
 #' `"codelists: <list>"`): a code twice is an `error` (the study reads its
 #' first label and still opens), a code that is a number in the YAML (an
-#' unquoted `01`) a `warning` to quote it.  The packages' installed versions come with
+#' unquoted `01`) a `warning` to quote it.  With `adam`, a report that uses
+#' text variables the study has no code list of (an analysis's `by`, a
+#' categorical analysis's `variables`) and no number variable for (`SEXN` for
+#' `SEX`) gets one `note`, `part` `"codelists"`, `item` the variables: their
+#' order is not set by a code list.  One more `note` for the study (`output_id`
+#' `NA`, `part` `"study"`, `item` `"codelists: <variables>"`) names all the
+#' variables the checked reports use with no list, those with a number
+#' variable too: a value nobody has does not appear.  No note for a number, a
+#' factor, or a variable with a list of the study, the series, the report or
+#' the define.  The packages' installed versions come with
 #' it, as an attribute.  A GUI's check button and the AI's run call it.
 #'
 #' A table's column header N: a header text with `{n}` (and no `values` of
@@ -573,6 +582,8 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
   # (and the datasets and columns an analysis names, R/check_spec_columns.R)
   rows[[length(rows) + 1L]] <- .check_columns_rows(study, adam, setdiff(ids, bad), get_df = get_df,
                                                    said = do.call(rbind, rows)$message)
+  # (and a variable with no code list: its order and its empty levels, R/check_spec_no_codelist.R)
+  rows[[length(rows) + 1L]] <- .check_no_codelist_rows(study, adam, setdiff(ids, bad), outs, get_df = get_df)
   out <- do.call(rbind, rows)
   out <- out[is.na(out$output_id) | out$output_id %in% ids, , drop = FALSE]
   if (isTRUE(build) && !is.null(study$dir)) {
