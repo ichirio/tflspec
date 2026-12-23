@@ -133,3 +133,21 @@ test_that("SR1388, K31: a template's table says it too, the list given in the re
   r <- suppressMessages(suppressWarnings(tfl_check_spec(tfl_read_study_spec(e), build = TRUE, output_id = "X-f_km")))
   expect_match(r$message[r$level %in% "error"], "TRT01A has values its code list does not", fixed = TRUE)
 })
+
+test_that("SR1388, K31: a define's list of the column variable that lacks a group is said too, when the study puts it on its data", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  d <- cg_study(file.path(tempdir(), "cg-6"))
+  on.exit(unlink(d, recursive = TRUE))
+  writeLines(c("adam_meta:", "  variables:", "    - {dataset: ADSL, variable: TRT01A, codelist: CL.ARM}",
+               "  codelists:", "    - {codelist: CL.ARM, value: Drug X}"), file.path(d, "spec", "defaults.yml"))
+  cg_report(d, levels = "[Drug X, Control]")
+  # the study keeps the define's levels off (the default): they do not reach the program, nothing to say
+  expect_identical(nrow(cg_rows(d)), 0L)
+  y <- readLines(file.path(d, "study.yml"))
+  writeLines(append(y, "  adam_levels: define_spec", grep("^settings:", y)), file.path(d, "study.yml"))
+  r <- cg_rows(d)
+  expect_identical(nrow(r), 1L)
+  expect_match(r$message, "have Control that the define's code list `CL.ARM` does not list", fixed = TRUE)
+  expect_match(r$message, "The program stops at a value its code list does not have.", fixed = TRUE)
+})

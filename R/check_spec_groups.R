@@ -58,6 +58,7 @@
 # them; NULL when none can be known here
 .groups_in_data <- function(x, ad, ao, v, get_df, subj) {
   have <- NULL
+  used <- character()
   for (i in which(vapply(seq_len(nrow(ao)), function(k) v %in% .split_bar(ao$by[k]), NA))) {
     if (!length(.n_known_vars(ad, ao[i, ], v, counts = FALSE))) next
     ds <- .n_rows_from(x, ad, ao[i, ])
@@ -68,14 +69,16 @@
     if (!is.null(df)) df <- .n_keep_subjects(df, .n_subject_sets(x, ad, ao[i, ], ds), subj, get_df)
     if (is.null(df)) next
     have <- c(have, as.character(df[[v]]))
+    used <- c(used, ds)
   }
   have <- trimws(have[!is.na(have)])
-  if (is.null(have)) NULL else unique(have[nzchar(have)])
+  if (is.null(have)) return(NULL)
+  structure(unique(have[nzchar(have)]), datasets = unique(used))
 }
 
 # The sentences of one report (its resolved `o`, its analyses `ao`, their
 # analysis data `ad`)
-.groups_report <- function(id, o, x, ao, ad, get_df, cl, subj) {
+.groups_report <- function(id, o, x, ao, ad, get_df, cl, subj, study) {
   out <- character()
   if (is.data.frame(cl)) cl <- cl[cl$output_id %in% id, , drop = FALSE]
   for (v in .header_n_cols(o$content)) {
@@ -86,6 +89,16 @@
            now = "A group that is not listed gets its column behind the listed ones and the Total."),
       list(what = .groups_cl_source(o, cl, v), entry = .codelist_levels(cl, id, v)[[v]],
            now = "The program stops at a value its code list does not have."))
+    # the define's list, when the study puts it on its data (settings: adam_levels): the program
+    # stops at a value it does not have
+    dc <- if (!identical(tryCatch(.study_adam_levels(study), error = function(e) "none"), "none")) {
+      .define_codes_of(study$adam_meta, v, attr(have, "datasets"))
+    }
+    if (!is.null(dc)) {
+      lists[[length(lists) + 1L]] <- list(
+        what = sprintf("the define's code list `%s`", paste(dc$codelists, collapse = "`, `")),
+        entry = dc$codes, now = "The program stops at a value its code list does not have.")
+    }
     for (l in lists) {
       listed <- .groups_listed(l$entry)
       if (is.null(listed)) next
@@ -107,7 +120,14 @@
   x <- tryCatch(suppressMessages(suppressWarnings(.ard_spec_of_study(study, any_record = FALSE)$spec)),
                 error = function(e) NULL)
   if (is.null(x) || !nrow(x$analyses %||% data.frame())) return(.check_rows())
-  get_df <- get_df %||% .ne_na_reader(study, adam)
+  # (the data as the files hold them: a define's levels on them would stop at the very value looked for)
+  if (!identical(tryCatch(.study_adam_levels(study), error = function(e) "none"), "none")) {
+    raw <- study
+    raw$study$settings$adam_levels <- "none"
+    get_df <- .ne_na_reader(raw, adam)
+  } else {
+    get_df <- get_df %||% .ne_na_reader(study, adam)
+  }
   if (is.null(get_df)) return(.check_rows())
   # (the code lists the reports' programs put on the data, the study's by reference among them)
   cl <- tryCatch(suppressMessages(tfl_report_codelists(study, outputs = outs[ids])),
@@ -120,7 +140,7 @@
     o <- tryCatch(tfl_resolve_output(outs[[id]], study), error = function(e) NULL)
     if (is.null(o) || !is.list(o$content) || inherits(o$content, "tfl_r")) next
     msg <- tryCatch(.groups_report(id, o, x, a[a$output_id %in% id, , drop = FALSE],
-                                   .adata_of(ads, id), get_df, cl, subj),
+                                   .adata_of(ads, id), get_df, cl, subj, study),
                     error = function(e) character())
     if (!length(msg)) next
     rows[[length(rows) + 1L]] <- .check_rows(output_id = id, part = "content", item = "plan_levels",
