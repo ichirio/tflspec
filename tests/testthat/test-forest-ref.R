@@ -89,7 +89,7 @@ test_that("SR0833 SR1390 f_forest_hr: ref is required; a ref the data lack stops
   }
   # (no ref: the resolve's own stop, before the data are read)
   e <- tryCatch(frf_hr(d, "F-NONE"), error = function(e) conditionMessage(e))
-  expect_match(e, "needs ref (required", fixed = TRUE)
+  expect_match(e, "tflspec_v1/f_forest_hr needs ref: give the reference group, one of the values of TRT01A.", fixed = TRUE)
   # (a ref no record has: the first line says what to do and names the arms)
   expect_identical(first("F-WRONG"),
                    "Give the reference group in `ref`: the groups of TRT01A in the data are A, P.")

@@ -328,6 +328,17 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
     origins[[p]] <- o
   }
   if (length(missing)) {
+    # (one missing argument whose definition says what to give, `missing:`
+    # -- "{by}" filled in from the arguments before it: that text, naming
+    # the argument, e.g. f_forest_hr's ref, SR1390)
+    say <- if (length(missing) == 1L) as.character(tpl$params[[missing]][["missing"]] %||% "")[1L] else ""
+    if (nzchar(say)) {
+      for (k in names(env)) {
+        v <- env[[k]]
+        if (length(v) && is.atomic(v)) say <- gsub(paste0("{", k, "}"), paste(v, collapse = ", "), say, fixed = TRUE)
+      }
+      stop(who, ": ", template, " needs ", missing, ": ", say, call. = FALSE)
+    }
     stop(who, ": ", template, " needs ", paste(missing, collapse = ", "),
          " (required: the report gives no value and the template no default).", call. = FALSE)
   }
