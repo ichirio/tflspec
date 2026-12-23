@@ -27,7 +27,9 @@
 
 # (the keys of a plan_cells that stand for "the rest": its own `default`, a bare one)
 .cells_default_keys <- c("default", "")
-.is_plan_cells <- function(it) .schema_fn_name(it$fn %||% "") == "plan_cells"
+.cells_card <- "plan_cells"
+# (an item of the report's content; a report's own content code is no item)
+.is_plan_cells <- function(it) inherits(it, "tfl_item") && .schema_fn_name(it$fn %||% "") %in% .cells_card
 
 # The statistics a report's own cell templates (`default`, bare) name, `{n}`
 # or `{p:.1f%}`: NULL when it gives none of its own

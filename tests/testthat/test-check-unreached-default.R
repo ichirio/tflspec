@@ -59,7 +59,7 @@ test_that("a report's default cell template that its rows never reach is a warni
   expect_identical(r$level, "warning")
   expect_match(r$message, "2 values of INFO (context study_info) are printed nowhere", fixed = TRUE)
   expect_match(r$message, "the `categorical` cell template of `style_table`", fixed = TRUE)
-  expect_match(r$message, "`study_info:`", fixed = TRUE)
+  expect_match(r$message, "`study_info: ...`", fixed = TRUE)
   # named by the context: nothing to say
   ud_report(d, "T-1", "study_info: '{value}'")
   expect_identical(nrow(ud_rows(d)), 0L)
