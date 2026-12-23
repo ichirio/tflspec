@@ -143,7 +143,7 @@
                                    .adata_of(ads, id), get_df, cl, subj, study),
                     error = function(e) character())
     if (!length(msg)) next
-    rows[[length(rows) + 1L]] <- .check_rows(output_id = id, part = "content", item = "plan_levels",
+    rows[[length(rows) + 1L]] <- .check_rows(rule = "K31", output_id = id, part = "content", item = "plan_levels",
                                              level = "warning", message = paste(msg, collapse = " "))
   }
   do.call(rbind, rows)
