@@ -152,7 +152,9 @@
     d <- .dr_strings(a[["data"]])
     length(d) == 1L && !grepl("{", d, fixed = TRUE) && !d %in% .dr_ids(rows)
   }, NA))
-  if (!dangling && !identical(as.character(o$kind %||% "")[1L], "listing")) {
+  # (a report whose template has no rows, a style: its definition is all its own, and its
+  # content may draw from a row without naming it, as km_curves() does: nothing is "added")
+  if (!dangling && length(rows_t) && !identical(as.character(o$kind %||% "")[1L], "listing")) {
     own <- c(if (is.list(o$data) && is.null(names(o$data))) o$data, o$ard$analysis_data)
     own <- Filter(function(r) is.list(r) && length(r[["id"]]) == 1L, own)
     for (nm in setdiff(.dr_ids(own), .dr_ids(rows_t))) {
