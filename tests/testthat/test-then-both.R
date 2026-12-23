@@ -16,7 +16,7 @@ test_that("SR1380: a report's then runs first, then the template's; the comments
   th <- as.character(tb_row(o, "adtte_sub")$then)
   expect_true(regexpr("WEEKS", th, fixed = TRUE) < regexpr("tte_time", th, fixed = TRUE))
   expect_match(th, "# the report's step", fixed = TRUE)
-  expect_match(th, "# step of the template tflspec_v1/f_km", fixed = TRUE)
+  expect_match(th, "# step of the template f_km", fixed = TRUE)
   # the pieces of the program: both steps, in the order they run
   steps <- .then_steps(th)
   expect_length(steps, 2L)

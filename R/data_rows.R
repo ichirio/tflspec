@@ -37,14 +37,17 @@
       nzchar(trimws(as.character(unclass(v))))
   }, w)
   raw <- vapply(keep, function(v) trimws(as.character(unclass(v))), "")
-  # (a condition the template's and the report's rows add up to carries whose
-  # it is, `# condition of ...`: .where_both(); an empty one is none)
-  mark <- " *# condition of [^\n]*$"
-  owner <- ifelse(grepl(mark, raw), sub("^.*# condition of ([^\n]*)$", "\\1", raw), NA_character_)
-  items_all <- sub(mark, "", raw)
-  full <- nzchar(trimws(items_all))
+  # (a condition the template's and the report's rows add up to has a sentinel
+  # `# condition of ...` before each owner's: .where_both(); an empty one is none)
+  sent <- grepl("^# condition of ", raw)
+  owner <- rep(NA_character_, length(raw))
+  cur <- NA_character_
+  for (i in seq_along(raw)) {
+    if (sent[i]) cur <- sub("^# condition of ", "", raw[i]) else owner[i] <- cur
+  }
+  full <- !sent
   keep <- keep[full]
-  items <- items_all[full]
+  items <- raw[full]
   owner <- owner[full]
   if (!length(keep)) return(NULL)
   # (a report's own row before its template fills it: joined once filled)

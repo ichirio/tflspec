@@ -1257,7 +1257,7 @@
 .row_both <- function(key, base, over, nm, id, base_owner, where) {
   if (identical(key, "where")) {
     return(.where_both(base, over, paste0("the template", if (!is.null(base_owner)) paste0(" ", base_owner)),
-                       if (identical(nm, "report")) "the report" else paste0("the template ", nm)))
+                       if (nm == "report") "the report" else paste0("the template ", nm)))
   }
   .then_both(base, over, nm, id, base_owner, where)
 }
@@ -1275,18 +1275,19 @@
 }
 
 .where_both <- function(base, over, base_owner = "the template", over_owner = "the report") {
-  tag <- function(l, who) lapply(l, function(v) {
-    t <- as.character(unclass(v))[1L]
-    if (!grepl("# condition of ", t, fixed = TRUE)) t <- paste0(t, " # condition of ", who)
-    if (inherits(v, "tfl_r")) tfl_r(t) else t
-  })
-  clean <- function(v) trimws(sub(" *# condition of [^\n]*$", "", as.character(unclass(v))[1L]))
+  # (a sentinel item `# condition of <whose>` stands before each owner's
+  # conditions; .where_join() reads it and says so in the written condition)
+  sentinel <- function(who) tfl_r(paste0("# condition of ", who))
+  is_sentinel <- function(v) is.character(v) && grepl("^# condition of ", as.character(unclass(v))[1L])
+  clean <- function(v) trimws(as.character(unclass(v))[1L])
   b <- .where_items(base)
-  o <- .where_items(over)
-  o <- o[!vapply(o, clean, "") %in% vapply(b, clean, "")]
-  out <- c(tag(b, base_owner), tag(o, over_owner))
-  if (!length(out)) return(NULL)
-  if (length(out) == 1L) return(out[[1L]])
+  o <- Filter(Negate(is_sentinel), .where_items(over))
+  seen <- vapply(Filter(Negate(is_sentinel), b), clean, "")
+  o <- o[!vapply(o, clean, "") %in% seen]
+  if (!length(b) && !length(o)) return(NULL)
+  if (!length(o)) return(base)
+  if (!length(b)) return(over)
+  out <- c(if (!is_sentinel(b[[1L]])) list(sentinel(base_owner)), b, list(sentinel(over_owner)), o)
   out
 }
 
@@ -1303,7 +1304,7 @@
   if (identical(btxt, otxt)) return(over)
   bo <- attr(base, "tfl_owner") %||% base_owner %||% "above"
   tag <- inherits(over, "tfl_r") || inherits(base, "tfl_r")
-  res <- paste0(.then_owned(over, nm, identical(nm, "report")), " |>\n",
+  res <- paste0(.then_owned(over, nm, nm == "report"), " |>\n",
                 .then_owned(base, bo, FALSE))
   if (tag) res <- tfl_r(res) else attr(res, "tfl_owner") <- nm
   res
@@ -1345,7 +1346,7 @@
       f <- x[[1L]]
       fn <- if (is.call(f) && length(f) == 3L) as.character(f[[3L]]) else if (is.name(f)) as.character(f) else ""
       args <- as.list(x)[-1L]
-      if (fn %in% c("select", "relocate")) {
+      if (any(fn == c("select", "relocate"))) {
         for (a in args) if (is.call(a) && as.character(a[[1L]])[1L] %in% c("-", "!")) {
           gone <<- c(gone, setdiff(all.names(a[[2L]]), c("c", "all_of", "any_of", "starts_with", "ends_with", "contains")),
                      unlist(lapply(all.vars(a[[2L]]), identity)))
@@ -1354,7 +1355,7 @@
         }
       } else if (fn == "rename") {
         for (a in args) if (is.name(a) || is.character(a)) gone <<- c(gone, as.character(a))
-      } else if (fn %in% c("mutate", "transmute")) {
+      } else if (any(fn == c("mutate", "transmute"))) {
         nm_ <- names(args)
         for (i in seq_along(args)) if (is.null(args[[i]]) && nzchar(nm_[i] %||% "")) gone <<- c(gone, nm_[i])
       }

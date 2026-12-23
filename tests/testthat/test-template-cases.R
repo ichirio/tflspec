@@ -87,7 +87,7 @@ test_that("SR1379: conditions of the template's and the report's row that leave 
                       message = function(m) { msgs <<- c(msgs, conditionMessage(m)); invokeRestart("muffleMessage") })
   hit <- grep("no record meets all the conditions", msgs, value = TRUE)
   expect_length(hit, 1L)
-  expect_match(hit, "the template tflspec_v1/t_pk_conc: ATPT == \"1 hr\"", fixed = TRUE)
+  expect_match(hit, "the template t_pk_conc: ATPT == \"1 hr\"", fixed = TRUE)
   expect_match(hit, "the report: ATPT == \"2 hr\"", fixed = TRUE)
   p <- suppressMessages(tfl_check_spec(d, "T-N", build = TRUE))
   w <- p[p$item %in% "data.where", ]

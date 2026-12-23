@@ -367,7 +367,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   renamed <- character()
   if (length(report$data)) {
     rid <- vapply(rows, function(e) as.character(unlist(e[["id"]]) %||% NA_character_)[1L], "")
-    r <- .rows_over(rows, report$data, "report", from = stats::setNames(rep(template, length(rid)), rid),
+    r <- .rows_over(rows, report$data, "report", from = stats::setNames(rep(sub("^.*/", "", template), length(rid)), rid),
                     where = paste0(report$id %||% "the report", ": data"), rename = TRUE)
     rows <- r$rows
     renamed <- r$renamed
