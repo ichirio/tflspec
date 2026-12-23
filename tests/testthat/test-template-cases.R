@@ -131,8 +131,19 @@ test_that("#1462 point 2: t_listing_summary leaves a subject with no group out, 
 })
 
 # the report's RTF as text, the ids of the compared reports and the time taken out
+# The report's code lists of a table with the sex in its columns or pages: every study has
+# one, so these tests read labelled values.  The plain data hold the codes (F, M; Placebo,
+# Drug 10).  Columns: the codes' order; a table paged by the sex (page_by): an order that
+# is neither the alphabet's nor the data's, M before F and Placebo before Drug 10
+tc_codelists <- c("codelists:",
+                  "  SEX: [{value: F, label: Female}, {value: M, label: Male}]",
+                  "  TRT01A: [Drug 10, Placebo]")
+tc_codelists_page <- c("codelists:",
+                       "  SEX: [{value: M, label: Male}, {value: F, label: Female}]",
+                       "  TRT01A: [{value: Placebo, label: PBO}, {value: Drug 10, label: Drug ten}]")
 tc_text <- function(d, id, lines, kind = "table") {
-  writeLines(c(paste("id:", id), paste("kind:", kind), "label: x", "template:", lines),
+  cl <- if (any(grepl("^  page_by:", lines))) tc_codelists_page else if (any(grepl("^  by:.*SEX", lines))) tc_codelists
+  writeLines(c(paste("id:", id), paste("kind:", kind), "label: x", "template:", lines, cl),
              file.path(d, "spec", "outputs", paste0(id, ".yml")))
   f <- suppressWarnings(suppressMessages(tfl_run_output(id, dir = d)))
   x <- paste(readLines(f, warn = FALSE), collapse = "\n")
@@ -336,8 +347,8 @@ tc_by2_header <- function(x, tot) {
   expect_match(x, "Drug10(N=5)", fixed = TRUE)
   expect_match(x, "Placebo(N=6)", fixed = TRUE)
   # (form B: each cell's N under the arm, the cell under the Total empty)
-  expect_match(x, "F(N=3)M(N=2)", fixed = TRUE)
-  expect_match(x, "F(N=3)M(N=3)", fixed = TRUE)
+  expect_match(x, "Female(N=3)Male(N=2)", fixed = TRUE)
+  expect_match(x, "Female(N=3)Male(N=3)", fixed = TRUE)
   expect_equal(lengths(regmatches(x, gregexpr("Total", x, fixed = TRUE))), 1L * (tot == "true"))
   # (the heading line says "Total" once, the cell under it is empty)
   expect_equal(grepl("Total(N=11)", x, fixed = TRUE), tot == "true")
@@ -399,7 +410,7 @@ test_that("SR1319: t_hierarchy by two variables, with the events' column, and ri
   x <- tc_flat(tc_text(d, "T-B5", c("  name: tflspec_v1/t_hierarchy", "  population: SAF", "  from: ADLB",
                                     "  by: [TRT01A, SEX]", "  hierarchy: [PARAMCD, ANRIND]", "  total: false",
                                     "  event_count: true")))
-  expect_match(x, "F(N=3)M(N=2)", fixed = TRUE)
+  expect_match(x, "Female(N=3)Male(N=2)", fixed = TRUE)
   expect_match(x, "Events", fixed = TRUE)
   writeLines(c("id: T-B6", "kind: table", "label: x", "template:", "  name: tflspec_v1/t_hierarchy", "  population: SAF",
                "  from: ADLB", "  by: [TRT01A, SEX]", "  hierarchy: [PARAMCD, ANRIND]", "  risk_diff: true",
@@ -442,7 +453,7 @@ test_that("SR1319, SR0918: three by variables, a line each from the outside in, 
     # (t_shift's lower rows are the values only, as they were)
     if (t == "t_shift") next
     # sex lines: Drug 10 F 3, M 2; Placebo F 3, M 3
-    expect_match(x, "F(N=3)M(N=2)F(N=3)M(N=3)", fixed = TRUE, info = t)
+    expect_match(x, "Female(N=3)Male(N=2)Female(N=3)Male(N=3)", fixed = TRUE, info = t)
     # the last line: Drug 10 F <50 2, >=50 1; M <50 0, >=50 2; Placebo F 1 and 2, M 2 and 1
     expect_match(x, "50(N=2)=50(N=1)50(N=0)=50(N=2)50(N=1)=50(N=2)50(N=2)=50(N=1)", fixed = TRUE, info = t)
   }
@@ -476,8 +487,8 @@ test_that("SR1319, SR0918: a level of the second variable one arm lacks (no male
     # Drug 10: 5 subjects, all F; M none.  Placebo: F 3, M 3
     expect_match(x, "Drug10(N=5)Placebo(N=6)", fixed = TRUE, info = t)
     # (t_shift's lower row is the values only, as it was)
-    if (t == "t_shift") expect_match(x, "FMFM", fixed = TRUE, info = paste(t, tot))
-    else expect_match(x, "F(N=5)M(N=0)F(N=3)M(N=3)", fixed = TRUE, info = paste(t, tot))
+    if (t == "t_shift") expect_match(x, "FemaleMaleFemaleMale", fixed = TRUE, info = paste(t, tot))
+    else expect_match(x, "Female(N=5)Male(N=0)Female(N=3)Male(N=3)", fixed = TRUE, info = paste(t, tot))
   }
 })
 
@@ -516,8 +527,8 @@ test_that("SR1319: t_hierarchy two or three by columns with a Total, event_count
   }
   # the three together, two by columns: the Total's group has two columns (n (%) and Events),
   # so the second line keeps the values only; without a Total it has each cell's N
-  expect_match(run("[TRT01A, SEX]", "true", "  event_count: true"), "FMFMTotal", fixed = TRUE)
-  expect_match(run("[TRT01A, SEX]", "false", "  event_count: true"), "F(N=3)M(N=2)F(N=3)M(N=3)", fixed = TRUE)
+  expect_match(run("[TRT01A, SEX]", "true", "  event_count: true"), "FemaleMaleFemaleMaleTotal", fixed = TRUE)
+  expect_match(run("[TRT01A, SEX]", "false", "  event_count: true"), "Female(N=3)Male(N=2)Female(N=3)Male(N=3)", fixed = TRUE)
   expect_error(tc_text(d, "T-G2", c(base, "  by: [TRT01A, SEX]", "  event_count: true", "  worst_var: ANRIND", "  worst_levels: [NORMAL, LOW, HIGH]")),
                "event_count and worst_var")
 })
@@ -577,8 +588,9 @@ tc_plain <- function(d) {
 }
 tc_page_text <- function(x, v) {
   # (the page of SEX = v: from its title to the next page's title)
-  st <- regexpr(paste0("SEX", v, "(Drug|Characteristic)"), x)
-  nxt <- regexpr("SEX[FM](Drug|Characteristic)", substring(x, st + 4L))
+  # (the report's code list labels the sex: the page's title is the label)
+  st <- regexpr(paste0("SEX", c(F = "Female", M = "Male")[[v]], "(PBO|Drug|Characteristic)"), x)
+  nxt <- regexpr("SEX(Female|Male)(PBO|Drug|Characteristic)", substring(x, st + 4L))
   substring(x, st, if (nxt > 0) st + 3L + nxt else nchar(x))
 }
 
@@ -595,16 +607,19 @@ test_that("The fold: page_by with two by variables and a Total, in a finished RT
   for (t in names(more)) for (tot in c("true", "false")) {
     x <- tc_flat(tc_text(d, "T-C1", c(paste0("  name: tflspec_v1/", t), "  population: SAF", more[[t]],
                                       "  by: [TRT01A, AGEGR1]", "  page_by: SEX", paste0("  total: ", tot))))
+    # the pages and the columns follow the code lists' order, not the alphabet's or the data's:
+    # M before F, Placebo (PBO) before Drug 10
+    expect_lt(regexpr("SEXMale", x), regexpr("SEXFemale", x))
     for (v in c("F", "M")) {
       pg <- tc_page_text(x, v)
       nd <- sum(pl$adsl$SEX == v & pl$adsl$TRT01A == "Drug 10")
       np <- sum(pl$adsl$SEX == v & pl$adsl$TRT01A == "Placebo")
-      head <- sprintf("Drug10(N=%d)Placebo(N=%d)%s", nd, np, if (tot == "true") sprintf("Total(N=%d)", nd + np) else "")
+      head <- sprintf("PBO(N=%d)Drugten(N=%d)%s", np, nd, if (tot == "true") sprintf("Total(N=%d)", nd + np) else "")
       expect_match(pg, head, fixed = TRUE, info = paste(t, tot, v))
       expect_false(grepl("N=NA", pg, fixed = TRUE), info = paste(t, tot, v))
       if (tot == "false") {
         # each cell's N under its arm: the age groups' subjects of the page
-        cells <- vapply(c("Drug 10", "Placebo"), function(a) paste0(vapply(c("<50", ">=50"), function(g) {
+        cells <- vapply(c("Placebo", "Drug 10"), function(a) paste0(vapply(c("<50", ">=50"), function(g) {
           sprintf("%s(N=%d)", sub("<", "", sub(">", "", g)), sum(pl$adsl$SEX == v & pl$adsl$TRT01A == a & pl$adsl$AGEGR1 == g))
         }, ""), collapse = ""), "")
         expect_match(pg, paste0(cells, collapse = ""), fixed = TRUE, info = paste(t, v, "cells' N"))
@@ -635,7 +650,7 @@ test_that("The fold: t_event with event_count and page_by: each page's n (%) and
       }
       ntot <- length(unique(r$USUBJID))
       tot <- paste0(ntot, sprintf("(%s)", if (ntot == sum(big)) "100" else sprintf("%.1f", 100 * ntot / sum(big))), nrow(r))
-      expect_match(pg, paste0(e[3], cell("Drug 10"), cell("Placebo"), tot), fixed = TRUE, info = paste(v, e[1]))
+      expect_match(pg, paste0(e[3], cell("Placebo"), cell("Drug 10"), tot), fixed = TRUE, info = paste(v, e[1]))
     }
   }
 })
@@ -751,10 +766,10 @@ test_that("SR1319: a subject with no value of a by variable: the group's N in ea
   # the subject with no sex is in no column of that row (Drug 10: F 2 and M 2 of 5)
   x3 <- mk("TRT01A, SEX, AGEGR1", "false")
   expect_match(x3, "Drug10(N=5)Placebo(N=6)", fixed = TRUE)
-  mid <- sprintf("F(N=%d)M(N=%d)", c(nn(TRT01A = "Drug 10", SEX = "F"), nn(TRT01A = "Placebo", SEX = "F")),
+  mid <- sprintf("Female(N=%d)Male(N=%d)", c(nn(TRT01A = "Drug 10", SEX = "F"), nn(TRT01A = "Placebo", SEX = "F")),
                  c(nn(TRT01A = "Drug 10", SEX = "M"), nn(TRT01A = "Placebo", SEX = "M")))
   expect_match(x3, paste0(mid, collapse = ""), fixed = TRUE)
-  expect_match(x3, "F(N=3)M(N=3)", fixed = TRUE)
+  expect_match(x3, "Female(N=3)Male(N=3)", fixed = TRUE)
   # the last row: the cells' N, the % denominators (Placebo F: one each)
   expect_match(x3, "50(N=1)=50(N=1)50(N=2)=50(N=1)", fixed = TRUE)
   expect_false(grepl("N=NA", x3, fixed = TRUE))
@@ -792,8 +807,8 @@ test_that("SR1319: the Total's N is of the subjects the Total column counts (a s
   put(function(a) { a$AGEGR1[3] <- NA; a })
   x <- run("TRT01A, AGEGR1", cat1)
   x <- run("TRT01A, AGEGR1", c(cat1, "  page_by: SEX"))
-  expect_match(tc_page_text(x, "F"), "Drug10(N=3)Placebo(N=3)Total(N=5)", fixed = TRUE)
-  expect_match(tc_page_text(x, "M"), "Drug10(N=2)Placebo(N=3)Total(N=5)", fixed = TRUE)
+  expect_match(tc_page_text(x, "F"), "PBO(N=3)Drugten(N=3)Total(N=5)", fixed = TRUE)
+  expect_match(tc_page_text(x, "M"), "PBO(N=3)Drugten(N=2)Total(N=5)", fixed = TRUE)
   # t_event with event_count: the same Total
   x <- run("TRT01A, AGEGR1", c("  from: ADLB", "  events:", "    - {id: HI, label: A high value, where: !r ANRIND == \"HIGH\"}", "  event_count: true"), name = "t_event")
   expect_match(x, "Drug10(N=5)Placebo(N=6)Total(N=10)", fixed = TRUE)
