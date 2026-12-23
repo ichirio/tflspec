@@ -8,14 +8,14 @@
 #'
 #' @name tflspec-for-tflplanner
 #' @aliases .adam_meta_used .adata_chain .adata_dataset .adata_of .adata_pop
-#'   .ai_adam_files .ai_asm_write .ai_assumption_value .ai_confirm_rows
+#'   .ai_adam_files .assumptions_write .assumption_value_text .report_confirm_rows
 #'   .ai_data_paths .ai_data_paths_text .ai_facts_series
-#'   .ai_folder_assumptions .ai_half_width .ai_has_widths .ai_id_key
-#'   .ai_id_regex .ai_id_type .ai_is_ja .ai_listing_functions
-#'   .ai_listing_widths_set .ai_one_line .ai_paths_from_ai .ai_read_adam
-#'   .ai_spec_settings .ai_table_widths .ai_widths_again
-#'   .ai_widths_assumptions .ai_widths_on_read .ai_widths_print
-#'   .ai_widths_read .ai_widths_remember .ai_widths_unset .ai_write_text
+#'   .assumptions_rows .half_width .widths_given .output_id_key
+#'   .output_id_regex .output_id_type .widths_lang_is_ja .ai_listing_functions
+#'   .widths_listing_set .spec_one_line .ai_paths_from_ai .read_adam
+#'   .ai_spec_settings .widths_table .ai_widths_again
+#'   .widths_assumptions .widths_on_read .widths_print
+#'   .widths_read .widths_remember .widths_unset .write_text_utf8
 #'   .ard_need .ard_read_problems .ard_read_vars .ard_spec_shaped
 #'   .ard_spec_split .ard_stop .arrange_re .bar_names .call_once_close
 #'   .call_once_open .calls_helper .check_rel_path .codelists_norm
@@ -49,34 +49,34 @@
 #' @rawNamespace export(.adata_of)
 #' @rawNamespace export(.adata_pop)
 #' @rawNamespace export(.ai_adam_files)
-#' @rawNamespace export(.ai_asm_write)
-#' @rawNamespace export(.ai_assumption_value)
-#' @rawNamespace export(.ai_confirm_rows)
+#' @rawNamespace export(.assumptions_write)
+#' @rawNamespace export(.assumption_value_text)
+#' @rawNamespace export(.report_confirm_rows)
 #' @rawNamespace export(.ai_data_paths)
 #' @rawNamespace export(.ai_data_paths_text)
 #' @rawNamespace export(.ai_facts_series)
-#' @rawNamespace export(.ai_folder_assumptions)
-#' @rawNamespace export(.ai_half_width)
-#' @rawNamespace export(.ai_has_widths)
-#' @rawNamespace export(.ai_id_key)
-#' @rawNamespace export(.ai_id_regex)
-#' @rawNamespace export(.ai_id_type)
-#' @rawNamespace export(.ai_is_ja)
+#' @rawNamespace export(.assumptions_rows)
+#' @rawNamespace export(.half_width)
+#' @rawNamespace export(.widths_given)
+#' @rawNamespace export(.output_id_key)
+#' @rawNamespace export(.output_id_regex)
+#' @rawNamespace export(.output_id_type)
+#' @rawNamespace export(.widths_lang_is_ja)
 #' @rawNamespace export(.ai_listing_functions)
-#' @rawNamespace export(.ai_listing_widths_set)
-#' @rawNamespace export(.ai_one_line)
+#' @rawNamespace export(.widths_listing_set)
+#' @rawNamespace export(.spec_one_line)
 #' @rawNamespace export(.ai_paths_from_ai)
-#' @rawNamespace export(.ai_read_adam)
+#' @rawNamespace export(.read_adam)
 #' @rawNamespace export(.ai_spec_settings)
-#' @rawNamespace export(.ai_table_widths)
+#' @rawNamespace export(.widths_table)
 #' @rawNamespace export(.ai_widths_again)
-#' @rawNamespace export(.ai_widths_assumptions)
-#' @rawNamespace export(.ai_widths_on_read)
-#' @rawNamespace export(.ai_widths_print)
-#' @rawNamespace export(.ai_widths_read)
-#' @rawNamespace export(.ai_widths_remember)
-#' @rawNamespace export(.ai_widths_unset)
-#' @rawNamespace export(.ai_write_text)
+#' @rawNamespace export(.widths_assumptions)
+#' @rawNamespace export(.widths_on_read)
+#' @rawNamespace export(.widths_print)
+#' @rawNamespace export(.widths_read)
+#' @rawNamespace export(.widths_remember)
+#' @rawNamespace export(.widths_unset)
+#' @rawNamespace export(.write_text_utf8)
 #' @rawNamespace export(.ard_need)
 #' @rawNamespace export(.ard_read_problems)
 #' @rawNamespace export(.ard_read_vars)

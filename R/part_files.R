@@ -394,7 +394,7 @@
       item <- if (inherits(x, "tflspec_part_missing")) basename(x$file) else
         if (is.character(x) && length(x) == 1L) basename(x) else k
       rows[[length(rows) + 1L]] <- .check_rows(output_id = NA_character_, part = "file", item = item,
-                                               level = "error", message = .ai_one_line(conditionMessage(v)))
+                                               level = "error", message = .spec_one_line(conditionMessage(v)))
       standards[[k]] <- NULL
     } else {
       standards[[k]] <- v
@@ -408,7 +408,7 @@
       y <- tryCatch(.yaml_read_spec(f, handlers = .yaml_handlers()), error = function(e) e)
       rows[[length(rows) + 1L]] <- if (inherits(y, "error")) {
         .check_rows(output_id = NA_character_, part = "file", item = basename(f), level = "error",
-                    message = paste("the YAML cannot be read:", .ai_one_line(conditionMessage(y))))
+                    message = paste("the YAML cannot be read:", .spec_one_line(conditionMessage(y))))
       } else {
         .spec_keys_check_rows(.options_yml_key_problems(y, file.path(s, basename(f))))
       }

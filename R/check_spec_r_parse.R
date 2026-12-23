@@ -60,7 +60,7 @@
       if (identical(k, "ard")) .r_ard_leaves(x[[k]], "analysis", strict)
       else if (defs) .r_entry_leaves(x[[k]], k, strict = strict)
       else .r_leaves(x[k], character(), NULL),
-      error = function(e) if (strict) list(list(at = k, error = .ai_one_line(conditionMessage(e)))) else list()))
+      error = function(e) if (strict) list(list(at = k, error = .spec_one_line(conditionMessage(e)))) else list()))
   }
   lv
 }
@@ -123,7 +123,7 @@
 # The one text of a value that does not read: `!r <text>` (shortened) and
 # the parser's message; a field of R written without `!r` is shown without
 .r_bad_message <- function(text, m, tagged = TRUE) {
-  shown <- .ai_one_line(text)
+  shown <- .spec_one_line(text)
   if (nchar(shown) > 60L) shown <- paste0(substr(shown, 1L, 57L), "...")
   sprintf("`%s%s` does not read as R (%s)", if (tagged) "!r " else "", shown, m)
 }

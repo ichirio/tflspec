@@ -101,14 +101,14 @@ tfl_fill_widths <- function(study_dir = ".", output_id = NULL, assumption = TRUE
   }
   if (!length(outs)) return(invisible(character()))
   paths <- file.path(.outputs_dir(study_dir), paste0(names(outs), ".yml"))
-  unset <- .ai_widths_unset(outs)
+  unset <- .widths_unset(outs)
   # a table whose widths come from the study's defaults (its file says
   # none, the resolved report has them) says its widths already: left
   # alone, quietly
-  unset <- setdiff(unset, .ai_widths_inherited(outs[unset], study_dir))
+  unset <- setdiff(unset, .widths_inherited(outs[unset], study_dir))
   # the listings: their columns, from their variables and headers
   # (fitted to the data where it can be read, else a guess: tflplanner's R/ai_widths_fit.R)
-  lst <- names(outs)[vapply(outs, function(o) identical(o$kind, "listing") && .ai_listing_todo(o, study_dir), NA)]
+  lst <- names(outs)[vapply(outs, function(o) identical(o$kind, "listing") && .widths_listing_todo(o, study_dir), NA)]
   # (the study read into sheets once, for the listings and for every table's
   # build: the bridge is the slow part, and the widths written below are not
   # what the ARD is made from)
@@ -116,7 +116,7 @@ tfl_fill_widths <- function(study_dir = ".", output_id = NULL, assumption = TRUE
   sheets <- if (length(lst) || length(unset)) {
     tryCatch(tfl_sheets_from_yaml(study_dir, templates = "expand"), error = function(e) NULL)
   }
-  lw <- .ai_listing_widths_set(outs[lst], study_dir, sheets = sheets)
+  lw <- .widths_listing_set(outs[lst], study_dir, sheets = sheets)
   outs[lst] <- lw$outs
   for (id in lw$written) {
     i <- match(id, names(outs))
@@ -125,7 +125,7 @@ tfl_fill_widths <- function(study_dir = ".", output_id = NULL, assumption = TRUE
   lst <- lw$written
   # the tables: built, their widths from the printed table
   rm(list = ls(.widths_why), envir = .widths_why)
-  tab <- .ai_widths_on_read(outs, paths, study_dir, remember = FALSE, sheets = sheets)
+  tab <- .widths_on_read(outs, paths, study_dir, remember = FALSE, sheets = sheets)
   set <- c(lst, tab)
   missed <- setdiff(intersect(unset, names(outs)), set)
   if (length(missed)) {
@@ -134,15 +134,15 @@ tfl_fill_widths <- function(study_dir = ".", output_id = NULL, assumption = TRUE
                            missed, why), collapse = "\n"))
   }
   if (isTRUE(assumption) && length(set)) {
-    old <- .ai_folder_assumptions(study_dir, all = TRUE)
+    old <- .assumptions_rows(study_dir, all = TRUE)
     names(old)[names(old) == "sheet"] <- "where"
     # (one a report: a report given widths again keeps the one it had)
     have <- old$output_id[old$item %in% "widths"]
-    aw <- .ai_widths_assumptions(setdiff(set, have), .ai_spec_settings(study_dir)$language,
+    aw <- .widths_assumptions(setdiff(set, have), .ai_spec_settings(study_dir)$language,
                                  fitted = lw$fitted)
     if (!is.null(aw)) {
       for (k in setdiff(names(old), names(aw))) aw[[k]] <- NA_character_
-      .ai_asm_write(study_dir, rbind(old, aw[names(old)]))
+      .assumptions_write(study_dir, rbind(old, aw[names(old)]))
     }
   }
   invisible(set)
@@ -153,7 +153,7 @@ tfl_fill_widths <- function(study_dir = ".", output_id = NULL, assumption = TRUE
 # plan_columns(widths = ), though its own file does not.  Their ids.  A
 # study that cannot be read, or a report that cannot be resolved, gives
 # none (the caller then tries to build it, and says so when it cannot).
-.ai_widths_inherited <- function(outs, dir) {
+.widths_inherited <- function(outs, dir) {
   tabs <- names(outs)[vapply(outs, function(o) identical(o$kind, "table"), NA)]
   if (!length(tabs)) return(character())
   old <- setwd(dir)
@@ -162,6 +162,6 @@ tfl_fill_widths <- function(study_dir = ".", output_id = NULL, assumption = TRUE
   if (is.null(st)) return(character())
   tabs[vapply(tabs, function(id) {
     ro <- tryCatch(tfl_resolve_output(outs[[id]], st), error = function(e) NULL)
-    !is.null(ro) && .ai_has_widths(ro)
+    !is.null(ro) && .widths_given(ro)
   }, NA)]
 }

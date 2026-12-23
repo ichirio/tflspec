@@ -378,7 +378,7 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
       # into the study's rows, and the study's read will stop on the same)
       note(NA_character_, "study_codelists", NA, NA, paste0(
         "the study's lists cannot be read, so the reports' references to them are not made into rows: ",
-        .ai_one_line(conditionMessage(e))))
+        .spec_one_line(conditionMessage(e))))
       NULL
     })
   }

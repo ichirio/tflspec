@@ -192,10 +192,10 @@ test_that("no file, no study folder, a dataset not listed: no warning, no error"
 test_that("the data are read for the data checks only, each dataset once", {
   skip_if_not_installed("haven")
   skip_if_not_installed("cards")
-  real <- tflspec:::.ai_read_adam
+  real <- tflspec:::.read_adam
   n <- new.env()
   n$k <- 0L
-  testthat::local_mocked_bindings(.ai_read_adam = function(...) {
+  testthat::local_mocked_bindings(.read_adam = function(...) {
     n$k <- n$k + 1L
     real(...)
   }, .package = "tflspec")

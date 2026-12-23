@@ -99,7 +99,7 @@
     if (!is.null(p) && !is.na(p) && nzchar(p)) {
       full <- if (grepl("^([A-Za-z]:)?[/\\\\]", p)) p else file.path(study$dir, p)
       if (file.exists(full)) {
-        df <- tryCatch(suppressMessages(suppressWarnings(.ai_read_adam(full, key, study))),
+        df <- tryCatch(suppressMessages(suppressWarnings(.read_adam(full, key, study))),
                        error = function(e) NULL)
       }
     }
