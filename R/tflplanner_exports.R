@@ -10,19 +10,20 @@
 #' @aliases .adam_meta_used .adata_chain .adata_dataset .adata_of .adata_pop
 #'   .ai_facts_series .ai_paths_from_ai .ai_spec_settings .ai_widths_again
 #'   .ard_need .ard_read_problems .ard_read_vars .ard_spec_shaped
-#'   .ard_spec_split .ard_stop .arrange_re .assumption_value_text
-#'   .assumptions_rows .assumptions_write .bar_names .call_once_close
-#'   .call_once_open .calls_helper .check_rel_path .content_to_check
-#'   .conv_is_tpl_spec .csv_read .csv_write .data_file_must_exist
-#'   .define_vl_empty .derive_names .fig_pkg_env .fig_strip_library
-#'   .file_safe .half_width .is_map .is_part .is_r .items_by_row .join_names
-#'   .levels_reads .listing_data_of .method_kind .method_variables .na_or
-#'   .na_scalar .old_form_text .output_from_list .output_id_key
-#'   .output_id_regex .output_id_type .outputs_dir .own_content_data
-#'   .page_config_flat .page_known .page_output_tokens_used .parts_objects
-#'   .pop_unknown_text .population_flags .read_adam .report_confirm_rows
-#'   .report_fold_series .report_set .review_ard_sheets .review_empty
-#'   .review_finish .review_flat .review_levels .review_rows .review_source
+#'   .ard_spec_split .ard_stop .arg_type_problem .arrange_re
+#'   .assumption_value_text .assumptions_rows .assumptions_write .bar_names
+#'   .call_once_close .call_once_open .calls_helper .check_rel_path
+#'   .content_to_check .conv_is_tpl_spec .csv_read .csv_write
+#'   .data_file_must_exist .define_vl_empty .derive_names .fig_pkg_env
+#'   .fig_strip_library .file_safe .half_width .is_map .is_part .is_r
+#'   .items_by_row .join_names .levels_reads .listing_data_of .method_kind
+#'   .method_variables .na_or .na_scalar .old_form_text .output_from_list
+#'   .output_id_key .output_id_regex .output_id_type .outputs_dir
+#'   .own_content_data .page_config_flat .page_known
+#'   .page_output_tokens_used .parts_objects .pop_unknown_text
+#'   .population_flags .read_adam .report_confirm_rows .report_fold_series
+#'   .report_set .review_ard_sheets .review_empty .review_finish
+#'   .review_flat .review_levels .review_rows .review_source
 #'   .review_templates .rounding_default .rounding_lines .row_note .rv
 #'   .schema_formals .schema_split .series_spec_file .series_style_below
 #'   .series_template_file .series_template_rows .series_templates
@@ -54,6 +55,7 @@
 #' @rawNamespace export(.ard_spec_shaped)
 #' @rawNamespace export(.ard_spec_split)
 #' @rawNamespace export(.ard_stop)
+#' @rawNamespace export(.arg_type_problem)
 #' @rawNamespace export(.arrange_re)
 #' @rawNamespace export(.assumption_value_text)
 #' @rawNamespace export(.assumptions_rows)
