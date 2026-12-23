@@ -3,6 +3,10 @@
 \name{tflspec-for-tflplanner}
 \alias{tflspec-for-tflplanner}
 \alias{.adam_meta_used}
+\alias{.adata_chain}
+\alias{.adata_dataset}
+\alias{.adata_of}
+\alias{.adata_pop}
 \alias{.ai_adam_files}
 \alias{.ai_asm_write}
 \alias{.ai_assumption_value}
@@ -33,7 +37,13 @@
 \alias{.ai_widths_unset}
 \alias{.ai_write_text}
 \alias{.ard_need}
+\alias{.ard_read_problems}
+\alias{.ard_read_vars}
+\alias{.ard_spec_shaped}
+\alias{.ard_spec_split}
 \alias{.ard_stop}
+\alias{.arrange_re}
+\alias{.bar_names}
 \alias{.call_once_close}
 \alias{.call_once_open}
 \alias{.calls_helper}
@@ -49,13 +59,18 @@
 \alias{.data_both_text}
 \alias{.data_file_must_exist}
 \alias{.define_vl_empty}
+\alias{.derive_names}
 \alias{.fig_pkg_env}
 \alias{.fig_strip_library}
 \alias{.file_safe}
 \alias{.is_map}
 \alias{.is_part}
 \alias{.is_r}
+\alias{.items_by_row}
+\alias{.join_names}
+\alias{.levels_reads}
 \alias{.listing_data_of}
+\alias{.method_kind}
 \alias{.method_variables}
 \alias{.na_or}
 \alias{.na_scalar}
@@ -71,10 +86,17 @@
 \alias{.population_flags}
 \alias{.report_fold_series}
 \alias{.report_set}
+\alias{.review_ard_sheets}
 \alias{.review_empty}
+\alias{.review_finish}
+\alias{.review_flat}
 \alias{.review_levels}
+\alias{.review_rows}
+\alias{.review_source}
+\alias{.review_templates}
 \alias{.rounding_default}
 \alias{.rounding_lines}
+\alias{.row_note}
 \alias{.rv}
 \alias{.schema_formals}
 \alias{.schema_split}
@@ -90,6 +112,7 @@
 \alias{.spec_dir}
 \alias{.spec_kind_sheets}
 \alias{.spec_version}
+\alias{.split_bar}
 \alias{.study_file}
 \alias{.study_files}
 \alias{.study_part_file}
@@ -102,15 +125,16 @@
 \alias{.style_series_default}
 \alias{.subject_data}
 \alias{.subject_key}
+\alias{.table_spec_problems}
 \alias{.toc_fields}
 \alias{.tpl_args_placed}
+\alias{.tpl_changed_args}
 \alias{.tpl_is_file_name}
 \alias{.tpl_is_style_name}
 \alias{.tpl_set_arg}
 \alias{.tpl_set_fill}
 \alias{.tpl_set_param}
 \alias{.tpl_shown}
-\alias{.tpl_changed_args}
 \alias{.tpl_source_in}
 \alias{.tpl_spec_in}
 \alias{.tpl_spec_of}
@@ -152,10 +176,11 @@ every report of the study.}
 \code{spec/series/tflspec_v1}).}
 }
 \description{
-The AI kit, which moves to tflplanner, calls these tflspec functions (and
-reads these objects).  They are internal: their names and arguments may
-change at any time, and no one else should use them.  The list will get
-shorter.
+The AI kit, which moves to tflplanner, and tflplanner's study review (the
+rules against the study's data and its ARD run) call these tflspec
+functions (and read these objects).  They are internal: their names and
+arguments may change at any time, and no one else should use them.  The
+list will get shorter.
 }
 \section{.ch_frame() and .ch_lines()}{
 
