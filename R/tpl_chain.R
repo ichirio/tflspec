@@ -998,6 +998,8 @@
                           attr(src_ids, "missing")))
     }
     rows[[length(rows) + 1L]] <- .tpl_ard_arg_rows(def, o, study, id, ts$name)
+    # (the report's own data rows and the template's analyses, SR1393 K32, SR1394 K33)
+    rows[[length(rows) + 1L]] <- .tpl_data_row_rows(o, res, study, id, ts$name)
   }
   rows[[length(rows) + 1L]] <- .tpl_two_processing_rows(def, id, ts$name)
   pfrom <- attr(def, "from")$params
@@ -1126,14 +1128,18 @@
     item <- c(item, ref$item)
     msg <- c(msg, ref$msg)
   }
-  if (length(data_ids) && is.list(an) && is.null(names(an))) {
+  if (is.list(an) && is.null(names(an))) {
     for (a in an) {
       d <- if (is.list(a)) a[["data"]]
       if (is.character(d) && length(d) == 1L && !is.na(d) && !grepl("{", d, fixed = TRUE) &&
           !d %in% data_ids) {
         item <- c(item, sprintf("analysis: %s: data", as.character(unlist(a[["id"]]))[1L] %||% "?"))
-        msg <- c(msg, sprintf("`data: %s` names no data row (the data rows: %s)%s.", d,
-                              paste(data_ids, collapse = ", "), was(d)))
+        # (SR1395, K34: neither the template nor the report has the row it reads: what to add)
+        msg <- c(msg, sprintf(paste0("`data: %s` names no data row (the data rows: %s)%s. Add the row to the ",
+                                     "report's `data:`: `- {id: %s, from: <a dataset or a row>, population: <the ",
+                                     "set> or subjects_in: <a row>, where: <the condition>}`."), d,
+                              if (length(data_ids)) paste(data_ids, collapse = ", ") else "none",
+                              was(d), d))
       }
     }
   }

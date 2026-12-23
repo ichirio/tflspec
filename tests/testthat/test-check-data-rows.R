@@ -1,0 +1,108 @@
+# SR1393 (K32), SR1394 (K33), SR1395 (K34): tfl_check_spec() on a template
+# report's own data rows: a row nothing reads, analyses of one template that read
+# different records, an analysis that reads a row nobody has.  The cases are
+# the study's f_km and t_summary on the package's sample data; static (no data read).
+
+dr_study <- function() {
+  d <- file.path(tempdir(), "dr-1")
+  unlink(d, recursive = TRUE)
+  invisible(tplfig_study(d, c("adsl", "adae", "adtte", "adlb"), id = "DR-1", series = "tflspec_v1"))
+  td <- file.path(d, "spec", "series", "tflspec_v1", "templates")
+  # (f_km and sample_dm_fn without their data rows: templates that read rows the report must give)
+  without_rows <- function(from, to) {
+    x <- readLines(file.path(td, paste0(from, ".yml")))
+    a <- grep("^data:", x)
+    z <- grep("^analysis:", x)
+    x <- c(x[seq_len(a - 1L)], x[z:length(x)])
+    x[grep("^name:", x)] <- paste0("name: ", to)
+    writeLines(x, file.path(td, paste0(to, ".yml")))
+  }
+  without_rows("f_km", "km_norows")
+  without_rows("sample_dm_fn", "no_rows")
+  d
+}
+
+dr_rows <- function(d, lines) {
+  f <- file.path(d, "spec", "outputs", "X-1.yml")
+  writeLines(c("id: X-1", "label: A report", lines), f)
+  on.exit(unlink(f))
+  old <- setwd(d)
+  on.exit(setwd(old), add = TRUE, after = FALSE)
+  r <- suppressMessages(suppressWarnings(tfl_check_spec(tfl_read_study_spec(d), output_id = "X-1", adam = FALSE)))
+  r[r$level %in% c("warning", "error") & !grepl("COMPANY", r$item, fixed = TRUE), c("level", "item", "message"), drop = FALSE]
+}
+
+dr_km <- function(...) c("kind: figure", "template:", "  name: tflspec_v1/f_km", "  population: SAF", "  param: OS",
+                         "  by: TRT01A", "  summary_stats: [n, events, hr, hr_ci]", "  ref_group: Control", ...)
+# (the figure without its summary: the one analysis km_fit)
+dr_km0 <- function(...) c("kind: figure", "template:", "  name: tflspec_v1/f_km", "  population: SAF", "  param: OS", "  by: TRT01A", ...)
+dr_row <- c("data:", "  - id: adtte2_sub", "    from: ADTTE", "    subjects_in: adsl_sub", "    add: [TRT01A]",
+            "    where: !r PARAMCD == 'OS' & AGEGR1 == '<65'")
+dr_an <- function(...) c("analysis:", sprintf("  - {id: %s, data: adtte2_sub}", c(...)))
+
+test_that("SR1393, K32: a data row the report adds that no analysis, row or code reads is a warning", {
+  skip_on_cran()
+  d <- dr_study()
+  on.exit(unlink(d, recursive = TRUE))
+  r <- dr_rows(d, c(dr_km(), dr_row))
+  expect_identical(r$level, "warning")
+  expect_match(r$message, "the data row `adtte2_sub` that the report adds is read by no analysis", fixed = TRUE)
+  expect_match(r$message, "`data: adtte2_sub` in the analysis", fixed = TRUE)
+  expect_match(r$message, "argument `where`", fixed = TRUE)
+  # the template alone, an analysis that reads it, the argument `where`, a row of the template's id
+  expect_identical(nrow(dr_rows(d, dr_km())), 0L)
+  expect_identical(nrow(dr_rows(d, c(dr_km0(), dr_row, dr_an("km_fit")))), 0L)
+  expect_identical(nrow(dr_rows(d, dr_km("  where: !r AGEGR1 == '<65'"))), 0L)
+  expect_identical(nrow(dr_rows(d, c(dr_km(), "data:", "  - {id: adtte_sub, from: ADTTE, subjects_in: adsl_sub, add: [TRT01A], where: !r PARAMCD == 'OS'}"))), 0L)
+  # another row reads it (`from`), and code names it (`then`)
+  expect_identical(nrow(dr_rows(d, c(dr_km0(), "data:", "  - {id: adtte2_sub, from: ADTTE, subjects_in: adsl_sub}",
+                                     "  - {id: adtte3_sub, from: adtte2_sub}", "analysis:", "  - {id: km_fit, data: adtte3_sub}"))), 0L)
+  r <- dr_rows(d, c(dr_km0(), dr_row, "    then: !r dplyr::mutate(X = 1)", "  - {id: adtte3_sub, from: adtte2_sub, subjects_in: adsl_sub}",
+                    "analysis:", "  - {id: km_fit, data: adtte3_sub}"))
+  expect_identical(nrow(r), 0L)
+})
+
+test_that("SR1394, K33: only some of the template's analyses on another row: the records differ", {
+  skip_on_cran()
+  d <- dr_study()
+  on.exit(unlink(d, recursive = TRUE))
+  r <- dr_rows(d, c(dr_km(), dr_row, dr_an("km_fit")))
+  expect_identical(r$level, "warning")
+  expect_match(r$message, "only some of tflspec_v1/f_km's analyses another `data:`", fixed = TRUE)
+  expect_match(r$message, "km_fit reads `adtte2_sub`", fixed = TRUE)
+  expect_match(r$message, "KM, EVENTS read `adtte_sub`", fixed = TRUE)
+  # all but the one made from adtte_sub: still two kinds of records
+  r <- dr_rows(d, c(dr_km(), dr_row, dr_an("km_fit", "KM", "EVENTS")))
+  expect_match(r$message, "COX reads `adtte_cmp`", fixed = TRUE)
+  # every analysis moved; the template alone (its adtte_cmp is made from adtte_sub); a row from adtte_sub that only adds a step
+  expect_identical(nrow(dr_rows(d, c(dr_km(), dr_row, dr_an("km_fit", "KM", "EVENTS", "COX")))), 0L)
+  expect_identical(nrow(dr_rows(d, dr_km())), 0L)
+  expect_identical(nrow(dr_rows(d, c(dr_km(), "data:", "  - {id: adtte2_sub, from: adtte_sub, then: !r dplyr::mutate(X = 1)}",
+                                     dr_an("km_fit")))), 0L)
+  # without the summary there is the one analysis; a table's analysis of the report's own on a second row
+  expect_identical(nrow(dr_rows(d, c("kind: figure", "template:", "  name: tflspec_v1/f_km", "  population: SAF", "  param: OS",
+                                     "  by: TRT01A", dr_row, dr_an("km_fit")))), 0L)
+  expect_identical(nrow(dr_rows(d, c("kind: table", "template:", "  name: tflspec_v1/t_summary", "  population: SAF",
+                                     "  by: TRT01A", "  continuous: [AVAL]", "data:",
+                                     "  - {id: adlb_sub, from: ADLB, subjects_in: adsl_sub, add: [TRT01A], where: !r PARAMCD == 'ALT'}",
+                                     "analysis:", "  - {id: CONT, data: adlb_sub}"))), 0L)
+})
+
+test_that("SR1395, K34: an analysis that reads a row neither the template nor the report has is an error that says what to add", {
+  skip_on_cran()
+  d <- dr_study()
+  on.exit(unlink(d, recursive = TRUE))
+  for (rows in list(NULL, c("data:", "  - {id: adsl_sub, from: ADSL, population: SAF}"))) {
+    r <- dr_rows(d, c("kind: figure", "template:", "  name: tflspec_v1/km_norows", "  population: SAF", "  param: OS", "  by: TRT01A", rows))
+    r <- r[grepl("adtte_sub", r$message, fixed = TRUE), , drop = FALSE]
+    expect_identical(r$level, "error")
+    expect_match(r$message, "`data: adtte_sub` names no data row (the data rows: ", fixed = TRUE)
+    expect_match(r$message, "Add the row to the report's `data:`: `- {id: adtte_sub, from:", fixed = TRUE)
+  }
+  # a report with no row at all: the table template's two analyses, each said
+  r <- dr_rows(d, c("kind: table", "template:", "  name: tflspec_v1/no_rows", "  by: [TRT01A]"))
+  expect_identical(sum(grepl("`data: adsl_sub` names no data row (the data rows: none)", r$message, fixed = TRUE)), 2L)
+  # the row given: nothing
+  expect_identical(nrow(dr_rows(d, c("kind: table", "template:", "  name: tflspec_v1/no_rows", "  by: [TRT01A]", "data:",
+                                     "  - {id: adsl_sub, from: ADSL, population: SAF}"))), 0L)
+})
