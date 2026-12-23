@@ -515,6 +515,63 @@ summary.tfl_review <- function(object, ...) {
   if (nrow(mine)) mine else d[is.na(d$output_id), , drop = FALSE]
 }
 
+# What a report's analyses have for a table to read: the names the review
+# takes as groups and variables.  The one place the table rules ask (T01,
+# T02, T04): every by, strata and variables of the items and of the calls
+# nested in them (`ards`), the names their `args`, `code` and `post` read,
+# the ids of the rows their conditions make (a `post` that sets `variable`
+# from the analysis id makes the table's variables of them).  `free`: the
+# report's own R changes the data's names in a way the review cannot follow
+# (a post that mutates, renames or joins, other than the one that names the
+# rows' ids): its rules then say nothing.
+.review_have <- function(a) {
+  names <- .ard_read_vars(a)
+  txt <- unlist(lapply(c("args", "code", "post"), function(cn) a[[cn]]))
+  txt <- txt[!is.na(txt) & nzchar(txt)]
+  # (a name the code writes as a string: `variable = "FAS"`)
+  lit <- unlist(regmatches(txt, gregexpr("\"[^\"]+\"|'[^']+'", txt)))
+  names <- c(names, gsub("^.|.$", "", lit))
+  # (a column the study's helpers add: the number of events beside the
+  # groups, ard_event_count() / hierarchical's `events =`, as a column MEASURE)
+  if (any(grepl("ard_event_count|\\bevents\\s*=", txt))) names <- c(names, "MEASURE")
+  ids <- character()
+  by_id <- any(grepl("analysis_id", txt, fixed = TRUE))
+  if (by_id) {
+    ids <- as.character(a$analysis_id)
+    for (cd in a$conditions) {
+      if (is.data.frame(cd) && "analysis_id" %in% names(cd)) ids <- c(ids, as.character(cd$analysis_id))
+    }
+  }
+  rest <- gsub("(dplyr::)?(mutate|transmute)\\(\\s*variable\\s*=\\s*\\.env\\$analysis_id\\s*\\)", "", txt)
+  free <- any(grepl("\\b(mutate|transmute|rename|summari[sz]e|across|pivot_[a-z]+|bind_rows|[a-z]+_join|reframe)\\b|:=",
+                    rest))
+  list(names = unique(c(names, ids[!is.na(ids)])), free = free)
+}
+
+# The column and row keys of a table's plan as the program writes it; the
+# plan could not be read (`unreadable`) when the sheets do not make one
+.review_plan_roles <- function(sp, o, tb) {
+  its <- tryCatch(.plan_content_from_sheets(sp, o), error = function(e) NULL)
+  keys <- function(role) {
+    v <- NULL
+    for (it in its) if (identical(it$fn, "table_plan") && !is.null(it$args[[role]])) v <- it$args[[role]]
+    if (is.null(v)) .role_keys(tb[[role]][1L]) else
+      .role_keys(paste(vapply(v, function(z) paste(as.character(unlist(z)), collapse = " | "), ""), collapse = " | "))
+  }
+  # (a plan_cells() the sheets could not hold, in content_more, is cells too)
+  has_cells <- any(vapply(its, function(it) identical(it$fn, "plan_cells"), NA))
+  list(cols = keys("cols"), rows = keys("rows"), cells = has_cells,
+       unreadable = is.null(its))
+}
+
+# The names a cells row's `variable` holds that are kinds of cells, not
+# variables: plan_cells()'s own kinds and every method the catalog has
+# (`hierarchical_count`, `mean_ci`, `tabulate` ...).  The one list the table
+# rules and the ARD-read rules leave out.
+.review_kind_names <- function() {
+  unique(c(.cells_kinds, as.character(tfl_ard_methods()$method)))
+}
+
 # the keys a `cols` / `rows` role list names (`group1 = AEBODSYS`)
 .role_keys <- function(x) {
   k <- trimws(sub("^.*=", "", .split_bar(x)))
@@ -543,27 +600,32 @@ summary.tfl_review <- function(object, ...) {
     if (!is_table) next
     cells_own <- sp$cells[sp$cells$output_id %in% o, , drop = FALSE]
     cells_def <- sp$cells[is.na(sp$cells$output_id), , drop = FALSE]
+    # the table's plan as the program writes it (its sheets' rows, the
+    # defaults and the content_more a sheet cell cannot hold): the column
+    # and row keys the review reads are its, not the `cols` cell's alone
+    plan <- .review_plan_roles(sp, o, tb)
     # T09: no column key
-    if (!nrow(tb) || is.na(tb$cols[1L])) {
-      add(.rv("T09", o, "tables", "", "cols", args = o))
+    if (!nrow(tb) || (is.na(tb$cols[1L]) && !length(plan$cols))) {
+      if (!isTRUE(plan$unreadable)) add(.rv("T09", o, "tables", "", "cols", args = o))
     }
     # T10: analyses but no cells row that applies
-    if (has_a && !nrow(cells_own) && !nrow(cells_def)) {
+    if (has_a && !nrow(cells_own) && !nrow(cells_def) && !plan$cells) {
       add(.rv("T10", o, "cells", "", "", args = o))
     }
     if (!has_a) next
     kinds <- .method_kind(a$method, keys)
     # what the review cannot see into: code of one's own, a function the
     # catalog does not know
-    opaque <- any(is.na(kinds)) || any(a$method %in% "custom")
-    groups <- unique(c(unlist(lapply(a$by, .bar_names)),
-                       unlist(lapply(a$strata %||% NA, .bar_names))))
-    analysed <- unique(unlist(lapply(a$variables, .bar_names)))
+    have <- .review_have(a)
+    opaque <- any(is.na(kinds)) || any(a$method %in% "custom") || have$free
+    # (what the report's analyses group by and analyse, as the program has
+    # it: the nested calls, the conditions' ids, the names a post names)
+    seen_names <- have$names
     asked <- unique(unlist(lapply(a$statistics, .split_bar)))
     # T01: a column / row key no analysis groups by or analyses
     if (!opaque && nrow(tb)) {
       for (role in c("cols", "rows")) {
-        for (k in setdiff(.role_keys(tb[[role]][1L]), c(groups, analysed))) {
+        for (k in setdiff(plan[[role]], seen_names)) {
           add(.rv("T01", o, "tables", "", role, args = c(role, k, o)))
         }
       }
@@ -571,13 +633,13 @@ summary.tfl_review <- function(object, ...) {
     if (!opaque) {
       # T02: a variables row for a variable not analysed nor grouped by
       vr <- sp$variables[sp$variables$output_id %in% o, , drop = FALSE]
-      for (v in setdiff(vr$variable, c(analysed, groups))) {
+      for (v in setdiff(vr$variable, seen_names)) {
         add(.rv("T02", o, "variables", v, "variable", args = c(v, o)))
       }
       # T04: cells rows for a variable the report has no analysis of
       cv <- setdiff(stats::na.omit(unique(cells_own$variable)),
-                    c("continuous", "categorical", "missing"))
-      for (v in setdiff(cv, c(analysed, groups))) {
+                    .review_kind_names())
+      for (v in setdiff(cv, seen_names)) {
         i <- which(cells_own$variable %in% v)[1L]
         add(.rv("T04", o, "cells", .cells_key(cells_own, i), "variable",
                 args = c(v, o)))
@@ -663,7 +725,7 @@ summary.tfl_review <- function(object, ...) {
   }
   if (NROW(ce)) {
     vv <- setdiff(stats::na.omit(unique(ce$variable)),
-                  c("continuous", "categorical"))
+                  .review_kind_names())
     for (v in setdiff(vv, have_vars)) {
       add("cells", .review_templates[["ard_cells_var"]], v,
           "cells", .cells_key(ce, which(ce$variable %in% v)[1L]), "variable")
