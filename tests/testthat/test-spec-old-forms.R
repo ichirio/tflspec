@@ -167,6 +167,7 @@ old_form_triggers <- list(
   template_args = function() of_report("kind: table", "template: {name: demog, args: {by: TRT01A}}"),
   template_steps = function() of_report("kind: table", "template: {name: demog, analysis: {x: 1}}"),
   template_preset = function() of_report("kind: figure", "template: km_simple"),
+  figure_key = function() of_report(on_fig, "figure: {name: km_curves, args: {by: TRT01A}}"),
   old_style_name = function() caught(tflspec:::.template_file("tflspec_v1/tfl_small")),
   # (an old name of the bundled series, from the map: R/spec_old_forms.R)
   old_template_name = function() of_report("kind: table", paste0(
@@ -306,8 +307,8 @@ test_that("#7 a report's keys are a closed list (canon :380); the kept ones read
   expect_error(tfl_write_output(o, g), "`ggplot2_version`: a key of a figure report, not of a table one",
                fixed = TRUE)
   # the kept keys, beside canon :380's
-  expect_true(all(c("note", "ai", "figure", "ggplot2_version", "template") %in% tflspec:::.output_keys$key))
-  expect_false(any(c("layers", "plot", "plots", "compose", "extends", "style", "last_step", "common") %in%
+  expect_true(all(c("note", "ai", "ggplot2_version", "template") %in% tflspec:::.output_keys$key))
+  expect_false(any(c("layers", "plot", "plots", "compose", "figure", "extends", "style", "last_step", "common") %in%
                      tflspec:::.output_keys$key))
   expect_setequal(tflspec:::.output_fields,
                   c("id", "kind", "label", "ard", "data", "codelists", "content", "tokens", "page"))
@@ -405,4 +406,22 @@ test_that("spec 9-3 (SR0021): a report whose only old part is a report-level com
                      class = "tflspec_old_form")
   expect_match(conditionMessage(e2), "common", fixed = TRUE)
   expect_match(conditionMessage(e2), "OUTPUT_POPULATION", fixed = TRUE)
+})
+
+test_that("figure: is an old form of a report and of a template: the function is a content card", {
+  e <- of_report(on_fig, "figure: km_curves")
+  expect_true("figure_key" %in% of_forms(e))
+  expect_match(conditionMessage(e), "write the function as the one card of `content:`", fixed = TRUE)
+  expect_true("figure_key" %in% of_forms(of_def("figure: km_curves")))
+  # tfl_check_spec(): one error row for the key, the report's others read
+  d <- withr::local_tempdir()
+  file.copy(system.file("extdata", "spec-yaml", package = "tflspec"), d, recursive = TRUE)
+  d <- file.path(d, "spec-yaml")
+  writeLines(c("id: F-9", on_fig, "label: Old key", "figure: {name: km_curves, args: {by: TRT01A}}"),
+             file.path(d, "outputs", "F-9.yml"))
+  r <- tfl_check_spec(d, adam = FALSE)
+  r <- r[r$output_id %in% "F-9", , drop = FALSE]
+  expect_identical(nrow(r), 1L)
+  expect_identical(r$level, "error")
+  expect_match(r$message, "`figure:`", fixed = TRUE)
 })

@@ -300,7 +300,7 @@
                        "order_arms", "order_levels", "bind_items",
                        "blank_as_na", "read_csv_data", "missing_level", "tte_time", "tfl_ard_min_n",
                        "tfl_min_n", "tfl_check_groups", "ard_or_none", "ard_regression_checked",
-                       "drop_no_group", "post_missing_level", "listed_levels")
+                       "drop_no_group", "post_missing_level", "listed_levels", "say_no_records")
 
 # The event of a time to event, as every writer writes it: CNSR 0 is the
 # event, any other value (1, 2, ... one a censoring reason) a censoring.
@@ -329,10 +329,10 @@
 # Values only: what the programs call is cards', dplyr's and tflspec's.
 .ard_common_lines <- function(used, x = NULL, helpers = NULL) {
   src <- .split_bar(.study_value(x, "source", NA))
-  libs <- if (isTRUE(getOption("tflspec.plain_ns"))) "cards" else
-    setdiff(.ard_pkgs, getOption("tflspec.user_attached"))
+  libs <- if (isTRUE(.ctx("plain_ns"))) "cards" else
+    setdiff(.ard_pkgs, .ctx("user_attached"))
   # (the study's setup file sets it when option tflspec.study_setup is TRUE)
-  rnd <- if (!isTRUE(getOption("tflspec.study_setup"))) .study_rounding(x)
+  rnd <- if (!isTRUE(.ctx("study_setup"))) .study_rounding(x)
   ct <- .cards_round_type(rnd)
   # (fmt_signif(), the 4s formats', rounds by rtfreporter's option)
   opts <- c(list("options"),
@@ -1310,7 +1310,7 @@
     # (no code lists here: they go on each analysis set and each analysis
     # data, after its filter)
     steps <- c(.order_levels_step(cats, if (has_adsl && toupper(ds) != .subject_data()) .r_name(.subject_data())))
-    if (isTRUE(getOption("tflspec.study_setup"))) {
+    if (isTRUE(.ctx("study_setup"))) {
       # the study's setup file has read it, with its derive: the object is
       # study$adam's (blanks NA, the study's code lists' levels: a column
       # with one is a factor already, which order_levels() leaves as it is,
@@ -1380,7 +1380,7 @@
   # analysis set is the object <dataset>_sub (.ard_sub_names()), so a code
   # step's `adsl_sub` is in reach in the program, the preview and the build
   # check alike
-  setup <- isTRUE(getOption("tflspec.study_setup"))
+  setup <- isTRUE(.ctx("study_setup"))
   head <- c(if (!setup) .adam_meta_block(x$adam_meta, dl$used_ds),
             if (length(dl$data) && !setup) c("# ---- input data ----", dl$data, ""),
             if (length(vals)) c("# ---- objects ----", vals, ""),
@@ -1664,7 +1664,7 @@
     used_ds <- character()
     pops <- character()
     # (each report's part reads its data: the ADaM metadata its reads use, once)
-    if (!isTRUE(getOption("tflspec.study_setup"))) {
+    if (!isTRUE(.ctx("study_setup"))) {
       code <- c(code, .adam_meta_block(x$adam_meta, .ard_data_lines(x, a, nad, NULL)$used_ds))
     }
   } else {
@@ -1674,7 +1674,7 @@
     # one data section (`# ---- data ----`): the datasets as the setup file
     # (or the program's own reads) made them, the analysis set, the analysis
     # data; the program's own reads, and the named values, come before it
-    setup <- isTRUE(getOption("tflspec.study_setup"))
+    setup <- isTRUE(.ctx("study_setup"))
     ob1 <- c(ob_study, if (!several) ob_report(outs[1L]))
     code <- c(code,
               if (!setup) .adam_meta_block(x$adam_meta, used_ds),

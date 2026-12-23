@@ -49,7 +49,6 @@
     part("report", "analysis", field = TRUE, step = TRUE, obj = "ard"),
     part("report", "content", field = TRUE, step = TRUE),
     part("report", c("tokens", "page"), field = TRUE),
-    part("report", "figure", kinds = "figure", step = TRUE),
     part("report", "ggplot2_version", kinds = "figure"),
     part("report", c("note", "ai")),
     part("report_ai", c("assumptions", "confirm")),
@@ -65,7 +64,7 @@
     # (inst/spec/kinds.yml), `kind:` an old form; `ai: false` keeps it out of
     # the AI's candidates (a sample: tflspec 1-5-8, SR1198)
     part("template", c("name", "label", "ai", "extends", "params", "groups", "derive", "check", "data",
-                       "analysis", "content", "page", "figure", "figure_style")),
+                       "analysis", "content", "page", "figure_style")),
     # spec/data.yml (the data catalog: its sheets' columns, `id` for the
     # sets' own id) and a series' series.yml: closed lists (SR0004)
     part("data_yml", c("datasets", "populations", "records", "objects", "groups")),
@@ -125,6 +124,7 @@
     c("report", "extends", "report_extends"),
     c("report", "style", "report_style"),
     c("report", "last_step", "report_last_step"),
+    c("report", "figure", "figure_key"),
     c("defaults", "ai", "defaults_ai"),
     c("defaults", "ard", "defaults_analysis"),
     c("defaults", "analysis", "defaults_analysis"),
@@ -139,7 +139,8 @@
     c("template", "defaults", "template_defaults"),
     c("template", "template", "template_template"),
     c("template", "kind", "template_kind"),
-    c("template", "style", "template_style")
+    c("template", "style", "template_style"),
+    c("template", "figure", "figure_key")
   )
   m <- do.call(rbind, rows)
   data.frame(part = m[, 1L], key = m[, 2L], form = m[, 3L], stringsAsFactors = FALSE)

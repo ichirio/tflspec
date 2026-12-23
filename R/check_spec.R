@@ -85,8 +85,10 @@
 #'   listing or figure object made and laid out as [tfl_run_output()]
 #'   does, into a temporary RTF that is removed -- so that a report with no
 #'   row can be made; one that cannot has an `error` row, `part`
-#'   `"build"`.  A few seconds a report.  `FALSE` (default): the checks
-#'   above only.
+#'   `"build"`.  A data row whose conditions (the template's and the
+#'   report's, added together) leave no record is a `warning` row, item
+#'   `"data.where"`, with the conditions and whose each is.  A few seconds a
+#'   report.  `FALSE` (default): the checks above only.
 #' @param tokens A named list of text, `list(OUTPUT_SECTION = "Demographics")`:
 #'   tokens of every report's own layer, the same layer as its top-level
 #'   `tokens:` (see [tfl_report()]).  A name in both a report's `tokens:` and
@@ -480,9 +482,10 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
     # (R/check_spec_layout.R)
     rows[[length(rows) + 1L]] <- .check_layout_rows(ro, id)
     if (inherits(ro$content, "tfl_r")) next
-    # a figure's content key (`figure: {name, args}`): its name is one of the
-    # table's (.fig_content_table()), its program is written
-    if (identical(ro$kind, "figure") && !is.null(ro$figure)) {
+    # a figure drawn by a content function's card (`- km_curves: {...}`,
+    # .fig_content_table()): its program is written
+    fig_card <- if (identical(ro$kind, "figure")) tryCatch(.fig_content_card(ro), error = function(e) e)
+    if (!is.null(fig_card)) {
       r <- tryCatch(suppressMessages(suppressWarnings(tfl_content_code(ro))), error = function(e) e)
       if (inherits(r, "error")) {
         add(output_id = id, part = "figure", item = "figure", level = "error", message = one(r))
@@ -617,8 +620,17 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
     # table's plan items run only when it is laid out), in a folder of its
     # own that is removed with whatever the writing left beside it
     tmp <- tempfile("check-build")
+    none <- character()
     e <- tryCatch({
-      built <- .output_build_content(outs[[id]], study)
+      # (a data row whose conditions, the template's and the report's, leave no record:
+      # the program says so in a message; the check shows it as a warning)
+      built <- withCallingHandlers(
+        .output_build_content(outs[[id]], study),
+        message = function(m) {
+          if (grepl("no record meets all the conditions", conditionMessage(m), fixed = TRUE)) {
+            none <<- c(none, trimws(conditionMessage(m)))
+          }
+        })
       tryCatch(.output_write_rtf(outs[[id]], built, study, file.path(tmp, paste0(id, ".rtf"))),
                error = function(e) .ard_stop(paste0("the RTF: ", conditionMessage(e))))
       NULL
@@ -628,6 +640,10 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
         output_id = id, part = "build", item = "", level = "error",
         message = paste("the report cannot be made:", .ai_one_line(conditionMessage(e))))
       next
+    }
+    for (m in unique(none)) {
+      rows[[length(rows) + 1L]] <- .check_rows(
+        output_id = id, part = "build", item = "data.where", level = "warning", message = .ai_one_line(m))
     }
     # a table, listing or figure made, not placed (`page: layout:`) and not
     # used by another object: a note, not a stop (canon 11-28); a helper

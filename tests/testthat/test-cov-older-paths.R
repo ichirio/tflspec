@@ -393,3 +393,20 @@ test_that("a CSV is read as a flat table: blanks are NULL, numbers numbers", {
   file.copy(f, g)
   expect_identical(tfl_read_ard(g, format = "csv")$stat_name, c("mean", "n"))
 })
+
+test_that("f_forest_hr's empty subset: its where is the data's, not its conditions' `{where}`", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  skip_if_not_installed("survival")
+  root <- withr::local_tempdir()
+  d <- ep_study(root)
+  f <- file.path(d, "spec", "outputs", "X-f_forest_hr.yml")
+  writeLines(sub("param: [A-Z]+", "param: NONE", readLines(f)), f)
+  st <- tfl_read_study_spec(d)
+  e <- tryCatch(suppressMessages(tfl_build_ard(st, dir = d, output_id = "X-f_forest_hr", save = TRUE)),
+                error = function(e) e)
+  expect_s3_class(e, "error")
+  expect_match(conditionMessage(e), "its data adtte_sub is empty (dataset ADTTE, where PARAMCD == \"NONE\").",
+               fixed = TRUE)
+  expect_false(grepl("{where}", conditionMessage(e), fixed = TRUE))
+})

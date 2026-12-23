@@ -1016,8 +1016,9 @@ tfl_output_name_check <- function(output, study = NULL) {
     }
   }
   # 11) a name nothing uses (not the template's, not a stage's result; a
-  # listing prints its last data)
-  if (is.null(o$figure)) {
+  # listing prints its last data; a figure drawn by a content function's
+  # card reads its data rows in the call it makes)
+  if (!.fig_has_content_card(o)) {
     for (k in which(mine & !ob$fixed & !ob$used)) {
       add(part = "names", item = ob$spec_name[k], level = "note", message = sprintf(
         "`%s` (%s) is made and not used: nothing names it and no R reads it", ob$spec_name[k], ob$where[k]))

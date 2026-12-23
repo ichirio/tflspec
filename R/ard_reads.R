@@ -12,7 +12,7 @@
 #'   template's) reads its own ARD;
 #' * a figure whose ARD source (`page: report: ard_source:`) is `own` or
 #'   `table:<id>` reads that report's ARD; one with no source but a
-#'   template (`template: {name: ...}`) or a `figure:` content key and
+#'   template (`template: {name: ...}`) or a content function's card and
 #'   analyses of its own reads its own ARD; `import:<file>` reads an ARD
 #'   taken in, no report's.
 #'
@@ -173,19 +173,20 @@ tfl_ard_reads <- function(study, outputs = NULL) {
   if (startsWith(src, "import:") && nzchar(trimws(sub("^import:", "", src)))) return(list(kind = "import"))
   if (nzchar(src)) return(list(kind = "bad", value = src))
   # a template figure (any `template: {name: }`, as tflplanner reads it, or
-  # a template SPEC), or one with the content key `figure:`, with analyses
-  # of its own (forest_hr): it reads its own ARD, though no source is said
+  # a template SPEC), or one drawn by a content function's card
+  # (`- forest_hr: {...}`), with analyses of its own: it reads its own ARD,
+  # though no source is said
   tpl <- (is.list(o$template) && !is.null(o$template$name)) || !is.null(.tpl_spec_of(o))
-  if ((tpl || !is.null(o$figure)) && has_own) {
+  if ((tpl || .fig_has_content_card(o)) && has_own) {
     return(list(kind = "own", id = id))
   }
   list(kind = "none")
 }
 
-# whether a figure reads an ARD: a `figure:` content key (its program always
-# passes `ard`), an ard_number item (top level or inside a named plot), or
-# an ard_stats step of its data.  The report as it resolves (a template's
-# content too), and its
+# whether a figure reads an ARD: a content function's card (its program
+# always passes `ard`), an ard_number item (top level or inside a named plot), or
+# an object item whose code reads `ard`.  The report as it resolves (a
+# template's content too), and its
 # file: a report with no template that does not resolve is its file (m2: a
 # pattern's content is then not seen); a template report that does not
 # resolve stops: its layers are not known.  `resolved`: the report already
@@ -199,7 +200,7 @@ tfl_ard_reads <- function(study, outputs = NULL) {
       suppressMessages(tfl_resolve_output(o, st))
     }
   }
-  if (!is.null(o$figure) || !is.null(r$figure)) return(TRUE)
+  if (.fig_has_content_card(o) || .fig_has_content_card(r)) return(TRUE)
   isTRUE(.reads_design_uses_ard(r, .series_study_dir(st))) ||
     isTRUE(.reads_design_uses_ard(o, .series_study_dir(st)))
 }
