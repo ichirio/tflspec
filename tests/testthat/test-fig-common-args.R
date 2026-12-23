@@ -118,3 +118,13 @@ test_that("SR1224: f_km_fn passes the common arguments to km_curves(); the old l
   expect_match(plain, "legend_n = TRUE", fixed = TRUE)
   expect_error(fca_code("f_km_fn", c(base, "  legend: bottom")), "legend_position|legend")
 })
+
+test_that("SR1224: x_min and x_max of the by-x figures say what the values are on an axis of visits", {
+  ts <- fca_templates()
+  for (n in c("f_trend", "f_box")) {
+    for (a in c("x_min", "x_max")) {
+      expect_match(ts[[n]]$params[[a]]$description, "positions (1 = the first visit); whole numbers show those visits whole",
+                   fixed = TRUE, info = paste(n, a))
+    }
+  }
+})
