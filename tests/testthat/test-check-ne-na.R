@@ -1,4 +1,4 @@
-# check_spec_no_cl(adam = ): `var != value` where the data have NA in var
+# tfl_check_spec(adam = ): `var != value` where the data have NA in var
 
 ne_df <- function() {
   data.frame(USUBJID = paste0("S", 1:5),

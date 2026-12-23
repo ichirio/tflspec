@@ -1,5 +1,5 @@
 # A2 (one population rule), S1's part: the listing's analysis set read alike
-# from the sheets and the YAML (Q7), check_spec_no_cl()'s look at a figure's or
+# from the sheets and the YAML (Q7), tfl_check_spec()'s look at a figure's or
 # a listing's analysis set (R5: Q3, Q4), and its data check of a table whose
 # header N and counts give a subject different groups (a warning, nothing
 # rewritten).  The arm is a variable the SPEC names: records keep their own.
