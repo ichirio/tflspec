@@ -46,6 +46,7 @@ ep_with <- list(
   # (the risk difference's params: with it on, its two arms given; the
   # worst level's order: with its column)
   t_hierarchy.total_label = list(list("analysis", "total", TRUE)),
+  t_event.event_count_header = list(list("analysis", "event_count", TRUE)),
   t_hierarchy.event_count_header = list(list("analysis", "event_count", TRUE)),
   t_hierarchy.risk_diff = list(list("analysis", "risk_diff_arms", c("Drug X", "Control"))),
   t_hierarchy.risk_diff_arms = list(list("analysis", "risk_diff", TRUE)),

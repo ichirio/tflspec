@@ -41,6 +41,9 @@ gf_reports <- list(
                                         by = list("TRT01A"))),
   t_event = list("table", list(by = list("TRT01A"), events = list(
     list(id = "ANY", label = "Any TEAE")), from = "ADAE")),
+  `t_event#event_count` = list("table", list(by = list("TRT01A"), events = list(
+    list(id = "ANY", label = "Any TEAE"), list(id = "SUBJ", label = "Subjects", data = "adsl_sub")),
+    from = "ADAE", event_count = TRUE, total = TRUE)),
   t_hierarchy = list("table", list(from = "ADAE", by = list("TRT01A"),
                                          hierarchy = list("AEBODSYS", "AEDECOD"))),
   `t_hierarchy#options` = list("table", list(
