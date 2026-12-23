@@ -237,3 +237,35 @@ test_that("SR1202: an item that reads a column of an ARD's name is the report's 
                   name = c("counts", NA, NA), code = c(NA, "sum(data$counts)", "sum(counts$stat)"))
   expect_identical(tflspec:::.ard_object_items(a), 2L)
 })
+
+test_that("a figure's data is read as the study given says it, not as its files on disk (SR1202)", {
+  skip_on_cran()
+  d <- ro_study()
+  on.exit(unlink(d, recursive = TRUE), add = TRUE)
+  yml <- file.path(d, "spec", "data.yml")
+  now <- readLines(yml)
+  # the study as a session holds it; the files on disk are behind: their path
+  # has no file, then (below) their analysis set is another
+  st <- tfl_read_study_spec(d)
+  expect_true(any(grepl("adsl.xpt", now, fixed = TRUE)))
+  writeLines(gsub("adsl.xpt", "adsl.rds", now, fixed = TRUE), yml)
+  f <- tempfile(fileext = ".yml")
+  writeLines(ro_yaml(), f)
+  ro <- tfl_resolve_output(tfl_read_output(f), st)
+  adsl <- as.data.frame(haven::read_xpt(file.path(d, "adam", "adsl.xpt")))
+  want <- adsl$AGE[adsl$SAFFL == "Y" & adsl$AGE > 40]
+  # a report with no file yet
+  expect_equal(tfl_content_run(ro, list(), study = st)$data$AGE, want, ignore_attr = TRUE)
+  # and one that has its file
+  ro_write(d, ro_yaml())
+  expect_equal(tfl_content_run(ro, list(), study = st)$data$AGE, want, ignore_attr = TRUE)
+  # an analysis set changed and not saved: the figure's subjects are the new set's
+  younger <- sub("(SAFFL == [\"']Y[\"'])", "\\1 & AGE < 75", now)
+  expect_false(identical(younger, now))
+  writeLines(younger, yml)
+  st <- tfl_read_study_spec(d)
+  writeLines(now, yml)
+  p <- tfl_content_run(ro, list(), study = st)
+  expect_equal(p$data$AGE, adsl$AGE[adsl$SAFFL == "Y" & adsl$AGE > 40 & adsl$AGE < 75], ignore_attr = TRUE)
+  expect_lt(nrow(p$data), length(want))
+})
