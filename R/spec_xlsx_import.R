@@ -46,7 +46,11 @@
 #'   changed in the workbook but are not read back, `records` and `objects`,
 #'   and the reports' code lists whose rows of a reference were edited;
 #'   each also said in a message), `files` (written).
-#' @export
+#' @keywords internal
+#' @noRd
+# The import from Excel is off the package's surface (tflspec#1473): the code
+# and its tests stay.  To bring it back: `@export` in place of the two tags
+# above, roxygen2::roxygenise(), and its entries in _pkgdown.yml.
 tfl_import_spec_xlsx <- function(dir, path, write = TRUE) {
   if (!file.exists(path)) stop("tfl_import_spec_xlsx(): no file ", path, call. = FALSE)
   spec <- .spec_dir(dir)
@@ -469,7 +473,8 @@ tfl_import_spec_xlsx <- function(dir, path, write = TRUE) {
   # a study the check cannot read before the import has no old error, every
   # error of the converted result is new)
   if (!inherits(old, "error")) {
-    key <- function(d) paste(d$output_id, d$part, d$item, d$message, sep = "")
+    key <- function(d) paste(d$output_id, d$part, d$item, d$message, sep = "
+")
     add <- add[!key(add) %in% key(err(old)), , drop = FALSE]
   }
   if (nrow(add)) {

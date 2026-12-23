@@ -515,7 +515,7 @@ test_that("a row with no output_id on a page or table sheet stops as an old form
   hd[nrow(hd), "output_id"] <- NA
   openxlsx::writeData(wb, "header", hd, keepNA = FALSE)
   openxlsx::saveWorkbook(wb, x, overwrite = TRUE)
-  expect_error(tfl_import_spec_xlsx(d, x), "tfl_series_look_from_sheets", class = "tflspec_old_form")
+  expect_error(tflspec:::tfl_import_spec_xlsx(d, x), "tfl_series_look_from_sheets", class = "tflspec_old_form")
 })
 
 test_that("the sheets from the YAML and the workbook carry no study-wide rows", {
@@ -566,7 +566,7 @@ test_that("the tokens sheet's rows with no report are the study's own tokens (st
   tfl_write_spec_xlsx(to, x)
   wb <- openxlsx::read.xlsx(x, "tokens")
   expect_identical(wb$value[is.na(wb$output_id) & wb$name %in% "STUDY_NOTE"], "a study note")
-  expect_no_error(suppressMessages(tfl_import_spec_xlsx(to, x)))
+  expect_no_error(suppressMessages(tflspec:::tfl_import_spec_xlsx(to, x)))
   expect_identical(tfl_read_study_spec(to)$study$tokens$STUDY_NOTE, "a study note")
   expect_identical(conv_series_files(to), before)
 })
