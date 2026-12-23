@@ -41,7 +41,7 @@ test_that("f_km resolves: its data two rows filled in, its content the cards", {
   expect_identical(as.character(r$adtte_sub$where), "PARAMCD == \"OS\"")
   expect_identical(as.character(r$adtte_sub$then), "tte_time(\"months\")")
   expect_identical(kmc_fns(o), c("ggsurvfit", "add_censor_mark", "scale_colour_tfl", "scale_fill_tfl", "scale_x_continuous",
-                                 "scale_y_continuous", "coord_cartesian", "labs", "theme_tfl", "theme",
+                                 "scale_y_continuous", "coord_cartesian", "labs", "theme_tfl", "theme", "theme",
                                  "add_risktable", "rtfplot"))
   # each card passes the schema (the fit and the figure style's values as R)
   for (it in o$content) expect_identical(nrow(tfl_schema_check(it)), 0L, info = it$fn)
@@ -98,10 +98,10 @@ test_that("f_km' program is the card chain, ggsurvfit() + ... + add_risktable()"
                                         "conf.type = \"log-log\", conf.int = 0.95)"))
   expect_false(any(grepl("FASFL", code, fixed = TRUE)))
   expect_true(grepl(paste0("add_censor_mark(shape = tfl_setting(\"censor_shape\", \"km\"), ",
-                           "size = tfl_num(\"censor_size\", \"km\"), stroke = tfl_num(\"censor_stroke\", \"km\")) +"),
+                           "size = tfl_num(\"censor_size\", \"km\"), stroke = tfl_num(\"censor_stroke\", \"km\"), ",
+                           "show.legend = FALSE) +"),
                     flat(code), fixed = TRUE))
-  expect_true(grepl(paste0("add_risktable(risktable_stats = \"{ifelse(n.risk == 0 & n.event == 0 & ",
-                           "n.censor == 0, '', n.risk)}\", stats_label = \"Number of Patients at Risk\""),
+  expect_true(grepl(paste0("add_risktable(risktable_stats = \"n.risk\", stats_label = \"Number of Patients at Risk\""),
                     flat(code), fixed = TRUE))
   expect_true(grepl("Number of Patients at Risk", flat(code), fixed = TRUE))
   expect_true(any(grepl("labs(x = \"Time (Months)\", y = \"Survival Probability\")", code, fixed = TRUE)))
@@ -358,7 +358,7 @@ test_that("SR1219 f_km's axis titles wrap at axis_title_width; !unset: no wrap",
                "Time since the first dose of the study treatment in months", fixed = TRUE)
 })
 
-test_that("SR1225 f_km's number at risk: a group's first 0 shown, blank after it; the headings kept", {
+test_that("SR1225 f_km's number at risk: 0 at every tick after a group's last subject; the headings kept", {
   skip_if_not_installed("ggsurvfit")
   skip_if_not_installed("survival")
   d <- data.frame(ARM = rep(c("A", "B"), each = 4L), AVAL = c(3, 6, 9, 12, 1, 2, 3, 4), CNSR = 0)
@@ -381,7 +381,7 @@ test_that("SR1225 f_km's number at risk: a group's first 0 shown, blank after it
   text <- drawn("n.risk")
   n <- text[lengths(text) == 8L][[1L]]
   # (A's last subject leaves at 12, B's at 4)
-  expect_setequal(list(n[1:4], n[5:8]), list(c("4", "3", "1", "0"), c("4", "0", "", "")))
+  expect_setequal(list(n[1:4], n[5:8]), list(c("4", "3", "1", "0"), c("4", "0", "0", "0")))
   expect_true("Number of Patients at Risk" %in% unlist(text))
   expect_true(all(c("Number of Patients at Risk", "Events") %in% unlist(drawn("n.risk, cum.event"))))
 })
