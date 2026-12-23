@@ -147,6 +147,10 @@ delayedAssign("adlb", study$adam$adlb)
 # runs (a program: the global environment; a preview: its own)
 source("programs/study_helpers.R", local = environment())
 
+# the study's code lists, read by their exact name: study$codelists$X for a list
+# the study has not got stops and says so (no part of a name is matched)
+study$codelists <- codelists_exact(study$codelists)
+
 # ---- the series' own functions (the reports' templates call them by name)
 # tflspec_v1 (package tflspecv1): the study's copy of its R/
 for (.tfl_f in sort(list.files(file.path(path_spec, "series", "tflspec_v1", "R"), "[.][Rr]$", full.names = TRUE))) {
