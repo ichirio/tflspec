@@ -141,7 +141,7 @@ test_that("t_pk_conc: the arguments' steps when resolved", {
   expect_identical(item(r, "table_plan")$value, "pk_value")
   expect_length(item(r, "plan_cells")$default, 2L)
   expect_identical(item(r, "plan_paginate_rows")$heading, "Analyte: {PARAMCD}")
-  expect_length(item(r, "plan_col_header")$lines, 1L)
+  expect_false(is.null(item(r, "plan_col_header")$header))
   expect_null(item(r, "plan_columns"))
   expect_identical(item(r, "plan_paginate_cols")$at, "4 hr")
   expect_match(r$ard$analyses[[1L]]$analysis_per, "DRUGX=CONC_X", fixed = TRUE)

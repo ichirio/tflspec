@@ -102,6 +102,31 @@ test_that("a definition's kinds: the intersection of its chain's kind-bound bloc
   expect_identical(tflspec:::.tpl_kind_of(tflspec:::.tpl_def("tflspec_v1/f_km_fn")), "figure")
 })
 
+test_that("SR0719 SR0728 the shipped styles: a table with style_figure, and style_table with style_figure, stop on the kind", {
+  withr::local_options(tflspec.series_dir = NULL)
+  chk <- function(name, kind) {
+    tflspec:::.tpl_kind_check_rows(tflspec:::.tpl_def(name), kind, "X-1", name)
+  }
+  # (figure_style: a table or a listing does not inherit it)
+  for (kind in c("table", "listing")) {
+    r <- chk("tflspec_v1/page_standard+style_figure", kind)
+    expect_identical(r$level, "error")
+    expect_match(r$message, paste0("the report is a ", kind, ", and its template "), fixed = TRUE)
+    expect_match(r$message, "makes a figure: style_figure: figure_style: (figure)", fixed = TRUE)
+  }
+  expect_identical(nrow(chk("tflspec_v1/page_standard+style_figure", "figure")), 0L)
+  # (the figure's cards in a template that has style_table: no one kind)
+  r <- chk("tflspec_v1/page_standard+style_table+style_figure", "table")
+  expect_identical(r$level, "error")
+  expect_match(r$message, "no one kind", fixed = TRUE)
+  expect_match(r$message, "style_table: content: plan_cells (table)", fixed = TRUE)
+  expect_match(r$message, "style_figure: figure_style: (figure)", fixed = TRUE)
+  # (a figure template, f_km, in a table report)
+  r <- chk("tflspec_v1/f_km", "table")
+  expect_identical(r$level, "error")
+  expect_match(r$message, "makes a figure: ", fixed = TRUE)
+})
+
 test_that("the kind stop: a report outside its template's kinds, or no kind in common", {
   local_kd_copy(list(
     mixed = c("name: mixed", "extends: base", "content:", "  - plan_listing: {type: multiline}")))

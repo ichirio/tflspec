@@ -747,3 +747,16 @@ test_that("SR1308 t_hierarchy sort_by: frequency is the default, levels is the l
   expect_error(hier_run(d, "H-S4", hier_report("H-S4", c(hier_tpl, "  sort_by: levels", "  sort_column: Control"),
                                                hier_teae), rtf = FALSE), "sort_column")
 })
+
+test_that("SR1307 t_hierarchy total_label is the heading of the Total column; the default is the series' word", {
+  hier_skip()
+  d <- hier_study(file.path(tempdir(), "hier-tl"))
+  on.exit(unlink(d, recursive = TRUE))
+  text <- function(h) paste(readLines(h$rtf, warn = FALSE), collapse = "\n")
+  h <- hier_run(d, "H-Tl1", hier_report("H-Tl1", c(hier_tpl, "  total: true", "  total_label: All subjects"), hier_teae))
+  expect_true(grepl("All subjects", text(h), fixed = TRUE))
+  expect_false(grepl("Total", text(h), fixed = TRUE))
+  h0 <- hier_run(d, "H-Tl2", hier_report("H-Tl2", c(hier_tpl, "  total: true"), hier_teae))
+  expect_true(grepl("Total", text(h0), fixed = TRUE))
+  expect_false(grepl("All subjects", text(h0), fixed = TRUE))
+})

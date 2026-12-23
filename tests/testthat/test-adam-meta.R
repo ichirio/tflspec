@@ -292,7 +292,7 @@ test_that("tfl_check_spec() warns of a study code list named like an ADaM column
   cat("codelists:", "  SEX: [{value: F, label: Female}, {value: M, label: Male}]",
       "  RACE: [{value: WHITE, label: White}]", "  MYLIST: [{value: A}]", "",
       sep = "\n", file = f, append = TRUE)
-  p <- suppressMessages(tfl_check_spec(d))
+  p <- suppressMessages(check_spec_no_cl(d))
   w <- p[p$part %in% "study", , drop = FALSE]
   # (SEX is mapped; MYLIST names no column; RACE is ADSL's and not mapped)
   expect_identical(w$item, "codelists: RACE")
@@ -303,7 +303,7 @@ test_that("tfl_check_spec() warns of a study code list named like an ADaM column
   st <- yaml::read_yaml(file.path(d, "study.yml"))
   st$settings$adam_levels <- "none"
   write_study_yml(d, st)
-  p <- suppressMessages(tfl_check_spec(d))
+  p <- suppressMessages(check_spec_no_cl(d))
   expect_identical(sum(p$part %in% "study"), 0L)
 })
 

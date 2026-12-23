@@ -114,7 +114,7 @@ test_that("a report's rows of the tokens sheet are its top-level tokens:, both w
   openxlsx::addWorksheet(wb, "tokens")
   openxlsx::writeData(wb, "tokens", x, keepNA = FALSE)
   openxlsx::saveWorkbook(wb, f, overwrite = TRUE)
-  tfl_import_spec_xlsx(d, f)
+  tflspec:::tfl_import_spec_xlsx(d, f)
   o <- tfl_read_outputs(d)[["T-14-1-1"]]
   expect_identical(o$tokens$OUTPUT_POPULATION, "Edited")
   expect_null(o$page$tokens)

@@ -41,7 +41,7 @@ test_that("f_km resolves: its data two rows filled in, its content the cards", {
   expect_identical(as.character(r$adtte_sub$where), "PARAMCD == \"OS\"")
   expect_identical(as.character(r$adtte_sub$then), "tte_time(\"months\")")
   expect_identical(kmc_fns(o), c("ggsurvfit", "add_censor_mark", "scale_colour_tfl", "scale_fill_tfl", "scale_x_continuous",
-                                 "scale_y_continuous", "coord_cartesian", "labs", "theme_tfl", "theme",
+                                 "scale_y_continuous", "coord_cartesian", "labs", "theme_tfl", "theme", "theme",
                                  "add_risktable", "rtfplot"))
   # each card passes the schema (the fit and the figure style's values as R)
   for (it in o$content) expect_identical(nrow(tfl_schema_check(it)), 0L, info = it$fn)
@@ -98,7 +98,8 @@ test_that("f_km' program is the card chain, ggsurvfit() + ... + add_risktable()"
                                         "conf.type = \"log-log\", conf.int = 0.95)"))
   expect_false(any(grepl("FASFL", code, fixed = TRUE)))
   expect_true(grepl(paste0("add_censor_mark(shape = tfl_setting(\"censor_shape\", \"km\"), ",
-                           "size = tfl_num(\"censor_size\", \"km\"), stroke = tfl_num(\"censor_stroke\", \"km\")) +"),
+                           "size = tfl_num(\"censor_size\", \"km\"), stroke = tfl_num(\"censor_stroke\", \"km\"), ",
+                           "show.legend = FALSE) +"),
                     flat(code), fixed = TRUE))
   expect_true(grepl(paste0("add_risktable(risktable_stats = \"{ifelse(n.risk == 0 & n.event == 0 & ",
                            "n.censor == 0, '', n.risk)}\", stats_label = \"Number of Patients at Risk\""),

@@ -264,6 +264,45 @@ tfl_read_outputs <- function(dir, skip_bad = FALSE) {
   outs
 }
 
+# The reports `ids` alone, as tfl_read_outputs() gives them (a named list),
+# each read from its own file (a report's file is named after its id), kept
+# as the whole read keeps them.  NULL when a report is not found that way (a
+# file of another name, two reports in one file): the caller reads them all.
+# A file that cannot be read stops, naming it.
+.read_outputs_some <- function(dir, ids) {
+  out_dir <- .outputs_dir(dir)
+  files <- list.files(out_dir, "\\.ya?ml$", recursive = TRUE, full.names = TRUE)
+  hit <- files[sub("\\.ya?ml$", "", basename(files)) %in% ids]
+  if (length(hit) != length(unique(ids))) return(NULL)
+  # (another file that says the same `id:` is a second file of the report: the
+  # whole read stops with its message, as it did)
+  for (f in setdiff(files, hit)) {
+    t <- tryCatch(readLines(f, warn = FALSE, encoding = "UTF-8"), error = function(e) character())
+    v <- grep("^[- ]*id:", t, value = TRUE)
+    v <- gsub("^[\"']|[\"']$", "", trimws(sub("^[- ]*id:[ ]*", "", sub("[ ]+#.*$", "", v))))
+    if (any(v %in% ids)) return(NULL)
+  }
+  read <- .read_output_kept(out_dir, hit)
+  outs <- list()
+  for (f in hit) {
+    r <- tryCatch(read(f), error = function(e) {
+      m <- conditionMessage(e)
+      stop(if (grepl(basename(f), m, fixed = TRUE)) m else sprintf("%s: %s", basename(f), m), call. = FALSE)
+    })
+    if (!inherits(r, "tfl_output") || !r$id %in% ids) return(NULL)
+    outs[[r$id]] <- r
+  }
+  if (all(ids %in% names(outs))) outs[ids] else NULL
+}
+
+# One report by its id: read alone, so that another report's broken file
+# stops nothing; with no such file, the study's reports are read
+.read_one_output <- function(id, dir) {
+  one <- .read_outputs_some(dir, id)
+  if (!is.null(one)) return(one[[id]])
+  tfl_read_outputs(dir)[[id]]
+}
+
 # tfl_read_output() for the report files `files` of the folder `out_dir`,
 # each file's read kept across calls (tflspec#1392: each report's program
 # read every report of the study again, N^2 reads on a cold path) under the

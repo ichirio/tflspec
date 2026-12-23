@@ -2243,7 +2243,9 @@ tfl_report <- function(spec, output_id = NULL, content, study = NULL, tokens = N
 #' the YAML spec ([tfl_output()]): its own `file` (its TOC entry's), else
 #' `study.yml`'s `settings: file`
 #' (`"{output_id}.rtf"` when none says it), in `settings: output_path` as
-#' it is written (a relative one from the working directory).
+#' it is written (a relative one from the working directory), else in
+#' `output/tfl` (the study layout's folder for RTF files, [tfl_study_layout()]).
+#' The program that writes the file makes the folder when it is missing.
 #'
 #' The file is a pattern.  Beside `{output_id}`, the parts of the report's
 #' number fill it: `{type}` (`t`, `f`, `l`), `{num}` (`15.1.5.1`), `{num:N}`
@@ -2329,8 +2331,8 @@ tfl_report_overwrite <- function(output, study = NULL) {
 # the report's own file (its TOC entry's -- where the converter puts a
 # report row's file; a report file has no `settings:`, canon 11-12 :380),
 # else the study's settings: file, else "{output_id}.rtf"; in the study's
-# output_path (as it is: a relative one from the working directory), or
-# bare when it has none
+# output_path (as it is: a relative one from the working directory), else in
+# the study layout's output/tfl (SR1373)
 .output_rtf_path <- function(output, study) {
   id <- output$id
   set <- study$study$settings
@@ -2338,6 +2340,7 @@ tfl_report_overwrite <- function(output, study = NULL) {
   entry <- .file_toc_entry(study, id)
   file <- .file_name_fill(.page_toc_entry(study, id)[["file"]] %||%
                             set$file %||% "{output_id}.rtf", id, entry)
-  out <- set$output_path %||% NA_character_
-  if (is.na(out)) file else file.path(out, file)
+  out <- set$output_path
+  if (is.null(out) || length(out) != 1L || is.na(out) || !nzchar(out)) out <- tfl_study_layout()[["tfl"]]
+  file.path(out, file)
 }

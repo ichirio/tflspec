@@ -104,7 +104,7 @@ test_that("SR1400: a study spec (tfl_read_study_spec) is a study for the three f
 })
 
 test_that("SR1402: the line rule is reachable from tflplanner (.ch_frame, .ch_lines)", {
-  fr <- tflspec::.ch_frame(list(list(line = "1", cols = ".values", span = "TRT01A", text = "{col}"),
+  fr <- tflspec::.ch_frame(list(list(line = "1", cols = ".values", span = "TRT01A", text = "{col1}"),
                                 list(line = "2", cols = ".values", span = "SEX", text = "{col}")))
   expect_identical(names(fr), c("line", "cols", "span", "text", "align", "bold", "border_top", "border_bottom"))
   ln <- tflspec::.ch_lines(fr, c("TRT01A", "SEX"))

@@ -16,7 +16,7 @@ rp_sheets <- function() {
                         center = c("Demographics", "<{OUTPUT_POPULATION}>")),
     footnotes = data.frame(output_id = "T-1", line = "1", left = "SD = standard deviation."),
     tokens = data.frame(output_id = NA, name = "COMPANY", value = "Sample Pharma"),
-    study = data.frame(key = "program_dir", value = "programs/tfl"))
+    study = data.frame(key = c("program_dir", "output_path"), value = c("programs/tfl", "output/tfl")))
 }
 
 rp_output <- function() {
@@ -38,7 +38,7 @@ rp_output <- function() {
 # a study whose default configuration (rp) says no page: a report's page is its own
 rp_study <- function(page = list(), tokens = NULL, env = parent.frame()) {
   series_study(page, tokens %||% list(),
-               settings = list(program_dir = "programs/tfl", program = "{output_id}.R"), env = env,
+               settings = list(program_dir = "programs/tfl", program = "{output_id}.R", output_path = "output/tfl"), env = env,
                study_id = NULL)
 }
 
@@ -123,6 +123,19 @@ test_that("the document says its RTF file: tfl_report_path()'s, in the run and i
   # generate_rtfreport(doc) writes there
   d <- withr::local_tempdir()
   withr::local_dir(d)
+  # (the folder is the caller's: tfl_run_output() and the report program make it)
+  dir.create(dirname(tfl_report_path(o, study = s)), recursive = TRUE, showWarnings = FALSE)
   expect_identical(suppressMessages(rtfreporter::generate_rtfreport(doc)), tfl_report_path(o, study = s))
   expect_true(file.exists(tfl_report_path(o, study = s)))
+})
+
+test_that("a study with no settings: output_path puts its RTFs in output/tfl; its program makes the folder (SR1373)", {
+  y <- system.file("extdata", "spec-yaml", package = "tflspec")
+  s <- tfl_read_study_spec(y)
+  o <- tfl_read_outputs(y)[["T-14-1-1"]]
+  s$study$settings$output_path <- NULL
+  expect_identical(tfl_report_path(o, study = s), file.path("output/tfl", "T-14-1-1.rtf"))
+  # a study that says where: its own folder, as before
+  s$study$settings$output_path <- "out/rtf"
+  expect_identical(tfl_report_path(o, study = s), file.path("out/rtf", "T-14-1-1.rtf"))
 })

@@ -4,7 +4,7 @@
 \alias{tfl_check_ref}
 \title{Stop when a reference group is not one of the data's groups}
 \usage{
-tfl_check_ref(data, by, ref, arg = "ref")
+tfl_check_ref(data, by, ref, arg = "ref", what = "reference group")
 }
 \arguments{
 \item{data}{A data frame.}
@@ -13,8 +13,11 @@ tfl_check_ref(data, by, ref, arg = "ref")
 
 \item{ref}{The reference group's value.}
 
-\item{arg}{The name of the argument that gives the reference group, as
-the stop's text names it.}
+\item{arg}{The name of the argument that gives the group, as the stop's
+text names it.}
+
+\item{what}{What the group is, as the stop's text says it ("reference
+group", "comparison group").}
 }
 \value{
 \code{data}, unchanged.
