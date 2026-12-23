@@ -121,6 +121,10 @@
 #'   \item{`label: x`}{the label of the variable named `x`: the study's code
 #'     list `variable` (its codes the variables' names), else the name
 #'     itself.}
+#'   \item{`header: x, auto: a, fit_keys: k, fit_must: m`}{a table's column header: the cells `x`
+#'     (the report's `col_header`, else the template's default) when they have a line or a cell for every
+#'     column variable `k` and column `m`, else the automatic cells `a`; a header the report itself
+#'     writes is used as it is (its misfit stops, the check of `col_header`).}
 #'   \item{`percent: x`}{the number `x` as percent, without the sign: `"95"`
 #'     for 0.95 (a confidence level in a title).}
 #' }
@@ -369,7 +373,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   env <- .tr_derive(tpl$derive, env, defs$name, template, asked, labels)
   .tr_check(tpl$check, env, defs$name, asked, template, who, labels,
             unset = attr(chain_def, "removed"))
-  .tr_check_header_fit(env, given, template, who)
+  .tr_check_header_fit(env, given, template, who, dflt[["col_header"]])
   # `when:` on the template's data rows, analysis items and content cards
   # and on the report's own cards: read once the params and derive: are set,
   # before anything is filled; an item whose condition fails is not placed
@@ -518,7 +522,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   attr(out, "args") <- args_env
   # (the header's facts, R/col_header.R: the column variables it must name,
   # the columns it must have a cell on, the columns that are not on the page)
-  ch <- .tr_col_header_info(env)
+  ch <- .tr_col_header_info(env, "col_header" %in% names(given))
   if (!is.null(ch)) attr(out, "col_header") <- ch
   # (a figure's chain's figure style, the tables that differ from tflspec's
   # catalog: its program sets them for its content call, R/fig_series_code.R)
@@ -640,7 +644,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
 # .tr_derive_ops on filled values (its options .tr_derive_opts); added to
 # `env` after the arguments, so later entries and the template's sections
 # read them as "{name}".  Nothing (NULL) stays a name whose value is nothing.
-.tr_derive_ops <- list(value = character(), "if" = c("then", "else", "is", "has"), last = character(),
+.tr_derive_ops <- list(value = character(), "if" = c("then", "else", "is", "has"), last = character(), header = c("auto", "fit_keys", "fit_must"),
                        but_last = character(), first = character(), rest = character(),
                        join = "sep", keys = "prefix", each = c("to", "from"),
                        pairs = c("key", "value", "indent"), given = character(), tokens = character(),
@@ -796,7 +800,9 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
     wrap = if (n) .fig_wrap_title(x, .tr_fill(d$width, env)),
     pick = if (n) .tr_derive_pick(x, .tr_fill(d$from, env), .tr_fill(d[["else"]], env)),
     label = if (n) .tr_derive_pick(x, as.list(labels), NULL),
-    percent = if (n) .tr_derive_percent(x, where))
+    percent = if (n) .tr_derive_percent(x, where),
+    header = .ch_use(x, .tr_fill(d$auto, env), .tr_fill(d$fit_keys, env), .tr_fill(d$fit_must, env),
+                     "report" %in% origins[["col_header"]])$cells)
 }
 
 # `pick:` -- the text of each name of the list x in the map `from`, else in

@@ -28,8 +28,10 @@ Total).
 \description{
 The cells of the header the template makes for the report's own arguments
 (the columns it is split by, \code{worst_var}, \code{event_count}, \code{risk_diff}, \code{total}):
-what \code{col_header} is when it is absent or \code{~}.  Read from the
-template, no data needed.
+what \code{col_header} is when it is absent or \code{~}.  A template's own default
+header (a child template's) is that header while it has a line for each
+column of the report; one that has not gives way to the automatic header.
+Read from the template, no data needed.
 }
 \seealso{
 \code{\link[=tfl_col_header_unedited]{tfl_col_header_unedited()}}, \code{\link[=tfl_col_header_fit]{tfl_col_header_fit()}}

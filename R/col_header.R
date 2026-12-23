@@ -114,15 +114,41 @@
 # column variables), the columns it must have a cell on, the columns that are
 # not on the page (a Total off, the risk difference off), and the automatic
 # cells.  Kept on the resolved report by .tr_resolve().
-.tr_col_header_info <- function(env) {
+.tr_col_header_info <- function(env, report = FALSE) {
   if (is.null(env[["col_header_keys"]]) && is.null(env[["col_header_auto"]])) return(NULL)
   chr <- function(k) {
     v <- env[[k]]
     v <- if (is.null(v) || inherits(v, "tfl_unset")) character() else as.character(unlist(v))
     v[!is.na(v) & nzchar(v)]
   }
-  list(keys = chr("col_header_keys"), must = chr("col_header_must"), off = chr("col_header_off"),
-       automatic = env[["col_header_auto"]])
+  keys <- chr("col_header_keys")
+  must <- chr("col_header_must")
+  use <- .ch_use(env[["col_header"]], env[["col_header_auto"]], keys, must, report)
+  list(keys = keys, must = must, off = chr("col_header_off"),
+       automatic = env[["col_header_auto"]], source = use$source,
+       # (the template's own default header gave way: what it lacks)
+       fell_back = if (!report && length(use$missing)) use$missing else character())
+}
+
+# The one decision of which header a report uses (SR1400, SR1402): the cells
+# it has (the report's col_header, else the template's default, a child's
+# too) when they name every column variable (keys) and column (must), else
+# the automatic cells.  A header the REPORT writes is used as it is: what it
+# lacks is its misfit, which stops (.tr_check_header_fit()).  The program, the
+# check and the three functions all read this.
+.ch_use <- function(cells, auto, keys, must, report) {
+  chr <- function(v) {
+    v <- if (is.null(v) || inherits(v, "tfl_unset")) character() else as.character(unlist(v))
+    v[!is.na(v) & nzchar(v)]
+  }
+  if (is.null(cells) || !length(cells) || inherits(cells, "tfl_unset")) {
+    return(list(cells = auto, source = "automatic", missing = character()))
+  }
+  keys <- chr(keys)
+  must <- chr(must)
+  miss <- if (length(keys) || length(must)) .tr_header_misfits(.ch_frame(cells), keys, must) else character()
+  if (length(miss) && !report) return(list(cells = auto, source = "automatic", missing = miss))
+  list(cells = cells, source = if (report) "report" else "template", missing = miss)
 }
 
 # the header cells of the plan_col_header card of a resolved report (its first)
@@ -153,8 +179,10 @@
 #'
 #' The cells of the header the template makes for the report's own arguments
 #' (the columns it is split by, `worst_var`, `event_count`, `risk_diff`, `total`):
-#' what `col_header` is when it is absent or `~`.  Read from the
-#' template, no data needed.
+#' what `col_header` is when it is absent or `~`.  A template's own default
+#' header (a child template's) is that header while it has a line for each
+#' column of the report; one that has not gives way to the automatic header.
+#' Read from the template, no data needed.
 #'
 #' @param report A table report (a list as a report file reads, or its file).
 #' @param template The template's name; `NULL` for the report's own.
@@ -331,10 +359,11 @@ tfl_col_header_fit <- function(report, template = NULL, study = NULL) {
 # column variable has a line that names it and the risk difference a cell.  A
 # header that is absent, `~` or the automatic one is not checked (it fits).
 # More lines than needed are not an error.  The one place the stop sits.
-.tr_check_header_fit <- function(env, given, template, who) {
-  # (the report's own header, or the template's default one: a child template's)
-  if (is.null(env[["col_header"]]) || !length(env[["col_header"]])) return(invisible())
-  own <- "col_header" %in% names(given)
+.tr_check_header_fit <- function(env, given, template, who, default = NULL) {
+  # (only a header the report writes stops; a template's own gives way to the automatic one)
+  if (!"col_header" %in% names(given) || is.null(env[["col_header"]]) || !length(env[["col_header"]])) {
+    return(invisible())
+  }
   keys <- as.character(unlist(env[["col_header_keys"]]))
   must <- as.character(unlist(env[["col_header_must"]]))
   keys <- keys[!is.na(keys) & nzchar(keys)]
@@ -342,9 +371,28 @@ tfl_col_header_fit <- function(report, template = NULL, study = NULL) {
   if (!length(keys) && !length(must)) return(invisible())
   miss <- .tr_header_misfits(.ch_frame(env[["col_header"]]), keys, must)
   if (!length(miss)) return(invisible())
-  stop(who, ": ", template, "'s ", if (!own) "default ", "col_header has no line for ", paste(miss, collapse = ", "),
-       if (own) ". Write a ~ (or leave col_header out) for the automatic header, which has one," else
-         ". Write a col_header of the report with a line for it,",
-       " or add a cell that names ", if (length(miss) == 1L) "it" else "them",
+  # (where `~` goes back to: the template's header when it fits, else the automatic one)
+  dflt <- tryCatch(.tr_fill(default, env[setdiff(names(env), "col_header")]), error = function(e) NULL)
+  own <- length(dflt) > 0L && !length(.tr_header_misfits(.ch_frame(dflt), keys, must))
+  stop(who, ": ", template, "'s col_header has no line for ", paste(miss, collapse = ", "),
+       ". Write a ~ (or leave col_header out) for ", if (own) "the template's header" else "the automatic header",
+       ", which has one, or add a cell that names ", if (length(miss) == 1L) "it" else "them",
        " (a span of its name, or {col} in the text).", call. = FALSE)
+}
+
+# tfl_check_spec(): a template's own header (a child's default) that has no
+# line for a column variable of the report gives way to the automatic one --
+# a note, no error: which template, which line is missing.  Only a definition
+# with a default col_header resolves the report again.
+.tpl_header_note_rows <- function(def, o, study, id, template) {
+  dflt <- def$params[["col_header"]]$default
+  if (is.null(dflt) || !length(dflt)) return(.check_rows())
+  res <- tryCatch(.tr_resolve(.output_to_list(o), study = .tr_study_of(study)), error = function(e) NULL)
+  miss <- attr(res, "col_header")$fell_back
+  if (!length(miss)) return(.check_rows())
+  .check_rows(output_id = id, part = "template", item = paste0(template, ": params: col_header"),
+              level = "note", message = sprintf(paste0(
+                "the template's col_header has no line for %s, so the report gets the automatic header. ",
+                "Write a col_header of the report with a line for it to keep a header of your own."),
+                paste(miss, collapse = ", ")))
 }

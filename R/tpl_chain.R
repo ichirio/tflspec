@@ -998,6 +998,7 @@
                           attr(src_ids, "missing")))
     }
     rows[[length(rows) + 1L]] <- .tpl_ard_arg_rows(def, o, study, id, ts$name)
+    rows[[length(rows) + 1L]] <- .tpl_header_note_rows(def, o, study, id, ts$name)
   }
   rows[[length(rows) + 1L]] <- .tpl_two_processing_rows(def, id, ts$name)
   pfrom <- attr(def, "from")$params
