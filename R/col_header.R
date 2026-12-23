@@ -162,7 +162,9 @@
 #'   none.  Attribute `"lines"`: a data frame (`line`, `variable`), the column
 #'   variable each line stands for (`NA` for none; `risk_diff` for the risk
 #'   difference's line); the same answer the check of an edited header
-#'   (SR1402) gives.
+#'   (SR1402) gives.  Attribute `"keys"`: the column variables of the table,
+#'   outer first (what `{col1}`, `{col2}` ... stand for; no `risk_diff`, no
+#'   Total).
 #' @seealso [tfl_col_header_unedited()], [tfl_col_header_fit()]
 #' @export
 tfl_col_header_auto <- function(report, template = NULL, study = NULL) {
@@ -176,6 +178,7 @@ tfl_col_header_auto <- function(report, template = NULL, study = NULL) {
   fr <- fr[order(suppressWarnings(as.numeric(fr$line)), seq_len(nrow(fr))), , drop = FALSE]
   rownames(fr) <- NULL
   attr(fr, "lines") <- .ch_lines(fr, info$keys, info$must)
+  attr(fr, "keys") <- info$keys
   fr
 }
 
@@ -221,7 +224,7 @@ tfl_col_header_unedited <- function(report, template = NULL, study = NULL) {
 #'
 #' @inheritParams tfl_col_header_auto
 #' @return A list: `header` (the cells, as [tfl_col_header_auto()] returns them,
-#'   with the attribute `"lines"`), `added` and `removed` (the variables or
+#'   with the attributes `"lines"` and `"keys"`), `added` and `removed` (the variables or
 #'   columns whose line or cell was added or taken out, in order).
 #' @seealso [tfl_col_header_auto()], [tfl_col_header_unedited()]
 #' @export
@@ -316,6 +319,7 @@ tfl_col_header_fit <- function(report, template = NULL, study = NULL) {
   E$line <- as.character(match(sort(ln), sort(unique(ln))))
   rownames(E) <- NULL
   attr(E, "lines") <- .ch_lines(E, keys, must)
+  attr(E, "keys") <- keys
   list(header = E, added = added, removed = removed)
 }
 

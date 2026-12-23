@@ -15,7 +15,7 @@ tfl_col_header_fit(report, template = NULL, study = NULL)
 }
 \value{
 A list: \code{header} (the cells, as \code{\link[=tfl_col_header_auto]{tfl_col_header_auto()}} returns them,
-with the attribute \code{"lines"}), \code{added} and \code{removed} (the variables or
+with the attributes \code{"lines"} and \code{"keys"}), \code{added} and \code{removed} (the variables or
 columns whose line or cell was added or taken out, in order).
 }
 \description{
