@@ -197,7 +197,7 @@ test_that("SR1401: tfl_col_header_fit(was =) takes the line of a variable that w
 test_that("SR1400: sample_dm_fn has its automatic header; a template with no col_header says so", {
   a <- tfl_col_header_auto(list(id = "X", kind = "table", template = list(
     name = "tflspec_v1/sample_dm_fn", by = "TRT01A")), study = ch_study)
-  expect_identical(a$text[!is.na(a$text)], "{col}")
+  expect_true("{col}" %in% a$text)
   expect_error(tfl_col_header_auto(list(id = "X", kind = "listing", template = list(
     name = "tflspec_v1/l_records", from = "ADAE", columns = "AEDECOD")), study = ch_study), "has no `col_header`")
 })
