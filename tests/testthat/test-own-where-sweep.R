@@ -14,8 +14,6 @@ sw_lines <- function(tp) {
   l <- ep_reports[[tp]]
   # (the forest plot: the study's data has SAF and a Control arm)
   if (tp == "f_forest_hr") l <- sub("  param: OS", "  param: OS\n  population: SAF\n  ref: Control", l, fixed = TRUE)
-  # (one row a subject: the listing's records are one visit's, as a study picks them)
-  if (tp == "t_listing_summary") l <- c(l, "  where: !r AVISIT == \"BASELINE\"")
   unlist(strsplit(l, "\n", fixed = TRUE))
 }
 
