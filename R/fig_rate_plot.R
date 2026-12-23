@@ -60,8 +60,8 @@
 # The risk difference's text: `cell`'s tokens {estimate}, {conf.low},
 # {conf.high} with their decimals (.1f, and .1f% for a percentage of the
 # proportion the ARD holds), by the study's rounding
-.rate_plot_cell <- function(cell, estimate, conf.low, conf.high) {
-  vals <- list(estimate = estimate, conf.low = conf.low, conf.high = conf.high)
+.rate_plot_cell <- function(cell, estimate, conf_low, conf_high) {
+  vals <- list(estimate = estimate, conf.low = conf_low, conf.high = conf_high)
   cell <- gsub("\\n", "\n", as.character(cell), fixed = TRUE)
   m <- gregexpr("[{][^{}]+[}]", cell)
   toks <- regmatches(cell, m)[[1L]]
