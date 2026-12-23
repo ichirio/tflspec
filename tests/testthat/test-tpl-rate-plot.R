@@ -405,3 +405,38 @@ test_that("SR1086 SR1093 the written program of f_rate_plot makes one figure a p
   expect_match(code, "rate_plot(", fixed = TRUE)
   expect_match(code, "max_rows = 10", fixed = TRUE)
 })
+
+# the labelled report of f_rate_plot, the arguments given as `lines`: its plot
+rp_labelled <- function(lines, id = "RP-K") {
+  d <- withr::local_tempdir(.local_envir = parent.frame())
+  data <- tplfig_study(d, c("adsl", "adae"), id, recode = tplfig_arm_recode)
+  f <- file.path(d, "spec", "outputs", paste0(id, ".yml"))
+  writeLines(c(paste0("id: ", id), "kind: figure", "label: Rates", "template:", "  name: tflspec_v1/f_rate_plot",
+               "  population: SAF", "  by: TRT01A", "  risk_diff_arms: [A, B]", "  row_var: AEDECOD",
+               "  where: !r TRTEMFL == \"Y\"", "  n_by_arm: [A]", "  max_rows: 100", lines, tplfig_arm_codelist()), f)
+  st <- tfl_read_study_spec(d)
+  tfl_write_output(tfl_template_to_spec(tfl_read_output(f), st), f)
+  st <- tfl_read_study_spec(d)
+  ard <- as.data.frame(suppressMessages(suppressWarnings(tfl_build_ard(st, dir = d, output_id = id, save = FALSE))))
+  ro <- tfl_resolve_output(tfl_read_output(f), st)
+  suppressMessages(tfl_content_run(ro, c(data, list(ard = ard)), study = st))
+}
+
+test_that("SR1410 f_rate_plot: colours keyed by the groups' labels go to the groups; a key that is none stops and names the groups", {
+  rp_skip()
+  skip_if_not_installed("patchwork")
+  pts <- ggplot2::ggplot_build(rp_part(rp_labelled(tplfig_arm_colours("label")), 2L))$data[[1L]]
+  expect_identical(unique(pts$colour[pts$group == 1L]), "#0000FF")
+  expect_identical(unique(pts$colour[pts$group == 2L]), "#FF0000")
+  expect_error(rp_labelled("  colours: {Drug Q: red}"),
+               "`colours` names \"Drug Q\": the groups of TRT01A are .*B \\(Control\\)")
+})
+
+test_that("SR1410 f_rate_plot: shapes keyed by the groups' labels go to the groups; a key that is none stops and names the groups", {
+  rp_skip()
+  skip_if_not_installed("patchwork")
+  shp <- function(keys) ggplot2::ggplot_build(rp_part(rp_labelled(tplfig_arm_shapes(keys)), 2L))$data[[1L]]$shape
+  expect_identical(shp("label"), shp("code"))
+  expect_identical(length(unique(shp("label"))), 2L)
+  expect_error(rp_labelled("  shapes: {Drug Q: square}"), "`shapes` names \"Drug Q\": the groups of TRT01A are")
+})

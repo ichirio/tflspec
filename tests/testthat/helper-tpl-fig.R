@@ -99,9 +99,16 @@ tplfig_arm_labels <- function(p) {
   lb <- unname(sc$get_labels(br))
   list(codes = br[br %in% c("A", "B")], labels = lb[br %in% c("A", "B")])
 }
-# the colours of the groups by code, a line of the template's arguments: B blue, A red, the others green
-tplfig_arm_colours <- function() {
+# the colours of the groups, a line of the template's arguments: B blue, A red, the others green;
+# `keys`: each group named by its "code" or by its "label" in the report's code list
+tplfig_arm_colours <- function(keys = "code") {
   cd <- tplfig_arm_codes()
-  col <- stats::setNames(c("#0000FF", "#FF0000", rep("#00FF00", length(cd) - 2L)), names(cd))
-  paste0("  colours: {", paste0(names(col), ": \"", col, "\"", collapse = ", "), "}")
+  col <- c("#0000FF", "#FF0000", rep("#00FF00", length(cd) - 2L))
+  paste0("  colours: {", paste0("\"", if (keys == "label") unname(cd) else names(cd), "\": \"", col, "\"", collapse = ", "), "}")
+}
+# the shapes of the groups, the same way: B a triangle, A a square, the others a circle
+tplfig_arm_shapes <- function(keys = "code") {
+  cd <- tplfig_arm_codes()
+  shp <- c("triangle", "square", rep("circle", length(cd) - 2L))
+  paste0("  shapes: {", paste0("\"", if (keys == "label") unname(cd) else names(cd), "\": ", shp, collapse = ", "), "}")
 }
