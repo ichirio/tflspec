@@ -85,7 +85,7 @@ ne_study <- function(where = 'SEX != "F"', where2 = "AGE != 0") {
   d
 }
 
-test_that("check_spec_no_cl(adam = ): a warning row of the report, counted by tfl_check_reports()", {
+test_that("tfl_check_spec(adam = ): a warning row of the report, counted by tfl_check_reports()", {
   skip_if_not_installed("haven")
   skip_if_not_installed("cards")
   d <- ne_study()
@@ -107,7 +107,7 @@ test_that("check_spec_no_cl(adam = ): a warning row of the report, counted by tf
   expect_identical(rep$level[rep$output_id == "T-NE"], "WARNING")
 })
 
-test_that("check_spec_no_cl(adam = ): no data, no NA, another dataset or no such variable: the result is as without", {
+test_that("tfl_check_spec(adam = ): no data, no NA, another dataset or no such variable: the result is as without", {
   skip_if_not_installed("haven")
   skip_if_not_installed("cards")
   d <- ne_study()

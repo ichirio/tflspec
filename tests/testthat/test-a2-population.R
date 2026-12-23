@@ -82,7 +82,7 @@ test_that("the N check on the data: a warning only when both carry the variable 
   expect_identical(nrow(.n_pair_rows(pr, dn, dr[c("USUBJID", "PARAMCD")], "USUBJID")), 0L)
 })
 
-test_that("check_spec_no_cl(adam = ): the N check's warning, with the study's data or none", {
+test_that("tfl_check_spec(adam = ): the N check's warning, with the study's data or none", {
   skip_if_not_installed("haven")
   skip_if_not_installed("cards")
   d <- file.path(withr::local_tempdir(), "study")
@@ -561,7 +561,7 @@ test_that("a TOC set the report does not name: the sheets keep the data as it is
     list(id = "adsl_saf", from = "ADSL", population = "SAF")))), "SAF"), "SAF")
 })
 
-test_that("check_spec_no_cl() says a report's set rows: the TOC's line, an unknown set, a set beside an analysis data (S8)", {
+test_that("tfl_check_spec() says a report's set rows: the TOC's line, an unknown set, a set beside an analysis data (S8)", {
   skip_if_not_installed("haven")
   d <- file.path(withr::local_tempdir(), "study")
   dir.create(file.path(d, "adam"), recursive = TRUE)
