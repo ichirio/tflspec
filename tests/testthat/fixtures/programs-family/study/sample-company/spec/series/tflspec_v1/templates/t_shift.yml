@@ -8,9 +8,8 @@
 # pair, the parameter variable and the analysis set (population) are
 # arguments, and so are the records kept (`where`, rec_sub's) and the
 # subjects kept besides the analysis set (`subject_where`, adsl_sub's),
-# none by default (canon 12-07).  The record a subject has for a parameter
-# is not an argument: the template computes no worst record (canon
-# 2026-11-16).  An ADaM with no such record picks it with the row's
+# none by default.  The record a subject has for a parameter
+# is not an argument: the template computes no worst record.  An ADaM with no such record picks it with the row's
 # `then:`, for example a study's rule "a subject with both Low and High
 # after baseline counts as High" (the order worst first, one record a
 # subject and parameter):
@@ -24,8 +23,7 @@
 # The Total column across the groups (`total`, the series' total by
 # default) is the subjects of all the groups together, each category after
 # baseline under it, as percentages of all the groups' N: the item's
-# overall, its calls again without the groups
-# (tflspec#1147); with baseline_total its Total row too, and with
+# overall, its calls again without the groups; with baseline_total its Total row too, and with
 # post_total its own Total column.  A page a parameter is
 # fixed (a page holds its few rows: no max_rows); a report that wants one
 # page appends a plan_paginate card.
@@ -62,7 +60,7 @@ params:
     tier: key
     label: {en: "Records kept", ja: "残すレコードの条件"}
     description: "A condition on the records rec_sub keeps, as R (AESER == \"Y\"); none - every record of the analysis set's subjects."
-    help: {ja: "rec_sub に残す記録の条件（R の式。例 AESER == \"Y\"）。指定しない時は、解析対象集団の被験者の全記録。"}
+    help: {ja: "rec_sub に残すレコードの条件（R の式。例 AESER == \"Y\"）。指定しない時は、解析対象集団の被験者の全レコード。"}
   subject_where:
     type: r
     input: condition
@@ -327,7 +325,7 @@ params:
       for none.
 derive:
   # the percentages' denominator: the row denominator names, else the one
-  # the header's N counts (canon 11-28, CANON-6: two params, the same row
+  # the header's N counts (two params, the same row
   # by default)
   denominator_row: {if: "{denominator}", then: "{denominator}", else: "{col_header_n_data}"}
   # the calls besides the cells: the Total row (the categories after
@@ -355,12 +353,12 @@ derive:
   shift_total: {if: "{shift_dir}", then: {direction: "{shift_dir}", label: "{shift_label}", row_label: "{shift_row_label}", over: "{shift_over}", position: last}}
   # the column header: col_header whole when the report gives it, else the
   # one heading, group_header and post_header make (the two ways a header
-  # is made, canon 11-28: not both)
+  # is made: not both)
   shift_header_given: {given: [col_header]}
   # (one spanner line a by column, from the column names split on the
   # plan's sep (rtfreporter): the first's with group_header and its N, each
   # other's below it with its own value; then the heading and the
-  # categories after baseline.  One by: the two lines as before, SR0918)
+  # categories after baseline.  One by: the two lines as before)
   shift_by_first: {first: "{by}"}
   shift_by_rest: {rest: "{by}"}
   shift_header_inner_label: {each: "{shift_by_rest}", from: 2, to: {line: "{index}", cols: row_label}}
@@ -410,7 +408,7 @@ analysis:
     by: ["{by}"]
     overall: "{total}"
     variables: ["{baseline}"]
-    # (N, the analysis's own denominator, stays in the ARD: canon 2026-11-16)
+    # (N, the analysis's own denominator, stays in the ARD)
     statistics: [n, N, p]
     denominator: "{denominator_row}"
     missing_row: "{missing_row}"
