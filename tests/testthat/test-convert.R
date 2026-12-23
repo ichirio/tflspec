@@ -426,6 +426,8 @@ test_that("a quoted page cell and a written \n mean in the YAML what they mean i
   ry <- tfl_report_code(tfl_resolve_output(o, st), content = "plan", study = st)
   # (the YAML study has a study_id, so STUDY_ID is a token of its code; the sheets' study rows are never STUDY_*)
   ry <- sub("STUDY_ID = \"U-1\", ", "", ry, fixed = TRUE)
+  # (a YAML study with no output_path writes its RTF to the layout's tfl folder, SR1373; the sheets' program has the bare file)
+  ry <- sub("file = \"output/tfl/T-7.rtf\"", "file = \"T-7.rtf\"", ry, fixed = TRUE)
   expect_true(any(grepl("  Indented", rs, fixed = TRUE)))
   expect_identical(ry, rs)
 })
