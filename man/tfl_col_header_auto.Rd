@@ -21,14 +21,14 @@ A data frame of eight text columns (\code{line}, \code{cols}, \code{span}, \code
 none.  Attribute \code{"lines"}: a data frame (\code{line}, \code{variable}), the column
 variable each line stands for (\code{NA} for none; \code{risk_diff} for the risk
 difference's line); the same answer the check of an edited header
-(SR1402) gives.  Attribute \code{"keys"}: the column variables of the table,
+gives.  Attribute \code{"keys"}: the column variables of the table,
 outer first (what \verb{\{col1\}}, \verb{\{col2\}} ... stand for; no \code{risk_diff}, no
 Total).
 }
 \description{
 The cells of the header the template makes for the report's own arguments
 (the columns it is split by, \code{worst_var}, \code{event_count}, \code{risk_diff}, \code{total}):
-what \code{col_header} is when it is absent or \code{~} (SR1400).  Read from the
+what \code{col_header} is when it is absent or \code{~}.  Read from the
 template, no data needed.
 }
 \seealso{

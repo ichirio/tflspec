@@ -22,7 +22,7 @@ columns whose line or cell was added or taken out, in order).
 }
 \description{
 For an edited \code{col_header} and the report as it is now (its new arguments):
-the header made to fit them (SR1401, SR1402).  A line that remains keeps its
+the header made to fit them.  A line that remains keeps its
 texts; a column variable with no line (a \code{by} added, \code{worst_var} or
 \code{event_count} turned on) gets the automatic line, after the line of the
 variable before it; the line of a variable that has gone is taken out; the

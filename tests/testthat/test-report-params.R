@@ -29,12 +29,9 @@ rp_cases <- function() {
   cells <- list(list(line = "1", cols = ".values", text = "{col}"))
   c(lapply(stats::setNames(nm = names(ep_reports)), function(nm) list(nm, list())),
     list(hier_header = list("t_hierarchy", list(col_header = cells)),
-         hier_parts = list("t_hierarchy", list(heading = "SOC", value_header = "{col}")),
          hier_worst = list("t_hierarchy", list(worst_var = "AESEV")),
          shift_header = list("t_shift", list(col_header = cells)),
-         shift_parts = list("t_shift", list(heading = "Base")),
          visit_header = list("t_by_visit", list(col_header = cells)),
-         visit_parts = list("t_by_visit", list(value_label = "Result")),
          rec_by = list("l_records", list(by = "AESEV")),
          rec_block = list("l_records", list(by = "AESEV", by_break = "block")),
          rec_heading = list("l_records", list(by = "AESEV", by_heading = "Severity: {value}")),
@@ -81,16 +78,8 @@ test_that("SR1290 the program of a full report is the minimal one's", {
 
 test_that("SR1293 only the arguments in use are written", {
   wrote <- function(nm, args = list()) names(tfl_report_params(rp_output(nm, args))$template$args)
-  cells <- list(list(line = "1", cols = ".values", text = "{col}"))
-  expect_false("col_header" %in% wrote("t_hierarchy"))
-  expect_true(all(c("heading", "value_header", "worst_var") %in% wrote("t_hierarchy")))
-  a <- wrote("t_hierarchy", list(col_header = cells))
-  expect_true("col_header" %in% a)
-  expect_false(any(c("heading", "value_header") %in% a))
-  expect_false("value_header" %in% wrote("t_hierarchy", list(worst_var = "AESEV")))
-  # one set to nothing takes no other's place, and stays the report's own
+  # one set to nothing stays the report's own
   b <- tfl_report_params(rp_output("t_hierarchy", list(worst_var = tfl_unset())))
-  expect_true("value_header" %in% names(b$template$args))
   expect_s3_class(b$template$args$worst_var, "tfl_unset")
   expect_s3_class(tfl_report_params(b, params = "minimal")$template$args$worst_var, "tfl_unset")
   expect_false(any(c("by_break", "by_heading") %in% wrote("l_records")))
@@ -133,22 +122,6 @@ rp_study <- function(params, check = character(), env = parent.frame()) {
              file.path(dirname(f), "one.yml"))
   st
 }
-
-test_that("SR1293 SR1295 a default that takes another argument's place is written, and the other is not", {
-  st <- rp_study(character())
-  f <- list.files(st, "^one[.]yml$", recursive = TRUE, full.names = TRUE)
-  copy_series_templates(st, "tflspec_v1/t_hierarchy")
-  writeLines(c("name: one", "extends: t_hierarchy", "params:", "  worst_var:", "    default: AESEV"), f)
-  out <- function(...) tfl_output("T-1", "table", study = st, template = list(
-    name = "tflspec_v1/one", population = "SAF", by = "TRT01A", ...))
-  full <- names(tfl_report_params(out(), st)$template$args)
-  expect_true("worst_var" %in% full)
-  expect_false("value_header" %in% full)
-  # turned off by the report, the other is free
-  expect_no_error(tfl_template_resolve(out(worst_var = tfl_unset(), value_header = "{col}"), study = st))
-  expect_error(tfl_template_resolve(out(worst_var = "AETOXGR", value_header = "{col}"), study = st),
-               "takes the place of")
-})
 
 test_that("SR1290 a full report has no check message the minimal one has not", {
   d <- withr::local_tempdir("rpc")

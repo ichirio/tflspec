@@ -160,7 +160,7 @@ shorter.
 \section{.ch_frame() and .ch_lines()}{
 
 A column header's cells, and the line each cell stands on, for a header card
-that locks lines by the rule of \code{col_header}'s check (SR1402).
+that locks lines by the rule of \code{col_header}'s check.
 \code{.ch_frame(cells)}: \code{cells} is a list of cell maps (\code{line}, \code{cols}, \code{span},
 \code{text}, and \code{align}, \code{bold}, \code{border_top}, \code{border_bottom} when set), as a
 template or a report writes them (a plan_col_header()'s \code{header}), or such

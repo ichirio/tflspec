@@ -20,7 +20,7 @@ tfl_col_header_unedited(report, template = NULL, study = NULL)
 }
 \description{
 TRUE when \code{col_header} is absent, \code{~}, or its cells equal the automatic
-header of the report's current arguments (SR1401); FALSE for an edited one.
+header of the report's current arguments; FALSE for an edited one.
 }
 \seealso{
 \code{\link[=tfl_col_header_auto]{tfl_col_header_auto()}}, \code{\link[=tfl_col_header_fit]{tfl_col_header_fit()}}

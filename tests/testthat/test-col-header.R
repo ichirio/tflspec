@@ -110,3 +110,32 @@ test_that("SR1402: the line rule is reachable from tflplanner (.ch_frame, .ch_li
   ln <- tflspec::.ch_lines(fr, c("TRT01A", "SEX"))
   expect_identical(ln$variable, c("TRT01A", "SEX"))
 })
+
+test_that("SR1400: a child template's default col_header is the report's header; ~ and absent give it, not the automatic one", {
+  st <- withr::local_tempdir("chc")
+  writeLines(c("spec_version: 3", "study_id: STUDY-CH"), file.path(st, "study.yml"))
+  copy_series_templates(st, "tflspec_v1/t_shift")
+  f <- list.files(st, "^t_shift[.]yml$", recursive = TRUE, full.names = TRUE)
+  writeLines(c("name: one", "extends: t_shift", "params:", "  col_header:", "    default:",
+               "      - {line: '1', cols: row_label, text: Own}",
+               "      - {line: '1', cols: .values, span: TRT01A, text: \"{col}\"}"),
+             file.path(dirname(f), "one.yml"))
+  rep <- function(...) tfl_output("T-1", "table", study = st, template = list(
+    name = "tflspec_v1/one", population = "SAF", by = "TRT01A", ...))
+  txt <- function(r) {
+    o <- tfl_template_resolve(r, study = st)
+    for (it in unclass(o)[["content"]]) {
+      h <- unclass(it)[["args"]][["header"]]
+      if (!is.null(h) && identical(unclass(it)[["fn"]], "plan_col_header")) return(unlist(h))
+    }
+  }
+  expect_true("Own" %in% txt(rep()))
+  expect_true("Own" %in% txt(rep(col_header = NULL)))
+  a <- tfl_col_header_auto(rep(), study = st)
+  expect_true("Own" %in% a$text)
+  expect_true(tfl_col_header_unedited(rep(), study = st))
+  # a report's own header replaces it
+  own <- list(list(line = "1", cols = ".values", span = "TRT01A", text = "Mine"))
+  expect_true("Mine" %in% txt(rep(col_header = own)))
+  expect_false(tfl_col_header_unedited(rep(col_header = own), study = st))
+})

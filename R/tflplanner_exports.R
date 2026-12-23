@@ -37,7 +37,7 @@
 #'   .yaml_read_file .yaml_write pp_shape_names
 #' @section .ch_frame() and .ch_lines():
 #' A column header's cells, and the line each cell stands on, for a header card
-#' that locks lines by the rule of `col_header`'s check (SR1402).
+#' that locks lines by the rule of `col_header`'s check.
 #' `.ch_frame(cells)`: `cells` is a list of cell maps (`line`, `cols`, `span`,
 #' `text`, and `align`, `bold`, `border_top`, `border_bottom` when set), as a
 #' template or a report writes them (a plan_col_header()'s `header`), or such
