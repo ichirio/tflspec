@@ -15,7 +15,7 @@
 #'   .ai_widths_assumptions .ai_widths_on_read .ai_widths_print
 #'   .ai_widths_read .ai_widths_remember .ai_widths_unset .ai_write_text
 #'   .ard_need .ard_stop .call_once_close .call_once_open .calls_helper
-#'   .check_rel_path .codelists_norm
+#'   .ch_frame .ch_lines .check_rel_path .codelists_norm
 #'   .content_to_check .conv_is_tpl_spec .csv_read .csv_write .data_both
 #'   .data_both_text .data_file_must_exist .define_vl_empty .fig_pkg_env
 #'   .fig_strip_library .file_safe .is_map .is_part .is_r .listing_data_of
@@ -35,6 +35,22 @@
 #'   .tpl_set_param .tpl_shown .tpl_changed_args .tpl_source_in .tpl_spec_in
 #'   .tpl_spec_of .yaml_flow_tags .yaml_handlers .yaml_out_handlers .yaml_read
 #'   .yaml_read_file .yaml_write pp_shape_names
+#' @section .ch_frame() and .ch_lines():
+#' A column header's cells, and the line each cell stands on, for a header card
+#' that locks lines by the rule of `col_header`'s check (SR1402).
+#' `.ch_frame(cells)`: `cells` is a list of cell maps (`line`, `cols`, `span`,
+#' `text`, and `align`, `bold`, `border_top`, `border_bottom` when set), as a
+#' template or a report writes them (a plan_col_header()'s `header`), or such
+#' a data frame; the value is a data frame of those eight text columns, `NA`
+#' where a cell sets none.
+#' `.ch_lines(frame, keys, must = character())`: `frame` is that data frame;
+#' `keys` the table's column variables as a character vector, the outermost
+#' first (a plan's column variables, `table_plan(cols = )` in order); `must`
+#' the columns a cell has to sit on (the risk difference's, `"risk_diff"`),
+#' none by default.  The value is a data frame (`line`, `variable`): a row for
+#' each key (or `must` column) a cell of the line names, by a span of its
+#' name or `{col}` / `{col1}` in the text; one row with `NA` for a line that
+#' names none.
 #' @keywords internal
 #' @rawNamespace export(.adam_meta_used)
 #' @rawNamespace export(.ai_adam_files)
@@ -71,6 +87,8 @@
 #' @rawNamespace export(.call_once_close)
 #' @rawNamespace export(.call_once_open)
 #' @rawNamespace export(.calls_helper)
+#' @rawNamespace export(.ch_frame)
+#' @rawNamespace export(.ch_lines)
 #' @rawNamespace export(.check_rel_path)
 #' @rawNamespace export(.codelists_norm)
 #' @rawNamespace export(.content_to_check)
