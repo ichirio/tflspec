@@ -76,3 +76,17 @@ test_that("SR1379/SR1380: an own where and an own then that let every record thr
     }
   }
 })
+
+test_that("SR1380: a report's own then on the subjects' row, with no page_by, builds (a template step that fills to nothing is left out)", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  d <- withr::local_tempdir("own-then-nopage")
+  suppressMessages(tplfig_study(file.path(d, "s"), c("adsl", "adae"), id = "SW-2"))
+  d <- file.path(d, "s")
+  suppressMessages(copy_series_templates(d, paste0("tflspec_v1/", c("t_summary", "t_event", "t_hierarchy"))))
+  for (tp in c("t_summary", "t_event", "t_hierarchy")) {
+    L <- sw_lines(tp)
+    x <- sw_run(d, c(L[1L], "data:", "  - id: adsl_sub", "    then: !r dplyr::mutate(AGE = AGE + 1)", L[-1L]))
+    expect_null(x$stop, info = paste(tp, x$stop))
+  }
+})
