@@ -37,7 +37,8 @@ content <- ggsurvfit(
   add_censor_mark(
     shape = tfl_setting("censor_shape", "km"),
     size = tfl_num("censor_size", "km"),
-    stroke = tfl_num("censor_stroke", "km")
+    stroke = tfl_num("censor_stroke", "km"),
+    show.legend = FALSE
   ) +
   scale_colour_tfl(palette = "treatment", labels = tfl_code_labels("TRT01A")) +
   scale_fill_tfl(palette = "treatment", labels = tfl_code_labels("TRT01A")) +
@@ -50,6 +51,11 @@ content <- ggsurvfit(
   labs(x = "Time (Days)", y = "Probability of No Skin Disorder") +
   theme_tfl() +
   theme(legend.position = "bottom") +
+  theme(
+    legend.key.width = grid::unit(30 * tfl_num("line_width", "km") * ggplot2::.pt/96, "in"),
+    legend.margin = ggplot2::margin(t = 2, b = 2),
+    legend.box.margin = ggplot2::margin(b = 12)
+  ) +
   add_risktable(
     risktable_stats = "n.risk",
     stats_label = "Number of Patients at Risk",
