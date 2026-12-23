@@ -935,3 +935,13 @@ test_that("SR0424 SR0988 f_km's conf_level against its analyses' conf.level (ard
   expect_identical(w$level, "warning")
   expect_match(w$message, "ard_regression()'s default", fixed = TRUE)
 })
+
+test_that("the KM summary table rounds by the study's rule, as a table cell does", {
+  withr::local_options(rtfreporter.rounding = "sas")
+  expect_identical(tflspec:::.kms_fmt(17.45, 1), "17.5")
+  expect_identical(tflspec:::.kms_fmt(0.125, 2), "0.13")
+  expect_identical(tflspec:::.kms_fmt(NA_real_, 1), "NE")
+  withr::local_options(rtfreporter.rounding = "r")
+  expect_identical(tflspec:::.kms_fmt(0.125, 2), "0.12")
+  expect_identical(tflspec:::.kms_fmt(17.5, 0), "18")
+})
