@@ -151,30 +151,52 @@ test_that("SR1400, SR1402: a child template's default header is used when it fit
 })
 
 test_that("SR1401: tfl_col_header_fit(was =) takes the line of a variable that went: the round trip gives the header back", {
-  one <- list(list(line = "1", cols = "row_label", text = "Variable"),
-              list(line = "1", cols = ".values", span = "each", text = "{col}"),
-              list(line = "2", cols = ".values", span = "each", text = "(N={n})"))
-  rep1 <- function(by, hdr) ch_report("t_summary", by = by, categorical = "RACE", total = TRUE, col_header = hdr)
+  v1 <- list(list(line = "1", cols = "row_label", text = "Variable"),
+             list(line = "1", cols = ".values", span = "each", text = "{col}"),
+             list(line = "2", cols = ".values", span = "each", text = "(N={n})"))
+  v2 <- list(list(line = "1", cols = ".values", span = "each", text = "{col}"),
+             list(line = "2", cols = "row_label", text = "Variable"),
+             list(line = "2", cols = ".values", span = "each", text = "(N={n})"))
+  rep1 <- function(tpl, by, hdr, total) {
+    args <- if (tpl == "t_summary") list(by = by, categorical = "RACE", total = total, col_header = hdr)
+            else list(from = "ADAE", by = by, hierarchy = c("AEBODSYS", "AEDECOD"), total = total, col_header = hdr)
+    list(id = "X", kind = "table", template = c(list(name = paste0("tflspec_v1/", tpl), population = "SAF"), args))
+  }
   strip <- function(f) { f <- as.data.frame(f); attr(f, "lines") <- NULL; attr(f, "keys") <- NULL; f }
-  step1 <- strip(tflspec:::.ch_frame(one))
-  # step 2: a by added; the fit adds the automatic line of TRT01A
-  h2 <- tfl_col_header_fit(rep1(c("TRT01A", "SEX"), one), study = ch_study, was = rep1("TRT01A", one))
-  expect_identical(h2$added, "TRT01A")
-  # step 3: the by taken away again: the added line goes, the header of step 1 is back
-  h3 <- tfl_col_header_fit(rep1("TRT01A", tflspec:::.ch_cells(h2$header)), study = ch_study,
-                           was = rep1(c("TRT01A", "SEX"), tflspec:::.ch_cells(h2$header)))
-  expect_true("SEX" %in% h3$removed)
-  expect_identical(strip(h3$header), step1)
+  fit <- function(tpl, by, hdr, total, was_by, was_hdr = hdr) {
+    tfl_col_header_fit(rep1(tpl, by, tflspec:::.ch_cells(hdr), total), study = ch_study,
+                       was = rep1(tpl, was_by, tflspec:::.ch_cells(was_hdr), total))
+  }
+  for (tpl in c("t_summary", "t_hierarchy")) for (total in c(FALSE, TRUE)) for (v in list(v1, v2)) {
+    info <- paste(tpl, total, v[[1L]]$cols)
+    step1 <- strip(tflspec:::.ch_frame(v))
+    # step 2: a by added; the fit adds the automatic line of TRT01A
+    h2 <- tfl_col_header_fit(rep1(tpl, c("TRT01A", "SEX"), v, total), study = ch_study,
+                             was = rep1(tpl, "TRT01A", v, total))
+    expect_identical(h2$added, "TRT01A", info = info)
+    # step 3: the by taken away again: the added line goes, the header of step 1 is back
+    h3 <- fit(tpl, "TRT01A", h2$header, total, c("TRT01A", "SEX"))
+    expect_true("SEX" %in% h3$removed, info = info)
+    expect_identical(strip(h3$header), step1, info = info)
+  }
   # without `was`: nothing is taken out (two lines name the variable now)
-  h3b <- tfl_col_header_fit(rep1("TRT01A", tflspec:::.ch_cells(h2$header)), study = ch_study)
-  expect_gt(nrow(h3b$header), nrow(step1))
+  h2 <- tfl_col_header_fit(rep1("t_summary", c("TRT01A", "SEX"), v1, FALSE), study = ch_study)
+  h3b <- tfl_col_header_fit(rep1("t_summary", "TRT01A", tflspec:::.ch_cells(h2$header), FALSE), study = ch_study)
+  expect_gt(nrow(h3b$header), 3L)
   # the user edited the added line: it stays, the line that was SEX's goes
   e <- h2$header
   e$text[e$line == "1" & e$cols == ".values"] <- "Arm {col1}"
-  h4 <- tfl_col_header_fit(rep1("TRT01A", tflspec:::.ch_cells(e)), study = ch_study,
-                           was = rep1(c("TRT01A", "SEX"), tflspec:::.ch_cells(e)))
+  h4 <- fit("t_summary", "TRT01A", e, FALSE, c("TRT01A", "SEX"))
   expect_true("SEX" %in% h4$removed)
   expect_true("Arm {col1}" %in% h4$header$text)
   expect_false("{col}" %in% h4$header$text)
   expect_true("(N={n})" %in% h4$header$text)
+})
+
+test_that("SR1400: sample_dm_fn has its automatic header; a template with no col_header says so", {
+  a <- tfl_col_header_auto(list(id = "X", kind = "table", template = list(
+    name = "tflspec_v1/sample_dm_fn", by = "TRT01A")), study = ch_study)
+  expect_identical(a$text[!is.na(a$text)], c("{col}", "Characteristic", "(N={n})"))
+  expect_error(tfl_col_header_auto(list(id = "X", kind = "table", template = list(
+    name = "tflspec_v1/l_records", by = "AESEV")), study = ch_study), "has no `col_header`")
 })

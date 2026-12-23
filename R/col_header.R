@@ -205,7 +205,7 @@ tfl_col_header_auto <- function(report, template = NULL, study = NULL) {
 }
 
 .ch_auto <- function(o, info) {
-  if (is.null(info)) stop("tfl_col_header_auto(): the template has no `col_header`.", call. = FALSE)
+  if (is.null(info)) .ch_no_info("tfl_col_header_auto", list(output = o))
   fr <- .ch_frame(info$auto)
   fr <- fr[order(suppressWarnings(as.numeric(fr$line)), seq_len(nrow(fr))), , drop = FALSE]
   rownames(fr) <- NULL
@@ -225,7 +225,7 @@ tfl_col_header_auto <- function(report, template = NULL, study = NULL) {
 #' @export
 tfl_col_header_unedited <- function(report, template = NULL, study = NULL) {
   r <- .ch_resolved(report, template, study)
-  if (is.null(r$info)) stop("tfl_col_header_unedited(): the template has no `col_header`.", call. = FALSE)
+  if (is.null(r$info)) .ch_no_info("tfl_col_header_unedited", r)
   if (is.null(r$given) || length(r$given) == 0L) return(TRUE)
   .ch_same(.ch_frame(r$given), .ch_frame(r$info$auto))
 }
@@ -269,7 +269,7 @@ tfl_col_header_unedited <- function(report, template = NULL, study = NULL) {
 #' @export
 tfl_col_header_fit <- function(report, template = NULL, study = NULL, was = NULL) {
   r <- .ch_resolved(report, template, study)
-  if (is.null(r$info)) stop("tfl_col_header_fit(): the template has no `col_header`.", call. = FALSE)
+  if (is.null(r$info)) .ch_no_info("tfl_col_header_fit", r)
   auto <- .ch_frame(r$info$automatic %||% r$info$auto)
   if (is.null(r$given) || length(r$given) == 0L) {
     return(list(header = .ch_auto(r$output, r$info), added = character(), removed = character()))
@@ -401,10 +401,18 @@ tfl_col_header_fit <- function(report, template = NULL, study = NULL, was = NULL
     ls <- setdiff(ls, out)
     if (length(ls) < 2L) next
     un <- vapply(ls, untouched, NA)
-    pick <- if (sum(un) == 1L) ls[un] else {
-      was_gone <- vapply(ls, function(l) any(oldl$variable[oldl$line %in% l] %in% gone), NA)
-      ls[was_gone][seq_len(min(1L, sum(was_gone)))]
+    by_gone <- function(cand) {
+      was_gone <- vapply(cand, function(l) any(oldl$variable[oldl$line %in% l] %in% gone), NA)
+      cand[was_gone][seq_len(min(1L, sum(was_gone)))]
     }
+    pick <- if (sum(un) == 1L) ls[un] else if (sum(un) == length(ls)) {
+      # (all untouched: the line the NEW automatic header does not have in that form goes;
+      # if that does not tell them apart, the line of the variable that has gone)
+      new_auto <- list()
+      for (l in unique(auto$line)) new_auto[[length(new_auto) + 1L]] <- cells_of(auto, l)
+      in_new <- vapply(ls, function(l) any(vapply(new_auto, function(x) identical(x, cells_of(E, l)), NA)), NA)
+      if (sum(!in_new) == 1L) ls[!in_new] else by_gone(ls)
+    } else by_gone(ls)
     out <- c(out, pick)
   }
   list(lines = out, gone = gone)
@@ -450,4 +458,11 @@ tfl_col_header_fit <- function(report, template = NULL, study = NULL, was = NULL
                 "the template's col_header has no line for %s, so the report gets the automatic header. ",
                 "Write a col_header of the report with a line for it to keep a header of your own."),
                 paste(miss, collapse = ", ")))
+}
+
+# a template with no `col_header`, or with one and no automatic header (derive: col_header_auto)
+.ch_no_info <- function(fn, r) {
+  has <- "col_header" %in% names(attr(r$output, "args"))
+  stop(fn, "(): ", if (has) paste0("the template ", attr(r$output, "template") %||% "", " gives no automatic header (derive: col_header_auto).")
+       else "the template has no `col_header`.", call. = FALSE)
 }
