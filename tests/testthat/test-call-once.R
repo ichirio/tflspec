@@ -394,3 +394,32 @@ test_that("a method's keys are kept once a pass: by the catalog's option, not a 
   expect_true("y" %in% ak("co_own_method")$keys)
   expect_null(keep[["analysis_item_keys\rco_own_method"]])
 })
+
+test_that("a table given as its file says it and with its tokens is resolved once for its program (tflplanner#749)", {
+  co_skip()
+  skip_if_not_installed("rtfreporter")
+  d <- co_study(2L)
+  st <- tfl_read_study_spec(d)
+  outs <- tfl_read_outputs(d)
+  n <- 0L
+  resolve <- .resolve_output
+  local_mocked_bindings(.resolve_output = function(...) {
+    n <<- n + 1L
+    resolve(...)
+  })
+  for (o in outs) {
+    prog <- function(spec_output = NULL) {
+      n <<- 0L
+      suppressWarnings(suppressMessages(tfl_report_program(c(co_report(with_tokens), list(spec_output = spec_output)),
+                                                           study = st, shared = list(report_setup = TRUE))))
+    }
+    # (as the app gives it: `output` with the report's tokens, `spec_output`
+    # without)
+    with_tokens <- o
+    with_tokens$tokens <- list(STATUS = "DRAFT")
+    one <- prog()
+    both <- prog(o)
+    expect_identical(n, 1L, label = paste(o$id, "resolves"))
+    expect_identical(both, one)
+  }
+})
