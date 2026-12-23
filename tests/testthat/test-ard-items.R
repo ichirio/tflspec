@@ -73,13 +73,32 @@ test_that("missing_row: each variable's missing values a level of their own (mis
     list(method = "categorical", population_id = "SAF", by = "TRTA", variables = "SEX | RACE"),
     list(missing_row = "TRUE", missing_label = "Not reported"))
   txt <- paste(tfl_ard_code(sp, output_id = "T", save = FALSE), collapse = "\n")
-  expect_match(txt, "SEX = missing_level(SEX, \"Not reported\")", fixed = TRUE)
-  expect_match(txt, "RACE = missing_level(RACE, \"Not reported\")", fixed = TRUE)
+  expect_match(txt, "SEX = missing_level(SEX, \"Not reported\", in_group(TRTA))", fixed = TRUE)
+  expect_match(txt, "RACE = missing_level(RACE, \"Not reported\", in_group(TRTA))", fixed = TRUE)
   e <- new.env()
   sys.source(system.file("helpers", "study_helpers.R", package = "tflspec"), envir = e)
   got <- e$missing_level(factor(c("M", NA, "F"), levels = c("M", "F")))
   expect_identical(levels(got), c("M", "F", "Missing"))
   expect_identical(as.character(got), c("M", "Missing", "F"))
+  # SR1378: the level only where a value is missing (the whole table)
+  none <- factor(c("M", "F", "M"), levels = c("M", "F", "U"))
+  expect_identical(e$missing_level(none), none)
+  chr <- c("b", "a", "b")
+  expect_identical(e$missing_level(chr), chr)
+  arms <- data.frame(arm = c("X", "X", "Y"), v = c("a", NA, "b"))
+  expect_identical(levels(e$missing_level(arms$v)), c("a", "b", "Missing"))
+  expect_identical(sum(e$missing_level(arms$v)[arms$arm == "Y"] == "Missing"), 0L)
+  # a factor that has the level itself: kept with 0 when nothing is missing,
+  # one level (not two) when values are missing too; also under the user's label
+  own <- factor(c("M", "F", "M"), levels = c("M", "F", "Missing"))
+  expect_identical(e$missing_level(own), own)
+  own_na <- factor(c("M", NA, "M"), levels = c("M", "F", "Missing"))
+  got <- e$missing_level(own_na)
+  expect_identical(levels(got), c("M", "F", "Missing"))
+  expect_identical(as.integer(table(got)), c(2L, 0L, 1L))
+  unk <- factor(c("M", NA, "M"), levels = c("M", "F", "Unknown"))
+  expect_identical(levels(e$missing_level(unk, "Unknown")), c("M", "F", "Unknown"))
+  expect_identical(levels(e$missing_level(c("M", "Missing", NA))), c("M", "Missing"))
 })
 
 test_that("an item's where reading its params is each condition row's (Lab: a test and a direction)", {
@@ -255,4 +274,17 @@ test_that("SR0865: a value or a model its code makes runs, outside the ARD", {
   expect_match(txt, "\nnsubj <- nrow(", fixed = TRUE)
   ard <- suppressMessages(tfl_build_ard(sp, dir = dir, output_id = "T", save = FALSE))
   expect_identical(unique(ard$analysis_id), "A")
+})
+
+test_that("SR1378: missing_level() counts only the rows of a group (in_group())", {
+  e <- new.env()
+  sys.source(system.file("helpers", "study_helpers.R", package = "tflspec"), envir = e)
+  missing_level <- e$missing_level; in_group <- e$in_group
+  x <- c("a", NA, "b")
+  g <- c("X", NA, "Y")
+  expect_identical(missing_level(x, "Missing", in_group(g)), x)
+  expect_identical(levels(missing_level(x, "Missing")), c("a", "b", "Missing"))
+  g2 <- c("X", "Y", "Y")
+  expect_identical(levels(missing_level(x, "Missing", in_group(g2))), c("a", "b", "Missing"))
+  expect_identical(in_group(c("A", "", NA)), c(TRUE, FALSE, FALSE))
 })

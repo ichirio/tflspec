@@ -432,7 +432,7 @@ the one card of the report's `content:`, written like any other card,
 
 - `km_curves`: Kaplan-Meier curves. Its arguments are the model's `by`,
   `time` and `censor`, then the function's params (`time_unit`,
-  `x_label`, `y_label`, `legend`).
+  `x_label`, `y_label`, `legend_position`).
 - `forest_hr`: a forest plot of hazard ratios. It reads the ARD's `HR`
   analysis. Its arguments are its params (`comparison`, `favours` ...).
 
@@ -463,7 +463,7 @@ content:
       time: AVAL
       censor: CNSR
       time_unit: months
-      legend: bottom
+      legend_position: bottom
 ```
 
 `tfl_content_code()` writes the call:
@@ -497,5 +497,5 @@ ard <- cards::ard_tabulate(adsl_sub, variables = TRT01A)
 ard$analysis_id <- "BIGN"
 
 km_fit <- ggsurvfit::survfit2(survival::Surv(AVAL, CNSR == 0) ~ TRT01A, data = adtte_sub)
-km_curves(km_fit, ard = ard, params = list(time_unit = "months", legend = "bottom"))
+km_curves(km_fit, ard = ard, params = list(time_unit = "months", legend_position = "bottom"))
 ```

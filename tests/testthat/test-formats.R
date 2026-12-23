@@ -74,6 +74,8 @@ fmt_lb_pick <- function(a, param, stat) {
 }
 
 test_that("a parameter's own formats (PARAMCD in by): its rows only, after the format step", {
+  # (a study without `rounding:` writes round-to-even into its program, SR0357: label_round() must do the same here)
+  withr::local_options(cards.round_type = "round-to-even")
   skip_on_cran()
   skip_if_not_installed("cards")
   skip_if_not_installed("dplyr")
@@ -147,6 +149,8 @@ test_that("4s rounds by the study's rounding in a program of its own", {
 })
 
 test_that("a parameter's own formats with a code list of PARAMCD (its levels a factor, SR1186)", {
+  # (as above: SR0357, round-to-even)
+  withr::local_options(cards.round_type = "round-to-even")
   skip_on_cran()
   skip_if_not_installed("cards")
   skip_if_not_installed("dplyr")

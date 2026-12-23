@@ -306,3 +306,66 @@ test_that("#1462 point 8: a `then` with a filter after its mutate is no mutate-o
   expect_false(only("drop_no_group(c(\"TRT01A\"))"))
   expect_false(only("dplyr::mutate(A = "))
 })
+
+# SR1378: a Missing row stands for a missing value of the table; a subject no
+# group has is not in the table, so its missing value gives none.  Nothing
+# else moves: the table is the one made without the row (N in the heading,
+# the denominators, the Total column).
+tc_miss_lines <- function(by = "TRT01A", total = FALSE, missing_row = TRUE)
+  c("  name: tflspec_v1/t_summary", "  population: ENRL", paste0("  by: [", by, "]"),
+    paste0("  total: ", tolower(total)), paste0("  missing_row: ", tolower(missing_row)),
+    "  continuous: [AGE]", "  categorical: [AGEGR1, SEX]")
+
+test_that("SR1378: the missing value of a subject with no group gives no Missing row, and no number moves (with and without Total)", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  d <- tc_study(withr::local_tempdir(), "tflspec_v1/t_summary")
+  for (tot in c(FALSE, TRUE)) {
+    with <- tc_text(d, "T-M1", tc_miss_lines(total = tot))
+    without <- tc_text(d, "T-M2", tc_miss_lines(total = tot, missing_row = FALSE))
+    expect_false(grepl("Missing", with, fixed = TRUE), info = paste("total", tot))
+    expect_identical(with, without)
+  }
+})
+
+test_that("SR1378: a subject with no group and another with a group and a missing value: the row stands and counts only the second", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  d <- tc_study(withr::local_tempdir(), "tflspec_v1/t_summary")
+  f <- file.path(d, "adam", "adsl.xpt")
+  adsl <- haven::read_xpt(f)
+  adsl$AGEGR1[3L] <- NA_character_
+  haven::write_xpt(adsl, f)
+  arm <- adsl$TRT01A[3L]
+  rows <- function(total) {
+    x <- tc_text(d, "T-M3", tc_miss_lines(total = total))
+    grep("^.*Missing", strsplit(x, "\n")[[1L]], value = TRUE)
+  }
+  r <- rows(FALSE)
+  expect_length(r, 1L)
+  # one subject (the one with a group), in its arm only; the subject with no group is not counted
+  expect_match(r, "Missing0.*1.\\(16[.]7\\)$")
+  r <- rows(TRUE)
+  expect_length(r, 1L)
+  expect_match(r, "Missing0.*1.+[(]16[.]7[)].*1.+[(]9[.]1[)]$")
+})
+
+test_that("SR1378: a report's own where on the subject row (added to the template's): a missing value only among the subjects it takes out gives no Missing row", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  d <- tc_study(withr::local_tempdir(), "tflspec_v1/t_summary")
+  f <- file.path(d, "adam", "adsl.xpt")
+  adsl <- haven::read_xpt(f)
+  # (a man with a treatment group and no age group; the women have one)
+  adsl$AGEGR1[adsl$SEX == "M"][1L] <- NA_character_
+  haven::write_xpt(adsl, f)
+  made <- function(id, where) {
+    writeLines(c(paste("id:", id), "kind: table", "label: x", "template:", tc_miss_lines(),
+                 if (where) c("data:", "  - id: adsl_sub", "    where: !r 'SEX == \"F\"'")),
+               file.path(d, "spec", "outputs", paste0(id, ".yml")))
+    x <- paste(readLines(suppressWarnings(suppressMessages(tfl_run_output(id, dir = d))), warn = FALSE), collapse = "\n")
+    grepl("Missing", x, fixed = TRUE)
+  }
+  expect_true(made("T-M4", FALSE))
+  expect_false(made("T-M5", TRUE))
+})
