@@ -357,15 +357,14 @@ derive:
   y_title_text: {last: ["{sp_y_name}", "{y_label}"]}
   y_title: {wrap: "{y_title_text}", width: "{axis_title_width}"}
   # (checks: quadrant_labels need one reference line each way)
-  sp_q_no_x: {if: "{ref_x}", then: "", else: true}
-  sp_q_no_y: {if: "{ref_y}", then: "", else: true}
+  sp_q_no_x: {if: "{ref_x}", else: true}
+  sp_q_no_y: {if: "{ref_y}", else: true}
   sp_q_many_x: {but_last: "{ref_x}"}
   sp_q_many_y: {but_last: "{ref_y}"}
   sp_q_bad: {first: ["{sp_q_no_x}", "{sp_q_no_y}", "{sp_q_many_x}", "{sp_q_many_y}"]}
   sp_q_fail: {if: "{quadrant_labels}", then: "{sp_q_bad}"}
 check:
   - fail: {value: "{sp_q_fail}"}
-    args: [ref_x, ref_y]
     message: "quadrant_labels name the four areas the reference lines make: write one ref_x and one ref_y."
 data:
   - id: adsl_sub
