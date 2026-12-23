@@ -423,8 +423,8 @@ test_that("the widths of one report read that report's file, not every report's 
   }
   # the same report as reading them all gives
   all <- tfl_read_outputs(d)
-  expect_identical(.outputs_by_id(d, "T-2"), all["T-2"])
-  expect_identical(.outputs_by_id(d, c("T-2", "T-1")), all[c("T-2", "T-1")])
+  expect_identical(.read_outputs_some(d, "T-2"), all["T-2"])
+  expect_identical(.read_outputs_some(d, c("T-2", "T-1")), all[c("T-2", "T-1")])
   n <- 0L
   whole <- tfl_read_outputs
   set <- with_mocked_bindings(suppressMessages(tfl_fill_widths(d, output_id = "T-1")),
@@ -443,9 +443,9 @@ test_that("the widths of one report read that report's file, not every report's 
   expect_identical(n, 0L)
   # a report whose file has another name, or another report in it: all are read
   file.rename(file.path(out, "T-2.yml"), file.path(out, "other.yml"))
-  expect_null(.outputs_by_id(d, "T-2"))
+  expect_null(.read_outputs_some(d, "T-2"))
   file.copy(file.path(out, "T-1.yml"), file.path(out, "T-2.yml"))
-  expect_null(.outputs_by_id(d, "T-2"))
+  expect_null(.read_outputs_some(d, "T-2"))
   unlink(file.path(out, "T-2.yml"))
   expect_error(tfl_fill_widths(d, output_id = "T-9"), "no report 'T-9'")
 })
