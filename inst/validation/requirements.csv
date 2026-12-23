@@ -530,3 +530,4 @@
 "SR0497","","8-1","behaviour","`tfl_fill_widths()` は、列幅の無い帳票に、既定の列幅を書き込むこと。","tfl_fill_widths","","active","8-1-6 実装済"
 "SR1322","","3-1","data","図のテンプレート（`f_km`・`f_km_fn`・`f_box`・`f_trend`・`f_forest_hr` ほか、すべての `f_*`）は、群・凡例・軸の値・部分集団の水準の表示に、表と同じく帳票のコードリストのラベルを使い、並びはコードリストの順とすること。帳票のコードリストが試験のコードリストより優先し、コードリストに無い値はそのまま表示すること。","tfl_code_labels;tfl_legend_n;km_curves;forest_hr;tfl_km_summary","","active","3-1-16 実装済"
 "SR1387","SR0235","5-11","guard","帳票が `plan_cells` に `default` を書いたが、先に当たる型の書式（スタイルのカードの `categorical` など）があって、使われない時は、`tfl_check_spec(build = TRUE)` は `warning` とすること。メッセージに、どの統計量がどの書式で表示されるかと、書くべき名前を示す","tfl_check_spec","","active","5-11-17 K30 実装済"
+"SR1388","SR0235","5-11","guard","列の群の変数（例: `TRT01A`）で、データに有る群が、帳票の並び（`plan_levels` やコードリスト）に無い時は、データを読む `tfl_check_spec()` は `warning` とすること。メッセージに、並びに無い群と、並びに有ってデータに無い群の両方を示す。並びに有る群がデータに無いだけの時は出さない","tfl_check_spec","","active","5-11-17 K31 実装済"

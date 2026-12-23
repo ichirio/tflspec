@@ -568,6 +568,9 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
   # (and a column whose numeric partner is not one to one with it, which
   # order_levels() then leaves in today's order, R/check_spec_partner.R)
   rows[[length(rows) + 1L]] <- .check_partner_rows(study, adam, setdiff(ids, bad), get_df = get_df)
+  # (and a column variable's group in the data that the report's list of groups lacks,
+  # R/check_spec_groups.R, SR1388)
+  rows[[length(rows) + 1L]] <- .check_groups_rows(study, adam, setdiff(ids, bad), outs, get_df = get_df)
   # (and the datasets and columns an analysis names, R/check_spec_columns.R)
   rows[[length(rows) + 1L]] <- .check_columns_rows(study, adam, setdiff(ids, bad), get_df = get_df,
                                                    said = do.call(rbind, rows)$message)
