@@ -148,13 +148,14 @@ test_that("km_simple and forest_hr: the parameter is the required param argument
   }
 })
 
-test_that("km_simple and forest_hr: a report's row of adtte_sub gives its own where, the rest kept", {
+test_that("km_simple and forest_hr: a report's row of adtte_sub adds its where to the parameter's, the rest kept (SR1379)", {
   for (lines in list(sp_km_lines, sp_forest_lines)) {
     o0 <- tfl_template_resolve(sp_report(lines), study = sp_study)
     o <- tfl_template_resolve(sp_report(c(lines, "data:", "  - id: adtte_sub",
-                                          "    where: !r PARAMCD == \"PFS\"")), study = sp_study)
+                                          "    where: !r AVAL > 0")), study = sp_study)
     r <- sp_row(o, "adtte_sub")
-    expect_identical(as.character(r$where), "PARAMCD == \"PFS\"")
+    expect_identical(trimws(gsub("\\s+", " ", gsub("# condition of [^\n]*\n", "", as.character(r$where)))),
+                     "PARAMCD == \"OS\" & AVAL > 0")
     r0 <- sp_row(o0, "adtte_sub")
     # (only the where changes: its source, subjects, added variables, steps kept)
     expect_identical(r[setdiff(names(r0), "where")], r0[setdiff(names(r0), "where")])
@@ -172,9 +173,8 @@ test_that("km_simple and forest_hr: the report's where reaches the program", {
     id <- sub("^id: ", "", lines[[1L]])
     f <- file.path(d, "spec", "outputs", paste0(id, ".yml"))
     for (pc in c("OS", "PFS")) {
-      # (the study's data has ITT, no FAS: the subjects' row says it)
-      txt <- c(lines, "data:", "  - id: adsl_sub", "    population: ITT",
-               if (pc != "OS") c("  - id: adtte_sub", paste0("    where: !r PARAMCD == \"", pc, "\"")))
+      # (the study's data has ITT, no FAS: the subjects' row says it; the parameter is the template's `param`)
+      txt <- c(sub("param: OS", paste0("param: ", pc), lines, fixed = TRUE), "data:", "  - id: adsl_sub", "    population: ITT")
       writeLines(txt, f)
       # (a study reads only its copy of a template: copied once a report uses it)
       invisible(suppressMessages(copy_series_templates(d)))
