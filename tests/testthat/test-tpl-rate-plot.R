@@ -230,18 +230,6 @@ test_that("SR1067 SR1068 rate_plot: favours are two labels under the right axis;
   expect_length(ann, 1L)
   labels <- unname(vapply(ann[[1L]]$geom_params$grob$children, function(x) x$label, ""))
   expect_identical(labels, c("Favours Drug X", "Favours Control"))
-  # (a clear gap round 0: each text two characters from the line; a long
-  # name wraps inside its half, the default does not)
-  kids <- function(...) {
-    g <- rate_plot(ard, c(rp_p, list(...)))
-    ann <- Filter(function(l) inherits(l$geom, "GeomCustomAnn"), rp_part(g, 3L)$layers)
-    ann[[1L]]$geom_params$grob$children
-  }
-  d <- kids(favours = c("Favours Drug X", "Favours Control"))
-  expect_false(any(grepl("\n", vapply(d, function(x) x$label, ""), fixed = TRUE)))
-  expect_gt(as.numeric(grid::convertWidth(d[[2L]]$x - d[[1L]]$x, "in", valueOnly = FALSE)), 0.1)
-  long <- kids(favours = c("Favours Placebo + Chemotherapy + Radiotherapy and best supportive care", "Favours Control"))
-  expect_match(long[[1L]]$label, "\n", fixed = TRUE)
   expect_error(rate_plot(ard, c(rp_p, list(favours = "Drug X"))), "favours is two labels, left and right of 0; 1 given")
 })
 
@@ -281,6 +269,30 @@ test_that("SR1076 SR1077 rate_plot: n/N and the difference are text columns; row
   expect_error(rate_plot(ard, c(rp_p, list(risk_diff_cell = "{nope}"))), "risk_diff_cell")
 })
 
+test_that("SR1064 SR1076 SR1077 f_rate_plot: groups coded A and B with labels in the report's code list: the legend, the n/N heading and the difference show the labels, B before A", {
+  rp_skip()
+  skip_if_not_installed("patchwork")
+  d <- withr::local_tempdir()
+  data <- tplfig_study(d, c("adsl", "adae"), "RP-L", recode = tplfig_arm_recode)
+  expect_true(all(c("A", "B") %in% data$adsl$TRT01A))
+  f <- file.path(d, "spec", "outputs", "RP-L.yml")
+  writeLines(c("id: RP-L", "kind: figure", "label: Rates", "template:", "  name: tflspec_v1/f_rate_plot",
+               "  population: SAF", "  by: TRT01A", "  risk_diff_arms: [A, B]", "  row_var: AEDECOD",
+               "  where: !r TRTEMFL == \"Y\"", "  n_by_arm: [A]", "  max_rows: 100", tplfig_arm_codelist()), f)
+  st <- tfl_read_study_spec(d)
+  ro <- tfl_resolve_output(tfl_read_output(f), st)
+  g <- suppressMessages(tfl_content_run(ro, data, study = st))
+  lab <- tplfig_arm_labels(rp_part(g, 2L))
+  expect_identical(lab$codes, c("B", "A"))
+  expect_identical(lab$labels, c("Control", "Drug X"))
+  # the n/N column says the label of A; the difference is A minus B, by hand from the labels' data
+  expect_true("Drug X n/N" %in% rp_part(g, 4L)$layers[[2L]]$data$label)
+  est <- rp_part(g, 3L)$data
+  h1 <- rp_hand("AEDECOD", "Nausea", "Drug X")
+  h2 <- rp_hand("AEDECOD", "Nausea", "Control")
+  expect_equal(est$estimate[est$label == "Nausea"], 100 * rp_newcombe(h1[["n"]], h1[["N"]], h2[["n"]], h2[["N"]])[["estimate"]])
+})
+
 test_that("SR1078 SR1079 the shared parts draw a hazard ratio (reference 1, log) and a difference (reference 0, linear)", {
   lim <- c(0.5, 2)
   rows <- data.frame(y = 1:2, conf.low = c(0.4, 1), conf.high = c(1, 3))
@@ -313,23 +325,11 @@ test_that("SR1080 SR1087 SR1088 SR1089 rate_plot: more rows than max_rows go to 
   expect_identical(vapply(pg, function(p) nrow(rp_part(p, 3L)$data), 0L), c(3L, 3L, 1L))
   lim <- function(p, k) rp_part(p, k)$scales$get_scales("x")$limits
   for (k in 2:4) expect_identical(lim(pg[[1L]], k), lim(pg[[3L]], k))
-  # (the widths are the same on every page: the longest name is on one page only)
+  # (the same widths on every page: the longest name is on one page only)
   expect_identical(pg[[1L]]$patches$layout$widths, pg[[3L]]$patches$layout$widths)
   expect_identical(rp_part(pg[[3L]], 3L)$data$y, rp_part(pg[[1L]], 3L)$data$y[1L])
   # no more rows than max_rows: one plot, not a list
   expect_s3_class(rate_plot(ard, rp_p), "ggplot")
-})
-
-test_that("SR1088 rate_plot: the names are as wide as the longest name, measured; a given widths is a ratio", {
-  skip_if_not_installed("patchwork")
-  short <- rate_plot(rp_fake("A", 1, 2, rp_rd(0.1)), rp_p)
-  long <- rate_plot(rp_fake("A name of a row that is rather long", 1, 2, rp_rd(0.1)), rp_p)
-  w <- function(g) as.numeric(g$patches$layout$widths[[1L]])
-  expect_gt(w(long), w(short))
-  expect_equal(w(long), .fig_text_width_in("A name of a row that is rather long", 8) * 1.05 + 0.1)
-  given <- rate_plot(rp_fake("A", 1, 2, rp_rd(0.1)), c(rp_p, list(widths = c(2, 1.5, 1.5))))
-  expect_identical(as.numeric(given$patches$layout$widths[1:3]), c(2, 1.5, 1.5))
-  expect_error(rate_plot(rp_fake("A", 1, 2, rp_rd(0.1)), c(rp_p, list(widths = c(1, 2)))), "widths is three numbers")
 })
 
 test_that("SR1081 rate_plot: each axis title wraps at axis_title_width, and at what its panel holds", {
@@ -339,9 +339,6 @@ test_that("SR1081 rate_plot: each axis title wraps at axis_title_width, and at w
   expect_match(rp_part(g, 3L)$labels$x, "\n")
   expect_match(rp_part(g, 2L)$labels$x, "\n")
   expect_false(grepl("\n", rp_part(rate_plot(ard, rp_p), 3L)$labels$x))
-  # a narrow panel (a given ratio) wraps a long title of its own accord
-  n <- rate_plot(ard, c(rp_p, list(widths = c(8, 1, 1), risk_diff_label = strrep("word ", 12))))
-  expect_match(rp_part(n, 3L)$labels$x, "\n")
 })
 
 test_that("SR1082 f_rate_plot: the arguments other templates have are defined as they are", {

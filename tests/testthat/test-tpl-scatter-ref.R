@@ -151,3 +151,28 @@ test_that("SR1022 SR1032 SR1040: the written program runs; the points drawn and 
   r <- run("F-SC-2", c("  where: !r 'PARAMCD %in% c(\"ALT\", \"AST\") & AVISIT == \"CYCLE 2 DAY 1\"'", "  facet: PARAMCD"))
   expect_equal(nrow(r$points) + left(r$msg), nrow(two))
 })
+
+test_that("SR1022 SR1042 f_scatter_ref: groups coded A and B with labels in the report's code list: the legend shows the labels in the list's order, B before A", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  skip_if_not_installed("cards")
+  d <- withr::local_tempdir()
+  data <- tplfig_study(d, c("adsl", "adlb"), "SC-L", recode = tplfig_arm_recode)
+  expect_true(all(c("A", "B") %in% data$adsl$TRT01A))
+  f <- file.path(d, "spec", "outputs", "F-SC-L.yml")
+  writeLines(c("id: F-SC-L", "kind: figure", "label: Baseline against cycle 2", "template:",
+               "  name: tflspec_v1/f_scatter_ref", "  from: ADLB", "  by: TRT01A", "  x: BASE", "  y: AVAL",
+               "  where: !r 'PARAMCD == \"ALT\" & AVISIT == \"CYCLE 2 DAY 1\"'", tplfig_arm_codelist()), f)
+  st <- tfl_read_study_spec(d)
+  ro <- tfl_resolve_output(tfl_read_output(f), st)
+  p <- suppressMessages(tfl_content_run(ro, data, study = st))
+  g <- tplfig_arm_labels(p)
+  expect_identical(g$codes, c("B", "A"))
+  expect_identical(g$labels, c("Control", "Drug X"))
+  # the points of each group are the safety set's subjects with a value, by hand from the labels' data
+  saf <- tflspec::adsl$USUBJID[tflspec::adsl$SAFFL == "Y"]
+  lb <- tflspec::adlb[tflspec::adlb$USUBJID %in% saf & tflspec::adlb$PARAMCD == "ALT" &
+                        tflspec::adlb$AVISIT == "CYCLE 2 DAY 1" & !is.na(tflspec::adlb$BASE) & !is.na(tflspec::adlb$AVAL), ]
+  expect_identical(tabulate(ggplot2::ggplot_build(p)$data[[1L]]$group, 2L),
+                   c(sum(lb$TRT01A == "Control"), sum(lb$TRT01A == "Drug X")))
+})

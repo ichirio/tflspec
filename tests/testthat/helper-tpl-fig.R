@@ -13,12 +13,15 @@ tplfig_png <- function(p) {
 
 # a study of the package's datasets as XPT files (tflplanner::tfl_ai_study_init()); the
 # datasets as the study reads them.  `series`: the series it copies (NULL:
-# none yet, the caller copies the one it names)
-tplfig_study <- function(d, datasets, id = "FIG-1", series = "tflspec_v1") {
+# none yet, the caller copies the one it names).  `recode`: a function of a
+# dataset's name and the dataset, for the one the study holds (the group
+# variable's codes, say)
+tplfig_study <- function(d, datasets, id = "FIG-1", series = "tflspec_v1", recode = NULL) {
   dir.create(file.path(d, "adam"), recursive = TRUE)
   for (x in datasets) {
-    haven::write_xpt(tflspec:::.ai_chr(getExportedValue("tflspec", x)),
-                     file.path(d, "adam", paste0(x, ".xpt")))
+    ds <- tflspec:::.ai_chr(getExportedValue("tflspec", x))
+    if (!is.null(recode)) ds <- recode(x, ds)
+    haven::write_xpt(ds, file.path(d, "adam", paste0(x, ".xpt")))
   }
   .test_study_init(d, adam = "adam", study_id = id)
   if (length(series)) copy_series_templates(d, series = series)
@@ -64,4 +67,35 @@ tplfig_check <- function(o, d, data) {
   calls <- unique(all.names(parse(text = code), functions = TRUE))
   testthat::expect_length(intersect(calls, getNamespaceExports("tflspec")), 0L)
   list(a = a, ro = ro, png = png_t, b_file = fb)
+}
+
+# The group variable as a study has it: codes with labels.  The code list's
+# order is B, A (then the others), neither the codes' nor the data's order:
+# the labels by code, in the list's order.  The package's data hold the
+# labels (Drug X, Control) as TRT01A; a study written with `recode =
+# tplfig_arm_recode` holds the codes, and the report says the labels in
+# `codelists:` (tplfig_arm_codelist()).
+tplfig_arm_codes <- function() {
+  arms <- unique(stats::na.omit(as.character(tflspec::adsl$TRT01A)))
+  lab <- c("Control", "Drug X", setdiff(arms, c("Control", "Drug X")))
+  stats::setNames(lab, c("B", "A", LETTERS[-(1:2)][seq_len(length(lab) - 2L)]))
+}
+tplfig_arm_recode <- function(x, ds) {
+  if ("TRT01A" %in% names(ds)) {
+    cd <- tplfig_arm_codes()
+    ds$TRT01A <- unname(stats::setNames(names(cd), cd)[as.character(ds$TRT01A)])
+  }
+  ds
+}
+tplfig_arm_codelist <- function() {
+  cd <- tplfig_arm_codes()
+  c("codelists:", "  TRT01A:", paste0("    - {value: ", names(cd), ", label: ", cd, "}"))
+}
+# the groups of a scale and their printed labels, the two arms of the sample
+# in the order they come
+tplfig_arm_labels <- function(p) {
+  sc <- p$scales$get_scales("colour")
+  br <- sc$get_breaks()
+  lb <- unname(sc$get_labels(br))
+  list(codes = br[br %in% c("A", "B")], labels = lb[br %in% c("A", "B")])
 }
