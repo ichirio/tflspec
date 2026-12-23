@@ -219,7 +219,8 @@ rate_plot <- function(ard, params = list(), codelists = NULL) {
   }
   draw <- function(page, sh, slots) {
     .rate_plot_page(page, sh, slots, p = p, arms = dat$arms, tc = tc, ci = ci, w = c(w_left, w_right),
-                    widths = widths, opt = opt, base_size = base_size, arm_lab = arm_lab)
+                    widths = widths, opt = opt, base_size = base_size, arm_lab = arm_lab,
+                    panel_in = share[2L])
   }
   pages <- fig_paginate(rows, max_rows, draw, shared = shared)
   if (length(pages) == 1L) pages[[1L]] else pages
@@ -319,7 +320,7 @@ rate_plot <- function(ard, params = list(), codelists = NULL) {
 # One page: the row labels, the left figure (the groups' percentages), the
 # right figure (the difference) and the text columns, side by side on the
 # same row places
-.rate_plot_page <- function(page, sh, slots, p, arms, tc, ci, w, widths, opt, base_size, arm_lab) {
+.rate_plot_page <- function(page, sh, slots, p, arms, tc, ci, w, widths, opt, base_size, arm_lab, panel_in = 4) {
   n <- nrow(page)
   y <- fig_page_y(n, slots)
   page$y <- as.numeric(y)
@@ -333,7 +334,10 @@ rate_plot <- function(ard, params = list(), codelists = NULL) {
   bare <- ggplot2::theme(axis.text = ggplot2::element_blank(), axis.ticks = ggplot2::element_blank(),
                          axis.title = ggplot2::element_blank(), panel.border = ggplot2::element_blank(),
                          panel.grid = ggplot2::element_blank(), axis.line = ggplot2::element_blank())
-  below <- if (is.null(p$favours)) 0 else 14
+  at0 <- (0 - sh$rd[1L]) / diff(sh$rd)
+  lines <- if (is.null(p$favours)) 0 else max(lengths(strsplit(
+    unlist(.fig_favours_text(p$favours, at0, base_size, panel_in)), "\n", fixed = TRUE)))
+  below <- if (lines == 0) 0 else 4 + 10 * lines
   xtitle <- ggplot2::theme(axis.title.x = ggplot2::element_text(
     size = base_size * 0.85, margin = ggplot2::margin(t = 4 + below)))
   # the row labels
@@ -373,7 +377,7 @@ rate_plot <- function(ard, params = list(), codelists = NULL) {
   ends <- .fig_interval_arrows(page, sh$rd, log = FALSE)
   if (nrow(ends)) right <- right + .fig_arrow_layer(ends, as.numeric(opt("line_width", 0.5)))
   if (!is.null(p$favours)) {
-    right <- right + .fig_favours_below(p$favours, (0 - sh$rd[1L]) / diff(sh$rd), base_size)
+    right <- right + .fig_favours_below(p$favours, at0, base_size, panel_in)
   }
   right <- right +
     ggplot2::scale_x_continuous(limits = sh$rd, breaks = p$risk_diff_breaks %||% ggplot2::waiver(),

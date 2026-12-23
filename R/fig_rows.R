@@ -89,11 +89,42 @@
 # The "favours" labels under an axis, below its tick labels, left and right of
 # `ref`: a layer drawn outside the panel (the plot clips off).  `at` is where
 # `ref` sits across the panel, 0 to 1.
-.fig_favours_below <- function(favours, at, base_size, drop_pt = 24) {
+.fig_favours_below <- function(favours, at, base_size, panel_in = 4, drop_pt = 24) {
+  size <- base_size * 0.8
+  gap <- .fig_favours_gap(base_size)
+  txt <- .fig_favours_text(favours, at, base_size, panel_in)
   one <- function(label, hjust, x) grid::textGrob(
-    label, x = grid::unit(x, "npc"), y = grid::unit(0, "npc") - grid::unit(drop_pt, "pt"),
-    hjust = hjust, vjust = 1, gp = grid::gpar(fontsize = base_size * 0.8))
+    label, x = grid::unit(x, "npc") + grid::unit(if (hjust == 1) -gap else gap, "in"),
+    y = grid::unit(0, "npc") - grid::unit(drop_pt, "pt"),
+    hjust = hjust, vjust = 1, gp = grid::gpar(fontsize = size, lineheight = 0.9))
   ggplot2::annotation_custom(grid::gTree(children = grid::gList(
-    one(favours[[1L]], 1, at - 0.01), one(favours[[2L]], 0, at + 0.01))),
+    one(txt[[1L]], 1, at), one(txt[[2L]], 0, at))),
     xmin = -Inf, xmax = Inf, ymin = -Inf, ymax = Inf)
+}
+
+# two characters' width: the clear gap between a favours text and the line
+.fig_favours_gap <- function(base_size) 2 * .fig_text_width_in("x", base_size * 0.8)
+
+# the two texts, each wrapped at its spaces to fit its half of the panel
+# (`panel_in` inches wide, `at` across it) less the gap
+.fig_favours_text <- function(favours, at, base_size, panel_in = 4) {
+  size <- base_size * 0.8
+  gap <- .fig_favours_gap(base_size)
+  wrap <- function(label, room) {
+    words <- strsplit(label, " ", fixed = TRUE)[[1L]]
+    out <- character()
+    cur <- ""
+    for (w in words) {
+      cand <- if (nzchar(cur)) paste(cur, w) else w
+      if (nzchar(cur) && .fig_text_width_in(cand, size) > room) {
+        out <- c(out, cur)
+        cur <- w
+      } else {
+        cur <- cand
+      }
+    }
+    paste(c(out, cur), collapse = "\n")
+  }
+  list(wrap(favours[[1L]], max(at * panel_in - gap, 0.3)),
+       wrap(favours[[2L]], max((1 - at) * panel_in - gap, 0.3)))
 }

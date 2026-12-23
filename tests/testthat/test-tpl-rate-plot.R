@@ -230,6 +230,18 @@ test_that("SR1067 SR1068 rate_plot: favours are two labels under the right axis;
   expect_length(ann, 1L)
   labels <- unname(vapply(ann[[1L]]$geom_params$grob$children, function(x) x$label, ""))
   expect_identical(labels, c("Favours Drug X", "Favours Control"))
+  # (a clear gap round 0: each text two characters from the line; a long
+  # name wraps inside its half, the default does not)
+  kids <- function(...) {
+    g <- rate_plot(ard, c(rp_p, list(...)))
+    ann <- Filter(function(l) inherits(l$geom, "GeomCustomAnn"), rp_part(g, 3L)$layers)
+    ann[[1L]]$geom_params$grob$children
+  }
+  d <- kids(favours = c("Favours Drug X", "Favours Control"))
+  expect_false(any(grepl("\n", vapply(d, function(x) x$label, ""), fixed = TRUE)))
+  expect_gt(as.numeric(grid::convertWidth(d[[2L]]$x - d[[1L]]$x, "in", valueOnly = FALSE)), 0.1)
+  long <- kids(favours = c("Favours Placebo + Chemotherapy + Radiotherapy and best supportive care", "Favours Control"))
+  expect_match(long[[1L]]$label, "\n", fixed = TRUE)
   expect_error(rate_plot(ard, c(rp_p, list(favours = "Drug X"))), "favours is two labels, left and right of 0; 1 given")
 })
 
