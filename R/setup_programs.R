@@ -391,6 +391,8 @@ tfl_setup_program <- function(file, meta = list(), study = NULL, ard = NULL,
   paths <- paste0("path_", names(layout))
   ids <- paste0("study_", sub("^study_", "", .setup_study_fields()))
   rnd <- if (is.null(study)) character() else tfl_study_setup_code(study)
+  # (`study` exists only when that section is written: a study with no ADaM has none)
+  has_study <- any(startsWith(rnd, "study <- list("))
   c("# ---- the study: its folders, relative to the study folder (the programs",
     "#      run from it), and what it is (study.yml)",
     "# the data root: an official run copies the programs into its batch folder",
@@ -410,10 +412,10 @@ tfl_setup_program <- function(file, meta = list(), study = NULL, ard = NULL,
     sprintf("source(%s, local = environment())",
             q(.setup_paths(layout)[["study_helpers"]])),
     "",
-    "# the study's code lists, read by their exact name: study$codelists$X for a list",
-    "# the study has not got stops and says so (no part of a name is matched)",
-    "study$codelists <- codelists_exact(study$codelists)",
-    "")
+    if (has_study) c("# the study's code lists, read by their exact name: study$codelists$X for a list",
+                     "# the study has not got stops and says so (no part of a name is matched)",
+                     "study$codelists <- codelists_exact(study$codelists)",
+                     ""))
 }
 
 # ---- the seeds: programs/company_setup.R and programs/study_user.R

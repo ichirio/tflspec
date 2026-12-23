@@ -64,10 +64,6 @@ options(rtfreporter.rounding = "sas", cards.round_type = "round-half-up")
 # runs (a program: the global environment; a preview: its own)
 source("programs/study_helpers.R", local = environment())
 
-# the study's code lists, read by their exact name: study$codelists$X for a list
-# the study has not got stops and says so (no part of a name is matched)
-study$codelists <- codelists_exact(study$codelists)
-
 # ---- the study's setup code (the study's Setup code)
 # Setup code: runs first in every ARD and report program of this study.
 # What every program needs: the packages, and the options the study shares.
