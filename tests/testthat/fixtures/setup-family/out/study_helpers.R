@@ -361,7 +361,7 @@ tfl_check_groups <- function(data, by, min = 2, why = NULL) {
 # step of a data row's pipe before an analysis against a reference group
 # (f_forest_hr's hazard ratios).
 #   adtte |> tfl_check_ref("TRT01A", "Control")
-tfl_check_ref <- function(data, by, ref, arg = "ref") {
+tfl_check_ref <- function(data, by, ref, arg = "ref", what = "reference group") {
   if (!is.data.frame(data)) stop("tfl_check_ref(): `data` is a data frame.", call. = FALSE)
   if (!is.character(by) || length(by) != 1L || !by %in% names(data)) {
     stop("tfl_check_ref(): `by` is the name of a column of `data`.", call. = FALSE)
@@ -372,8 +372,8 @@ tfl_check_ref <- function(data, by, ref, arg = "ref") {
   g <- g[!is.na(g)]
   r <- if (length(ref) == 1L && !is.na(ref)) as.character(ref) else NA_character_
   if (is.na(r) || !nzchar(r) || !r %in% g) {
-    stop(sprintf("Give the reference group in `%s`: the groups of %s in the data are %s.",
-                 arg, by, if (length(g)) paste(g, collapse = ", ") else "none"), call. = FALSE)
+    stop(sprintf("Give the %s in `%s`: the groups of %s in the data are %s.",
+                 what, arg, by, if (length(g)) paste(g, collapse = ", ") else "none"), call. = FALSE)
   }
   data
 }
@@ -755,8 +755,31 @@ keep_stats <- function(ard, stats) {
 # keep theirs; a numeric term has no reference.  An arm with no event has no
 # estimate either (a ratio of 0 or infinity).  A model of no usable record
 # stops in coxph(): its answer is n = 0.  Any other model is cardx's as it is.
+# `.pairs`, a reference level: three groups or more in the group term give a
+# model of each other group with it (the reference's row once), not one of all.
 #   data |> ard_regression_checked(.row = c(subgroup = "SEX"), .all = adtte, formula = ..., ...)
-ard_regression_checked <- function(data, formula, ..., .row = NULL, .all = data) {
+ard_regression_checked <- function(data, formula, ..., .row = NULL, .all = data, .pairs = NULL) {
+  # (.pairs, the reference level of the group term: with three groups or more
+  # one model of each other group and the reference, the reference's row once)
+  if (length(.pairs)) {
+    by <- Find(function(v) v %in% names(data) && (is.factor(data[[v]]) || is.character(data[[v]])),
+               attr(stats::terms(formula), "term.labels"))
+    g <- if (length(by)) as.character(data[[by]])
+    others <- if (length(by) && .pairs %in% g) setdiff(unique(g[!is.na(g)]), .pairs)
+    if (length(others) > 1L) {
+      if (is.factor(data[[by]])) others <- intersect(levels(data[[by]]), others) else others <- sort(others)
+      data[[by]] <- stats::relevel(factor(data[[by]]), ref = .pairs)
+      parts <- lapply(others, function(o) {
+        d <- droplevels(data[g %in% c(.pairs, o), , drop = FALSE])
+        ard_regression_checked(d, formula, ..., .row = .row, .all = d)
+      })
+      for (k in seq_along(parts)[-1L]) {
+        again <- parts[[k]]$variable %in% by & vapply(parts[[k]]$variable_level, function(v) identical(as.character(v[[1L]]), .pairs), NA)
+        parts[[k]] <- parts[[k]][!again, , drop = FALSE]
+      }
+      return(do.call(cards::bind_ard, c(parts, list(.distinct = FALSE, .quiet = TRUE))))
+    }
+  }
   fit <- function() cardx::ard_regression(data, formula = formula, ...)
   # (the plain terms only: strata(X), cluster(X), I(..) and the like are no arm)
   cand <- attr(stats::terms(formula), "term.labels")
