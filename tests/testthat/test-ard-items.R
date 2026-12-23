@@ -275,3 +275,13 @@ test_that("SR0865: a value or a model its code makes runs, outside the ARD", {
   ard <- suppressMessages(tfl_build_ard(sp, dir = dir, output_id = "T", save = FALSE))
   expect_identical(unique(ard$analysis_id), "A")
 })
+
+test_that("SR1378: missing_level() counts only the rows of a group (in_group())", {
+  x <- c("a", NA, "b")
+  g <- c("X", NA, "Y")
+  expect_identical(levels(missing_level(x, "Missing", in_group(g))), c("a", "b"))
+  expect_identical(levels(missing_level(x, "Missing")), c("a", "b", "Missing"))
+  g2 <- c("X", "Y", "Y")
+  expect_identical(levels(missing_level(x, "Missing", in_group(g2))), c("a", "b", "Missing"))
+  expect_identical(in_group(c("A", "", NA)), c(TRUE, FALSE, FALSE))
+})

@@ -249,9 +249,8 @@ test_that("SR1378: a subject with no group and another with a group and a missin
   r <- rows(FALSE)
   expect_length(r, 1L)
   # one subject (the one with a group), in its arm only; the subject with no group is not counted
-  expect_match(r, "Missing")
-  expect_identical(length(gregexpr("1", r, fixed = TRUE)[[1L]][gregexpr("1", r, fixed = TRUE)[[1L]] > 0]), 1L)
+  expect_match(r, "Missing0.*1.\\(16[.]7\\)$")
   r <- rows(TRUE)
   expect_length(r, 1L)
-  expect_identical(length(gregexpr("1", r, fixed = TRUE)[[1L]][gregexpr("1", r, fixed = TRUE)[[1L]] > 0]), 2L)
+  expect_match(r, "Missing0.*1.+[(]16[.]7[)].*1.+[(]9[.]1[)]$")
 })

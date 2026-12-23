@@ -1155,7 +1155,10 @@ ard_hierarchical_worst <- function(data, variables, worst, denominator, id, by =
          paste(levs, collapse = ", "), "): ", paste(odd, collapse = ", "),
          "; give every level in worst_levels.", call. = FALSE)
   }
-  all_levs <- unique(c(levs, if (anyNA(val)) missing_label))
+  # (a record with no level counts only in a group: a subject no group has is not the table's)
+  bycols <- intersect(by, names(data))
+  in_grp <- if (length(bycols)) do.call(in_group, unname(as.list(data[bycols]))) else TRUE
+  all_levs <- unique(c(levs, if (anyNA(val[in_grp %in% TRUE])) missing_label))
   # (each by group of the denominator a level, as ard_hierarchical_or_none():
   # an arm with no record still has its columns)
   for (v in intersect(by, intersect(names(data), names(denominator)))) {
