@@ -140,7 +140,7 @@ test_that("a blank subjects_in keeps the same subjects after the rename: the sam
   d <- drn_study(ae)
   tf <- file.path(d, "spec", "series", "tflspec_v1", "templates", "t_hierarchy.yml")
   x <- readLines(tf)
-  writeLines(x[!grepl("^    (subjects_in: adsl_sub|add: \\[\"[{]by[}]\"\\])$", x)], tf)
+  writeLines(x[!grepl("^    (subjects_in: adsl_sub|add: \\[\"[{]by[}]\"(, \"[{]page_by[}]\")?\\])$", x)], tf)
   saf <- sum(ae$USUBJID %in% adsl$USUBJID[adsl$SAFFL == "Y"])
   expect_lt(saf, nrow(ae))
   # (no rename: the default keeps the analysis set's records)

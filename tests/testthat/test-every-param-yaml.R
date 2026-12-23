@@ -35,6 +35,14 @@ ep_with <- list(
   f_km.strata = list(list("content", "summary_stats", list("hr"))),
   f_km.formats = list(list("content", "summary_stats", list("median", "hr"))),
   # (the Total column's heading: only with the column)
+  # (the page variable the page heading and the Missing page's name belong to)
+  t_summary.page_heading = list(list("analysis", "page_by", "SEX")),
+  t_dm_baseline.page_heading = list(list("analysis", "page_by", "SEX")),
+  sample_dm_rows.page_heading = list(list("analysis", "page_by", "SEX")),
+  t_event.page_heading = list(list("analysis", "page_by", "SEX")),
+  t_event.missing_label = list(list("analysis", "page_by", "SEX")),
+  t_hierarchy.page_heading = list(list("analysis", "page_by", "SEX")),
+  t_hierarchy.missing_label = list(list("analysis", "page_by", "SEX")),
   t_summary.total_label = list(list("analysis", "total", TRUE)),
   t_dm_baseline.total_label = list(list("analysis", "total", TRUE)),
   sample_dm_rows.total_label = list(list("analysis", "total", TRUE)),
