@@ -2,9 +2,10 @@
 # (`dplyr::filter(!is.na(USUBJID))`) on a data row its template has too let every
 # record through, so the finished RTF must be the same as without them
 # (SR1379, SR1380).  Every template of the series (ep_reports), every data row of
-# its resolved report; with TFLSPEC_QUICK=true only three templates.
+# its resolved report.  By default a short form (a few templates, a few minutes);
+# every template with TFLSPEC_HEAVY=true (about 40 minutes).
 
-sw_quick <- c("f_forest_hr", "f_km", "t_by_visit")
+sw_short <- c("f_forest_hr", "f_km", "t_by_visit", "t_hierarchy")
 # a report of the template that stops before the row is looked at (no own row involved),
 # or whose base run is no use as it stands: named, with the reason
 sw_excused <- c(
@@ -45,10 +46,13 @@ test_that("SR1379/SR1380: an own where and an own then that let every record thr
   d <- file.path(d, "s")
   suppressMessages(copy_series_templates(d, paste0("tflspec_v1/", names(ep_reports))))
   tps <- names(ep_reports)
-  if (identical(Sys.getenv("TFLSPEC_QUICK"), "true")) tps <- intersect(tps, sw_quick)
+  if (!identical(Sys.getenv("TFLSPEC_HEAVY"), "true")) tps <- intersect(tps, sw_short)
   own <- c(where = "!is.na(USUBJID)", then = "dplyr::filter(!is.na(USUBJID))")
+  # the excused ones still stop; one that works again must leave the list
+  for (tp in names(sw_excused)) {
+    expect_false(is.null(sw_run(d, sw_lines(tp))$stop), info = paste(tp, "works again: take it off sw_excused (", sw_excused[[tp]], ")"))
+  }
   for (tp in tps) {
-    if (tp %in% names(sw_excused)) next
     L <- sw_lines(tp)
     base <- sw_run(d, L)
     if (!is.null(base$stop)) {
