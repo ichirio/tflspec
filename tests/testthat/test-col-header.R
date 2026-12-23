@@ -200,3 +200,17 @@ test_that("SR1400: sample_dm_fn has its automatic header; a template with no col
   expect_error(tfl_col_header_auto(list(id = "X", kind = "table", template = list(
     name = "tflspec_v1/l_records", by = "AESEV")), study = ch_study), "has no `col_header`")
 })
+
+test_that("SR1402: for each shipped template with a col_header, the column variables it names are the table's columns", {
+  for (tpl in c("t_summary", "t_dm_baseline", "t_hierarchy", "t_shift", "t_by_visit", "t_event",
+                "t_listing_summary", "t_pk_conc", "sample_dm_fn")) {
+    if (is.null(ep_reports[[tpl]])) next
+    f <- tempfile(fileext = ".yml")
+    writeLines(c("id: X", ep_reports[[tpl]]), f)
+    o <- tfl_template_resolve(.series_read_yaml(f), study = ch_study)
+    plan <- Filter(function(it) identical(.schema_fn_name(unclass(it)[["fn"]]), "table_plan"), unclass(o)[["content"]])
+    keys <- attr(o, "col_header")$keys
+    if (!length(plan)) next
+    expect_identical(as.character(unlist(unclass(plan[[1L]])[["args"]][["cols"]])), keys, info = tpl)
+  }
+})
