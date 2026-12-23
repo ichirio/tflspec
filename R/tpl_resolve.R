@@ -315,6 +315,8 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
     if (inherits(val, "tfl_unset")) val <- NULL
     if (!is.null(val)) attr(val, "fixed") <- attr(val, "origin") <- attr(val, "origins") <- NULL
     .tr_one_value(val, defs$type[[i]], defs$values[[i]], p, o, template, who)
+    # (a number outside min: / max: of the definition, 1-8-18)
+    .tr_range_value(val, defs$min[i], defs$max[i], p, o, template, who)
     .tr_rows_enum(val, tpl$params[[p]][["columns"]], p, o, template, who,
                   an_ids = vapply(Filter(function(a) is.null(a$conditions), tpl$analysis %||% list()),
                                   function(a) as.character(a$id %||% NA_character_), ""))
@@ -1099,6 +1101,25 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
     stop(who, ": ", template, "'s ", p, " is one of ", paste(values, collapse = ", "),
          "; ", from, " gives ", encodeString(as.character(val), quote = "\""), ".",
          call. = FALSE)
+  }
+  invisible()
+}
+
+# A number argument's value inside the range of its definition (min: and
+# max:, both inside; 1-8-18): the error names the template, the argument and
+# the range.  Not judged: no value, R code, a value that is not one number
+# (the type's check says that).
+.tr_range_value <- function(val, min, max, p, origin, template, who) {
+  if (is.null(val) || length(min) != 1L || length(max) != 1L || (is.na(min) && is.na(max))) {
+    return(invisible())
+  }
+  if (inherits(val, c("tfl_r", "tfl_unset")) || length(val) != 1L || is.list(val)) return(invisible())
+  num <- suppressWarnings(as.numeric(val))
+  if (is.na(num)) return(invisible())
+  if ((!is.na(min) && num < min) || (!is.na(max) && num > max)) {
+    from <- if (identical(origin, "report")) "the report" else origin
+    stop(who, ": ", template, "'s ", p, " is a number ", .arg_range_text(min, max), "; ", from,
+         " gives ", format(num), ".", call. = FALSE)
   }
   invisible()
 }
