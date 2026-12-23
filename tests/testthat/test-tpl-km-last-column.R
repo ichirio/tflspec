@@ -41,3 +41,21 @@ test_that("f_km's time axis reaches the last shown break, no further", {
   expect_equal(p$coordinates$limits$x, c(5, 20))
   expect_equal(xr(p)[2L], 25)
 })
+
+test_that("f_km's number at risk prints a number at every tick, 0 after a group's last subject (three groups, one ends early)", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  skip_if_not_installed("cards")
+  skip_if_not_installed("ggsurvfit")
+  d <- withr::local_tempdir()
+  data <- tplfig_study(d, c("adsl", "adtte"), "KM-2")
+  # (fictional: Control's records end at 10 months, the other arm's go on)
+  data$adtte$AVAL[data$adtte$TRT01A == "Control"] <- pmin(data$adtte$AVAL[data$adtte$TRT01A == "Control"], 10)
+  f <- file.path(d, "spec", "outputs", "F-KM.yml")
+  writeLines(c("id: F-KM", "kind: figure", "label: Overall survival", "template:", "  name: tflspec_v1/f_km",
+               "  population: ITT", "  param: OS", "  by: TRT01A", "  x_breaks: [0, 6, 12, 18, 24]"), f)
+  st <- tfl_read_study_spec(d)
+  p <- tfl_content_run(tfl_resolve_output(tfl_read_output(f), st), data, study = st)
+  # (the cell is the statistic itself: a blank for 'nobody left' is gone)
+  expect_identical(attr(p, "add_risktable")$risktable_stats, "n.risk")
+})

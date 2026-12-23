@@ -51,7 +51,7 @@ content <- ggsurvfit(
   theme_tfl() +
   theme(legend.position = "bottom") +
   add_risktable(
-    risktable_stats = "{ifelse(n.risk == 0 & n.event == 0 & n.censor == 0, '', n.risk)}",
+    risktable_stats = "n.risk",
     stats_label = "Number of Patients at Risk",
     size = tfl_num("risk_text_size", "km"),
     theme = list(theme_risktable_default(), scale_y_discrete(labels = tfl_code_labels("TRT01A")))
