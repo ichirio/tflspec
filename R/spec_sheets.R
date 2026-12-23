@@ -623,8 +623,9 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
       # (its note: its listings row's, as a table's is its tables row's)
       if (!is.null(o$note)) lr$note <- cell(o$note)
       listings[[length(listings) + 1L]] <- lr
-    } else if (o$kind == "figure" && .fig_is_cards(o, s$dir)) {
-      # a figure of items (R/fig_content.R): its data and items as they are,
+    } else if (o$kind == "figure" && (.fig_has_content_card(o) || .fig_is_cards(o, s$dir))) {
+      # a figure of items (R/fig_content.R; a content function's card,
+      # `- km_curves: {...}`): its data and items as they are,
       # the design list's `content` (read back by .conv_output(), #689)
       # (its template when it is not a style of the series: a style is the
       # report's `template` cell, P10)

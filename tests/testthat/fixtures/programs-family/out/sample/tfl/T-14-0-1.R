@@ -32,7 +32,11 @@ ard <- bign_drop(ard)
 plan <- ard |>
   normalize_ard() |>
   table_plan(cols = "context", rows = c(group = "variable")) |>
-  plan_cells(default = "{value}", na = "-") |>
+  plan_cells(
+    default = list(n == 0 ~ "0", "{n:.0f} ({p:.1f%})"),
+    study_info = "{value}",
+    na = "-"
+  ) |>
   plan_levels(variable = "INFO") |>
   plan_labels(variable = c(INFO = "Dictionaries and dates of the data")) |>
   plan_col_header(

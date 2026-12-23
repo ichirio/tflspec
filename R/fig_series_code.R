@@ -18,22 +18,18 @@
 
 # ---- a series template's figure: the content function's call ----------------------
 
-# A figure report resolved from a series template (tfl_template_resolve():
-# its `template` attribute is the template's name, `<series>/<template>`)
-# whose template names its content in `figure:` (km_curves, forest_hr): the
+# A figure report whose content is a content function's card (km_curves,
+# forest_hr; a series template's, resolved by tfl_template_resolve(): its
+# `template` attribute is the template's name, `<series>/<template>`): the
 # program calls that function (.fig_content_table()) with
-# the report's resolved arguments -- the model object when the function
+# the card's arguments -- the model object when the function
 # takes one (km_fit, made from the data the program's data part made), the
 # ARD (`ard`) and the appearance `params` -- into `content`.  NULL when the
 # report is not one.
 .content_fig_series_code <- function(output, name = "content") {
-  if (is.null(output$figure)) return(NULL)
-  tp <- attr(output, "template")
   key <- tryCatch(.fig_content_key(output), error = function(e) .ard_stop(conditionMessage(e)))
-  if (length(output$content)) {
-    .ard_stop(sprintf("%s: a report with `figure:` has no `content:` (the figure content is the call).",
-                      output$id))
-  }
+  if (is.null(key)) return(NULL)
+  tp <- attr(output, "template")
   fig <- key$name
   e <- .fig_content_table()[[fig]]
   args <- key$args
@@ -48,7 +44,7 @@
     }
     left <- regmatches(call, gregexpr("[{][A-Za-z_.]+[}]", call))[[1L]]
     if (length(left)) {
-      .ard_stop(sprintf("%s: figure %s needs %s in its `args`.", output$id %||% "report", fig,
+      .ard_stop(sprintf("%s: the card %s needs %s.", output$id %||% "report", fig,
                         paste(gsub("[{}]", "", unique(left)), collapse = ", ")))
     }
     model <- .fig_series_model_lines(e$model$arg, call)

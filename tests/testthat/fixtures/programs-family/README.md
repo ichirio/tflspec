@@ -312,3 +312,26 @@ YAML is now a report of the series' figure templates (F-14-2-3
 `out/<study>/{tfl,data}/` of the two is the program made from it.  In
 `edited`, the designs (F-14-2-3, F-14-2-4, F-95, F-99-2, F-TPL) hold the
 old form's stop (`ERROR: ...`).  `in/*.rds` did not change.
+
+## The ADaM lines, and F-14-2-3 / F-14-2-4 made again (12-22)
+
+- tflspec#1431 (SR0117, the listing part): a report or ARD program lists,
+  right after `source(setup)`, the ADaM it reads (`adsl <- study$adam$adsl`).
+  Written again by the generators of `test-report-programs.R`; the only change
+  in `out/*/ard/` and `out/*/tfl/` of the studies is these added lines.
+- `in/sample.rds` and `in/sample-company.rds`: the values of F-14-2-3 and
+  F-14-2-4 were the old Plot Designer form (`plot:`), which stops since
+  tflspec#1432, so their golden files were an error text.  Made again from
+  the study files `study/<study>/spec/outputs/F-14-2-3.yml` and
+  `F-14-2-4.yml` (`f_km` and `f_forest_hr` template reports): `output` and
+  `spec_output` are what `tfl_read_outputs()` reads; `design` is `NULL`
+  (F-14-2-4: `list(figure = TRUE)`, its template has `figure:`); `ard_source`
+  is `none` for F-14-2-3 (its model makes no ARD) and `own` for F-14-2-4; `adata` lists `adsl_sub` and `adtte_sub`; `description`,
+  `file`, `fig_codelists` and `size` are as frozen.  In the ARD definition
+  (`ard$spec`, `shared$ard`, `shared$ard_spec`) only the rows of these two
+  outputs (`analysis_data`, `analyses`, `conditions`) were replaced by the
+  ones `.ard_spec_of_study()` gives, so every other ARD program (and its
+  `definition = "<md5>"`) is as it was.  Written again: `out/{sample,
+  sample-company}/tfl/F-14-2-3.R` and `F-14-2-4.R`, their `data/` parts and
+  `ard/F-14-2-4.R`, which are programs again.  `in/edited.rds` keeps the
+  Plot Designer form on purpose (`test-a2-figures.R` reads its stop).

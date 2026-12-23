@@ -96,7 +96,7 @@ doc <- rtf_document(
     footer = rtf_footer(
       list(
         c(l = "Skin disorder: first treatment-emergent adverse event of the SOC Skin and subcutaneous tissue disorders; censored at the end of the treatment-emergent period (30 days after the last dose, death or the data cut-off)."),
-        c(l = "Kaplan-Meier estimates; 95% CI of the median by the Brookmeyer-Crowley method (log transformation). NE = not estimable."),
+        c(l = "Kaplan-Meier estimates; 95% CI of the median by the Brookmeyer-Crowley method (log-log transformation). NE = not estimable."),
         c(l = "Source: tflspec's oncology sample study XYZ-ONC-01 (simulated ADaM data; not real patients)."),
         c(l = "{PROGRAM}       Generated on: {DATETIME}")
       )

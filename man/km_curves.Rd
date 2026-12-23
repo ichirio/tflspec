@@ -2,7 +2,7 @@
 % Please edit documentation in R/fig_content_fns.R
 \name{km_curves}
 \alias{km_curves}
-\title{Kaplan-Meier curves: the figure content of km_simple}
+\title{Kaplan-Meier curves: the figure content of f_km_fn}
 \usage{
 km_curves(km_fit, ard = NULL, params = list(), codelists = NULL)
 }
@@ -37,7 +37,7 @@ program's \verb{cl_<variable>}, else the codes.}
 A ggplot.
 }
 \description{
-The ggplot of the template \code{km_simple} (its \code{figure: km_curves}): the
+The ggplot of the template \code{f_km_fn} (its content card \code{km_curves}): the
 Kaplan-Meier curves of the template's model item \code{km_fit}, with censor
 marks, each curve's legend entry with its N from the ARD's \code{BIGN}.
 The colours, the censor mark and the theme are the figure style
