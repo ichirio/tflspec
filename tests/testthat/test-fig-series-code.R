@@ -21,7 +21,7 @@ sfc_km <- function() {
 sfc_forest <- function() {
   sfc_report(c(
     "id: F-2", "kind: figure", "label: Forest",
-    "template:", "  name: tflspec_v1/f_forest_hr", "  param: OS", "  subgroup_vars: [SEX]",
+    "template:", "  name: tflspec_v1/f_forest_hr", "  ref: Drug X", "  param: OS", "  subgroup_vars: [SEX]",
     "  by: TRT01A", "  comparison: Drug X",
     "  conditions:", "    - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}"))
 }
@@ -69,7 +69,7 @@ test_that("a km_simple report's program calls km_curves() with its resolved argu
   expect_true(any(code == "  km_fit = km_fit,"))
   expect_true(any(code == "  ard = ard,"))
   expect_true(any(code == "    time_unit = \"months\","))
-  expect_true(any(code == "    legend = \"bottom\""))
+  expect_true(any(code == "    legend_position = \"bottom\","))
   # one argument a line, parses
   expect_no_error(parse(text = code, keep.source = FALSE))
 })
@@ -158,14 +158,15 @@ test_that("km_simple's legend choices and y_label default are km_curves()'s", {
   skip_if_not_installed("ggsurvfit")
   skip_if_not_installed("survival")
   t <- .series_read_yaml(.template_file("tflspec_v1/f_km_fn"))
-  expect_identical(t$params$legend$type, "enum[inside|bottom|none]")
-  expect_identical(t$params$legend$default, "bottom")
+  expect_identical(t$params$legend_position$type, "enum[bottom|right|top|inside|none]")
+  expect_identical(t$params$legend_position$default, "bottom")
+  expect_null(t$params$legend)
   d <- sfc_adtte()
   fit <- ggsurvfit::survfit2(survival::Surv(AVAL, CNSR == 0) ~ TRT01A, data = d)
   p <- km_curves(fit)
   expect_identical(ggplot2::get_labs(p)$y, t$params$y_label$default)
-  for (lg in c("inside", "bottom", "none")) {
-    expect_no_error(ggplot2::ggplot_build(km_curves(fit, params = list(legend = lg))))
+  for (lg in c("inside", "bottom", "right", "top", "none")) {
+    expect_no_error(ggplot2::ggplot_build(km_curves(fit, params = list(legend_position = lg))))
   }
 })
 

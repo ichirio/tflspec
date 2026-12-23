@@ -297,10 +297,12 @@
                        "keep_stats", "save_ard", "fmt_default", "tfl_stats",
                        "complete_hierarchy", "relevel_ard", "drop_empty_groups", "keep_min_pct",
                        "ard_hierarchical_or_none", "ard_hierarchical_worst", "ard_risk_diff",
+                       "ard_event_count",
                        "order_arms", "order_levels", "bind_items",
                        "blank_as_na", "read_csv_data", "missing_level", "tte_time", "tfl_ard_min_n",
-                       "tfl_min_n", "tfl_check_groups", "ard_or_none", "ard_regression_checked",
-                       "drop_no_group", "post_missing_level", "listed_levels", "say_no_records")
+                       "tfl_min_n", "tfl_check_groups", "tfl_check_ref", "ard_or_none", "ard_regression_checked",
+                       "drop_no_group", "post_missing_level", "listed_levels", "say_no_records",
+                       "drop_unused_levels", "in_group")
 
 # The event of a time to event, as every writer writes it: CNSR 0 is the
 # event, any other value (1, 2, ... one a censoring reason) a censoring.
@@ -884,7 +886,7 @@
   if (!is.null(first)) first <- if (isTRUE(program) && .method_says(keys, k, "blank_as_missing") &&
                                      is.character(data) && length(data) == 1L && nzchar(data) &&
                                      !identical(data, "NULL")) {
-    .blank_as_na(data, .unlisted_vars(r, codelists))
+    .blank_as_na(data, .unlisted_vars(r, codelists), keep = .missing_keep(r))
   } else data
   # (a denominator of numbers per group has no group for a subject with no
   # `by` value: that subject is out of the count, as of the Total's)
@@ -939,9 +941,19 @@
 # the whole dataset, by its numeric pair): as a text column, it prints no
 # row for a value the population and the filters left out.  A code list's
 # variable keeps its levels (its zero row), as the arms do.
-.blank_as_na <- function(data, drop = NULL) {
+# A factor's own level that is the item's missing_row label stays (SR1378:
+# "if the ARD has a Missing item it is printed"), with 0 when no record has
+# it; `keep` is that label, NULL when the item has no missing row.
+.blank_as_na <- function(data, drop = NULL, keep = NULL) {
   .cl("dplyr::mutate", c(list(data, .blank_across()),
-                         if (length(drop)) list(.drop_across(drop))))
+                         if (length(drop)) list(.drop_across(drop, keep))))
+}
+
+# The label of the item's missing row, NULL without one
+.missing_keep <- function(r) {
+  if (!isTRUE(.ard_yes(.item_cell(r, "missing_row")))) return(NULL)
+  lab <- .item_cell(r, "missing_label")
+  if (is.na(lab)) "Missing" else lab
 }
 
 # The row's variables with no code list (`codelists`: the list of its
@@ -951,11 +963,11 @@
   setdiff(v[!grepl("^(TRT|ARM|ACTARM)", v)], names(codelists))
 }
 
-.drop_across <- function(vars) {
+.drop_across <- function(vars, keep = NULL) {
   .cl("dplyr::across", list(
     paste(.lay(.cl("dplyr::any_of", list(.c_str(vars))), width = Inf),
           "& dplyr::where(is.factor)"),
-    "droplevels"))
+    if (is.null(keep)) "droplevels" else sprintf("~ drop_unused_levels(.x, %s)", q(keep))))
 }
 
 .blank_across <- function() {
@@ -2233,8 +2245,10 @@
       if (is.null(set)) next
       rest <- sub("^[^\n]*\n", "", code[k])
       steps <- strsplit(set, " |>\n", fixed = TRUE)[[1L]]
-      # (its code lists once, at the end: the subjects' steps put them)
-      steps <- steps[steps != paste0("  ", .levels_step)]
+      # (its code lists once, at the end: the subjects' steps put them -- when
+      # they do not, a row of a `then` only (page_by's page_subjects()), the
+      # set's stay, or the subjects lose their code lists' order)
+      if (grepl(.levels_step, rest, fixed = TRUE)) steps <- steps[steps != paste0("  ", .levels_step)]
       set <- paste(steps, collapse = " |>\n")
       # (the set's condition and the subset are two filter() calls)
       code[k] <- paste0(d, " <- ", set, " |>\n", rest)
@@ -2746,7 +2760,10 @@
   lab <- .item_cell(r, "missing_label")
   if (is.na(lab)) lab <- "Missing"
   v <- .split_bar(r$variables %||% NA)
-  sprintf("%s = missing_level(%s, %s)", v, v, q(lab))
+  # (only the rows of a group: a subject no group counts is not the table's)
+  by <- .split_bar(r$by %||% NA)
+  grp <- if (length(by) && !anyNA(by)) sprintf(", in_group(%s)", paste(by, collapse = ", ")) else ""
+  sprintf("%s = missing_level(%s, %s%s)", v, v, q(lab), grp)
 }
 
 # analyses: {per: level} (a hierarchical item): each depth an analysis of
@@ -2769,7 +2786,7 @@
   c(sprintf("# %s: each depth an analysis (%s); the by counts are BIGN's", id,
             paste(ids, collapse = ", ")),
     sprintf("%s <- %s |>", name, name),
-    if (length(arms)) sprintf("  dplyr::filter(!variable %%in%% %s) |>", .c_str(arms)),
+    if (length(arms)) sprintf("  dplyr::filter(!variable %%in%% %s) |>", .lay(.c_str(arms), width = Inf)),
     "  dplyr::mutate(analysis_id = dplyr::case_when(",
     paste0("    ", cases, c(rep(",", length(cases) - 1L), "))")))
 }

@@ -318,10 +318,13 @@ test_that("study$codelists references: left out when the study has not the list,
   expect_identical(p[[1L]]$args$SEX, ct[[1L]]$args$SEX)
   p0 <- .study_refs_prune(ct, list())
   expect_identical(as.character(unclass(p0[[1L]]$args$SEX)), 'c(SEX = "Sex")')
-  e <- .study_refs_eval(ct, list(SEX = c(F = "Female", M = "Male")))
+  # (as the real flow: the reference to a list the study has not got is taken out first)
+  e <- .study_refs_eval(p, list(SEX = c(F = "Female", M = "Male")))
   expect_identical(e[[1L]]$args$SEX, c(SEX = "Sex", F = "Female", M = "Male"))
   expect_false("RACE" %in% names(e[[1L]]$args))
   expect_identical(e[[1L]]$args$AGE, "Age")
+  # (not pruned, the program stops and names the list, SR1385: exact names)
+  expect_error(.study_refs_eval(ct, list(SEX = c(F = "Female", M = "Male"))), "RACE")
 })
 
 test_that("demog's value_labels: the study's lists by name, for the columns the report shows", {

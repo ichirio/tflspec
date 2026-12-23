@@ -49,12 +49,15 @@
   apply_fmt_fun() |>
   tag_ard(report_id, "AGE", population = "SAF")
 
-.ard_agegr1_data <- mutate(adsl_sub, AGEGR1 = missing_level(AGEGR1, "Missing"))
+.ard_agegr1_data <- mutate(adsl_sub, AGEGR1 = missing_level(AGEGR1, "Missing", in_group(TRT01A)))
 # AGEGR1: Categorical
 .ard_agegr1 <- .ard_agegr1_data |>
   mutate(
     across(where(is.character), ~ na_if(.x, "")),
-    across(any_of("AGEGR1") & where(is.factor), droplevels)
+    across(
+      any_of("AGEGR1") & where(is.factor),
+      ~ drop_unused_levels(.x, "Missing")
+    )
   ) |>
   ard_or_none(
     ard_tabulate,
@@ -81,12 +84,15 @@
   ) |>
   tag_ard(report_id, "AGEGR1", population = "SAF")
 
-.ard_sex_data <- mutate(adsl_sub, SEX = missing_level(SEX, "Missing"))
+.ard_sex_data <- mutate(adsl_sub, SEX = missing_level(SEX, "Missing", in_group(TRT01A)))
 # SEX: Categorical
 .ard_sex <- .ard_sex_data |>
   mutate(
     across(where(is.character), ~ na_if(.x, "")),
-    across(any_of("SEX") & where(is.factor), droplevels)
+    across(
+      any_of("SEX") & where(is.factor),
+      ~ drop_unused_levels(.x, "Missing")
+    )
   ) |>
   ard_or_none(
     ard_tabulate,
@@ -113,12 +119,15 @@
   ) |>
   tag_ard(report_id, "SEX", population = "SAF")
 
-.ard_race_data <- mutate(adsl_sub, RACE = missing_level(RACE, "Missing"))
+.ard_race_data <- mutate(adsl_sub, RACE = missing_level(RACE, "Missing", in_group(TRT01A)))
 # RACE: Categorical
 .ard_race <- .ard_race_data |>
   mutate(
     across(where(is.character), ~ na_if(.x, "")),
-    across(any_of("RACE") & where(is.factor), droplevels)
+    across(
+      any_of("RACE") & where(is.factor),
+      ~ drop_unused_levels(.x, "Missing")
+    )
   ) |>
   ard_or_none(
     ard_tabulate,

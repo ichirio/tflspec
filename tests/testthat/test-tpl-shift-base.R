@@ -392,3 +392,40 @@ test_that("SR0918 t_shift with by [TRT01A, SEX] and total: the Total column's he
   for (a in names(n)) expect_true(any(grepl(sprintf("%s (N=%d)", a, n[[a]]), head, fixed = TRUE)), label = a)
   expect_false(any(grepl("printed as NA", w, fixed = TRUE)))
 })
+
+# SR1378 with t_shift: a category that is a factor with the missing row's
+# level itself (no code list) keeps it with 0, as the baseline's row and as
+# the column after baseline (SR1376); with no such level and no missing
+# value there is neither.
+shb_study_factor <- function(d, lv) {
+  dir.create(file.path(d, "adam"), recursive = TRUE)
+  lb <- tflspec::adlb
+  for (v in c("BNRIND", "ANRIND")) {
+    x <- as.character(lb[[v]]); x[is.na(x)] <- "NORMAL"
+    lb[[v]] <- factor(x, levels = lv)
+  }
+  saveRDS(tflspec:::.ai_chr(tflspec::adsl), file.path(d, "adam", "adsl.rds"))
+  saveRDS(lb, file.path(d, "adam", "adlb.rds"))
+  .test_study_init(d, adam = "adam", study_id = "SHB-1")
+  copy_series_templates(d, series = "tflspec_v1", dir = test_path("fixtures", "twin", "series"))
+  d
+}
+
+test_that("t_shift: a factor's own Missing level stays, with 0, as the baseline row and the post column; none without it", {
+  shb_skip()
+  d <- shb_study_factor(file.path(tempdir(), "shb-f1"), c("LOW", "NORMAL", "HIGH", "Missing"))
+  on.exit(unlink(d, recursive = TRUE))
+  r <- shb_run(d, "S-F1", shb_report("S-F1", shb_tpl), rtf = FALSE)
+  cells <- shb_cells(r$ard)
+  expect_true(any(grepl("/ Missing$", names(cells))))
+  expect_true(all(cells[grepl("/ Missing$", names(cells))] == 0L))
+  expect_true(any(grepl("/ Missing / ", names(cells))))
+  # missing_row off: as today, the level no record has goes
+  r <- shb_run(d, "S-F2", shb_report("S-F2", c(shb_tpl, "  missing_row: false")), rtf = FALSE)
+  expect_false(any(grepl("/ Missing$", names(shb_cells(r$ard)))))
+  # no such level and no missing value: neither row nor column
+  d2 <- shb_study_factor(file.path(tempdir(), "shb-f2"), c("LOW", "NORMAL", "HIGH"))
+  on.exit(unlink(d2, recursive = TRUE), add = TRUE)
+  r <- shb_run(d2, "S-F3", shb_report("S-F3", shb_tpl), rtf = FALSE)
+  expect_false(any(grepl("Missing", names(shb_cells(r$ard)))))
+})

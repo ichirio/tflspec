@@ -17,12 +17,12 @@
 # each argument set switches other parts on, so their calls are scanned too.
 gf_reports <- list(
   t_dm_baseline = list("table", list(continuous = list("AGE"), categorical = list("SEX"))),
-  f_forest_hr = list("figure", list(param = "OS", subgroup_vars = list("SEX"), by = "TRT01A", conditions = list(
+  f_forest_hr = list("figure", list(param = "OS", ref = "Control", subgroup_vars = list("SEX"), by = "TRT01A", conditions = list(
     list(subgroup = "SEX", subgroup_lvl = "F", where = tfl_r("SEX == \"F\""))))),
   f_km = list("figure", list(population = "ITT", param = "OS", by = "TRT01A")),
   `f_km#options` = list("figure", list(population = "ITT", param = "OS", by = "TRT01A", risktable = FALSE, median_line = TRUE,
                                        conf_band = "pointwise")),
-  `f_km#summary` = list("figure", list(population = "ITT", param = "OS", by = "TRT01A",
+  `f_km#summary` = list("figure", list(population = "ITT", param = "OS", by = "TRT01A", ref_group = "Control",
                                          summary_stats = list("n", "events", "median_ci",
                                                               "hr_ci", "pvalue"))),
   `f_km#risktable_stats` = list("figure", list(population = "ITT", param = "OS", by = "TRT01A",
@@ -41,6 +41,9 @@ gf_reports <- list(
                                         by = list("TRT01A"))),
   t_event = list("table", list(by = list("TRT01A"), events = list(
     list(id = "ANY", label = "Any TEAE")), from = "ADAE")),
+  `t_event#event_count` = list("table", list(by = list("TRT01A"), events = list(
+    list(id = "ANY", label = "Any TEAE"), list(id = "SUBJ", label = "Subjects", data = "adsl_sub")),
+    from = "ADAE", event_count = TRUE, total = TRUE)),
   t_hierarchy = list("table", list(from = "ADAE", by = list("TRT01A"),
                                          hierarchy = list("AEBODSYS", "AEDECOD"))),
   `t_hierarchy#options` = list("table", list(

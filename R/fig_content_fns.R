@@ -40,14 +40,16 @@
                       "data = adtte_sub",
                       if (!is.null(ct) && !identical(ct, "log")) sprintf(", conf.type = \"%s\"", ct),
                       ")")),
-      params = c("time_unit", "x_label", "y_label", "axis_title_width", "legend"),
+      params = c("time_unit", "x_label", "y_label", "axis_title_width", "x_breaks", "y_breaks",
+                 "x_min", "x_max", "y_min", "y_max", "legend_position", "legend_title", "legend_n",
+                 "colours", "shapes", "linetypes", "ref_x", "ref_y"),
       titles = c("x_label", "y_label"),
       null = "axis_title_width"),
     forest_hr = list(
       fn = "forest_hr",
       model = NULL,
       params = c("comparison", "subgroup_labels", "overall_label", "heading", "favours",
-                 "x_label", "x_breaks", "x_min", "x_max", "size_by_n", "bold_headings",
+                 "x_label", "x_breaks", "x_min", "x_max", "ref_x", "size_by_n", "bold_headings",
                  "n_text", "n_by_arm", "hr_header", "hr_cell", "min_events", "conf_level",
                  "axis_title_width"),
       titles = "x_label",
@@ -239,15 +241,18 @@
   Reduce(`+`, terms[-1L], terms[[1L]])
 }
 
-# The legend's place: inside (top right), bottom, none
-.fig_fn_legend <- function(legend) {
-  legend <- match.arg(legend, c("inside", "bottom", "none"))
+# The legend's place: inside (top right), bottom, right, top, none; its
+# title only when one is given
+.fig_fn_legend <- function(legend, title = FALSE) {
+  legend <- match.arg(legend, c("inside", "bottom", "right", "top", "none"))
+  t <- if (isTRUE(title)) ggplot2::theme() else ggplot2::theme(legend.title = ggplot2::element_blank())
   switch(legend,
     inside = ggplot2::theme(legend.position = "inside",
                             legend.position.inside = c(0.98, 0.98),
-                            legend.justification.inside = c(1, 1),
-                            legend.title = ggplot2::element_blank()),
-    bottom = ggplot2::theme(legend.position = "bottom", legend.title = ggplot2::element_blank()),
+                            legend.justification.inside = c(1, 1)) + t,
+    bottom = ggplot2::theme(legend.position = "bottom") + t,
+    right = ggplot2::theme(legend.position = "right") + t,
+    top = ggplot2::theme(legend.position = "top") + t,
     none = ggplot2::theme(legend.position = "none"))
 }
 
@@ -277,7 +282,23 @@
 #'   - `axis_title_width`: the number of characters after which an axis
 #'     title wraps onto a new line, at the spaces between words (`50`);
 #'     `NULL`, `NA` or `tfl_unset()`: no wrap.
-#'   - `legend`: `"inside"` (top right), `"bottom"` or `"none"`.
+#'   - `x_breaks`, `y_breaks`: the breaks of the time axis and of the y axis
+#'     (0 to 1); `NULL`: the time axis's by `time_unit` (every 3 months, 4 weeks,
+#'     1 year or 7 days; a longer step when more than 12 would be drawn), and the
+#'     figure style's step.
+#'   - `x_min`, `x_max`, `y_min`, `y_max`: where the axes start and end (the
+#'     time axis starts at 0, the y axis is 0 to 1); `NULL`: those.  Only what
+#'     is shown: the estimates do not change.  An axis that starts after 0
+#'     hides the start of the curves.
+#'   - `legend_position`: `"inside"` (top right), `"bottom"`, `"right"`,
+#'     `"top"` or `"none"`.
+#'   - `legend_title`: the legend's title (`NULL`: none).
+#'   - `legend_n`: `FALSE`: the legend's names without their N (`TRUE`).
+#'   - `colours`, `shapes`, `linetypes`: each group's curve colour, censor
+#'     mark shape and line type, named by the group (`NULL`: the palette, the
+#'     figure style's mark, solid).
+#'   - `ref_x`, `ref_y`: the times and the y values of reference lines drawn in
+#'     the figure style's reference line (`NULL`: none).
 #' @param codelists The report's code lists, each a variable's labels named
 #'   by their codes (`list(TRT01A = c(A = "Drug X", P = "Control"))`): the
 #'   groups are shown by their labels (tfl_code_labels()).  `NULL`: the
@@ -296,7 +317,11 @@ km_curves <- function(km_fit, ard = NULL, params = list(), codelists = NULL) {
   if (!inherits(km_fit, "survfit")) stop("km_curves(): `km_fit` is a survfit object (survfit2()).", call. = FALSE)
   p <- .fig_fn_params(params, list(time_unit = .km_time_unit_default, x_label = "Time ({time_unit})",
                                    y_label = "Survival Probability",
-                                   axis_title_width = .fig_title_width_default, legend = "inside"),
+                                   axis_title_width = .fig_title_width_default, x_breaks = NULL,
+                                   y_breaks = NULL, x_min = NULL, x_max = NULL, y_min = NULL,
+                                   y_max = NULL, legend_position = "inside", legend_title = NULL,
+                                   legend_n = TRUE, colours = NULL, shapes = NULL, linetypes = NULL,
+                                   ref_x = NULL, ref_y = NULL),
                       "km_curves")
   w <- .fig_fn_width(params, p)
   o <- pp_default_options("km")
@@ -304,24 +329,69 @@ km_curves <- function(km_fit, ard = NULL, params = list(), codelists = NULL) {
   # the curves: one a level of the by variable (strata "TRT01A=Drug X")
   lv <- if (is.null(km_fit$strata)) "All" else sub("^[^=]*=", "", names(km_fit$strata))
   pal <- stats::setNames(rep_len(unname(tfl_fig_palettes()[["treatment"]]), length(lv)), lv)
+  given <- function(x) {
+    x <- unlist(x)
+    if (length(x)) x[intersect(lv, names(x))]  # (a group not named gets none)
+  }
+  col <- given(p$colours)
+  pal[names(col)] <- col
   by <- if (is.null(km_fit$strata)) NULL else sub("=.*$", "", names(km_fit$strata)[[1L]])
   # (each group's label in the report's code list, as the program has it)
   txt <- if (is.null(by)) lv else tfl_code_labels(by, codelists[[by]], parent.frame())(lv)
-  lab <- stats::setNames(.km_legend_labels(lv, ard, by, text = txt), lv)
+  lab <- stats::setNames(if (isFALSE(p$legend_n)) txt else .km_legend_labels(lv, ard, by, text = txt), lv)
   shape <- opt("censor_shape", "x")
   shape <- if (shape %in% names(pp_shape_names)) pp_shape_names[[shape]] else shape
   x_label <- gsub("{time_unit}", tools::toTitleCase(as.character(p$time_unit)), p$x_label, fixed = TRUE)
   x_label <- .fig_wrap_title(x_label, w)
-  ggsurvfit::ggsurvfit(km_fit, linewidth = as.numeric(opt("line_width", 0.3))) +
-    ggsurvfit::add_censor_mark(shape = shape, size = as.numeric(opt("censor_size", 3)),
-                               stroke = as.numeric(opt("censor_stroke", 0.6))) +
-    ggplot2::scale_colour_manual(values = pal, breaks = lv, labels = lab) +
-    ggplot2::scale_x_continuous(limits = c(0, NA), expand = ggplot2::expansion(mult = c(0, 0.03))) +
-    ggplot2::scale_y_continuous(limits = c(0, 1), breaks = seq(0, 1, as.numeric(opt("y_by", 0.2))),
-                                expand = ggplot2::expansion(mult = c(0, 0.02))) +
-    ggplot2::labs(x = x_label, y = .fig_wrap_title(p$y_label, w)) +
+  shp <- given(p$shapes)
+  lty <- given(p$linetypes)
+  stroke <- as.numeric(opt("censor_stroke", 0.6))
+  size <- as.numeric(opt("censor_size", 3))
+  g <- ggsurvfit::ggsurvfit(km_fit, linewidth = as.numeric(opt("line_width", 0.3)),
+                            linetype_aes = length(lty) > 0L)
+  # the censor marks: the series' mark, or each group's own shape
+  if (length(shp)) {
+    cens <- ggsurvfit::tidy_survfit(km_fit)
+    cens <- cens[cens$n.censor > 0, , drop = FALSE]
+    cens$strata <- as.character(cens$strata)
+    g <- g + ggplot2::geom_point(data = cens, inherit.aes = FALSE, size = size, stroke = stroke,
+                                 ggplot2::aes(x = .data$time, y = .data$estimate, colour = .data$strata,
+                                              shape = .data$strata)) +
+      ggplot2::scale_shape_manual(values = shp, breaks = lv, labels = lab)
+  } else {
+    g <- g + ggsurvfit::add_censor_mark(shape = shape, size = size, stroke = stroke)
+  }
+  g <- g + ggplot2::scale_colour_manual(values = pal, breaks = lv, labels = lab)
+  if (length(lty)) {
+    g <- g + ggplot2::scale_linetype_manual(values = lty, breaks = lv, labels = lab)
+  }
+  # (no x_breaks: the ticks follow the time unit, time_breaks() (SR1392): the figure program's own
+  # helper where it runs there, else the package's one -- by name, so that the program's copy of
+  # this function does not carry the package's lookup)
+  ticks <- get0("time_breaks", mode = "function") %||%
+    utils::getFromNamespace(".fig_helpers_env", "tflspec")()$time_breaks
+  ticks <- ticks(p$time_unit, max(km_fit$time, na.rm = TRUE), p$x_min, p$x_max)
+  g <- g +
+    ggplot2::scale_x_continuous(limits = c(0, NA), breaks = p$x_breaks %||% ticks,
+                                expand = ggplot2::expansion(mult = c(0, 0.03))) +
+    ggplot2::scale_y_continuous(limits = c(0, 1), breaks = p$y_breaks %||% seq(0, 1, as.numeric(opt("y_by", 0.2))),
+                                expand = ggplot2::expansion(mult = c(0, 0.02)))
+  ref <- list(colour = opt("ref_line_colour", "grey50"), linetype = opt("ref_linetype", "dashed"),
+              linewidth = as.numeric(opt("ref_line_width", 0.5)))
+  if (length(p$ref_x)) g <- g + do.call(ggplot2::geom_vline, c(list(xintercept = p$ref_x), ref))
+  if (length(p$ref_y)) g <- g + do.call(ggplot2::geom_hline, c(list(yintercept = p$ref_y), ref))
+  # only what is shown: the estimates do not change
+  if (!is.null(p$x_min) || !is.null(p$x_max) || !is.null(p$y_min) || !is.null(p$y_max)) {
+    g <- g + ggplot2::coord_cartesian(xlim = c(p$x_min %||% 0, p$x_max %||% NA),
+                                      ylim = c(p$y_min %||% 0, p$y_max %||% 1))
+  }
+  # (the legend's title on each scale the figure has)
+  ttl <- list(colour = p$legend_title)
+  if (length(shp)) ttl$shape <- p$legend_title
+  if (length(lty)) ttl$linetype <- p$legend_title
+  g + do.call(ggplot2::labs, c(list(x = x_label, y = .fig_wrap_title(p$y_label, w)), ttl)) +
     .fig_fn_theme(opt("theme", "boxed"), as.numeric(opt("base_size", 10))) +
-    .fig_fn_legend(p$legend)
+    .fig_fn_legend(p$legend_position, title = !is.null(p$legend_title))
 }
 
 # Each level's legend text: the level and its N from BIGN ("Drug X (N=20)")
@@ -509,6 +579,8 @@ tfl_scatter_points <- function(data, x, y, by = NULL, facet = NULL, log_x = FALS
 #'   - `x_min`, `x_max`: where the x axis starts and ends.  `NULL` for both: from the data, even about 1; for one: the other
 #'     end's mirror about 1.  Only what is shown: an interval that goes
 #'     beyond an end has an arrow there, and its text does not change.
+#'   - `ref_x`: the hazard ratios where more vertical reference lines are drawn,
+#'     besides the one at 1, as that one (`NULL`: none).
 #'   - `size_by_n`: `TRUE`: a point's size by its N (`FALSE`).
 #'   - `bold_headings`: `TRUE`: the headings bold (`FALSE`).
 #'   - `n_text`: `FALSE`: no N column (`TRUE`).
@@ -545,7 +617,7 @@ tfl_scatter_points <- function(data, x, y, by = NULL, facet = NULL, log_x = FALS
 forest_hr <- function(ard, params = list(), codelists = NULL) {
   p <- .fig_fn_params(params, list(comparison = NULL, subgroup_labels = NULL, overall_label = "All subjects",
                                    heading = NULL, favours = NULL, x_label = NULL, x_breaks = NULL,
-                                   x_min = NULL, x_max = NULL, size_by_n = FALSE, bold_headings = FALSE,
+                                   x_min = NULL, x_max = NULL, ref_x = NULL, size_by_n = FALSE, bold_headings = FALSE,
                                    n_text = TRUE, n_by_arm = NULL, hr_header = NULL,
                                    hr_cell = .forest_hr_cell_default, min_events = NULL,
                                    conf_level = 0.95, axis_title_width = .fig_title_width_default),
@@ -579,7 +651,7 @@ forest_hr <- function(ard, params = list(), codelists = NULL) {
   base_size <- as.numeric(opt("base_size", 10))
   line_width <- as.numeric(opt("line_width", 0.5))
   g <- .fig_interval_layers(ggplot2::ggplot(pts, ggplot2::aes(x = .data$estimate, y = .data$y)),
-                            pts, ref = 1, opt = opt, size_by_n = p$size_by_n)
+                            pts, ref = c(1, p$ref_x), opt = opt, size_by_n = p$size_by_n)
   if (!is.null(p$favours)) g <- g + .fig_favours_layer(p$favours, 1, 0, base_size)
   # the x axis even about 1 (log): the favours' labels a half each; an end
   # given, the panel ends there (the other end its mirror), and an interval

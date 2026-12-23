@@ -98,7 +98,10 @@
 #'   \item{`pairs: x, key: k, value: v`}{a map from the table `x` (a list of
 #'     rows): each row's column `k` the name, its column `v` the value, in
 #'     the rows' order.  A row without `k` gives nothing; one
-#'     without `v` gives nothing for its name.  A name twice stops.}
+#'     without `v` gives nothing for its name.  A name twice stops.  With
+#'     `indent: i`, the value is a text and the row's column `i` how many
+#'     levels it is indented (a whole number; left out, 0): four
+#'     non-breaking spaces a level, as rtfreporter's `plan_stub()`.}
 #'   \item{`given: [name, ...]`}{`TRUE` when the report itself set any of
 #'     these arguments (a default, a series' or a study's value does not
 #'     count, nor one the report writes out at the template's default),
@@ -325,6 +328,17 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
     origins[[p]] <- o
   }
   if (length(missing)) {
+    # (one missing argument whose definition says what to give, `missing:`
+    # -- "{by}" filled in from the arguments before it: that text, naming
+    # the argument, e.g. f_forest_hr's ref, SR1390)
+    say <- if (length(missing) == 1L) as.character(tpl$params[[missing]][["missing"]] %||% "")[1L] else ""
+    if (nzchar(say)) {
+      for (k in names(env)) {
+        v <- env[[k]]
+        if (length(v) && is.atomic(v)) say <- gsub(paste0("{", k, "}"), paste(v, collapse = ", "), say, fixed = TRUE)
+      }
+      stop(who, ": ", template, " needs ", missing, ": ", say, call. = FALSE)
+    }
     stop(who, ": ", template, " needs ", paste(missing, collapse = ", "),
          " (required: the report gives no value and the template no default).", call. = FALSE)
   }
@@ -624,7 +638,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
 .tr_derive_ops <- list(value = character(), "if" = c("then", "else", "is", "has"), last = character(),
                        but_last = character(), first = character(), rest = character(),
                        join = "sep", keys = "prefix", each = c("to", "from"),
-                       pairs = c("key", "value"), given = character(), tokens = character(),
+                       pairs = c("key", "value", "indent"), given = character(), tokens = character(),
                        unique = character(), wrap = "width",
                        pick = c("from", "else"), label = character(), percent = character())
 
@@ -813,6 +827,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
 .tr_derive_pairs <- function(x, d, where) {
   k <- .tr_option(d$key, "")
   v <- .tr_option(d$value, "")
+  ind <- .tr_option(d$indent, "")
   if (!nzchar(k) || !nzchar(v)) stop(where, ": pairs takes key: and value:, a column each.", call. = FALSE)
   if (is.data.frame(x)) x <- lapply(seq_len(nrow(x)), function(i) as.list(x[i, , drop = FALSE]))
   out <- list()
@@ -823,10 +838,22 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
     nm <- as.character(unlist(e[[k]]))
     if (length(nm) != 1L || is.na(nm) || !nzchar(nm)) next
     if (nm %in% names(out)) stop(where, ": pairs: ", k, " ", nm, " is in two rows.", call. = FALSE)
-    out[nm] <- list(e[[v]])
+    out[nm] <- list(.tr_derive_indent(e[[v]], if (nzchar(ind)) e[[ind]], paste0(where, ": ", nm)))
   }
   out <- out[!vapply(out, is.null, NA)]
   if (length(out)) out
+}
+
+# A row's text indented `by` levels (`pairs:`'s `indent:`, SR1310): four
+# non-breaking spaces a level, plan_stub()'s default
+.tr_derive_indent <- function(text, by, where) {
+  by <- unlist(by)
+  if (is.null(text) || !length(by) || is.na(by[1L]) || !nzchar(by[1L])) return(text)
+  k <- suppressWarnings(as.numeric(by))
+  if (length(k) != 1L || is.na(k) || k < 0 || k != round(k)) {
+    stop(where, ": indent is a whole number, 0 or more (the levels the label is indented).", call. = FALSE)
+  }
+  paste0(strrep("\u00a0", 4L * k), text)
 }
 
 # `each:`'s `from:` -- the first "{index}" (SR0920), a whole number; 1
@@ -1407,14 +1434,22 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   for (v in names(value_labels)) {
     vl <- value_labels[[v]]
     if (is.null(vl) || inherits(vl, "tfl_unset")) next
-    if (.has_study_ref(vl)) {
-      # a study list (R): the heading goes in front of it in R
+    if (inherits(vl, "tfl_r")) {
+      # R (a study list, c(F = "Female")): the heading goes in front of it in R
+      if (inherits(try(str2lang(as.character(unclass(vl))), silent = TRUE), "try-error")) {
+        stop("template ", template, ": value_labels: ", v, " is neither a map ({code: text}) nor R: ",
+             as.character(unclass(vl)), call. = FALSE)
+      }
       head <- out[[v]]
       out[[v]] <- if (is.null(head)) vl else .tr_label_pair(v, head, vl)
       next
     }
     if (!is.list(vl) || is.null(names(vl)) || !all(nzchar(names(vl)))) {
-      stop("template ", template, ": value_labels: ", v, " is a map ({code: text}).", call. = FALSE)
+      # (neither a map, a reference to a code list nor R: the value is shown, a
+      # plain text too, SR1386)
+      shown <- if (is.character(vl)) paste(vl, collapse = ", ") else paste(deparse(vl), collapse = " ")
+      stop("template ", template, ": value_labels: ", v, " is neither a map ({code: text}) nor R: ",
+           shown, call. = FALSE)
     }
     head <- out[[v]]
     if (is.character(head) && length(head) == 1L && !v %in% names(vl)) {
