@@ -149,3 +149,32 @@ test_that("SR1400, SR1402: a child template's default header is used when it fit
   expect_error(tfl_template_resolve(rep(col_header = own), study = st), "the template's header")
   expect_error(tfl_template_resolve(rep(c("TRT01A", "SEX"), col_header = own), study = st), "the automatic header")
 })
+
+test_that("SR1401: tfl_col_header_fit(was =) takes the line of a variable that went: the round trip gives the header back", {
+  one <- list(list(line = "1", cols = "row_label", text = "Variable"),
+              list(line = "1", cols = ".values", span = "each", text = "{col}"),
+              list(line = "2", cols = ".values", span = "each", text = "(N={n})"))
+  rep1 <- function(by, hdr) ch_report("t_summary", by = by, categorical = "RACE", total = TRUE, col_header = hdr)
+  strip <- function(f) { f <- as.data.frame(f); attr(f, "lines") <- NULL; attr(f, "keys") <- NULL; f }
+  step1 <- strip(tflspec:::.ch_frame(one))
+  # step 2: a by added; the fit adds the automatic line of TRT01A
+  h2 <- tfl_col_header_fit(rep1(c("TRT01A", "SEX"), one), study = ch_study, was = rep1("TRT01A", one))
+  expect_identical(h2$added, "TRT01A")
+  # step 3: the by taken away again: the added line goes, the header of step 1 is back
+  h3 <- tfl_col_header_fit(rep1("TRT01A", tflspec:::.ch_cells(h2$header)), study = ch_study,
+                           was = rep1(c("TRT01A", "SEX"), tflspec:::.ch_cells(h2$header)))
+  expect_true("SEX" %in% h3$removed)
+  expect_identical(strip(h3$header), step1)
+  # without `was`: nothing is taken out (two lines name the variable now)
+  h3b <- tfl_col_header_fit(rep1("TRT01A", tflspec:::.ch_cells(h2$header)), study = ch_study)
+  expect_gt(nrow(h3b$header), nrow(step1))
+  # the user edited the added line: it stays, the line that was SEX's goes
+  e <- h2$header
+  e$text[e$line == "1" & e$cols == ".values"] <- "Arm {col1}"
+  h4 <- tfl_col_header_fit(rep1("TRT01A", tflspec:::.ch_cells(e)), study = ch_study,
+                           was = rep1(c("TRT01A", "SEX"), tflspec:::.ch_cells(e)))
+  expect_true("SEX" %in% h4$removed)
+  expect_true("Arm {col1}" %in% h4$header$text)
+  expect_false("{col}" %in% h4$header$text)
+  expect_true("(N={n})" %in% h4$header$text)
+})

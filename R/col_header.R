@@ -255,25 +255,39 @@ tfl_col_header_unedited <- function(report, template = NULL, study = NULL) {
 #' absent) is the automatic header of the new arguments.
 #'
 #' @inheritParams tfl_col_header_auto
+#' @param was The report before the change (as `report` is given), or `NULL`.
+#'   With it, when a column variable of `was` is no longer there, a column
+#'   variable that two lines now name loses one of them: the line that is
+#'   still exactly as an automatic header writes it (nothing of the user's in
+#'   it), and when both or neither are, the line that belonged to the variable
+#'   that has gone.  The variable that has gone is named in `removed`.  A header
+#'   with two such lines on purpose is not touched while no variable goes.
 #' @return A list: `header` (the cells, as [tfl_col_header_auto()] returns them,
 #'   with the attributes `"lines"` and `"keys"`), `added` and `removed` (the variables or
 #'   columns whose line or cell was added or taken out, in order).
 #' @seealso [tfl_col_header_auto()], [tfl_col_header_unedited()]
 #' @export
-tfl_col_header_fit <- function(report, template = NULL, study = NULL) {
+tfl_col_header_fit <- function(report, template = NULL, study = NULL, was = NULL) {
   r <- .ch_resolved(report, template, study)
   if (is.null(r$info)) stop("tfl_col_header_fit(): the template has no `col_header`.", call. = FALSE)
   auto <- .ch_frame(r$info$automatic %||% r$info$auto)
   if (is.null(r$given) || length(r$given) == 0L) {
     return(list(header = .ch_auto(r$output, r$info), added = character(), removed = character()))
   }
-  .ch_fit(.ch_frame(r$given), auto, r$info$keys, r$info$must, r$info$off)
+  old <- NULL
+  if (!is.null(was)) {
+    w <- .ch_resolved(was, template, study)
+    if (!is.null(w$info)) {
+      old <- list(keys = w$info$keys, must = w$info$must, auto = .ch_frame(w$info$automatic %||% w$info$auto))
+    }
+  }
+  .ch_fit(.ch_frame(r$given), auto, r$info$keys, r$info$must, r$info$off, old)
 }
 
 # E (the edited header) fitted to the new arguments: auto (their automatic
 # header), keys, must, off.  Lines are held as numbers while cells are put in
 # (a new line between two: n + 0.5), then numbered 1, 2, ... again.
-.ch_fit <- function(E, auto, keys, must, off) {
+.ch_fit <- function(E, auto, keys, must, off, was = NULL) {
   added <- removed <- character()
   parts <- function(cols) if (is.na(cols)) character() else trimws(unlist(strsplit(cols, "|", fixed = TRUE)))
   value_of <- function(p) sub("^.*=\\s*", "", p[grepl("=", p, fixed = TRUE)])
@@ -318,6 +332,15 @@ tfl_col_header_fit <- function(report, template = NULL, study = NULL) {
       }
     }
   }
+  # (2b) with the report as it was: a variable that went leaves a column variable named by two
+  # lines; one of them goes (R/col_header.R, .ch_two_lines())
+  if (!is.null(was) && length(setdiff(was$keys, keys))) {
+    two <- .ch_two_lines(E, keys, must, was, auto)
+    if (length(two$lines)) {
+      E <- E[!E$line %in% two$lines, , drop = FALSE]
+      removed <- c(removed, setdiff(two$gone, removed))
+    }
+  }
   # (3) a key no line names: its automatic line, after the line of the key before it
   al <- .ch_lines(auto, keys, must)
   for (k in keys) {
@@ -353,6 +376,38 @@ tfl_col_header_fit <- function(report, template = NULL, study = NULL) {
   attr(E, "lines") <- .ch_lines(E, keys, must)
   attr(E, "keys") <- keys
   list(header = E, added = added, removed = removed)
+}
+
+# The lines that go when a column variable has gone (`was`: the old keys, must and
+# automatic cells): for each new key named by two lines, the one that is still exactly
+# an automatic line of the old or the new arguments (nothing of the user's in it); with
+# both or neither so, the line that belonged to a variable that has gone.  `lines`: the
+# line numbers to take out; `gone`: the variables that went.
+.ch_two_lines <- function(E, keys, must, was, auto) {
+  gone <- setdiff(was$keys, keys)
+  newl <- .ch_lines(E, keys, must)
+  oldl <- .ch_lines(E, was$keys, was$must)
+  cells_of <- function(f, l) {
+    x <- f[f$line %in% l, setdiff(names(f), "line"), drop = FALSE]
+    rownames(x) <- NULL
+    x
+  }
+  autos <- list()
+  for (a in list(auto, was$auto)) for (l in unique(a$line)) autos[[length(autos) + 1L]] <- cells_of(a, l)
+  untouched <- function(l) any(vapply(autos, function(x) identical(x, cells_of(E, l)), NA))
+  out <- character()
+  for (k in keys) {
+    ls <- unique(newl$line[newl$variable %in% k])
+    ls <- setdiff(ls, out)
+    if (length(ls) < 2L) next
+    un <- vapply(ls, untouched, NA)
+    pick <- if (sum(un) == 1L) ls[un] else {
+      was_gone <- vapply(ls, function(l) any(oldl$variable[oldl$line %in% l] %in% gone), NA)
+      ls[was_gone][seq_len(min(1L, sum(was_gone)))]
+    }
+    out <- c(out, pick)
+  }
+  list(lines = out, gone = gone)
 }
 
 # The header the report wrote, edited, must fit its table: every

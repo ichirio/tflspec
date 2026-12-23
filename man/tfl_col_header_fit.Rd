@@ -4,7 +4,7 @@
 \alias{tfl_col_header_fit}
 \title{Fit an edited column header to a report's arguments}
 \usage{
-tfl_col_header_fit(report, template = NULL, study = NULL)
+tfl_col_header_fit(report, template = NULL, study = NULL, was = NULL)
 }
 \arguments{
 \item{report}{A table report (a list as a report file reads, or its file).}
@@ -14,6 +14,14 @@ tfl_col_header_fit(report, template = NULL, study = NULL)
 \item{study}{A study (as \code{\link[=tfl_template_resolve]{tfl_template_resolve()}} takes it): a folder, a
 \code{study.yml} file, a plain list, or a study spec (what
 \code{\link[=tfl_read_study_spec]{tfl_read_study_spec()}} gives).}
+
+\item{was}{The report before the change (as \code{report} is given), or \code{NULL}.
+With it, when a column variable of \code{was} is no longer there, a column
+variable that two lines now name loses one of them: the line that is
+still exactly as an automatic header writes it (nothing of the user's in
+it), and when both or neither are, the line that belonged to the variable
+that has gone.  The variable that has gone is named in \code{removed}.  A header
+with two such lines on purpose is not touched while no variable goes.}
 }
 \value{
 A list: \code{header} (the cells, as \code{\link[=tfl_col_header_auto]{tfl_col_header_auto()}} returns them,
