@@ -3,13 +3,13 @@
 # and show their number and percentage for each group: an overview of
 # adverse events (any TEAE, serious, leading to discontinuation, related,
 # fatal, grade 3 or higher ...), the analysis sets (SAFFL, ITTFL ...), a
-# summary of deaths (canon 11-18, 12-11).  A row is a condition on the
+# summary of deaths.  A row is a condition on the
 # records of a dataset (`from`, the data row rec_sub: the subjects with at
 # least one record meeting it) or on the subjects themselves (adsl_sub: the
 # subjects meeting it), its `data`; rec_sub by default.  Not AE-specific:
 # the rows (events), the dataset (from) and the analysis set (population)
 # are arguments; the rows have no default, nor have from and where
-# (canon 12-11: the 70% rule; an AE overview's six rows are a later
+# (the 70% rule; an AE overview's six rows are a later
 # report template's).  from is needed only when a row reads rec_sub.
 # Fixed by its purpose: subjects counted (the ARD method `subjects`), one
 # row a condition in the order written, each row's analysis_id its id
@@ -75,7 +75,7 @@ params:
     tier: key
     label: {en: "Records kept", ja: "残すレコードの条件"}
     description: "A condition on the records rec_sub keeps, as R (TRTEMFL == \"Y\"); none - every record of the analysis set's subjects."
-    help: {ja: "rec_sub に残す記録の条件（R の式。例 TRTEMFL == \"Y\"）。指定しない時は、解析対象集団の被験者の全記録。"}
+    help: {ja: "rec_sub に残すレコードの条件（R の式。例 TRTEMFL == \"Y\"）。指定しない時は、解析対象集団の被験者の全レコード。"}
   by:
     role: group
     free: false
@@ -239,11 +239,11 @@ params:
     description: The most rows a page holds.
 derive:
   # the condition rows: each row's id its analysis_id, its condition and
-  # its data (a blank data: the item's, rec_sub; SR0944)
+  # its data (a blank data: the item's, rec_sub)
   # (events_from: the row's data, read by the number of events)
   event_conditions: {each: "{events}", to: {analysis_id: "{id}", where: "{where}", data: "{data}", events_from: "{data}"}}
   # the rows' order and their labels (the labels are the table's, not the
-  # ARD's: canon 1.42)
+  # ARD's)
   event_ids: {each: "{events}", to: "{id}"}
   event_labels: {pairs: "{events}", key: id, value: label, indent: indent}
   # page_by: the page variable one more group of every analysis (the item's

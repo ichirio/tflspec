@@ -3942,7 +3942,7 @@ scale_shape:
   figure: scale
   rank: 353
   stage: finishing
-  label: {en: Shapes (default), ja: 形（既定）}
+  label: {en: Shapes (default), ja: 形（デフォルト）}
   visible: [solid, name]
   args:
     limits: {type: "function<rev>|list<string|number>|r", label: {en: Levels, ja: 水準}, description: "The levels in their order (the axis or the legend), or rev: the levels reversed (a forest plot's rows from the top). Data outside them are dropped."}
@@ -3952,7 +3952,7 @@ scale_linetype:
   figure: scale
   rank: 354
   stage: finishing
-  label: {en: Line types (default), ja: 線種（既定）}
+  label: {en: Line types (default), ja: 線種（デフォルト）}
   visible: [name]
   args:
     limits: {type: "function<rev>|list<string|number>|r", label: {en: Levels, ja: 水準}, description: "The levels in their order (the axis or the legend), or rev: the levels reversed (a forest plot's rows from the top). Data outside them are dropped."}
@@ -4018,7 +4018,7 @@ scale_colour_discrete:
   figure: scale
   rank: 362
   stage: finishing
-  label: {en: Colours (discrete default), ja: 色（離散の既定）}
+  label: {en: Colours (discrete default), ja: 色（離散のデフォルト）}
   visible: [name, labels, limits]
   args:
     type: {type: "list<string>|function|r", label: {en: Colours, ja: 色}, description: "The colours in the order of the levels ([grey40, \"#1F78B4\"]), or a palette function by its name; ggplot2 3.3."}
@@ -4029,7 +4029,7 @@ scale_fill_discrete:
   figure: scale
   rank: 363
   stage: finishing
-  label: {en: Fills (discrete default), ja: 塗り（離散の既定）}
+  label: {en: Fills (discrete default), ja: 塗り（離散のデフォルト）}
   visible: [name, labels, limits]
   args:
     type: {type: "list<string>|function|r", label: {en: Colours, ja: 色}, description: "The colours in the order of the levels ([grey40, \"#1F78B4\"]), or a palette function by its name; ggplot2 3.3."}
@@ -4040,7 +4040,7 @@ scale_colour_continuous:
   figure: scale
   rank: 364
   stage: finishing
-  label: {en: Colours (continuous default), ja: 色（連続の既定）}
+  label: {en: Colours (continuous default), ja: 色（連続のデフォルト）}
   visible: [name, type, limits]
   args:
     type: {type: "enum[gradient|viridis]|function|r", label: {en: Palette type, ja: パレットの種類}, description: "gradient (scale_*_gradient()) or viridis (scale_*_viridis_c()), or a scale function by its name."}
@@ -4050,7 +4050,7 @@ scale_fill_continuous:
   figure: scale
   rank: 365
   stage: finishing
-  label: {en: Fills (continuous default), ja: 塗り（連続の既定）}
+  label: {en: Fills (continuous default), ja: 塗り（連続のデフォルト）}
   visible: [name, type, limits]
   args:
     type: {type: "enum[gradient|viridis]|function|r", label: {en: Palette type, ja: パレットの種類}, description: "gradient (scale_*_gradient()) or viridis (scale_*_viridis_c()), or a scale function by its name."}
@@ -4257,7 +4257,7 @@ theme_gray:
   figure: theme
   rank: 707
   stage: finishing
-  label: {en: "Theme: grey (ggplot2's default)", ja: "テーマ：灰色（ggplot2 の既定）"}
+  label: {en: "Theme: grey (ggplot2's default)", ja: "テーマ：灰色（ggplot2 のデフォルト）"}
   visible: [base_size, base_family]
 
 theme_void:
@@ -5087,7 +5087,7 @@ label_bquote:
   args:
     rows: {type: "math|tilde|r", label: {en: Rows, ja: 行}, description: "A plotmath expression of the rows' value in .(), written bare: alpha^.(vs)."}
     cols: {type: "math|tilde|r", label: {en: Columns, ja: 列}, description: "As rows: .(am) ~ transmission."}
-    default: {type: "math|tilde|r", label: {en: Default, ja: 既定}}
+    default: {type: "math|tilde|r", label: {en: Default, ja: デフォルト}}
 
 # a theme of its own, the parts of theme() by ggplot2 4.0's theme_sub_*()
 
@@ -5206,7 +5206,7 @@ element_geom:
   figure: element
   rank: 745
   stage: finishing
-  label: {en: Layers' defaults, ja: レイヤーの既定}
+  label: {en: Layers' defaults, ja: レイヤーのデフォルト}
   description: "theme(geom = ): the colours, widths and fonts the layers take by default (ggplot2 4.0)."
   visible: [ink, paper, accent, linewidth]
   args:

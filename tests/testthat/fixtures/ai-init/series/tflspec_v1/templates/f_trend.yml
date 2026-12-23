@@ -1,6 +1,6 @@
 # tflspec_v1/templates/f_trend.yml
 # Purpose: To draw an estimate and its limits over an ordered x, a line a
-# group (canon 12-11): the mean (95% CI) of a lab, a vital sign or an
+# group: the mean (95% CI) of a lab, a vital sign or an
 # efficacy value or its change from baseline by visit, a PK mean
 # concentration by time, ... The figure draws only what the ARD holds --
 # `estimate`, `lower` and `upper` of one parameter's `value` by the
@@ -14,7 +14,7 @@
 # purpose; x is AVISIT by default (a visit, or a time: x_type continuous).
 # The records kept besides the parameter are `where` (rec_sub's), the
 # subjects kept besides the analysis set `subject_where` (adsl_sub's), none
-# by default (canon 12-07).  x's order is the study's code list of it (the
+# by default.  x's order is the study's code list of it (the
 # ARD's order of x, study$adam's levels), not an argument; the colours the
 # figure style's treatment palette (a group's own by `colours`).  The look
 # shared with f_box: the same x, by and figure style (line width and
@@ -31,7 +31,7 @@
 # (id render).  Its derive: names (not arguments) are worked out from the
 # arguments when the template is resolved; a card whose derived value is
 # nothing is left out.
-# No R in derive: (spec 6-8-6).
+# No R in derive:.
 name: f_trend
 label: Estimate with limits over x
 extends: [page_standard, style_figure]
@@ -327,7 +327,7 @@ params:
     tier: usual
     description: "The y axis title. None - Mean (95% CI), of conf_level, for the
       default statistics, else the estimate's name."
-    help: {ja: "y 軸のタイトル。指定しない時は、既定の統計量なら Mean (95% CI)（水準は `conf_level`）、それ以外は推定値の名前。"}
+    help: {ja: "y 軸のタイトル。指定しない時は、デフォルトの統計量なら Mean (95% CI)（水準は `conf_level`）、それ以外は推定値の名前。"}
   axis_title_width:
     type: number
     input: text

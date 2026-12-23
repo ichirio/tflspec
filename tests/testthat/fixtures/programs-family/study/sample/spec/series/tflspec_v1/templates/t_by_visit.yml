@@ -2,12 +2,12 @@
 # Purpose: To summarise a BDS dataset (ADLB, ADVS, ADEG, an efficacy
 # dataset ...) by parameter and visit: the statistics of the value and of
 # the change from baseline, the columns each group's value and change, a
-# page a parameter (canon 11-18 V1-V6, 12-11).  Not lab-specific: the
+# page a parameter.  Not lab-specific: the
 # dataset (from), the parameters (param), the analysis set (population) --
 # all three required, none fixed by the purpose -- and the value, change,
 # parameter and visit variables are arguments; the records kept besides the
 # parameters are `where` (rec_sub's), the subjects kept besides the analysis
-# set `subject_where` (adsl_sub's), none by default (canon 12-07), e.g. the
+# set `subject_where` (adsl_sub's), none by default, e.g. the
 # analysed records of an ADaM:
 #   where: !r ANL01FL == "Y"
 # The baseline is a visit like the others (its records are rec_sub's, its
@@ -17,14 +17,14 @@
 # no N = 0 change rows).  The visits' and the parameters' order come from
 # the study's code lists (study$adam's levels), not from an argument; the
 # parameters' text is value_labels' (by default the study's code list
-# PARAMCD, canon 11-23 Q3).
-# The ARD is the one f_trend reads (canon 12-11): an analysis a
+# PARAMCD).
+# The ARD is the one f_trend reads: an analysis a
 # parameter (its id the parameter's code), the value and the change by the
 # groups and the visit, with the statistics of `statistics` -- by default
 # those of the table and the mean's 95% confidence limits, so that a trend
 # figure of the same parameters can read this table's ARD.
 # The decimals are `formats`, by statistic (a parameter's own as
-# `formats: {ALT: {mean: 2}}`, canon 11-23).
+# `formats: {ALT: {mean: 2}}`).
 # Fixed by its purpose: the ARD (BIGN; VALUE, the value of every record;
 # CHANGE, the change of the records that have one; each by the groups,
 # the parameter and the visit, and with `total` again without the groups),
@@ -334,10 +334,10 @@ derive:
   # groups), its value and change; nothing when off
   bv_total: {if: "{total}", then: {direction: cols, label: "{total_label}", over: ["{by}"], position: last}}
   # the column header: col_header whole when the report gives it, else the
-  # one heading, group_header and the two labels make (canon 11-28: the two
+  # one heading, group_header and the two labels make (the two
   # ways a header is made, not both).  One spanner line a by column (the
   # first's with group_header and its N, each other's its own value, as
-  # t_shift, SR0918), then the value and change headings.
+  # t_shift), then the value and change headings.
   bv_header_given: {given: [col_header]}
   bv_by_first: {first: "{by}"}
   bv_by_rest: {rest: "{by}"}

@@ -66,7 +66,7 @@ of its \code{subjects_in}, where the columns are known here, is an \code{error}
 row naming the data row.
 
 A key a file does not take (\code{study.yml}, a report file, \code{defaults.yml}'s
-\code{options.yml}: the closed list, spec-keys-v2) is an \code{error} row of part
+\code{options.yml}: the closed list) is an \code{error} row of part
 \code{"file"}, its item the file and the key's path (\code{study.yml: settings: rouding}), its message what to write instead; the study is checked as
 read without it, and a report with one is not checked further.}
 
@@ -124,8 +124,9 @@ with a code the define's code list does not have, \code{part}
 installed cards / cardx does not know, a version to look at.
 }
 
-A report with no \code{error} and no \code{warning} row is OK: its code is
-written (whether the report is right is another matter).  What the AI
+A report with no \code{error} and no \code{warning} row has its program written
+(with \code{build = FALSE} the check does not run it, and does not read the
+data: a wrong variable or value shows only in a build, \code{build = TRUE}).  What the AI
 marked to confirm (\code{ai: confirm}, \code{tflplanner::tfl_ai_confirm()}) is a row of level
 \code{check}, apart from the three: it does not keep a report from being
 adopted.  \code{\link[=tfl_check_reports]{tfl_check_reports()}} gives the three levels a report at a

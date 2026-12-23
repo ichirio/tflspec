@@ -236,7 +236,7 @@ params:
     description: The most rows a page holds.
 derive:
   # the percentages' denominator: the row denominator names, else the one
-  # the header's N counts (canon 11-28, CANON-6: two params, the same row
+  # the header's N counts (two params, the same row
   # by default)
   denominator_row: {if: "{denominator}", then: "{denominator}", else: "{col_header_n_data}"}
 data:
@@ -260,7 +260,7 @@ analysis:
     by: ["{by}"]
     defs: "{dm_rows}"
     denominator: "{denominator_row}"
-    # (`overall` is a key tflspec reads itself: given to the function under args:, #1103)
+    # (`overall` is a key tflspec reads itself: given to the function under args:)
     args: !r overall = {total}
     missing: "{missing_row}"
     missing_text: "{missing_label}"

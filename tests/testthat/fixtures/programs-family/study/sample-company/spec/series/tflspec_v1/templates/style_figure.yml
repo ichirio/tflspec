@@ -1,5 +1,5 @@
 # tflspec_v1/templates/style_figure.yml: the look of a figure, its
-# figure style only (no page, no extends; canon 12-07): `figure_style:`,
+# figure style only (no page, no extends): `figure_style:`,
 # spec/defaults.yml's form (settings, colors, markers, a record a row) --
 # tflspec's own catalog (tfl_fig_style()).  The figure layouts (km_simple,
 # f_km, forest_hr ...) extend it beside a page style

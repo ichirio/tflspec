@@ -7,8 +7,8 @@
 # analysis set (population, default the series' PK set) are arguments, and
 # so are the records kept (`where`, pc_sub's: the analyte, the time points,
 # ANL01FL ...) and the subjects kept besides the analysis set
-# (`subject_where`, adsl_sub's), none by default (canon 12-07).
-# Spec: tfl_dev 3-31 (SR1131-SR1162).
+# (`subject_where`, adsl_sub's), none by default.
+#
 # The time points' order comes from the study's code lists (study$adam's
 # levels), not from an argument; a study with no code list for the time
 # point gets them in the order they first come in the data.  A time point
@@ -27,10 +27,10 @@
 #       then: !r 'dplyr::mutate(AVAL = dplyr::if_else(BLQFL %in% "Y",
 #         dplyr::if_else(ATPTN <= 0, 0, NA_real_), AVAL))'
 # Digits: an exception to "every template has formats: !series formats"
-# (canon 2026-11-16): the summary's digits are significant digits (4s),
+# the summary's digits are significant digits (4s),
 # which the series' decimals cannot say, so `formats` defaults to the
 # series' formats_pk and goes by the content path (plan_digits in the
-# summary part, canon 2026-11-12 "the content when the ARD cannot"); the
+# summary part "the content when the ARD cannot"); the
 # cells are tokens without digits ({mean}).  The listing's cell has its own
 # digits (value_cell, {value:.3s}).
 # No BIGN: the column headings are the time points, not the groups' N.
@@ -44,7 +44,7 @@
 # plan_col_header, plan_empty, plan_paginate_rows, plan_columns,
 # plan_paginate_cols (each after table_plan has an `id:`: cells, summary,
 # stub, blanks, header, empty, paginate, columns, paginate_cols).  Its page
-# is the series' page_small (SR1132).
+# is the series' page_small.
 # Its derive: names (not arguments) are worked out from the arguments when
 # the template is resolved; a step whose derived value is nothing is left
 # out.  Its check: stops blq_label without blq.
@@ -298,7 +298,7 @@ params:
       for none.
 derive:
   # the statistics: those the cells name, then the report's more
-  # (statistics), once each (canon 2026-11-28)
+  # (statistics), once each
   pk_cell_statistics: {tokens: "{cells}"}
   pk_statistics: {unique: ["{pk_cell_statistics}", "{statistics}"]}
   # the analyte and the groups: a page each

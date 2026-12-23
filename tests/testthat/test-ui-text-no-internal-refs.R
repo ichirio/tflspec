@@ -144,3 +144,41 @@ test_that("no comment a generated program carries has an internal reference", {
          paste0("internal references in generated program comments:\n",
                 paste0("  ", bad$field, ": ", bad$text, collapse = "\n")))
 })
+
+# ---- the shipped documents: help pages, README, articles, template comments ----------
+
+# (a date in an example is a value: the full-date alternative is left out for the
+# help pages, the README and the articles; the template comments read all)
+ui_doc_pattern <- paste0(ui_ref_pattern, "|tfl_dev|(tflspec|rtfreporter|tflplanner)#[0-9]+")
+ui_doc_pattern_nodate <- sub("|20[0-9]{2}-[0-9]{2}-[0-9]{2}", "", ui_doc_pattern, fixed = TRUE)
+
+ui_doc_hits <- function(files, pattern, comment_only = FALSE) {
+  hits <- character()
+  for (f in files) {
+    x <- readLines(f, warn = FALSE, encoding = "UTF-8")
+    if (comment_only) x <- ifelse(grepl("^\\s*#", x), x, "")
+    i <- grep(pattern, x, perl = TRUE)
+    if (length(i)) hits <- c(hits, paste0(basename(f), ":", i, ": ", trimws(x[i])))
+  }
+  hits
+}
+
+test_that("no help page, README or article carries an internal reference", {
+  root <- testthat::test_path("..", "..")
+  files <- c(list.files(file.path(root, "man"), "[.]Rd$", full.names = TRUE),
+             list.files(file.path(root, "vignettes"), "[.]Rmd$", recursive = TRUE, full.names = TRUE),
+             file.path(root, "README.md"))
+  files <- files[file.exists(files)]
+  skip_if(!length(files), "the source tree (man/, vignettes/) is not here")
+  hits <- ui_doc_hits(files, ui_doc_pattern_nodate)
+  expect(!length(hits), paste0("internal references in the documents:\n", paste0("  ", hits, collapse = "\n")))
+})
+
+test_that("no comment of a series' template or README carries an internal reference", {
+  files <- list.files(system.file("series", package = "tflspec"), "[.](yml|md)$",
+                      recursive = TRUE, full.names = TRUE)
+  expect_gt(length(files), 20L)
+  hits <- c(ui_doc_hits(grep("[.]yml$", files, value = TRUE), ui_doc_pattern, comment_only = TRUE),
+            ui_doc_hits(grep("[.]md$", files, value = TRUE), ui_doc_pattern))
+  expect(!length(hits), paste0("internal references in the series' files:\n", paste0("  ", hits, collapse = "\n")))
+})

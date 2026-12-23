@@ -27,7 +27,7 @@
 #' message.
 #'
 #' `spec/options.yml` holds the two values of the whole study that are not a
-#' look (review doc section 3): `rounding:` (`sas`, a half away from zero,
+#' look: `rounding:` (`sas`, a half away from zero,
 #' or `r`, a half to even), which every report of the study uses whatever a
 #' layer, a template or the report says, and `tokens:`, the company's default
 #' tokens (the lowest layer: a report's `tokens:` > study.yml `tokens:` >
@@ -47,7 +47,7 @@
 #' `plan_digits(rounding = )`, or its `!unset`, is an error
 #' ([tfl_resolve_output()]).  The file's keys are
 #' a closed list: `rounding` and `tokens` (`options:` is read from
-#' `defaults.yml` until the style move).  A study with no file has no
+#' `defaults.yml` still).  A study with no file has no
 #' rounding and no tokens.  `defaults.yml` `force:` is an old form and
 #' stops, as does the other old place of the rounding, study.yml's `settings:
 #' rounding`.
@@ -123,7 +123,7 @@
 #'   a page is a page set, `styles: <name>: page:`).
 #'   `tfl_read_outputs()`: a named list of `tfl_output`, by id.
 #'
-#'   The keys a file takes are a closed list (spec-keys-v2): a key of
+#'   The keys a file takes are a closed list: a key of
 #'   `study.yml` (its top level, `settings:`, `ai:`, `keys:`), a report file
 #'   or `defaults.yml` (its top level, a step's block, `options:`) or
 #'   `options.yml` (`rounding`, `tokens`)

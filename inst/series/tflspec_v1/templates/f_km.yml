@@ -1,6 +1,6 @@
 # tflspec_v1/templates/f_km.yml
-# KM curves as a figure of template cards (canon: KM is a template of
-# cards; plan 17.1).  Its data are two data rows (spec 2-7): adsl_sub, the
+# KM curves as a figure of template cards (KM is a template of
+# cards).  Its data are two data rows: adsl_sub, the
 # analysis set's subjects (`population`, and `subject_where` besides), and
 # adtte_sub, the records of the parameter (`param`, required; and `where` besides) of those
 # subjects, with the group variable added and the time converted to the
@@ -13,23 +13,23 @@
 # the figure style's (theme_tfl(), scale_colour_tfl(), and the km rows of
 # style_figure's figure_style -- line width, censor marks, the median line,
 # the y axis's breaks, the number at risk's text -- read by the program's
-# tfl_num() / tfl_setting(), canon 12-07); the band's alpha is fixed on its
+# tfl_num() / tfl_setting()); the band's alpha is fixed on its
 # card (a report adds a card or replaces one by its id).  The axes' ranges
 # (x_max, y_min, y_max) are what is shown: coord_cartesian() changes no
 # estimate and no number at risk.  The number at risk is blank at the times
-# after a group has nobody left (SR1225).
+# after a group has nobody left.
 # The parts that come and go (the band, the censor marks, the median line,
 # the number at risk, the linetypes, the colours, the legend's box) are
 # cards with a `when:` or whose argument is a derived value that is nothing
 # when the part is off: the card drops with it.  No R in `derive:` (spec
 # 6-8-6).  The summary table inside the panel (summary_stats, empty by
-# default: none, canon 12-11) is tfl_km_summary() on the ARD of its
+# default: none) is tfl_km_summary() on the ARD of its
 # analysis rows -- KM and EVENTS for the groups, COX only for a hazard
 # ratio, LOGRANK only for a p-value -- each placed only when asked for
-# (`when:` on a derived value, SR0104); a comparison asked of one group
-# stops before them (tfl_check_groups() on the records, SR0940).  The
+# (`when:` on a derived value); a comparison asked of one group
+# stops before them (tfl_check_groups() on the records).  The
 # intervals are at conf_level, the curves' and COX's alike; `ard_arg:`
-# declares it, so tfl_check_spec() warns of a row at another level (SR0988).
+# declares it, so tfl_check_spec() warns of a row at another level.
 name: f_km
 label: KM curves
 extends: [page_standard, style_figure]
@@ -350,7 +350,7 @@ params:
     step: content
     tier: usual
     description: "The statistics of the summary table inside the panel, in this order: per group (n, events, median, median_ci) a column each, the comparison (hr, hr_ci of each group against ref_group; pvalue, the log-rank test's) rows under the groups. Leave it out (the default) for no table, and no analysis for it."
-    help: {ja: "図の枠の中の要約の表に出す統計量（この順）。群ごとの統計量（n・events・median・median_ci）は 1 つずつ列に、比較（hr・hr_ci は各群と `ref_group` の群の比、pvalue は log-rank 検定）は群の下の行に出す。書かない時（既定）は、表も、そのための解析も作らない。"}
+    help: {ja: "図の枠の中の要約の表に出す統計量（この順）。群ごとの統計量（n・events・median・median_ci）は 1 つずつ列に、比較（hr・hr_ci は各群と `ref_group` の群の比、pvalue は log-rank 検定）は群の下の行に出す。書かない時（デフォルト）は、表も、そのための解析も作らない。"}
   ref_group:
     type: level
     input: pick
@@ -378,7 +378,7 @@ params:
     tier: other
     label: {en: "Summary decimals", ja: "要約の小数の桁"}
     description: "The decimals of the summary table's statistics; one left out keeps its default. A p-value below the last decimal is shown as <0.0001 (4 decimals)."
-    help: {ja: "要約の表の統計量の小数の桁。書かない統計量は既定の桁。最後の桁より小さい p 値は、`<0.0001`（4 桁の時）と示す。"}
+    help: {ja: "要約の表の統計量の小数の桁。書かない統計量はデフォルトの桁。最後の桁より小さい p 値は、`<0.0001`（4 桁の時）と示す。"}
   summary_position:
     type: enum[top_right|top_left|bottom_right|bottom_left]
     input: pick
@@ -395,7 +395,7 @@ params:
     tier: other
     description: The heading of each statistic of the summary table. The default headings of median_ci and hr_ci are made from conf_level (e.g. Median (90% CI)); a heading given wins.
 derive:
-  # the summary (SR0162): its analysis rows each placed only when asked for
+  # the summary: its analysis rows each placed only when asked for
   use_summary: {if: "{summary_stats}", then: true}
   use_hr: {if: "{summary_stats}", has: hr, then: true}
   use_hr_ci: {if: "{summary_stats}", has: hr_ci, then: true}
@@ -403,7 +403,7 @@ derive:
   use_logrank: {if: "{summary_stats}", has: pvalue, then: true}
   use_compare: {first: ["{use_cox}", "{use_logrank}"]}
   # adtte_sub's steps: the time in the unit, and, for a comparison, the
-  # check that there are two groups or more (SR0940)
+  # check that there are two groups or more
   # and, for a hazard ratio, that ref_group is one of the groups (SR1391)
   rec_ref: {if: "{use_cox}", then: ' |> tfl_check_ref("{by}", "{ref_group}", arg = "ref_group")', else: ""}
   rec_then: {if: "{use_compare}", then: 'tte_time("{time_unit}") |> tfl_check_groups("{by}", why = "The summary''s hr, hr_ci and pvalue compare the groups: take them out of summary_stats."){rec_ref}', else: 'tte_time("{time_unit}")'}

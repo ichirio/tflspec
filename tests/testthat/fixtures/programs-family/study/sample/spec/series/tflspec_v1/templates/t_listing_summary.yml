@@ -6,10 +6,10 @@
 # The dataset (from), the variable across (across), the value, the groups
 # (by), the analyte or parameter that divides the pages (param_var) and the
 # analysis set (population: required, no default -- PK parameters, vital
-# signs ..., canon 12-13) are arguments, and so are the records kept
+# signs ...) are arguments, and so are the records kept
 # (`where`, rec_sub's: the analyte, the visits, ANL01FL ...) and the
 # subjects kept besides the analysis set (`subject_where`, adsl_sub's), none
-# by default (canon 12-07).  Spec: tfl_dev 3-30 (SR1100-SR1130).
+# by default.
 # The columns' order comes from the study's code lists (study$adam's
 # levels), not from an argument; a study with no code list for `across`
 # gets them in the order they first come in the data.  A value of the code
@@ -20,12 +20,12 @@
 # not a plan_listing (rtfreporter's plan_append does not take one).  A
 # listing of free columns with a summary is two reports, l_records
 # and a summary one, printed one after the other.
-# Digits: the series' `formats`, the ARD's stat_fmt (canon 2026-11-16); the
+# Digits: the series' `formats`, the ARD's stat_fmt; the
 # summary's cells are tokens without digits ({mean}).  A parameter's own
 # digits (across PARAMCD: CMAX and AUC differ) are its exception in
 # `formats`, keyed by the PARAMCD (`{mean: 1, AUCLST: {mean: 2}}`), and a
 # format may be significant digits (`4s`); never a plan_digits card after
-# the template (canon 2026-11-11: the ARD's formats are not formatted
+# the template (the ARD's formats are not formatted
 # again).  The listing's cell is `value_cell`, its empty cell `na`.
 # No BIGN: the column headings are the values of `across`, not the groups' N.
 # Fixed by its purpose: the listing above and its summary below (the part
@@ -38,7 +38,7 @@
 # plan_col_header, plan_empty, plan_paginate_rows, plan_columns,
 # plan_paginate_cols (each after table_plan has an `id:`: cells, summary,
 # stub, blanks, header, empty, paginate, columns, paginate_cols).  Its page
-# is the series' page_small (SR1101).
+# is the series' page_small.
 # Its derive: names (not arguments) are worked out from the arguments when
 # the template is resolved; a step whose derived value is nothing is left
 # out.
@@ -283,7 +283,7 @@ params:
       for none.
 derive:
   # the statistics: those the cells name, then the report's more
-  # (statistics), once each (canon 2026-11-28)
+  # (statistics), once each
   ls_cell_statistics: {tokens: "{cells}"}
   ls_statistics: {unique: ["{ls_cell_statistics}", "{statistics}"]}
   # the analyte (if any) and the groups: a page each

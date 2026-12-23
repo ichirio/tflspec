@@ -5,12 +5,12 @@
 # percentage for each group.  Not AE-specific: the dataset (from), the
 # levels (hierarchy) and the analysis set (population) are arguments (from
 # and hierarchy default to ADAE's SOC -> PT, AEBODSYS and AEDECOD: the
-# common use, canon 11-09, PM 12-07), and
+# common use), and
 # so are the records kept (`where`: TRTEMFL == "Y", a serious event ...;
 # rec_sub's `where`) and the subjects kept besides the analysis set
-# (`subject_where`, adsl_sub's), none by default (canon 12-07); a report's
+# (`subject_where`, adsl_sub's), none by default; a report's
 # `data:` row of the same id still adds to its row.  The same
-# processing definition as ae_soc_pt, written for any dataset (canon 1.25:
+# processing definition as ae_soc_pt, written for any dataset:
 # one definition plus its own full set of defaults, no link to ae_soc_pt).
 # Its content, in the order the rows are made: normalize_ard, table_plan,
 # plan_sort, plan_cells, plan_total, plan_col_header, plan_empty,
@@ -41,7 +41,7 @@ params:
     tier: key
     label: {en: "Records kept", ja: "残すレコードの条件"}
     description: "A condition on the records rec_sub keeps, as R (AESER == \"Y\"); none - every record of the analysis set's subjects."
-    help: {ja: "rec_sub に残す記録の条件（R の式。例 AESER == \"Y\"）。指定しない時は、解析対象集団の被験者の全記録。"}
+    help: {ja: "rec_sub に残すレコードの条件（R の式。例 AESER == \"Y\"）。指定しない時は、解析対象集団の被験者の全レコード。"}
   subject_where:
     type: r
     input: condition
@@ -405,7 +405,7 @@ params:
     description: The most rows a page holds.
 derive:
   # the percentages' denominator: the row denominator names, else the one
-  # the header's N counts (canon 11-28, CANON-6: two params, the same row
+  # the header's N counts (two params, the same row
   # by default)
   denominator_row: {if: "{denominator}", then: "{denominator}", else: "{col_header_n_data}"}
   # the outer levels, the row keys group1, group2, ... (nothing for one level)
@@ -433,11 +433,11 @@ derive:
   # the innermost level, the label column
   hierarchy_label: {last: "{hierarchy}"}
   # plan_empty's arguments, or nothing (no card): the sentence alone, no
-  # column header, the overall row's 0 not beside it (spec 3-1-13, 3-10-8)
+  # column header, the overall row's 0 not beside it
   hierarchy_empty: {if: "{empty_text}", then: {text: "{empty_text}", position: replace}}
   # the heading, a line a level
   hierarchy_heading: {join: "{heading}", sep: "\n"}
-  # the risk difference (risk_diff, canon 12-11): the RD analysis's rows,
+  # the risk difference (risk_diff): the RD analysis's rows,
   # cards::diff_ard_hierarchical()'s (no group), a comparison column after
   # the groups' (plan_compare(), its name risk_diff) and its heading.
   # Nothing when risk_diff is off: the table as without it.
@@ -474,8 +474,8 @@ derive:
   hierarchy_rd_many: {if: "{risk_diff}", then: "{hierarchy_rd_extra}"}
   hierarchy_rd_and_worst: {if: "{worst_var}", then: "{risk_diff}"}
   # the column header: col_header whole when the report gives it, else the
-  # one heading and value_header make (the two ways a header is made, canon
-  # 11-28: not both)
+  # one heading and value_header make (the two ways a header is made:
+  # not both)
   hierarchy_header_given: {given: [col_header]}
   hierarchy_header_made:
     value:

@@ -907,10 +907,10 @@ tfl_normalize_code <- function(spec, ard_spec = NULL, output_id = NULL,
 #'   ard <- cards::ard_stack(adsl[adsl$SAFFL == "Y", ], .by = TRT01A,
 #'                           cards::ard_continuous(variables = AGE),
 #'                           cards::ard_categorical(variables = c(AGEGR1, SEX)))
-#'   plan <- tfl_table_plan(rtfreporter::normalize_ard(ard), spec)
+#'   plan <- suppressMessages(tfl_table_plan(rtfreporter::normalize_ard(ard), spec))
 #'   # this report's own change, under what the spec says
 #'   plan <- rtfreporter::plan_paginate_rows(plan, max_rows = 40)
-#'   head(rtfreporter::plan_apply(plan, "table"))
+#'   head(suppressMessages(rtfreporter::plan_apply(plan, "table")))
 #' }
 #' @export
 tfl_table_plan <- function(data, spec, output_id = NULL, ...) {

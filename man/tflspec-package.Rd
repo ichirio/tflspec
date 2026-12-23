@@ -4,13 +4,15 @@
 \name{tflspec-package}
 \alias{tflspec}
 \alias{tflspec-package}
-\title{tflspec: Excel specifications for tables, listings and figures}
+\title{tflspec: YAML specifications for tables, listings and figures}
 \description{
-Reads study specifications written in Excel and turns them into what a
-clinical TFL report is made of: ARD-based tables (\verb{ard_*()}, \code{table_plan()} /
-\verb{plan_*()}, \code{tfl_table_spec()} / \code{tfl_read_table_spec()}) and figure code
-(the figure reports' content).  Rendering to RTF is rtfreporter's job;
-this package decides \emph{what} goes on the page.
+Reads a study's specification, a folder of YAML files (the study, its data,
+and one file per report), and writes the R programs that produce its tables,
+listings and figures. For tables, analysis results data (ARD) are made with
+'cards' and 'cardx', laid out through a table plan and rendered as RTF by
+'rtfreporter'. Listings are rendered by 'rtfreporter' from the analysis
+data. Figures are drawn with 'ggplot2' and its extension packages. The
+programs run without 'tflspec'.
 }
 \seealso{
 Useful links:

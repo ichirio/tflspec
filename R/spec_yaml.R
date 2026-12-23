@@ -43,7 +43,7 @@
 #' @param from Where an item came from: `"own"`, `"defaults"`,
 #'   `"pattern:<name>"`, `"style:<name>"`, `"template:<name>"`, `"force"`
 #'   (the study's rounding, `spec/options.yml` `rounding:`).
-#' @param when A template report's own card only: the card's `when:` (plan 18),
+#' @param when A template report's own card only: the card's `when:`,
 #'   placed when the template's param holds.  `"{x}"` or a named list of one
 #'   (`list(x = value)`), as written; `tfl_template_resolve()` checks it.
 #' @param id The report's id (letters, digits, `.`, `_`, `-`); the file is
@@ -85,7 +85,7 @@
 #'   (`"tflspec_v1/t_summary"`, `<series>/<name>`: a layout or a
 #'   style; several definitions of one series as a vector, a page style
 #'   and a look: `c("tflspec_v1/page_standard",
-#'   "tflspec_v1/style_table")`) or a registered template's, its arguments beside the name (or
+#'   "tflspec_v1/style_table")`) or another template's, its arguments beside the name (or
 #'   as `args = list(...)`).  The report is the
 #'   template's chain folded with the report's own `data`, `analysis`,
 #'   `content` and `page` over it ([tfl_resolve_output()],

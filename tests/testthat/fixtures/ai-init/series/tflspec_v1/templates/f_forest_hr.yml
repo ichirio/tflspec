@@ -252,8 +252,8 @@ params:
     step: content
     tier: other
     label: {en: "N column", ja: "N の列"}
-    description: "Whether the column of the rows' subjects (N) is shown (false, for one, when n_by_arm has each arm's)."
-    help: {ja: "行ごとの症例数（N）の列を示すか。`n_by_arm` で群ごとの数を示す時などは false。"}
+    description: "Whether the column of the rows' subjects (N) is shown (false, for one, when n_by_arm has each arm's). N counts the subjects of all arms in the model, not only the two compared."
+    help: {ja: "行ごとの被験者数（N）の列を示すか。`n_by_arm` で群ごとの数を示す時などは false。N は、比べる 2 群だけでなく、モデルに入る全群の被験者数。"}
   n_by_arm:
     type: list<level>
     input: pick
