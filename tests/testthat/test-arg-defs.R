@@ -1,7 +1,7 @@
 cols <- c("name", "label_en", "label_ja", "help_en", "help_ja", "step", "group", "input", "type",
           "required", "default", "default_kind", "unset", "choices", "values", "value_labels",
           "free", "ordered", "columns", "new_row", "fixed_rows", "tier", "passes_to", "member_of", "role",
-          "sample", "instead_of", "only_with", "placeholders", "description", "editor", "dots_style", "dots_key", "dots_map")
+          "sample", "min", "max", "instead_of", "only_with", "placeholders", "description", "editor", "dots_style", "dots_key", "dots_map")
 
 test_that("tfl_arg_defs() takes fn or template, one of them", {
   expect_error(tfl_arg_defs(), "one of them")
