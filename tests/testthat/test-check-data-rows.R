@@ -65,6 +65,17 @@ test_that("SR1393, K32: a data row the report adds that no analysis, row or code
   expect_identical(nrow(dr_only(r, "that the report adds")), 0L)
 })
 
+test_that("SR1393, K32: a figure defined by its own cards, its template a style: its record row is no addition", {
+  skip_on_cran()
+  d <- dr_study()
+  on.exit(unlink(d, recursive = TRUE))
+  r <- dr_rows(d, c("kind: figure", "template: {name: tflspec_v1/style_figure}", "data:",
+                    "  - {id: adsl_sub, from: ADSL, population: SAF}",
+                    "  - {id: adtte_sub, from: ADTTE, subjects_in: adsl_sub, add: [TRT01A], where: !r PARAMCD == 'OS'}",
+                    "content:", "  - km_curves: {by: TRT01A, time: AVAL, censor: CNSR}"))
+  expect_identical(nrow(dr_only(r, "that the report adds")), 0L)
+})
+
 test_that("SR1394, K33: only some of the template's analyses on another row: the records differ", {
   skip_on_cran()
   d <- dr_study()
