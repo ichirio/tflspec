@@ -208,6 +208,8 @@
 # column, a list, a call ...) takes what that member takes, so nothing is
 # said.  R code (!r, a call), !unset and a value not given (NULL, NA, "")
 # are never a problem.  A literal against `number|r` is judged as a number.
+# The text carries attributes `kinds`, `enum`, `value` and `arg` for an app
+# that says it in its own language.
 .arg_type_problem <- function(value, type, arg = NULL) {
   if (is.null(value) || is.null(type) || length(type) != 1L || is.na(type) || !nzchar(type)) return(NULL)
   if (inherits(value, c("tfl_r", "tfl_unset", "tfl_call")) || is.object(value)) return(NULL)
@@ -228,8 +230,14 @@
              if ("integer" %in% m && !"number" %in% m) "a whole number",
              if ("logical" %in% m) "TRUE or FALSE",
              if (length(enum)) paste0("one of ", paste(enum, collapse = ", ")))
-  sprintf("%stakes %s, not %s.", if (!is.null(arg)) paste0("`", arg, "` ") else "",
-          paste(words, collapse = " or "), encodeString(txt, quote = "\""))
+  kinds <- c(if ("number" %in% m) "number", if ("integer" %in% m && !"number" %in% m) "integer",
+             if ("logical" %in% m) "logical", if (length(enum)) "enum")
+  structure(
+    sprintf("%stakes %s, not %s.", if (!is.null(arg)) paste0("`", arg, "` ") else "",
+            paste(words, collapse = " or "), encodeString(txt, quote = "\"")),
+    # (what an app says in its own language: the kinds the argument takes,
+    # the words of its enum, the value as given)
+    kinds = kinds, enum = enum, value = txt, arg = arg)
 }
 
 # A label or a help as written: `{en: , ja: }` or a plain text (English, ja
