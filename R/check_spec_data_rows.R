@@ -103,6 +103,10 @@
   unique(out)
 }
 
+# The helpers a step may call that return the data as they are (they check or
+# say something): a row without them gives the same numbers, no lacking step
+.dr_check_only <- c("tfl_check_groups", "tfl_check_ref", "say_no_records")
+
 # The steps (`then`) of a row and the rows on its way (`from`) as a list of
 # function name -> the row that has it; NULL when a row's own `code` makes it unknown
 .dr_steps <- function(id, rows, seen = character()) {
@@ -112,7 +116,7 @@
   if (length(.dr_strings(r[["code"]]))) return(NULL)
   up <- .dr_steps(if (length(.dr_strings(r[["from"]])) == 1L) .dr_strings(r[["from"]]) else "", rows, c(seen, id))
   if (is.null(up)) return(NULL)
-  own <- .dr_calls(.dr_strings(r[["then"]]))
+  own <- setdiff(.dr_calls(.dr_strings(r[["then"]])), c(.dr_check_only, paste0("tflspec::", .dr_check_only)))
   c(stats::setNames(as.list(rep(id, length(own))), own), up[setdiff(names(up), own)])
 }
 
@@ -207,14 +211,16 @@
     if (is.null(st_t) || is.null(st_e)) next
     lack <- setdiff(names(st_t), names(st_e))
     if (!length(lack)) next
+    # (the steps as written, of each row that has a lacking one)
+    holders <- unique(unlist(st_t[lack]))
+    text <- function(r) gsub("\\s+", " ", trimws(paste(.dr_strings(rows_t[[match(r, .dr_ids(rows_t))]][["then"]]), collapse = " ")))
+    says <- paste0("`", vapply(holders, text, ""), "`", if (length(holders) > 1L) paste0(" (in `", holders, "`)"))
     out[[length(out) + 1L]] <- .check_rows(
       output_id = id, part = "template", item = paste0("analysis: ", a, ": data"), level = "warning",
-      message = sprintf(paste0("the analysis %s reads `%s` instead of the template's `%s`, and `%s` lacks %s ",
-                               "that the template's row has (%s). Write the step under `%s`'s `then:`, or make `%s` ",
-                               "`from: %s`."), a, to_row, from_row, to_row,
-                        paste0("`", lack, "()`", collapse = ", "),
-                        paste0("`", lack, "()` in `", unlist(st_t[lack]), "`", collapse = ", "),
-                        to_row, to_row, from_row))
+      message = sprintf(paste0("in the template %s reads `%s`, whose %s %s; the report moved it to `%s`, which has no such step: ",
+                               "write it under `%s`'s `then:`, or make the row `from: %s`."),
+                        a, from_row, if (length(holders) > 1L) "steps are" else "step is",
+                        paste(says, collapse = " and "), to_row, to_row, from_row))
   }
   do.call(rbind, out)
 }

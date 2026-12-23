@@ -38,7 +38,7 @@ dr_km <- function(...) c("kind: figure", "template:", "  name: tflspec_v1/f_km",
 dr_km0 <- function(...) c("kind: figure", "template:", "  name: tflspec_v1/f_km", "  population: SAF", "  param: OS", "  by: TRT01A", ...)
 dr_row <- c("data:", "  - id: adtte2_sub", "    from: ADTTE", "    subjects_in: adsl_sub", "    add: [TRT01A]",
             "    where: !r PARAMCD == 'OS' & AGEGR1 == '<65'")
-# (the rows of one check: K32 "that the report adds", K33 "only some of", K35 "lacks")
+# (the rows of one check: K32 "that the report adds", K33 "only some of", K35 "has no such step")
 dr_only <- function(r, what) r[grepl(what, r$message, fixed = TRUE), , drop = FALSE]
 dr_an <- function(...) c("analysis:", sprintf("  - {id: %s, data: adtte2_sub}", c(...)))
 
@@ -132,21 +132,23 @@ test_that("SR1396, K35: an analysis moved to a row that lacks a step of the temp
   on.exit(unlink(d, recursive = TRUE))
   with_then <- c(dr_row, "    then: !r tte_time('days')")
   # no step at all: the time unit step is the one lacking
-  r <- dr_only(dr_rows(d, c(dr_km0(), dr_row, dr_an("km_fit"))), "lacks")
+  r <- dr_only(dr_rows(d, c(dr_km0(), dr_row, dr_an("km_fit"))), "has no such step")
   expect_identical(r$level, "warning")
-  expect_match(r$message, "the analysis km_fit reads `adtte2_sub` instead of the template's `adtte_sub`", fixed = TRUE)
-  expect_match(r$message, "lacks `tte_time()`", fixed = TRUE)
-  expect_match(r$message, "(`tte_time()` in `adtte_sub`)", fixed = TRUE)
-  expect_match(r$message, "Write the step under `adtte2_sub`'s `then:`, or make `adtte2_sub` `from: adtte_sub`.", fixed = TRUE)
+  expect_match(r$message, "in the template km_fit reads `adtte_sub`, whose step is `tte_time(\"months\")`;", fixed = TRUE)
+  expect_match(r$message, "the report moved it to `adtte2_sub`, which has no such step: write it under `adtte2_sub`'s `then:`, or make the row `from: adtte_sub`.", fixed = TRUE)
   # the same function with another argument, written by the user on purpose: nothing
-  expect_identical(nrow(dr_only(dr_rows(d, c(dr_km0(), with_then, dr_an("km_fit"))), "lacks")), 0L)
+  expect_identical(nrow(dr_only(dr_rows(d, c(dr_km0(), with_then, dr_an("km_fit"))), "has no such step")), 0L)
   # a row made from the template's row has the step; so has one made from a row on its way
   expect_identical(nrow(dr_rows(d, c(dr_km0(), "data:", "  - {id: adtte2_sub, from: adtte_sub, where: !r AGEGR1 == '<65'}", dr_an("km_fit")))), 0L)
-  # with the summary the comparison's steps are lacking for the analysis that reads adtte_cmp
-  r <- dr_only(dr_rows(d, c(dr_km(), with_then, dr_an("km_fit", "KM", "EVENTS", "COX"))), "lacks")
-  expect_match(r$message[grepl("analysis COX", r$message, fixed = TRUE)], "instead of the template's `adtte_cmp`", fixed = TRUE)
+  # with the summary: the checking helpers (tfl_check_groups) are no step, so the three on adtte_sub say nothing;
+  # COX, which reads adtte_cmp, lacks its relevel step and says it as written
+  r <- dr_only(dr_rows(d, c(dr_km(), with_then, dr_an("km_fit", "KM", "EVENTS", "COX"))), "has no such step")
+  expect_identical(nrow(r), 1L)
+  expect_match(r$message, "in the template COX reads `adtte_cmp`, whose step is `dplyr::mutate(TRT01A = ", fixed = TRUE)
+  expect_match(r$message, "`from: adtte_cmp`", fixed = TRUE)
+  expect_identical(nrow(dr_only(dr_rows(d, c(dr_km(), with_then, dr_an("km_fit", "KM", "EVENTS"))), "has no such step")), 0L)
   # an analysis of the report's own, and the table's second row: nothing
-  expect_identical(nrow(dr_only(dr_rows(d, c(dr_km0(), with_then, "analysis:", "  - {id: OWN, method: km, data: adtte2_sub, variables: [TRT01A]}")), "lacks")), 0L)
+  expect_identical(nrow(dr_only(dr_rows(d, c(dr_km0(), with_then, "analysis:", "  - {id: OWN, method: km, data: adtte2_sub, variables: [TRT01A]}")), "has no such step")), 0L)
   expect_identical(nrow(dr_rows(d, c("kind: table", "template:", "  name: tflspec_v1/t_summary", "  population: SAF",
                                      "  by: TRT01A", "  continuous: [AVAL]", "data:",
                                      "  - {id: adlb_sub, from: ADLB, subjects_in: adsl_sub, add: [TRT01A], where: !r PARAMCD == 'ALT'}",
