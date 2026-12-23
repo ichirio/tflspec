@@ -42,6 +42,7 @@
 \alias{.ard_spec_shaped}
 \alias{.ard_spec_split}
 \alias{.ard_stop}
+\alias{.arg_type_problem}
 \alias{.arrange_re}
 \alias{.bar_names}
 \alias{.call_once_close}

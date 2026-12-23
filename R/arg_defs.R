@@ -200,6 +200,90 @@
   unique(vals)
 }
 
+# Why a value does not fit an argument's type, or NULL.  The message says
+# what the argument takes ("`n` takes a whole number, not "abc"."), so that
+# a field can show it.  The one place that judges a value by its type: the
+# types that state what they take are checked -- number, integer, logical,
+# enum[..] (alone or together); a type with any other member (string,
+# column, a list, a call ...) takes what that member takes, so nothing is
+# said.  R code (!r, a call), !unset and a value not given (NULL, NA, "")
+# are never a problem.  A literal against `number|r` is judged as a number.
+# The text carries attributes `kinds`, `enum`, `value` and `arg` for an app
+# that says it in its own language.
+.arg_type_problem <- function(value, type, arg = NULL, min = NA_real_, max = NA_real_) {
+  if (is.null(value) || is.null(type) || length(type) != 1L || is.na(type) || !nzchar(type)) return(NULL)
+  if (inherits(value, c("tfl_r", "tfl_unset", "tfl_call")) || is.object(value)) return(NULL)
+  if (length(value) != 1L || is.list(value) || is.na(value) || !nzchar(trimws(as.character(value)))) return(NULL)
+  m <- setdiff(.type_members(type), "r")
+  checkable <- m %in% c("number", "integer", "logical") | startsWith(m, "enum[")
+  if (!length(m) || !all(checkable)) return(NULL)
+  txt <- trimws(as.character(value))
+  num <- if (is.numeric(value)) as.numeric(value) else suppressWarnings(as.numeric(txt))
+  is_num <- !is.na(num) && (is.numeric(value) || grepl("^[-+]?([0-9]+[.]?[0-9]*|[.][0-9]+)([eE][-+]?[0-9]+)?$", txt))
+  enum <- .arg_enum_values(paste(m[startsWith(m, "enum[")], collapse = "|"))
+  ok <- ("number" %in% m && is_num) ||
+    ("integer" %in% m && is_num && num == round(num)) ||
+    ("logical" %in% m && (is.logical(value) || txt %in% c("TRUE", "FALSE"))) ||
+    (length(enum) && txt %in% enum)
+  if (ok && is_num && "number" %in% m || ok && is_num && "integer" %in% m) {
+    # (a number outside the range the definition gives)
+    if (!is.null(min) && !is.null(max) &&
+        ((!is.na(min) && num < min) || (!is.na(max) && num > max))) {
+      return(structure(
+        sprintf("%stakes a number %s, not %s.", if (!is.null(arg)) paste0("`", arg, "` ") else "",
+                .arg_range_text(min, max), encodeString(txt, quote = "\"")),
+        kinds = "range", enum = character(), value = txt, arg = arg, range = c(min = min, max = max)))
+    }
+  }
+  if (ok) return(NULL)
+  words <- c(if ("number" %in% m) "a number",
+             if ("integer" %in% m && !"number" %in% m) "a whole number",
+             if ("logical" %in% m) "TRUE or FALSE",
+             if (length(enum)) paste0("one of ", paste(enum, collapse = ", ")))
+  kinds <- c(if ("number" %in% m) "number", if ("integer" %in% m && !"number" %in% m) "integer",
+             if ("logical" %in% m) "logical", if (length(enum)) "enum")
+  structure(
+    sprintf("%stakes %s, not %s.", if (!is.null(arg)) paste0("`", arg, "` ") else "",
+            paste(words, collapse = " or "), encodeString(txt, quote = "\"")),
+    # (what an app says in its own language: the kinds the argument takes,
+    # the words of its enum, the value as given)
+    kinds = kinds, enum = enum, value = txt, arg = arg)
+}
+
+# The range of a number argument's definition: c(min = , max = ), NA for an
+# end not written.  min: and max: are numbers, for a number or an integer
+# argument, and min is not above max.
+.arg_range <- function(d, type, where_arg) {
+  out <- c(min = NA_real_, max = NA_real_)
+  for (k in names(out)) {
+    v <- d[[k]]
+    if (is.null(v) || inherits(v, "tfl_unset")) next
+    if (!(is.numeric(v) && length(v) == 1L && !is.na(v))) {
+      stop(sprintf("%s: %s is one number.", where_arg, k), call. = FALSE)
+    }
+    out[[k]] <- as.numeric(v)
+  }
+  if (!all(is.na(out)) && !any(c("number", "integer") %in% .type_members(type))) {
+    stop(sprintf("%s: min and max are for a number or integer argument, not %s.", where_arg, type),
+         call. = FALSE)
+  }
+  if (!anyNA(out) && out[["min"]] > out[["max"]]) {
+    stop(sprintf("%s: min (%s) is above max (%s).", where_arg, format(out[["min"]]),
+                 format(out[["max"]])), call. = FALSE)
+  }
+  out
+}
+
+# The range as words: "from 1 to 10", "at least 1", "at most 10"; "" for none
+.arg_range_text <- function(min = NA_real_, max = NA_real_) {
+  if (is.null(min)) min <- NA_real_
+  if (is.null(max)) max <- NA_real_
+  if (!is.na(min) && !is.na(max)) sprintf("from %s to %s", format(min), format(max))
+  else if (!is.na(min)) sprintf("at least %s", format(min))
+  else if (!is.na(max)) sprintf("at most %s", format(max))
+  else ""
+}
+
 # A label or a help as written: `{en: , ja: }` or a plain text (English, ja
 # NA).  Returns c(en, ja).
 .arg_en_ja <- function(x, where, what) {
@@ -404,6 +488,9 @@
     stop(sprintf("%s: give default: or sample:, not both (a sample is for an argument with no default).",
                  where_arg), call. = FALSE)
   }
+  # min: / max: -- the range a number argument takes, both ends inside
+  # (1-8-18); either alone
+  range <- .arg_range(d, type, where_arg)
   instead_of <- .arg_names_key(d, "instead_of", where_arg)
   only_with <- .arg_names_key(d, "only_with", where_arg)
   placeholders <- .arg_placeholders(d[["placeholders"]], where_arg)
@@ -452,6 +539,8 @@
   row$member_of <- member_of
   row$role <- role
   row$sample <- I(list(.arg_report_value(d[["sample"]])))
+  row$min <- range[["min"]]
+  row$max <- range[["max"]]
   row$instead_of <- I(list(instead_of))
   row$only_with <- I(list(only_with))
   row$placeholders <- I(list(placeholders))
@@ -936,6 +1025,9 @@
 #'       [tfl_report_params()] writes in a new report; it is no default and
 #'       is never used in resolving.  `NULL` when none.  An argument with a
 #'       `default:` value takes none.}
+#'     \item{min,max}{(numeric columns) the range a number or integer
+#'       argument takes, both ends inside (`min:`, `max:`); `NA` for an end
+#'       not written.}
 #'     \item{instead_of}{(a list column) the arguments this one takes the
 #'       place of (`instead_of:`; `col_header`: `heading`, `value_header`):
 #'       a report gives this one or those.  Empty for none.}

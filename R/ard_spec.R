@@ -1603,7 +1603,9 @@ tfl_build_ard <- function(spec, dir = ".", output_id = NULL, save = TRUE,
                         codelists = codelists)
   owd <- setwd(dir)
   on.exit(setwd(owd), add = TRUE)
-  e <- new.env(parent = globalenv())
+  # (the packages the program attaches found around it, whether or not the
+  # session has attached them, as a report's own code has them: #1057)
+  e <- new.env(parent = .own_code_parent())
   # (the series' own functions an analysis calls, as study_setup.R's
   # source() loop defines them for the program)
   .ard_series_fns_eval(spec, e)
