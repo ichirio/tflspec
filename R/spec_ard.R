@@ -257,6 +257,11 @@
     } else NA_character_
     by <- c(if (nrow(big)) col(big, "variables")[1L], cols)
     by <- by[!is.na(by) & nzchar(trimws(by))][1L]
+    # (BIGN's own groups, a page variable (`page_by`), come first: each
+    # page has its subjects with a record)
+    bg <- if (nrow(big)) trimws(strsplit(col(big, "by")[1L], "[,|]")[[1L]]) else character()
+    bg <- bg[!is.na(bg) & nzchar(bg)]
+    if (length(bg)) by <- paste(c(bg, by[!is.na(by)]), collapse = " | ")
     # (the analysis's row: its data, set and condition as they are)
     new <- first
     keep <- c("output_id", "data", "dataset", "records", "population_id", "where")

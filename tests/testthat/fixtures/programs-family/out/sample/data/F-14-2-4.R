@@ -23,7 +23,10 @@ adtte_sub <- adtte |>
     relationship = "many-to-one"
   ) |>
   filter(PARAMCD == "TTSKIN") |>
-  mutate(TRT01A = droplevels(as.factor(TRT01A)))
+  tfl_check_ref("TRT01A", "Control") |>
+  mutate(
+    TRT01A = if (length(TRT01A)) relevel(droplevels(as.factor(TRT01A)), ref = "Control") else droplevels(as.factor(TRT01A))
+  )
 
 # this figure's ARD (its own file, made by programs/ard/F-14-2-4.R)
 ard <- read_ard("F-14-2-4")

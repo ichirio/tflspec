@@ -54,6 +54,68 @@
   out
 }
 
+# The heading's N of every column the table has (SR1319): a table with two or more column
+# variables, whose heading cells say `{n}` over a variable's values, needs the N of the
+# group each such cell stands for -- named as the column is, each part by its own variable's
+# labels.  A column with none stops, naming it: rtfreporter would take the nearest outer
+# group's N (the arm's under a sex's cell), a number that is not the column's.
+# (a heading with no `{n}`, an N that is no named vector, and a table made by a program
+# the heading's values of which are the program's: nothing to check)
+.header_n_check <- function(p, id = NULL) {
+  cols <- p$roles$cols
+  data <- p$data
+  if (length(cols) < 2L || !is.data.frame(data) || !all(cols %in% names(data))) return(invisible(p))
+  n <- NULL
+  cells <- list()
+  labs <- list()
+  for (l in p$layers) {
+    if (identical(l$kind, "header")) {
+      if (!is.null(l$fields$values$n)) n <- l$fields$values$n
+      cells <- c(cells, l$fields$header$cells)
+    } else if (identical(l$kind, "labels")) {
+      for (v in names(l$fields$labels)) labs[[v]] <- l$fields$labels[[v]]
+    }
+  }
+  depth <- unique(unlist(lapply(cells, function(ce) {
+    if (is.character(ce$text) && is.character(ce$span) && any(grepl("{n}", ce$text, fixed = TRUE))) match(ce$span, cols)
+  })))
+  depth <- sort(depth[!is.na(depth)])
+  if (!length(depth)) return(invisible(p))
+  page <- if (is.function(n)) attr(n, "page", exact = TRUE)
+  parts_of <- function(d) {
+    d <- d[stats::complete.cases(d[cols]), cols, drop = FALSE]
+    unique(lapply(seq_len(nrow(d)), function(i) vapply(cols, function(v) {
+      x <- as.character(d[[v]][i])
+      l <- labs[[v]]
+      if (is.character(l) && !is.null(names(l)) && x %in% names(l)) unname(l[x]) else x
+    }, "")))
+  }
+  check <- function(nn, d, where) {
+    if (!is.numeric(nn) || is.null(names(nn))) return()
+    for (pt in parts_of(d)) for (j in depth) {
+      key <- paste(pt[seq_len(j)], collapse = "____")
+      if (!key %in% names(nn)) {
+        .ard_stop(sprintf(paste0("%sthe column heading has no N for the column %s (%s): its cell ",
+                                 "is named %s, and the heading's N are named %s.  A number of the ",
+                                 "outer group would stand in its place."),
+                          if (length(id)) paste0("Report ", id, ": ") else "", paste(pt[seq_len(j)], collapse = " / "),
+                          where, key, paste(utils::head(names(nn), 12L), collapse = ", ")))
+      }
+    }
+  }
+  if (is.function(n)) {
+    if (is.null(page) || !page %in% names(data)) return(invisible(p))
+    for (v in unique(as.character(data[[page]][!is.na(data[[page]])]))) {
+      d <- data[as.character(data[[page]]) %in% v, , drop = FALSE]
+      nn <- n(d)
+      if (is.null(nn)) .ard_stop(sprintf("%sthe column heading has no N for the page %s = %s",
+                                          if (length(id)) paste0("Report ", id, ": ") else "", page, v))
+      check(nn, d, paste0(page, " ", v))
+    }
+  } else check(n, data, "the table")
+  invisible(p)
+}
+
 # the `n` of BIGN's values: the program's `bign$n`, a list's own `n`
 .bign_n_of <- function(value) {
   if (inherits(value, "tfl_r")) return(tfl_r(paste0(unclass(value), "$n")))
@@ -65,14 +127,21 @@
 # table_plan(cols = ), as the content says it), whose values name the
 # columns the header's N goes under; NULL when the content has none
 .bign_var <- function(content) {
+  v <- .bign_vars(content)
+  if (length(v)) v[[1L]]
+}
+
+# all of the table's column variables (table_plan(cols = ), as the content
+# says them), in order; character(0) when there is none
+.bign_vars <- function(content) {
   for (it in content) {
     if (!.card_has_editor(.schema_fn_name(it$fn), "roles")) next
     v <- as.character(unlist(it$args$cols, use.names = FALSE))
     v <- trimws(unlist(strsplit(v, "|", fixed = TRUE)))
     v <- v[nzchar(v)]
-    if (length(v)) return(v[[1L]])
+    if (length(v)) return(v)
   }
-  NULL
+  character()
 }
 
 # The labels the content gives the values of `var` (its plan_labels()
@@ -81,16 +150,45 @@
 # so BIGN's n is named by them too.  A character vector code = label, or
 # the entry's R (tfl_r) as it is; NULL when there is none
 .bign_labels <- function(content, var) {
-  if (is.null(var) || is.na(var)) return(NULL)
-  for (it in content) {
-    if (!.card_has_role(.schema_fn_name(it$fn), "labels")) next
-    v <- it$args[[var]]
-    if (inherits(v, "tfl_r")) return(v)
-    v <- unlist(v)
-    if (is.character(v) && !is.null(names(v))) {
-      v <- v[nzchar(names(v)) & names(v) != var]
-      if (length(v)) return(v)
+  var <- var[!is.na(var)]
+  if (!length(var)) return(NULL)
+  one <- function(var) {
+    for (it in content) {
+      if (!.card_has_role(.schema_fn_name(it$fn), "labels")) next
+      v <- it$args[[var]]
+      if (inherits(v, "tfl_r")) return(v)
+      v <- unlist(v)
+      if (is.character(v) && !is.null(names(v))) {
+        v <- v[nzchar(names(v)) & names(v) != var]
+        if (length(v)) return(v)
+      }
     }
+    NULL
+  }
+  # (one column variable: its labels as they are.  Several: the labels of
+  # EACH, in a list named by the variable, so that each part of a cell's name
+  # is relabelled by its own variable's labels -- the column keys the header's
+  # N goes under are these)
+  if (length(var) == 1L) return(one(var))
+  out <- lapply(stats::setNames(var, var), one)
+  out <- out[!vapply(out, is.null, NA)]
+  if (length(out)) out
+}
+
+# The page variable of a table made a page for each value of a subject
+# variable (page_by): the table_plan() row key that plan_paginate_rows(
+# page_by = ) names, as the variable it holds; NULL for none
+.bign_page <- function(content) {
+  key <- NULL
+  for (it in content) {
+    # (the card that gives `page_by` is the one: its key says it)
+    if (is.character(it$args$page_by) && length(it$args$page_by) == 1L) key <- it$args$page_by
+  }
+  if (is.null(key)) return(NULL)
+  for (it in content) {
+    if (!.card_has_editor(.schema_fn_name(it$fn), "roles")) next
+    r <- it$args$rows
+    if (!is.null(r) && !is.null(names(r)) && key %in% names(r)) return(as.character(unlist(r[[key]])))
   }
   NULL
 }
@@ -120,13 +218,18 @@
 # header's values, when a heading reads it, then the ARD without BIGN's
 # rows -- the study's helpers (study_helpers.R: bign_values(),
 # bign_drop()), so the program runs without tflspec (A10, 2026-11-24)
-.bign_code <- function(obj, n = TRUE, labels = NULL, total = NULL) {
-  lab <- if (inherits(labels, "tfl_r")) as.character(labels)
-         else if (!is.null(labels)) paste(deparse(labels, width.cutoff = 500L), collapse = "")
+.bign_code <- function(obj, n = TRUE, labels = NULL, total = NULL, page = NULL) {
+  txt <- function(x) if (inherits(x, "tfl_r")) as.character(x)
+                     else paste(deparse(x, width.cutoff = 500L), collapse = "")
+  lab <- if (is.list(labels) && !is.object(labels)) {
+    paste0("list(", paste(sprintf("%s = %s", vapply(names(labels), function(v) if (make.names(v) == v) v else q(v), ""),
+                                  vapply(labels, txt, "")), collapse = ", "), ")")
+  } else if (!is.null(labels)) txt(labels)
   c("# BIGN: the column headings' N, apart from the table's rows",
-    if (n) sprintf("bign <- bign_values(%s%s%s)", obj,
+    if (n) sprintf("bign <- bign_values(%s%s%s%s)", obj,
                    if (is.null(lab)) "" else paste0(", labels = ", lab),
-                   if (is.null(total)) "" else paste0(", total = ", q(total))),
+                   if (is.null(total)) "" else paste0(", total = ", q(total)),
+                   if (is.null(page)) "" else paste0(", page = ", q(page))),
     sprintf("%s <- bign_drop(%s)", obj, obj),
     "")
 }
@@ -152,6 +255,10 @@
 #' @param total The Total column's heading, when the table has one
 #'   (`plan_total()`'s label, "Total" when it gives none): its N is the
 #'   groups' sum, under that name.  `NULL` (default): no Total column.
+#' @param page The name of the variable the table's pages are of (a table
+#'   with a page for each value of a subject variable), when BIGN counts by
+#'   it too.  The numbers are then each page's own: `n` is a function of
+#'   the page's data.  `NULL` (default): one table.
 #' @return `tfl_bign_values()`: `list(n = )`, the n of each group named by
 #'   its value (one unnamed number when BIGN has no group), for
 #'   `plan_col_header(values = )`; `NULL` when the ARD has no BIGN row.
@@ -166,8 +273,8 @@
 #' tfl_bign_values(ard, total = "Total")
 #' nrow(tfl_bign_drop(ard))
 #' @export
-tfl_bign_values <- function(ard, labels = NULL, total = NULL) {
-  .helpers_env()$bign_values(ard, labels = labels, total = total)
+tfl_bign_values <- function(ard, labels = NULL, total = NULL, page = NULL) {
+  .helpers_env()$bign_values(ard, labels = labels, total = total, page = page)
 }
 
 #' @rdname tfl_bign_values
@@ -297,8 +404,8 @@ tfl_content_run <- function(output, data, study = NULL) {
   if (identical(output$kind, "table")) output$content <- .levels_prune(output$content, output)
   # BIGN's rows: the headings' N, not the table's (.bign_applies())
   if (.bign_applies(output)) {
-    v <- tfl_bign_values(data, labels = .bign_labels(output$content, .bign_var(output$content)),
-                         total = .bign_total(output$content))
+    v <- tfl_bign_values(data, labels = .bign_labels(output$content, .bign_vars(output$content)),
+                         total = .bign_total(output$content), page = .bign_page(output$content))
     data <- tfl_bign_drop(data)
     if (!is.null(v)) output$content <- .bign_header_items(output$content, v)
   }
@@ -364,6 +471,8 @@ tfl_content_run <- function(output, data, study = NULL) {
   for (cl in pl$steps) p <- run(cl, p)
   # cells only place statistics (canon 11-10): one the ARD lacks stops
   .cells_vs_ard(p, id)
+  # the heading's N of every column: one that is missing stops (SR1319)
+  .header_n_check(p, id)
   p
 }
 
@@ -536,8 +645,9 @@ tfl_content_code <- function(output, data = NULL, plan = "plan", pipe = NULL,
     attr(output$content, "used") <- NULL
   }
   bign_pre <- function(obj) if (bign) .bign_code(obj, n = bign_n,
-                                                   labels = .bign_labels(output$content, .bign_var(output$content)),
-                                                   total = .bign_total(output$content))
+                                                   labels = .bign_labels(output$content, .bign_vars(output$content)),
+                                                   total = .bign_total(output$content),
+                                                   page = .bign_page(output$content))
   # the object the pipe starts from: the output's own name for it, else
   # the ARD when the content normalizes it, else the normalized data
   # the data's steps (`data.steps`, the Rework, the old process_code): R
