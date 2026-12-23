@@ -727,3 +727,35 @@ test_that("SR1378: a report's own where on the subject row (added to the templat
   expect_true(made("T-M4", FALSE))
   expect_false(made("T-M5", TRUE))
 })
+
+test_that("SR1319: a subject with no value of a by variable: the group's N in each row is of the subjects that have the values of that row, and the % divide by the column's N", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  d <- tc_study(withr::local_tempdir(), "tflspec_v1/t_summary")
+  a <- haven::read_xpt(file.path(d, "adam", "adsl.xpt"))
+  a$AGEGR1[3] <- NA   # Placebo, F: no third value (the age group)
+  a$SEX[4] <- NA      # Drug 10: no second value (the sex)
+  haven::write_xpt(a, file.path(d, "adam", "adsl.xpt"))
+  s <- a[a$SAFFL == "Y", ]
+  nn <- function(...) { w <- list(...); sum(Reduce(`&`, lapply(names(w), function(k) !is.na(s[[k]]) & s[[k]] == w[[k]]))) }
+  mk <- function(by, tot) tc_flat(tc_text(d, "T-Q1", c("  name: tflspec_v1/t_summary", "  population: SAF", paste0("  by: [", by, "]"),
+                                                   paste0("  total: ", tot), "  categorical: [RACE]")))
+  # two by variables: the arm's N counts the subject with no age group, the columns' N do not (they are the % denominators)
+  x2 <- mk("TRT01A, AGEGR1", "false")
+  expect_match(x2, "Drug10(N=5)Placebo(N=6)", fixed = TRUE)
+  cells2 <- sprintf("50(N=%d)=50(N=%d)", c(nn(TRT01A = "Drug 10", AGEGR1 = "<50"), nn(TRT01A = "Placebo", AGEGR1 = "<50")),
+                    c(nn(TRT01A = "Drug 10", AGEGR1 = ">=50"), nn(TRT01A = "Placebo", AGEGR1 = ">=50")))
+  expect_match(x2, paste0(cells2, collapse = ""), fixed = TRUE)
+  expect_equal(nn(TRT01A = "Placebo", AGEGR1 = "<50") + nn(TRT01A = "Placebo", AGEGR1 = ">=50"), 5)
+  # three: the middle row counts the subjects that have the sex, whatever the age group (Placebo F: 3, not 2);
+  # the subject with no sex is in no column of that row (Drug 10: F 2 and M 2 of 5)
+  x3 <- mk("TRT01A, SEX, AGEGR1", "false")
+  expect_match(x3, "Drug10(N=5)Placebo(N=6)", fixed = TRUE)
+  mid <- sprintf("F(N=%d)M(N=%d)", c(nn(TRT01A = "Drug 10", SEX = "F"), nn(TRT01A = "Placebo", SEX = "F")),
+                 c(nn(TRT01A = "Drug 10", SEX = "M"), nn(TRT01A = "Placebo", SEX = "M")))
+  expect_match(x3, paste0(mid, collapse = ""), fixed = TRUE)
+  expect_match(x3, "F(N=3)M(N=3)", fixed = TRUE)
+  # the last row: the cells' N, the % denominators (Placebo F: one each)
+  expect_match(x3, "50(N=1)=50(N=1)50(N=2)=50(N=1)", fixed = TRUE)
+  expect_false(grepl("N=NA", x3, fixed = TRUE))
+})
