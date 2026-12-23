@@ -360,3 +360,50 @@ test_that("one tfl_build_ard() call runs the sheets bridge once, and gives the A
   expect_identical(tflspec:::.ard_build(st, dir = d, save = FALSE, sheets = sh), got)
   expect_identical(n$sheets, 0L)
 })
+
+test_that("the widths of one report read that report's file, not every report's (tflplanner#749)", {
+  skip_if_not_installed("rtfreporter")
+  d <- withr::local_tempdir()
+  dir.create(file.path(d, "adam"))
+  saveRDS(tflspec::adsl, file.path(d, "adam", "adsl.rds"))
+  invisible(.test_study_init(d, adam = "adam", study_id = "ONCO-01", overwrite = TRUE))
+  copy_init_series(d)
+  out <- file.path(d, "spec", "outputs")
+  for (id in c("T-1", "T-2")) {
+    o <- spec_output("table", id)
+    o$ard <- list(analyses = list(list(id = "AGE", method = "continuous", dataset = "ADSL",
+                                       population = "SAF", by = list("TRT01A"),
+                                       variables = list("AGE"))))
+    o$data <- list(source = "ard")
+    o$content <- list(tfl_item("table_plan", list(cols = "TRT01A", rows = list(group = "variable"))),
+                      tfl_item("plan_cells", list(continuous = list(n = "{N:.0f}"))))
+    tfl_write_output(o, file.path(out, paste0(id, ".yml")))
+  }
+  # the same report as reading them all gives
+  all <- tfl_read_outputs(d)
+  expect_identical(.outputs_by_id(d, "T-2"), all["T-2"])
+  expect_identical(.outputs_by_id(d, c("T-2", "T-1")), all[c("T-2", "T-1")])
+  n <- 0L
+  whole <- tfl_read_outputs
+  set <- with_mocked_bindings(suppressMessages(tfl_fill_widths(d, output_id = "T-1")),
+                              tfl_read_outputs = function(...) {
+                                n <<- n + 1L
+                                whole(...)
+                              })
+  expect_identical(set, "T-1")
+  n <- 0L
+  set <- with_mocked_bindings(suppressMessages(tfl_fill_widths(d, output_id = "T-1")),
+                              tfl_read_outputs = function(...) {
+                                n <<- n + 1L
+                                whole(...)
+                              })
+  expect_length(set, 0L)
+  expect_identical(n, 0L)
+  # a report whose file has another name, or another report in it: all are read
+  file.rename(file.path(out, "T-2.yml"), file.path(out, "other.yml"))
+  expect_null(.outputs_by_id(d, "T-2"))
+  file.copy(file.path(out, "T-1.yml"), file.path(out, "T-2.yml"))
+  expect_null(.outputs_by_id(d, "T-2"))
+  unlink(file.path(out, "T-2.yml"))
+  expect_error(tfl_fill_widths(d, output_id = "T-9"), "no report 'T-9'")
+})
