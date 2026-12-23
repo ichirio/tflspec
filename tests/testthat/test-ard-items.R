@@ -73,8 +73,8 @@ test_that("missing_row: each variable's missing values a level of their own (mis
     list(method = "categorical", population_id = "SAF", by = "TRTA", variables = "SEX | RACE"),
     list(missing_row = "TRUE", missing_label = "Not reported"))
   txt <- paste(tfl_ard_code(sp, output_id = "T", save = FALSE), collapse = "\n")
-  expect_match(txt, "SEX = missing_level(SEX, \"Not reported\")", fixed = TRUE)
-  expect_match(txt, "RACE = missing_level(RACE, \"Not reported\")", fixed = TRUE)
+  expect_match(txt, "SEX = missing_level(SEX, \"Not reported\", in_group(TRTA))", fixed = TRUE)
+  expect_match(txt, "RACE = missing_level(RACE, \"Not reported\", in_group(TRTA))", fixed = TRUE)
   e <- new.env()
   sys.source(system.file("helpers", "study_helpers.R", package = "tflspec"), envir = e)
   got <- e$missing_level(factor(c("M", NA, "F"), levels = c("M", "F")))
@@ -277,6 +277,9 @@ test_that("SR0865: a value or a model its code makes runs, outside the ARD", {
 })
 
 test_that("SR1378: missing_level() counts only the rows of a group (in_group())", {
+  e <- new.env()
+  sys.source(system.file("helpers", "study_helpers.R", package = "tflspec"), envir = e)
+  missing_level <- e$missing_level; in_group <- e$in_group
   x <- c("a", NA, "b")
   g <- c("X", NA, "Y")
   expect_identical(levels(missing_level(x, "Missing", in_group(g))), c("a", "b"))
