@@ -58,6 +58,8 @@ ep_reports <- list(
   f_rate_plot = c("kind: figure", "template:", "  name: tflspec_v1/f_rate_plot",
                   "  population: SAF", "  from: ADAE", "  by: TRT01A", "  row_var: AEDECOD",
                   "  risk_diff_arms: [Drug X, Control]"),
+  f_scatter_ref = c("kind: figure", "template:", "  name: tflspec_v1/f_scatter_ref",
+                    "  from: ADLB", "  by: TRT01A", "  x: BASE", "  y: AVAL"),
   t_summary = c("kind: table", "template:", "  name: tflspec_v1/t_summary",
                       "  population: SAF", "  by: [TRT01A]", "  continuous: [AGE]", "  categorical: [SEX]")
 )

@@ -317,7 +317,7 @@ tfl_km_risk <- function(ard, fit = NULL, divisor = 1) {
   risk
 }
 
-# ---- tflspec's functions the programs call: km_curves(), forest_hr(), rate_plot(), tfl_km_summary(), tfl_legend_n(), tfl_code_labels(), fig_paginate(), fig_page_split(), fig_page_y(), fig_rtfplots(), fig_save_pages()
+# ---- tflspec's functions the programs call: km_curves(), forest_hr(), rate_plot(), tfl_km_summary(), tfl_legend_n(), tfl_code_labels(), tfl_scatter_points(), fig_paginate(), fig_page_split(), fig_page_y(), fig_rtfplots(), fig_save_pages()
 <masked>
 # ---- (the end of tflspec's functions)
 

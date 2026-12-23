@@ -247,6 +247,7 @@ reference:
       - tfl_km_summary
       - tfl_legend_n
       - tfl_code_labels
+      - tfl_scatter_points
       - tfl_check_groups
   - subtitle: Figure style
     desc: Every look-and-feel value of a study's figures, in one place.
