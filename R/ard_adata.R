@@ -221,7 +221,7 @@
     sprintf("%s: %s", o, gsub("\\s+", " ", cnd))
   }, "", USE.NAMES = FALSE)
   msg <- sprintf("Data row %s: no record meets all the conditions (%s).", id, paste(say, collapse = "; "))
-  sprintf("(\\(d) { if (!nrow(d)) message(%s); d })()", deparse(msg))
+  sprintf("say_no_records(%s)", deparse(msg))
 }
 
 # The pieces of a `then` (R text): its steps at the top-level `|>`s, each
