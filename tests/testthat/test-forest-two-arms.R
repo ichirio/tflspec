@@ -84,6 +84,15 @@ test_that("SR1398 f_forest_hr with comparison: HR, interval and N are the two ar
   expect_equal(f_row$n_obs, unname(w_f[["n"]]))
   # (N is not all three arms')
   expect_lt(all_row$n_obs, sum(adtte$PARAMCD == "OS" & adtte$ITTFL == "Y"))
+  # (the figure too, the code list's third group still in the subjects' data)
+  st <- tfl_read_study_spec(d)
+  ro <- tfl_resolve_output(tfl_read_output(file.path(d, "spec", "outputs", "F-PAIR.yml")), st)
+  withr::with_dir(d, {
+    ard <- suppressWarnings(suppressMessages(tfl_build_ard(st, output_id = "F-PAIR")))
+    p <- suppressWarnings(suppressMessages(tfl_content_run(ro, list(adsl = as.data.frame(haven::read_xpt("adam/adsl.xpt")),
+                                                                      adtte = adtte, ard = ard), study = st)))
+  })
+  expect_s3_class(p, "ggplot")
   # (the arms of the other pair: Drug X against Control, as its own pair)
   r2 <- f2_rows(f2_ard(f2_study(list(`F-PAIR` = c(f2_base, "  comparison: A")), TRUE) -> d2, "F-PAIR"), "A")
   a2 <- as.data.frame(haven::read_xpt(file.path(d2, "adam", "adtte.xpt")))
