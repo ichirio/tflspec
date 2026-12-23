@@ -297,6 +297,7 @@
                        "keep_stats", "save_ard", "fmt_default", "tfl_stats",
                        "complete_hierarchy", "relevel_ard", "drop_empty_groups", "keep_min_pct",
                        "ard_hierarchical_or_none", "ard_hierarchical_worst", "ard_risk_diff",
+                       "ard_event_count",
                        "order_arms", "order_levels", "bind_items",
                        "blank_as_na", "read_csv_data", "missing_level", "tte_time", "tfl_ard_min_n",
                        "tfl_min_n", "tfl_check_groups", "ard_or_none", "ard_regression_checked",

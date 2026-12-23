@@ -48,7 +48,8 @@ a percentage of subjects or more have, in any, every or the Total column;
 the other terms' rows dropped), \code{ard_hierarchical_worst()} (a nested count
 split by the subject's worst level of a graded column, AESEV: a
 program calls it in place of \code{ard_hierarchical_or_none()} when it gives
-\code{worst}), \code{ard_risk_diff()} (the
+\code{worst}), \code{ard_event_count()} (the number of events, the records, beside
+the number of subjects of a row of t_event's count), \code{ard_risk_diff()} (the
 difference in the proportion of subjects between two arms in each row of
 a nested count, with Newcombe's interval: needs the package ratesci, and
 only a program that calls it), \code{relevel_ard()} (an ARD's

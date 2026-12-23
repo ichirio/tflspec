@@ -1091,6 +1091,57 @@ ard_hierarchical_or_none <- function(data, ..., events = NULL) {
   out
 }
 
+# The number of events beside the number of subjects of a row of a count of
+# subjects (t_event's `event_count`): `ard` is the row's ARD
+# (ard_tabulate_value()'s: n, N and p of each group, and the Total's rows
+# without a group), `data` the records the row counted, in the groups'
+# columns.  Each n gets its events, the statistic `events` (the context
+# "hierarchical_count", as ard_hierarchical_or_none(events = )'s), in one ARD
+# with a group MEASURE after `by` whose levels are "n (%)" and `label`, so a
+# table spreads each group's columns by it.  The events are the records of
+# `data`, those the row's condition keeps, counted in the group their
+# columns say, as the subjects are; the Total's: the records of the groups'
+# subjects (a record with no value of a group is not counted, as of the
+# Total's subjects).  A row of the subjects (`from` "adsl_sub") has no events
+# of its own: it gets no `events` row, so its events cells stay empty.
+#   ard |> ard_event_count(data, from = "rec_sub", label = "Events")
+ard_event_count <- function(ard, data, from = "rec_sub", label = "Events") {
+  one <- function(x) vapply(x, function(v)
+    if (length(v) && !is.na(v[[1L]])) as.character(v[[1L]]) else NA_character_, "")
+  gk <- grep("^group[0-9]+$", names(ard), value = TRUE)
+  out <- .insert_measure(ard, length(gk), "n (%)")
+  if (!identical(as.character(from)[1L], "adsl_sub")) {
+    by <- vapply(gk, function(k) {
+      v <- as.character(ard[[k]])
+      v <- v[!is.na(v)]
+      if (length(v)) v[1L] else NA_character_
+    }, "")
+    at <- which(ard$stat_name %in% "n")
+    shown <- function(v) {
+      v <- as.character(v)
+      !is.na(v) & nzchar(v)
+    }
+    full <- Reduce(`&`, lapply(by[!is.na(by) & by %in% names(data)], function(b) shown(data[[b]])),
+                   rep(TRUE, nrow(data)))
+    lev <- lapply(gk, function(k) one(ard[[paste0(k, "_level")]]))
+    count <- vapply(at, function(i) {
+      on <- full
+      for (j in seq_along(gk)) {
+        if (!is.na(ard[[gk[j]]][i]) && by[j] %in% names(data)) on <- on & as.character(data[[by[j]]]) %in% lev[[j]][i]
+      }
+      sum(on, na.rm = TRUE)
+    }, 0)
+    ev <- ard[at, , drop = FALSE]
+    ev$stat <- as.list(as.integer(count))
+    ev$context <- "hierarchical_count"
+    ev$stat_name <- "events"
+    ev$stat_label <- "Events"
+    out <- dplyr::bind_rows(out, .insert_measure(ev, length(gk), label))
+  }
+  class(out) <- c("card", setdiff(class(out), "card"))
+  out
+}
+
 # A nested count (SOC / PT, and the any row with over_variables = TRUE)
 # split by the subject's worst level of a graded column (AESEV, AETOXGR):
 # in each row a subject is counted once, under the worst level of its

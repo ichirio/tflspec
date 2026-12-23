@@ -104,7 +104,10 @@ derived name stops: a name inside \code{t} means one thing.}
 \item{\verb{pairs: x, key: k, value: v}}{a map from the table \code{x} (a list of
 rows): each row's column \code{k} the name, its column \code{v} the value, in
 the rows' order.  A row without \code{k} gives nothing; one
-without \code{v} gives nothing for its name.  A name twice stops.}
+without \code{v} gives nothing for its name.  A name twice stops.  With
+\verb{indent: i}, the value is a text and the row's column \code{i} how many
+levels it is indented (a whole number; left out, 0): four
+non-breaking spaces a level, as rtfreporter's \code{plan_stub()}.}
 \item{\verb{given: [name, ...]}}{\code{TRUE} when the report itself set any of
 these arguments (a default, a series' or a study's value does not
 count, nor one the report writes out at the template's default),
