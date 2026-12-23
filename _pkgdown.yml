@@ -246,6 +246,7 @@ reference:
       - tfl_km_summary
       - tfl_legend_n
       - tfl_code_labels
+      - tfl_group_keys
       - tfl_scatter_points
       - tfl_check_groups
       - tfl_check_ref
