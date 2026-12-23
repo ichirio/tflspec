@@ -91,6 +91,7 @@ doc <- rtf_document(
     )
   ) |>
   rtf_figures(content)
+dir.create(path_tfl, recursive = TRUE, showWarnings = FALSE)
 generate_rtfreport(doc, file.path(path_tfl, paste0(report_id, ".rtf")), overwrite = TRUE)
 record_report(report_id)
 
