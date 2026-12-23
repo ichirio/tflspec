@@ -982,11 +982,15 @@
     paste0("# the report, as ", file.path(lay[["spec"]], .study_file("outputs"), paste0(id, ".yml")),
            " defines it"),
     if (!is.null(y)) {
+      rtf <- tfl_report_path(y$output, study = y$study)
       c(.rp_report_id_code(tfl_report_code(y$output, content = content,
                                            setup = .rp_value(ctx$shared$report_setup),
                                            study = y$study), id),
-        sprintf("generate_rtfreport(doc, %s, overwrite = TRUE)",
-                .rp_report_path_code(tfl_report_path(y$output, study = y$study), id)))
+        # (the folder the RTF goes to, made when it is missing)
+        if (!identical(dirname(rtf), ".")) {
+          sprintf("dir.create(%s, recursive = TRUE, showWarnings = FALSE)", .rp_path_lit(dirname(rtf)))
+        },
+        sprintf("generate_rtfreport(doc, %s, overwrite = TRUE)", .rp_report_path_code(rtf, id)))
     } else {
       c(.rp_report_id_code(tfl_report_code(sp, id, content = content,
                                            setup = .rp_value(ctx$shared$report_setup)), id),
