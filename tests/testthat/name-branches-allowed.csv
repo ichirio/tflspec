@@ -51,7 +51,6 @@
 "sheets_check.R","a card name compared with == or !=",1,"schema item or arg def (F1-F3, (c) 11-26; #1180 step 2)"
 "spec_code.R","a card name compared with == or !=",2,"schema item or arg def (F1-F3, (c) 11-26; #1180 step 2)"
 "check_spec_cells.R","a card name on the left of %in%",1,"schema item or arg def (F1-F3, (c) 11-26; #1180 step 2)"
-"check_spec_static.R","a template name compared with a literal or a prefix",1,"the KM figure's unit rule of x_label moves into the figure templates' check: (it reads `^km`, the retired template names, so f_km and f_km_fn never reach it)"
 "fig_content.R","a card name on the left of %in%",1,"schema item or arg def (F1-F3, (c) 11-26; #1180 step 2)"
 "page_objects.R","a card name on the left of %in%",1,"schema item or arg def (F1-F3, (c) 11-26; #1180 step 2)"
 "schema.R","a card name on the left of %in%",1,"schema item or arg def (F1-F3, (c) 11-26; #1180 step 2)"
