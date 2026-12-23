@@ -1475,10 +1475,31 @@ bign_values <- function(ard, labels = NULL, total = NULL) {
   # headings' N are the first one's groups -- the others' rows would add
   # the same subjects again, in the Total's sum)
   k <- 1L
+  cells <- NULL
   if ("variable" %in% names(b)) {
     vr <- as.character(b$variable)
     k <- length(unique(vr))
-    if (k > 1L) b <- b[vr %in% vr[[1L]], , drop = FALSE]
+    if (k > 1L) {
+      # (the cells' N: the last column variable's values in each group of the
+      # ones before it, the rows that have the groups; named arm____value)
+      gl <- grep("^group[0-9]+_level$", names(b), value = TRUE)
+      lev1 <- function(col, i) {
+        x <- col[[i]]
+        if (length(x) && !is.na(x[[1L]])) as.character(x[[1L]]) else NA_character_
+      }
+      if (length(gl)) {
+        has_g <- !is.na(vapply(seq_len(nrow(b)), function(i) lev1(b[[gl[[1L]]]], i), ""))
+        cb <- b[vr %in% vr[[length(vr)]] & has_g, , drop = FALSE]
+        if (nrow(cb)) {
+          key <- vapply(seq_len(nrow(cb)), function(i) {
+            g <- vapply(gl, function(cl) lev1(cb[[cl]], i), "")
+            paste(c(g[!is.na(g)], lev1(cb$variable_level, i)), collapse = "____")
+          }, "")
+          cells <- stats::setNames(as.numeric(unlist(cb$stat)), key)
+        }
+      }
+      b <- b[vr %in% vr[[1L]], , drop = FALSE]
+    }
   }
   lv <- if ("variable_level" %in% names(b)) b$variable_level else rep(list(NULL), nrow(b))
   nm <- vapply(lv, function(x) if (length(x) && !is.na(x[[1L]])) as.character(x[[1L]]) else "", "")
@@ -1512,6 +1533,28 @@ bign_values <- function(ard, labels = NULL, total = NULL) {
     n <- c(n, stats::setNames(sum(n), total))
     # (the Total of several column variables sits under Total____Total)
     if (k > 1L) n <- c(n, stats::setNames(n[[total]], paste(rep(total, k), collapse = "____")))
+  }
+  if (!is.null(cells)) {
+    lab1 <- function(x) {
+      p <- strsplit(x, "____", fixed = TRUE)[[1L]]
+      if (is.character(labels) && !is.null(names(labels))) {
+        hit <- p %in% names(labels)
+        p[hit] <- unname(labels[p[hit]])
+      }
+      paste(p, collapse = "____")
+    }
+    # (with more than two column variables each line of the heading has its
+    # groups' N: a group of the first d variables is the sum of its cells, as
+    # a subject is in one cell)
+    if (k > 2L) {
+      parts <- strsplit(names(cells), "____", fixed = TRUE)
+      for (d in seq(2L, k - 1L)) {
+        up <- vapply(parts, function(p) paste(p[seq_len(d)], collapse = "____"), "")
+        cells <- c(cells, tapply(cells[seq_along(parts)], up, sum))
+      }
+    }
+    names(cells) <- vapply(names(cells), lab1, "")
+    n <- c(n, cells[!names(cells) %in% names(n)])
   }
   list(n = n)
 }
