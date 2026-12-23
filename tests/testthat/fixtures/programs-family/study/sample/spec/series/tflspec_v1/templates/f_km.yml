@@ -198,7 +198,7 @@ params:
     input: text
     step: content
     tier: usual
-    description: The breaks of the time axis (and the times of the number at risk); none for ggplot2's.
+    description: The breaks of the time axis (and the times of the number at risk); none - every 3 months, 4 weeks, 1 year or 7 days by the time unit, a longer step when there would be more than 12.
   x_min:
     type: number
     input: text
@@ -433,8 +433,12 @@ derive:
   # the time axis takes in the last break that is shown today (within 5% of the data's end),
   # so that the number at risk's last column is not cut in half
   x_break_text: {join: "{x_breaks}", sep: ", "}
-  x_all_breaks: {if: "{x_breaks}", then: "c({x_break_text})", else: "scales::extended_breaks()(x)"}
-  x_reach: {value: '\(x, b = {x_all_breaks}) range(x, b[b <= x[2] + 0.05 * diff(x)], na.rm = TRUE)'}
+  # (no x_breaks: the ticks follow the time unit, time_breaks() (SR1392), as numbers like x_breaks
+  # are: the axis, its limits and the number at risk are given the same ones)
+  x_min_arg: {first: ["{x_min}", "NULL"]}
+  x_max_arg: {first: ["{x_max}", "NULL"]}
+  x_ticks: {if: "{x_breaks}", then: "c({x_break_text})", else: 'time_breaks("{time_unit}", max(km_fit$time), {x_min_arg}, {x_max_arg})'}
+  x_reach: {value: '\(x, b = {x_ticks}) range(x, b[b <= x[2] + 0.05 * diff(x)], na.rm = TRUE)'}
   use_ref_x: {if: "{ref_x}", then: true}
   use_ref_y: {if: "{ref_y}", then: true}
   use_shapes: {if: "{shapes}", then: true}
@@ -576,7 +580,7 @@ content:
   - scale_linetype_manual: {values: "{linetypes}", labels: !r "{legend_labels}"}
     id: linetype
     when: "{use_linetypes}"
-  - scale_x_continuous: {breaks: "{x_breaks}", limits: !r "{x_reach}"}
+  - scale_x_continuous: {breaks: !r "{x_ticks}", limits: !r "{x_reach}"}
     id: x_scale
   - scale_y_continuous: {breaks: !r "{y_ticks}", labels: !r "{y_tick_labels}"}
     id: y_scale
