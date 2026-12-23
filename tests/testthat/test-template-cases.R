@@ -414,3 +414,73 @@ test_that("SR1319: t_hierarchy by two variables prints the arms' N and the Total
     expect_equal(grepl("Total(N=11)", x, fixed = TRUE), tot == "true")
   }
 })
+
+test_that("SR1319: t_hierarchy two or three by columns with a Total, event_count and worst_var together: they work, or stop clearly", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  d <- tc_study(withr::local_tempdir())
+  suppressMessages(copy_series_templates(d, "tflspec_v1/t_hierarchy"))
+  base <- c("  name: tflspec_v1/t_hierarchy", "  population: SAF", "  from: ADLB", "  hierarchy: [PARAMCD, AVISIT]")
+  run <- function(by, tot, opt = character()) tc_flat(tc_text(d, "T-G1", c(base, paste0("  by: ", by), paste0("  total: ", tot), opt)))
+  # by hand (ADLB has one row a subject): HIGH is subjects 3 (Placebo F), 9 (Placebo M), 2 (Drug 10 F)
+  for (by in c("[TRT01A, SEX]", "[TRT01A, SEX, AGEGR1]")) for (tot in c("true", "false")) {
+    for (opt in list(character(), "  event_count: true", c("  worst_var: ANRIND", "  worst_levels: [NORMAL, LOW, HIGH]"))) {
+      x <- run(by, tot, opt)
+      info <- paste(by, tot, paste(opt, collapse = " "))
+      expect_false(grepl("N=NA", x, fixed = TRUE), info = info)
+      expect_match(x, "Drug10(N=5)Placebo(N=6)", fixed = TRUE, info = info)
+      expect_equal(grepl("Total(N=11)", x, fixed = TRUE), tot == "true", info = info)
+      if (any(grepl("event_count", opt))) expect_match(x, "Events", fixed = TRUE, info = info)
+    }
+  }
+  # the three together, two by columns: the Total's group has two columns (n (%) and Events),
+  # so the second line keeps the values only; without a Total it has each cell's N
+  expect_match(run("[TRT01A, SEX]", "true", "  event_count: true"), "FMFMTotal", fixed = TRUE)
+  expect_match(run("[TRT01A, SEX]", "false", "  event_count: true"), "F(N=3)M(N=2)F(N=3)M(N=3)", fixed = TRUE)
+  expect_error(tc_text(d, "T-G2", c(base, "  by: [TRT01A, SEX]", "  event_count: true", "  worst_var: ANRIND", "  worst_levels: [NORMAL, LOW, HIGH]")),
+               "event_count and worst_var")
+})
+
+test_that("SR1319: t_hierarchy by two columns with a Total and event_count: each arm-and-sex cell's n and events against the data, and the four cells add up to the Total", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  d <- tc_study(withr::local_tempdir())
+  # the events: subject, system, term (a subject can have a term twice)
+  ae <- data.frame(USUBJID = sprintf("DMY-%03d", c(1, 1, 1, 2, 3, 3, 4, 7, 8, 8, 9, 10, 10, 10, 11)),
+    AEBODSYS = c("GI", "GI", "SKIN", "GI", "GI", "GI", "SKIN", "GI", "GI", "GI", "SKIN", "GI", "SKIN", "SKIN", "GI"),
+    AEDECOD = c("Nausea", "Nausea", "Rash", "Nausea", "Vomiting", "Nausea", "Rash", "Nausea", "Vomiting", "Vomiting",
+                "Rash", "Nausea", "Rash", "Rash", "Nausea"),
+    TRTEMFL = "Y", STUDYID = "DMY-001", stringsAsFactors = FALSE)
+  haven::write_xpt(ae, file.path(d, "adam", "adae.xpt"))
+  suppressMessages(.test_study_init(d, adam = "adam", study_id = "TC-1", overwrite = TRUE))
+  suppressMessages(copy_series_templates(d, "tflspec_v1/t_hierarchy"))
+  writeLines(c("id: T-G9", "kind: table", "label: x", "template:", "  name: tflspec_v1/t_hierarchy", "  population: SAF",
+               "  from: ADAE", "  where: !r TRTEMFL == \"Y\"", "  hierarchy: [AEBODSYS, AEDECOD]", "  by: [TRT01A, SEX]",
+               "  total: true", "  event_count: true"), file.path(d, "spec", "outputs", "T-G9.yml"))
+  ard <- as.data.frame(suppressMessages(tfl_build_ard(tfl_read_study_spec(d), dir = d, output_id = "T-G9", save = FALSE)))
+  ch <- function(col) vapply(col, function(z) if (length(z)) as.character(z)[1L] else NA_character_, "")
+  ard <- ard[ard$stat_name %in% c("n", "events") & ard$analysis_id != "BIGN", , drop = FALSE]
+  a <- data.frame(id = ard$analysis_id, g1 = ch(ard$group1_level), g2 = ch(ard$group2_level),
+                  lev = ch(ard$variable_level), stat = ard$stat_name, x = as.numeric(unlist(ard$stat)), stringsAsFactors = FALSE)
+  # the safety set by hand: odd subjects Placebo, even Drug 10; 1 to 6 F, 7 to 11 M
+  n <- 1:11
+  sub <- data.frame(USUBJID = sprintf("DMY-%03d", n), arm = ifelse(n %% 2 == 1, "Placebo", "Drug 10"), sex = ifelse(n <= 6, "F", "M"))
+  ae <- merge(ae, sub, by = "USUBJID")
+  for (what in list(list(id = "ANY", rows = rep(TRUE, nrow(ae)), lev = "TRUE"),
+                    list(id = "L2", rows = ae$AEDECOD == "Nausea", lev = "Nausea"))) {
+    got <- a[a$id == what$id & a$lev == what$lev, ]
+    tot_n <- 0; tot_e <- 0
+    for (arm in c("Drug 10", "Placebo")) for (sx in c("F", "M")) {
+      r <- ae[what$rows & ae$arm == arm & ae$sex == sx, ]
+      en <- length(unique(r$USUBJID)); ee <- nrow(r)
+      expect_equal(got$x[got$g1 == arm & got$g2 %in% sx & got$stat == "n"], en, info = paste(what$id, arm, sx, "n"))
+      expect_equal(got$x[got$g1 == arm & got$g2 %in% sx & got$stat == "events"], ee, info = paste(what$id, arm, sx, "events"))
+      tot_n <- tot_n + en; tot_e <- tot_e + ee
+    }
+    # the Total's two columns (n (%), Events): the four cells' sum, as a subject is in one cell
+    expect_equal(got$x[got$g1 == "n (%)" & got$stat == "n"], tot_n, info = paste(what$id, "Total n"))
+    expect_equal(got$x[got$g1 == "Events" & got$stat == "events"], tot_e, info = paste(what$id, "Total events"))
+  }
+  # (any event: 9 subjects, 15 events; Nausea: 6 subjects, 7 events)
+  expect_equal(c(sum(a$x[a$id == "ANY" & a$g1 == "n (%)" & a$stat == "n"]), sum(a$x[a$id == "ANY" & a$g1 == "Events"])), c(9, 15))
+})
