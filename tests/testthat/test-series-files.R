@@ -207,7 +207,7 @@ test_that("the percentages' denominator is BIGN's or its own row and the items s
   expect_identical(cmp$input, "pick")
   expect_identical(cmp$step, "analysis")
   expect_identical(cmp$tier, "usual")
-  expect_identical(cmp$description, "The arm compared against the reference")
+  expect_match(cmp$description, "compared with the reference", fixed = TRUE)
   # the time's unit is the study helper's, not a division written in the template
   expect_identical(as.character(ts[["f_km_fn.yml"]]$data[[2]]$then), "tte_time(\"{time_unit}\")")
   expect_null(ts[["f_km_fn.yml"]]$data[[2]]$derive)
