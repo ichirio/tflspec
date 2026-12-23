@@ -40,7 +40,7 @@ set for now.  Its program (\code{\link[=tfl_report_code]{tfl_report_code()}}) th
 A report that says its widths is left as it is.  A table that cannot be
 built (its data missing) is left too, and named in a message.
 
-A listing (code, or the \code{listing} template) whose data can be read gets
+A listing (code, or a listing template: l_records) whose data can be read gets
 its widths from \code{rtfreporter::fit_listing_widths()} instead: the records
 as its program reads them (its \code{where}, its subjects), the report's page
 and font, written as whole numbers (\code{listing_col(width = )}; for the
