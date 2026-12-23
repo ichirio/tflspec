@@ -26,7 +26,7 @@ rp_made <- function(o, study = NULL) {
 
 # partner arguments beside each template's report: given and not given
 rp_cases <- function() {
-  cells <- list(list(line = "1", cols = ".values", text = "{col}"))
+  cells <- list(list(line = "1", cols = ".values", text = "{col1} {col2}"))
   c(lapply(stats::setNames(nm = names(ep_reports)), function(nm) list(nm, list())),
     list(hier_header = list("t_hierarchy", list(col_header = cells)),
          hier_worst = list("t_hierarchy", list(worst_var = "AESEV")),

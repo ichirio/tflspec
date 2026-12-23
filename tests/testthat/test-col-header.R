@@ -118,7 +118,8 @@ test_that("SR1400, SR1402: a child template's default header is used when it fit
   f <- list.files(st, "^t_shift[.]yml$", recursive = TRUE, full.names = TRUE)
   writeLines(c("name: one", "extends: t_shift", "params:", "  col_header:", "    default:",
                "      - {line: '1', cols: row_label, text: Own}",
-               "      - {line: '1', cols: .values, span: TRT01A, text: \"{col}\"}"),
+               "      - {line: '1', cols: .values, span: TRT01A, text: \"{col1}\"}",
+               "      - {line: '2', cols: .values, span: each, text: \"{col}\"}"),
              file.path(dirname(f), "one.yml"))
   sp <- tfl_read_study_spec(st)
   rep <- function(by = "TRT01A", ...) tfl_output("T-1", "table", study = st, template = list(
