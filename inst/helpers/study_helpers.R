@@ -77,15 +77,24 @@ adam_codes <- function(codelist, meta = study$adam_meta) {
 # A missing value as a level of its own (a categorical variable's missing
 # row): NA becomes `label`, the last level; the other levels and their
 # order kept.  cards counts no NA, so the row needs a level.  Only where a
-# value is missing (over the whole table, not by group): `x` as it is when
-# none is (SR1378).
-#   missing_level(SEX, "Missing")
-missing_level <- function(x, label = "Missing") {
-  if (!anyNA(x)) return(x)
+# value is missing in the table (over the whole table, not by group): `x` as
+# it is when none is (SR1378).  `group`: the rows that are in a group
+# (in_group()); a missing value of a subject no group counts is not the
+# table's.
+#   missing_level(SEX, "Missing", in_group(TRT01A))
+missing_level <- function(x, label = "Missing", group = NULL) {
+  if (!anyNA(if (is.null(group)) x else x[group %in% TRUE])) return(x)
   lv <- if (is.factor(x)) levels(x) else sort(unique(as.character(x[!is.na(x)])))
   x <- as.character(x)
   x[is.na(x)] <- label
   factor(x, levels = unique(c(lv, label)))
+}
+
+# The rows that have a group: no missing value (or blank) in any of the
+# columns given, as the tables count a subject with none in no group.
+#   dplyr::mutate(data, SEX = missing_level(SEX, "Missing", in_group(TRT01A)))
+in_group <- function(...) {
+  !Reduce(`|`, lapply(list(...), function(v) is.na(v) | as.character(v) %in% ""))
 }
 
 # A CSV file as a data frame that keeps the codes it holds (SR1371, SR1372).
@@ -347,10 +356,10 @@ drop_unused_levels <- function(x, keep = character()) {
 # The missing value of a category as a level of its own, but only where there
 # is a missing value: a column of a table that counts the records with no
 # category (a shift table's category after baseline); `x` as it is when none
-# lacks it.
-#   post_missing_level(ANRIND, "Missing")
-post_missing_level <- function(x, label = "Missing") {
-  if (anyNA(x)) missing_level(x, label) else x
+# of the rows in a group lacks it.
+#   post_missing_level(ANRIND, "Missing", in_group(TRT01A))
+post_missing_level <- function(x, label = "Missing", group = NULL) {
+  missing_level(x, label, group)
 }
 
 # The ids in front: the report, the analysis and its analysis set.  A cards

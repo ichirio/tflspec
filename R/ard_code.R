@@ -300,7 +300,7 @@
                        "order_arms", "order_levels", "bind_items",
                        "blank_as_na", "read_csv_data", "missing_level", "tte_time", "tfl_ard_min_n",
                        "tfl_min_n", "tfl_check_groups", "ard_or_none", "ard_regression_checked",
-                       "drop_no_group", "post_missing_level", "listed_levels", "drop_unused_levels")
+                       "drop_no_group", "post_missing_level", "listed_levels", "drop_unused_levels", "in_group")
 
 # The event of a time to event, as every writer writes it: CNSR 0 is the
 # event, any other value (1, 2, ... one a censoring reason) a censoring.
@@ -2756,7 +2756,10 @@
   lab <- .item_cell(r, "missing_label")
   if (is.na(lab)) lab <- "Missing"
   v <- .split_bar(r$variables %||% NA)
-  sprintf("%s = missing_level(%s, %s)", v, v, q(lab))
+  # (only the rows of a group: a subject no group counts is not the table's)
+  by <- .split_bar(r$by %||% NA)
+  grp <- if (length(by) && !anyNA(by)) sprintf(", in_group(%s)", paste(by, collapse = ", ")) else ""
+  sprintf("%s = missing_level(%s, %s%s)", v, v, q(lab), grp)
 }
 
 # analyses: {per: level} (a hierarchical item): each depth an analysis of
