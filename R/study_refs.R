@@ -91,7 +91,8 @@
 .study_refs_eval <- function(content, lists) {
   if (inherits(content, "tfl_r") || !is.list(content)) return(content)
   env <- new.env(parent = baseenv())
-  assign("study", list(codelists = lists %||% list()), envir = env)
+  # (by exact name, as the program reads them: a list the study has not got stops)
+  assign("study", list(codelists = .helpers_env()$codelists_exact(lists %||% list())), envir = env)
   one <- function(v) {
     if (.has_study_ref(v)) return(eval(str2lang(as.character(unclass(v))), env))
     if (is.list(v) && !is.object(v)) {

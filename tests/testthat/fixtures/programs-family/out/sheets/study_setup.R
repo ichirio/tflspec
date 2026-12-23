@@ -65,6 +65,10 @@ options(rtfreporter.rounding = "r", cards.round_type = "round-to-even")
 # runs (a program: the global environment; a preview: its own)
 source("programs/study_helpers.R", local = environment())
 
+# the study's code lists, read by their exact name: study$codelists$X for a list
+# the study has not got stops and says so (no part of a name is matched)
+study$codelists <- codelists_exact(study$codelists)
+
 # ==== ARD: what the ARD programs use ========================================
 
 # (no ARD definition: the study has no ARD programs yet)
