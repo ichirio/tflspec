@@ -1,0 +1,72 @@
+# A report's own `where:` (`!is.na(USUBJID)`) and own `then:`
+# (`dplyr::filter(!is.na(USUBJID))`) on a data row its template has too let every
+# record through, so the finished RTF must be the same as without them
+# (SR1379, SR1380).  Every template of the series (ep_reports), every data row of
+# its resolved report.  By default a short form (a few templates, a few minutes);
+# every template with TFLSPEC_HEAVY=true (about 40 minutes).
+
+sw_short <- c("f_forest_hr", "f_km", "t_by_visit", "t_hierarchy", "t_listing_summary")
+# a report of the template that stops before the row is looked at (no own row involved),
+# or whose base run is no use as it stands: named, with the reason
+sw_excused <- character()
+
+sw_lines <- function(tp) {
+  l <- ep_reports[[tp]]
+  # (the forest plot: the study's data has SAF and a Control arm)
+  if (tp == "f_forest_hr") l <- sub("  param: OS", "  param: OS\n  population: SAF\n  ref: Control", l, fixed = TRUE)
+  unlist(strsplit(l, "\n", fixed = TRUE))
+}
+
+sw_run <- function(d, lines, id = "X-1") {
+  f <- file.path(d, "spec", "outputs", paste0(id, ".yml"))
+  writeLines(c(paste0("id: ", id), lines), f)
+  on.exit(unlink(f))
+  r <- tryCatch({
+    st <- tfl_read_study_spec(d)
+    suppressWarnings(suppressMessages(tfl_build_ard(st, dir = d, output_id = id, save = TRUE)))
+    suppressWarnings(suppressMessages(tfl_run_output(tfl_read_output(f), dir = d)))
+    NULL
+  }, error = function(e) paste("STOP:", gsub("\\s+", " ", conditionMessage(e))))
+  if (!is.null(r)) return(list(stop = r))
+  o <- list.files(d, paste0("^", id, "[.]rtf$"), recursive = TRUE, full.names = TRUE)
+  if (!length(o)) return(list(stop = "no rtf"))
+  t <- gsub(id, "ID", readLines(o[1L], warn = FALSE))
+  t <- gsub("[0-9]{2}[A-Za-z]{3}20[0-9]{2} +[0-9:]+", "T", t)
+  unlink(o)
+  list(text = t)
+}
+
+test_that("SR1379/SR1380: an own where and an own then that let every record through leave each template's RTF the same, row by row", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  d <- withr::local_tempdir("own-where-sweep")
+  suppressMessages(tplfig_study(file.path(d, "s"), c("adsl", "adae", "adtte", "adlb", "adrs", "advs"), id = "SW-1"))
+  d <- file.path(d, "s")
+  suppressMessages(copy_series_templates(d, paste0("tflspec_v1/", names(ep_reports))))
+  tps <- names(ep_reports)
+  if (!identical(Sys.getenv("TFLSPEC_HEAVY"), "true")) tps <- intersect(tps, sw_short)
+  own <- c(where = "!is.na(USUBJID)", then = "dplyr::filter(!is.na(USUBJID))")
+  # the excused ones still stop; one that works again must leave the list
+  for (tp in names(sw_excused)) {
+    expect_false(is.null(sw_run(d, sw_lines(tp))$stop), info = paste(tp, "works again: take it off sw_excused (", sw_excused[[tp]], ")"))
+  }
+  for (tp in tps) {
+    L <- sw_lines(tp)
+    base <- sw_run(d, L)
+    if (!is.null(base$stop)) {
+      # (a report that does not run as it stands is not a sweep's: say which)
+      expect_true(FALSE, info = paste(tp, "does not run as it stands:", substr(base$stop, 1, 160)))
+      next
+    }
+    f <- withr::local_tempfile(fileext = ".yml")
+    writeLines(c("id: X-1", L), f)
+    o <- tfl_template_resolve(tfl_read_output(f), study = NULL)
+    ids <- unique(unlist(lapply(o$data, function(r) if (is.list(r)) as.character(unlist(r$id))[1L])))
+    for (row in ids) for (k in names(own)) {
+      x <- sw_run(d, c(L[1L], "data:", paste0("  - id: ", row), paste0("    ", k, ": !r '", own[[k]], "'"), L[-1L]))
+      info <- paste(tp, row, k)
+      expect_null(x$stop, info = paste(info, x$stop))
+      if (is.null(x$stop)) expect_identical(x$text, base$text, info = info)
+    }
+  }
+})
