@@ -134,3 +134,21 @@ test_that("f_km_fn, sample_km_fn, sample_km_hybrid: the same ticks as f_km", {
   p <- km_plot("f_km_fn", 24, "  x_breaks: [0, 8, 16, 24]")
   expect_equal(axis_ticks(p), c(0, 8, 16, 24))
 })
+
+test_that("a program written new never calls time_breaks() without fig_setup.R defining it", {
+  # (SR1392) the figure programs source programs/tfl/fig_setup.R, which is written from the
+  # package each time (a save, a batch run): an older file gets the helper at the next one
+  code <- tfl_fig_setup_code()
+  expect_true(any(grepl("^time_breaks <- function", code)))
+  fx <- file.path("fixtures", "programs-family", "out", "sample", "tfl", "F-14-2-3.R")
+  skip_if_not(file.exists(fx))
+  prog <- readLines(fx, warn = FALSE)
+  expect_true(any(grepl("time_breaks(", prog, fixed = TRUE)))
+  expect_true(any(grepl("fig_setup.R", prog, fixed = TRUE)))
+  # the step depends on the shown range alone: the curves' end (or x_max), not the group order,
+  # and no KM figure template has page_by: a figure is one axis (a table's pages are rows)
+  for (t in c("f_km", "f_km_fn", "sample_km_fn", "sample_km_hybrid")) {
+    y <- yaml::read_yaml(system.file("series", "tflspec_v1", "templates", paste0(t, ".yml"), package = "tflspec"))
+    expect_false("page_by" %in% names(y$args), info = t)
+  }
+})
