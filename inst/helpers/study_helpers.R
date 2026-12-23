@@ -336,6 +336,28 @@ drop_no_group <- function(data, by) {
 # category (a shift table's category after baseline); `x` as it is when none
 # lacks it.
 #   post_missing_level(ANRIND, "Missing")
+# The subject data of a table paged by a subject variable (`page_by`): the
+# variable is one row a subject, else the table stops and names it; the
+# subjects with no value get the last level, `label`.
+page_subjects <- function(data, var, label = "Missing") {
+  if (!var %in% names(data)) {
+    stop(sprintf("page_by: %s is not a variable of the subject data", var), call. = FALSE)
+  }
+  id <- intersect(c("USUBJID", "SUBJID"), names(data))[1L]
+  if (!is.na(id)) {
+    v <- as.character(data[[var]])
+    n <- tapply(v, data[[id]], function(x) length(unique(x)))
+    rows <- tabulate(match(data[[id]], unique(data[[id]])))
+    if (any(n > 1L) || any(rows > 1L)) {
+      stop(sprintf(paste0("page_by: %s is not one row a subject in the subject data (a subject has ",
+                          "more than one row or value); a page variable is one value a subject"), var),
+           call. = FALSE)
+    }
+  }
+  data[[var]] <- post_missing_level(data[[var]], label)
+  data
+}
+
 post_missing_level <- function(x, label = "Missing") {
   if (anyNA(x)) missing_level(x, label) else x
 }
@@ -750,6 +772,23 @@ drop_empty_groups <- function(ard) {
   ard[!key %in% empty, , drop = FALSE]
 }
 
+# The values of a group variable of an ARD (the pages of a table by a
+# subject variable) in their order: the factor's levels the ARD holds
+# (a code list's order, a last Missing page), else as the rows come.
+#   page_levels(ard, "SEX")
+page_levels <- function(ard, var) {
+  gk <- grep("^group[0-9]+$", names(ard), value = TRUE)
+  out <- character()
+  for (g in gk) {
+    on <- which(as.character(ard[[g]]) %in% var)
+    if (!length(on)) next
+    lv <- ard[[paste0(g, "_level")]][on]
+    f <- Find(is.factor, lv)
+    out <- c(out, if (!is.null(f)) levels(f) else unique(vapply(lv, function(x) as.character(x[[1L]]), "")))
+  }
+  unique(out[!is.na(out)])
+}
+
 # The kinds of rows an ARD has that ard_risk_diff() and keep_min_pct() read
 # (SR1019, SR1021): the nested counts of a hierarchy (context "hierarchical"
 # or "hierarchical_worst") and the counts of method `subjects` (context
@@ -806,8 +845,11 @@ drop_empty_groups <- function(ard) {
 # `pct` in "any" column, "all" of them or the "total" column.
 #   ard |> keep_min_pct(5)
 #   ard |> keep_min_pct(10, "all")
-keep_min_pct <- function(ard, pct, met_in = c("any", "all", "total")) {
+keep_min_pct <- function(ard, pct, met_in = c("any", "all", "total"), page = NULL) {
   met_in <- match.arg(met_in)
+  # (a page variable's own rows, the group counts a hierarchical stack gives
+  # for each by variable: left out, the page's N is the BIGN rows')
+  if (length(page)) ard <- ard[!as.character(ard$variable) %in% page, , drop = FALSE]
   kinds <- .row_kinds(ard)
   one <- function(x) vapply(x, function(v)
     if (length(v) && !is.na(v[[1L]])) as.character(v[[1L]]) else NA_character_, "")
@@ -836,9 +878,12 @@ keep_min_pct <- function(ard, pct, met_in = c("any", "all", "total")) {
   outside <- rep("", nrow(ard))
   for (k in seq_along(gk)) {
     above <- g[[k]] %in% vars
-    path[above] <- paste0(path[above], gl[[k]][above], "\r")
+    # (a page variable's group: each page is a table of its own, so the
+    # row's path says its page and a term is judged within it)
+    pg <- g[[k]] %in% page
+    path[above | pg] <- paste0(path[above | pg], gl[[k]][above | pg], "\r")
     depth <- depth + above
-    by <- !is.na(g[[k]]) & !above
+    by <- !is.na(g[[k]]) & !above & !pg
     outside[by] <- paste0(outside[by], gl[[k]][by], "\r")
   }
   column <- outside
@@ -1254,7 +1299,7 @@ ard_hierarchical_worst <- function(data, variables, worst, denominator, id, by =
 # conf.high -- proportions, as p is.  A table reads them as a comparison
 # column (rtfreporter's plan_compare()).
 #   ard |> ard_risk_diff(c("Drug X", "Placebo"))
-ard_risk_diff <- function(ard, arms, method = "newcombe", conf_level = 0.95) {
+ard_risk_diff <- function(ard, arms, method = "newcombe", conf_level = 0.95, page = NULL) {
   method <- match.arg(method, "newcombe")
   arms <- as.character(arms)
   if (length(arms) != 2L) {
@@ -1282,6 +1327,13 @@ ard_risk_diff <- function(ard, arms, method = "newcombe", conf_level = 0.95) {
   if (!any(on)) {
     # (no hierarchical row left -- no record, or min_pct dropped all: no
     # difference's row; the table shows its empty_text)
+    return(structure(ard[0L, , drop = FALSE], class = c("card", "tbl_df", "tbl", "data.frame")))
+  }
+  if (!any(has) && length(page) &&
+      all(unlist(lapply(gk, function(k) as.character(ard[[k]][on]))) %in%
+            c(page, as.character(ard$variable[on]), NA_character_))) {
+    # (the rows of a table's Total column, by its page alone: no arm, no
+    # difference)
     return(structure(ard[0L, , drop = FALSE], class = c("card", "tbl_df", "tbl", "data.frame")))
   }
   if (!any(has)) {
@@ -1456,7 +1508,7 @@ complete_hierarchy <- function(ard, variables, under = list(), when_none = FALSE
 # tfl_bign_drop() are these two).
 #   bign <- bign_values(ard, labels = c(A = "Drug A"), total = "Total")
 #   ard <- bign_drop(ard)
-bign_values <- function(ard, labels = NULL, total = NULL) {
+bign_values <- function(ard, labels = NULL, total = NULL, page = NULL) {
   kept <- attr(ard, "tfl_bign", exact = TRUE)
   has <- "analysis_id" %in% names(ard) && any(as.character(ard[["analysis_id"]]) %in% "BIGN")
   if (!has && is.data.frame(kept)) ard <- kept
@@ -1515,6 +1567,35 @@ bign_values <- function(ard, labels = NULL, total = NULL) {
     }
   }
   if (all(!nzchar(nm))) return(list(n = unname(n[1L])))
+  # (a page for each value of `page`, a subject variable: each page's own
+  # N, the function a page's table calls with its rows; a column of the
+  # page key's name holds the value)
+  if (!is.null(page)) {
+    gk <- grep("^group[0-9]+$", names(b), value = TRUE)
+    pl <- rep(NA_character_, nrow(b))
+    for (g in gk) {
+      on <- as.character(b[[g]]) %in% page
+      pl[on] <- vapply(b[[paste0(g, "_level")]][on], function(x) as.character(x[[1L]]), "")
+    }
+    keep <- nzchar(nm) & !is.na(pl)
+    labels <- unlist(labels)
+    arm <- nm[keep]
+    if (is.character(labels) && !is.null(names(labels))) {
+      hit <- arm %in% names(labels)
+      arm[hit] <- unname(labels[arm[hit]])
+    }
+    per <- lapply(split(seq_len(sum(keep)), pl[keep]), function(i) {
+      v <- stats::setNames(as.numeric(unlist(b$stat))[keep][i], arm[i])
+      if (is.character(total) && length(total) == 1L && !is.na(total) && nzchar(total) && !total %in% names(v))
+        v <- c(v, stats::setNames(sum(v), total))
+      v
+    })
+    return(list(n = function(data) {
+      lv <- unique(as.character(unlist(data[[page]])))
+      lv <- lv[!is.na(lv)]
+      if (length(lv) == 1L && lv %in% names(per)) per[[lv]] else NULL
+    }))
+  }
   n <- n[nzchar(nm)]
   labels <- unlist(labels)
   if (is.character(labels) && !is.null(names(labels))) {
