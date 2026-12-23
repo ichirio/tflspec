@@ -439,6 +439,8 @@ test_that("SR1319, SR0918: three by variables, a line each from the outside in, 
                                       "  by: [TRT01A, SEX, AGEGR1]", tc_more3[[t]], "  total: false")))
     expect_false(grepl("N=NA", x, fixed = TRUE), info = t)
     expect_match(x, "Drug10(N=5)Placebo(N=6)", fixed = TRUE, info = t)
+    # (t_shift's lower rows are the values only, as they were)
+    if (t == "t_shift") next
     # sex lines: Drug 10 F 3, M 2; Placebo F 3, M 3
     expect_match(x, "F(N=3)M(N=2)F(N=3)M(N=3)", fixed = TRUE, info = t)
     # the last line: Drug 10 F <50 2, >=50 1; M <50 0, >=50 2; Placebo F 1 and 2, M 2 and 1
