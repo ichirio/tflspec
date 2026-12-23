@@ -9,7 +9,6 @@ sw_short <- c("f_forest_hr", "f_km", "t_by_visit", "t_hierarchy")
 # a report of the template that stops before the row is looked at (no own row involved),
 # or whose base run is no use as it stands: named, with the reason
 sw_excused <- c(
-  sample_dm_fn = "its table_plan() card is not in the study's functions here",
   t_listing_summary = "the plain report puts two rows in one cell (the test data has no unique subject row)")
 
 sw_lines <- function(tp) {
