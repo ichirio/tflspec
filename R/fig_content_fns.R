@@ -581,9 +581,10 @@ tfl_scatter_points <- function(data, x, y, by = NULL, facet = NULL, log_x = FALS
   out[[y]] <- yv[!na & !bad]
   if (length(by)) {
     g <- out[[by]]
-    if (!is.factor(g)) {
-      cl <- .fig_codelist(by, NULL, env)
-      lv <- unique(as.character(g))
+    cl <- .fig_codelist(by, NULL, env)
+    # (a factor the code list does not order, as the data's own, stays as it is)
+    if (!is.factor(g) || length(cl)) {
+      lv <- if (is.factor(g)) levels(droplevels(g)) else unique(as.character(g))
       g <- factor(as.character(g), levels = c(intersect(names(cl), lv), setdiff(lv, names(cl))))
     }
     out[[by]] <- g
