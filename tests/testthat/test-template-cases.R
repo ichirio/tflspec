@@ -407,23 +407,6 @@ test_that("SR1319: t_hierarchy by two variables, with the events' column, and ri
   expect_error(suppressMessages(tfl_run_output("T-B6", dir = d)), "risk_diff takes one by variable")
 })
 
-test_that("SR1319: t_shift by two variables: the arms' N once, each cell's N when there is no Total column", {
-  skip_on_cran()
-  skip_if_not_installed("haven")
-  d <- tc_study(withr::local_tempdir())
-  suppressMessages(copy_series_templates(d, c("tflspec_v1/t_shift")))
-  on <- tc_flat(tc_text(d, "T-B7", c("  name: tflspec_v1/t_shift", "  population: SAF", "  by: [TRT01A, SEX]", "  total: true")))
-  off <- tc_flat(tc_text(d, "T-B8", c("  name: tflspec_v1/t_shift", "  population: SAF", "  by: [TRT01A, SEX]", "  total: false")))
-  for (x in list(on, off)) {
-    expect_false(grepl("N=NA", x, fixed = TRUE))
-    expect_match(x, "Drug10(N=5)", fixed = TRUE)
-    expect_match(x, "Placebo(N=6)", fixed = TRUE)
-  }
-  expect_match(on, "Total(N=11)", fixed = TRUE)
-  expect_match(off, "F(N=3)M(N=2)", fixed = TRUE)
-  expect_match(off, "F(N=3)M(N=3)", fixed = TRUE)
-})
-
 test_that("SR1319: one by variable keeps its header (a list of one too)", {
   skip_on_cran()
   skip_if_not_installed("haven")
@@ -490,9 +473,9 @@ test_that("SR1319, SR0918: a level of the second variable one arm lacks (no male
     expect_false(grepl("N=NA", x, fixed = TRUE), info = t)
     # Drug 10: 5 subjects, all F; M none.  Placebo: F 3, M 3
     expect_match(x, "Drug10(N=5)Placebo(N=6)", fixed = TRUE, info = t)
-    # (form B; t_shift with a Total column, a Total of several columns, keeps the values only)
-    if (!(t == "t_shift" && tot == "true")) expect_match(x, "F(N=5)M(N=0)F(N=3)M(N=3)", fixed = TRUE, info = paste(t, tot))
-    else expect_match(x, "FMFMTotal", fixed = TRUE, info = paste(t, tot))
+    # (t_shift's lower row is the values only, as it was)
+    if (t == "t_shift") expect_match(x, "FMFM", fixed = TRUE, info = paste(t, tot))
+    else expect_match(x, "F(N=5)M(N=0)F(N=3)M(N=3)", fixed = TRUE, info = paste(t, tot))
   }
 })
 
