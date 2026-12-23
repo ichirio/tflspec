@@ -80,7 +80,8 @@
 # (a row's `code` or `then`, the analysis's own `code`) or, for the counts
 # (`counts`), reduced to one record a subject (`distinct`: the record kept
 # is not known here; the N's rows read whole only miss a difference); else
-# those no `derive` on the way (its analysis data's, its own) makes.  The
+# those no `derive` on the way (its analysis data's, its own; not one that only
+# makes the missing values a level) makes.  The
 # values a program makes cannot be compared: nothing is said of them (as
 # for a condition that cannot be run)
 .n_known_vars <- function(ad, r, vars, counts = TRUE) {
@@ -90,7 +91,11 @@
   col <- function(df, k) if (k %in% names(df)) as.character(df[[k]]) else character()
   made <- c(col(rows, "code"), col(rows, "then"), if (counts) col(rows, "distinct"), col(r, "code"))
   if (any(!is.na(made) & nzchar(made))) return(character())
-  setdiff(vars, .derive_names(stats::na.omit(c(col(rows, "derive"), col(r, "derive")))))
+  # (a derive that only gives the missing values a level of their own,
+  # missing_level() / post_missing_level(), changes no value that is counted)
+  dv <- unlist(lapply(stats::na.omit(c(col(rows, "derive"), col(r, "derive"))), .split_bar))
+  dv <- dv[!grepl("^\\s*[A-Za-z.][A-Za-z0-9._]*\\s*=\\s*(post_)?missing_level\\(", dv)]
+  setdiff(vars, .derive_names(dv))
 }
 
 # The rows of `df` the conditions keep (one value: all rows or none); NULL

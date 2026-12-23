@@ -301,7 +301,7 @@
                        "order_arms", "order_levels", "bind_items",
                        "blank_as_na", "read_csv_data", "missing_level", "tte_time", "tfl_ard_min_n",
                        "tfl_min_n", "tfl_check_groups", "ard_or_none", "ard_regression_checked",
-                       "drop_no_group", "post_missing_level", "listed_levels")
+                       "drop_no_group", "post_missing_level", "listed_levels", "say_no_records")
 
 # The event of a time to event, as every writer writes it: CNSR 0 is the
 # event, any other value (1, 2, ... one a censoring reason) a censoring.

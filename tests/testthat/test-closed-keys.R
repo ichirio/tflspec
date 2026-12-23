@@ -123,27 +123,23 @@ test_that("a resolved report: total: yes is TRUE for the template, a bad value s
   expect_error(res("maybe"), "t_summary's total is yes or no")
 })
 
-test_that("tfl_check_spec() warns when the template's where and the data row's where are both written (SR1368, K28)", {
+test_that("the template's where and the data row's where both written: both hold in the counts, the check says nothing (SR1379)", {
   d <- withr::local_tempdir("where2")
   file.copy(list.files(system.file("extdata", "spec-yaml", package = "tflspec"), full.names = TRUE),
             d, recursive = TRUE)
   copy_series_templates(d, series = "tflspec_v1")
   f <- file.path(d, "outputs", "T-14-1-1.yml")
-  rows <- function(param, row) {
-    writeLines(c("id: T-14-1-1", "kind: table", "label: x", "template:", "  name: tflspec_v1/t_summary",
-                 "  by: TRT01A", "  continuous: [AGE]", if (param) "  where: SAFFL == \"Y\"",
-                 "data:", "  - id: adsl_sub", if (row) "    where: AGE > 65"), f)
-    p <- suppressWarnings(suppressMessages(tfl_check_spec(d, adam = FALSE)))
-    p[p$output_id %in% "T-14-1-1" & p$item == "data: adsl_sub: where", , drop = FALSE]
-  }
-  both <- rows(TRUE, TRUE)
-  expect_identical(nrow(both), 1L)
-  expect_identical(both$level, "warning")
-  expect_match(both$message, "SAFFL == \"Y\"", fixed = TRUE)
-  expect_match(both$message, "AGE > 65", fixed = TRUE)
-  expect_match(both$message, "the data row's `where`", fixed = TRUE)
-  expect_identical(nrow(rows(TRUE, FALSE)), 0L)
-  expect_identical(nrow(rows(FALSE, TRUE)), 0L)
+  writeLines(c("id: T-14-1-1", "kind: table", "label: x", "template:", "  name: tflspec_v1/t_summary",
+               "  population: SAF", "  by: TRT01A", "  continuous: [AGE]", "  where: SAFFL == \"Y\"",
+               "data:", "  - id: adsl_sub", "    where: AGE > 65"), f)
+  p <- suppressWarnings(suppressMessages(tfl_check_spec(d, adam = FALSE)))
+  expect_identical(nrow(p[p$output_id %in% "T-14-1-1" & p$item == "data: adsl_sub: where", , drop = FALSE]), 0L)
+  o <- tfl_template_resolve(.series_read_yaml(f), study = list(settings = list()))
+  ad <- o$ard$analysis_data
+  row <- ad[[which(vapply(ad, function(r) as.character(unlist(r$id))[1L], "") == "adsl_sub")]]
+  w <- as.character(unclass(row$where))
+  expect_match(w, "SAFFL == \"Y\"", fixed = TRUE)
+  expect_match(w, "AGE > 65", fixed = TRUE)
 })
 
 test_that("page: a code list written under it says where it belongs", {
