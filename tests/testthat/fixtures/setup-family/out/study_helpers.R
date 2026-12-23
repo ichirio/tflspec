@@ -1655,9 +1655,11 @@ bign_values <- function(ard, labels = NULL, total = NULL, page = NULL) {
   # the same subjects again, in the Total's sum)
   k <- 1L
   cells <- NULL
+  uv <- NA_character_
   if ("variable" %in% names(b)) {
     vr <- as.character(b$variable)
-    k <- length(unique(vr))
+    uv <- unique(vr)
+    k <- length(uv)
     if (k > 1L) {
       # (the cells' N: the last column variable's values in each group of the
       # ones before it, the rows that have the groups; named arm____value)
@@ -1671,7 +1673,6 @@ bign_values <- function(ard, labels = NULL, total = NULL, page = NULL) {
         # (the rows of every variable after the first that have their groups: the last
         # one's cells, and for three variables the middle one's, counted by the
         # subjects that have its value, whatever the later ones)
-        uv <- unique(vr)
         cb <- b[vr %in% uv[-1L] & has_g, , drop = FALSE]
         if (nrow(cb)) {
           # (with a page variable it is one more group of the rows: its value is
@@ -1702,15 +1703,25 @@ bign_values <- function(ard, labels = NULL, total = NULL, page = NULL) {
   lv <- if ("variable_level" %in% names(b)) b$variable_level else rep(list(NULL), nrow(b))
   nm <- vapply(lv, function(x) if (length(x) && !is.na(x[[1L]])) as.character(x[[1L]]) else "", "")
   n <- stats::setNames(as.numeric(unlist(b$stat)), nm)
-  labels <- unlist(labels)
+  # (`labels`: code = label of the column variables, as a list named by the variable --
+  # each part of a name is relabelled by its OWN variable's labels, never another's -- or
+  # one named vector, the first variable's)
+  if (!(is.list(labels) && !is.object(labels))) labels <- unlist(labels)
+  relab <- function(x, j) {
+    l <- if (is.list(labels) && !is.object(labels)) {
+      if (length(uv) >= j && !is.na(uv[j]) && uv[j] %in% names(labels)) unlist(labels[[uv[j]]])
+      else if (is.na(uv[1L]) && j == 1L && length(labels)) unlist(labels[[1L]])
+    } else if (j == 1L) labels
+    if (is.character(l) && !is.null(names(l))) {
+      hit <- x %in% names(l)
+      x[hit] <- unname(l[x[hit]])
+    }
+    x
+  }
   # (a cell's name with its parts' labels)
   lab1 <- function(x) {
     p <- strsplit(x, "____", fixed = TRUE)[[1L]]
-    if (is.character(labels) && !is.null(names(labels))) {
-      hit <- p %in% names(labels)
-      p[hit] <- unname(labels[p[hit]])
-    }
-    paste(p, collapse = "____")
+    paste(vapply(seq_along(p), function(j) relab(p[j], j), ""), collapse = "____")
   }
   # (with more than two column variables a group of the first d variables that no
   # call counted is the sum of its cells: a subject is in one cell)
@@ -1761,11 +1772,7 @@ bign_values <- function(ard, labels = NULL, total = NULL, page = NULL) {
       pl[on] <- vapply(b[[paste0(g, "_level")]][on], function(x) as.character(x[[1L]]), "")
     }
     keep <- nzchar(nm) & !is.na(pl)
-    arm <- nm[keep]
-    if (is.character(labels) && !is.null(names(labels))) {
-      hit <- arm %in% names(labels)
-      arm[hit] <- unname(labels[arm[hit]])
-    }
+    arm <- relab(nm[keep], 1L)
     # (two column variables: each page's cells, arm____value, as the table
     # without a page has them; the groups' sums for three or more)
     cpage <- attr(cells, "page", exact = TRUE)
@@ -1791,10 +1798,7 @@ bign_values <- function(ard, labels = NULL, total = NULL, page = NULL) {
     }))
   }
   n <- n[nzchar(nm)]
-  if (is.character(labels) && !is.null(names(labels))) {
-    hit <- names(n) %in% names(labels)
-    names(n)[hit] <- unname(labels[names(n)[hit]])
-  }
+  names(n) <- relab(names(n), 1L)
   if (is.character(total) && length(total) == 1L && !is.na(total) && nzchar(total) &&
         !total %in% names(n)) {
     n <- c(n, stats::setNames(tot_n(n, cells), total))
