@@ -55,6 +55,10 @@ content <- ggsurvfit(
   ) +
   scale_colour_tfl(palette = "treatment", labels = tfl_code_labels("TRT01A")) +
   scale_fill_tfl(palette = "treatment", labels = tfl_code_labels("TRT01A")) +
+  scale_x_continuous(
+    breaks = time_breaks("days", max(km_fit$time), NULL, NULL),
+    limits = function(x, b = time_breaks("days", max(km_fit$time), NULL, NULL)) range(x, b[b <= x[2] + 0.05 * diff(x)], na.rm = TRUE)
+  ) +
   scale_y_continuous(breaks = seq(0, 1, by = tfl_num("y_by", "km"))) +
   coord_cartesian(ylim = c(0, 1)) +
   labs(x = "Time (Days)", y = "Probability of No Skin Disorder") +

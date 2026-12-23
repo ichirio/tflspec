@@ -245,7 +245,7 @@ as_special <- list(
   `tflspec_v1/f_box.param_var` = function() list("PARAM"),
   `tflspec_v1/f_box.colours` = function() list(c(`Drug X` = "#1F77B4", Control = "#D62728")),
   `tflspec_v1/f_forest_hr.comparison` = function() list("Drug X", "Control", tfl_unset()),
-  `tflspec_v1/f_forest_hr.ref` = function() list("Control", "Drug X", tfl_unset()),
+  `tflspec_v1/f_forest_hr.ref` = function() list("Control", "Drug X"),
   `tflspec_v1/f_forest_hr.n_by_arm` = function() list(c("Drug X", "Control"), tfl_unset()),
   `tflspec_v1/f_km.param` = function() list("PFS"),
   `tflspec_v1/f_km.where` = function() list(tfl_r("SEX == \"F\"")),

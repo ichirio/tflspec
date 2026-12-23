@@ -232,9 +232,16 @@ tfl_run_output <- function(output, dir = ".", overwrite = TRUE) {
 # run only here -- its plan_*() items, its widths -- so this is the step that
 # says the report can be made: tfl_run_output() writes the RTF with it, and
 # the check's build (.check_build_rows()) writes it to a temporary file
-.output_write_rtf <- function(output, content, st, file, overwrite = TRUE) {
+.output_write_rtf <- function(output, content, st, file, overwrite = TRUE, notes = NULL) {
   dir.create(dirname(file), recursive = TRUE, showWarnings = FALSE)
-  suppressMessages(rtfreporter::generate_rtfreport(tfl_report(output, content = content, study = st),
-                                                   file, overwrite = overwrite))
+  # (rtfreporter's notes while the table is laid out are said to nobody here;
+  # the check's build keeps them in `notes`, an environment: .check_unreached_rows())
+  withCallingHandlers(
+    rtfreporter::generate_rtfreport(tfl_report(output, content = content, study = st),
+                                    file, overwrite = overwrite),
+    message = function(m) {
+      if (!is.null(notes)) notes$msgs <- c(notes$msgs, conditionMessage(m))
+      invokeRestart("muffleMessage")
+    })
   file
 }

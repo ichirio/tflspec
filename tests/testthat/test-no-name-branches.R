@@ -25,7 +25,11 @@ nb_patterns <- c('identical(fn, "', 'fn %in% c("', 'startsWith(fn, "', "switch(f
                  # (#1180 step 1) the style / template names
                  'the style name "standard"',
                  'a style name "standard_<kind>"',
-                 'the template name demog')
+                 'the template name demog',
+                 # (a report's template compared with a literal or a prefix,
+                 # not with another report's: `o$template$name == "..."`,
+                 # `tn %in% c("...")`, `grepl("^km", tn)`)
+                 'a template name compared with a literal or a prefix')
 
 # a card's name as a whole quoted literal (see nb_regex below)
 nb_card <- '"(?:(?:plan|fig|tfl)_[A-Za-z0-9_.]*|table_plan|normalize_ard|rework)"'
@@ -63,7 +67,15 @@ nb_regex <- c(
   # `demog` as a value, and the call that asks whether a template is demog's
   # (not the template's own definition, nor the name test counted above)
   'the template name demog' =
-    '(?<![[:alnum:]_.\\\\])(?<!\\.tfl_template[(])(?<!\\.tpl_object[(])(?<!identical[(]name, )"demog"|[.]tpl_is_demog[(]'
+    '(?<![[:alnum:]_.\\\\])(?<!\\.tfl_template[(])(?<!\\.tpl_object[(])(?<!identical[(]name, )"demog"|[.]tpl_is_demog[(]',
+  # a template's name (`template$name`, `tpl$name`, `tn`, `tname`) against a
+  # quoted literal: ==, !=, %in% c("..."), identical(.., "..") in either
+  # order, grepl("..", name) and startsWith(name, "..")
+  'a template name compared with a literal or a prefix' = paste0(
+    '(?:template[$]name|tpl[$]name|(?<![A-Za-z0-9_.$])(?:tn|tname|tpl_name))',
+    ' *(?:[=!]= *"|%in% *c[(]"|, *"[^"]*"[)])',
+    '|(?:grepl|startsWith)[(](?:"[^"]*", *)?(?:[A-Za-z0-9_.$]+[$])?(?:template[$]name|tpl[$]name|tn|tname|tpl_name)\\b',
+    '|"[^"]*" *(?:[=!]=|%in%) *(?:[A-Za-z0-9_.$]+[$])?(?:template[$]name|tpl[$]name|tn|tname)\\b')
 )
 
 nb_count <- function(t, p) {

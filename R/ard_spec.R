@@ -1455,6 +1455,10 @@ tfl_ard_spec_hash <- function(spec, output_id, dir = ".", codelists = NULL) {
 
 .ard_output_hash <- function(spec, output_id, dir = ".", codelists = NULL) {
   a <- spec$analyses[spec$analyses$output_id %in% output_id, , drop = FALSE]
+  # (ANY_RECORD, the subjects with a record, is added by tflspec's own build from the
+  # report's other rows and is no part of the definition: an ARD built in the R
+  # console and the app's, whose definition has none, have one fingerprint)
+  a <- a[!a$analysis_id %in% .any_record_id, , drop = FALSE]
   a <- a[vapply(a, function(v) !all(is.na(v)), NA)]
   # (a path with `/` for `\`, a file with its line ends as \n: R/fingerprint.R)
   src <- .fp_path(.split_bar(.study_value(spec, "source", NA)))

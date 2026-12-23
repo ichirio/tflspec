@@ -335,15 +335,11 @@ tc_by2_header <- function(x, tot) {
   expect_false(grepl("N=NA", x, fixed = TRUE))
   expect_match(x, "Drug10(N=5)", fixed = TRUE)
   expect_match(x, "Placebo(N=6)", fixed = TRUE)
-  # (no Total column: each cell's N under the arm; with one the lines keep the values only)
-  if (tot == "false") {
-    expect_match(x, "F(N=3)M(N=2)", fixed = TRUE)
-    expect_match(x, "F(N=3)M(N=3)", fixed = TRUE)
-  } else {
-    expect_match(x, "FMFMTotal", fixed = TRUE)
-  }
-  expect_equal(lengths(regmatches(x, gregexpr("Total", x, fixed = TRUE))), 2L * (tot == "true"))
-  # (the heading line and the inner line each say "Total")
+  # (form B: each cell's N under the arm, the cell under the Total empty)
+  expect_match(x, "F(N=3)M(N=2)", fixed = TRUE)
+  expect_match(x, "F(N=3)M(N=3)", fixed = TRUE)
+  expect_equal(lengths(regmatches(x, gregexpr("Total", x, fixed = TRUE))), 1L * (tot == "true"))
+  # (the heading line says "Total" once, the cell under it is empty)
   expect_equal(grepl("Total(N=11)", x, fixed = TRUE), tot == "true")
 }
 
@@ -411,23 +407,6 @@ test_that("SR1319: t_hierarchy by two variables, with the events' column, and ri
   expect_error(suppressMessages(tfl_run_output("T-B6", dir = d)), "risk_diff takes one by variable")
 })
 
-test_that("SR1319: t_shift by two variables: the arms' N once, each cell's N when there is no Total column", {
-  skip_on_cran()
-  skip_if_not_installed("haven")
-  d <- tc_study(withr::local_tempdir())
-  suppressMessages(copy_series_templates(d, c("tflspec_v1/t_shift")))
-  on <- tc_flat(tc_text(d, "T-B7", c("  name: tflspec_v1/t_shift", "  population: SAF", "  by: [TRT01A, SEX]", "  total: true")))
-  off <- tc_flat(tc_text(d, "T-B8", c("  name: tflspec_v1/t_shift", "  population: SAF", "  by: [TRT01A, SEX]", "  total: false")))
-  for (x in list(on, off)) {
-    expect_false(grepl("N=NA", x, fixed = TRUE))
-    expect_match(x, "Drug10(N=5)", fixed = TRUE)
-    expect_match(x, "Placebo(N=6)", fixed = TRUE)
-  }
-  expect_match(on, "Total(N=11)", fixed = TRUE)
-  expect_match(off, "F(N=3)M(N=2)", fixed = TRUE)
-  expect_match(off, "F(N=3)M(N=3)", fixed = TRUE)
-})
-
 test_that("SR1319: one by variable keeps its header (a list of one too)", {
   skip_on_cran()
   skip_if_not_installed("haven")
@@ -460,6 +439,8 @@ test_that("SR1319, SR0918: three by variables, a line each from the outside in, 
                                       "  by: [TRT01A, SEX, AGEGR1]", tc_more3[[t]], "  total: false")))
     expect_false(grepl("N=NA", x, fixed = TRUE), info = t)
     expect_match(x, "Drug10(N=5)Placebo(N=6)", fixed = TRUE, info = t)
+    # (t_shift's lower rows are the values only, as they were)
+    if (t == "t_shift") next
     # sex lines: Drug 10 F 3, M 2; Placebo F 3, M 3
     expect_match(x, "F(N=3)M(N=2)F(N=3)M(N=3)", fixed = TRUE, info = t)
     # the last line: Drug 10 F <50 2, >=50 1; M <50 0, >=50 2; Placebo F 1 and 2, M 2 and 1
@@ -494,9 +475,9 @@ test_that("SR1319, SR0918: a level of the second variable one arm lacks (no male
     expect_false(grepl("N=NA", x, fixed = TRUE), info = t)
     # Drug 10: 5 subjects, all F; M none.  Placebo: F 3, M 3
     expect_match(x, "Drug10(N=5)Placebo(N=6)", fixed = TRUE, info = t)
-    # (with a Total column the lines keep the values only: a blank cell under the Total would overlap the N cell)
-    if (tot == "false") expect_match(x, "F(N=5)M(N=0)F(N=3)M(N=3)", fixed = TRUE, info = paste(t, tot))
-    else expect_match(x, "FMFMTotal", fixed = TRUE, info = paste(t, tot))
+    # (t_shift's lower row is the values only, as it was)
+    if (t == "t_shift") expect_match(x, "FMFM", fixed = TRUE, info = paste(t, tot))
+    else expect_match(x, "F(N=5)M(N=0)F(N=3)M(N=3)", fixed = TRUE, info = paste(t, tot))
   }
 })
 
@@ -682,4 +663,138 @@ test_that("The fold: t_hierarchy min_pct is judged inside each page (SR1383), t_
   # t_shift has no page_by: two by variables and a Total make a finished RTF
   y <- tc_flat(tc_text(d, "T-C4", c("  name: tflspec_v1/t_shift", "  population: SAF", "  by: [TRT01A, AGEGR1]", "  total: true")))
   expect_match(y, "Drug10(N=5)Placebo(N=6)Total(N=11)", fixed = TRUE)
+})
+
+# SR1378: a Missing row stands for a missing value of the table; a subject no
+# group has is not in the table, so its missing value gives none.  Nothing
+# else moves: the table is the one made without the row (N in the heading,
+# the denominators, the Total column).
+tc_miss_lines <- function(by = "TRT01A", total = FALSE, missing_row = TRUE)
+  c("  name: tflspec_v1/t_summary", "  population: ENRL", paste0("  by: [", by, "]"),
+    paste0("  total: ", tolower(total)), paste0("  missing_row: ", tolower(missing_row)),
+    "  continuous: [AGE]", "  categorical: [AGEGR1, SEX]")
+
+test_that("SR1378: the missing value of a subject with no group gives no Missing row, and no number moves (with and without Total)", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  d <- tc_study(withr::local_tempdir(), "tflspec_v1/t_summary")
+  for (tot in c(FALSE, TRUE)) {
+    with <- tc_text(d, "T-M1", tc_miss_lines(total = tot))
+    without <- tc_text(d, "T-M2", tc_miss_lines(total = tot, missing_row = FALSE))
+    expect_false(grepl("Missing", with, fixed = TRUE), info = paste("total", tot))
+    expect_identical(with, without)
+  }
+})
+
+test_that("SR1378: a subject with no group and another with a group and a missing value: the row stands and counts only the second", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  d <- tc_study(withr::local_tempdir(), "tflspec_v1/t_summary")
+  f <- file.path(d, "adam", "adsl.xpt")
+  adsl <- haven::read_xpt(f)
+  adsl$AGEGR1[3L] <- NA_character_
+  haven::write_xpt(adsl, f)
+  arm <- adsl$TRT01A[3L]
+  rows <- function(total) {
+    x <- tc_text(d, "T-M3", tc_miss_lines(total = total))
+    grep("^.*Missing", strsplit(x, "\n")[[1L]], value = TRUE)
+  }
+  r <- rows(FALSE)
+  expect_length(r, 1L)
+  # one subject (the one with a group), in its arm only; the subject with no group is not counted
+  expect_match(r, "Missing0.*1.\\(16[.]7\\)$")
+  r <- rows(TRUE)
+  expect_length(r, 1L)
+  expect_match(r, "Missing0.*1.+[(]16[.]7[)].*1.+[(]9[.]1[)]$")
+})
+
+test_that("SR1378: a report's own where on the subject row (added to the template's): a missing value only among the subjects it takes out gives no Missing row", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  d <- tc_study(withr::local_tempdir(), "tflspec_v1/t_summary")
+  f <- file.path(d, "adam", "adsl.xpt")
+  adsl <- haven::read_xpt(f)
+  # (a man with a treatment group and no age group; the women have one)
+  adsl$AGEGR1[adsl$SEX == "M"][1L] <- NA_character_
+  haven::write_xpt(adsl, f)
+  made <- function(id, where) {
+    writeLines(c(paste("id:", id), "kind: table", "label: x", "template:", tc_miss_lines(),
+                 if (where) c("data:", "  - id: adsl_sub", "    where: !r 'SEX == \"F\"'")),
+               file.path(d, "spec", "outputs", paste0(id, ".yml")))
+    x <- paste(readLines(suppressWarnings(suppressMessages(tfl_run_output(id, dir = d))), warn = FALSE), collapse = "\n")
+    grepl("Missing", x, fixed = TRUE)
+  }
+  expect_true(made("T-M4", FALSE))
+  expect_false(made("T-M5", TRUE))
+})
+
+test_that("SR1319: a subject with no value of a by variable: the group's N in each row is of the subjects that have the values of that row, and the % divide by the column's N", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  d <- tc_study(withr::local_tempdir(), "tflspec_v1/t_summary")
+  a <- haven::read_xpt(file.path(d, "adam", "adsl.xpt"))
+  a$AGEGR1[3] <- NA   # Placebo, F: no third value (the age group)
+  a$SEX[4] <- NA      # Drug 10: no second value (the sex)
+  haven::write_xpt(a, file.path(d, "adam", "adsl.xpt"))
+  s <- a[a$SAFFL == "Y", ]
+  nn <- function(...) { w <- list(...); sum(Reduce(`&`, lapply(names(w), function(k) !is.na(s[[k]]) & s[[k]] == w[[k]]))) }
+  mk <- function(by, tot) tc_flat(tc_text(d, "T-Q1", c("  name: tflspec_v1/t_summary", "  population: SAF", paste0("  by: [", by, "]"),
+                                                   paste0("  total: ", tot), "  categorical: [RACE]")))
+  # two by variables: the arm's N counts the subject with no age group, the columns' N do not (they are the % denominators)
+  x2 <- mk("TRT01A, AGEGR1", "false")
+  expect_match(x2, "Drug10(N=5)Placebo(N=6)", fixed = TRUE)
+  cells2 <- sprintf("50(N=%d)=50(N=%d)", c(nn(TRT01A = "Drug 10", AGEGR1 = "<50"), nn(TRT01A = "Placebo", AGEGR1 = "<50")),
+                    c(nn(TRT01A = "Drug 10", AGEGR1 = ">=50"), nn(TRT01A = "Placebo", AGEGR1 = ">=50")))
+  expect_match(x2, paste0(cells2, collapse = ""), fixed = TRUE)
+  expect_equal(nn(TRT01A = "Placebo", AGEGR1 = "<50") + nn(TRT01A = "Placebo", AGEGR1 = ">=50"), 5)
+  # three: the middle row counts the subjects that have the sex, whatever the age group (Placebo F: 3, not 2);
+  # the subject with no sex is in no column of that row (Drug 10: F 2 and M 2 of 5)
+  x3 <- mk("TRT01A, SEX, AGEGR1", "false")
+  expect_match(x3, "Drug10(N=5)Placebo(N=6)", fixed = TRUE)
+  mid <- sprintf("F(N=%d)M(N=%d)", c(nn(TRT01A = "Drug 10", SEX = "F"), nn(TRT01A = "Placebo", SEX = "F")),
+                 c(nn(TRT01A = "Drug 10", SEX = "M"), nn(TRT01A = "Placebo", SEX = "M")))
+  expect_match(x3, paste0(mid, collapse = ""), fixed = TRUE)
+  expect_match(x3, "F(N=3)M(N=3)", fixed = TRUE)
+  # the last row: the cells' N, the % denominators (Placebo F: one each)
+  expect_match(x3, "50(N=1)=50(N=1)50(N=2)=50(N=1)", fixed = TRUE)
+  expect_false(grepl("N=NA", x3, fixed = TRUE))
+})
+
+test_that("SR1319: the Total's N is of the subjects the Total column counts (a subject with no value of a by variable is in no column), the arms' N keep the group's", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  d <- tc_study(withr::local_tempdir(), "tflspec_v1/t_summary")
+  suppressMessages(copy_series_templates(d, c("tflspec_v1/t_event")))
+  a0 <- haven::read_xpt(file.path(d, "adam", "adsl.xpt"))
+  put <- function(f) { a <- a0; f(a) -> a; haven::write_xpt(a, file.path(d, "adam", "adsl.xpt")) }
+  S <- function() tc_flat
+  run <- function(by, extra, tot = "true", name = "t_summary") tc_flat(tc_text(d, "T-Q2", c(paste0("  name: tflspec_v1/", name), "  population: SAF",
+                                          paste0("  by: [", by, "]"), paste0("  total: ", tot), extra)))
+  cat1 <- "  categorical: [RACE]"
+  # nobody missing: as before (11 in the Total, the arms 5 and 6)
+  put(identity)
+  x <- run("TRT01A, AGEGR1", cat1)
+  expect_match(x, "Drug10(N=5)Placebo(N=6)Total(N=11)", fixed = TRUE)
+  # a missing third value (subject 3: Placebo, F, no age group): the Total is 10, and so is the % denominator (4 of 10)
+  put(function(a) { a$AGEGR1[3] <- NA; a })
+  x <- run("TRT01A, AGEGR1", cat1)
+  expect_match(x, "Drug10(N=5)Placebo(N=6)Total(N=10)", fixed = TRUE)
+  expect_match(x, "ASIAN1(50.0)1(33.3)1(33.3)1(50.0)4(40.0)", fixed = TRUE)
+  # a missing second value (subject 4: Drug 10, no sex)
+  put(function(a) { a$SEX[4] <- NA; a })
+  x <- run("TRT01A, SEX", cat1)
+  expect_match(x, "Drug10(N=5)Placebo(N=6)Total(N=10)", fixed = TRUE)
+  # both, three by variables: 9
+  put(function(a) { a$AGEGR1[3] <- NA; a$SEX[4] <- NA; a })
+  x <- run("TRT01A, SEX, AGEGR1", cat1)
+  expect_match(x, "Drug10(N=5)Placebo(N=6)Total(N=9)", fixed = TRUE)
+  # page_by SEX, a missing age group on page F (subject 3): that page's Total is 5, page M's 5
+  put(function(a) { a$AGEGR1[3] <- NA; a })
+  x <- run("TRT01A, AGEGR1", cat1)
+  x <- run("TRT01A, AGEGR1", c(cat1, "  page_by: SEX"))
+  expect_match(tc_page_text(x, "F"), "Drug10(N=3)Placebo(N=3)Total(N=5)", fixed = TRUE)
+  expect_match(tc_page_text(x, "M"), "Drug10(N=2)Placebo(N=3)Total(N=5)", fixed = TRUE)
+  # t_event with event_count: the same Total
+  x <- run("TRT01A, AGEGR1", c("  from: ADLB", "  events:", "    - {id: HI, label: A high value, where: !r ANRIND == \"HIGH\"}", "  event_count: true"), name = "t_event")
+  expect_match(x, "Drug10(N=5)Placebo(N=6)Total(N=10)", fixed = TRUE)
 })

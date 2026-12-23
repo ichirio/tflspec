@@ -418,6 +418,16 @@ subj_ard <- function(total = TRUE) {
   list(ard = a, data = d)
 }
 
+test_that("SR1323 ard_risk_diff(): an arm that is no level of the by column stops, naming the levels the data have", {
+  skip_if_not_installed("cards")
+  skip_if_not_installed("ratesci")
+  e <- helper_env()
+  x <- subj_ard()
+  msg <- tryCatch(e$ard_risk_diff(x$ard, c("Drug X", "Placebo")), error = function(e) conditionMessage(e))
+  expect_match(msg, "Drug X and Placebo are not both levels of the by column (", fixed = TRUE)
+  expect_match(msg, "Control", fixed = TRUE)
+})
+
 test_that("SR1011 SR1012 SR1016 SR1017 ard_risk_diff(): a subjects ARD gives each condition's difference and interval, as ratesci does, Total unused", {
   skip_if_not_installed("cards")
   skip_if_not_installed("ratesci")

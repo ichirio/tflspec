@@ -11,6 +11,22 @@
 #  writes them too: the widths are in the report.
 # ============================================================================
 
+# The reports `ids` read from their own files (<id>.yml) alone: a save of one
+# report's edit does not read every report of the study (tflplanner#749).
+# NULL when one is not there, or its file holds something else than it: the
+# caller reads them all.
+.outputs_by_id <- function(study_dir, ids) {
+  ids <- unique(as.character(ids))
+  dir <- .outputs_dir(study_dir)
+  files <- file.path(dir, paste0(ids, ".yml"))
+  if (!length(ids) || !all(file.exists(files))) return(NULL)
+  read <- .read_output_kept(dir, files)
+  outs <- lapply(files, read)
+  ok <- vapply(seq_along(ids), function(i)
+    inherits(outs[[i]], "tfl_output") && identical(outs[[i]]$id, ids[[i]]), NA)
+  if (all(ok)) stats::setNames(outs, ids)
+}
+
 #' Write the default column widths into the reports that have none
 #'
 #' A report says its column widths: a table's `plan_columns(widths = )`, one
@@ -33,7 +49,7 @@
 #' A report that says its widths is left as it is.  A table that cannot be
 #' built (its data missing) is left too, and named in a message.
 #'
-#' A listing (code, or the `listing` template) whose data can be read gets
+#' A listing (code, or a listing template: l_records) whose data can be read gets
 #' its widths from `rtfreporter::fit_listing_widths()` instead: the records
 #' as its program reads them (its `where`, its subjects), the report's page
 #' and font, written as whole numbers (`listing_col(width = )`; for the
@@ -86,7 +102,8 @@
 #' }
 #' @export
 tfl_fill_widths <- function(study_dir = ".", output_id = NULL, assumption = TRUE) {
-  outs <- tfl_read_outputs(study_dir)
+  outs <- if (!is.null(output_id)) .outputs_by_id(study_dir, output_id)
+  if (is.null(outs)) outs <- tfl_read_outputs(study_dir)
   if (!is.null(output_id)) {
     bad <- setdiff(output_id, names(outs))
     if (length(bad)) {
@@ -105,7 +122,7 @@ tfl_fill_widths <- function(study_dir = ".", output_id = NULL, assumption = TRUE
   unset <- setdiff(unset, .ai_widths_inherited(outs[unset], study_dir))
   # the listings: their columns, from their variables and headers
   # (fitted to the data where it can be read, else a guess: tflplanner's R/ai_widths_fit.R)
-  lst <- names(outs)[vapply(outs, function(o) identical(o$kind, "listing") && .ai_listing_todo(o), NA)]
+  lst <- names(outs)[vapply(outs, function(o) identical(o$kind, "listing") && .ai_listing_todo(o, study_dir), NA)]
   # (the study read into sheets once, for the listings and for every table's
   # build: the bridge is the slow part, and the widths written below are not
   # what the ARD is made from)

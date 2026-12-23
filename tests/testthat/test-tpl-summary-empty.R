@@ -232,3 +232,131 @@ test_that("SR1267 case 7: t_dm_baseline has the sentence; a study's older copy w
   r <- sme_run(d, "S-7B", c("  categorical: [DTHFL]", "  missing_row: false"), name = "t_dm_baseline")
   expect_false(sme_has(r))
 })
+
+# SR1378: the Missing row only where a value is missing (over the table);
+# a code list or factor that has the level itself keeps it, with 0, and one
+# row when values are missing too.  The ARD (the preview) and the RTF (the
+# program's table) say the same.
+sme_levels <- function(r, id = "DTHFL") {
+  a <- r$ard[r$ard$analysis_id == id & r$ard$stat_name == "n", ]
+  lv <- vapply(a$variable_level, function(v) as.character(unlist(v))[1L], "")
+  stats::setNames(vapply(a$stat, function(s) as.numeric(unlist(s))[1L], 0), paste(lv, a$group1_level %||% ""))
+}
+
+test_that("SR1378: no Missing row when no value is missing; the code list's own Missing level stays, once, in the ARD and in the table", {
+  sme_skip()
+  all_dead <- paste0("S", 1:6)
+  d <- sme_study(file.path(tempdir(), "sme-m1"), death = all_dead)
+  on.exit(unlink(d, recursive = TRUE))
+  # nothing missing, the code list has no Missing: no Missing row
+  r <- sme_run(d, "M-1", c("  categorical: [DTHFL]", "  missing_row: true"),
+               codelists = c("  DTHFL:", "    - value: \"Y\"", "    - value: \"N\""))
+  expect_false(any(grepl("Missing", names(sme_levels(r)))))
+  expect_false(any(grepl("^Missing", r$rows)))
+  # nothing missing, the code list has Missing itself: the level stays, 0
+  cl <- c("  DTHFL:", "    - value: \"Y\"", "    - value: Missing")
+  r <- sme_run(d, "M-2", c("  categorical: [DTHFL]", "  missing_row: true"), codelists = cl)
+  m <- sme_levels(r)
+  expect_identical(unname(m[grepl("^Missing", names(m))]), c(0, 0))
+  expect_true(any(grepl("^Missing 0 0", r$rows)))
+  # the same under the label the user gives
+  cl <- c("  DTHFL:", "    - value: \"Y\"", "    - value: Unknown")
+  r <- sme_run(d, "M-3", c("  categorical: [DTHFL]", "  missing_row: true", "  missing_label: Unknown"),
+               codelists = cl)
+  expect_true(any(grepl("^Unknown 0 0", r$rows)))
+  expect_false(any(grepl("^Missing", r$rows)))
+  # values missing too (a blank is missing): one such row, with the counts
+  d2 <- sme_study(file.path(tempdir(), "sme-m2"), death = c("S1", "S2"))
+  on.exit(unlink(d2, recursive = TRUE), add = TRUE)
+  cl <- c("  DTHFL:", "    - value: \"Y\"", "    - value: Missing")
+  r <- sme_run(d2, "M-4", c("  categorical: [DTHFL]", "  missing_row: true"), codelists = cl)
+  m <- sme_levels(r)
+  expect_identical(sum(grepl("^Missing", names(m))), 2L)
+  expect_identical(sum(grepl("^Missing", r$rows)), 1L)
+  expect_identical(sort(unname(m[grepl("^Missing", names(m))])), c(1, 3))
+  # nothing missing and no code list: no row, as with missing_row: false
+  r <- sme_run(d, "M-5", c("  categorical: [DTHFL]", "  missing_row: true"), codelists = character())
+  expect_false(any(grepl("^Missing", r$rows)))
+})
+
+# SR1378 again: a factor (no code list) that has the missing row's level
+# itself keeps it, with 0; every other level no record has goes, as before.
+# The label is the item's (missing_label), not a fixed "Missing".
+sme_study_factor <- function(d, lv) {
+  unlink(d, recursive = TRUE)
+  dir.create(file.path(d, "adam"), recursive = TRUE)
+  adsl <- data.frame(STUDYID = "FIC-1", USUBJID = paste0("S", 1:6),
+                     TRT01A = rep(c("Arm A", "Arm B"), each = 3L), SAFFL = "Y",
+                     AGE = c(30, 41, 52, 35, 47, 60), stringsAsFactors = FALSE)
+  adsl$DTHFL <- factor(rep("Y", 6L), levels = lv)
+  saveRDS(adsl, file.path(d, "adam", "adsl.rds"))
+  invisible(utils::capture.output(.test_study_init(d, adam = "adam", study_id = "FIC-1")))
+  copy_series_templates(d, series = "tflspec_v1")
+  d
+}
+
+test_that("SR1378: a factor's own missing-row level stays with 0 (the item's label); other empty levels go; missing_row false is as before", {
+  sme_skip()
+  d <- sme_study_factor(file.path(tempdir(), "sme-f1"), c("Y", "N", "Missing"))
+  on.exit(unlink(d, recursive = TRUE))
+  none <- c("  DTHFL:", "    - value: \"Y\"")
+  # (a factor with no code list: the report's list says nothing of it)
+  r <- sme_run(d, "F-1", c("  categorical: [DTHFL]", "  missing_row: true"), codelists = character())
+  expect_true(any(grepl("^Missing 0 0", r$rows)))
+  expect_false(any(grepl("^N ", r$rows)))
+  # the program says what it keeps
+  prog <- paste(suppressMessages(tfl_ard_code(tfl_read_study_spec(d), output_id = "F-1", save = FALSE)), collapse = "\n")
+  expect_match(prog, "drop_unused_levels(.x, \"Missing\")", fixed = TRUE)
+  # missing_row off: today's behaviour, every level no record has goes, Missing too
+  r <- sme_run(d, "F-2", c("  categorical: [DTHFL]", "  missing_row: false"), codelists = character())
+  expect_false(any(grepl("^Missing", r$rows)))
+  expect_false(any(grepl("^N ", r$rows)))
+  prog <- paste(suppressMessages(tfl_ard_code(tfl_read_study_spec(d), output_id = "F-2", save = FALSE)), collapse = "\n")
+  expect_match(prog, "droplevels", fixed = TRUE)
+  expect_false(grepl("drop_unused_levels", prog, fixed = TRUE))
+  # the item's own label
+  d2 <- sme_study_factor(file.path(tempdir(), "sme-f2"), c("Y", "N", "Unknown"))
+  on.exit(unlink(d2, recursive = TRUE), add = TRUE)
+  r <- sme_run(d2, "F-3", c("  categorical: [DTHFL]", "  missing_row: true", "  missing_label: Unknown"),
+               codelists = character())
+  expect_true(any(grepl("^Unknown 0 0", r$rows)))
+  expect_false(any(grepl("^N ", r$rows)))
+})
+
+test_that("drop_unused_levels(): the levels no value has go, except the ones kept", {
+  e <- new.env()
+  sys.source(system.file("helpers", "study_helpers.R", package = "tflspec"), envir = e)
+  f <- factor(c("a", "a"), levels = c("a", "b", "Missing"))
+  expect_identical(levels(e$drop_unused_levels(f)), "a")
+  expect_identical(levels(e$drop_unused_levels(f, "Missing")), c("a", "Missing"))
+  expect_identical(levels(e$drop_unused_levels(f, "Absent")), "a")
+  o <- factor(c("b", NA), levels = c("a", "b"), ordered = TRUE)
+  expect_identical(e$drop_unused_levels(o), droplevels(o))
+  expect_identical(e$drop_unused_levels("x", "Missing"), "x")
+})
+
+test_that("sample_dm_ard_rows() and sample_shift_ard() keep a factor's own missing level, with 0 (SR1378)", {
+  sme_skip()
+  e <- new.env(parent = globalenv())
+  sys.source(system.file("helpers", "study_helpers.R", package = "tflspec"), envir = e)
+  for (f in c("sample_dm_ard_rows.R", "sample_shift_ard.R")) {
+    sys.source(system.file("series", "tflspec_v1", "R", f, package = "tflspec"), envir = e)
+  }
+  d <- data.frame(ARM = c("A", "B", "A"), SEX = factor(c("M", "F", "M"), levels = c("M", "F", "Missing", "U")))
+  defs <- data.frame(analysis_id = "SEX", variable = "SEX", type = "categorical", statistics = NA,
+                     format = NA, label = NA, order = NA)
+  lv <- function(a) unique(as.character(unlist(a$variable_level[a$variable == "SEX"])))
+  expect_identical(lv(e$sample_dm_ard_rows(d, by = ARM, defs = defs, missing = TRUE)), c("M", "F", "Missing"))
+  expect_identical(lv(e$sample_dm_ard_rows(d, by = ARM, defs = defs, missing = FALSE)), c("M", "F"))
+  expect_identical(lv(e$sample_dm_ard_rows(d, by = ARM, defs = defs, missing = TRUE, missing_text = "U")), c("M", "F", "U"))
+  s <- data.frame(ARM = c("A", "B"), PARAMCD = "ALT",
+                  BNRIND = factor(c("NORMAL", "HIGH"), levels = c("NORMAL", "HIGH", "Missing", "LOW")),
+                  ANRIND = factor(c("NORMAL", "NORMAL"), levels = c("NORMAL", "HIGH", "Missing", "LOW")))
+  sd <- data.frame(analysis_id = "ALT", param = "ALT", where = NA, label = NA, order = NA)
+  a <- e$sample_shift_ard(s, by = ARM, defs = sd, baseline_total = FALSE)
+  lvs <- unique(as.character(unlist(a$variable_level[a$variable == "BNRIND"])))
+  expect_true("Missing" %in% lvs)
+  expect_false("LOW" %in% lvs)
+  a <- e$sample_shift_ard(s, by = ARM, defs = sd, baseline_total = FALSE, missing = FALSE)
+  expect_false("Missing" %in% unique(as.character(unlist(a$variable_level[a$variable == "BNRIND"]))))
+})

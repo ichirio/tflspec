@@ -328,6 +328,17 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
     origins[[p]] <- o
   }
   if (length(missing)) {
+    # (one missing argument whose definition says what to give, `missing:`
+    # -- "{by}" filled in from the arguments before it: that text, naming
+    # the argument, e.g. f_forest_hr's ref, SR1390)
+    say <- if (length(missing) == 1L) as.character(tpl$params[[missing]][["missing"]] %||% "")[1L] else ""
+    if (nzchar(say)) {
+      for (k in names(env)) {
+        v <- env[[k]]
+        if (length(v) && is.atomic(v)) say <- gsub(paste0("{", k, "}"), paste(v, collapse = ", "), say, fixed = TRUE)
+      }
+      stop(who, ": ", template, " needs ", missing, ": ", say, call. = FALSE)
+    }
     stop(who, ": ", template, " needs ", paste(missing, collapse = ", "),
          " (required: the report gives no value and the template no default).", call. = FALSE)
   }
@@ -1423,14 +1434,22 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   for (v in names(value_labels)) {
     vl <- value_labels[[v]]
     if (is.null(vl) || inherits(vl, "tfl_unset")) next
-    if (.has_study_ref(vl)) {
-      # a study list (R): the heading goes in front of it in R
+    if (inherits(vl, "tfl_r")) {
+      # R (a study list, c(F = "Female")): the heading goes in front of it in R
+      if (inherits(try(str2lang(as.character(unclass(vl))), silent = TRUE), "try-error")) {
+        stop("template ", template, ": value_labels: ", v, " is neither a map ({code: text}) nor R: ",
+             as.character(unclass(vl)), call. = FALSE)
+      }
       head <- out[[v]]
       out[[v]] <- if (is.null(head)) vl else .tr_label_pair(v, head, vl)
       next
     }
     if (!is.list(vl) || is.null(names(vl)) || !all(nzchar(names(vl)))) {
-      stop("template ", template, ": value_labels: ", v, " is a map ({code: text}).", call. = FALSE)
+      # (neither a map, a reference to a code list nor R: the value is shown, a
+      # plain text too, SR1386)
+      shown <- if (is.character(vl)) paste(vl, collapse = ", ") else paste(deparse(vl), collapse = " ")
+      stop("template ", template, ": value_labels: ", v, " is neither a map ({code: text}) nor R: ",
+           shown, call. = FALSE)
     }
     head <- out[[v]]
     if (is.character(head) && length(head) == 1L && !v %in% names(vl)) {

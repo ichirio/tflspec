@@ -142,7 +142,7 @@
   lab <- if (inherits(labels, "tfl_r")) as.character(labels)
          else if (!is.null(labels)) paste(deparse(labels, width.cutoff = 500L), collapse = "")
   c("# BIGN: the column headings' N, apart from the table's rows",
-    if (n) sprintf("bign <- bign_values(%s%s%s)", obj,
+    if (n) sprintf("bign <- bign_values(%s%s%s%s)", obj,
                    if (is.null(lab)) "" else paste0(", labels = ", lab),
                    if (is.null(total)) "" else paste0(", total = ", q(total)),
                    if (is.null(page)) "" else paste0(", page = ", q(page))),
