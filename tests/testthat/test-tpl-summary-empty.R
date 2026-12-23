@@ -305,13 +305,13 @@ test_that("SR1378: a factor's own missing-row level stays with 0 (the item's lab
   expect_true(any(grepl("^Missing 0 0", r$rows)))
   expect_false(any(grepl("^N ", r$rows)))
   # the program says what it keeps
-  prog <- paste(readLines(file.path(d, "programs", "ard", "F-1.R")), collapse = "\n")
+  prog <- paste(suppressMessages(tfl_ard_code(tfl_read_study_spec(d), output_id = "F-1", save = FALSE)), collapse = "\n")
   expect_match(prog, "drop_unused_levels(.x, \"Missing\")", fixed = TRUE)
   # missing_row off: today's behaviour, every level no record has goes, Missing too
   r <- sme_run(d, "F-2", c("  categorical: [DTHFL]", "  missing_row: false"), codelists = character())
   expect_false(any(grepl("^Missing", r$rows)))
   expect_false(any(grepl("^N ", r$rows)))
-  prog <- paste(readLines(file.path(d, "programs", "ard", "F-2.R")), collapse = "\n")
+  prog <- paste(suppressMessages(tfl_ard_code(tfl_read_study_spec(d), output_id = "F-2", save = FALSE)), collapse = "\n")
   expect_match(prog, "droplevels", fixed = TRUE)
   expect_false(grepl("drop_unused_levels", prog, fixed = TRUE))
   # the item's own label
