@@ -65,14 +65,21 @@
 # table_plan(cols = ), as the content says it), whose values name the
 # columns the header's N goes under; NULL when the content has none
 .bign_var <- function(content) {
+  v <- .bign_vars(content)
+  if (length(v)) v[[1L]]
+}
+
+# all of the table's column variables (table_plan(cols = ), as the content
+# says them), in order; character(0) when there is none
+.bign_vars <- function(content) {
   for (it in content) {
     if (!.card_has_editor(.schema_fn_name(it$fn), "roles")) next
     v <- as.character(unlist(it$args$cols, use.names = FALSE))
     v <- trimws(unlist(strsplit(v, "|", fixed = TRUE)))
     v <- v[nzchar(v)]
-    if (length(v)) return(v[[1L]])
+    if (length(v)) return(v)
   }
-  NULL
+  character()
 }
 
 # The labels the content gives the values of `var` (its plan_labels()
@@ -81,18 +88,29 @@
 # so BIGN's n is named by them too.  A character vector code = label, or
 # the entry's R (tfl_r) as it is; NULL when there is none
 .bign_labels <- function(content, var) {
-  if (is.null(var) || is.na(var)) return(NULL)
-  for (it in content) {
-    if (!.card_has_role(.schema_fn_name(it$fn), "labels")) next
-    v <- it$args[[var]]
-    if (inherits(v, "tfl_r")) return(v)
-    v <- unlist(v)
-    if (is.character(v) && !is.null(names(v))) {
-      v <- v[nzchar(names(v)) & names(v) != var]
-      if (length(v)) return(v)
+  var <- var[!is.na(var)]
+  if (!length(var)) return(NULL)
+  one <- function(var) {
+    for (it in content) {
+      if (!.card_has_role(.schema_fn_name(it$fn), "labels")) next
+      v <- it$args[[var]]
+      if (inherits(v, "tfl_r")) return(v)
+      v <- unlist(v)
+      if (is.character(v) && !is.null(names(v))) {
+        v <- v[nzchar(names(v)) & names(v) != var]
+        if (length(v)) return(v)
+      }
     }
+    NULL
   }
-  NULL
+  # (one column variable: its labels as they are.  Several: the labels of
+  # EACH, in a list named by the variable, so that each part of a cell's name
+  # is relabelled by its own variable's labels -- the column keys the header's
+  # N goes under are these)
+  if (length(var) == 1L) return(one(var))
+  out <- lapply(stats::setNames(var, var), one)
+  out <- out[!vapply(out, is.null, NA)]
+  if (length(out)) out
 }
 
 # The page variable of a table made a page for each value of a subject
@@ -139,8 +157,12 @@
 # rows -- the study's helpers (study_helpers.R: bign_values(),
 # bign_drop()), so the program runs without tflspec (A10, 2026-11-24)
 .bign_code <- function(obj, n = TRUE, labels = NULL, total = NULL, page = NULL) {
-  lab <- if (inherits(labels, "tfl_r")) as.character(labels)
-         else if (!is.null(labels)) paste(deparse(labels, width.cutoff = 500L), collapse = "")
+  txt <- function(x) if (inherits(x, "tfl_r")) as.character(x)
+                     else paste(deparse(x, width.cutoff = 500L), collapse = "")
+  lab <- if (is.list(labels) && !is.object(labels)) {
+    paste0("list(", paste(sprintf("%s = %s", vapply(names(labels), function(v) if (make.names(v) == v) v else q(v), ""),
+                                  vapply(labels, txt, "")), collapse = ", "), ")")
+  } else if (!is.null(labels)) txt(labels)
   c("# BIGN: the column headings' N, apart from the table's rows",
     if (n) sprintf("bign <- bign_values(%s%s%s%s)", obj,
                    if (is.null(lab)) "" else paste0(", labels = ", lab),
@@ -320,7 +342,7 @@ tfl_content_run <- function(output, data, study = NULL) {
   if (identical(output$kind, "table")) output$content <- .levels_prune(output$content, output)
   # BIGN's rows: the headings' N, not the table's (.bign_applies())
   if (.bign_applies(output)) {
-    v <- tfl_bign_values(data, labels = .bign_labels(output$content, .bign_var(output$content)),
+    v <- tfl_bign_values(data, labels = .bign_labels(output$content, .bign_vars(output$content)),
                          total = .bign_total(output$content), page = .bign_page(output$content))
     data <- tfl_bign_drop(data)
     if (!is.null(v)) output$content <- .bign_header_items(output$content, v)
@@ -559,7 +581,7 @@ tfl_content_code <- function(output, data = NULL, plan = "plan", pipe = NULL,
     attr(output$content, "used") <- NULL
   }
   bign_pre <- function(obj) if (bign) .bign_code(obj, n = bign_n,
-                                                   labels = .bign_labels(output$content, .bign_var(output$content)),
+                                                   labels = .bign_labels(output$content, .bign_vars(output$content)),
                                                    total = .bign_total(output$content),
                                                    page = .bign_page(output$content))
   # the object the pipe starts from: the output's own name for it, else
