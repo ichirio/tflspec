@@ -199,7 +199,7 @@ test_that("SR1400: sample_dm_fn has its automatic header; a template with no col
     name = "tflspec_v1/sample_dm_fn", by = "TRT01A")), study = ch_study)
   expect_identical(a$text[!is.na(a$text)], c("{col}", "Characteristic", "(N={n})"))
   expect_error(tfl_col_header_auto(list(id = "X", kind = "listing", template = list(
-    name = "tflspec_v1/l_records", by = "AESEV")), study = ch_study), "has no `col_header`")
+    name = "tflspec_v1/l_records", from = "ADAE", columns = "AEDECOD")), study = ch_study), "has no `col_header`")
 })
 
 test_that("SR1402: for each shipped template with a col_header, the column variables it names are the table's columns", {
