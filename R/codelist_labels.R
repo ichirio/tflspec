@@ -33,7 +33,7 @@
   if (inherits(content, "tfl_r") || !is.list(content)) return(content)
   for (k in seq_along(content)) {
     it <- content[[k]]
-    g <- if (identical(it$fn, "plan_levels")) it$args$group1
+    g <- it$args$group1
     if (!inherits(g, "tfl_r")) next
     m <- regmatches(as.character(g), regexec('^page_levels\\(ard, "([^"]+)"\\)$', as.character(g)))[[1L]]
     if (length(m) != 2L) next
