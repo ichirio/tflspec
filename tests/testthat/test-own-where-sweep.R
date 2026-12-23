@@ -2,8 +2,11 @@
 # (`dplyr::filter(!is.na(USUBJID))`) on a data row its template has too let every
 # record through, so the finished RTF must be the same as without them
 # (SR1379, SR1380).  Every template of the series (ep_reports), every data row of
-# its resolved report.  By default a short form (a few templates, a few minutes);
-# every template with TFLSPEC_HEAVY=true (about 40 minutes).
+# its resolved report.  By default a short form of five templates (about 90
+# seconds); every template with TFLSPEC_HEAVY=true (about 6 minutes).  Run the
+# full form when a template, the merge of a report's data rows with its
+# template's (where, then) or the data step of the program changes, and before
+# a release.
 
 sw_short <- c("f_forest_hr", "f_km", "t_by_visit", "t_hierarchy", "t_listing_summary")
 # a report of the template that stops before the row is looked at (no own row involved),
