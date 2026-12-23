@@ -360,6 +360,15 @@ drop_unused_levels <- function(x, keep = character()) {
   factor(x, levels = lv[lv %in% c(as.character(x[!is.na(x)]), keep)], ordered = is.ordered(x))
 }
 
+# The data as it is, and a message when it has no record: a data row whose
+# conditions (the template's and the report's, added together) leave none.
+# A step of a data row's pipe, after its filter.
+#   adpc |> dplyr::filter(a, b) |> say_no_records("Data row pc_sub: no record ...")
+say_no_records <- function(data, text) {
+  if (!nrow(data)) message(text)
+  data
+}
+
 # The missing value of a category as a level of its own, but only where there
 # is a missing value: a column of a table that counts the records with no
 # category (a shift table's category after baseline); `x` as it is when none

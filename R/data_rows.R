@@ -36,14 +36,42 @@
     !is.null(v) && !inherits(v, "tfl_unset") && length(v) == 1L && !is.na(v) &&
       nzchar(trimws(as.character(unclass(v))))
   }, w)
+  raw <- vapply(keep, function(v) trimws(as.character(unclass(v))), "")
+  # (a condition the template's and the report's rows add up to has a sentinel
+  # `# condition of ...` before each owner's: .where_both(); an empty one is none)
+  sent <- grepl("^# condition of ", raw)
+  owner <- rep(NA_character_, length(raw))
+  cur <- NA_character_
+  for (i in seq_along(raw)) {
+    if (sent[i]) cur <- sub("^# condition of ", "", raw[i]) else owner[i] <- cur
+  }
+  full <- !sent
+  keep <- keep[full]
+  items <- raw[full]
+  owner <- owner[full]
+  # (the same condition in the template's and the report's stands once; known only once filled)
+  dup <- duplicated(gsub("\\s+", "", items))
+  keep <- keep[!dup]; items <- items[!dup]; owner <- owner[!dup]
   if (!length(keep)) return(NULL)
-  items <- vapply(keep, function(v) trimws(as.character(unclass(v))), "")
   # (a report's own row before its template fills it: joined once filled)
   if (any(grepl(.tr_ref_re, items))) return(w)
   txt <- do.call(.tpl_and, as.list(items))
+  if (length(items) > 1L && any(!is.na(owner))) txt <- .tpl_and_owned(items, owner)
   out <- if (any(vapply(keep, inherits, NA, "tfl_r"))) tfl_r(txt) else txt
   if (length(items) > 1L) attr(out, "tfl_where_items") <- unname(items)
+  # (whose each condition is, for a screen: the template's and the report's apart)
+  if (length(items) > 1L && any(!is.na(owner))) attr(out, "tfl_where_owners") <- unname(owner)
   out
+}
+
+# the conditions joined as .tpl_and() does, each after a comment of whose it is
+.tpl_and_owned <- function(items, owner) {
+  x <- vapply(vapply(items, .r_no_comments, ""), function(v) {
+    e <- tryCatch(str2lang(v), error = function(err) NULL)
+    if (is.call(e) && as.character(e[[1L]]) %in% c("|", "||")) sprintf("(%s)", v) else v
+  }, "")
+  owner[is.na(owner)] <- "the template"
+  paste0(sprintf("# condition of %s\n%s", owner, x), collapse = " &\n")
 }
 
 # R code without its `#` comments (one inside a string stays), the lines kept;
@@ -85,6 +113,18 @@
 .where_cell <- function(w) {
   items <- attr(w, "tfl_where_items")
   if (is.null(items)) return(w)
+  # (whose each part is: a `# condition of ...` item before the owner's first one)
+  own <- attr(w, "tfl_where_owners")
+  if (length(own) == length(items) && any(!is.na(own))) {
+    out <- character()
+    prev <- "\001"
+    for (i in seq_along(items)) {
+      if (!is.na(own[i]) && !identical(own[i], prev)) out <- c(out, paste0("# condition of ", own[i]))
+      prev <- own[i]
+      out <- c(out, items[i])
+    }
+    items <- out
+  }
   sq <- function(s) paste0("'", gsub("'", "''", s, fixed = TRUE), "'")
   paste0("[", paste(vapply(items, sq, ""), collapse = ", "), "]")
 }
@@ -104,7 +144,10 @@
 .where_cells_joined <- function(x) {
   vapply(x, function(v) {
     items <- .where_cell_items(v)
-    if (is.null(items)) v else if (!length(items)) NA_character_ else do.call(.tpl_and, as.list(items))
+    if (is.null(items)) v else if (!length(items)) NA_character_ else {
+      j <- .where_join(lapply(items, tfl_r))
+      if (is.null(j)) NA_character_ else if (is.list(j)) do.call(.tpl_and, as.list(items[!grepl("^# condition of ", items)])) else as.character(unclass(j))
+    }
   }, "", USE.NAMES = FALSE)
 }
 

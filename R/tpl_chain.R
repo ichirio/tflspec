@@ -537,7 +537,8 @@
 # Rows by `id:` (a template's data and analysis rows over its parent's, a
 # report's data rows over its template's): a row of an id already there is
 # rewritten key by key -- a row with `code:` (not `!unset`) replaces it
-# whole --, a key written `~` keeps the one above, a new id is appended,
+# whole; `where:` and `then:` are added to the key above (.row_both(), SR1379,
+# SR1380) --, a key written `~` keeps the one above, a new id is appended,
 # `!unset {id: x}` removes the row of id x (one there must be), a key written
 # `!unset` in a same-id row removes that key (in a new row it is dropped).  A list that
 # is not rows (a figure's data map, the steps form) replaces whole.  `nm`,
@@ -587,13 +588,25 @@
     }
     if (is.na(k)) {
       if (is.list(r) && !is.object(r)) r <- r[!vapply(r, .tpl_is_unset, logical(1))]
+      if (is.list(r) && is.character(r[["then"]])) attr(r[["then"]], "tfl_owner") <- nm
       rows <- c(rows, list(r))
     } else if (!is.null(r[["code"]]) && !.tpl_is_unset(r[["code"]])) {
       rows[[k]] <- r
     } else {
       for (key in names(r)) {
         if (is.null(r[[key]])) next
-        if (.tpl_is_unset(r[[key]])) rows[[k]][key] <- NULL else rows[[k]][key] <- list(r[[key]])
+        if (.tpl_is_unset(r[[key]])) {
+          rows[[k]][key] <- NULL
+        } else if (key %in% .row_both_keys && is.null(r[["code"]]) && !is.null(rows[[k]][[key]]) &&
+                   !.tpl_is_unset(rows[[k]][[key]])) {
+          # (both keys hold: the row above's and this one's; see .row_both())
+          rows[[k]][key] <- list(.row_both(key, rows[[k]][[key]], r[[key]], nm, id,
+                                           if (id %in% names(from)) from[[id]], where))
+        } else {
+          v <- r[[key]]
+          if (identical(key, "then") && is.character(v)) attr(v, "tfl_owner") <- nm
+          rows[[k]][key] <- list(v)
+        }
       }
     }
     if (!is.null(nid) && !identical(new, id)) {
@@ -986,7 +999,6 @@
     }
     rows[[length(rows) + 1L]] <- .tpl_ard_arg_rows(def, o, study, id, ts$name)
   }
-  rows[[length(rows) + 1L]] <- .tpl_where_twice_rows(def, o, ts, id)
   rows[[length(rows) + 1L]] <- .tpl_two_processing_rows(def, id, ts$name)
   pfrom <- attr(def, "from")$params
   for (p in attr(def, "untyped")) {
@@ -1004,37 +1016,6 @@
                         length(chain), paste(chain, collapse = " -> "), .tpl_chain_note_depth))
   }
   do.call(rbind, rows)
-}
-
-# A report that gives the template's `where` and, on a data row that uses it
-# (`where: "{where}"`), a `where` of its own (K28, SR1368): the row's own
-# replaces the template's whole, so the row's counts follow it and the
-# argument is not used there.  A warning showing both, saying which counts;
-# the output is not changed.  Only one written: no row.
-.tpl_where_twice_rows <- function(def, o, ts, id) {
-  tw <- ts$args[["where"]]
-  if (is.null(tw) || inherits(tw, "tfl_unset")) return(.check_rows())
-  text <- function(x) paste(as.character(unlist(x)), collapse = " ")
-  uses <- Filter(function(r) is.list(r) && is.character(r[["where"]]) &&
-                   length(r[["where"]]) == 1L && grepl("{where}", r[["where"]], fixed = TRUE),
-                 def$data %||% list())
-  mine <- .tpl_data_rows_of(o)
-  out <- list()
-  for (u in uses) {
-    uid <- as.character(unlist(u[["id"]]))[1L]
-    for (r in mine) {
-      if (!identical(as.character(unlist(r[["id"]]))[1L], uid)) next
-      rw <- r[["where"]]
-      if (is.null(rw) || inherits(rw, "tfl_unset")) next
-      out[[length(out) + 1L]] <- .check_rows(
-        output_id = id, part = "data", item = sprintf("data: %s: where", uid), level = "warning",
-        message = sprintf(paste0("the report gives the template's `where` (%s) and the data row `%s` ",
-                                 "its own `where` (%s); the row's counts use the data row's `where`, ",
-                                 "and the template's is not used there. Keep one of them."),
-                          text(tw), uid, text(rw)))
-    }
-  }
-  if (length(out)) do.call(rbind, out) else .check_rows()
 }
 
 # A definition of the chain whose `extends:` takes over two or more
@@ -1297,4 +1278,155 @@
     if (!is.null(e)) return(old %in% all.names(e))
     is_r && grepl(paste0("(^|[^A-Za-z0-9._])", gsub(".", "\\.", old, fixed = TRUE), "($|[^A-Za-z0-9._])"), t)
   }, NA))
+}
+
+
+# the keys of a data row that are added to the row above's (SR1379, SR1380)
+.row_both_keys <- c("then", "where")
+
+# ---- a row's `then:` and `where:` written in two places hold both ----------
+# A data row of an id the definition above has (a report's over its template's,
+# a template's over the one it extends): `where:` adds its conditions to the
+# row above's (those of the row above first; one that stands in both once), and
+# `then:` runs before the row above's step (the nearest to the report first).
+# `!unset` takes the row above's key away (the key is then the row's own
+# alone), `code:` replaces the row whole.  To replace a condition or a step of
+# a template, give the row's work to a data row of its own (another id, with
+# `code:` or what the analysis reads) -- the template's row stays what it is.
+# `base_owner`: the definition that wrote the row above (the owner of a step
+# is kept on it, `tfl_owner`, as the comment of the written program)
+.row_both <- function(key, base, over, nm, id, base_owner, where) {
+  if (identical(key, "where")) {
+    return(.where_both(base, over, paste0("the template", if (!is.null(base_owner)) paste0(" ", base_owner)),
+                       if (nm == "report") "the report" else paste0("the template ", nm)))
+  }
+  .then_both(base, over, nm, id, base_owner, where)
+}
+
+# the conditions of a `where` value, as they are (each with its class)
+.where_items <- function(x) {
+  if (is.null(x) || .tpl_is_unset(x)) return(list())
+  if (is.list(x) && is.null(names(x)) && !inherits(x, "tfl_r")) {
+    return(unlist(lapply(x, .where_items), recursive = FALSE))
+  }
+  it <- attr(x, "tfl_where_items")
+  if (!is.null(it)) return(lapply(it, if (inherits(x, "tfl_r")) tfl_r else identity))
+  if (length(x) == 1L && is.na(x)) return(list())
+  list(x)
+}
+
+.where_both <- function(base, over, base_owner = "the template", over_owner = "the report") {
+  # (a sentinel item `# condition of <whose>` stands before each owner's
+  # conditions; .where_join() reads it and says so in the written condition)
+  sentinel <- function(who) tfl_r(paste0("# condition of ", who))
+  is_sentinel <- function(v) is.character(v) && grepl("^# condition of ", as.character(unclass(v))[1L])
+  clean <- function(v) trimws(as.character(unclass(v))[1L])
+  b <- .where_items(base)
+  o <- Filter(Negate(is_sentinel), .where_items(over))
+  seen <- vapply(Filter(Negate(is_sentinel), b), clean, "")
+  o <- o[!vapply(o, clean, "") %in% seen]
+  if (!length(b) && !length(o)) return(NULL)
+  if (!length(o)) return(base)
+  if (!length(b)) return(over)
+  out <- c(if (!is_sentinel(b[[1L]])) list(sentinel(base_owner)), b, list(sentinel(over_owner)), o)
+  out
+}
+
+# the step of a `then` with no comment of its own, whose it is
+.then_owned <- function(x, owner, report) {
+  x <- as.character(unclass(x))[1L]
+  if (grepl("^# (the report's|step of) ", x)) return(x)
+  paste0(if (report) "# the report's step" else paste0("# step of the template ", owner), "\n", x)
+}
+
+.then_both <- function(base, over, nm, id, base_owner, where) {
+  btxt <- trimws(as.character(unclass(base))[1L])
+  otxt <- trimws(as.character(unclass(over))[1L])
+  if (identical(btxt, otxt)) return(over)
+  bo <- attr(base, "tfl_owner") %||% base_owner %||% "above"
+  tag <- inherits(over, "tfl_r") || inherits(base, "tfl_r")
+  res <- paste0(.then_owned(over, nm, nm == "report"), " |>\n",
+                .then_owned(base, bo, FALSE))
+  if (tag) res <- tfl_r(res) else attr(res, "tfl_owner") <- nm
+  res
+}
+
+# After the rows are filled: of the steps of a row's `then:` (the pieces the
+# comments mark), a step that removes or renames a column a later one needs
+.rows_then_check <- function(rows, where) {
+  if (!is.list(rows) || !is.null(names(rows))) return(invisible())
+  for (r in rows) {
+    th <- if (is.list(r)) r[["then"]]
+    if (is.null(th) || !is.character(th)) next
+    th <- as.character(unclass(th))[1L]
+    if (!grepl("# step of the template ", th, fixed = TRUE)) next
+    seg <- strsplit(th, "\\|>\\s*\n(?=# (the report's|step of the template) )", perl = TRUE)[[1L]]
+    if (length(seg) < 2L) next
+    own <- function(x) {
+      m <- regmatches(x, regexpr("# step of the template [^\n]*", x))
+      if (length(m)) sub("# step of the template ", "", m) else "the report"
+    }
+    for (i in seq_len(length(seg) - 1L)) {
+      for (j in (i + 1L):length(seg)) {
+        .then_check_columns(seg[[i]], seg[[j]], as.character(unlist(r[["id"]]))[1L], where, own(seg[[j]]))
+      }
+    }
+  }
+  invisible()
+}
+
+# the columns a step removes or renames (select(-X), rename(new = X),
+# mutate(X = NULL)) that the step after it names: the message names the
+# column, the row and the report, not a failure of dplyr deep in the program
+.then_check_columns <- function(over, base, id, where, base_owner) {
+  e <- tryCatch(parse(text = over, keep.source = FALSE), error = function(err) NULL)
+  if (is.null(e)) return(invisible())
+  gone <- character()
+  walk <- function(x) {
+    if (is.call(x)) {
+      f <- x[[1L]]
+      fn <- if (is.call(f) && length(f) == 3L) as.character(f[[3L]]) else if (is.name(f)) as.character(f) else ""
+      args <- as.list(x)[-1L]
+      if (any(fn == c("select", "relocate"))) {
+        for (a in args) if (is.call(a) && as.character(a[[1L]])[1L] %in% c("-", "!")) {
+          gone <<- c(gone, setdiff(all.names(a[[2L]]), c("c", "all_of", "any_of", "starts_with", "ends_with", "contains")),
+                     unlist(lapply(all.vars(a[[2L]]), identity)))
+          gone <<- c(gone, unlist(Filter(is.character, as.list(a[[2L]]))))
+          if (is.call(a[[2L]])) gone <<- c(gone, unlist(lapply(as.list(a[[2L]])[-1L], function(z) if (is.character(z)) z)))
+        }
+      } else if (fn == "rename") {
+        for (a in args) if (is.name(a) || is.character(a)) gone <<- c(gone, as.character(a))
+      } else if (any(fn == c("mutate", "transmute"))) {
+        nm_ <- names(args)
+        for (i in seq_along(args)) if (is.null(args[[i]]) && nzchar(nm_[i] %||% "")) gone <<- c(gone, nm_[i])
+      }
+      for (a in as.list(x)) walk(a)
+    }
+  }
+  for (ex in e) walk(ex)
+  gone <- unique(gone[nzchar(gone)])
+  if (!length(gone)) return(invisible())
+  be <- tryCatch(parse(text = base, keep.source = FALSE), error = function(err) NULL)
+  if (is.null(be)) return(invisible())
+  need <- unique(c(all.names(be), unlist(lapply(utils::getParseData(parse(text = base, keep.source = TRUE))$text, identity))))
+  need <- gsub("^[\"']|[\"']$", "", need)
+  hit <- intersect(gone, need)
+  if (length(hit)) {
+    stop(sprintf(paste0("%s: the `then:` of data row `%s` removes or renames the column %s, which the step of %s ",
+                        "after it needs. Keep the column in the report's step, or take the template's step away with ",
+                        "`then: !unset` and do its work in the report's own."),
+                 where, id, paste0("`", hit, "`", collapse = ", "),
+                 if (identical(base_owner, "above")) "the template" else paste0("the template ", base_owner)),
+         call. = FALSE)
+  }
+  invisible()
+}
+
+# the rows without the `tfl_owner` of their steps
+.rows_strip_owner <- function(rows) {
+  if (!is.list(rows) || !is.null(names(rows))) return(rows)
+  lapply(rows, function(r) {
+    if (is.list(r) && !is.null(r[["then"]])) attr(r[["then"]], "tfl_owner") <- NULL
+    r
+  })
 }

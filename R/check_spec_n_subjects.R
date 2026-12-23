@@ -155,6 +155,8 @@
 .nsub_derive <- function(df, derive) {
   if (is.null(df)) return(NULL)
   for (piece in unlist(lapply(derive[!is.na(derive)], .split_bar))) {
+    # (a missing value as a level of its own changes no value that is counted)
+    if (grepl("^\\s*[A-Za-z.][A-Za-z0-9._]*\\s*=\\s*(post_)?missing_level\\(", piece)) next
     if (!grepl("^\\s*[A-Za-z.][A-Za-z0-9._]*\\s*=[^=]", piece)) return(NULL)
     nm <- trimws(sub("=.*$", "", piece))
     e <- tryCatch(parse(text = sub("^[^=]*=", "", piece), keep.source = FALSE),

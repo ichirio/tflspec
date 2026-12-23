@@ -174,7 +174,9 @@ How the chain merges, in short:
 - `params`: by name, key by key. `total: {default: true}` changes the
   default and keeps the type. `params: {x: !unset}` removes the param.
 - `data`, `analysis`, `groups`: rows by `id:`. A row with the same id is
-  rewritten key by key. A new id is appended. `!unset {id: x}` removes the
+  rewritten key by key, but `where:` and `then:` are added: the row's `where:`
+  holds with the row above's (both conditions), and its `then:` runs before the
+  row above's step (`!unset` takes the row above's away). A new id is appended. `!unset {id: x}` removes the
   row. A row with `code:` replaces the row whole.
 - `content`: a card with an `id:` replaces the card of that id above it.
   The other cards are appended.
