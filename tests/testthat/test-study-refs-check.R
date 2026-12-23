@@ -345,10 +345,3 @@ test_that("every study code-list block shipped in tflspec and its test fixtures 
   }
   expect_gt(n, 0L)
 })
-
-test_that("C04 says a code not in the study's list", {
-  r <- tfl_review_rules()
-  c04 <- r[r$rule == "C04", ]
-  expect_identical(c04$message, "The code list of %s in %s has a code not in the study's list.")
-  expect_match(c04$hint, "Add the code to the study's list", fixed = TRUE)
-})

@@ -179,7 +179,6 @@ test_that("SR0603 the classes of the table print a summary", {
     tfl_item = tfl_item("plan_total", list(label = "All")),
     tfl_series = tfl_series_read("tflspec_v1"),
     tfl_review = tfl_review_spec(st),
-    tfl_data_facts = tfl_data_facts(tfl_example_adam()),
     tfl_listing_spec = tfl_listing_spec(data.frame(output_id = "L-1", dataset = "ADSL", sort = "USUBJID"),
                                         data.frame(output_id = "L-1", vars = "USUBJID")),
     tfl_define = tfl_read_define(system.file("extdata", "define", "define.xml", package = "tflspec")))

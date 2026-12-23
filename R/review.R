@@ -8,9 +8,9 @@
 #  the rule.  The rules are a catalog (inst/review/rules.csv): what the
 #  tests, the filters and a translation key on.  What the constructors find
 #  is rule S01; the rest are what is valid but probably wrong, judged from
-#  the definition, the catalogs and -- when given -- the facts of the data
-#  (tfl_data_facts()) and of the ARD (tfl_ard_facts()).  A rule that needs
-#  facts it is not given is skipped, not failed; nothing here stops.
+#  one report's definition and the catalogs.  The rules that need the
+#  study's data or its ARD run (the facts of the data and of the ARD) are
+#  tflplanner's study review; nothing here stops.
 # ============================================================================
 
 #' The rules of the review
@@ -18,11 +18,11 @@
 #' The catalog of what [tfl_review_spec()] checks: each rule's id, its
 #' level (`error`: the definition cannot be used; `check`: valid, probably
 #' wrong; `hand`: something the rules require is missing, to be set by
-#' hand), its area, what it needs (`spec`, `catalog`, `ard`: what the
-#' report's ARD holds, `data`: the facts of the data), which package runs
-#' it (`tflspec`, or `tflplanner` for what needs a study folder: the report
-#' list, the files), the message (a template: `%s` filled in) and a hint.
-#' A rule that is not in the catalog does not exist.
+#' hand), its area, what it needs (`spec`: the definition, `catalog`: the
+#' methods and statistics), which package runs it (`tflspec`), the message
+#' (a template: `%s` filled in) and a hint.  A rule that is not in the
+#' catalog does not exist.  The rules of the study review (the report list,
+#' the files, the data, the ARD run) are tflplanner's own catalog.
 #'
 #' @return A data frame: `rule`, `level`, `area`, `needs`, `checked_by`,
 #'   `message`, `hint`.
@@ -143,12 +143,10 @@ tfl_review_templates <- function() {
 #' it cannot be used -- every problem the constructors [tfl_table_spec()],
 #' [tfl_ard_spec()] and [tfl_listing_spec()] stop or report on), what is valid but probably wrong (`check`), and
 #' what is missing and has to be set by hand (`hand`).  Nothing stops: a
-#' definition that cannot be built is reviewed as the sheets it is.  With
-#' `facts`, the definition is also checked against what the data hold
-#' ([tfl_data_facts()]: a column an analysis reads that its data do not
-#' have, a condition that keeps nothing, a code list against the values)
-#' and against what each report's ARD holds (`facts$ard[[output_id]]`,
-#' [tfl_ard_facts()]).  The rules are [tfl_review_rules()].
+#' definition that cannot be built is reviewed as the sheets it is.  Each
+#' rule judges a report from its definition and the catalogs only; the
+#' checks against the study's data and its ARD run are tflplanner's study
+#' review.  The rules are [tfl_review_rules()].
 #'
 #' @param spec The table definition: a [tfl_table_spec()] or a list of its
 #'   sheets (`tables`, `variables`, `cells` ...).
@@ -159,9 +157,6 @@ tfl_review_templates <- function() {
 #' @param output_id Only these reports; `NULL` reviews every report the
 #'   sheets name, and the study-wide rows (`output_id` `NA`: the defaults,
 #'   the data).
-#' @param facts The facts of the data ([tfl_data_facts()]), with the
-#'   reports' ARD facts in `facts$ard`; `NULL` runs the rules that need the
-#'   definition only.
 #' @param rules Only these rules: their ids (`"T03"`) or areas (`"table"`).
 #' @return A `tfl_review`: a data frame, one row per item -- `output_id`,
 #'   `level` (`error`, `check`, `hand`), `area` (`report`, `codelists`,
@@ -174,7 +169,7 @@ tfl_review_templates <- function() {
 #'   `args` (the values that fill `template`, for a translation) and
 #'   `fix` (a one-step fix, where a rule gives one).  Errors first, then checks, then what to
 #'   set by hand; within a level by report and sheet.
-#' @seealso [tfl_review_rules()], [tfl_data_facts()], [tfl_ard_facts()]
+#' @seealso [tfl_review_rules()]
 #' @examples
 #' ard <- list(
 #'   datasets = data.frame(dataset = "ADSL", path = "adsl.rds"),
@@ -189,7 +184,7 @@ tfl_review_templates <- function() {
 #' summary(r)
 #' @export
 tfl_review_spec <- function(spec = NULL, ard = NULL, listings = NULL,
-                            output_id = NULL, facts = NULL, rules = NULL) {
+                            output_id = NULL, rules = NULL) {
   out <- list()
   put <- function(x) {
     if (is.data.frame(x)) x <- list(x)
@@ -254,17 +249,8 @@ tfl_review_spec <- function(spec = NULL, ard = NULL, listings = NULL,
     run("A15", .rule_a15(x))
   }
   if (!is.null(sp)) {
-    run("T", .rules_table(sp, x, facts))
+    run("T", .rules_table(sp, x))
     if (!is.null(x)) run("C01", .rule_c01(sp, x))
-  }
-  if (!is.null(facts)) {
-    if (!is.null(x)) {
-      run("A01", .rules_data_ard(x, facts))
-      run("A05", .rule_a05(x, facts))
-      if (!is.null(sp)) run("C02", .rules_codelists(sp, x, facts))
-    }
-    if (!is.null(lf)) run("L02", .rule_l02(lf, x, facts))
-    run("A17", .rule_a17(facts))
   }
   r <- do.call(rbind, c(list(.review_empty()), out))
   .review_finish(r, output_id, rules)
@@ -537,7 +523,7 @@ summary.tfl_review <- function(object, ...) {
 }
 
 # The table rules, report by report
-.rules_table <- function(sp, x, facts) {
+.rules_table <- function(sp, x) {
   a_all <- if (!is.null(x)) .review_flat(.items_by_row(x)) else NULL
   ids <- .ard_first_seen(c(sp$tables$output_id, sp$cells$output_id,
                            sp$variables$output_id, sp$digits$output_id,
@@ -564,11 +550,6 @@ summary.tfl_review <- function(object, ...) {
     # T10: analyses but no cells row that applies
     if (has_a && !nrow(cells_own) && !nrow(cells_def)) {
       add(.rv("T10", o, "cells", "", "", args = o))
-    }
-    have_ard <- !is.null(facts$ard[[o]])
-    # T06 / T07 / T08: against what the report's ARD holds
-    if (have_ard) {
-      for (r in .ard_spec_vs_ard(sp, o, facts$ard[[o]])) add(r)
     }
     if (!has_a) next
     kinds <- .method_kind(a$method, keys)
@@ -602,33 +583,31 @@ summary.tfl_review <- function(object, ...) {
                 args = c(v, o)))
       }
     }
-    # T03: a statistic of the other kind (when the ARD is there, T06 says
-    # what it really has: D11)
-    if (!have_ard) {
-      a_vars <- lapply(a$variables, .bar_names)
-      analyses_of <- function(v) vapply(a_vars, function(z) v %in% z, NA)
-      var_kind <- function(v) {
-        k <- unique(kinds[analyses_of(v)])
-        k[!is.na(k)]
-      }
-      for (i in seq_len(nrow(cells_own))) {
-        v <- cells_own$variable[i]
-        vk <- if (is.na(v)) unique(stats::na.omit(kinds[kinds != "none"])) else
-          if (v %in% c("continuous", "categorical", "missing")) v else var_kind(v)
-        vk <- setdiff(vk, "none")
-        if (length(vk) != 1L) next
-        own <- kind_stats(vk)
-        # what the variable's analyses ask for by name is theirs
-        mine <- if (is.na(v) || v %in% c("continuous", "categorical", "missing")) asked else
-          unlist(lapply(a$statistics[analyses_of(v)], .split_bar))
-        other <- setdiff(unlist(lapply(setdiff(c("continuous", "categorical",
-                                                 "missing"), vk), kind_stats)),
-                         c(own, result_stats, mine))
-        for (s in intersect(.template_stats(cells_own$template[i]), other)) {
-          add(.rv("T03", o, "cells", .cells_key(cells_own, i), "template",
-                  args = c(if (is.na(v)) o else v, s,
-                           st$kind[match(s, st$statistic)], vk)))
-        }
+    # T03: a statistic of the other kind (when the report's ARD is there,
+    # the study review drops it: T06 says what it really has, D11)
+    a_vars <- lapply(a$variables, .bar_names)
+    analyses_of <- function(v) vapply(a_vars, function(z) v %in% z, NA)
+    var_kind <- function(v) {
+      k <- unique(kinds[analyses_of(v)])
+      k[!is.na(k)]
+    }
+    for (i in seq_len(nrow(cells_own))) {
+      v <- cells_own$variable[i]
+      vk <- if (is.na(v)) unique(stats::na.omit(kinds[kinds != "none"])) else
+        if (v %in% c("continuous", "categorical", "missing")) v else var_kind(v)
+      vk <- setdiff(vk, "none")
+      if (length(vk) != 1L) next
+      own <- kind_stats(vk)
+      # what the variable's analyses ask for by name is theirs
+      mine <- if (is.na(v) || v %in% c("continuous", "categorical", "missing")) asked else
+        unlist(lapply(a$statistics[analyses_of(v)], .split_bar))
+      other <- setdiff(unlist(lapply(setdiff(c("continuous", "categorical",
+                                               "missing"), vk), kind_stats)),
+                       c(own, result_stats, mine))
+      for (s in intersect(.template_stats(cells_own$template[i]), other)) {
+        add(.rv("T03", o, "cells", .cells_key(cells_own, i), "template",
+                args = c(if (is.na(v)) o else v, s,
+                         st$kind[match(s, st$statistic)], vk)))
       }
     }
     # T05: digits for a statistic no template reads
@@ -703,34 +682,6 @@ summary.tfl_review <- function(object, ...) {
   out
 }
 
-# The report's table against what its ARD holds (`f`: tfl_ard_facts()):
-# the keys and variables (T07), the statistics (T06), the levels (T08).
-# Its own rows: a default serves many reports, each reading part of it.
-.ard_spec_vs_ard <- function(sp, o, f) {
-  out <- list()
-  p <- .ard_read_problems(.review_rows(sp$tables, o),
-                          sp$cells[sp$cells$output_id %in% o, , drop = FALSE],
-                          names(f$variables), names(f$groups), f$stats)
-  for (i in seq_len(nrow(p))) {
-    out[[length(out) + 1L]] <- .rv(if (p$check[i] == "statistics") "T06" else "T07",
-                                   o, p$sheet[i], p$row[i], p$field[i],
-                                   args = p$args[[i]], template = p$template[i])
-  }
-  vr <- sp$variables[sp$variables$output_id %in% o & !is.na(sp$variables$levels), ,
-                     drop = FALSE]
-  for (i in seq_len(nrow(vr))) {
-    v <- vr$variable[i]
-    have <- c(f$variables[[v]]$levels, f$groups[[v]])
-    if (!length(have)) next
-    bad <- setdiff(.ard_spec_split(vr$levels[i]), have)
-    if (length(bad)) {
-      out[[length(out) + 1L]] <- .rv("T08", o, "variables", v, "levels",
-                                     args = c(v, paste(bad, collapse = ", ")))
-    }
-  }
-  out
-}
-
 # C01: a code list of a variable the report does not read
 .rule_c01 <- function(sp, x) {
   cl <- sp$codelists
@@ -749,368 +700,6 @@ summary.tfl_review <- function(object, ...) {
     for (v in setdiff(unique(cl$variable[cl$output_id %in% o]), c(read, keys))) {
       out[[length(out) + 1L]] <- .rv("C01", o, "codelists", v, "variable",
                                      args = c(v, o))
-    }
-  }
-  out
-}
-
-# ---- rules on the data facts -----------------------------------------------
-
-.facts_cols <- function(facts, ds) {
-  f <- facts$datasets[[toupper(.na_or(ds, ""))]]
-  if (is.null(f)) NULL else f$columns
-}
-
-# The facts of a condition (NULL when not counted)
-.facts_condition <- function(facts, ds, pop, where) {
-  cd <- facts$conditions
-  if (is.null(cd) || !nrow(cd)) return(NULL)
-  eq <- function(a, b) (is.na(a) & is.na(b)) | (!is.na(a) & !is.na(b) & a == b)
-  i <- which(eq(toupper(cd$dataset), toupper(ds)) & eq(cd$population_id, pop) &
-               eq(cd$where, where))
-  if (!length(i)) return(NULL)
-  cd[i[1L], , drop = FALSE]
-}
-
-# A01 / A02 / A03 / A04 / A16: the columns, conditions and flags of the ARD
-# definition against the data
-.rules_data_ard <- function(x, facts) {
-  out <- list()
-  add <- function(r) out[[length(out) + 1L]] <<- r
-  pops <- x$populations
-  # the analysis sets
-  for (i in seq_len(nrow(pops))) {
-    p <- pops$population_id[i]
-    cols <- .facts_cols(facts, pops$dataset[i])
-    if (is.na(p) || is.null(cols)) next
-    avail <- c(cols$name, .derive_names(x$datasets$derive[
-      toupper(x$datasets$dataset) %in% toupper(pops$dataset[i])]))
-    miss <- .where_missing(pops$where[i], avail)
-    if (length(miss)) {
-      add(.rv("A02", NA_character_, "populations", p, "where",
-              args = c(pops$where[i], pops$dataset[i],
-                       paste("no column", paste(miss, collapse = ", ")))))
-      next
-    }
-    f <- facts$populations[[p]]
-    if (is.null(f)) next
-    if (!is.na(f$error %||% NA) && !length(miss)) {
-      add(.rv("A02", NA_character_, "populations", p, "where",
-              args = c(pops$where[i], pops$dataset[i], f$error)))
-    } else if (identical(as.integer(f$n_subjects), 0L)) {
-      add(.rv("A03", NA_character_, "populations", p, "where",
-              args = c(.na_or(pops$where[i], "(none)"), pops$dataset[i], "subjects")))
-    }
-    fv <- f$flag_values
-    if (!is.na(f$flag %||% NA) && length(fv)) {
-      odd <- setdiff(fv[!is.na(fv)], c("Y", "N", ""))
-      if (length(odd)) {
-        add(.rv("A04", NA_character_, "populations", p, "where",
-                args = c(f$flag, pops$dataset[i], paste(odd, collapse = ", "))))
-      }
-    }
-    for (v in .derive_names(pops$derive[i])) {
-      if (v %in% cols$name) {
-        add(.rv("A16", NA_character_, "populations", p, "derive",
-                args = c(v, pops$dataset[i])))
-      }
-    }
-  }
-  # the analysis data: their columns, made on the way
-  ad <- x$analysis_data
-  for (i in seq_len(nrow(ad))) {
-    if (!is.na(ad$code[i] %||% NA) || is.na(ad$data_id[i])) next
-    o <- ad$output_id[i]
-    ado <- .adata_of(ad, o)
-    ch <- .adata_chain(ado, ad$data_id[i])
-    if (is.null(ch)) next
-    rows <- ado[match(ch, ado$data_id), , drop = FALSE]
-    if (any(!is.na(rows$code %||% NA))) next
-    ds <- .adata_dataset(ado, ad$data_id[i])
-    cols <- .facts_cols(facts, ds)
-    if (is.null(cols)) next
-    pop <- .adata_pop(ado, ad$data_id[i])
-    above <- rows[-nrow(rows), , drop = FALSE]
-    avail <- c(cols$name, .derive_names(above$derive), .join_names(above[["join"]]),
-               unlist(lapply(above$add, .split_bar)),
-               .derive_names(pops$derive[pops$population_id %in% pop]),
-               .derive_names(x$datasets$derive[toupper(x$datasets$dataset) %in% toupper(ds)]))
-    # `add` brings columns of the population's data (ADSL), by the subject
-    pds <- pops$dataset[match(pop, pops$population_id)]
-    pcols <- if (length(pds) && !is.na(pds[1L])) .facts_cols(facts, pds[1L])
-    from_pop <- c(pcols$name, .derive_names(pops$derive[pops$population_id %in% pop]))
-    # (what its join adds and its derive makes: after its condition)
-    later <- c(.join_names(ad[["join"]][i]), .derive_names(ad$derive[i]))
-    for (cn in c("add", "keep", "distinct")) {
-      have <- if (cn == "add") {
-        if (is.null(pcols)) next
-        from_pop
-      } else c(avail, later)
-      for (v in setdiff(.bar_names(ad[[cn]][i]), have)) {
-        add(.rv("A01", o, "analysis_data", ad$data_id[i], cn,
-                args = c(ad$data_id[i], v, ds)))
-      }
-    }
-    # `arrange` runs last of the keys, and keep keeps its columns: its
-    # columns are those after derive;
-    # an element that is not X, -X or desc(X) is reported as it stands
-    have_arr <- c(avail, later, .split_bar(ad$add[i]))
-    for (v in setdiff(.levels_reads(ad[["levels"]][i] %||% NA), c(have_arr, pcols$name))) {
-      add(.rv("A01", o, "analysis_data", ad$data_id[i], "levels",
-              args = c(ad$data_id[i], v, ds)))
-    }
-    for (piece in .split_bar(ad$arrange[i] %||% NA)) {
-      v <- if (grepl(.arrange_re, piece)) sub("^(-|desc[(])([^)]*)[)]?$", "\\2", piece) else piece
-      if (!v %in% have_arr) {
-        add(.rv("A01", o, "analysis_data", ad$data_id[i], "arrange",
-                args = c(ad$data_id[i], v, ds)))
-      }
-    }
-    miss <- .where_missing(ad$where[i], c(avail, unlist(lapply(ad$add[i], .split_bar))))
-    if (length(miss)) {
-      add(.rv("A02", o, "analysis_data", ad$data_id[i], "where",
-              args = c(ad$where[i], ds, paste("no column", paste(miss, collapse = ", ")))))
-    }
-    for (v in .derive_names(ad$derive[i])) {
-      if (v %in% cols$name) {
-        add(.rv("A16", o, "analysis_data", ad$data_id[i], "derive", args = c(v, ds)))
-      }
-    }
-  }
-  # the analyses
-  a <- .review_flat(.items_by_row(x))
-  seen <- character()
-  for (i in seq_len(nrow(a))) {
-    if (a$method[i] %in% "custom") next
-    s <- .review_source(x, a, i)
-    if (is.null(s)) next
-    cols <- .facts_cols(facts, s$dataset)
-    if (is.null(cols)) next
-    avail <- c(cols$name, s$extra)
-    for (cn in c("by", "strata", "variables")) {
-      for (v in setdiff(.bar_names(a[[cn]][i] %||% NA), avail)) {
-        add(.rv("A01", a$output_id[i], "analyses", a$analysis_id[i], cn,
-                args = c(paste0(a$analysis_id[i], .row_note(a, i, cn)), v, s$dataset)))
-      }
-    }
-    miss <- .where_missing(a$where[i], avail)
-    if (length(miss)) {
-      add(.rv("A02", a$output_id[i], "analyses", a$analysis_id[i], "where",
-              args = c(a$where[i], s$dataset,
-                       paste0("no column ", paste(miss, collapse = ", "),
-                              .row_note(a, i, "where")))))
-      next
-    }
-    f <- .facts_condition(facts, s$dataset, s$population_id, s$where)
-    if (is.null(f) || is.na(s$where)) next
-    key <- paste(a$output_id[i], s$dataset, s$population_id, s$where)
-    if (key %in% seen) next
-    seen <- c(seen, key)
-    # a condition that fails on columns the data have (not on one made on
-    # the way, which the facts cannot see)
-    if (!is.na(f$error) && !length(.where_missing(s$where, cols$name))) {
-      add(.rv("A02", a$output_id[i], "analyses", a$analysis_id[i],
-              if (!is.na(a$where[i])) "where" else "data",
-              args = c(s$where, s$dataset, paste0(f$error, .row_note(a, i, "where")))))
-    } else if (identical(as.integer(f$n_rows), 0L)) {
-      add(.rv("A03", a$output_id[i], "analyses", a$analysis_id[i],
-              if (!is.na(a$where[i])) "where" else "data",
-              args = c(s$where, s$dataset, paste0("rows", .row_note(a, i, "where")))))
-    }
-  }
-  out
-}
-
-# the columns a condition names that are not in `avail` (none when it does
-# not read as R: tfl_ard_spec() says that)
-.where_missing <- function(where, avail) {
-  if (is.null(where) || is.na(where)) return(character())
-  e <- tryCatch(str2lang(where), error = function(e) NULL)
-  if (is.null(e)) return(character())
-  v <- all.vars(e)
-  # T / F and the constants R has
-  setdiff(v, c(avail, "T", "F", "pi", "LETTERS", "letters", "month.abb",
-               "month.name"))
-}
-
-# A05: a continuous method on a character column; a categorical one on a
-# numeric column of many values
-.rule_a05 <- function(x, facts) {
-  a <- .review_flat(.items_by_row(x))
-  keys <- tfl_ard_methods()
-  out <- list()
-  for (i in seq_len(nrow(a))) {
-    kind <- .method_kind(a$method[i], keys)
-    if (is.na(kind) || !kind %in% c("continuous", "categorical")) next
-    s <- .review_source(x, a, i)
-    if (is.null(s)) next
-    cols <- .facts_cols(facts, s$dataset)
-    if (is.null(cols)) next
-    for (v in .bar_names(a$variables[i])) {
-      k <- match(v, cols$name)
-      if (is.na(k)) next
-      cls <- cols$class[k]
-      odd <- (kind == "continuous" && cls %in% c("character", "factor")) ||
-        (kind == "categorical" && cls == "numeric" && cols$n_distinct[k] > 20L)
-      if (odd) {
-        out[[length(out) + 1L]] <- .rv("A05", a$output_id[i], "analyses",
-                                       a$analysis_id[i], "method",
-                                       args = c(v, kind, paste0(a$analysis_id[i],
-                                                                .row_note(a, i, "variables")), cls))
-      }
-    }
-  }
-  out
-}
-
-# C02 / C03 / C05: the code lists against the values of the data the
-# report's analyses read
-.rules_codelists <- function(sp, x, facts) {
-  cl <- sp$codelists
-  if (!nrow(cl)) return(list())
-  a_all <- .review_flat(.items_by_row(x))
-  maxl <- facts$max_levels %||% 200L
-  out <- list()
-  add <- function(r) out[[length(out) + 1L]] <<- r
-  for (o in unique(stats::na.omit(cl$output_id))) {
-    a <- a_all[a_all$output_id %in% o & !a_all$method %in% "custom", , drop = FALSE]
-    if (!nrow(a)) next
-    for (v in unique(cl$variable[cl$output_id %in% o & !is.na(cl$variable)])) {
-      users <- which(vapply(seq_len(nrow(a)), function(i)
-        v %in% unlist(lapply(c(a$by[i], a$strata[i] %||% NA, a$variables[i]),
-                             .bar_names)), NA))
-      if (!length(users)) next
-      seen <- NULL
-      capped <- FALSE
-      for (i in users) {
-        s <- .review_source(x, a, i)
-        if (is.null(s)) next
-        vals <- .facts_values_for(facts, s, v)
-        if (identical(vals, "capped")) {
-          capped <- TRUE
-          next
-        }
-        if (is.null(vals)) next
-        seen <- union(seen, vals)
-      }
-      if (capped) {
-        add(.rv("C05", o, "codelists", v, "value", args = c(v, maxl)))
-        next
-      }
-      if (is.null(seen)) next
-      rows <- cl[cl$output_id %in% o & cl$variable %in% v, , drop = FALSE]
-      listed <- rows$value
-      for (val in setdiff(listed, seen)) {
-        add(.rv("C02", o, "codelists", paste(v, val, sep = " / "), "value",
-                args = c(sQuote(val, FALSE), v, o)))
-      }
-      for (val in setdiff(seen[nzchar(seen)], listed)) {
-        add(.rv("C03", o, "codelists", v, "value",
-                args = c(sQuote(val, FALSE), v, o)))
-      }
-    }
-  }
-  out
-}
-
-# The values of `v` in the data an analysis reads (`s`: .review_source()):
-# its condition's rows when counted, else its analysis set's subjects,
-# else the whole dataset; "capped" when there are too many; NULL unknown
-.facts_values_for <- function(facts, s, v) {
-  pick <- function(vals) {
-    if (!v %in% names(vals)) return(NULL)
-    if (is.null(vals[[v]])) "capped" else vals[[v]]
-  }
-  f <- .facts_condition(facts, s$dataset, s$population_id, s$where)
-  if (!is.null(f) && is.na(f$error) && !is.na(f$n_rows)) {
-    r <- pick(f$values[[1L]])
-    if (!is.null(r)) return(r)
-  }
-  if (is.na(s$where) && !is.na(s$population_id)) {
-    p <- facts$populations[[s$population_id]]
-    if (!is.null(p) && identical(toupper(p$dataset), s$dataset)) {
-      r <- pick(p$values)
-      if (!is.null(r)) return(r)
-    }
-  }
-  if (!is.na(s$where) || !is.na(s$population_id)) return(NULL)
-  cols <- .facts_cols(facts, s$dataset)
-  k <- match(v, cols$name)
-  if (is.na(k)) return(NULL)
-  if (is.null(cols$values[[k]])) {
-    return(if (cols$class[k] %in% c("character", "factor")) "capped" else NULL)
-  }
-  cols$values[[k]]
-}
-
-# L02: a listing's dataset and columns against the data (A01's and A03's
-# rules for its `where`)
-.rule_l02 <- function(lf, x, facts) {
-  l <- lf$listings
-  cl <- lf$listing_cols
-  known <- toupper(c(names(facts$datasets), x$datasets$dataset))
-  out <- list()
-  add <- function(r) out[[length(out) + 1L]] <<- r
-  for (i in seq_len(nrow(l))) {
-    o <- l$output_id[i]
-    ds <- l$dataset[i]
-    if (is.na(o) || is.na(ds)) next
-    if (!toupper(ds) %in% known) {
-      add(.rv("L02", o, "listings", "", "dataset", args = c(o, ds),
-              template = .review_templates[["listing_dataset"]]))
-      next
-    }
-    cols <- .facts_cols(facts, ds)
-    if (is.null(cols)) next
-    miss <- setdiff(sub("^-", "", .split_bar(l$sort[i])), cols$name)
-    if (length(miss)) {
-      add(.rv("L02", o, "listings", "", "sort",
-              args = c(o, paste(miss, collapse = ", "), ds),
-              template = .review_templates[["listing_sort"]]))
-    }
-    mine <- which(cl$output_id %in% o)
-    for (j in seq_along(mine)) {
-      miss <- setdiff(.bar_names(cl$vars[mine[j]]), cols$name)
-      if (length(miss)) {
-        add(.rv("L02", o, "listing_cols", as.character(j), "vars",
-                args = c(j, o, paste(miss, collapse = ", "), ds),
-                template = .review_templates[["listing_col"]]))
-      }
-    }
-    miss <- .where_missing(l$where[i], cols$name)
-    if (length(miss)) {
-      add(.rv("A02", o, "listings", "", "where", area = "listing",
-              args = c(l$where[i], ds, paste("no column", paste(miss, collapse = ", ")))))
-      next
-    }
-    f <- .facts_condition(facts, ds, NA_character_, l$where[i])
-    if (!is.null(f) && !is.na(l$where[i])) {
-      if (!is.na(f$error)) {
-        add(.rv("A02", o, "listings", "", "where", area = "listing",
-                args = c(l$where[i], ds, f$error)))
-      } else if (identical(as.integer(f$n_rows), 0L)) {
-        add(.rv("A03", o, "listings", "", "where", area = "listing",
-                args = c(l$where[i], ds, "rows")))
-      }
-    }
-  }
-  out
-}
-
-# A17: what the last ARD run of each report said went wrong
-.rule_a17 <- function(facts) {
-  out <- list()
-  for (o in names(facts$ard)) {
-    cd <- facts$ard[[o]]$conditions
-    if (is.null(cd) || !nrow(cd)) next
-    for (i in seq_len(nrow(cd))) {
-      aid <- if ("analysis_id" %in% names(cd)) cd$analysis_id[i] else NA
-      out[[length(out) + 1L]] <- .rv(
-        "A17", o, "analyses", .na_or(aid, ""), "",
-        level = if (identical(cd$level[i], "error")) "error" else "check",
-        args = sprintf("%s%s: %s", .na_or(cd$variable[i], ""),
-                       if (nzchar(.na_or(cd$groups[i], ""))) paste0(" (", cd$groups[i], ")") else "",
-                       cd$message[i]))
     }
   }
   out

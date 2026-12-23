@@ -643,7 +643,7 @@
 "","","","SR0593","R/catalog.R: tfl_fig_types() / man/tfl_fig_types.Rd"
 "","","","SR0594","R/fig_model.R: tfl_time_unit_days() / man/tfl_time_unit_days.Rd"
 "","","","SR0598","R/example.R: tfl_example_adam() / man/tfl_example_adam.Rd"
-"","","","SR0603","R/fig_model.R: print.tfl_code(); R/spec_yaml.R: print.tfl_output(); R/spec_yaml.R: print.tfl_item(); R/series.R: print.tfl_series(); R/review.R: print.tfl_review(); R/review_facts.R: print.tfl_data_facts(); R/table_spec.R: print.tfl_table_spec(); R/listing_spec.R: print.tfl_listing_spec(); R/ars_model.R: print.tfl_ars(); R/define.R: print.tfl_define(); R/spec_yaml.R: tfl_output() / man/tfl_r.Rd"
+"","","","SR0603","R/fig_model.R: print.tfl_code(); R/spec_yaml.R: print.tfl_output(); R/spec_yaml.R: print.tfl_item(); R/series.R: print.tfl_series(); R/review.R: print.tfl_review(); R/table_spec.R: print.tfl_table_spec(); R/listing_spec.R: print.tfl_listing_spec(); R/ars_model.R: print.tfl_ars(); R/define.R: print.tfl_define(); R/spec_yaml.R: tfl_output() / man/tfl_r.Rd"
 "","","","SR0862","R/ard_spec.R: tfl_ard_code() / man/tfl_ard_code.Rd; R/spec_yaml.R: tfl_r() / man/tfl_r.Rd"
 "","","","SR0863","R/ard_spec.R: tfl_ard_code() / man/tfl_ard_code.Rd; R/spec_yaml.R: tfl_r() / man/tfl_r.Rd"
 "","","","SR0864","R/ard_spec.R: tfl_ard_code() / man/tfl_ard_code.Rd; R/spec_yaml.R: tfl_r() / man/tfl_r.Rd"
