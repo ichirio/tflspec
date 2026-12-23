@@ -184,10 +184,10 @@ list will get shorter.
 
 One report's printed titles, for tflplanner: its AI check of the printed
 titles (K05) and the combined RTF's table of contents
-(\code{\link[=tfl_combine_rtf]{tfl_combine_rtf()}}) read the same lines.  A character vector, one
+(\code{\link[=tfl_combine_rows]{tfl_combine_rows()}}) read the same lines.  A character vector, one
 element a line.
 \itemize{
-\item \code{fill = TRUE}: the lines as printed, as \code{\link[=tfl_combine_rtf]{tfl_combine_rtf()}}'s TOC line
+\item \code{fill = TRUE}: the lines as printed, as \code{\link[=tfl_combine_rows]{tfl_combine_rows()}}'s TOC line
 reads them: the lines of the page's header or titles that print the
 report's own tokens (\code{{OUTPUT_LABEL}}, \code{{OUTPUT_TITLE}},
 \code{{OUTPUT_POPULATION}}), their tokens filled (\code{"(Safety Population)"}),

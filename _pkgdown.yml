@@ -221,7 +221,7 @@ reference:
       - tfl_study_setup_code
       - tfl_report_tokens
       - tfl_report_path
-      - tfl_combine_rtf
+      - tfl_combine_rows
   - title: Listings
     desc: Two sheets keyed by `output_id`, the pages and the program.
     contents:
