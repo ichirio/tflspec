@@ -214,3 +214,15 @@ test_that("SR1402: for each shipped template with a col_header, the column varia
     expect_identical(as.character(unlist(unclass(plan[[1L]])[["args"]][["cols"]])), keys, info = tpl)
   }
 })
+
+test_that("SR1402: t_shift's own three-line header (arm; a text over the arm; the categories) fits its columns", {
+  own <- list(list(line = "1", cols = "row_label"),
+              list(line = "1", cols = ".values", span = "TRT01A", text = "{col1} (N={n})"),
+              list(line = "2", cols = "row_label"),
+              list(line = "2", cols = ".values", span = "TRT01A", text = "Worst Post-baseline [a]"),
+              list(line = "3", cols = "row_label", text = "Baseline category"),
+              list(line = "3", cols = ".values", span = "each", text = "{col}"))
+  expect_no_error(tfl_template_resolve(ch_report("t_shift", col_header = own), study = ch_study))
+  # no line for the categories: a misfit
+  expect_error(tfl_template_resolve(ch_report("t_shift", col_header = own[1:4]), study = ch_study), "no line for")
+})
