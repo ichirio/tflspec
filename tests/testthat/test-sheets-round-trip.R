@@ -82,7 +82,9 @@ rt_template_study <- function(root) {
         list(line = "2", cols = ".values", span = "each", text = "(N={n})"))
       o$template$args$max_rows <- 26L
     }
-    tfl_write_output(o, f)
+    # (the second data row a denominator may name: this round trip keeps a report's own rows)
+    own_rows <- any(tfl_arg_defs(template = o$template$name)$name %in% c("denominator", "col_header_n_data"))
+    tfl_write_output(ep_with_rows(o, always = own_rows), f)
   }
   d
 }
@@ -174,7 +176,7 @@ rt_data_card <- function(rows) {
   unlink(setdiff(list.files(file.path(d, "spec", "outputs"), full.names = TRUE), keep))
   txt <- readLines(keep, encoding = "UTF-8")
   at <- grep("^data:$", txt)
-  writeLines(c(txt[-(at + 0:2)], "data:", rows), keep)
+  writeLines(c(if (length(at)) txt[-(at + 0:2)] else txt, "data:", rows), keep)
   tfl_write_output(tfl_read_output(keep), keep)
   res <- function(dir) {
     o <- tfl_resolve_output(tfl_read_output(file.path(dir, "spec", "outputs", "X-t_summary.yml")),

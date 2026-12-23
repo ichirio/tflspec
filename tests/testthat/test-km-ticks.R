@@ -9,6 +9,8 @@ test_that("time_breaks(): the usual step by the unit, a longer one past 12 steps
   expect_equal(tb("months", 24), seq(0, 24, 3))
   # 12 steps drawn are still by 3: 36, and 36.4 (the tick within 5% is 36)
   expect_equal(tb("months", 36), seq(0, 36, 3))
+  # a tick just behind the end is taken in (24 <= 23.5 + 5%)
+  expect_equal(tb("months", 23.5), seq(0, 24, 3))
   expect_equal(tb("months", 36.4), seq(0, 36, 3))
   expect_equal(tb("months", 37.1), seq(0, 36, 3))
   # from about 37.15 the tick 39 is taken in by the 5% reach, and it makes 13 steps: by 6
