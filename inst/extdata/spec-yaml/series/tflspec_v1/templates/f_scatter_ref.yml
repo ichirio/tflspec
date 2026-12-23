@@ -81,6 +81,7 @@ params:
     step: analysis
     tier: required
     label: {en: "x variable", ja: "x の変数"}
+    sample: BASE
     description: The x axis variable (BASE, a peak value ...); one value a subject.
     help: {ja: "x 軸の変数（BASE、ピーク値など）。被験者ごとに 1 つの値。"}
   y:
@@ -91,6 +92,7 @@ params:
     step: analysis
     tier: required
     label: {en: "y variable", ja: "y の変数"}
+    sample: AVAL
     description: The y axis variable (AVAL, a peak value ...); one value a subject.
     help: {ja: "y 軸の変数（AVAL、ピーク値など）。被験者ごとに 1 つの値。"}
   facet:
@@ -314,8 +316,14 @@ derive:
   sp_use_ref_x: {if: "{ref_x}", then: true}
   sp_use_ref_y: {if: "{ref_y}", then: true}
   # the labels of the four areas, at the corners of the panel
-  sp_use_quadrants: {if: "{quadrant_labels}", then: true}
-  sp_quadrants: {value: '(function(q) data.frame(label = unname(q), x = ifelse(grepl("left", names(q)), -Inf, Inf), y = ifelse(grepl("top", names(q)), Inf, -Inf), hjust = ifelse(grepl("left", names(q)), -0.1, 1.1), vjust = ifelse(grepl("top", names(q)), 1.5, -0.5)))(c({quadrant_labels}))'}
+  sp_q_top_left: {pick: [top_left], from: "{quadrant_labels}", else: {top_left: ""}}
+  sp_use_top_left: {if: "{sp_q_top_left}", then: true}
+  sp_q_top_right: {pick: [top_right], from: "{quadrant_labels}", else: {top_right: ""}}
+  sp_use_top_right: {if: "{sp_q_top_right}", then: true}
+  sp_q_bottom_left: {pick: [bottom_left], from: "{quadrant_labels}", else: {bottom_left: ""}}
+  sp_use_bottom_left: {if: "{sp_q_bottom_left}", then: true}
+  sp_q_bottom_right: {pick: [bottom_right], from: "{quadrant_labels}", else: {bottom_right: ""}}
+  sp_use_bottom_right: {if: "{sp_q_bottom_right}", then: true}
   # the axes: log scales with the breaks, the range, equal axes
   sp_x_ticks: {if: "{log_x}", else: "{x_breaks}"}
   sp_y_ticks: {if: "{log_y}", else: "{y_breaks}"}
@@ -336,9 +344,9 @@ derive:
   sp_use_range_any: {first: ["{sp_x_range}", "{sp_y_range}"]}
   sp_use_range: {if: "{equal_axes}", else: "{sp_use_range_any}"}
   sp_equal: {if: "{equal_axes}", then: true}
-  sp_lim: {value: '(function(v) range(v[is.finite(v) & v > {sp_lim_floor}]))(as.numeric(c(rec_sub${x}, rec_sub${y})))'}
   sp_lim_floor: {if: "{sp_logs}", then: "0", else: "-Inf"}
   sp_logs: {first: ["{log_x}", "{log_y}"]}
+  sp_lim: {value: '(function(v) range(v[is.finite(v) & v > {sp_lim_floor}]))(as.numeric(c(rec_sub${x}, rec_sub${y})))'}
   sp_use_facet: {if: "{facet}", then: true}
   sp_facets: {if: "{facet}", then: "ggplot2::vars({facet})"}
   # titles: the variable's label in the study's code lists, else its name
@@ -349,8 +357,8 @@ derive:
   y_title_text: {last: ["{sp_y_name}", "{y_label}"]}
   y_title: {wrap: "{y_title_text}", width: "{axis_title_width}"}
   # (checks: quadrant_labels need one reference line each way)
-  sp_q_no_x: {if: "{ref_x}", then: "", else: "{quadrant_labels}"}
-  sp_q_no_y: {if: "{ref_y}", then: "", else: "{quadrant_labels}"}
+  sp_q_no_x: {if: "{ref_x}", then: "", else: true}
+  sp_q_no_y: {if: "{ref_y}", then: "", else: true}
   sp_q_many_x: {but_last: "{ref_x}"}
   sp_q_many_y: {but_last: "{ref_y}"}
   sp_q_bad: {first: ["{sp_q_no_x}", "{sp_q_no_y}", "{sp_q_many_x}", "{sp_q_many_y}"]}
@@ -388,8 +396,14 @@ content:
       - geom_abline: {slope: 1, intercept: 0, colour: !r 'tfl_setting("ref_line_colour")', linetype: !r 'tfl_setting("ref_linetype")', linewidth: !r 'tfl_num("ref_line_width")'}
         when: "{identity_line}"
       - geom_point: {mapping: {shape: "{sp_shape_by}"}, size: "{point_size}", alpha: "{point_alpha}"}
-      - geom_text: {data: !r "{sp_quadrants}", mapping: {x: x, "y": y, label: label, hjust: hjust, vjust: vjust}, inherit.aes: false, size: !r 'tfl_num("text_size")'}
-        when: "{sp_use_quadrants}"
+      - annotate: {geom: text, x: !r -Inf, "y": !r Inf, label: "{sp_q_top_left}", hjust: -0.1, vjust: 1.5, size: !r 'tfl_num("text_size")'}
+        when: "{sp_use_top_left}"
+      - annotate: {geom: text, x: !r Inf, "y": !r Inf, label: "{sp_q_top_right}", hjust: 1.1, vjust: 1.5, size: !r 'tfl_num("text_size")'}
+        when: "{sp_use_top_right}"
+      - annotate: {geom: text, x: !r -Inf, "y": !r -Inf, label: "{sp_q_bottom_left}", hjust: -0.1, vjust: -0.5, size: !r 'tfl_num("text_size")'}
+        when: "{sp_use_bottom_left}"
+      - annotate: {geom: text, x: !r Inf, "y": !r -Inf, label: "{sp_q_bottom_right}", hjust: 1.1, vjust: -0.5, size: !r 'tfl_num("text_size")'}
+        when: "{sp_use_bottom_right}"
       - scale_colour_tfl: {palette: treatment, labels: !r "{legend_labels}"}
         when: "{use_palette}"
       - scale_colour_manual: {values: "{colours}", labels: !r "{legend_labels}"}
