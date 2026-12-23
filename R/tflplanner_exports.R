@@ -8,19 +8,19 @@
 #'
 #' @name tflspec-for-tflplanner
 #' @aliases .adam_meta_used .adata_chain .adata_dataset .adata_of .adata_pop
-#'   .ai_adam_files .assumptions_write .assumption_value_text .report_confirm_rows
-#'   .ai_data_paths .ai_data_paths_text .ai_facts_series
+#'   .assumptions_write .assumption_value_text .report_confirm_rows
+#'   .ai_facts_series
 #'   .assumptions_rows .half_width .widths_given .output_id_key
-#'   .output_id_regex .output_id_type .widths_lang_is_ja .ai_listing_functions
+#'   .output_id_regex .output_id_type .widths_lang_is_ja
 #'   .widths_listing_set .spec_one_line .ai_paths_from_ai .read_adam
 #'   .ai_spec_settings .widths_table .ai_widths_again
 #'   .widths_assumptions .widths_on_read .widths_print
 #'   .widths_read .widths_remember .widths_unset .write_text_utf8
 #'   .ard_need .ard_read_problems .ard_read_vars .ard_spec_shaped
 #'   .ard_spec_split .ard_stop .arrange_re .bar_names .call_once_close
-#'   .call_once_open .calls_helper .check_rel_path .codelists_norm
-#'   .content_to_check .conv_is_tpl_spec .csv_read .csv_write .data_both
-#'   .data_both_text .data_file_must_exist .define_vl_empty .derive_names
+#'   .call_once_open .calls_helper .check_rel_path
+#'   .content_to_check .conv_is_tpl_spec .csv_read .csv_write
+#'   .data_file_must_exist .define_vl_empty .derive_names
 #'   .fig_pkg_env .fig_strip_library .file_safe .is_map .is_part .is_r
 #'   .items_by_row .join_names .levels_reads .listing_data_of .method_kind
 #'   .method_variables .na_or .na_scalar .old_form_text .output_from_list
@@ -29,8 +29,8 @@
 #'   .population_flags .report_fold_series .report_set .review_ard_sheets
 #'   .review_empty .review_finish .review_flat .review_levels .review_rows
 #'   .review_source .review_templates .rounding_default .rounding_lines
-#'   .row_note .rv .schema_formals .schema_split .series_functions_dir
-#'   .series_layout .series_spec_file .series_style_below
+#'   .row_note .rv .schema_formals .schema_split
+#'   .series_spec_file .series_style_below
 #'   .series_template_file .series_template_rows .series_templates
 #'   .series_templates_dir .shell_code_of .spec_dir .spec_kind_sheets
 #'   .spec_version .split_bar .study_file .study_files .study_part_file
@@ -38,8 +38,8 @@
 #'   .study_spec_or_null .style_def_page .style_series_default
 #'   .subject_data .subject_key .table_spec_problems .toc_fields
 #'   .tpl_args_placed .tpl_changed_args .tpl_is_file_name
-#'   .tpl_is_style_name .tpl_set_arg .tpl_set_fill .tpl_set_param
-#'   .tpl_shown .tpl_source_in .tpl_spec_in .tpl_spec_of .yaml_flow_tags
+#'   .tpl_is_style_name .tpl_set_arg
+#'   .tpl_source_in .tpl_spec_in .tpl_spec_of .yaml_flow_tags
 #'   .yaml_handlers .yaml_out_handlers .yaml_read .yaml_read_file
 #'   .yaml_write pp_shape_names
 #' @keywords internal
@@ -48,12 +48,9 @@
 #' @rawNamespace export(.adata_dataset)
 #' @rawNamespace export(.adata_of)
 #' @rawNamespace export(.adata_pop)
-#' @rawNamespace export(.ai_adam_files)
 #' @rawNamespace export(.assumptions_write)
 #' @rawNamespace export(.assumption_value_text)
 #' @rawNamespace export(.report_confirm_rows)
-#' @rawNamespace export(.ai_data_paths)
-#' @rawNamespace export(.ai_data_paths_text)
 #' @rawNamespace export(.ai_facts_series)
 #' @rawNamespace export(.assumptions_rows)
 #' @rawNamespace export(.half_width)
@@ -62,7 +59,6 @@
 #' @rawNamespace export(.output_id_regex)
 #' @rawNamespace export(.output_id_type)
 #' @rawNamespace export(.widths_lang_is_ja)
-#' @rawNamespace export(.ai_listing_functions)
 #' @rawNamespace export(.widths_listing_set)
 #' @rawNamespace export(.spec_one_line)
 #' @rawNamespace export(.ai_paths_from_ai)
@@ -89,13 +85,10 @@
 #' @rawNamespace export(.call_once_open)
 #' @rawNamespace export(.calls_helper)
 #' @rawNamespace export(.check_rel_path)
-#' @rawNamespace export(.codelists_norm)
 #' @rawNamespace export(.content_to_check)
 #' @rawNamespace export(.conv_is_tpl_spec)
 #' @rawNamespace export(.csv_read)
 #' @rawNamespace export(.csv_write)
-#' @rawNamespace export(.data_both)
-#' @rawNamespace export(.data_both_text)
 #' @rawNamespace export(.data_file_must_exist)
 #' @rawNamespace export(.define_vl_empty)
 #' @rawNamespace export(.derive_names)
@@ -139,8 +132,6 @@
 #' @rawNamespace export(.rv)
 #' @rawNamespace export(.schema_formals)
 #' @rawNamespace export(.schema_split)
-#' @rawNamespace export(.series_functions_dir)
-#' @rawNamespace export(.series_layout)
 #' @rawNamespace export(.series_spec_file)
 #' @rawNamespace export(.series_style_below)
 #' @rawNamespace export(.series_template_file)
@@ -171,9 +162,6 @@
 #' @rawNamespace export(.tpl_is_file_name)
 #' @rawNamespace export(.tpl_is_style_name)
 #' @rawNamespace export(.tpl_set_arg)
-#' @rawNamespace export(.tpl_set_fill)
-#' @rawNamespace export(.tpl_set_param)
-#' @rawNamespace export(.tpl_shown)
 #' @rawNamespace export(.tpl_source_in)
 #' @rawNamespace export(.tpl_spec_in)
 #' @rawNamespace export(.tpl_spec_of)

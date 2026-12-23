@@ -7,12 +7,9 @@
 \alias{.adata_dataset}
 \alias{.adata_of}
 \alias{.adata_pop}
-\alias{.ai_adam_files}
 \alias{.assumptions_write}
 \alias{.assumption_value_text}
 \alias{.report_confirm_rows}
-\alias{.ai_data_paths}
-\alias{.ai_data_paths_text}
 \alias{.ai_facts_series}
 \alias{.assumptions_rows}
 \alias{.half_width}
@@ -21,7 +18,6 @@
 \alias{.output_id_regex}
 \alias{.output_id_type}
 \alias{.widths_lang_is_ja}
-\alias{.ai_listing_functions}
 \alias{.widths_listing_set}
 \alias{.spec_one_line}
 \alias{.ai_paths_from_ai}
@@ -48,13 +44,10 @@
 \alias{.call_once_open}
 \alias{.calls_helper}
 \alias{.check_rel_path}
-\alias{.codelists_norm}
 \alias{.content_to_check}
 \alias{.conv_is_tpl_spec}
 \alias{.csv_read}
 \alias{.csv_write}
-\alias{.data_both}
-\alias{.data_both_text}
 \alias{.data_file_must_exist}
 \alias{.define_vl_empty}
 \alias{.derive_names}
@@ -98,8 +91,6 @@
 \alias{.rv}
 \alias{.schema_formals}
 \alias{.schema_split}
-\alias{.series_functions_dir}
-\alias{.series_layout}
 \alias{.series_spec_file}
 \alias{.series_style_below}
 \alias{.series_template_file}
@@ -130,9 +121,6 @@
 \alias{.tpl_is_file_name}
 \alias{.tpl_is_style_name}
 \alias{.tpl_set_arg}
-\alias{.tpl_set_fill}
-\alias{.tpl_set_param}
-\alias{.tpl_shown}
 \alias{.tpl_source_in}
 \alias{.tpl_spec_in}
 \alias{.tpl_spec_of}
