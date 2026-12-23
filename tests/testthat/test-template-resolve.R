@@ -38,7 +38,7 @@ tr_reports <- function() {
       "id: T-14-2-4", "kind: table", "label: Overall response rate by subgroup",
       "data:", "  - id: adsl_sub", "    from: ADSLX", "    population: none",
       "    where: !r TRT01AN == 1", "  - id: adrs_sub",
-      "    where: !r PARAMCD == \"BORC\"",
+      "    where: !r ANL01FL == \"Y\"",
       "template:", "  name: tflspec_test/orr_subgroup", "  subgroup_vars: [BRCA, AGEGR1]",
       "  by: TR01AG1",
       "  conditions:",
@@ -125,7 +125,9 @@ test_that("ORR: the conditions rows, the template's ALL row first", {
   adrs <- d[[which(vapply(d, function(r) r$id, "") == "adrs_sub")]]
   expect_identical(adrs$from, "ADRS")
   expect_identical(adrs$add, c("TR01AG1", "BRCA", "AGEGR1"))
-  expect_identical(as.character(adrs$where), "PARAMCD == \"BORC\"")
+  # (the report's where is added to the template's, SR1379)
+  expect_identical(trimws(gsub("\\s+", " ", gsub("# condition of [^\n]*\n", "", as.character(adrs$where)))),
+                   "PARAMCD == \"BOR\" & ANL01FL == \"Y\"")
 })
 
 test_that("lab: a condition row a test and a direction, its id by PARAMCD and tox_dir", {
