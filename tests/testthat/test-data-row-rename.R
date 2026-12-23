@@ -261,3 +261,52 @@ test_that("the R code of the template: only the object's name is replaced, in it
   x <- tflspec:::.tpl_follow_rename(list(list(id = "rec_sub", data = "rec_sub", label = "rec_sub")), c(rec_sub = "my_recs"))
   expect_identical(x[[1L]][c("id", "data", "label")], list(id = "rec_sub", data = "my_recs", label = "rec_sub"))
 })
+
+# a template's report as the short file has it, or with every argument written
+# out (tfl_report_params(), what the app writes), one data row renamed
+drn_made <- function(d, nm, rename = NULL, full = FALSE) {
+  id <- paste0("X-", nm)
+  f <- file.path(d, "spec", "outputs", paste0(id, ".yml"))
+  writeLines(c(paste("id:", id), "label: Rename", ep_reports[[nm]]), f)
+  if (full) tfl_write_output(tfl_report_params(tfl_read_output(f), study = d), f)
+  if (!is.null(rename)) cat(c("data:", sprintf("  - {id: %s, new_id: %s}", names(rename), rename)), file = f, sep = "\n", append = TRUE)
+  r <- tfl_template_resolve(tfl_read_output(f), study = d)
+  attr(r, "origins") <- attr(r, "renamed") <- NULL
+  r
+}
+
+test_that("SR1361 SR1297 every argument written out, one data row renamed: the report the short one makes, for every template of the series", {
+  skip_if_not_installed("haven")
+  d <- drn_study()
+  n <- 0L
+  # (the series' own templates: each has a report in ep_reports, which
+  # test-every-param-yaml.R holds to the series; the page and style ones
+  # have no report and no data row)
+  shipped <- sub("[.]yml$", "", list.files(system.file("series", "tflspec_v1", "templates", package = "tflspec"), "[.]yml$"))
+  expect_true(all(names(ep_reports) %in% shipped))
+  for (nm in names(ep_reports)) {
+    for (old in drn_ids(drn_made(d, nm))) {
+      ren <- stats::setNames("zz_row", old)
+      short <- drn_made(d, nm, ren)
+      expect_identical(drn_made(d, nm, ren, full = TRUE), short, info = paste(nm, old))
+      # (the rename reached the template's own references: the old id is gone)
+      expect_false(grepl(old, paste(utils::capture.output(dput(unclass(short))), collapse = "\n"), fixed = TRUE),
+                   info = paste(nm, old))
+      n <- n + 1L
+    }
+  }
+  expect_gt(n, 15L)
+})
+
+test_that("SR1361 a reference the report wrote with the old id, not as the template's default, is an error naming the new id", {
+  skip_if_not_installed("haven")
+  d <- drn_study()
+  writeLines(c("id: X-1", "label: Rename", ep_reports$t_dm_baseline, "  col_header_n_data: !r adsl_sub",
+               "data:", "  - {id: adsl_sub, new_id: my_adsl}"),
+             file.path(d, "spec", "outputs", "X-1.yml"))
+  p <- tfl_check_spec(d, adam = FALSE)
+  e <- p[p$level == "error" & p$output_id == "X-1", , drop = FALSE]
+  expect_true(nrow(e) > 0L)
+  expect_true(any(grepl("adsl_sub", e$message, fixed = TRUE) & grepl("my_adsl", e$message, fixed = TRUE)), info = paste(e$message, collapse = " | "))
+  expect_false(any(grepl("another report's", e$message, fixed = TRUE)))
+})
