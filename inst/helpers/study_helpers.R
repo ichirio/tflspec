@@ -348,6 +348,29 @@ tfl_check_groups <- function(data, by, min = 2, why = NULL) {
   data
 }
 
+# The data as they are when `ref` is one of the values of the column `by`
+# (the missing ones aside), else a stop whose first line says what to do --
+# give the reference group in `ref` -- and names the groups the data have.  A
+# step of a data row's pipe before an analysis against a reference group
+# (f_forest_hr's hazard ratios).
+#   adtte |> tfl_check_ref("TRT01A", "Control")
+tfl_check_ref <- function(data, by, ref, arg = "ref") {
+  if (!is.data.frame(data)) stop("tfl_check_ref(): `data` is a data frame.", call. = FALSE)
+  if (!is.character(by) || length(by) != 1L || !by %in% names(data)) {
+    stop("tfl_check_ref(): `by` is the name of a column of `data`.", call. = FALSE)
+  }
+  # (no record: the data row's empty-data stop says it)
+  if (!nrow(data)) return(data)
+  g <- unique(as.character(data[[by]]))
+  g <- g[!is.na(g)]
+  r <- if (length(ref) == 1L && !is.na(ref)) as.character(ref) else NA_character_
+  if (is.na(r) || !nzchar(r) || !r %in% g) {
+    stop(sprintf("Give the reference group in `%s`: the groups of %s in the data are %s.",
+                 arg, by, if (length(g)) paste(g, collapse = ", ") else "none"), call. = FALSE)
+  }
+  data
+}
+
 # The data without the rows that have no group: a missing value in any of the
 # columns `by`, as the tables count none of them in a group.  One message
 # says how many subjects (USUBJID, else records) are left out.  A step of a

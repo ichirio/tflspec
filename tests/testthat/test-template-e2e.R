@@ -54,7 +54,7 @@ e2e_reports <- function() {
     forest = e2e_rd(c(
       "id: F-2", "kind: figure", "label: Forest",
       "data:", "  - id: adsl_sub", "    population: ITT",
-      "template:", "  name: tflspec_v1/f_forest_hr", "  param: TTSKIN", "  subgroup_vars: [SEX]",
+      "template:", "  name: tflspec_v1/f_forest_hr", "  ref: Drug X", "  param: TTSKIN", "  subgroup_vars: [SEX]",
       "  by: TRT01A",
       "  conditions:", "    - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}"))
   )
@@ -185,16 +185,16 @@ test_that("demog, AE, listing and KM: the program runs on the package's data, BI
   expect_equal(as.numeric(unlist(ls$ard$stat[ls$ard$stat_name == "N"])), nrow(saf))
 })
 
-test_that("forest: the reference arm left empty is the first level", {
+test_that("forest: the reference arm is ref, first in the model's levels (SR0833)", {
   out <- tfl_template_resolve(e2e_reports()$forest, study = e2e_settings)
   st <- Filter(function(x) identical(x$id, "adtte_sub"), out$data)
-  # (set after the code lists, in the data's `then:`, tflspec#1342: the
-  # first arm with subjects in the data's order)
+  # (set after the code lists, in the data's `then:`, tflspec#1342: the check
+  # of ref, then the arms with subjects, ref first)
   th <- unlist(lapply(st, function(x) as.character(unlist(x$then))))
   expect_length(th, 1L)
-  x <- data.frame(TRT01A = factor(c("B", "A", "B"), levels = c("C", "B", "A")))
-  y <- eval(rlang::parse_expr(sub("^dplyr::mutate[(]TRT01A = (.*)[)]$", "\\1", th)), x)
-  expect_identical(levels(y), c("B", "A"))
+  x <- data.frame(TRT01A = factor(c("Control", "Drug X", "Control"), levels = c("Placebo", "Control", "Drug X")))
+  y <- eval(rlang::parse_expr(paste("x |>", th)))$TRT01A
+  expect_identical(levels(y), c("Drug X", "Control"))
 })
 
 # an ARD's rows of one analysis: the levels of a group column, in order

@@ -247,6 +247,7 @@ reference:
       - tfl_legend_n
       - tfl_code_labels
       - tfl_check_groups
+      - tfl_check_ref
   - subtitle: Figure style
     desc: Every look-and-feel value of a study's figures, in one place.
     contents:
