@@ -130,12 +130,14 @@ test_that("the template's where and the data row's where both written: both hold
   copy_series_templates(d, series = "tflspec_v1")
   f <- file.path(d, "outputs", "T-14-1-1.yml")
   writeLines(c("id: T-14-1-1", "kind: table", "label: x", "template:", "  name: tflspec_v1/t_summary",
-               "  by: TRT01A", "  continuous: [AGE]", "  where: SAFFL == \"Y\"",
+               "  population: SAF", "  by: TRT01A", "  continuous: [AGE]", "  where: SAFFL == \"Y\"",
                "data:", "  - id: adsl_sub", "    where: AGE > 65"), f)
   p <- suppressWarnings(suppressMessages(tfl_check_spec(d, adam = FALSE)))
   expect_identical(nrow(p[p$output_id %in% "T-14-1-1" & p$item == "data: adsl_sub: where", , drop = FALSE]), 0L)
-  o <- tfl_template_resolve(tfl_read_output(f), study = tfl_read_study_spec(d))
-  w <- as.character(unclass(.where_join(o$data[[which(vapply(o$data, function(r) as.character(unlist(r$id))[1L], "") == "adsl_sub")]]$where)))
+  o <- tfl_template_resolve(.series_read_yaml(f), study = list(settings = list()))
+  ad <- o$ard$analysis_data
+  row <- ad[[which(vapply(ad, function(r) as.character(unlist(r$id))[1L], "") == "adsl_sub")]]
+  w <- as.character(unclass(row$where))
   expect_match(w, "SAFFL == \"Y\"", fixed = TRUE)
   expect_match(w, "AGE > 65", fixed = TRUE)
 })
