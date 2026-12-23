@@ -937,13 +937,13 @@
 #'       is never used in resolving.  `NULL` when none.  An argument with a
 #'       `default:` value takes none.}
 #'     \item{instead_of}{(a list column) the arguments this one takes the
-#'       place of (`instead_of:`; `col_header`: `heading`, `value_header`):
+#'       place of (`instead_of:`):
 #'       a report gives this one or those.  Empty for none.}
 #'     \item{only_with}{(a list column) the arguments this one needs
 #'       (`only_with:`; `by_heading`: `by`): a report that gives this one
 #'       gives those too.  Empty for none.}
 #'     \item{placeholders}{(a list column) a text's placeholders
-#'       (`placeholders:`; t_shift's `post_header`: `col`): the names of the
+#'       (`placeholders:`): the names of the
 #'       placeholders it takes for each column's own value (`col`: `{col}`,
 #'       `{col1}` ...).  A text with none of them prints the same over every
 #'       column.  Empty for none.}

@@ -369,6 +369,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   env <- .tr_derive(tpl$derive, env, defs$name, template, asked, labels)
   .tr_check(tpl$check, env, defs$name, asked, template, who, labels,
             unset = attr(chain_def, "removed"))
+  .tr_check_header_fit(env, given, template, who)
   # `when:` on the template's data rows, analysis items and content cards
   # and on the report's own cards: read once the params and derive: are set,
   # before anything is filled; an item whose condition fails is not placed
@@ -515,6 +516,10 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   # (the data rows the report renamed, old id by new id: the check says it)
   if (length(renamed)) attr(out, "renamed") <- stats::setNames(names(renamed), unname(renamed))
   attr(out, "args") <- args_env
+  # (the header's facts, R/col_header.R: the column variables it must name,
+  # the columns it must have a cell on, the columns that are not on the page)
+  ch <- .tr_col_header_info(env)
+  if (!is.null(ch)) attr(out, "col_header") <- ch
   # (a figure's chain's figure style, the tables that differ from tflspec's
   # catalog: its program sets them for its content call, R/fig_series_code.R)
   fs <- .tpl_fig_style_diff(tpl$figure_style)
