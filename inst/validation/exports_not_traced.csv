@@ -18,6 +18,7 @@
 "R/check_spec.R","tfl_check_reports"
 "R/convert.R",".conv_is_tpl_spec"
 "R/define.R",".define_vl_empty"
+"R/fig_content_fns.R","tfl_group_keys"
 "R/fig_call.R",".is_r"
 "R/fig_content.R","tfl_args_from_r"
 "R/fig_content.R","tfl_args_to_r"
