@@ -240,9 +240,15 @@ tc_by2_header <- function(x, tot) {
   expect_false(grepl("N=NA", x, fixed = TRUE))
   expect_match(x, "Drug10(N=5)", fixed = TRUE)
   expect_match(x, "Placebo(N=6)", fixed = TRUE)
-  expect_match(x, "F(N=3)M(N=2)", fixed = TRUE)
-  expect_match(x, "F(N=3)M(N=3)", fixed = TRUE)
-  expect_equal(lengths(regmatches(x, gregexpr("Total", x, fixed = TRUE))), as.integer(tot == "true") + (tot == "true") * 0L)
+  # (no Total column: each cell's N under the arm; with one the lines keep the values only)
+  if (tot == "false") {
+    expect_match(x, "F(N=3)M(N=2)", fixed = TRUE)
+    expect_match(x, "F(N=3)M(N=3)", fixed = TRUE)
+  } else {
+    expect_match(x, "FMFMTotal", fixed = TRUE)
+  }
+  expect_equal(lengths(regmatches(x, gregexpr("Total", x, fixed = TRUE))), 2L * (tot == "true"))
+  # (the heading line and the inner line each say "Total")
   expect_equal(grepl("Total(N=11)", x, fixed = TRUE), tot == "true")
 }
 
@@ -393,10 +399,9 @@ test_that("SR1319, SR0918: a level of the second variable one arm lacks (no male
     expect_false(grepl("N=NA", x, fixed = TRUE), info = t)
     # Drug 10: 5 subjects, all F; M none.  Placebo: F 3, M 3
     expect_match(x, "Drug10(N=5)Placebo(N=6)", fixed = TRUE, info = t)
-    # (t_shift with its Total column keeps the values only: the Total group is one cell)
-    if (!(t == "t_shift" && tot == "true"))
-      expect_match(x, "F(N=5)M(N=0)F(N=3)M(N=3)", fixed = TRUE, info = paste(t, tot))
-    else expect_match(x, "FMFMTotal", fixed = TRUE)
+    # (with a Total column the lines keep the values only: a blank cell under the Total would overlap the N cell)
+    if (tot == "false") expect_match(x, "F(N=5)M(N=0)F(N=3)M(N=3)", fixed = TRUE, info = paste(t, tot))
+    else expect_match(x, "FMFMTotal", fixed = TRUE, info = paste(t, tot))
   }
 })
 
