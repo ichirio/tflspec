@@ -570,6 +570,9 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
   # (and a column whose numeric partner is not one to one with it, which
   # order_levels() then leaves in today's order, R/check_spec_partner.R)
   rows[[length(rows) + 1L]] <- .check_partner_rows(study, adam, setdiff(ids, bad), get_df = get_df)
+  # (and a column variable's group in the data that the report's list of groups lacks,
+  # R/check_spec_groups.R, SR1388)
+  rows[[length(rows) + 1L]] <- .check_groups_rows(study, adam, setdiff(ids, bad), outs, get_df = get_df)
   # (and the datasets and columns an analysis names, R/check_spec_columns.R)
   rows[[length(rows) + 1L]] <- .check_columns_rows(study, adam, setdiff(ids, bad), get_df = get_df,
                                                    said = do.call(rbind, rows)$message)
@@ -620,6 +623,7 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
     # table's plan items run only when it is laid out), in a folder of its
     # own that is removed with whatever the writing left beside it
     tmp <- tempfile("check-build")
+    notes <- new.env()
     none <- character()
     e <- tryCatch({
       # (a data row whose conditions, the template's and the report's, leave no record:
@@ -631,7 +635,8 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
             none <<- c(none, trimws(conditionMessage(m)))
           }
         })
-      tryCatch(.output_write_rtf(outs[[id]], built, study, file.path(tmp, paste0(id, ".rtf"))),
+      tryCatch(.output_write_rtf(outs[[id]], built, study, file.path(tmp, paste0(id, ".rtf")),
+                                 notes = notes),
                error = function(e) .ard_stop(paste0("the RTF: ", conditionMessage(e))))
       NULL
     }, error = function(e) e, finally = unlink(tmp, recursive = TRUE))
@@ -644,6 +649,11 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
     for (m in unique(none)) {
       rows[[length(rows) + 1L]] <- .check_rows(
         output_id = id, part = "build", item = "data.where", level = "warning", message = .ai_one_line(m))
+    }
+    # a cell template of the report's own that its rows never reach
+    if (!is.null(notes$msgs)) {
+      rows[[length(rows) + 1L]] <- .check_unreached_rows(id, notes$msgs, built, outs[[id]]$content,
+                                                         .cell_templates_before(outs[[id]], study))
     }
     # a table, listing or figure made, not placed (`page: layout:`) and not
     # used by another object: a note, not a stop (canon 11-28); a helper
