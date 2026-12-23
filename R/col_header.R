@@ -75,21 +75,23 @@
   unique(hit)
 }
 
-# a header's lines: for each line (in order) the column variable it stands for
-# (the first key a cell of it names, in the keys' order) or the column it is
-# for (a `must` column, the risk difference), else NA
+# a header's lines: a data frame (line, variable), a row for each column
+# variable (a key) or column (a `must` one, the risk difference) a cell of the
+# line names, in the keys' order; a line that names none has one row, NA.  The
+# one answer of the check (SR1402) and of the screen.
 .ch_lines <- function(frame, keys, must = character()) {
   lines <- unique(frame$line)
-  lines <- lines[order(suppressWarnings(as.integer(lines)))]
-  var <- vapply(lines, function(l) {
+  lines <- lines[order(suppressWarnings(as.numeric(lines)))]
+  out <- lapply(lines, function(l) {
     f <- frame[frame$line %in% l, , drop = FALSE]
     hit <- unique(unlist(lapply(seq_len(nrow(f)), function(i) .ch_cell_keys(f$span[i], f$cols[i], f$text[i], keys))))
     hit <- keys[keys %in% hit]
-    if (length(hit)) return(hit[1L])
-    m <- must[must %in% unlist(strsplit(f$cols, "|", fixed = TRUE))]
-    if (length(m)) m[1L] else NA_character_
-  }, "")
-  data.frame(line = lines, variable = unname(var), stringsAsFactors = FALSE)
+    m <- must[must %in% trimws(unlist(strsplit(f$cols[!is.na(f$cols)], "|", fixed = TRUE)))]
+    v <- c(hit, m)
+    data.frame(line = l, variable = if (length(v)) v else NA_character_, stringsAsFactors = FALSE)
+  })
+  if (!length(out)) return(data.frame(line = character(), variable = character(), stringsAsFactors = FALSE))
+  do.call(rbind, out)
 }
 
 # every key and column a header names, one place for the check and the fit
@@ -122,17 +124,12 @@
   list(keys = chr("col_header_keys"), must = chr("col_header_must"), off = chr("col_header_off"))
 }
 
-# the header cells of the plan_col_header card of a resolved report: the
-# first card of that name, wherever the content keeps it
+# the header cells of the plan_col_header card of a resolved report (its first)
 .ch_card_header <- function(o) {
-  find <- function(x) {
-    if (!is.list(x)) return(NULL)
-    if (!is.null(names(x)) && "plan_col_header" %in% names(x)) return(x[["plan_col_header"]])
-    for (e in x) { r <- find(e); if (!is.null(r)) return(r) }
-    NULL
+  for (it in unclass(o)[["content"]]) {
+    if (identical(unclass(it)[["fn"]], "plan_col_header")) return(unclass(it)[["args"]][["header"]])
   }
-  card <- find(unclass(o)[["content"]])
-  card[["header"]]
+  NULL
 }
 
 # ---- the three functions (SR1399 to SR1401) -------------------------------
@@ -176,6 +173,8 @@ tfl_col_header_auto <- function(report, template = NULL, study = NULL) {
 .ch_auto <- function(o, info) {
   if (is.null(info)) stop("tfl_col_header_auto(): the template has no `col_header`.", call. = FALSE)
   fr <- .ch_frame(info$auto)
+  fr <- fr[order(suppressWarnings(as.numeric(fr$line)), seq_len(nrow(fr))), , drop = FALSE]
+  rownames(fr) <- NULL
   attr(fr, "lines") <- .ch_lines(fr, info$keys, info$must)
   fr
 }
@@ -251,17 +250,37 @@ tfl_col_header_fit <- function(report, template = NULL, study = NULL) {
       p <- parts(cc); p <- c(p, value_of(p)); p[p %in% off] }))))
     E <- E[!gone, , drop = FALSE]
   }
-  # (2) a line that names a key that is no key now (a variable that has gone): out
-  named <- function(f) {
-    sp <- f$span[!is.na(f$span) & !f$span %in% c("each", "")]
-    kv <- unlist(lapply(f$cols, function(cc) { p <- parts(cc); trimws(sub("=.*$", "", p[grepl("=", p, fixed = TRUE)])) }))
-    unique(c(sp, kv))
+  # (2) a cell that names a key that is no key now (a variable that has gone): out; a line
+  # left with a row-label cell that has text is the leaf line, and the automatic leaf line's
+  # value cells take the place of the cells that went; a line left with nothing is out
+  cell_gone <- function(f) {
+    vapply(seq_len(nrow(f)), function(i) {
+      sp <- f$span[i]; p <- parts(f$cols[i])
+      kv <- trimws(sub("=.*$", "", p[grepl("=", p, fixed = TRUE)]))
+      bad <- c(if (!is.na(sp) && !sp %in% c("each", "")) sp, kv)
+      length(setdiff(bad, keys)) > 0L
+    }, NA)
   }
-  for (l in unique(E$line)) {
-    bad <- setdiff(named(E[E$line %in% l, , drop = FALSE]), keys)
-    if (length(bad)) {
-      removed <- c(removed, bad[1L])
+  cg <- cell_gone(E)
+  if (any(cg)) {
+    for (l in unique(E$line[cg])) {
+      f <- E[E$line %in% l, , drop = FALSE]
+      g <- cell_gone(f)
+      removed <- c(removed, setdiff(unique(unlist(lapply(which(g), function(i) {
+        p <- parts(f$cols[i]); c(f$span[i], trimws(sub("=.*$", "", p[grepl("=", p, fixed = TRUE)]))) }))), c(keys, "each", NA)))
+      rest <- f[!g, , drop = FALSE]
       E <- E[!E$line %in% l, , drop = FALSE]
+      keep_row <- nrow(rest) && all(rest$cols %in% "row_label") && any(!is.na(rest$text))
+      if (keep_row) {
+        aa <- .ch_lines(auto, keys, must)
+        leaf <- aa$line[is.na(aa$variable)]
+        leaf <- leaf[length(leaf)]
+        extra <- auto[auto$line %in% leaf & !auto$cols %in% "row_label", , drop = FALSE]
+        extra$line <- l
+        E <- rbind(E, rest, extra)
+      } else if (nrow(rest) && !all(rest$cols %in% "row_label")) {
+        E <- rbind(E, rest)
+      }
     }
   }
   # (3) a key no line names: its automatic line, after the line of the key before it

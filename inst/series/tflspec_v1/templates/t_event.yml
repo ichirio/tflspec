@@ -351,9 +351,9 @@ derive:
   event_header_auto: {if: "{event_count}", then: "{event_header_events}", else: "{event_header_plain}"}
   # the header the table's own arguments make (SR1400), the column variables it must name
   # (SR1402) and the columns not on the page
-  col_header_auto: "{event_header_auto}"
-  col_header_keys: "{event_cols}"
-  col_header_must: ""
+  col_header_auto: {value: "{event_header_auto}"}
+  col_header_keys: {value: "{event_cols}"}
+  col_header_must: {value: ""}
   col_header_off: {if: "{total}", then: "", else: "{total_label}"}
   event_header_given: {given: [col_header]}
   event_header: {if: "{event_header_given}", then: "{col_header}", else: "{col_header_auto}"}

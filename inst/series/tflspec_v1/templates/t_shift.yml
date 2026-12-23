@@ -363,9 +363,9 @@ derive:
       - {line: "{shift_header_last}", cols: row_label, text: Baseline}
       - {line: "{shift_header_last}", cols: .values, span: each, text: "{{col}}"}
   # (the column variables the header must name, the columns not on the page)
-  col_header_auto: "{shift_header_made}"
-  col_header_keys: "{by}"
-  col_header_must: ""
+  col_header_auto: {value: "{shift_header_made}"}
+  col_header_keys: {value: "{by}"}
+  col_header_must: {value: ""}
   col_header_off: {if: "{total}", then: "", else: "{total_label}"}
   shift_header: {if: "{shift_header_given}", then: "{col_header}", else: "{col_header_auto}"}
   # plan_empty's arguments, or nothing (no card): the sentence alone, no

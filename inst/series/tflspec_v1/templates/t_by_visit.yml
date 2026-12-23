@@ -330,9 +330,9 @@ derive:
       - {line: "{bv_header_last}", cols: "variable = {value}", span: each, text: Value}
       - {line: "{bv_header_last}", cols: "variable = {change}", span: each, text: Change from Baseline}
   # (the column variables the header must name, the columns not on the page)
-  col_header_auto: "{bv_header_made}"
-  col_header_keys: ["{by}", variable]
-  col_header_must: ""
+  col_header_auto: {value: "{bv_header_made}"}
+  col_header_keys: {value: ["{by}", variable]}
+  col_header_must: {value: ""}
   col_header_off: {if: "{total}", then: "", else: "{total_label}"}
   bv_header: {if: "{bv_header_given}", then: "{col_header}", else: "{col_header_auto}"}
   # plan_empty's arguments, or nothing (no card): the sentence alone, no

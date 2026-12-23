@@ -367,8 +367,8 @@ derive:
   # the header the table's own arguments make (SR1400), the column variables it
   # must name (SR1402) and the columns that are not on the page (a Total off)
   col_header_auto: {if: "{summary_by_rest}", then: "{summary_header_by}", else: "{summary_header_one}"}
-  col_header_keys: "{by}"
-  col_header_must: ""
+  col_header_keys: {value: "{by}"}
+  col_header_must: {value: ""}
   col_header_off: {if: "{total}", then: "", else: "{total_label}"}
   summary_header_given: {given: [col_header]}
   summary_header: {if: "{summary_header_given}", then: "{col_header}", else: "{col_header_auto}"}

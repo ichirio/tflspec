@@ -328,10 +328,10 @@ derive:
       - {line: "1", cols: .values, span: each, text: "{{col}}"}
   # the header the table's own arguments make (SR1400), the column variable it must name
   # (SR1402) and the columns not on the page
-  col_header_auto: "{ls_header_auto}"
-  col_header_keys: "{across}"
-  col_header_must: ""
-  col_header_off: ""
+  col_header_auto: {value: "{ls_header_auto}"}
+  col_header_keys: {value: "{across}"}
+  col_header_must: {value: ""}
+  col_header_off: {value: ""}
   ls_header_given: {given: [col_header]}
   ls_header: {if: "{ls_header_given}", then: "{col_header}", else: "{col_header_auto}"}
   # a page's name: page_heading, else a token a page column, a line each

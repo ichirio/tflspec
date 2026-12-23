@@ -531,12 +531,12 @@ derive:
   hierarchy_header_auto: {if: "{worst_var}", then: "{hierarchy_header_worst}", else: "{hierarchy_header_plain}"}
   # the header the table's own arguments make (SR1400), the column variables it must
   # name (SR1402), the column that must have a cell and the columns not on the page
-  col_header_auto: "{hierarchy_header_auto}"
-  col_header_keys: "{hierarchy_cols}"
+  col_header_auto: {value: "{hierarchy_header_auto}"}
+  col_header_keys: {value: "{hierarchy_cols}"}
   col_header_must: {if: "{risk_diff}", then: risk_diff}
   hierarchy_off_total: {if: "{total}", then: "", else: "{total_label}"}
   hierarchy_off_rd: {if: "{risk_diff}", then: "", else: risk_diff}
-  col_header_off: ["{hierarchy_off_total}", "{hierarchy_off_rd}"]
+  col_header_off: {value: ["{hierarchy_off_total}", "{hierarchy_off_rd}"]}
   hierarchy_header: {if: "{hierarchy_header_given}", then: "{col_header}", else: "{col_header_auto}"}
   # plan_sort's keys: the overall row, the outer level by its own count (not
   # for one level), the levels' own rows before those under them, then the
