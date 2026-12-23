@@ -108,3 +108,19 @@ test_that("SR1390 tfl_check_ref(): the data as they are, or a stop that names th
   # (no record: the empty-data stop of the data row says it, not this one)
   expect_identical(tfl_check_ref(d[0, ], "ARM", "C"), d[0, ])
 })
+
+test_that("SR0836 f_forest_hr: a comparison that is the reference arm stops the figure", {
+  skip_on_cran()
+  for (p in c("haven", "cards", "cardx", "survival", "broom.helpers", "ggplot2")) skip_if_not_installed(p)
+  base <- c("template:", "  name: tflspec_v1/f_forest_hr", "  population: ITT", "  param: OS",
+            "  by: TRT01A", "  ref: P")
+  d <- frf_study(list(`F-SAME` = c(base, "  comparison: P"), `F-OTHER` = c(base, "  comparison: A")))
+  st <- tfl_read_study_spec(d)
+  run <- function(id) {
+    ard <- suppressWarnings(suppressMessages(tfl_build_ard(st, d, output_id = id, save = FALSE)))
+    ro <- tfl_resolve_output(tfl_read_outputs(d)[[id]], st)
+    tfl_content_run(ro, list(ard = ard), study = st)
+  }
+  expect_error(suppressWarnings(run("F-SAME")), "`comparison` (P) is the reference arm", fixed = TRUE)
+  expect_no_error(suppressWarnings(run("F-OTHER")))
+})

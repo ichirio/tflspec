@@ -351,15 +351,17 @@ tfl_check_groups <- function(data, by, min = 2, why = NULL) {
 #' @param data A data frame.
 #' @param by The group column's name.
 #' @param ref The reference group's value.
-#' @param arg The name of the argument that gives the reference group, as
-#'   the stop's text names it.
+#' @param arg The name of the argument that gives the group, as the stop's
+#'   text names it.
+#' @param what What the group is, as the stop's text says it ("reference
+#'   group", "comparison group").
 #' @return `data`, unchanged.
 #' @examples
 #' d <- data.frame(ARM = c("Drug X", "Control"), AVAL = 1:2)
 #' identical(tfl_check_ref(d, "ARM", "Control"), d)
 #' try(tfl_check_ref(d, "ARM", "Placebo"))
 #' @export
-tfl_check_ref <- function(data, by, ref, arg = "ref") {
+tfl_check_ref <- function(data, by, ref, arg = "ref", what = "reference group") {
   if (!is.data.frame(data)) stop("tfl_check_ref(): `data` is a data frame.", call. = FALSE)
   if (!is.character(by) || length(by) != 1L || !by %in% names(data)) {
     stop("tfl_check_ref(): `by` is the name of a column of `data`.", call. = FALSE)
@@ -370,8 +372,8 @@ tfl_check_ref <- function(data, by, ref, arg = "ref") {
   g <- g[!is.na(g)]
   r <- if (length(ref) == 1L && !is.na(ref)) as.character(ref) else NA_character_
   if (is.na(r) || !nzchar(r) || !r %in% g) {
-    stop(sprintf("Give the reference group in `%s`: the groups of %s in the data are %s.",
-                 arg, by, if (length(g)) paste(g, collapse = ", ") else "none"), call. = FALSE)
+    stop(sprintf("Give the %s in `%s`: the groups of %s in the data are %s.",
+                 what, arg, by, if (length(g)) paste(g, collapse = ", ") else "none"), call. = FALSE)
   }
   data
 }

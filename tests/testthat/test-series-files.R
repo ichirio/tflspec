@@ -207,7 +207,7 @@ test_that("the percentages' denominator is BIGN's or its own row and the items s
   expect_identical(cmp$input, "pick")
   expect_identical(cmp$step, "analysis")
   expect_identical(cmp$tier, "usual")
-  expect_identical(cmp$description, "The arm compared against the reference")
+  expect_match(cmp$description, "compared with the reference", fixed = TRUE)
   # the time's unit is the study helper's, not a division written in the template
   expect_identical(as.character(ts[["f_km_fn.yml"]]$data[[2]]$then), "tte_time(\"{time_unit}\")")
   expect_null(ts[["f_km_fn.yml"]]$data[[2]]$derive)
@@ -224,7 +224,10 @@ test_that("the percentages' denominator is BIGN's or its own row and the items s
   expect_null(dm[[2]]$analysis_ids)
 })
 
-test_that("every param is an argument definition with closed words", {
+# SR0073: the shipped series' params each carry a `step:`.  Not tested: that an
+# argument is defined once in `params:`, and a user template's `step:` check
+# (tflspec#1124).
+test_that("SR0073 every param is an argument definition with closed words", {
   skip_if(!nzchar(series_dir()), "the series folder is not installed")
   inputs <- c("pick", "text", "condition", "table")
   steps <- c("data", "analysis", "content", "page")

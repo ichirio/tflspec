@@ -21,7 +21,7 @@ test_that("the clean study has nothing to review, with and without its data", {
   expect_identical(nrow(.rv_review(s)), 0L)
 })
 
-test_that("every rule tflspec runs has a case, and every case gives its row", {
+test_that("SR0439 every rule tflspec runs has a case, and every case gives its row", {
   cat <- tfl_review_rules()
   mine <- setdiff(cat$rule[cat$checked_by == "tflspec"], "review")
   cases <- .rv_cases()

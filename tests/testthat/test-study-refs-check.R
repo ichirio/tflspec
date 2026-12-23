@@ -184,18 +184,18 @@ test_that("the xlsx import refuses a change that names a list the study has not 
   before <- readLines(rf)
   x$list[x$variable == "SEX"] <- "GENDER"
   put(x)
-  expect_error(suppressMessages(tfl_import_spec_xlsx(d, f)),
+  expect_error(suppressMessages(tflspec:::tfl_import_spec_xlsx(d, f)),
                "nothing written: the workbook's changes add errors that tfl_check_spec() reports", fixed = TRUE)
-  expect_error(suppressMessages(tfl_import_spec_xlsx(d, f)),
+  expect_error(suppressMessages(tflspec:::tfl_import_spec_xlsx(d, f)),
                "T-14-1-1, codelists SEX: the code list of SEX refers to the study's list GENDER", fixed = TRUE)
   expect_identical(readLines(rf), before)
   # (a code the list has not got: refused the same way)
   x$list[x$variable == "SEX"] <- "SEX: F | U"
   put(x)
-  expect_error(suppressMessages(tfl_import_spec_xlsx(d, f)), "picks \"U\" from the study's list SEX", fixed = TRUE)
+  expect_error(suppressMessages(tflspec:::tfl_import_spec_xlsx(d, f)), "picks \"U\" from the study's list SEX", fixed = TRUE)
   expect_identical(readLines(rf), before)
   # (write = FALSE writes nothing and reports the change)
-  r <- suppressMessages(tfl_import_spec_xlsx(d, f, write = FALSE))
+  r <- suppressMessages(tflspec:::tfl_import_spec_xlsx(d, f, write = FALSE))
   expect_true(any(r$changes$column %in% "list"))
   # an error the file has already (a RACE reference in its own R): the
   # workbook's good change is written
@@ -205,7 +205,7 @@ test_that("the xlsx import refuses a change that names a list the study has not 
   x[] <- lapply(x, as.character)
   x$list[x$variable == "SEX"] <- "SEX: M"
   put(x)
-  suppressMessages(tfl_import_spec_xlsx(d, f))
+  suppressMessages(tflspec:::tfl_import_spec_xlsx(d, f))
   expect_identical(tfl_read_outputs(d)[["T-14-1-1"]]$codelists$SEX, list(list = "SEX", codes = list("M")))
 })
 
@@ -319,7 +319,7 @@ test_that("the xlsx import says when the study cannot be read, not skip the chec
   # converted result is new, so the import stops and says why)
   rf <- file.path(d, "spec", "outputs", "T-14-1-1.yml")
   before <- readLines(rf)
-  expect_error(suppressWarnings(tfl_import_spec_xlsx(d, f)),
+  expect_error(suppressWarnings(tflspec:::tfl_import_spec_xlsx(d, f)),
                "nothing written: the study cannot be read after the workbook's changes", fixed = TRUE)
   expect_identical(readLines(rf), before)
 })
