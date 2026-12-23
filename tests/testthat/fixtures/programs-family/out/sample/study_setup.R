@@ -50,6 +50,9 @@ path_runs         <- "runs"
 path_logs_preview <- "logs/preview"
 path_docs         <- "docs"
 
+# the folder the reports' RTFs go to, made when it is missing
+dir.create(path_tfl, recursive = TRUE, showWarnings = FALSE)
+
 study_id          <- "SAMPLE-01"
 study_title       <- "Sample study (tflspec's oncology sample data)"
 study_short_title <- NA_character_
