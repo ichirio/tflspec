@@ -999,7 +999,6 @@
     }
     rows[[length(rows) + 1L]] <- .tpl_ard_arg_rows(def, o, study, id, ts$name)
   }
-  rows[[length(rows) + 1L]] <- .tpl_where_twice_rows(def, o, ts, id)
   rows[[length(rows) + 1L]] <- .tpl_two_processing_rows(def, id, ts$name)
   pfrom <- attr(def, "from")$params
   for (p in attr(def, "untyped")) {
@@ -1017,37 +1016,6 @@
                         length(chain), paste(chain, collapse = " -> "), .tpl_chain_note_depth))
   }
   do.call(rbind, rows)
-}
-
-# A report that gives the template's `where` and, on a data row that uses it
-# (`where: "{where}"`), a `where` of its own (K28, SR1368): the row's own
-# replaces the template's whole, so the row's counts follow it and the
-# argument is not used there.  A warning showing both, saying which counts;
-# the output is not changed.  Only one written: no row.
-.tpl_where_twice_rows <- function(def, o, ts, id) {
-  tw <- ts$args[["where"]]
-  if (is.null(tw) || inherits(tw, "tfl_unset")) return(.check_rows())
-  text <- function(x) paste(as.character(unlist(x)), collapse = " ")
-  uses <- Filter(function(r) is.list(r) && is.character(r[["where"]]) &&
-                   length(r[["where"]]) == 1L && grepl("{where}", r[["where"]], fixed = TRUE),
-                 def$data %||% list())
-  mine <- .tpl_data_rows_of(o)
-  out <- list()
-  for (u in uses) {
-    uid <- as.character(unlist(u[["id"]]))[1L]
-    for (r in mine) {
-      if (!identical(as.character(unlist(r[["id"]]))[1L], uid)) next
-      rw <- r[["where"]]
-      if (is.null(rw) || inherits(rw, "tfl_unset")) next
-      out[[length(out) + 1L]] <- .check_rows(
-        output_id = id, part = "data", item = sprintf("data: %s: where", uid), level = "warning",
-        message = sprintf(paste0("the report gives the template's `where` (%s) and the data row `%s` ",
-                                 "its own `where` (%s); the row's counts use the data row's `where`, ",
-                                 "and the template's is not used there. Keep one of them."),
-                          text(tw), uid, text(rw)))
-    }
-  }
-  if (length(out)) do.call(rbind, out) else .check_rows()
 }
 
 # A definition of the chain whose `extends:` takes over two or more
