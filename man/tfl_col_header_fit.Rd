@@ -11,7 +11,9 @@ tfl_col_header_fit(report, template = NULL, study = NULL)
 
 \item{template}{The template's name; \code{NULL} for the report's own.}
 
-\item{study}{A study (as \code{\link[=tfl_template_resolve]{tfl_template_resolve()}} takes it).}
+\item{study}{A study (as \code{\link[=tfl_template_resolve]{tfl_template_resolve()}} takes it): a folder, a
+\code{study.yml} file, a plain list, or a study spec (what
+\code{\link[=tfl_read_study_spec]{tfl_read_study_spec()}} gives).}
 }
 \value{
 A list: \code{header} (the cells, as \code{\link[=tfl_col_header_auto]{tfl_col_header_auto()}} returns them,

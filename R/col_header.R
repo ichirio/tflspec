@@ -139,6 +139,7 @@
 .ch_resolved <- function(report, template, study, drop = TRUE) {
   if (is.character(report) && length(report) == 1L) report <- .series_read_yaml(report)
   if (inherits(report, "tfl_output")) report <- .output_to_list(report)
+  if (inherits(study, "tfl_study_spec")) study <- .tr_study_of(study)
   given <- report$template[["col_header"]]
   if (drop && !is.null(report$template)) report$template[["col_header"]] <- NULL
   o <- .tr_resolve(report, template, study)
@@ -156,7 +157,9 @@
 #'
 #' @param report A table report (a list as a report file reads, or its file).
 #' @param template The template's name; `NULL` for the report's own.
-#' @param study A study (as [tfl_template_resolve()] takes it).
+#' @param study A study (as [tfl_template_resolve()] takes it): a folder, a
+#'   `study.yml` file, a plain list, or a study spec (what
+#'   [tfl_read_study_spec()] gives).
 #' @return A data frame of eight text columns (`line`, `cols`, `span`, `text`,
 #'   `align`, `bold`, `border_top`, `border_bottom`), `NA` where a cell sets
 #'   none.  Attribute `"lines"`: a data frame (`line`, `variable`), the column

@@ -91,3 +91,14 @@ test_that("SR1404: t_event, t_listing_summary and t_pk_conc have col_header, the
   expect_true("row_label" %in% a$cols)
   expect_false("group" %in% a$cols)
 })
+
+test_that("SR1400: a study spec (tfl_read_study_spec) is a study for the three functions", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  st <- tfl_read_study_spec(tsr_study(tempfile("chs")))
+  r <- ch_report()
+  a <- tfl_col_header_auto(r, study = st)
+  expect_equal(a, tfl_col_header_auto(r, study = ch_study), ignore_attr = TRUE)
+  expect_true(tfl_col_header_unedited(r, study = st))
+  expect_true(is.list(tfl_col_header_fit(r, study = st)))
+})
