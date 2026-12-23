@@ -90,13 +90,13 @@ test_that("SR1038 SR1039 SR1041: panels, log axes, equal axes", {
 
 test_that("SR1042: the groups are in the code list's order", {
   cl_arm <- c(B = "Drug B", A = "Drug A")
-  p <- tfl_scatter_points(sr_data, "X", "Y", by = "ARM")
+  p <- suppressMessages(tfl_scatter_points(sr_data, "X", "Y", by = "ARM"))
   expect_identical(levels(p$ARM), c("B", "A"))
   # no list: the order of the data
   rm(cl_arm)
-  expect_identical(levels(tfl_scatter_points(sr_data, "X", "Y", by = "ARM")$ARM), c("B", "A"))
+  expect_identical(levels(suppressMessages(tfl_scatter_points(sr_data, "X", "Y", by = "ARM"))$ARM), c("B", "A"))
   d <- sr_data[order(sr_data$ARM), ]
-  expect_identical(levels(tfl_scatter_points(d, "X", "Y", by = "ARM")$ARM), c("A", "B"))
+  expect_identical(levels(suppressMessages(tfl_scatter_points(d, "X", "Y", by = "ARM"))$ARM), c("A", "B"))
 })
 
 test_that("SR1043 SR1044 SR1247: axis titles wrap; shared arguments are f_box's; the common arguments exist", {
