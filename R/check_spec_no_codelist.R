@@ -30,7 +30,7 @@
 }
 
 # The check's rows: one note a report naming its variables with no list
-.check_no_codelist_rows <- function(study, adam, ids, get_df = NULL) {
+.check_no_codelist_rows <- function(study, adam, ids, outs, get_df = NULL) {
   if (is.null(adam) || isFALSE(adam) || is.null(study$dir) || !length(ids)) return(.check_rows())
   x <- tryCatch(suppressMessages(suppressWarnings(.ard_spec_of_study(study, any_record = FALSE)$spec)),
                 error = function(e) NULL)
@@ -46,11 +46,13 @@
   }, "")
   defined <- .ncl_define_vars(study)
   rows <- list(.check_rows())
+  all_vars <- character()
   for (id in intersect(ids, unique(an$output_id))) {
     a <- an[an$output_id %in% id, , drop = FALSE]
-    have <- names(.codelist_levels(x$codelists, id))
+    have <- c(names(study$codelists), names(outs[[id]]$codelists))
     ad_o <- .adata_of(ad, id)
     used <- character()
+    listless <- character()
     for (i in seq_len(nrow(a))) {
       if (!is.na(a$code[i] %||% NA)) next
       vars <- c(.split_bar(a$by[i]), if (identical(kind[an$output_id %in% id][i], "categorical")) .split_bar(a$variables[i]))
@@ -64,22 +66,32 @@
         # (a number, a date or a factor: its own order and levels decide)
         if (!is.null(col) && !is.character(col)) next
         # (its number variable decides the order, order_levels(): SEX by SEXN)
+        listless <- c(listless, v)
         pair <- if (is.data.frame(df)) df[[.partner_name(v)]]
         if (is.numeric(pair)) next
         used <- c(used, v)
       }
     }
+    all_vars <- unique(c(all_vars, listless))
     used <- unique(used)
     if (!length(used)) next
     rows[[length(rows) + 1L]] <- .check_rows(
       output_id = id, part = "codelists", item = paste(used, collapse = ", "), level = "note",
       message = sprintf(paste0(
-        "report %s: the study has no code list of %s. The order of %s is not set by a code list ",
-        "(the values are sorted as text; the data has no number variable of it, such as SEXN for SEX), ",
-        "and a value with 0 subjects does not appear. Add a code list in ",
-        "spec/defaults.yml codelists: (or the report's codelists:) to set the order and to show a ",
-        "value with 0 subjects."),
+        "report %s: the study has no code list of %s. The order of %s is not set by a code list: ",
+        "the values are sorted as text, and the data has no number variable of it (such as SEXN for SEX). ",
+        "Add a code list in spec/defaults.yml codelists: (or the report's codelists:) to set the order."),
         id, paste(used, collapse = ", "), if (length(used) > 1L) "their values" else "its values"))
+  }
+  # (once for the study: a value nobody has does not appear, whatever decides the order)
+  if (length(all_vars)) {
+    rows[[length(rows) + 1L]] <- .check_rows(
+      output_id = NA_character_, part = "study", item = paste0("codelists: ", paste(all_vars, collapse = ", ")),
+      level = "note",
+      message = sprintf(paste0(
+        "No code list for %s: a value nobody has does not appear in the tables and figures. ",
+        "Write the list in spec/defaults.yml codelists: to have the value with 0 subjects."),
+        paste(all_vars, collapse = ", ")))
   }
   do.call(rbind, rows)
 }
