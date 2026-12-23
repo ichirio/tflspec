@@ -190,9 +190,15 @@ tfl_read_study_spec <- function(dir) {
          "cards after the template's; remove the folder. The templates a study uses are ",
          "copied into spec/series/<series>/ (tflplanner::tfl_copy_templates()).", call. = FALSE)
   }
+  data_yml <- rd(file.path(spec, .study_file("data"))) %||% list()
+  # (its keys a closed list, then its ids: R/spec_keys.R)
+  p <- .data_yml_key_problems(data_yml, file.path("spec", .study_file("data")))
+  .spec_keys_raise(p)
+  data_yml <- .data_yml_clean(data_yml, p)
+  .data_yml_check_rows(data_yml, file.path("spec", .study_file("data")))
   out <- structure(list(
     study = study,
-    data = .calls_in(rd(file.path(spec, .study_file("data"))) %||% list()),
+    data = .calls_in(data_yml),
     # (the study's page and content defaults are its copy of the series,
     # spec/series/<series>/templates/standard*.yml: plan 23, P4)
     # the study's options (spec/options.yml: the rounding every report uses

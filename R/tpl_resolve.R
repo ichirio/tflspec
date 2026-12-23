@@ -250,6 +250,9 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   # (a data row the report renames, `new_id:`: what the template wrote about
   # it reads the new id, 1-10-17-3; R/tpl_chain.R)
   follow <- .data_rows_renames(report[["data"]])
+  # (the defaults as the template wrote them, before the rename: a default
+  # the report writes out is the template's, so it follows the rename too)
+  dflt_was <- lapply(tpl$params, function(p) p$default)
   if (length(follow)) tpl <- .tpl_follow_rename(tpl, follow)
 
   given <- .tr_given(report$template, defs$name, template, who)
@@ -277,7 +280,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
         stop(who, ": ", template, "'s ", p, " is fixed (!fixed); a report cannot change it.",
              call. = FALSE)
       }
-      val <- given[[p]]
+      val <- .tr_typed_value(given[[p]], defs$type[[i]], p, "the report", template, who)
       # none for an optional argument whose `unset: stop` says the template
       # needs a value (canon 1.20): it stops here, naming it, for every
       # template -- not later in a step or a call that lacks it.  A
@@ -296,11 +299,16 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
         if (identical(p, "formats")) def <- .fmtset_over(def, val)
         val <- .tr_merge_map(def, val)
       }
+      if (length(follow) && .tr_same_value(val, dflt_was[[p]])) {
+        # (the default written out, SR1297: as left out, so it reads the new id, SR1361)
+        val <- .tpl_follow_rename(val, follow)
+      }
       if (!.tr_same_value(val, dflt[[p]])) changed <- c(changed, p)
       o <- "report"
     } else {
-      val <- .tpl_follow_rename(def, follow)
       o <- .tr_origin(torig, paste0("params.", p, ".default"))
+      val <- .tr_typed_value(.tpl_follow_rename(def, follow), defs$type[[i]], p,
+                             if (identical(o, "report")) "the report" else o, template, who)
     }
     if (inherits(val, "tfl_unset")) val <- NULL
     if (!is.null(val)) attr(val, "fixed") <- attr(val, "origin") <- attr(val, "origins") <- NULL
@@ -325,7 +333,9 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
                   .tpl_asked_params(tpl[c("derive", "check", "data", "analysis", "content")]))
   # a figure's content function: its rules on its params' values, the same
   # the function reads (.fig_content_table() `check`), here before a program
-  .tr_fig_check(tpl[["figure"]], env, template, who)
+  fig <- tryCatch(.fig_content_card(list(id = template, content = tpl[["content"]]))$name,
+                  error = function(e) NULL)
+  .tr_fig_check(fig, env, template, who)
 
   # (a standard's variable set for a variable the report does not use: not read)
   if (!is.null(env[["formats"]])) {
@@ -341,7 +351,8 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   args_env <- env
   labels <- attr(study, "variable_labels")
   env <- .tr_derive(tpl$derive, env, defs$name, template, asked, labels)
-  .tr_check(tpl$check, env, defs$name, asked, template, who, labels)
+  .tr_check(tpl$check, env, defs$name, asked, template, who, labels,
+            unset = attr(chain_def, "removed"))
   # `when:` on the template's data rows, analysis items and content cards
   # and on the report's own cards: read once the params and derive: are set,
   # before anything is filled; an item whose condition fails is not placed
@@ -444,6 +455,11 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
     late <- if (by_id) rc[!early] else rc
     if (length(late) || !by_id) content <- .cards_over(content, late, "report")$cards
   }
+  # (a `!fixed` value a later card sets again: said)
+  .tr_fixed_cards_warn(c(attr(chain_def, "content_layers"), list(rc)),
+                       names(Filter(function(d) is.list(d) && isTRUE(attr(d$default, "fixed")),
+                                    tpl$params %||% list())),
+                       template, who)
   # the page: the template's `page:` (the defaults) under the report's,
   # which changes only what it writes (.page_over(): a call's arguments by
   # name, a band's lines by number, a line's cells); `!unset` stays a marker
@@ -457,9 +473,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   fig_rows <- identical(kind, "figure") && length(rows) && is.null(names(rows))
   y <- list(id = report$id, kind = kind,
             label = report$label %||% tpl$label,
-            # (a figure's content key: its template's, else the report's own
-            # `figure: {name, args}` on a style with none)
-            figure = tpl[["figure"]] %||% report[["figure"]], data = rows,
+            data = rows,
             analysis = if (length(items) || fig_rows) c(if (fig_rows) list(analysis_data = rows),
                                                         if (length(items)) list(analyses = items)),
             codelists = report$codelists, content = content, tokens = report$tokens,
@@ -627,7 +641,8 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
 # The template's check: list, in order, after derive: -- each item
 # {fail: <one derive operation>, message: text}; a fail value that is
 # something stops with the filled message.
-.tr_check <- function(check, env, params, origins, template, who, labels = NULL) {
+.tr_check <- function(check, env, params, origins, template, who, labels = NULL,
+                      unset = character()) {
   if (is.null(check)) return(invisible(NULL))
   where <- sprintf("template %s: check:", template)
   ok <- is.list(check) && is.null(names(check))
@@ -648,8 +663,15 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
       stop(at, ": args lists the template's params the rule asks for (one of them is enough).",
            call. = FALSE)
     }
-    # (a template that extends this one and unsets a param: the rule asks
-    # for the ones it still has)
+    # (a name that is no param of the template stops; a template that
+    # extends this one and unsets a param: the rule asks for the ones it
+    # still has)
+    bad <- setdiff(args, c(params, unset))
+    if (length(bad)) {
+      stop(at, ": args names ", paste(bad, collapse = ", "), ", which ",
+           if (length(bad) > 1L) "are not params" else "is not a param",
+           " of the template (its params: ", paste(params, collapse = ", "), ").", call. = FALSE)
+    }
     args <- intersect(args, params)
     miss <- setdiff(c("fail", "message"), names(it))
     if (length(miss)) stop(at, " needs ", paste(miss, collapse = ", "), ".", call. = FALSE)
@@ -666,6 +688,44 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
     }
   }
   invisible(NULL)
+}
+
+# A `!fixed` value that a later card sets again: a card whose argument
+# writes "{p}" for a param p whose default is `!fixed`, and a card after it
+# (of a definition later in the chain, or the report's own) of the same
+# function that sets the same argument -- the later card's value is the one
+# used, so it is said (a warning).  `layers`: the cards of each definition,
+# root first, then the report's.
+.tr_fixed_cards_warn <- function(layers, fixed, template, who) {
+  if (!length(fixed)) return(invisible())
+  is_cards <- function(l) is.list(l) && !is.object(l) && is.null(names(l))
+  cards <- unlist(lapply(layers, function(l) if (is_cards(l)) l), recursive = FALSE)
+  if (length(cards) < 2L) return(invisible())
+  fns <- vapply(cards, function(card) {
+    fn <- .tpl_card_fn(card)
+    if (is.na(fn)) NA_character_ else .schema_fn_name(fn)
+  }, "")
+  args_of <- function(card) {
+    a <- card[[.tpl_card_fn(card)]]
+    if (is.list(a) && !is.object(a) && !is.null(names(a))) a else list()
+  }
+  text_of <- function(v) tryCatch(as.character(unlist(v, use.names = FALSE)), error = function(e) character())
+  for (i in seq_along(cards)) {
+    if (is.na(fns[i])) next
+    a <- args_of(cards[[i]])
+    for (nm in names(a)) {
+      txt <- text_of(a[[nm]])
+      hit <- fixed[vapply(fixed, function(p) any(grepl(paste0("{", p, "}"), txt, fixed = TRUE)), NA)]
+      if (!length(hit)) next
+      later <- which(seq_along(cards) > i & fns %in% fns[i])
+      if (any(vapply(later, function(j) nm %in% names(args_of(cards[[j]])), NA))) {
+        warning(who, ": ", template, ": a later ", fns[i], " card sets ", nm, ", which the fixed ",
+                "value (!fixed) of ", paste(hit, collapse = ", "), " gives; the later card's value is used.",
+                call. = FALSE)
+      }
+    }
+  }
+  invisible()
 }
 
 .tr_derive_one <- function(d, env, where, params = names(env), origins = character(), labels = NULL) {
@@ -984,6 +1044,35 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   if (length(hit)) hit[[1L]] else "template"
 }
 
+# The value of an argument whose declared type is `logical` or a number
+# alone (SR1364, SR1365): yes / no / on / off (YAML 1.1 words the reader
+# keeps as text, #865) read as TRUE / FALSE, so every consumer -- the ARD
+# side, `when:`, `if:` -- sees a real TRUE / FALSE; any other value stops,
+# naming the argument.  `{name}` spots, R code (`!r`) and none are left as
+# they are; an argument that also takes a word or an expression (a type
+# with a `|`) keeps taking it: only `logical`, `number` and `integer` are
+# checked here.
+.tr_typed_value <- function(val, type, p, from, template, who) {
+  if (is.null(val) || is.na(type) || inherits(val, c("tfl_r", "tfl_unset"))) return(val)
+  if (!type %in% c("logical", "number", "integer")) return(val)
+  if (length(val) != 1L || is.list(val)) return(val)  # (.tr_one_value() says it)
+  spot <- is.character(val) && grepl("{", val, fixed = TRUE)
+  if (spot || is.na(val)) return(val)
+  shown <- encodeString(as.character(val), quote = "\"")
+  if (identical(type, "logical")) {
+    if (is.logical(val)) return(val)
+    w <- if (is.character(val)) tolower(trimws(val)) else ""
+    if (w %in% c("yes", "on", "true")) return(TRUE)
+    if (w %in% c("no", "off", "false")) return(FALSE)
+    stop(who, ": ", template, "'s ", p, " is yes or no (true or false); ", from, " gives ", shown,
+         ". Write `", p, ": yes` or `", p, ": no`.", call. = FALSE)
+  }
+  if (is.numeric(val)) return(val)
+  if (is.character(val) && !is.na(suppressWarnings(as.numeric(val)))) return(val)
+  stop(who, ": ", template, "'s ", p, " is a number; ", from, " gives ", shown,
+       ". Write a number, `", p, ": 5`.", call. = FALSE)
+}
+
 # An argument of a one-value type (string, number, logical, column, level,
 # enum[...]) is one value, and an enum's one of its values: by the declared
 # type, before the template's derive: and steps use it (a list there would
@@ -1229,8 +1318,8 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   if (p %in% names_ok) p else NA_character_
 }
 
-# A series figure template's content function (`figure:`, a name of
-# .fig_content_table()): its `check` on the arguments it takes, the
+# A series figure template's content function (its content card's, a name
+# of .fig_content_table()): its `check` on the arguments it takes, the
 # template's name in the message
 .tr_fig_check <- function(fig, env, template, who) {
   if (!is.character(fig) || length(fig) != 1L) return(invisible())

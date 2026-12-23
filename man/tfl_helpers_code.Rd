@@ -14,7 +14,7 @@ The R code of the functions the programs tflspec writes call:
 \code{blank_as_na()} (a character column's \code{""}, and a factor's, as \code{NA}: what
 \code{study$adam} holds), \code{set_levels()} (the code lists on a data: each listed column a factor of
 the codes in the list's order, as the ARD holds them, no labels; a value
-not listed stops the program), \code{adam_codes()} (the codes of one code list
+not listed stops the program; the column keeps a \code{codelist} mark), \code{listed_levels()} (the levels of a column \code{set_levels()} put a list on, the values no record has too; NULL for another column: what a records table's \code{plan_levels()} reads), \code{adam_codes()} (the codes of one code list
 of the study's ADaM metadata, \code{study$adam_meta}, by its OID, in the list's
 order: what \code{set_levels(SEX = adam_codes("CL.SEX"))} puts on a dataset;
 a list the metadata does not have stops the program), \code{reorder_by()} (a column in another's

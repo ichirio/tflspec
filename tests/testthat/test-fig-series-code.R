@@ -37,13 +37,15 @@ sfc_adtte <- function() {
     stringsAsFactors = FALSE)
 }
 
-test_that("every series figure template's figure: is in the content table", {
+test_that("every content function of the table is a series figure template's one card", {
   tb <- .fig_content_table()
   dir <- dirname(.template_file("tflspec_v1/f_km_fn"))
   figs <- character()
   for (f in list.files(dir, pattern = "[.]yml$", full.names = TRUE)) {
     t <- .series_read_yaml(f)
-    if (!is.null(t[["figure"]])) figs <- c(figs, t[["figure"]])
+    expect_null(t[["figure"]])
+    k <- .fig_content_card(t)
+    if (!is.null(k)) figs <- c(figs, k$name)
   }
   expect_setequal(figs, names(tb))
   # the params a table lists are the function's own
@@ -55,7 +57,7 @@ test_that("every series figure template's figure: is in the content table", {
 
 test_that("a km_simple report's program calls km_curves() with its resolved arguments", {
   o <- tfl_template_resolve(sfc_km(), study = sfc_study)
-  expect_identical(o$figure, "km_curves")
+  expect_identical(.fig_content_card(o)$name, "km_curves")
   code <- tfl_content_code(o)
   expect_identical(code, tfl_content_code(o, template = "call"))
   expect_true(any(grepl("^# template tflspec_v1/f_km_fn", code)))
@@ -74,7 +76,7 @@ test_that("a km_simple report's program calls km_curves() with its resolved argu
 
 test_that("a forest_hr report's program calls forest_hr() on the ARD with its comparison", {
   o <- tfl_template_resolve(sfc_forest(), study = sfc_study)
-  expect_identical(o$figure, "forest_hr")
+  expect_identical(.fig_content_card(o)$name, "forest_hr")
   code <- tfl_content_code(o)
   # (the look params with a default, forest_hr()'s, written as every
   # template argument with a value is)
@@ -142,10 +144,13 @@ test_that("tfl_content_run() runs a series figure report's program on the object
   expect_s3_class(p, "ggplot")
 })
 
-test_that("a series figure naming a figure content the table lacks stops", {
+test_that("a content function's card takes its own arguments, and is the content alone", {
   o <- tfl_template_resolve(sfc_km(), study = sfc_study)
-  o$figure <- "nonesuch"
-  expect_error(tfl_content_code(o), "not a figure content")
+  o$content[[1L]]$args$nonesuch <- 1
+  expect_error(tfl_content_code(o), "km_curves\\(\\) takes no argument nonesuch")
+  o <- tfl_template_resolve(sfc_km(), study = sfc_study)
+  o$content <- c(o$content, list(list(theme = list())))
+  expect_error(tfl_content_code(o), "is that card alone in `content:`")
 })
 
 test_that("km_simple's legend choices and y_label default are km_curves()'s", {

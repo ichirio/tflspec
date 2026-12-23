@@ -356,3 +356,46 @@ test_that("the sample studies' copied series: the running header and footer in s
     expect_identical(pg$rtf_page$margin_left_in, 0.5, info = study)
   }
 })
+
+# tflspec#SR0935: what a session has set never reaches a program's text.  Every
+# internal option (R/options_table.R) is set to something odd; every program
+# of the fixture studies is still its golden text.
+odd_options <- function() {
+  list(tflspec.study_setup = TRUE, tflspec.attached = c("dplyr", "ggplot2"),
+       tflspec.paths = list(ODD = "/odd/path"), tflspec.series_dir = file.path(tempdir(), "odd-series"),
+       tflspec.ggplot2_version = "9.9", tflspec.outputs_dir = "odd/outputs",
+       tflspec.series_fns = list(odd = function() 1), tflspec.series_env = new.env(),
+       tflspec.fig_in_program = TRUE, tflspec.plain_ns = TRUE, tflspec.user_attached = "odd",
+       rtfreporter.ard_pipe = "%>%", rtfreporter.font_size_half_points = 33,
+       rtfreporter.rounding = "r", cards.round_type = "round-to-even")
+}
+
+test_that("every internal option odd: the programs are still the golden text", {
+  withr::local_options(odd_options())
+  n <- 0L
+  for (study in prog_fx_studies()) {
+    x <- prog_fx_inputs(study)
+    n <- n + length(x$reports)
+    expect_identical(prog_fx_diff(study), character(), label = study)
+  }
+  expect_gt(n, 50L)
+})
+
+test_that("a program maker puts the options back, also when it stops", {
+  x <- prog_fx_inputs("sample")
+  id <- names(x$reports)[1L]
+  before <- options()
+  before_state <- as.list(tflspec:::.code_internal_state)
+  prog_fx_report(x, id)
+  prog_fx_report(x, id, "data")
+  prog_fx_ard(x, x$ard$ids[1L])
+  prog_fx_setup(x)
+  expect_identical(options(), before)
+  # a call that stops: a report that is no report
+  expect_error(tfl_report_program(list(), study = x$study, shared = x$shared, standards = x$standards,
+                                  layout = x$layout, date = x$date, generator = "t", part = "program"))
+  expect_error(tfl_ard_program(x$ard$spec, "NO-SUCH-REPORT", standards = x$standards[c("ard_statistics", "ard_methods")],
+                               dir = ".", generator = "t"))
+  expect_identical(options(), before)
+  expect_identical(as.list(tflspec:::.code_internal_state), before_state)
+})

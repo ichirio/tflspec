@@ -35,7 +35,11 @@ data <- data[!is.na(data$stat), , drop = FALSE]
 data <- bign_drop(data)
 
 plan <- table_plan(data, cols = "context", rows = c(group = "variable")) |>
-  plan_cells(default = "{value}", na = "-") |>
+  plan_cells(
+    default = list(n == 0 ~ "0", "{n:.0f} ({p:.1f%})"),
+    study_info = "{value}",
+    na = "-"
+  ) |>
   plan_levels(variable = "INFO") |>
   plan_labels(variable = c(INFO = "Dictionaries and dates of the data")) |>
   plan_col_header(

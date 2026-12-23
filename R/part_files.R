@@ -405,7 +405,7 @@
     for (s in .study_series_copies(dirname(root))) {
       f <- file.path(root, s, .study_file("options"))
       if (!file.exists(f)) next
-      y <- tryCatch(.yaml_read(f, handlers = .yaml_handlers()), error = function(e) e)
+      y <- tryCatch(.yaml_read_spec(f, handlers = .yaml_handlers()), error = function(e) e)
       rows[[length(rows) + 1L]] <- if (inherits(y, "error")) {
         .check_rows(output_id = NA_character_, part = "file", item = basename(f), level = "error",
                     message = paste("the YAML cannot be read:", .ai_one_line(conditionMessage(y))))
