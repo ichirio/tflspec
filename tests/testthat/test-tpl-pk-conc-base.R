@@ -229,3 +229,31 @@ test_that("t_pk_conc: the code list's time order, else the data's; the row's hea
   r <- pkb_run(d, "PK-4", lines[!lines %in% pkb_codelist])
   expect_false(is.unsorted(at(r$txt)))
 })
+
+test_that("t_pk_conc: a code list's time point no record has is a column, empty; a narrowed list is not (SR1144)", {
+  pkb_skip()
+  d <- pkb_study(file.path(tempdir(), "pkb-cl"))
+  on.exit(unlink(d, recursive = TRUE))
+  more <- function(lines) sub("^(  ATPT: \\[.*)\\]$", "\\1, {value: 48 hr}]", lines)
+  at <- function(txt) vapply(c("24 hr", "48 hr"), function(v) regexpr(v, txt, fixed = TRUE)[[1L]], 1L)
+  # 48 hr has no record: its column is there, after 24 hr
+  r <- pkb_run(d, "PK-5", more(pkb_report("PK-5", character())))
+  expect_true(all(at(r$txt) > 0L))
+  expect_false(is.unsorted(at(r$txt)))
+  # a list narrowed by the report's `where` does not bring back 24 hr
+  r <- pkb_run(d, "PK-6", more(pkb_report("PK-6", "  where: !r ATPT != \"24 hr\"")))
+  expect_identical(unname(at(r$txt) > 0L), c(FALSE, TRUE))
+  # no code list: the time points the data has
+  r <- pkb_run(d, "PK-7", pkb_report("PK-7", character())[!pkb_report("PK-7", character()) %in% pkb_codelist])
+  expect_identical(unname(at(r$txt) > 0L), c(TRUE, FALSE))
+})
+
+test_that("listed_levels(): the levels set_levels() put, none for a column with no code list (SR1115, SR1144)", {
+  e <- new.env()
+  eval(parse(text = tfl_helpers_code()), e)
+  d <- e$set_levels(data.frame(P = c("B", "B"), Q = c("x", "y")), P = c("A", "B", "C"))
+  expect_identical(e$listed_levels(d$P), c("A", "B", "C"))
+  expect_null(e$listed_levels(d$Q))
+  # (a filter keeps the mark: the levels are the list's)
+  expect_identical(e$listed_levels(dplyr::filter(d, Q == "x")$P), c("A", "B", "C"))
+})

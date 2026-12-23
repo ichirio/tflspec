@@ -65,7 +65,20 @@
     # (inst/spec/kinds.yml), `kind:` an old form; `ai: false` keeps it out of
     # the AI's candidates (a sample: tflspec 1-5-8, SR1198)
     part("template", c("name", "label", "ai", "extends", "params", "groups", "derive", "check", "data",
-                       "analysis", "content", "page", "figure", "figure_style")))
+                       "analysis", "content", "page", "figure", "figure_style")),
+    # spec/data.yml (the data catalog: its sheets' columns, `id` for the
+    # sets' own id) and a series' series.yml: closed lists (SR0004)
+    part("data_yml", c("datasets", "populations", "records", "objects", "groups")),
+    part("data_datasets", c("dataset", "level", "path", "derive")),
+    part("data_populations", c("id", "dataset", "where", "derive", "label")),
+    part("data_records", c("id", "dataset", "where", "label", "any_label")),
+    part("data_objects", c("id", "code", "label")),
+    part("data_groups", c("id", "label", "levels")),
+    part("data_levels", c("level", "where")),
+    part("series_yml", c("spec_version", "name", "package", "label", "released", "needs", "fixes",
+                         "values", "descriptions", "codelists", "groups", "styles")),
+    # a `page:` line's cells (R/spec_report.R .page_band())
+    part("page_line", c("left", "center", "right", "row_height_twips")))
 })
 
 # The keys of every part: study.yml's top level from the field definitions
@@ -152,6 +165,12 @@
          defaults_page = "spec/defaults.yml `page:`",
          defaults_set = "a page set of spec/defaults.yml `styles:`", options = "spec/options.yml",
          template = "a template definition",
+         data_yml = "spec/data.yml", data_datasets = "a dataset of spec/data.yml",
+         data_populations = "a population of spec/data.yml",
+         data_records = "a records row of spec/data.yml",
+         data_objects = "an objects row of spec/data.yml",
+         data_groups = "a group of spec/data.yml", data_levels = "a group's level of spec/data.yml",
+         series_yml = "series.yml", page = "`page:`", page_line = "a line of `page:`",
          part)
 }
 
@@ -300,7 +319,9 @@
     c(sprintf("%s: %s it does not take:", f,
               if (nrow(q) == 1L) "a key" else sprintf("%d keys", nrow(q))),
       sprintf("  - `%s`: %s%s", q$key, q$text, more),
-      if (length(takes)) paste0("  ", takes))
+      if (length(takes)) paste0("  ", takes),
+      # (a file written by a newer tflspec: its keys may be this one's to come)
+      .yaml_newer_text(f))
   }))
   stop(structure(class = c("tflspec_spec_keys", "tflspec_spec_form", "error", "condition"),
                  list(message = paste(msg, collapse = "\n"), call = NULL, file = files,
@@ -567,6 +588,8 @@
     p <- .spec_keys_bind(p, .spec_keys_find(y[["page"]]["tokens"], "report_page", file, "page",
                                   ok = .page_config_keys))
   }
+  # (its other keys, its calls' arguments and its lines' cells: closed lists)
+  p <- .spec_keys_bind(p, .page_key_problems(y[["page"]], file))
   # (an old `page: rtf_default_format:`, rtf_style's now)
   if (.is_map(y[["page"]]) && "rtf_default_format" %in% names(y[["page"]])) {
     p <- .spec_keys_bind(p, row("page: rtf_default_format", "old_form", .old_form_text("page_rtf_default_format"),
@@ -634,4 +657,162 @@
       "named items of it (`- {name: demog, from: ard, calls: [...]}`), placed by `page: layout:`.")))
   }
   p
+}
+
+# ---- the closed lists of data.yml, series.yml and a `page:` (SR0004, SR0005) --
+
+# spec/data.yml read as a list (`y`; `file` its name in the lines): the keys
+# it, its rows and a group's levels do not take (a row path is its id,
+# `populations: OLD: wher`).  `styles:` of series.yml is an old form of its own
+# (.series_styles_read()), not a key problem.
+.data_yml_key_problems <- function(y, file = "spec/data.yml") {
+  if (!is.list(y) || is.null(names(y))) return(.spec_keys_rows())
+  p <- .spec_keys_find(y, "data_yml", file)
+  rows <- function(part, top, row_part = part) {
+    x <- y[[top]]
+    if (!is.list(x) || !is.null(names(x))) return(.spec_keys_rows())
+    out <- .spec_keys_rows()
+    for (i in seq_along(x)) {
+      r <- x[[i]]
+      if (!.is_map(r)) next
+      id <- .na_scalar(unlist(r[["id"]]))
+      path <- c(top, if (!is.na(id)) id else if (!is.null(r[["dataset"]])) as.character(r[["dataset"]])[1L] else sprintf("row %d", i))
+      out <- .spec_keys_bind(out, .spec_keys_find(r, row_part, file, path))
+      if (identical(top, "groups") && is.list(r[["levels"]]) && is.null(names(r[["levels"]]))) {
+        for (j in seq_along(r[["levels"]])) {
+          if (.is_map(r[["levels"]][[j]])) {
+            out <- .spec_keys_bind(out, .spec_keys_find(r[["levels"]][[j]], "data_levels", file,
+                                                          c(path, sprintf("levels %d", j))))
+          }
+        }
+      }
+    }
+    out
+  }
+  for (k in c("datasets", "populations", "records", "objects", "groups")) {
+    p <- .spec_keys_bind(p, rows(paste0("data_", k), k))
+  }
+  p
+}
+
+# `y` (data.yml as a list) without the keys of the problems `p`
+.data_yml_clean <- function(y, p) {
+  if (!is.list(y) || !NROW(p)) return(y)
+  for (k in p$key) {
+    path <- strsplit(k, ": ", fixed = TRUE)[[1L]]
+    if (length(path) == 1L) {
+      y[[path]] <- NULL
+      next
+    }
+    rows <- y[[path[1L]]]
+    if (!is.list(rows)) next
+    key <- path[length(path)]
+    hit <- vapply(rows, function(r) {
+      id <- if (.is_map(r)) .na_scalar(unlist(r[["id"]])) else NA_character_
+      .is_map(r) && key %in% names(r) && (is.na(id) || identical(id, path[2L]) || length(path) > 3L)
+    }, NA)
+    for (i in which(hit)) rows[[i]][[key]] <- NULL
+    y[[path[1L]]] <- rows
+  }
+  y
+}
+
+# A series.yml (`y`, read as a list) and the keys it does not take
+.series_yml_key_problems <- function(y, file = "series.yml") {
+  if (!is.list(y) || is.null(names(y))) return(.spec_keys_rows())
+  .spec_keys_find(y, "series_yml", file)
+}
+
+# The arguments a `page:` call (`rtf_page: {...}`) takes: the schema's, with
+# rtfreporter's formals (tfl_schema()), but not the objects the report
+# supplies itself
+.page_call_args <- function(fn) {
+  own <- .schema_all(figure = FALSE)[[fn]]
+  s <- tfl_schema(fn)
+  setdiff(unique(c(names(s$args), s$formals, unlist(own$also))), unlist(own$supplied))
+}
+# the calls `page:` holds: the schema entries that say what a report supplies
+.page_call_fns <- function() {
+  s <- .schema_all(figure = FALSE)
+  names(s)[vapply(s, function(e) is.list(e) && !is.null(e$supplied), logical(1))]
+}
+
+# A `page:` map (`pg`) of a report, a template or a style: its keys, the
+# arguments of its `rtf_*` calls and the cells of its lines.  A key that is
+# not one: a typo gets the nearest name.  (`rtf_default_format` and `tokens`
+# are old forms with their own stops; `rtf_style`'s sections are free maps.)
+.page_key_problems <- function(pg, file, path = "page") {
+  if (!.is_map(pg)) return(.spec_keys_rows())
+  top <- c(.page_config_keys, "layout", "generate_rtfreport", "report")
+  p <- .spec_keys_find(.keys_without(pg, c("tokens", "rtf_default_format")), "page", file, path, ok = top,
+                       label = "`page:`")
+  # (a code list written under `page:`: rows of value / label, as `codelists:` takes)
+  for (i in which(p$kind %in% c("unknown", "typo"))) {
+    k <- substring(p$key[i], nchar(paste0(paste(path, collapse = ": "), ": ")) + 1L)
+    v <- pg[[k]]
+    if (is.list(v) && length(v) && is.null(names(v)) &&
+        all(vapply(v, function(r) is.list(r) && "value" %in% names(r), NA))) {
+      p$kind[i] <- "unknown"
+      p$text[i] <- sprintf(paste0("`%s` is a code list (rows of value / label), not a key of `page:`: ",
+                                  "put it under `codelists:` (`codelists: {%s: [...]}`)."), k, k)
+    }
+  }
+  for (fn in intersect(.page_call_fns(), names(pg))) {
+    if (.is_map(pg[[fn]])) {
+      p <- .spec_keys_bind(p, .spec_keys_find(pg[[fn]], "page", file, c(path, fn),
+                                              ok = .page_call_args(fn), label = sprintf("`%s:`", fn)))
+    }
+  }
+  for (b in intersect(.page_bands, names(pg))) {
+    v <- pg[[b]]
+    if (!.is_map(v)) next
+    blocks <- if (any(names(v) %in% .page_blocks)) v[names(v) %in% .page_blocks] else list(body = v)
+    for (bn in names(blocks)) {
+      lines <- blocks[[bn]]
+      if (!.is_map(lines)) next
+      for (ln in names(lines)) {
+        cells <- lines[[ln]]
+        if (!.is_map(cells)) next
+        q <- .spec_keys_find(cells, "page_line", file, c(path, b, if (bn != "body") bn, ln),
+                             label = "a line of `page:`")
+        # (a key that is no word -- `{left: MedDRA 27.0, a dictionary.}` makes the
+        # key "a dictionary." -- is a text with a comma: say to quote it)
+        word <- grepl("^[A-Za-z_][A-Za-z0-9_]*$", sub("^.*: ", "", q$key))
+        q$text[!word & q$kind == "unknown"] <- paste0(
+          "not a cell: a text with a comma must be quoted (`left: \"text, more\"`).")
+        p <- .spec_keys_bind(p, q)
+      }
+    }
+  }
+  p
+}
+.keys_without <- function(x, drop) x[!names(x) %in% drop]
+
+# What data.yml's populations and datasets must be (SR1366, SR1367): an id
+# or a dataset given twice, and a population with no `dataset:`, are errors
+# that name it.  `y`, data.yml as a list.
+.data_yml_check_rows <- function(y, file = "spec/data.yml") {
+  msg <- character()
+  rows <- function(top) {
+    x <- y[[top]]
+    if (is.list(x) && is.null(names(x))) Filter(.is_map, x) else list()
+  }
+  pops <- rows("populations")
+  ids <- vapply(pops, function(r) .na_scalar(unlist(r[["id"]])), "")
+  for (id in unique(ids[!is.na(ids) & duplicated(ids)])) {
+    msg <- c(msg, sprintf("`populations:` has the id `%s` twice; an id names one analysis set, so remove or rename one.", id))
+  }
+  no_ds <- vapply(pops, function(r) is.null(r[["dataset"]]) || is.na(.na_scalar(unlist(r[["dataset"]]))), NA)
+  for (i in which(no_ds)) {
+    msg <- c(msg, sprintf(paste0("population `%s` has no `dataset:`; write the dataset it is a set of ",
+                                 "(`dataset: ADSL`)."), if (is.na(ids[i])) sprintf("row %d", i) else ids[i]))
+  }
+  ds <- vapply(rows("datasets"), function(r) .na_scalar(unlist(r[["dataset"]])), "")
+  for (d in unique(ds[!is.na(ds) & duplicated(ds)])) {
+    msg <- c(msg, sprintf("`datasets:` has the dataset `%s` twice; give each dataset one row.", d))
+  }
+  if (length(msg)) {
+    stop(sprintf("%s: %s", file, paste(msg, collapse = sprintf("\n%s: ", file))), call. = FALSE)
+  }
+  invisible(y)
 }

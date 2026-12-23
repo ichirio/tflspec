@@ -398,7 +398,16 @@ tfl_listing_code <- function(spec, output_id = NULL, datasets = NULL,
                              rework = NULL, type = "multiline",
                              codelists = NULL,
                              part = c("all", "data", "content"), ard = NULL) {
-  part <- match.arg(part)
+  .listing_code(spec, output_id, datasets, rework, type, codelists,
+                match.arg(part), ard)
+}
+
+# tfl_listing_code(); `narrow`: the code lists as the data's filter leaves
+# them (.levels_put()) -- for the records of a table, whose columns across
+# are its code list's values (a value its filter leaves out is no column) --
+# not whole, as a listing's are
+.listing_code <- function(spec, output_id, datasets, rework, type, codelists,
+                          part, ard, narrow = FALSE) {
   x <- .listing_one(spec, output_id)
   l <- x$listing
   cols <- x$cols
@@ -461,8 +470,10 @@ tfl_listing_code <- function(spec, output_id = NULL, datasets = NULL,
   # dates as they print: a column of dates becomes its text
   dates <- paste0("dplyr::mutate(dplyr::across(dplyr::where(~ inherits(.x, c(",
                   "\"Date\", \"POSIXt\"", "))), format))")
+  # (`narrow`: the lists' step is marked, and written below with each list as
+  # the data's filter leaves it, .levels_put())
   steps <- c(join, if (!is.na(l$where)) sprintf("dplyr::filter(%s)", l$where),
-             if (length(lv)) .levels_call(lv),
+             if (length(lv)) if (narrow) .levels_step else .levels_call(lv),
              if (is.null(rework)) c(sort, dates))
   # the columns it prints: listing_spec(list(listing_col(...), ...), type =)
   spec <- .cl("listing_spec", c(
@@ -518,7 +529,7 @@ tfl_listing_code <- function(spec, output_id = NULL, datasets = NULL,
     c(if (length(inputs)) c(.adam_meta_block(meta, ds_read), "# ---- input data ----", inputs, ""),
       "# ---- data ----")
   }
-  c(if (length(lv)) .codelists_head(lv),
+  code <- c(if (length(lv)) .codelists_head(lv),
     read,
     unlist(lapply(also, function(d) tfl_read_data_code(datasets, d))),
     if (is.null(rework)) "# its records, in its order; dates as they print",
@@ -526,8 +537,9 @@ tfl_listing_code <- function(spec, output_id = NULL, datasets = NULL,
     if (!is.null(rework)) c("", "# rework", .content_steps_code(rework), "",
                             "# in its order; dates as they print",
                             .make_code("data", "data", c(sort, dates))),
-    if (identical(part, "all")) lay_out) |>
-    .drop_attached_ns()
+    if (identical(part, "all")) lay_out)
+  if (narrow) code <- .levels_put(code, lv)
+  .drop_attached_ns(code)
 }
 
 # ---- the pages -------------------------------------------------------------
