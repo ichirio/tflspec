@@ -180,3 +180,28 @@ test_that("tfl_reports_printed_titles(): the study's reports read once (#1389, C
   tfl_reports_printed_titles(st, c("T-14-1-1", "T-14-2-1", "T-14-3-1"))
   expect_identical(n, 2L)
 })
+
+test_that("a report without its own label: has none; a template's label is never its title", {
+  s <- rpt_study()
+  st <- suppressMessages(tfl_read_study_spec(s$dir))
+  f <- file.path(s$dir, "spec", "outputs", "T-14-3-1.yml")
+  tpl_label <- "Standard page, Letter"
+  # without label: the resolved report has none, the title is empty
+  writeLines(c("id: T-14-3-1", "kind: table", "template: {name: tflspec_v1/page_standard}"), f)
+  ro <- suppressMessages(suppressWarnings(tfl_resolve_output(tfl_read_output(f), st)))
+  expect_null(ro$label)
+  tl <- tfl_report_printed_titles(s$dir, "T-14-3-1")
+  expect_false(any(grepl(tpl_label, tl, fixed = TRUE)))
+  p <- suppressWarnings(suppressMessages(tfl_check_spec(s$dir, adam = FALSE)))
+  r <- p[p$output_id == "T-14-3-1" & p$item == "label" & p$part == "report", , drop = FALSE]
+  expect_identical(r$level, "error")
+  expect_match(r$message, "has no `label:`", fixed = TRUE)
+  # with label: its own, and the template's label is not printed
+  writeLines(c("id: T-14-3-1", "kind: table", "label: Adverse Events",
+               "template: {name: tflspec_v1/page_standard}"), f)
+  ro <- suppressMessages(suppressWarnings(tfl_resolve_output(tfl_read_output(f), st)))
+  expect_identical(ro$label, "Adverse Events")
+  tl <- tfl_report_printed_titles(s$dir, "T-14-3-1")
+  expect_true("Adverse Events" %in% tl)
+  expect_false(any(grepl(tpl_label, tl, fixed = TRUE)))
+})
