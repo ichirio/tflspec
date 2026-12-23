@@ -250,6 +250,9 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   # (a data row the report renames, `new_id:`: what the template wrote about
   # it reads the new id, 1-10-17-3; R/tpl_chain.R)
   follow <- .data_rows_renames(report[["data"]])
+  # (the defaults as the template wrote them, before the rename: a default
+  # the report writes out is the template's, so it follows the rename too)
+  dflt_was <- lapply(tpl$params, function(p) p$default)
   if (length(follow)) tpl <- .tpl_follow_rename(tpl, follow)
 
   given <- .tr_given(report$template, defs$name, template, who)
@@ -295,6 +298,10 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
         # standard's keys it covers, R/format_sets.R)
         if (identical(p, "formats")) def <- .fmtset_over(def, val)
         val <- .tr_merge_map(def, val)
+      }
+      if (length(follow) && .tr_same_value(val, dflt_was[[p]])) {
+        # (the default written out, SR1297: as left out, so it reads the new id, SR1361)
+        val <- .tpl_follow_rename(val, follow)
       }
       if (!.tr_same_value(val, dflt[[p]])) changed <- c(changed, p)
       o <- "report"
