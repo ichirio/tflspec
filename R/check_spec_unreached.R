@@ -25,15 +25,17 @@
              rows = as.integer(gsub(",", "", vapply(m, `[`, "", 4L))), stringsAsFactors = FALSE)
 }
 
+# (the keys of a plan_cells that stand for "the rest": its own `default`, a bare one)
+.cells_default_keys <- c("default", "")
+.is_plan_cells <- function(it) .schema_fn_name(it$fn %||% "") == "plan_cells"
+
 # The statistics a report's own cell templates (`default`, bare) name, `{n}`
 # or `{p:.1f%}`: NULL when it gives none of its own
 .own_default_stats <- function(content) {
   tpl <- list()
-  for (it in content) {
-    if (!identical(.schema_fn_name(it$fn %||% ""), "plan_cells")) next
+  for (it in Filter(.is_plan_cells, content)) {
     a <- it$args
-    nm <- names(a) %||% rep("", length(a))
-    tpl <- c(tpl, a[nm %in% c("default", "")])
+    tpl <- c(tpl, a[(names(a) %||% rep("", length(a))) %in% .cells_default_keys])
   }
   txt <- unlist(lapply(tpl, function(x) if (inherits(x, "tfl_r")) character() else as.character(unlist(x))))
   txt <- txt[!is.na(txt)]
@@ -88,8 +90,7 @@
 # (`categorical` of style_table): a named character vector
 .cell_templates_before <- function(output, study) {
   cells <- function(o) {
-    unique(unlist(lapply(Filter(function(i) identical(.schema_fn_name(i$fn %||% ""), "plan_cells"),
-                                o$content), function(i) names(i$args))))
+    unique(unlist(lapply(Filter(.is_plan_cells, o$content), function(i) names(i$args))))
   }
   skip <- c("default", "", "na", "notes")
   own <- cells(output)
