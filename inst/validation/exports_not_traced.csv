@@ -40,6 +40,7 @@
 "R/spec_book.R",".spec_kind_sheets"
 "R/spec_keys.R",".study_spec_or_null"
 "R/spec_page_config.R",".page_config_flat"
+"R/spec_parts.R",".content_parts"
 "R/spec_parts.R",".is_part"
 "R/spec_parts.R",".parts_objects"
 "R/spec_report.R",".page_output_tokens_used"
