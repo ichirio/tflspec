@@ -146,7 +146,7 @@
 #' for the whole data) of geeglm() and `method = "logit"` of polr().
 #' `formula` and `data` are cardx's to give.
 #'
-#' Since 2026-11-19 nlme's models are catalogued too, for a regression row
+#' nlme's models are catalogued too, for a regression row
 #' that writes the model in `x`: `x = nlme::gls(AVAL ~ TRT01P * AVISIT,
 #' data = data, correlation = corSymm(form = ~ AVISITN | USUBJID), weights =
 #' varIdent(form = ~ 1 | AVISIT))` (repeated measures with an unstructured
@@ -174,7 +174,7 @@
 #' which `tidy_plus_plus()` writes itself or takes from `conf.level` and
 #' `contrasts_adjust`, and `emmeans_args` without the pairwise contrasts.
 #' An MMRM's `cov_struct()` has its `group` (a column in quotes: the
-#' covariance by arm) and `heterogeneous` judged too.  Since 2026-11-14 so
+#' covariance by arm) and `heterogeneous` judged too.  So
 #' are emmeans' `cov.reduce` (a function, TRUE / FALSE, a two-sided formula
 #' or a list of them: `"median"` in quotes stops emmeans), `cov.keep`
 #' (names or a number), `tran` (a name the installed emmeans knows:

@@ -10,7 +10,7 @@ tfl_table_plan(data, spec, output_id = NULL, ...)
 \item{data}{The normalized ARD, as \code{\link[rtfreporter:table_plan]{rtfreporter::table_plan()}} takes it.}
 
 \item{spec}{A table definition (\code{\link[=tfl_read_table_spec]{tfl_read_table_spec()}},
-\code{\link[=tfl_table_spec]{tfl_table_spec()}}), or the path(s) of its workbook(s).}
+\code{\link[=tfl_table_spec]{tfl_table_spec()}}).}
 
 \item{output_id}{The table, when the definition has several.}
 
@@ -44,6 +44,5 @@ if (requireNamespace("cards", quietly = TRUE) &&
 }
 }
 \seealso{
-\code{\link[=tfl_table_code]{tfl_table_code()}}, the same steps as code; \code{\link[=tfl_as_table_spec]{tfl_as_table_spec()}},
-the other way round.
+\code{\link[=tfl_table_code]{tfl_table_code()}}, the same steps as code.
 }

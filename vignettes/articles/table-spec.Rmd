@@ -158,55 +158,17 @@ knitr::kable(plan_apply(tfl_table_plan(normalize_ard(ard2), sp, output_id = "T-D
                           plan_cells(notes = FALSE), stage = "table"))
 ```
 
-## From an ARD: a template to start from
-
-`tfl_table_spec_template()` walks an ARD and writes the `tables`,
-`variables` and `cells` sheets -- the variables with their levels, a
-template for each kind of row -- to be edited:
-
-```{r}
-ard <- cards::ard_stack(
-  adsl, .by = TRT01A,
-  cards::ard_summary(variables = AGE),
-  cards::ard_tabulate(variables = AGEGR1))
-tmpl <- tfl_table_spec_template(ard, cols = "TRT01A", output_id = "T-DM")
-tmpl$variables
-tmpl$cells[, c("variable", "row", "template")]
-```
-
-Write it with `tfl_write_table_spec(tmpl, "spec/tables.xlsx")`, edit it in
-Excel, read it back with `tfl_read_table_spec()`.
-
 ## A plan, and one report's own change
 
 `tfl_table_plan()` returns a plan, so any rtfreporter verb piped after it
-wins over the workbook ("last wins") -- one report departs from the study's
-workbook in one line, and the workbook is not touched:
+wins over the definition ("last wins") -- one report departs from the
+study's definition in one line, and the definition is not touched:
 
 ```{r}
-plan <- tfl_table_plan(normalize_ard(ard), tmpl) |>
+plan <- tfl_table_plan(normalize_ard(ard2), sp, output_id = "T-DM") |>
   plan_cells(notes = FALSE) |>
-  plan_labels(AGE = "Age (years)", AGEGR1 = "Age group, n (%)")
+  plan_labels(AGE = "Age (years)")
 knitr::kable(plan_apply(plan, stage = "table"))
-```
-
-## A plan written in code, back to a workbook
-
-`tfl_as_table_spec()` goes the other way: a plan written in code becomes
-a workbook. It compares the RTF the two make (byte by byte) and lists
-what a sheet cannot carry (`attr(, "not_converted")`) -- a look computed
-row by row, a step after the pages are made -- which stays in code, after
-the plan:
-
-```{r}
-coded <- table_plan(normalize_ard(ard), cols = "TRT01A",
-                    rows = c(group = "variable")) |>
-  plan_cells(continuous = c("Mean (SD)" = "{mean} ({sd})"),
-             categorical = "{n} ({p:.1f%})", notes = FALSE) |>
-  plan_paginate_rows(max_rows = 30)
-back <- tfl_as_table_spec(coded, output_id = "T-DM")
-back$cells[, c("variable", "row", "template")]
-back$layout[, "pages_max_rows", drop = FALSE]
 ```
 
 ## Cell styles, page breaks, column pages and borders
@@ -254,7 +216,7 @@ style <- data.frame(
 ## Reports and several workbooks
 
 A table spec is usually read together with its report spec (the page,
-titles, footnotes): `tfl_read_report_spec(c("report.xlsx",
+titles, footnotes): `tfl_read_table_spec(c("report.xlsx",
 "tables.xlsx"), output_id = )` reads both, and one object serves
 `tfl_table_plan()` and `tfl_report()` alike. A sheet may be in any of the
 workbooks given, but in only one. See [Reports](reports.html).

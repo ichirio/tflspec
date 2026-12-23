@@ -195,7 +195,6 @@
   fig <- identical(output$kind, "figure")
   # (the packages its program has attached, whatever the session has: #1057)
   env <- new.env(parent = .own_code_parent(fig))
-  if (fig) .fig_reads_given(output, data)
   named <- is.list(data) && !is.data.frame(data) && !is.null(names(data))
   if (named) {
     # the code reads the objects by their names (adsl, adae, adsl_f, ard)

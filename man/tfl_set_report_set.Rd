@@ -14,7 +14,7 @@ tfl_set_report_set(output, population, study = NULL)
 away.}
 
 \item{study}{The study (\code{\link[=tfl_read_study_spec]{tfl_read_study_spec()}}), or \code{NULL}: a set it
-does not register stops (canon 11-15 (2)); its sets' datasets say
+does not register stops; its sets' datasets say
 which rows make subjects (a set defined on ADPC), and a template with
 no set parameter is resolved with it.}
 }

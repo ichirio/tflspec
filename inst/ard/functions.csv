@@ -38,7 +38,7 @@ cardx::ard_effectsize_hedges_g,Effect sizes,Hedges' g,Standardised mean differen
 cardx::ard_effectsize_paired_cohens_d,Effect sizes,Paired Cohen's d,Cohen's d for paired data.,variables,,TRUE,
 cardx::ard_effectsize_paired_hedges_g,Effect sizes,Paired Hedges' g,Hedges' g for paired data.,variables,,TRUE,
 cardx::ard_smd_smd,Effect sizes,Standardised mean difference,Standardised mean difference (smd package) with an optional CI.,variables,,TRUE,
-cardx::ard_regression,Models,Regression model,"Coefficients of a regression model (lm, glm, coxph ...) from a formula.",formula,,TRUE,
+cardx::ard_regression,Models,Regression model,"Coefficients of a regression model (lm, glm, coxph ...) from a formula.",formula,,TRUE,ard_regression_checked
 cardx::ard_regression_basic,Models,Regression model (basic),A simpler table of a regression model's coefficients.,formula,,TRUE,
 cardx::ard_emmeans_emmeans,Models,Least-squares means,LS means from a model (emmeans).,formula,,TRUE,
 cardx::ard_emmeans_contrast,Models,Least-squares mean differences,Differences of LS means between groups (emmeans).,formula,,TRUE,

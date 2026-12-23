@@ -1,7 +1,6 @@
 # ============================================================================
 #  The table and report definition: the workbook, read, written, checked,
-#  and turned into a plan (tfl_table_plan(), R/spec_code_content.R) or written from
-#  one (tfl_as_table_spec()).  This is the spec side of tflspec: it reaches
+#  and turned into a plan (tfl_table_plan(), R/spec_code_content.R).  This is the spec side of tflspec: it reaches
 #  the plan only through table_plan() and its verbs, plan_apply() and
 #  plan_layers() -- never through the plan's own fields.
 # ============================================================================
@@ -229,7 +228,7 @@
     style     = c("output_id", names(.ard_spec_types$style)),
     cell_styles = c("output_id", names(.ard_spec_types$cell_styles)),
     col_header = c("output_id", names(.ard_spec_types$col_header)),
-    # the report half: tfl_read_report_spec() / tfl_report()
+    # the report half: tfl_read_table_spec() / tfl_report()
     report    = c("output_id", names(.ard_spec_types$report)),
     page      = c("output_id", names(.ard_spec_types$page)),
     header    = c("output_id", names(.ard_spec_types$header)),
@@ -536,7 +535,7 @@
     "  `label` / `order` / `levels` move to `variables` (once per variable), ",
     "`round` becomes\n  `rounding` on the `study` sheet (one per study), and the ",
     "rest stays on `cells`.  ",
-    "tfl_table_spec_template() writes the new layout."))
+    "Move them by hand."))
 }
 
 #' A workbook-shaped definition of how an ARD becomes a table
@@ -571,8 +570,9 @@
 #' What is **one for the whole study** by definition, as `key` / `value`
 #' rows.  Today that is `rounding` --- `r` (half to even) or `sas` (half
 #' away from zero), see [rtfreporter::round_num()] --- so that no two tables of one
-#' study can round differently.  Blank leaves it to
-#' `getOption("rtfreporter.rounding")`.
+#' study can round differently.  Blank is `r` (rtfreporter's own default, unless
+#' `getOption("rtfreporter.rounding")` says otherwise); `sas` is the choice for
+#' numbers that are compared with SAS output.
 #'
 #' @section One rule on the other sheets:
 #' Every sheet but `study` starts with `output_id`.  **Blank means a study-wide
@@ -864,7 +864,7 @@
 #' @param tables,variables,cells,digits,layout,columns,style,col_header,cell_styles
 #'   Data frames with the columns above; missing columns are added as `NA`.
 #' @param report,page,header,footer,titles,footnotes,tokens The report sheets, as
-#'   data frames with the columns [tfl_read_report_spec()] describes.  `tables` may instead be a named list of the
+#'   data frames with the columns [tfl_spec_columns()] lists.  `tables` may instead be a named list of the
 #'   sheets, or an `tfl_table_spec` (returned as it is).
 #' @param study The `study` sheet: a `key` / `value` frame, or a named
 #'   vector such as `c(rounding = "sas")`.
@@ -876,7 +876,7 @@
 #' The ARD functions and the plan are rtfreporter's:
 #' `help("ard-tables", package = "rtfreporter")`.
 #'
-#' @seealso [tfl_read_table_spec()], [tfl_write_table_spec()], [tfl_table_spec_template()]
+#' @seealso [tfl_read_table_spec()]
 #' @export
 tfl_table_spec <- function(tables = NULL, variables = NULL, cells = NULL,
                        study = NULL, layout = NULL, columns = NULL,
@@ -1316,8 +1316,8 @@ print.tfl_table_spec <- function(x, ...) {
 # keeps widen_ard()'s own default.
 .ard_spec_table_args <- function(sp) {
   out <- list()
-  # (the study's rounding, its force: an in-process build applies it here)
-  out$rounding <- .study_rounding(sp)
+  # (the study's rounding as the sheets say it: blank leaves it to the session's option; the setup programs and in-process runs give the default)
+  out$rounding <- .study_rounding(sp, default = FALSE)
   t <- sp$tables
   if (!nrow(t)) return(out)
   t <- t[1L, , drop = FALSE]
@@ -1835,7 +1835,7 @@ print.tfl_table_spec <- function(x, ...) {
     }
   }
   empty <- vapply(sheets, function(d) !nrow(d), NA) & low != "study"
-  # the sheets of another spec sharing the workbook (tfl_write_specs())
+  # the sheets of another spec sharing the workbook
   theirs <- low %in% unlist(.spec_kind_sheets()[c("ard", "listing")])
   skip <- startsWith(nm, "_") | low == "about" | empty | theirs
   res <- low %in% .ard_spec_reserved & !skip
@@ -1880,8 +1880,8 @@ print.tfl_table_spec <- function(x, ...) {
 #'
 #' @param path An `.xlsx` workbook (needs \pkg{readxl}) with the sheets
 #'   of [tfl_table_spec()] (`study`, `tables`, `variables`, `cells`, `layout`,
-#'   `columns`, `style`, `col_header`).  Any of them may be absent.  A definition is one file with several sheets,
-#'   so it is an Excel workbook and nothing else.
+#'   `columns`, `style`, `col_header`) and the report sheets.  Any of them may be absent.  A definition may be
+#'   split over several workbooks (a sheet said once); it is an Excel workbook and nothing else.
 #' @param output_id The report to narrow the workbook to.  Rows with a blank
 #'   `output_id` are the study's defaults and stay; a row naming this
 #'   report replaces the default with the same key.  `NULL` (default)
@@ -1895,7 +1895,7 @@ print.tfl_table_spec <- function(x, ...) {
 #' The ARD functions and the plan are rtfreporter's:
 #' `help("ard-tables", package = "rtfreporter")`.
 #'
-#' @seealso [tfl_table_spec()], [tfl_write_table_spec()]
+#' @seealso [tfl_table_spec()]
 #' @export
 tfl_read_table_spec <- function(path, output_id = NULL) {
   if (!is.character(path) || !length(path)) {
@@ -1951,115 +1951,6 @@ tfl_read_table_spec <- function(path, output_id = NULL) {
   # combined and compared whole, and whatever needs ONE report
   # (table_plan(), tfl_report(), tfl_report_path()) narrows it and says so
   if (is.null(output_id)) sp else .ard_spec_scope(sp, output_id)
-}
-
-#' Write a table or report definition to a workbook
-#'
-#' Each writer writes the sheets its kind of spec needs and no more:
-#' `tfl_write_table_spec()` the table sheets (`tables`, `variables`,
-#' `cells`, `layout`, `columns`, `style`, `col_header`),
-#' `tfl_write_report_spec()` the report sheets (`report`, `page`, `header`,
-#' `footer`, `titles`, `footnotes`, `tokens`), each with the `study` sheet (showing the
-#' keys that kind reads: `rounding`; `output_path`, `program_dir`) and an
-#' `about` sheet stating `spec_version`.  Its own sheets are written even
-#' when empty, so their columns are there to fill in; a sheet of the other
-#' half is written only when the spec has rows in it, so nothing is dropped.
-#' What each column means is a comment on its header cell
-#' ([tfl_spec_columns()]).  Both halves in one workbook:
-#' [tfl_write_specs()].
-#'
-#' @param spec An [tfl_table_spec()] (or what it accepts).
-#' @param path Destination `.xlsx`.
-#'
-#' @return `path`, invisibly.
-#'
-#' @section The table engine:
-#' The ARD functions and the plan are rtfreporter's:
-#' `help("ard-tables", package = "rtfreporter")`.
-#'
-#' @seealso [tfl_table_spec()], [tfl_read_table_spec()]
-#' @export
-tfl_write_table_spec <- function(spec, path) {
-  .ard_spec_xlsx_path(path, "tfl_write_table_spec")
-  sp <- tfl_table_spec(spec)
-  # the study sheet always shows its keys, blank or not, so the one place
-  # the study's rounding is decided is visible in every workbook
-  sheets <- c(list(study = .spec_study_sheet(sp$study, "table")),
-              .spec_half_sheets(sp, "table"),
-              list(about = .spec_about()))
-  .write_spec_book(sheets, path)
-}
-
-#' Scaffold a definition workbook from an ARD
-#'
-#' Walks the ARD and writes the three [tfl_table_spec()] sheets: one `tables` row,
-#' one `variables` row per analysis variable (its levels filled in for a
-#' categorical one), and one `cells` row per row template --- a continuous
-#' variable gets the templates its statistics can fill, a categorical one
-#' `{n} ({p})`.  Edit the labels, templates and digits, and hand it back
-#' through `spec =`.
-#'
-#' @param ard A cards/cardx ARD.
-#' @param path Optional destination; when given the spec is also written there
-#'   with [tfl_write_table_spec()].
-#' @param cols The column keys for the `tables` row, if known.
-#' @param output_id The report the rows belong to; `NULL` writes them as
-#'   defaults.
-#'
-#' @return An [tfl_table_spec()], invisibly when `path` is given.
-#'
-#' @section The table engine:
-#' The ARD functions and the plan are rtfreporter's:
-#' `help("ard-tables", package = "rtfreporter")`.
-#'
-#' @seealso [tfl_table_spec()], `plan_template(form = "spread")`
-#' @export
-tfl_table_spec_template <- function(ard, path = NULL, cols = NULL,
-                              output_id = NULL) {
-  d <- rtfreporter::normalize_ard(ard, drop_key_variables = FALSE)
-  if (".key_own" %in% names(d)) d <- d[!(d$.key_own %in% TRUE), , drop = FALSE]
-  vars <- .ard_first_seen(d$variable)
-  id <- if (is.null(output_id)) NA_character_ else output_id
-  vrows <- list(); crows <- list()
-  cell <- function(v, ctx, row, tpl) data.frame(
-    output_id = id, variable = v, context = ctx, row = row,
-    when = NA_character_, template = tpl, digits = NA_character_,
-    signif = NA_character_, stringsAsFactors = FALSE)
-  for (i in seq_along(vars)) {
-    v <- vars[i]
-    s <- d[d$variable == v, , drop = FALSE]
-    ctx <- s$context[1L]
-    lv <- NA_character_
-    if (identical(ctx, "continuous") || identical(ctx, "summary")) {
-      have <- .ard_first_seen(s$stat_name)
-      cand <- list(c("n", "{N}"), c("Mean (SD)", "{mean} ({sd})"),
-                   c("Median", "{median}"), c("Min, Max", "{min}, {max}"))
-      for (cc in cand) {
-        need <- gsub("[{}]", "", .ard_tokens(cc[2]))
-        if (all(need %in% have)) {
-          crows[[length(crows) + 1L]] <- cell(v, NA_character_, cc[1], cc[2])
-        }
-      }
-    } else {
-      l <- .ard_first_seen(stats::na.omit(s$variable_level))
-      if (length(l)) lv <- paste(l, collapse = " | ")
-      crows[[length(crows) + 1L]] <- cell(v, NA_character_, NA_character_,
-                                          "{n} ({p})")
-    }
-    vrows[[i]] <- data.frame(output_id = id, variable = v, label = v,
-                             order = i, levels = lv,
-                             stringsAsFactors = FALSE)
-  }
-  tables <- data.frame(output_id = id,
-                       cols = if (length(cols)) paste(cols, collapse = " | ")
-                              else NA_character_,
-                       stringsAsFactors = FALSE)
-  sp <- tfl_table_spec(tables,
-                 if (length(vrows)) do.call(rbind, vrows) else NULL,
-                 if (length(crows)) do.call(rbind, crows) else NULL)
-  if (is.null(path)) return(sp)
-  tfl_write_table_spec(sp, path)
-  invisible(sp)
 }
 
 
@@ -2253,92 +2144,6 @@ tfl_table_spec_template <- function(ard, path = NULL, cols = NULL,
   r
 }
 
-#' Read a report definition: the table and everything around it
-#'
-#' @description
-#' A **report definition** is the [tfl_table_spec()] sheets plus the ones that
-#' say how a report's pages are dressed:
-#'
-#' | sheet | one row per | holds |
-#' |---|---|---|
-#' | `report` | report | `type`, `file`, `program`, `auto_section`, font sizes |
-#' | `page` | report | paper, orientation, margins, the document's text defaults |
-#' | `header` | line of the page header | `line`, `left`, `center`, `right` |
-#' | `footer` | line of the page footer | the same |
-#' | `titles` | line above the table | the same |
-#' | `footnotes` | line below the table | the same |
-#' | `tokens` | token of one's own | `name`, `value`: `{STUDY}` in any cell |
-#'
-#' plus `study` keys `output_path` (where the RTF files go) and
-#' `program_dir` (where the programs are, for `{PROGRAM}`).
-#'
-#' The one `output_id` rule applies, and on the line sheets **the line is
-#' the key**: the study's page header is written once, as default lines 1
-#' and 2, a report's titles follow on its own lines 3, 4, ..., and a
-#' run-information line 99 in the default footer
-#' (`{PROGRAM}      Generated on: {DATETIME}`) closes every report's
-#' footnotes.  A line with no text is a blank line; a report's line that
-#' says `(none)` (in any of its cells) takes the default line of that
-#' number out instead -- the run line a report does without.  The page tokens
-#' (`{PAGE}`, `{TOTAL_PAGES}`, ...) and the run tokens ([rtfreporter::generate_rtfreport()])
-#' work in every cell.
-#'
-#' The `tokens` sheet names tokens of one's own: `name` `STUDY`, `value`
-#' `ABC-123`, and a header, footer, title or footnote says `{STUDY}`
-#' ([rtfreporter::rtf_document()]'s `tokens`).  A blank `output_id` is the
-#' study's default; a report's row of the same name replaces it, and one
-#' that says `(none)` takes it out.  A name is upper case -- a letter, then
-#' letters, digits or `_` -- and not one of rtfreporter's own tokens.
-#'
-#' The sheets may be in **one workbook or several** --- a `report.xlsx` a
-#' lead keeps (the list of outputs, titles, footnotes) and a `tables.xlsx`
-#' the programmers keep: give `path` as a vector and the sheets are read
-#' together.  A sheet found in two of them is an error.
-#'
-#' @param path One or more `.xlsx` workbooks.
-#' @param output_id The report to narrow the definition to.
-#'
-#' @return A [tfl_table_spec()] carrying the report sheets as well; it serves
-#'   `tfl_table_plan()` and [tfl_report()] alike.
-#'
-#' @section `report`:
-#' `type` (`table`, `listing`, `figure`; default `table`), `file` (default
-#' `{output_id}.rtf`), `program` (joined to `study$program_dir` for
-#' `{PROGRAM}`; blank: the file name of the program that runs, and
-#' `{output_id}` only when none is found -- rtfreporter's
-#' `program_fallback`), `auto_section`, `section_align`,
-#' `auto_title`, `title_align` (as [rtfreporter::rtf_tables()] takes them),
-#' `page_break`, `space_before`, `first_rows`, `cont_title` (on the page of the
-#' content before it: [rtfreporter::rtf_tables()]; a figure the first two), and
-#' `table_font_size_half_points`, `title_font_size_half_points`,
-#' `footnote_font_size_half_points`,
-#' and `page_header` / `page_footer` (`FALSE` drops that running band for
-#' the report, the study's default lines included), `watermark` (a word
-#' drawn behind every page, `rtf_document(watermark = )`: `DRAFT`), and
-#' `figure_width_in` / `figure_height_in` (a figure report's figure size in
-#' inches, [rtfreporter::rtf_figures()]).
-#'
-#' @section `page`:
-#' `paper_size`, `orientation`, `width_in`, `height_in`, `margin_top_in`,
-#' `margin_bottom_in`, `margin_left_in`, `margin_right_in`,
-#' `header_dist_in`, `footer_dist_in` (the page, as [rtfreporter::rtf_document()] takes
-#' it), `font` (the document's font: `rtf_document(font_table = )`), and
-#' `font_size_half_points`, `title_format`, `footnote_format`,
-#' `title_width`, `footnote_width`, `markup` ([rtfreporter::rtf_style()]'s shared level).
-#' The study's row (blank `output_id`) of `font` and `font_size_half_points`
-#' is the company's: [tfl_report_setup_code()] writes it once as
-#' `options(rtfreporter.font = , rtfreporter.font_size_half_points = )`.
-#'
-#' @section The table engine:
-#' The ARD functions and the plan are rtfreporter's:
-#' `help("ard-tables", package = "rtfreporter")`.
-#'
-#' @seealso [tfl_report()], [tfl_report_path()], [tfl_read_table_spec()]
-#' @export
-tfl_read_report_spec <- function(path, output_id = NULL) {
-  tfl_read_table_spec(path, output_id)
-}
-
 #' Build a report's RTF document from its definition
 #'
 #' `tfl_report()` is the document half of a report definition: the page,
@@ -2351,20 +2156,19 @@ tfl_read_report_spec <- function(path, output_id = NULL) {
 #' `study`.
 #'
 #' ```r
-#' spec <- tfl_read_report_spec(c("report.xlsx", "tables.xlsx"), output_id = id)
+#' spec <- tfl_read_table_spec(c("report.xlsx", "tables.xlsx"), output_id = id)
 #' plan <- ard |> normalize_ard() |> tfl_table_plan(spec)
 #' generate_rtfreport(tfl_report(spec, content = plan))   # to tfl_report_path(spec)
 #' ```
 #'
-#' @param spec A report definition ([tfl_read_report_spec()]) narrowed to one
-#'   report, or the path(s) to read it from; or a report of the YAML spec
+#' @param spec A report definition ([tfl_read_table_spec()]) narrowed to one
+#'   report; or a report of the YAML spec
 #'   ([tfl_output()], resolved: [tfl_resolve_output()]), its `page:` the
-#'   calls -- `rtf_page`, `rtf_style` (an old `rtf_default_format`: its shared level), `rtf_document`,
+#'   calls -- `rtf_page`, `rtf_style`, `rtf_document`,
 #'   `rtf_tables` / `rtf_figures`, `rtf_titles`, `rtf_footnotes`, each its
 #'   arguments, and the lines of `header`, `footer`, `titles` and `footnotes`
 #'   (the report's `tokens` are its top-level `tokens:`, not part of `page:`).
-#' @param output_id The report, when `spec` is a path or still defines
-#'   several.
+#' @param output_id The report, when `spec` still defines several.
 #' @param content The report's content: an [rtfreporter::table_plan()] or `rtftable`
 #'   pages for a table or listing, figures for a `type = figure` report.  A
 #'   YAML report that places several objects (`page: layout:`): its objects
@@ -2375,7 +2179,7 @@ tfl_read_report_spec <- function(path, output_id = NULL) {
 #'   `settings: program_dir`).  A report's titles and footnotes print where
 #'   they are written: `page: titles` above the table, `page: footnotes`
 #'   below it, `page: header` / `page: footer` in the running header and
-#'   footer (canon 11-12: no setting moves them).
+#'   footer (no setting moves them).
 #'
 #' @param tokens A named list of text, `list(OUTPUT_SECTION = "Demographics")`:
 #'   tokens of a YAML report's own layer, the same layer as its top-level
@@ -2390,7 +2194,7 @@ tfl_read_report_spec <- function(path, output_id = NULL) {
 #' The ARD functions and the plan are rtfreporter's:
 #' `help("ard-tables", package = "rtfreporter")`.
 #'
-#' @seealso [tfl_read_report_spec()], [tfl_report_path()]
+#' @seealso [tfl_read_table_spec()], [tfl_report_path()]
 #' @export
 tfl_report <- function(spec, output_id = NULL, content, study = NULL, tokens = NULL) {
   if (!is.null(output_id) && !(is.character(output_id) &&
@@ -2420,8 +2224,7 @@ tfl_report <- function(spec, output_id = NULL, content, study = NULL, tokens = N
   steps <- if (inherits(spec, "tfl_output")) {
     .page_report_steps(spec, study, cname)
   } else {
-    .report_spec_steps(.ard_spec_scope(.as_spec(spec, "table", "tfl_report",
-                                                output_id = output_id), output_id),
+    .report_spec_steps(.ard_spec_scope(.as_spec(spec, "table", "tfl_report"), output_id),
                        "content")
   }
   env <- new.env(parent = emptyenv())
@@ -2440,7 +2243,9 @@ tfl_report <- function(spec, output_id = NULL, content, study = NULL, tokens = N
 #' the YAML spec ([tfl_output()]): its own `file` (its TOC entry's), else
 #' `study.yml`'s `settings: file`
 #' (`"{output_id}.rtf"` when none says it), in `settings: output_path` as
-#' it is written (a relative one from the working directory).
+#' it is written (a relative one from the working directory), else in
+#' `output/tfl` (the study layout's folder for RTF files, [tfl_study_layout()]).
+#' The program that writes the file makes the folder when it is missing.
 #'
 #' The file is a pattern.  Beside `{output_id}`, the parts of the report's
 #' number fill it: `{type}` (`t`, `f`, `l`), `{num}` (`15.1.5.1`), `{num:N}`
@@ -2454,9 +2259,8 @@ tfl_report <- function(spec, output_id = NULL, content, study = NULL, tokens = N
 #' `m1_151_t_dem_01.rtf` for part a, `151_t_dem_01.rtf` for a report with
 #' no parts.
 #'
-#' @param spec A report definition ([tfl_read_report_spec()]) narrowed to one
-#'   report, or the path(s) to read it from; or a report of the YAML spec
-#'   ([tfl_output()]).
+#' @param spec A report definition ([tfl_read_table_spec()]) narrowed to one
+#'   report; or a report of the YAML spec ([tfl_output()]).
 #' @param study For a YAML report: the study ([tfl_read_study_spec()]), for
 #'   its settings and TOC.
 #' @inheritParams tfl_report
@@ -2475,8 +2279,7 @@ tfl_report_path <- function(spec, output_id = NULL, study = NULL) {
     }
     return(.output_rtf_path(spec, study))
   }
-  .sheet_rtf_path(.ard_spec_scope(.as_spec(spec, "table", "tfl_report_path",
-                                          output_id = output_id), output_id))
+  .sheet_rtf_path(.ard_spec_scope(.as_spec(spec, "table", "tfl_report_path"), output_id))
 }
 
 #' Whether a report's RTF file may be written over
@@ -2520,572 +2323,16 @@ tfl_report_overwrite <- function(output, study = NULL) {
   if (is.na(out)) r$file else file.path(out, r$file)
 }
 
-#' Write a plan as a table definition workbook
-#'
-#' @description
-#' `tfl_as_table_spec()` turns an [rtfreporter::table_plan()] --- typically one a report
-#' already has as code --- into a [tfl_table_spec()], the definition
-#' [tfl_write_table_spec()] writes as an Excel workbook.  It is how an existing
-#' report becomes the **template for a new study**: write the workbook,
-#' edit its labels, levels and output ids, and read it back with
-#' `tfl_table_plan(data, tfl_read_table_spec(path, output_id = ))`.
-#'
-#' Everything is read from what the plan **resolves to**, against its own
-#' data: the roles, levels, labels and cell templates (digits written in),
-#' the pages, groups, blank rows and stub, the column widths **by name**
-#' (`.values` when every value column shares one), and the column header
-#' --- with a literal that is a column's own key value turned back into
-#' `{col}` / `{col1}`, a repeated per-column cell into `span = each`, and
-#' one spanner per arm into `span = <key>`, so the header keeps up with a
-#' study that has a different number of arms or time points.
-#'
-#' What a workbook cannot say is **listed, not dropped**: a `plan_after()`
-#' step (except `set_decimal_split()`, which becomes
-#' `columns$decimal_split` on the value columns), a guarded label, a
-#' column-scoped `labels` entry, `plan_cell_style()`, a literal `n`.  The
-#' result is then run back through `tfl_table_plan()` on the plan's data,
-#' and whether it gives **the same pages** is reported.
-#'
-#' @param x An [rtfreporter::table_plan()], a **named list** of them (the names are the
-#'   output ids; one workbook for the study), or anything [tfl_table_spec()]
-#'   takes.
-#' @param output_id The report the rows belong to.  `NULL` writes them as
-#'   defaults (blank `output_id`).
-#' @param compare `TRUE` (default) rebuilds the pages from the workbook and
-#'   compares their RTF, byte by byte, with the plan's (the titles and
-#'   footnotes aside: they are the report's).  The RTF is what a reader
-#'   gets: two page objects that differ in how they hold the same output
-#'   compare as the same.
-#'
-#' @return A [tfl_table_spec()], with attributes `"not_converted"` (what the
-#'   workbook could not carry) and `"same_pages"` (`TRUE` / `FALSE`: the
-#'   same RTF, or `NA` when not compared).
-#'
-#' @section Lifecycle:
-#' **Spike.**  See [rtfreporter::table_plan()].
-#'
-#' @examples
-#' if (requireNamespace("cards", quietly = TRUE) &&
-#'     requireNamespace("rtfreporter", quietly = TRUE)) {
-#'   ard <- cards::ard_stack(cards::ADSL, .by = TRT01A,
-#'                           cards::ard_continuous(variables = AGE))
-#'   p <- rtfreporter::table_plan(rtfreporter::normalize_ard(ard), cols = "TRT01A")
-#'   spec <- tfl_as_table_spec(p, output_id = "T14-1-1")
-#'   f <- tempfile(fileext = ".xlsx")
-#'   tfl_write_table_spec(spec, f)
-#'
-#'   # a whole study at once
-#'   tfl_as_table_spec(list(DM = p, AGE = p))
-#' }
-#' @seealso [tfl_table_spec()], [tfl_write_table_spec()], [rtfreporter::table_plan()]
-#' @export
-tfl_as_table_spec <- function(x, output_id = NULL, compare = TRUE) {
-  if (inherits(x, "tfl_table_spec")) return(x)
-  if (is.list(x) && !inherits(x, "table_plan") && length(x) &&
-      all(vapply(x, inherits, NA, "table_plan"))) {
-    ids <- names(x)
-    if (is.null(ids) || any(!nzchar(ids)) || anyDuplicated(ids)) {
-      .ard_stop(paste0("A list of plans needs unique names: they are the ",
-                       "output ids of the workbook."))
-    }
-    parts <- lapply(ids, function(id) tfl_as_table_spec(x[[id]], id, compare))
-    rnd <- unique(stats::na.omit(vapply(parts, function(s)
-      .study_rounding(s) %||% NA_character_, "")))
-    if (length(rnd) > 1L) {
-      .ard_stop(paste0("The plans round differently (",
-                       paste(rnd, collapse = " / "), "); a study has one ",
-                       "rounding.  Make them agree first."))
-    }
-    sheets <- setdiff(names(.ard_spec_schema()), character())
-    out <- lapply(sheets, function(s) do.call(rbind, lapply(parts, `[[`, s)))
-    names(out) <- sheets
-    out$study <- if (length(rnd)) c(rounding = rnd) else NULL
-    sp <- tfl_table_spec(out)
-    attr(sp, "not_converted") <- unlist(lapply(seq_along(parts), function(i)
-      if (length(attr(parts[[i]], "not_converted")))
-        paste0(ids[i], ": ", attr(parts[[i]], "not_converted"))))
-    attr(sp, "same_pages") <- stats::setNames(
-      vapply(parts, function(s) attr(s, "same_pages") %||% NA, NA), ids)
-    return(sp)
-  }
-  if (!inherits(x, "table_plan")) return(tfl_table_spec(x))
-  .plan_to_spec(x, output_id, compare)
-}
-
-# One kind of row's rules as the `style` sheet writes them: the sides drawn
-# (`top | bottom`), or `none`.  Only a default rule on the four outer sides
-# converts; a style, width, colour or inside rule stays in code (NULL).
-.spec_border_sides <- function(b) {
-  if (!inherits(b, "rtf_border")) return(NULL)
-  plain <- rtfreporter::rtf_border(top = TRUE)$top
-  if (!is.null(b$inside_h) || !is.null(b$inside_v)) return(NULL)
-  sides <- c("top", "bottom", "left", "right")
-  on <- sides[!vapply(b[sides], is.null, NA)]
-  if (!all(vapply(b[on], identical, NA, plain))) return(NULL)
-  if (length(on)) paste(on, collapse = " | ") else "none"
-}
-
 # ---------------------------------------------------------------------------
-#  A plan written as code, back to a workbook
+#  A YAML report's file
 # ---------------------------------------------------------------------------
-#
-#  The inverse of tfl_table_plan(): every layer the workbook can say is
-#  written to its sheet, read from what the plan RESOLVES to rather than
-#  from how it was typed, so two plans that mean the same thing give the
-#  same workbook.  What a sheet cannot say -- a function, a guarded label,
-#  a positional list that no name reproduces -- is named, not dropped in
-#  silence, and the workbook is run back through tfl_table_plan() against
-#  the plan's own data to say whether it gives the same pages.  All of it
-#  is read through plan_layers() and plan_apply(): nothing here
-#  looks inside a plan.
-.plan_to_spec <- function(p, output_id, compare) {
-  id <- if (is.null(output_id)) NA_character_ else output_id
-  lost <- character()
-  miss <- function(...) lost <<- c(lost, sprintf(...))
-  q <- function(x) if (grepl("^\\s|\\s$", x)) paste0("\"", x, "\"") else x
-  qq <- function(v) vapply(v, function(x) if (is.na(x)) NA_character_ else q(x), "")
-  bar <- function(x) paste(x, collapse = " | ")
-
-  # everything is read from what the plan resolves to and from
-  # plan_layers(): never from the plan's own fields
-  a <- suppressMessages(rtfreporter::plan_apply(p, "args"))
-  s <- a$widen
-  L <- suppressMessages(rtfreporter::plan_layers(p))
-  pages <- L$pages
-  pnames <- L$columns$names
-  spread <- L$columns$spread
-  ly <- L$layers
-
-  if ("stat" %in% names(L$roles)) {
-    miss("table_plan(stat = ): naming your statistic columns stays in code")
-  }
-
-  # -- tables ---------------------------------------------------------------
-  ref <- function(v, nm) {
-    if (inherits(v, "formula")) {
-      if (length(v) == 3L) return(NA_character_)
-      v <- paste0("\"", eval(v[[2L]], environment(v)), "\"")
-    } else v <- as.character(v)
-    if (nzchar(nm) && !identical(nm, v)) paste(nm, "=", v) else v
-  }
-  refs <- function(x, what) {
-    if (is.null(x)) return(NA_character_)
-    nms <- names(x) %||% rep("", length(x))
-    out <- vapply(seq_along(x), function(i) ref(x[[i]], nms[i]), "")
-    if (anyNA(out)) {
-      miss("%s: a guarded (condition ~ template) element stays in code", what)
-      out <- out[!is.na(out)]
-    }
-    if (length(out)) bar(out) else NA_character_
-  }
-  lab <- if (!"label" %in% names(s)) NA_character_
-    else if (is.null(s$label)) "NULL"
-    else if (length(s$label) == 1L && !is.list(s$label) && is.na(s$label)) "NA"
-    else if (identical(unname(s$label), ".label") && is.null(names(s$label)))
-      NA_character_
-    else refs(s$label, "label")
-  srt <- s$sort
-  tables <- data.frame(
-    output_id = id,
-    cols = bar(unlist(s$cols)),
-    rows = refs(s$rows, "rows"),
-    label = lab,
-    stats = s$stats %||% NA_character_,
-    value = s$value %||% NA_character_,
-    sep = if (is.null(s$sep) || identical(s$sep, "____")) NA_character_
-          else s$sep,
-    sort = if (is.null(srt)) NA_character_
-           else if (is.logical(srt)) as.character(srt) else bar(srt),
-    sort_stat = s$sort_stat %||% NA_character_,
-    na = if (is.null(s$na) || is.na(s$na)) NA_character_ else q(s$na),
-    show_keys = if (length(s$show_keys)) bar(s$show_keys) else NA_character_,
-    stringsAsFactors = FALSE)
-
-  # -- variables --------------------------------------------------------------
-  lbl <- s$labels
-  if (is.list(lbl)) {
-    plain <- vapply(lbl, function(v) is.character(v) && length(v) == 1L &&
-                      is.null(names(v)), NA)
-    if (any(!plain)) {
-      miss("labels: a column-scoped entry stays in code (plan_labels())")
-    }
-    lbl <- unlist(lbl[plain])
-  }
-  hide <- unique(unlist(ly$levels$drop_empty))
-  # the variables' order is plan_levels(variable = )'s (a label sets no
-  # order); `variable` itself is no data variable
-  vo <- s$levels[["variable"]]
-  vo <- if (is.character(vo)) vo else character()
-  lev <- s$levels[setdiff(names(s$levels), "variable")]
-  vars <- unique(c(vo, names(lbl), names(lev), hide))
-  variables <- data.frame(
-    output_id = rep(id, length(vars)), variable = vars,
-    label = unname(ifelse(vars %in% names(lbl), lbl[vars], NA_character_)),
-    order = ifelse(vars %in% vo, match(vars, vo), NA),
-    levels = vapply(vars, function(v)
-      if (is.null(lev[[v]])) NA_character_ else bar(lev[[v]]), ""),
-    empty_levels = ifelse(vars %in% hide, "hide", NA_character_),
-    stringsAsFactors = FALSE)
-  # plan_nest(): a variable's rows under a level of another
-  nest <- ly$nest$nest
-  if (length(nest)) {
-    for (child in setdiff(names(nest), variables$variable)) {
-      variables[nrow(variables) + 1L, ] <- list(id, child, NA, NA, NA, NA)
-    }
-    variables$under <- vapply(variables$variable, function(v)
-      if (is.null(nest[[v]])) NA_character_
-      else paste0(nest[[v]]$parent, ": ", nest[[v]]$level), "")
-  }
-
-  # -- cells ------------------------------------------------------------------
-  crow <- function(var, ctx, row, when, tpl, digits = NA, signif = NA)
-    data.frame(output_id = id, variable = var, context = ctx, row = row,
-               when = when, template = tpl, digits = digits,
-               signif = signif, stringsAsFactors = FALSE)
-  cl <- list()
-  if (length(L$cells) && !identical(s$stats, "rows")) {
-    for (ce in L$cells) {
-      e <- ce$entry
-      for (i in seq_along(e$chains)) {
-        rw <- if (is.null(e$labels) || !nzchar(e$labels[i])) NA_character_
-              else e$labels[i]
-        for (el in e$chains[[i]]) {
-          wh <- if (is.null(el$cond)) NA_character_
-                else paste(deparse(el$cond), collapse = " ")
-          cl[[length(cl) + 1L]] <- crow(ce$variable, ce$context, rw, wh, el$tpl)
-        }
-      }
-    }
-  }
-  # plan_digits(.rows = ): one statistic's digits in every value column,
-  # the `cells` rows with no template
-  rd <- ly[["digits"]]$.rows
-  for (st in names(rd)) {
-    v <- as.character(rd[[st]])
-    sig <- grepl("s$", v)
-    cl[[length(cl) + 1L]] <- crow(NA, NA, st, NA, NA,
-      if (!sig) v else NA, if (sig) sub("s$", "", v) else NA)
-  }
-  # plan_compare(): its columns' templates, `variable` the column's name
-  cmp <- L$compare
-  for (ce in cmp$cols) {
-    e <- ce$entry
-    for (i in seq_along(e$chains)) {
-      rw <- if (is.null(e$labels) || !nzchar(e$labels[i])) NA_character_ else e$labels[i]
-      for (el in e$chains[[i]]) {
-        wh <- if (is.null(el$cond)) NA_character_
-              else paste(deparse(el$cond), collapse = " ")
-        cl[[length(cl) + 1L]] <- crow(ce$column, ce$context, rw, wh, el$tpl)
-      }
-    }
-  }
-  # plan_filter(): its conditions, one R condition (several joined by &)
-  fl <- ly$filter$filter
-  tables$keep_where <- if (length(fl$conds))
-    paste(vapply(fl$conds, function(e) paste(deparse(e), collapse = " "), ""),
-          collapse = " & ") else NA_character_
-  tables$keep_any <- if (isFALSE(fl$any)) "FALSE" else NA_character_
-  tables$keep_parents <- if (identical(fl$parents, "drop")) "drop" else NA_character_
-  tables$compare <- if (length(cmp$cols))
-    paste(unique(vapply(cmp$cols, `[[`, "", "column")), collapse = " | ") else NA_character_
-  tables$compare_by <- cmp$by %||% NA_character_
-  tables$compare_position <- if (identical(cmp$position, "first")) "first" else NA_character_
-  cells <- if (length(cl)) do.call(rbind, cl) else NULL
-
-  # -- layout -----------------------------------------------------------------
-  lay <- list(output_id = id)
-  put <- function(nm, v) {
-    if (is.null(v)) return(invisible())
-    lay[[nm]] <<- if (is.logical(v) && length(v) == 1L) as.character(v)
-                  else if (is.character(v) && length(v) == 1L) q(v)
-                  else bar(v)
-  }
-  st <- ly[["stub"]]
-  if (length(st)) {
-    put("stub_vars", st$vars); put("stub_name", st$name)
-    put("stub_indent", st$indent); put("stub_summary", st$group_summary)
-    if (isTRUE(st$before)) put("stub_before", TRUE)
-    put("stub_heading", st$heading)
-  }
-  g <- ly[["group"]]
-  put("group_mode", g$group_by); put("group_collapse", g$collapse_repeats)
-  if (isTRUE(g$.page)) {
-    put("group_page", TRUE); put("group_col", g$group_col)
-    if (identical(g$.keep, FALSE)) put("group_keep", FALSE)
-    put("group_heading", g[[".heading"]])
-    put("group_heading_at", g[[".heading_at"]])
-  }
-  b <- ly[["blanks"]]
-  if (is.numeric(b$blank_rows) && length(b$blank_rows) &&
-      all(b$blank_rows == round(b$blank_rows))) {
-    put("blank_where", paste(as.integer(b$blank_rows), collapse = " | "))
-  } else if (!is.null(b$blank_rows) && !(is.character(b$blank_rows) &&
-                                         length(b$blank_rows) == 1L)) {
-    miss("plan_blanks(where = ): only a named rule (\"between_groups\") or row positions convert")
-  } else put("blank_where", b$blank_rows)
-  put("blank_first", b$blank_row_first); put("blank_last", b$blank_row_end)
-  put("blank_counted", b$count_blank_rows)
-  pg <- ly[["pages"]]
-  put("pages_max_rows", pg$max_rows); put("pages_split", pg$split)
-  put("pages_min_group_rows", pg$min_group_rows)
-  put("pages_cont_label", pg$cont_label)
-  put("pages_break_before", pg$split_rows)
-  put("pages_page_by", pg$page_by)
-  put("pages_heading", pg[[".heading"]])
-  put("pages_heading_at", pg[[".heading_at"]])
-  put("pages_na_label", pg[[".na_label"]])
-  cp <- ly[["colpages"]]
-  put("colpages_every", cp$every); put("colpages_at", cp$at)
-  put("colpages_keep", cp$keep); put("colpages_order", cp$order)
-  put("colpages_fit", cp$fit)
-  put("colpages_allow_span_break", cp$allow_span_break)
-  if (is.character(cp$cut_by) && length(cp$cut_by) == 1L) {
-    put("colpages_cut_by", cp$cut_by)
-  } else if (!is.null(cp$cut_by)) {
-    miss("plan_paginate_cols(cut_by = ): only a separator converts (blocks are `colpages_at`)")
-  }
-  if ("col_header" %in% names(cp)) {
-    miss("plan_paginate_cols(col_header = ) stays in code")
-  }
-  layout <- if (length(lay) > 1L) as.data.frame(lay, stringsAsFactors = FALSE)
-
-  # -- style and columns ------------------------------------------------------
-  sty <- ly[["style"]]
-  style <- list(output_id = id)
-  sc <- ly[["columns"]]
-  # the default look is kept as `.style_<field>` in the plan
-  if (length(sty)) names(sty) <- sub("^[.]style_", "", names(sty))
-  for (nm in names(sty)) {
-    v <- sty[[nm]]
-    if (startsWith(nm, "border_")) {
-      sides <- .spec_border_sides(v)
-      if (is.null(sides)) miss("plan_style(%s = ): only a plain rtf_border() converts", nm)
-      else style[[nm]] <- sides
-    } else if (nm %in% names(.ard_spec_types$style) && is.atomic(v) &&
-               length(v) == 1L) {
-      style[[nm]] <- as.character(v)
-    } else if (nm %in% names(.ard_spec_types$style)) {
-      miss("plan_style(%s = ): only a single value converts", nm)
-    } else {
-      miss("plan_style(%s = ) stays in code", nm)
-    }
-  }
-  if (!is.null(sc$auto_width)) style$auto_width <- as.character(sc$auto_width)
-  if (!is.null(sc$cell_format)) {
-    miss("plan_columns(cell_format = ): a function stays in code")
-  }
-  if (!is.null(sc$column_widths_twips)) {
-    miss("plan_columns(column_widths_twips = ) stays in code (rel_width with table_width_twips sets the same widths)")
-  }
-  hl <- ly[["header"]]
-  ha <- hl[["text_align"]]
-  if (is.character(ha) && length(ha) == 1L) style$col_header_align <- ha
-  else if (!is.null(ha)) miss("plan_col_header(col_header_align = ): only a single value converts")
-  if (!is.null(hl[["names_sep"]])) {
-    miss("plan_col_header(header_sep = ) stays in code (a definition's column names are joined by tables$sep)")
-  }
-  style <- if (length(style) > 1L) as.data.frame(style, stringsAsFactors = FALSE)
-
-  # -- cell styles ------------------------------------------------------------
-  # by column or in the header (a value), and by condition: a look written
-  # `~ ifelse(<condition>, <value>, NA)`, which is what plan_cell_style(where
-  # = ) makes; a look computed row by row otherwise stays in code
-  csr <- list()
-  cs_row <- function(cols = NA, header = NA, where = NA, look) {
-    r <- data.frame(output_id = id, cols = cols, header = header,
-                    where = where, bold = NA_character_,
-                    italic = NA_character_, align = NA_character_,
-                    color = NA_character_, background = NA_character_,
-                    underline = NA_character_, indent_twips = NA_character_,
-                    stringsAsFactors = FALSE)
-    for (k in names(look)) r[[k]] <- as.character(look[[k]])
-    csr[[length(csr) + 1L]] <<- r
-  }
-  looks <- c("bold", "italic", "align", "color", "background", "underline",
-             "indent_twips")
-  for (l in ly[["restyle"]]) {
-    ar <- l$args
-    lk <- ar[intersect(names(ar), looks)]
-    plain <- all(vapply(lk, function(v) is.atomic(v) && length(v) == 1L, NA))
-    if (!is.null(ar$border) || !plain) {
-      miss("plan_cell_style(border = ) and a look that is not one value stay in code")
-      next
-    }
-    cs_row(cols = if (length(ar$cols)) bar(ar$cols) else NA,
-           header = if (identical(l$fun, "style_header")) "TRUE" else NA,
-           look = lk)
-  }
-  for (k in intersect(names(ly[["styles"]]), looks)) {
-    f <- ly[["styles"]][[k]]
-    one <- function(f) {
-      e <- if (inherits(f, "formula") && length(f) == 2L) f[[2L]]
-      if (is.call(e) && identical(e[[1L]], as.name("ifelse")) &&
-          length(e) == 4L && length(e[[4L]]) == 1L && is.na(e[[4L]]) &&
-          is.atomic(e[[3L]]) && length(e[[3L]]) == 1L) {
-        list(where = paste(deparse(e[[2L]]), collapse = " "), value = e[[3L]])
-      }
-    }
-    if (inherits(f, "formula")) {
-      o <- one(f)
-      if (is.null(o)) {
-        miss("plan_cell_style(%s = ~ ...): a look computed row by row stays in code (write it with where = )", k)
-      } else cs_row(where = o$where, look = stats::setNames(list(o$value), k))
-    } else if (is.list(f) && length(f) && !is.null(names(f))) {
-      os <- lapply(f, one)
-      same <- !any(vapply(os, is.null, NA)) &&
-        length(unique(lapply(os, deparse))) == 1L
-      if (!same) {
-        miss("plan_cell_style(%s = ): a look that differs by column stays in code", k)
-      } else cs_row(cols = bar(names(f)), where = os[[1L]]$where,
-                    look = stats::setNames(list(os[[1L]]$value), k))
-    }
-  }
-  cell_styles <- if (length(csr)) do.call(rbind, csr)
-
-  colw <- rep(NA_real_, length(pnames)); names(colw) <- pnames
-  w <- L$columns$widths
-  # widths one a column in order (plan_columns(widths = ) without names),
-  # read back from the pages
-  positional <- length(sc$widths) && is.null(names(sc$widths))
-  if (positional && length(w) == length(pnames)) colw[] <- w
-  if (length(sc$widths) && !is.null(names(sc$widths))) {
-    for (k in names(sc$widths)) {
-      if (identical(k, ".values")) colw[spread] <- sc$widths[[k]]
-      else if (k %in% pnames) colw[[k]] <- sc$widths[[k]]
-    }
-  }
-  rt <- sc$row_title
-  rt <- if (is.null(rt)) character() else if (is.numeric(rt)) pnames[rt] else rt
-  hide <- setdiff(a$rtf$drop_cols %||% character(),
-                  if (identical(g$.keep, FALSE))
-                    c(g$group_col, L$group_col) else NULL)
-  dec <- sc$decimal %||% character()
-  for (l in ly[["after"]]) {
-    for (f in l$steps) {
-      if (any(grepl("set_decimal_split", deparse(f), fixed = TRUE))) {
-        dec <- c(dec, ".values")
-        miss("plan_after(set_decimal_split()): taken as the value columns")
-      } else {
-        miss("a plan_after() step stays in code")
-      }
-    }
-  }
-  one_w <- length(spread) && all(!is.na(colw[spread])) &&
-    length(unique(colw[spread])) == 1L
-  crows <- list()
-  cadd <- function(col, width = NA, title = NA, dsplit = NA, hid = NA)
-    crows[[length(crows) + 1L]] <<- data.frame(
-      output_id = id, column = col, rel_width = as.character(width),
-      row_title = title, decimal_split = dsplit, hide = hid,
-      stringsAsFactors = FALSE)
-  for (nm in setdiff(pnames, if (one_w) spread)) {
-    if (is.na(colw[[nm]]) && !nm %in% c(rt, dec, hide)) next
-    cadd(nm, colw[[nm]], if (nm %in% rt) "TRUE" else NA,
-         if (nm %in% dec) "TRUE" else NA)
-  }
-  if (one_w || ".values" %in% dec) {
-    cadd(".values", if (one_w) colw[[spread[1L]]] else NA, NA,
-         if (".values" %in% dec) "TRUE" else NA)
-  }
-  for (nm in hide) cadd(nm, hid = "TRUE")
-  columns <- if (length(crows)) do.call(rbind, crows)
-
-  # -- col_header -------------------------------------------------------------
-  H <- L$header
-  col_header <- NULL
-  if (!is.null(H$cells)) {
-    hc <- H$cells
-    hc$text <- qq(hc$text)
-    col_header <- cbind(data.frame(output_id = rep(id, nrow(hc)),
-                                   stringsAsFactors = FALSE), hc)
-  }
-  if (identical(H$source, "resolved") && isTRUE(H$literal_n)) {
-    miss("plan_col_header(values = ): a literal N stays in code (use {n})")
-  }
-  tables$col_header_values <- H$n_text %||% NA_character_
-  # plan_stat_groups(): the statistics in groups
-  sg <- ly$stat_groups$stat_groups
-  tables$stat_groups <- if (length(sg)) paste(sprintf("%s = %s", names(sg),
-    vapply(sg, paste, "", collapse = ", ")), collapse = " | ") else NA_character_
-  # plan_total(): the Total column
-  tt <- ly$total
-  tables$total <- tt$label %||% NA_character_
-  tables$total_position <- if (identical(tt$position, "first")) "first" else
-    NA_character_
-
-  # -- titles / footnotes -----------------------------------------------------
-  # a plan's titles and footnotes are the report's: they go to the
-  # `titles` / `footnotes` sheets, which tfl_report() reads (a title is
-  # centred, a footnote at the left, as the plan puts them)
-  band <- function(k, side) {
-    b <- ly[[k]]
-    if (is.null(b)) return(NULL)
-    if (!identical(names(b), "block")) {
-      miss("plan_%s(pages = ): %s that differ by page stay in code", k, k)
-      return(NULL)
-    }
-    lines <- b$block
-    ok <- vapply(lines, function(z) is.character(z) && length(z) == 1L, NA)
-    if (!all(ok)) {
-      miss("plan_%s(): a line that is not plain text stays in code", k)
-    }
-    txt <- unlist(lines[ok])
-    if (!length(txt)) return(NULL)
-    data.frame(output_id = id, line = as.character(seq_along(txt)),
-               left = if (side == "left") txt else NA_character_,
-               center = if (side == "center") txt else NA_character_,
-               right = NA_character_, stringsAsFactors = FALSE)
-  }
-  titles <- band("titles", "center")
-  footnotes <- band("footnotes", "left")
-
-  study <- if (!is.null(s$rounding)) c(rounding = s$rounding)
-  sp <- tfl_table_spec(tables, variables, cells, study = study, layout = layout,
-                   columns = columns, style = style, col_header = col_header,
-                   titles = titles, footnotes = footnotes,
-                   cell_styles = cell_styles)
-
-  same <- NA
-  if (isTRUE(compare)) {
-    back <- tryCatch(suppressMessages(rtfreporter::plan_apply(
-      rtfreporter::plan_cells(tfl_table_plan(L$data, sp), notes = FALSE),
-      "pages")),
-      error = function(e) e)
-    # the titles and footnotes are compared as sheets: the report puts
-    # them on the pages, not the plan the workbook gives
-    bare <- function(pg) lapply(pg, function(t) {
-      attr(t, "rtf_titles") <- NULL
-      attr(t, "rtf_footnotes") <- NULL
-      t
-    })
-    same <- !inherits(back, "error") &&
-      identical(.spec_rtf(bare(back)), .spec_rtf(bare(pages)))
-    if (inherits(back, "error")) {
-      miss("the workbook does not run: %s", conditionMessage(back))
-    }
-  }
-  if (length(lost) || isFALSE(same)) {
-    message(sprintf(
-      "tfl_as_table_spec()%s: %s\n%s",
-      if (is.na(id)) "" else paste0(" [", id, "]"),
-      if (isTRUE(same)) "the workbook gives the same RTF as the plan"
-      else if (isFALSE(same)) "the workbook does NOT give the same RTF"
-      else "not compared",
-      if (length(lost)) paste0("  not converted:\n",
-                               paste0("    - ", unique(lost), collapse = "\n"))
-      else ""))
-  }
-  attr(sp, "not_converted") <- unique(lost)
-  attr(sp, "same_pages") <- same
-  sp
-}
 
 # A YAML report's RTF path (tfl_report_path(); the document's file too):
 # the report's own file (its TOC entry's -- where the converter puts a
 # report row's file; a report file has no `settings:`, canon 11-12 :380),
 # else the study's settings: file, else "{output_id}.rtf"; in the study's
-# output_path (as it is: a relative one from the working directory), or
-# bare when it has none
+# output_path (as it is: a relative one from the working directory), else in
+# the study layout's output/tfl (SR1373)
 .output_rtf_path <- function(output, study) {
   id <- output$id
   set <- study$study$settings
@@ -3093,6 +2340,7 @@ tfl_as_table_spec <- function(x, output_id = NULL, compare = TRUE) {
   entry <- .file_toc_entry(study, id)
   file <- .file_name_fill(.page_toc_entry(study, id)[["file"]] %||%
                             set$file %||% "{output_id}.rtf", id, entry)
-  out <- set$output_path %||% NA_character_
-  if (is.na(out)) file else file.path(out, file)
+  out <- set$output_path
+  if (is.null(out) || length(out) != 1L || is.na(out) || !nzchar(out)) out <- tfl_study_layout()[["tfl"]]
+  file.path(out, file)
 }

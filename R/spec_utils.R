@@ -34,8 +34,8 @@
 
 .ard_need <- function(pkg, what) {
   if (!requireNamespace(pkg, quietly = TRUE)) {
-    .ard_stop(sprintf("%s needs the '%s' package (install it, or see ?%s).",
-                      what, pkg, "tflspec-spec"))
+    .ard_stop(sprintf("%s needs the package '%s'. Install it: install.packages(\"%s\").",
+                      what, pkg, pkg))
   }
   invisible(TRUE)
 }
@@ -145,26 +145,17 @@
 }
 
 # The spec a function was given, as the spec it needs: a spec object as it
-# is, the path of its workbook read, the sheets of one as a list made the
-# spec.  Anything else -- an ARD, a data frame, a number -- is refused
-# naming what the function wants and what it got.
-.as_spec <- function(x, kind = c("ard", "table", "listing"), fn,
-                     arg = "spec", output_id = NULL) {
+# is, the sheets of one as a list made the spec.  Anything else -- a path
+# (the definition workbooks are gone, spec 10-3), an ARD, a data frame, a
+# number -- is refused naming what the function wants and what it got.
+.as_spec <- function(x, kind = c("ard", "table", "listing"), fn, arg = "spec") {
   kind <- match.arg(kind)
   want <- switch(kind,
-    ard = "an ARD spec (tfl_ard_spec(), tfl_read_ard_spec())",
-    table = "a table / report spec (tfl_read_table_spec(), tfl_read_report_spec())",
-    listing = "a listing spec (tfl_listing_spec(), tfl_read_listing_spec())")
+    ard = "an ARD spec (tfl_ard_spec())",
+    table = "a table / report spec (tfl_table_spec())",
+    listing = "a listing spec (tfl_listing_spec())")
   refuse <- function() {
-    .ard_stop(sprintf("%s(): `%s` must be %s or the path of its workbook; got %s.",
-                      fn, arg, want, .what(x)))
-  }
-  if (is.character(x) && !is.object(x)) {
-    if (!length(x) || anyNA(x)) refuse()
-    return(switch(kind,
-      ard = tfl_read_ard_spec(x),
-      table = tfl_read_report_spec(x, output_id),
-      listing = tfl_read_listing_spec(x, output_id = output_id)))
+    .ard_stop(sprintf("%s(): `%s` must be %s; got %s.", fn, arg, want, .what(x)))
   }
   if (!is.list(x) || is.data.frame(x)) refuse()
   switch(kind,
@@ -180,19 +171,4 @@
       else refuse()
     },
     listing = if (inherits(x, "tfl_listing_spec")) x else refuse())
-}
-
-
-# The RTF of table pages, as bytes: what a reader gets, with the run time
-# fixed so that two renderings of the same pages compare equal.
-.spec_rtf <- function(pages) {
-  old <- options(rtfreporter.render_time =
-                   as.POSIXct("2000-01-01 00:00:00", tz = "UTC"))
-  on.exit(options(old), add = TRUE)
-  f <- tempfile(fileext = ".rtf")
-  on.exit(unlink(f), add = TRUE)
-  doc <- rtfreporter::rtf_tables(rtfreporter::rtf_document(), pages)
-  suppressMessages(rtfreporter::generate_rtfreport(doc, f, overwrite = TRUE,
-                                                   program = "program.R"))
-  readBin(f, "raw", file.info(f)$size)
 }

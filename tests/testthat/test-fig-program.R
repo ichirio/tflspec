@@ -25,8 +25,11 @@ test_that("a program's objects of constants are read in place of their names", {
   expect_identical(x$content[[4]]$args$values, list(Placebo = "grey40", Drug = "#1F78B4"))
   expect_setequal(attr(x, "objects"), c("pd", "cols", "wk"))
   # the data's lines are the data part, in order; library() is left out
-  expect_identical(x$data$steps[[1]]$code,
-                   c('adlb <- read.csv("adlb.csv")', 'sm <- aggregate(AVAL ~ AVISITN + TRTA, adlb, mean)'))
+  # (a data row of `code:`, spec 1-10, named for the object it makes last)
+  expect_identical(x$data[[1]]$id, "sm")
+  expect_identical(as.character(x$data[[1]]$code),
+                   paste('adlb <- read.csv("adlb.csv")', 'sm <- aggregate(AVAL ~ AVISITN + TRTA, adlb, mean)',
+                         sep = "\n"))
   expect_identical(nrow(attr(x, "problems")[attr(x, "problems")$level == "error", ]), 0L)
   # nothing of it is R
   expect_false(any(vapply(x$content, function(it) any(vapply(it$args, inherits, NA, "tfl_r")), NA)))
@@ -41,13 +44,13 @@ test_that("a name inside aes() is a column, an object of the data stays its name
   expect_identical(attr(x, "objects"), character())
   expect_true(inherits(x$content[[2]]$args$bins, "tfl_r"))
   # (the object named inside aes() stays the data part's)
-  expect_identical(x$data$steps[[1]]$code, c('TRTA <- "x"', "n <- nrow(adsl)"))
+  expect_identical(as.character(x$data[[1]]$code), paste('TRTA <- "x"', "n <- nrow(adsl)", sep = "\n"))
   # an object's part stays R, and its object the data part's
   x <- tfl_fig_content_from_r(c('cols <- c("red", "blue", "green")',
                                 'pd <- position_dodge(0.5)',
                                 'ggplot(d, aes(x, y, colour = g)) + geom_point(position = pd) +',
                                 '  scale_colour_manual(values = cols[1:2])'))
-  expect_identical(x$data$steps[[1]]$code, 'cols <- c("red", "blue", "green")')
+  expect_identical(as.character(x$data[[1]]$code), 'cols <- c("red", "blue", "green")')
   expect_identical(attr(x, "objects"), "pd")
   expect_true(inherits(x$content[[3]]$args$values, "tfl_r"))
 })
@@ -60,7 +63,7 @@ test_that("a theme object of several terms is its terms; theme_set() is the plot
   expect_identical(fns_of(x$content),
                    c("ggplot", "theme_classic", "geom_point", "theme_bw", "theme", "rtfplot"))
   expect_identical(x$content[[5]]$args$legend.position, "bottom")
-  expect_identical(x$data$steps, list())
+  expect_identical(x$data, list())
 })
 
 test_that("ggsave() gives the image's size in inches, its dpi, format and file", {

@@ -45,18 +45,44 @@
 
 # ---- the study's ARD definition from its spec files ------------------------
 
+# A report whose template did not fill in (tfl_sheets_from_spec(): `bad`, its
+# messages named by report) stops what makes a result for it: all of them
+# when `output_id` is NULL, else those asked for.  The sheets of the app's
+# view only warn, so that one bad report does not close a study.
+.stop_not_expanded <- function(bad, output_id = NULL) {
+  if (length(output_id)) bad <- bad[names(bad) %in% output_id]
+  if (!length(bad)) return(invisible())
+  stop(structure(class = c("tflspec_not_expanded", "error", "condition"),
+                 list(message = paste(c(sprintf("%s: its template cannot be filled in, so its ARD is not made.",
+                                                paste(names(bad), collapse = ", ")),
+                                        sprintf("  %s: %s", names(bad), bad)), collapse = "\n"),
+                      call = NULL, bad = bad)))
+}
+
 # A YAML study's ARD definition (its data catalog and each report's
 # `ard.analysis_data` / `ard.analyses`) as the definition the ARD program
 # is written from, and the reports' code lists.  The reports in the order
 # of the TOC (toc.yml): the program's sections follow it.  `output_id`:
 # those reports' rows alone (and the study's own), so that one report's
 # mistake stops that report, not every other.
-.ard_spec_of_study <- function(study, output_id = NULL, sheets = NULL, any_record = TRUE) {
+# `asked`: TRUE when a user asks for the reports by their ids (tfl_ard_code(),
+# tfl_build_ard()): an id that is no report of the study, and a report whose
+# template cannot be filled in, stop.  Else (a preview, a check, a draft not in
+# the study's files yet) neither does.
+.ard_spec_of_study <- function(study, output_id = NULL, sheets = NULL, any_record = TRUE, outputs = NULL,
+                               asked = FALSE) {
   if (is.null(study$dir)) {
     .ard_stop("A YAML study's ARD: read the study with tfl_read_study_spec(dir).")
   }
   # (`sheets`: the study's sheets, when the caller has them already)
-  b <- sheets %||% .sheets_of_study(study$dir)
+  # (a report asked for by its id, nothing else given: its own file's sheets
+  # alone, not the whole study's -- the sheets of the others are filtered away
+  # below anyway; the checks and the app ask for no id here and keep the
+  # whole study's memo)
+  one <- if (isTRUE(asked) && is.null(sheets) && is.null(outputs) && !is.null(output_id)) {
+    .sheets_of_reports(study, output_id)
+  }
+  b <- sheets %||% one$sheets %||% .sheets_of_study(study$dir)
 
   ids <- vapply(study$toc$outputs %||% list(), function(e) e$id %||% NA_character_, "")
   in_toc <- function(d) {
@@ -67,12 +93,26 @@
     k[is.na(k)] <- length(ids) + 1L
     d[order(k, seq_len(nrow(d))), , drop = FALSE]
   }
+  # (a report whose template cannot be filled in has no analyses on the
+  # sheets: its ARD is not made, whatever the sheets give for it)
+  if (isTRUE(asked)) .stop_not_expanded(attr(b, "not_expanded"), output_id)
   ard <- b$ard
   # each table report's "subjects with a record" (SR1275), from its reports'
   # kinds (a figure, a listing, a listing with a summary part have none); `any_record = FALSE`: the
   # report's own analyses only (the data checks, which ANY_RECORD would
   # only repeat)
-  outs <- tfl_read_outputs(study$dir, skip_bad = TRUE)
+  # (`outputs`: the reports the caller has, .ard_spec_of_output())
+  # (the reports asked for are read alone, from their own files; the study's
+  # reports all when one is not found that way, to say which there are)
+  outs <- outputs %||% one$outputs %||%
+    (if (!is.null(output_id)) .read_outputs_some(study$dir, output_id)) %||%
+    tfl_read_outputs(study$dir, skip_bad = TRUE)
+  # (an id that is no report: said, not an empty result)
+  if (isTRUE(asked) && length(missing <- setdiff(output_id, c(names(outs), ids)))) {
+    .ard_stop(sprintf("the study has no report %s. Its reports: %s.",
+                      paste0("'", missing, "'", collapse = ", "),
+                      if (length(outs)) paste(names(outs), collapse = ", ") else "(none)"))
+  }
   if (isTRUE(any_record)) {
     # (`output_id`: those reports alone -- the rows of the others are
     # dropped below anyway; each report resolved for every one made a check
@@ -103,7 +143,7 @@
                p, "tflspec_ard_spec_error")
   }
   # the study's rounding, for cards' formats in the ARD program's setup
-  rnd <- .study_rounding(study)
+  rnd <- .study_rounding(study, default = FALSE)
   if (!is.null(rnd) && !"rounding" %in% ard$study$key) {
     ard$study <- rbind(ard$study, data.frame(key = "rounding", value = rnd, stringsAsFactors = FALSE))
   }
@@ -123,6 +163,18 @@
   spec$figures <- .fig_ids(outs)
   list(spec = spec, codelists = .report_codelists(study, outs,
                                b$table$codelists, output_id))
+}
+
+# The ARD definition and code lists the data part of the report `output` is
+# written from: `output` as it is given, not its file -- a report edited or
+# made in the session and not saved yet reads its own rows (its file's were
+# read: an edited condition was left out, and a new report's data was not
+# found, tflplanner#1203).  No other report's rows are read
+.ard_spec_of_output <- function(output, study) {
+  if (!inherits(study, "tfl_study_spec")) return(.ard_spec_of_study(study, output_id = output$id))
+  outs <- stats::setNames(list(output), output$id)
+  .ard_spec_of_study(study, output_id = output$id, outputs = outs,
+                     sheets = tfl_sheets_from_spec(study, outs, templates = "expand"))
 }
 
 # The figures of `outputs` with analysis items (`a`) none of which makes an
@@ -216,6 +268,11 @@
     } else NA_character_
     by <- c(if (nrow(big)) col(big, "variables")[1L], cols)
     by <- by[!is.na(by) & nzchar(trimws(by))][1L]
+    # (BIGN's own groups, a page variable (`page_by`), come first: each
+    # page has its subjects with a record)
+    bg <- if (nrow(big)) trimws(strsplit(col(big, "by")[1L], "[,|]")[[1L]]) else character()
+    bg <- bg[!is.na(bg) & nzchar(bg)]
+    if (length(bg)) by <- paste(c(bg, by[!is.na(by)]), collapse = " | ")
     # (the analysis's row: its data, set and condition as they are)
     new <- first
     keep <- c("output_id", "data", "dataset", "records", "population_id", "where")

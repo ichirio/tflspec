@@ -152,7 +152,7 @@ tfl_read_study_spec <- function(dir) {
   spec <- .spec_dir(dir)
   rd <- function(f) {
     if (!file.exists(f)) return(NULL)
-    y <- .yaml_read(f, handlers = .yaml_handlers())
+    y <- .yaml_read_file(f, handlers = .yaml_handlers())
     if (is.null(y)) list() else y
   }
   study <- rd(.study_path("study", dir))
@@ -190,9 +190,15 @@ tfl_read_study_spec <- function(dir) {
          "cards after the template's; remove the folder. The templates a study uses are ",
          "copied into spec/series/<series>/ (tflplanner::tfl_copy_templates()).", call. = FALSE)
   }
+  data_yml <- rd(file.path(spec, .study_file("data"))) %||% list()
+  # (its keys a closed list, then its ids: R/spec_keys.R)
+  p <- .data_yml_key_problems(data_yml, file.path("spec", .study_file("data")))
+  .spec_keys_raise(p)
+  data_yml <- .data_yml_clean(data_yml, p)
+  .data_yml_check_rows(data_yml, file.path("spec", .study_file("data")))
   out <- structure(list(
     study = study,
-    data = .calls_in(rd(file.path(spec, .study_file("data"))) %||% list()),
+    data = .calls_in(data_yml),
     # (the study's page and content defaults are its copy of the series,
     # spec/series/<series>/templates/standard*.yml: plan 23, P4)
     # the study's options (spec/options.yml: the rounding every report uses
@@ -258,6 +264,45 @@ tfl_read_outputs <- function(dir, skip_bad = FALSE) {
   outs
 }
 
+# The reports `ids` alone, as tfl_read_outputs() gives them (a named list),
+# each read from its own file (a report's file is named after its id), kept
+# as the whole read keeps them.  NULL when a report is not found that way (a
+# file of another name, two reports in one file): the caller reads them all.
+# A file that cannot be read stops, naming it.
+.read_outputs_some <- function(dir, ids) {
+  out_dir <- .outputs_dir(dir)
+  files <- list.files(out_dir, "\\.ya?ml$", recursive = TRUE, full.names = TRUE)
+  hit <- files[sub("\\.ya?ml$", "", basename(files)) %in% ids]
+  if (length(hit) != length(unique(ids))) return(NULL)
+  # (another file that says the same `id:` is a second file of the report: the
+  # whole read stops with its message, as it did)
+  for (f in setdiff(files, hit)) {
+    t <- tryCatch(readLines(f, warn = FALSE, encoding = "UTF-8"), error = function(e) character())
+    v <- grep("^[- ]*id:", t, value = TRUE)
+    v <- gsub("^[\"']|[\"']$", "", trimws(sub("^[- ]*id:[ ]*", "", sub("[ ]+#.*$", "", v))))
+    if (any(v %in% ids)) return(NULL)
+  }
+  read <- .read_output_kept(out_dir, hit)
+  outs <- list()
+  for (f in hit) {
+    r <- tryCatch(read(f), error = function(e) {
+      m <- conditionMessage(e)
+      stop(if (grepl(basename(f), m, fixed = TRUE)) m else sprintf("%s: %s", basename(f), m), call. = FALSE)
+    })
+    if (!inherits(r, "tfl_output") || !r$id %in% ids) return(NULL)
+    outs[[r$id]] <- r
+  }
+  if (all(ids %in% names(outs))) outs[ids] else NULL
+}
+
+# One report by its id: read alone, so that another report's broken file
+# stops nothing; with no such file, the study's reports are read
+.read_one_output <- function(id, dir) {
+  one <- .read_outputs_some(dir, id)
+  if (!is.null(one)) return(one[[id]])
+  tfl_read_outputs(dir)[[id]]
+}
+
 # tfl_read_output() for the report files `files` of the folder `out_dir`,
 # each file's read kept across calls (tflspec#1392: each report's program
 # read every report of the study again, N^2 reads on a cold path) under the
@@ -282,8 +327,8 @@ tfl_read_outputs <- function(dir, skip_bad = FALSE) {
 #' A report folded on its template's chain
 #'
 #' `tfl_resolve_output()` folds a report on its template's chain
-#' (`template: {name: <series>/<template>}`; canon 12-01: a report uses one
-#' template): the template's definitions root to leaf, then the report's own
+#' (`template: {name: <series>/<template>}`: a report uses one template):
+#' the template's definitions root to leaf, then the report's own
 #' blocks as the last definition ([tfl_template_resolve()]).  Data and
 #' analysis rows merge by `id`; content cards merge by the chain's rules (a
 #' creator card by argument, a card with an `id:` replaces the card of that
@@ -717,11 +762,18 @@ tfl_resolve_output <- function(output, study, provenance = FALSE, tokens = NULL)
   if (chk$state == "bad") stop("tfl_read_study_spec(): ", file, " has a spec_version that is not a number.", call. = FALSE)
   if (chk$state == "old") {
     f <- .old_forms()
+    # (no version at all: the one line to write; the old forms are said, by
+    # what the study has, once the version is there.  An older version: the
+    # whole list of what changed)
     .old_form_stop("spec_version", file,
                    was = if (is.null(v)) "a study.yml with no `spec_version`" else
                      sprintf("a study.yml of spec_version %d", n),
-                   instead = paste0(f$instead[f$id == "spec_version"], ":\n",
-                                    paste(.old_form_lines(), collapse = "\n")))
+                   instead = if (is.null(v)) {
+                     sprintf("write `spec_version: %d` in study.yml; an old form the study has is said then", .spec_version)
+                   } else {
+                     paste0(f$instead[f$id == "spec_version"], ":\n",
+                            paste(.old_form_lines(), collapse = "\n"))
+                   })
   }
   if (chk$state == "new") {
     stop("tfl_read_study_spec(): ", file, " is of spec_version ", n, "; this tflspec reads up to ",

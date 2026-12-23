@@ -32,6 +32,14 @@
 #'   cannot be made; `"warning"`: something it reads is missing; `"note"`),
 #'   `check` and `message`.  No rows: nothing found.
 #' @seealso [tfl_read_ard()], [tfl_write_ard()]
+#' @examples
+#' if (requireNamespace("cards", quietly = TRUE)) {
+#'   ard <- cards::ard_summary(cards::ADSL, by = ARM, variables = AGE)
+#'   # the ARD's shape only: no rows when it is fine
+#'   tfl_check_ard(ard)
+#'   # without its `stat_name` column
+#'   tfl_check_ard(data.frame(variable = "AGE", stat = 1))
+#' }
 #' @export
 tfl_check_ard <- function(ard, spec = NULL, output_id = NULL) {
   out <- data.frame(level = character(), check = character(),

@@ -91,7 +91,8 @@
 .study_refs_eval <- function(content, lists) {
   if (inherits(content, "tfl_r") || !is.list(content)) return(content)
   env <- new.env(parent = baseenv())
-  assign("study", list(codelists = lists %||% list()), envir = env)
+  # (by exact name, as the program reads them: a list the study has not got stops)
+  assign("study", list(codelists = .helpers_env()$codelists_exact(lists %||% list())), envir = env)
   one <- function(v) {
     if (.has_study_ref(v)) return(eval(str2lang(as.character(unclass(v))), env))
     if (is.list(v) && !is.object(v)) {
@@ -183,10 +184,10 @@
 .tr_label_pair <- function(v, a, b) {
   txt <- function(x) if (inherits(x, "tfl_r")) as.character(unclass(x)) else NULL
   head <- function(x) is.character(x) && !inherits(x, "tfl_r") && length(x) == 1L && is.null(names(x))
-  if (head(a) && .has_study_ref(b)) {
+  if (head(a) && inherits(b, "tfl_r")) {
     return(tfl_r(sprintf("c(%s = %s, %s)", .spec_name(v), q(a), txt(b))))
   }
-  if (head(b) && .has_study_ref(a)) {
+  if (head(b) && inherits(a, "tfl_r")) {
     return(tfl_r(sprintf("c(%s = %s, %s)", .spec_name(v), q(b), txt(a))))
   }
   b

@@ -2,7 +2,7 @@
 % Please edit documentation in R/fig_content_fns.R
 \name{km_curves}
 \alias{km_curves}
-\title{Kaplan-Meier curves: the figure content of km_simple}
+\title{Kaplan-Meier curves: the figure content of f_km_fn}
 \usage{
 km_curves(km_fit, ard = NULL, params = list(), codelists = NULL)
 }
@@ -25,7 +25,23 @@ title-cased: \code{Time (Days)}); \code{{time_unit}} is filled.
 \item \code{axis_title_width}: the number of characters after which an axis
 title wraps onto a new line, at the spaces between words (\code{50});
 \code{NULL}, \code{NA} or \code{tfl_unset()}: no wrap.
-\item \code{legend}: \code{"inside"} (top right), \code{"bottom"} or \code{"none"}.
+\item \code{x_breaks}, \code{y_breaks}: the breaks of the time axis and of the y axis
+(0 to 1); \code{NULL}: the time axis's by \code{time_unit} (every 3 months, 4 weeks,
+1 year or 7 days; a longer step when more than 12 would be drawn), and the
+figure style's step.
+\item \code{x_min}, \code{x_max}, \code{y_min}, \code{y_max}: where the axes start and end (the
+time axis starts at 0, the y axis is 0 to 1); \code{NULL}: those.  Only what
+is shown: the estimates do not change.  An axis that starts after 0
+hides the start of the curves.
+\item \code{legend_position}: \code{"inside"} (top right), \code{"bottom"}, \code{"right"},
+\code{"top"} or \code{"none"}.
+\item \code{legend_title}: the legend's title (\code{NULL}: none).
+\item \code{legend_n}: \code{FALSE}: the legend's names without their N (\code{TRUE}).
+\item \code{colours}, \code{shapes}, \code{linetypes}: each group's curve colour, censor
+mark shape and line type, named by the group (\code{NULL}: the palette, the
+figure style's mark, solid).
+\item \code{ref_x}, \code{ref_y}: the times and the y values of reference lines drawn in
+the figure style's reference line (\code{NULL}: none).
 }}
 
 \item{codelists}{The report's code lists, each a variable's labels named
@@ -37,7 +53,7 @@ program's \verb{cl_<variable>}, else the codes.}
 A ggplot.
 }
 \description{
-The ggplot of the template \code{km_simple} (its \code{figure: km_curves}): the
+The ggplot of the template \code{f_km_fn} (its content card \code{km_curves}): the
 Kaplan-Meier curves of the template's model item \code{km_fit}, with censor
 marks, each curve's legend entry with its N from the ARD's \code{BIGN}.
 The colours, the censor mark and the theme are the figure style

@@ -39,10 +39,6 @@ spec <- tfl_listing_spec(
     collapse_repeats = c("TRUE", "TRUE", NA, NA, NA)))
 ```
 
-A workbook is read with `tfl_read_listing_spec()` and written with
-`tfl_write_listing_spec()`; `tfl_write_listing_spec(tfl_listing_spec(),
-path)` gives an empty one to fill in.
-
 ## The program
 
 The data catalog -- the `datasets` sheet of the ARD spec: each dataset's
@@ -71,4 +67,3 @@ study whose report programs source the setup script
 running header and footer), the listing's program is written with
 `setup = TRUE` and says only its own values, as a table's does (see
 [Reports](reports.html)).
-

@@ -11,8 +11,7 @@
 #' (its text the size its theme says) and the report places it so; the
 #' dpi only sets how many pixels it has.
 #'
-#' @param spec A report definition ([tfl_read_report_spec()]), or the
-#'   path(s) to read it from.
+#' @param spec A report definition ([tfl_read_table_spec()], [tfl_table_spec()]).
 #' @param output_id The report, when `spec` defines several.
 #' @param native The figure's own size in inches, `c(width, height)`: what
 #'   a blank gives (a study's figure style says it by the figure's kind;
@@ -30,8 +29,7 @@
 #' tfl_fig_page_size(sp, "F-1")
 #' @export
 tfl_fig_page_size <- function(spec, output_id = NULL, native = c(6.5, 4.5)) {
-  sp <- .ard_spec_scope(.as_spec(spec, "table", "tfl_fig_page_size",
-                                 output_id = output_id), output_id)
+  sp <- .ard_spec_scope(.as_spec(spec, "table", "tfl_fig_page_size"), output_id)
   r <- .ard_spec_report_row(sp)
   pg <- if (nrow(sp$page)) .ard_spec_typed(sp$page[1L, ], "page") else list()
   lines <- length(.ard_spec_band(sp, "titles")) + length(.ard_spec_band(sp, "footnotes"))

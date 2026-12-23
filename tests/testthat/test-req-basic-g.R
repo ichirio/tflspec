@@ -68,12 +68,14 @@ rbg_ard_data <- function() {
     .total_n = TRUE)))
 }
 
-rbg_table_spec <- function(d, digits = FALSE) {
-  p <- suppressMessages(table_plan(d, cols = "TRT", rows = c(group = "variable")) |>
-    plan_cells(continuous = c("n" = "{N:d}", "Mean" = "{mean}"), categorical = "{n:d} ({p:.1f%})",
-               notes = FALSE))
-  if (digits) p <- plan_digits(p, 1, rounding = "sas")
-  suppressMessages(tfl_as_table_spec(p, output_id = "T1"))
+# one table's definition (T1): sex and age by arm; the study's rounding when asked
+rbg_table_spec <- function(rounding = FALSE) {
+  df <- function(...) data.frame(..., stringsAsFactors = FALSE)
+  tfl_table_spec(
+    tables = df(output_id = "T1", cols = "TRT", rows = "group = variable"),
+    cells = df(output_id = "T1", variable = c("continuous", "continuous", "categorical"),
+               row = c("n", "Mean", NA), template = c("{N:d}", "{mean}", "{n:d} ({p:.1f%})")),
+    study = if (rounding) c(rounding = "sas"))
 }
 
 # a small study (30 subjects of the sample ADSL) with one table report
@@ -99,9 +101,7 @@ rbg_study <- function(env = parent.frame()) {
 # ---- 6-1 the study setup and the helper functions
 
 test_that("SR0443 tfl_report_setup_code() gives the setup lines a report's program needs", {
-  skip_if_not_installed("cards")
-  d <- rbg_ard_data()
-  code <- suppressMessages(tfl_report_setup_code(rbg_table_spec(d, digits = TRUE)))
+  code <- suppressMessages(tfl_report_setup_code(rbg_table_spec(rounding = TRUE)))
   expect_true(any(grepl("rtfreporter.rounding = \"sas\"", code, fixed = TRUE)))
   # nothing set, nothing written
   expect_identical(tfl_report_setup_code(tfl_table_spec()), character())
@@ -200,8 +200,12 @@ test_that("SR0458 the template's content is written as function calls, in the or
 })
 
 test_that("SR0459 a column the generated code makes that ADaM has not is named in snake case", {
-  x <- rbg_inputs()
-  made <- rbg_made_names(rbg_report(x, "F-14-2-4"))
+  # (the series' forest plot: the code of its subgroups' hazard ratios)
+  o <- tfl_template_resolve(list(id = "F-1", kind = "figure", template = list(
+    name = "tflspec_v1/f_forest_hr", param = "OS", by = "TRT01A", ref = "Control", comparison = "Drug X", subgroup_vars = "SEX")),
+    study = list(settings = list()))
+  code <- unlist(lapply(o$ard$analyses, function(a) as.character(unlist(a))))
+  made <- unique(unlist(lapply(code, function(t) tryCatch(rbg_made_names(t), error = function(e) character()))))
   expect_true(length(made) > 0L)
   expect_true(all(grepl("^[a-z][a-z0-9]*(_[a-z0-9]+)*$", made)))
 })
@@ -257,18 +261,14 @@ test_that("SR0466 tfl_data_code() writes the code that makes what the content re
 })
 
 test_that("SR0467 tfl_table_code() writes the plan of the table", {
-  skip_if_not_installed("cards")
-  sp <- rbg_table_spec(rbg_ard_data())
-  code <- suppressMessages(tfl_table_code(sp, data = "data", pipe = "|>", normalize = FALSE))
+  code <- suppressMessages(tfl_table_code(rbg_table_spec(), data = "data", pipe = "|>", normalize = FALSE))
   expect_true(any(grepl("^plan <- table_plan\\(data, cols = \"TRT\"", code)))
   expect_true(any(grepl("plan_cells(", code, fixed = TRUE)))
   expect_silent(parse(text = code))
 })
 
 test_that("SR0468 tfl_normalize_code() writes the one line that normalizes the ARD", {
-  skip_if_not_installed("cards")
-  sp <- rbg_table_spec(rbg_ard_data())
-  expect_identical(suppressMessages(tfl_normalize_code(sp)), "data <- normalize_ard(ard)")
+  expect_identical(suppressMessages(tfl_normalize_code(rbg_table_spec())), "data <- normalize_ard(ard)")
 })
 
 test_that("SR0469 tfl_content_code() writes the content of the report", {
@@ -303,8 +303,7 @@ test_that("SR0471 tfl_report_code() writes the code of the report's document", {
 
 test_that("SR0473 tfl_table_plan() gives the plan of the table on the ARD", {
   skip_if_not_installed("cards")
-  d <- rbg_ard_data()
-  plan <- suppressMessages(tfl_table_plan(d, rbg_table_spec(d)))
+  plan <- suppressMessages(tfl_table_plan(rbg_ard_data(), rbg_table_spec()))
   expect_s3_class(plan, "table_plan")
   expect_gt(length(suppressMessages(plan_apply(plan, "pages"))), 0L)
 })

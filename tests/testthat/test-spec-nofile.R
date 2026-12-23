@@ -56,8 +56,6 @@ test_that("the sheets of a study with the file have no row with no report; the r
   expect_false(anyNA(cl$output_id))
   expect_false("RACE" %in% cl$variable)
   expect_s3_class(tfl_table_spec(sh$table), "tfl_table_spec")
-  f <- withr::local_tempfile(fileext = ".xlsx")
-  expect_no_error(suppressMessages(tfl_write_specs(f, table = sh$table)))
   to <- withr::local_tempdir()
   copy_series_templates(to, series = "tflspec_v1")
   expect_no_error(suppressMessages(tfl_yaml_from_sheets(sh, to)))
@@ -86,7 +84,7 @@ test_that("a workbook's code list row with no report is refused by the table spe
              codelists = data.frame(output_id = "T-1", variable = "SEX", value = "F", label = "Female",
                                     order = "1", stringsAsFactors = FALSE))
   book <- file.path(from, "spec", "table_spec.xlsx")
-  tfl_write_table_spec(tfl_table_spec(tb), book)
+  book_write(tb, book)
   wb <- openxlsx::loadWorkbook(book)
   cl <- as.data.frame(openxlsx::read.xlsx(wb, "codelists"))
   cl[] <- lapply(cl, as.character)
@@ -113,7 +111,7 @@ test_that("a workbook's code list row with no report is refused by the table spe
   openxlsx::saveWorkbook(wb, f, overwrite = TRUE)
   before <- vapply(list.files(d, recursive = TRUE, full.names = TRUE),
                    function(p) unname(tools::md5sum(p)), "")
-  expect_error(tfl_import_spec_xlsx(d, f), msg, fixed = TRUE)
+  expect_error(tflspec:::tfl_import_spec_xlsx(d, f), msg, fixed = TRUE)
   after <- vapply(list.files(d, recursive = TRUE, full.names = TRUE),
                   function(p) unname(tools::md5sum(p)), "")
   expect_identical(after, before)

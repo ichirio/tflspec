@@ -30,7 +30,7 @@ test_that("t_by_visit resolves: its rows, its items, its cards", {
   o2 <- bv_resolve(c(bv_tpl, "  where: !r ANL01FL == \"Y\""))
   r2 <- stats::setNames(o2$ard$analysis_data, vapply(o2$ard$analysis_data, `[[`, "", "id"))
   expect_identical(as.character(r2$rec_sub$where),
-                   "PARAMCD %in% c(\"SYSBP\", \"WEIGHT\") & (ANL01FL == \"Y\")")
+                   "PARAMCD %in% c(\"SYSBP\", \"WEIGHT\") & ANL01FL == \"Y\"")
 })
 
 test_that("t_by_visit's value_labels: the study's code list PARAMCD by default (SR0976)", {
@@ -117,4 +117,84 @@ test_that("t_by_visit on one arm, and its Total column", {
   r2 <- bds_run(d2, "T-2", bv_report("T-2", c(bv_tpl, "  total: true")))
   txt2 <- readLines(r2$rtf, warn = FALSE)
   expect_true(any(grepl("Total", txt2, fixed = TRUE)))
+})
+
+# A study of the sample ADVS with nine visits (BASELINE, CYCLE 2-9 DAY 1) of
+# two parameters, the visits and the parameters with texts of their own
+bv_study_visits <- function(d, visits = c("BASELINE", paste0("CYCLE ", 2:9, " DAY 1"))) {
+  d <- bds_study(d)
+  vs <- tflspec::advs
+  vs <- vs[vs$PARAMCD %in% c("SYSBP", "WEIGHT") & vs$AVISIT %in% visits, ]
+  haven::write_xpt(tflspec:::.ai_chr(vs), file.path(d, "adam", "advs.xpt"))
+  f <- file.path(d, "spec", "defaults.yml")
+  writeLines(c(readLines(f), "codelists:",
+               "  PARAMCD: [{value: SYSBP, label: Systolic Blood Pressure}, {value: WEIGHT, label: Weight}]",
+               paste0("  AVISIT: [", paste(sprintf("{value: '%s', label: 'Visit %d'}", visits, seq_along(visits)),
+                                           collapse = ", "), "]")), f)
+  d
+}
+
+# the RTF's pages: each starts at a parameter's heading line
+bv_pages <- function(txt) {
+  at <- grep("Parameter: ", txt, fixed = TRUE)
+  lapply(seq_along(at), function(i) txt[at[i]:(c(at[-1L], length(txt) + 1L)[i] - 1L)])
+}
+
+test_that("t_by_visit max_rows (SR1405): a parameter's pages break between visits, each with its heading and column header", {
+  bds_skip()
+  d <- bv_study_visits(withr::local_tempdir())
+  rpt <- function(id, extra) c(bv_report(id, c(bv_tpl, extra)),
+                               "  value_labels:", "    PARAMCD: !r study$codelists$PARAMCD",
+                               "    AVISIT: !r study$codelists$AVISIT")
+  # 12 rows: a visit's block is 5 rows (its name, four statistics), the
+  # page's blank first and last rows count too: two visits to a page
+  r <- bds_run(d, "T-1", rpt("T-1", "  max_rows: 12"))
+  pages <- bv_pages(readLines(r$rtf, warn = FALSE))
+  st <- tfl_read_study_spec(d)
+  n_plan <- length(rtfreporter::plan_apply(withr::with_dir(d, tflspec:::.output_build_content(
+    tfl_read_outputs(d)[["T-1"]], st))))
+  # nine visits, two parameters: five pages each, as many as the plan has
+  expect_length(pages, 10L)
+  expect_identical(n_plan, 10L)
+  n_in <- function(p, s) sum(grepl(s, p, fixed = TRUE))
+  for (p in pages) {
+    expect_gte(n_in(p, "Parameter: "), 1L)
+    expect_equal(n_in(p, "Visit\\cell"), 1L)
+    expect_equal(n_in(p, "Drug X (N=80)"), 1L)
+    # whole visits: as many names as blocks, at most two
+    k <- sum(grepl("Visit [0-9]\\\\cell", p))
+    expect_lte(k, 2L)
+    expect_equal(n_in(p, "Mean (SD)\\cell"), k)
+    expect_equal(n_in(p, "Min, Max\\cell"), k)
+  }
+  # the nine visits once each, in order, under each parameter
+  vis <- function(ps) unlist(lapply(ps, function(p) sub(".*(Visit [0-9]).*", "\\1", grep("Visit [0-9]\\\\cell", p, value = TRUE))))
+  expect_identical(vis(pages[1:5]), paste("Visit", 1:9))
+  expect_identical(vis(pages[6:10]), paste("Visit", 1:9))
+  # the headings' N: BIGN counts the groups, not the parameters, so the
+  # program's call has no page: the arm's N on every page
+  code <- tfl_content_code(tfl_resolve_output(tfl_read_outputs(d)[["T-1"]], st), study = st)
+  expect_true("bign <- bign_values(ard)" %in% code)
+  expect_false(any(grepl("page = ", code, fixed = TRUE)))
+  expect_match(pages[[1L]][1L], "Systolic Blood Pressure", fixed = TRUE)
+  expect_match(pages[[6L]][1L], "Weight", fixed = TRUE)
+  # a visit longer than a page: cut inside, its name again on the next page
+  r2 <- bds_run(d, "T-2", rpt("T-2", "  max_rows: 4"))
+  p2 <- bv_pages(readLines(r2$rtf, warn = FALSE))
+  expect_gt(length(p2), 18L)
+  expect_true(any(grepl("Visit 1 (Cont.)", p2[[2L]], fixed = TRUE)))
+})
+
+test_that("t_by_visit: a parameter that fits a page is as before (a page each, no cut)", {
+  bds_skip()
+  d <- bds_study(withr::local_tempdir())
+  old <- c("content:", "  - plan_paginate_group: {col: param, keep: false, heading: \"Parameter: {value}\", heading_at: title}",
+           "    id: paginate")
+  rtf_of <- function(id, extra) {
+    x <- readLines(bds_run(d, id, c(bv_report(id, bv_tpl), extra))$rtf, warn = FALSE)
+    gsub("[0-9]{2}[A-Za-z]{3}[0-9]{4}( +[0-9:]+)?", "", x)
+  }
+  new <- rtf_of("T-1", character())
+  expect_identical(length(bv_pages(new)), 2L)
+  expect_identical(new, rtf_of("T-1", old))
 })

@@ -61,38 +61,7 @@ test_that("the check says what is wrong, and check = FALSE keeps a draft", {
   expect_error(tfl_listing_spec(y), "listing L-2: no columns")
 })
 
-test_that("the workbook: written, read back, narrowed; other sheets ignored", {
-  skip_if_not_installed("readxl")
-  skip_if_not_installed("writexl")
-  sp <- tfl_listing_spec(ls_rows())
-  f <- tempfile(fileext = ".xlsx")
-  tfl_write_listing_spec(sp, f)
-  expect_identical(tfl_read_listing_spec(f), sp)
-  one <- tfl_read_listing_spec(f, output_id = "L-2")
-  expect_equal(one$listings$output_id, "L-2")
-  expect_true(all(one$listing_cols$output_id == "L-2"))
-  expect_error(tfl_read_listing_spec(f, output_id = "L-9"), "No listing L-9")
-
-  # tflplanner's workbook: a figures sheet besides, and a note column
-  g <- tempfile(fileext = ".xlsx")
-  x <- ls_rows()
-  x$listings$note <- "for the reviewer"
-  writexl::write_xlsx(x, g)
-  expect_identical(tfl_read_listing_spec(g), sp)
-
-  bad <- tempfile(fileext = ".xlsx")
-  x$listings$colour <- "red"
-  writexl::write_xlsx(x, bad)
-  expect_error(tfl_read_listing_spec(bad), "does not read: colour")
-  writexl::write_xlsx(list(figures = x$figures), bad)
-  expect_error(tfl_read_listing_spec(bad), "no `listings` sheet")
-
-  empty <- tempfile(fileext = ".xlsx")
-  tfl_write_listing_spec(tfl_listing_spec(), empty)
-  expect_equal(readxl::excel_sheets(empty), c("listings", "listing_cols"))
-})
-
-test_that("the code: from the definition or its workbook, one listing at a time", {
+test_that("the code: from the definition, one listing at a time", {
   sp <- tfl_listing_spec(ls_rows())
   cat <- data.frame(dataset = "ADAE", path = "data/adae.rds", derive = NA)
   code <- tfl_listing_code(sp, "L-1", cat)
@@ -136,10 +105,6 @@ test_that("the code: from the definition or its workbook, one listing at a time"
     "  dplyr::arrange(USUBJID, dplyr::desc(ASTDY)) |>\n  dplyr::mutate("))))
   expect_identical(utils::tail(cp, 1L), utils::tail(code, 1L))
   expect_null(tfl_listing_code(draft, "L-3", cat, part = "content"))
-  skip_if_not_installed("writexl")
-  f <- tempfile(fileext = ".xlsx")
-  tfl_write_listing_spec(sp, f)
-  expect_identical(tfl_listing_code(f, "L-1", cat), code)
 })
 
 test_that("a dataset the catalog has not stops the program, saying so", {

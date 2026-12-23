@@ -15,7 +15,7 @@
 # `base` the arguments it always has.
 ea_hosts <- function(fn) {
   ent <- tfl_schema(fn)
-  page_fns <- c("rtf_page", "rtf_style", "rtf_default_format", "rtf_document", "rtf_tables",
+  page_fns <- c("rtf_page", "rtf_style", "rtf_document", "rtf_tables",
                 "rtf_figures", "rtf_titles", "rtf_footnotes", "generate_rtfreport",
                 "rtf_header", "rtf_footer")
   calls <- list(
@@ -83,6 +83,9 @@ ea_with <- list(
 ea_allow <- c(
   rtf_tables.space_before = "rtfreporter takes it only with page_break: false (.page_flow_args())",
   rtf_figures.space_before = "rtfreporter takes it only with page_break: false (.page_flow_args())",
+  rtf_figures.render_width = "a figure of cards is drawn at its rtfplot card's size (the test's F-1 is cards)",
+  rtf_figures.render_height = "a figure of cards is drawn at its rtfplot card's size (the test's F-1 is cards)",
+  rtf_figures.render_dpi = "a figure of cards is drawn at its rtfplot card's dpi (the test's F-1 is cards)",
   generate_rtfreport.overwrite = "the run writes the RTF (tflplanner's runner), not the report's code",
   analysis.params = "params name the conditions' columns: with no conditions they change nothing",
   `analysis.overall=FALSE` = "FALSE is what an analysis with no overall does",
@@ -92,7 +95,10 @@ ea_allow <- c(
 # Arguments named as an analysis's own key (its id, its method): YAML cannot
 # write them as keys of the analysis -- the key is the analysis's own -- so
 # they go in its `args:` (R), tested in test-ard-yaml-keys.R; not walked
-ea_own_key <- c("ard_hierarchical.id", "ard_stack_hierarchical.id", "ard_categorical_ci.method")
+# And data.new_id: it renames a template's row, which these reports' own rows
+# are not (tested in test-data-row-rename.R)
+ea_own_key <- c("ard_hierarchical.id", "ard_stack_hierarchical.id", "ard_categorical_ci.method",
+                "data.new_id")
 
 # Cases a GitHub issue holds (each skipped with its number): `fn.arg` for
 # every value, `fn.arg=!unset` or `fn.arg=<value>` for one

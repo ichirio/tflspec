@@ -49,6 +49,14 @@ reads \code{"rows"} back (and XPT as far as it can).  XPT version 5 allows
 \code{OUTID}, \code{analysis_id} \code{ANID}, \code{population_id} \code{POPID}, \code{variable}
 \code{VARIABLE}, \code{context} \code{CONTEXT}, \code{stat_fmt} \code{STATFMT}.
 }
+\examples{
+ard <- data.frame(variable = "AGE", stat_name = c("N", "mean"),
+                  stat_label = c("n", "Mean"), stat = I(list(20L, 47.5)))
+f <- tempfile(fileext = ".rds")
+tfl_write_ard(ard, f)
+tfl_read_ard(f)
+unlink(f)
+}
 \seealso{
 \code{\link[=tfl_read_ard]{tfl_read_ard()}}
 }

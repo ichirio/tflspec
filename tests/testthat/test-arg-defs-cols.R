@@ -49,10 +49,13 @@ test_that("every template of the series reads, with valid new columns", {
       tpl <- paste0(s, "/", sub("[.]yml$", "", f))
       d <- tfl_arg_defs(template = tpl)
       check_defs(d, tpl)
-      # key only on the record filters, and every record filter key: always
-      # shown, empty by default (tflspec 3-1-18, SR1331)
+      # every record filter key: always shown, empty by default (tflspec
+      # 3-1-18, SR1331); key besides only on the params the design shows on
+      # top at their default (canon 11-12, 11-19 P2 (2), 12-21)
       filt <- d$name %in% c("where", "subject_where")
-      expect_true(all(d$tier[!filt] != "key"), info = tpl)
+      on_top <- c("population", "hierarchy", "time_unit", "param_var", "conditions", "subgroup_vars",
+                  "cells", "count_cell", "value_cell", "col_header", "labels", "value_header", "by")
+      expect_true(all(d$name[!filt & d$tier == "key"] %in% on_top), info = tpl)
       expect_true(all(d$tier[filt] == "key"), info = tpl)
       n <- n + 1L
     }

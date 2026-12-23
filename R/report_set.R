@@ -223,13 +223,13 @@
 
 #' A report's analysis set
 #'
-#' The set a report is of, as its data says it (canon 11-15: the set lives
-#' on the data stage): a data map's own `population` (a figure's, a
+#' The set a report is of, as its data says it (the set lives on the data
+#' stage): a data map's own `population` (a figure's, a
 #' listing's); else the one set the data rows that make its subjects carry
 #' (a table's; several: the set of the row its BIGN analysis reads); for a
 #' template report, its template's set parameter (the one that fills the
 #' template's subjects row), else its own data row over the template's
-#' subjects row, else the template's own default (canon 11-15 (1): demog's
+#' subjects row, else the template's own default (demog's
 #' SAF, orr's ITT).  One rule
 #' for every kind; the sheets' population column, the page's set line and
 #' the checks read the same.
@@ -291,7 +291,7 @@ tfl_report_set <- function(output, study = NULL) {
 #' @param population The set's id (`"SAF"`); `NA` or `NULL` takes the set
 #'   away.
 #' @param study The study ([tfl_read_study_spec()]), or `NULL`: a set it
-#'   does not register stops (canon 11-15 (2)); its sets' datasets say
+#'   does not register stops; its sets' datasets say
 #'   which rows make subjects (a set defined on ADPC), and a template with
 #'   no set parameter is resolved with it.
 #' @return The report, its set written.

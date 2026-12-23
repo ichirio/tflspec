@@ -2,7 +2,7 @@
 #
 # tfl_sheets_from_yaml() (the bridge from the layers to the sheets) is the slow
 # part of .ard_spec_of_study(), and a caller that goes report by report
-# (tfl_data_code() for each report of a study: the program check of a save)
+# (each report's definition in turn: the checks of a whole study)
 # used to run it again for each one.  The sheets are kept here for the last
 # few studies, under a key of everything the read depends on:
 #   - the study folder, its normalised path;
@@ -60,7 +60,25 @@
   sheets
 }
 
-.sheets_memo_clear <- function() {
-  .sheets_memo$entries <- list()
-  invisible()
+# The sheets of the reports `ids` alone (a report asked for by its id,
+# tfl_build_ard(), tfl_ard_code()): list(outputs = , sheets = ), or NULL when
+# a report is not found by its own file (a second file of its id, a file of
+# another name: the whole study's sheets, as before).  Kept for the last few
+# reports under the same key as the study's sheets (every file the read
+# opens, by md5, and the options), the ids and the study as given.
+.sheets_one_keep <- 8L
+.sheets_memo$one <- list()
+
+.sheets_of_reports <- function(study, ids) {
+  outs <- .read_outputs_some(study$dir, ids)
+  if (is.null(outs)) return(NULL)
+  key <- list(.sheets_memo_key(study$dir), ids = ids, study = rlang::hash(unclass(study)))
+  for (e in .sheets_memo$one) {
+    if (identical(e$key, key)) return(list(outputs = outs, sheets = e$sheets))
+  }
+  sheets <- tfl_sheets_from_spec(study, outs, templates = "expand")
+  .sheets_memo$runs <- .sheets_memo$runs + 1L
+  .sheets_memo$one <- utils::head(c(list(list(key = key, sheets = sheets)), .sheets_memo$one),
+                                  .sheets_one_keep)
+  list(outputs = outs, sheets = sheets)
 }

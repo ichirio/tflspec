@@ -22,9 +22,8 @@
 #  written as the code they stand for: tfl_ard_number (a number of the
 #  ARD as a text), and the three panels.
 #
-#  The figure designer's design (pieces, `plot:`) is the old form: read
-#  and written as before until the designer is rebuilt on this one;
-#  tfl_fig_content_from_design() converts a design once.
+#  The old figure designer's design (its layers, `plot:`, `plots:`,
+#  `compose:`) is an old form: it stops (R/spec_old_forms.R).
 # ============================================================================
 
 # What makes a plot and what may follow it come from the functions'
@@ -1074,26 +1073,33 @@ tfl_plot <- function(name, items = list(), from = "own", input = NULL, form = c(
 
 # ---- the code ---------------------------------------------------------------
 
-# The figure's code from its content: the data part (its steps, as the
-# designer writes them), then each plot (p_<name>, or `name` for one plot)
-# its items `+`-ed in order, then the arrangement into `name`.  The study's
-# figure setup is around it (theme_tfl(), scale_colour_tfl(),
-# tfl_colours()).  Returns the lines, with the attributes of
-# tfl_fig_design_code()'s (reads, libs, needs, ard).
+# The data a figure report's layers draw, by its data rows (#1268): its
+# records row (the last row with no analysis set), else its subjects row;
+# NULL when it has no row
+.fig_rows_data_name <- function(output) {
+  rows <- Filter(function(r) !is.null(r$id), .output_data_rows(output))
+  rec <- Filter(function(r) is.null(r$population), rows)
+  pick <- if (length(rec)) rec[[length(rec)]] else if (length(rows)) rows[[1L]]
+  if (!is.null(pick)) as.character(pick$id)
+}
+
+# The figure's code from its content (its data is its data rows, made
+# before it by the report's program): each plot (p_<name>, or `name` for
+# one plot) its items `+`-ed in order, then the arrangement into `name`.
+# The study's figure setup is around it (theme_tfl(), scale_colour_tfl(),
+# tfl_colours()).  Returns the lines, with the attributes reads, libs,
+# needs and ard (.fig_code_out()).
 .fig_content_code <- function(output, name = "content") {
   parts <- .fig_split_content(output$content)
   lv <- .codelist_levels(.codelists_rows(output$codelists, output$id), output$id)
-  # (the report's subjects, when made: its reads joined to them)
-  d <- .fig_steps_code(output$data$steps %||% list(), lv, order = TRUE,
-                       subjects = attr(output, "fig_subjects"))
   head <- if (length(lv)) .codelists_head(lv)
   plots <- parts$plots
   one <- length(plots) == 1L
   pre <- character()
   body <- character()
-  libs <- c("dplyr", "ggplot2", d$libs)
+  libs <- c("dplyr", "ggplot2")
   needs <- character()
-  ard <- any(vapply(output$data$steps %||% list(), function(s) identical(s$step, "ard_stats"), NA))
+  ard <- FALSE
   k_ard <- 0L
   for (p in plots) {
     target <- if (one) name else .fig_plot_name(p$name)
@@ -1120,7 +1126,7 @@ tfl_plot <- function(name, items = list(), from = "own", input = NULL, form = c(
       layer_code <- list()
       for (it in p$items) {
         fn <- .schema_fn_name(it$fn)
-        if (identical(.fig_item_as_piece(it)$piece$layer, "layer_code")) {
+        if (identical(it$fn, "layer_code")) {
           layer_code <- c(layer_code, list(list(stmt = .fig_own_layer_code(it$args$code),
                                                 label = it$args$label)))
           next
@@ -1164,29 +1170,26 @@ tfl_plot <- function(name, items = list(), from = "own", input = NULL, form = c(
     libs <- c(libs, "patchwork")
     body <- c(body, .fig_compose_lines(name, plots, parts$compose))
   }
-  # (what a code step does not keep, read after it: stopped)
-  .fig_kept_check(d, c(pre, body))
   code <- c(
     section("data"),
-    head, d$code,
+    head,
     if (length(pre)) c(pre, ""),
     section("plot"),
     .fig_cards_style(output),
     .fig_factor_dodge(body),
     .fig_image_save(output, parts$image, name))
   code <- .code_lines(code)
-  design_like <- list(data = output$data$steps %||% list())
-  code <- .fig_rename_df(code, tfl_fig_data_name(design_like))
+  code <- .fig_rename_df(code, .fig_rows_data_name(output))
   code <- .fig_tidy_names(code)
   needs <- setdiff(unique(needs), c("ggplot2", "ggsurvfit", "patchwork"))
-  # no head (.fig_script_head() is a script of its own's): the content is
+  # no head: the content is
   # a part of the report's program, run after the study's setup, whose
   # programs/study_helpers.R and figure setup define the helpers it calls
   # (tte_time(), fmt_num(), order_levels() ...) and the days_per_* constants
   # -- tfl_content_run() evaluates both first too; it calls order_levels()
   # of the arms, and its items may call the setup's theme_tfl(), which no
   # head carries
-  .fig_code_out(code, d$reads, unique(libs), needs, ard = ard)
+  .fig_code_out(code, character(), unique(libs), needs, ard = ard)
 }
 
 # The figure style of a card figure's template, where its style (the series'
@@ -1330,170 +1333,12 @@ tfl_plot <- function(name, items = list(), from = "own", input = NULL, form = c(
   })
 }
 
-# ---- the designer's design -> the content (once) -----------------------------
-
-#' A figure design as a figure report's content
-#'
-#' Used by the conversion of an old study only (`.conv_output()`).
-#' Converts a figure design of the old figure designer (its data steps,
-#' layers and `plot:` settings, as a list) once into a figure report's `content:` of
-#' function calls, one item a call: the plot's first item (`ggplot`,
-#' `ggsurvfit`), its layers by their functions (`geom_line`,
-#' `add_censor_mark`, `geom_hline` ...), its settings (`scale_*`, `coord_*`,
-#' `labs`, `theme_tfl`, `theme`), tflspec's own items for what tflspec
-#' draws (`tfl_ard_number`, and the panels -- `tfl_risk_panel`,
-#' `tfl_text_column`, `tfl_n_panel` -- as named plots with the
-#' `wrap_plots` item that arranges them), and `rtfplot` last.  The
-#' figure is the one the design draws with the study's figure setup
-#' ([tfl_fig_setup_code()]): the palette is `scale_colour_tfl()` and the
-#' theme `theme_tfl()`, as the setup has them.
-#'
-#' @param design The design: a list of `data` (its steps), `layers`, `plot`
-#'   (the figure-wide settings) and, for a composed figure, `plots` and
-#'   `compose`.
-#' @return A list: `data` (the report's `data:`, its steps the design's,
-#'   with the x axis's breaks as a `code` step when the figure uses them),
-#'   `content` (the items: [tfl_item()] and [tfl_plot()]), `template`.
-#' @noRd
-tfl_fig_content_from_design <- function(design) {
-  design <- if (inherits(design, "tfl_fig_design")) design else .fig_design_from_list(design)
-  if (length(design$plots)) {
-    return(tryCatch(.fig_compose_to_items(design), error = function(e) {
-      .ard_stop(paste("tfl_fig_content_from_design():", conditionMessage(e)))
-    }))
-  }
-  steps <- design$data %||% list()
-  gg <- .fig_target_version(NULL, design)
-  plot <- design$plot
-  b <- .fig_design_body(design, gg, setup = TRUE, name = "content")
-  # the x axis's breaks: a code step, last of the data's
-  xb <- grep("^x_breaks <- ", b$step1, value = TRUE)
-  if (length(xb)) steps <- c(steps, list(list(step = "code", label = "the x axis's breaks", code = xb)))
-  env <- new.env(parent = globalenv())
-  .fig_setup_eval(env)
-  ex <- parse(text = b$step2, keep.source = FALSE)
-  subs <- list()
-  main <- NULL
-  assemble <- NULL
-  panels <- list()
-  for (e in as.list(ex)) {
-    if (!is.call(e) || !identical(e[[1L]], as.name("<-"))) next
-    lhs <- as.character(e[[2L]])
-    rhs <- e[[3L]]
-    if (lhs %in% c("pal", "lty", "shp", "lv", "pd")) subs[[lhs]] <- rhs
-    else if (identical(lhs, "content") && is.null(main)) main <- rhs
-    else if (identical(lhs, "content")) assemble <- rhs
-    else panels[[lhs]] <- rhs
-  }
-  layers <- design$layers
-  kinds <- vapply(layers, function(l) l$layer %||% "", "")
-  ard_layers <- layers[kinds == "ard_number"]
-  pname <- .pv(plot, "palette")
-  # (the figure's own colours: its `pal`, not the setup's palette scale)
-  scale_pal <- if (is.null(.fig_own_colours(plot))) pname
-  items <- list()
-  for (t in .fig_split_plus(main)) {
-    txt <- .fig_deparse(t)
-    m <- regmatches(txt, regexpr("ard_label_[0-9]+", txt))
-    if (length(m)) {
-      k <- as.integer(sub("ard_label_", "", m))
-      l <- ard_layers[[k]]
-      l$layer <- NULL
-      items <- c(items, list(tfl_item("tfl_ard_number", .fig_plain_args(l))))
-      next
-    }
-    pal_scale <- if (!is.null(scale_pal)) .fig_pal_scale(t, scale_pal)
-    if (!is.null(pal_scale)) {
-      items <- c(items, list(pal_scale))
-      next
-    }
-    t <- eval(call("substitute", t, subs))
-    items <- c(items, list(.fig_lang_item(t, env)))
-  }
-  img <- tfl_item(.fig_image_fn(), list(render_dpi = .pv(plot, "dpi")))
-  if (!length(panels)) {
-    return(list(data = list(source = "code", steps = steps), content = c(items, list(img)),
-                template = design$template))
-  }
-  # the panels: plots of their own, named after what they are
-  out <- list(tfl_plot("plot", items))
-  names_of <- c(plot = "content")
-  for (pn in names(panels)) {
-    i <- if (identical(pn, "p_risk")) which(kinds == "risk_table")[1L]
-         else as.integer(sub("^p_[a-z]+", "", pn))
-    own <- .fig_panel_item(layers[[i]], plot)
-    out <- c(out, list(tfl_plot(own$name, list(own$item))))
-    names_of[[own$name]] <- pn
-  }
-  out <- c(out, list(.fig_wrap_item(assemble, names_of)), list(img))
-  list(data = list(source = "code", steps = steps), content = out, template = design$template)
-}
-
 # a ggplot chain's terms, in order (`a + b + c`)
 .fig_split_plus <- function(e) {
   if (is.call(e) && identical(e[[1L]], as.name("+")) && length(e) == 3L) {
     return(c(.fig_split_plus(e[[2L]]), list(e[[3L]])))
   }
   list(e)
-}
-
-# the design's palette scale (scale_colour_manual(values = pal, breaks =
-# names(pal))) as the setup's own scale: scale_colour_tfl()
-.fig_pal_scale <- function(t, pname) {
-  if (!is.call(t)) return(NULL)
-  f <- .fig_deparse(t[[1L]])
-  if (!f %in% c("scale_colour_manual", "scale_fill_manual")) return(NULL)
-  a <- as.list(t)[-1L]
-  if (!identical(a$values, as.name("pal"))) return(NULL)
-  rest <- a[setdiff(names(a), c("values", "breaks"))]
-  # (the colours in the order of the scale's values: the groups' order,
-  # as the design's names gave them)
-  args <- c(list(palette = pname), lapply(rest, .fig_lang_value))
-  tfl_item(sub("_manual$", "_tfl", f), args)
-}
-
-# a piece's fields as an item's arguments (a sequence as a vector)
-.fig_plain_args <- function(l) {
-  lapply(l, function(v) if (is.list(v) && is.null(names(v))) unlist(v) else v)
-}
-
-# a panel piece as its plot: tflspec's item, with what the panel drew from
-# the design's settings (the colour variable, the palette, the base size)
-.fig_panel_item <- function(l, plot) {
-  k <- l$layer
-  for (f in c("layer", "method", "height", "width", "side")) l[[f]] <- NULL
-  common <- list(base_size = .pv(plot, "base_size"))
-  colours <- Filter(Negate(is.null), list(by = plot$colour_by, palette = .pv(plot, "palette")))
-  switch(k,
-    risk_table = list(name = "risk", item = tfl_item("tfl_risk_panel",
-                                                     c(.fig_plain_args(l), colours, common))),
-    text_column = list(name = "text", item = tfl_item("tfl_text_column",
-                                                      c(.fig_plain_args(l), common))),
-    n_table = list(name = "n", item = tfl_item("tfl_n_panel",
-                                               c(.fig_plain_args(l), colours, common))),
-    .ard_stop(sprintf("tfl_fig_content_from_design(): a panel `%s` is not converted.", k)))
-}
-
-# the design's arrangement (content / p_risk + plot_layout(heights = h), or
-# content + p_txt + plot_layout(widths = w)) as wrap_plots()
-.fig_wrap_item <- function(assemble, names_of) {
-  terms <- .fig_split_plus(assemble)
-  syms <- character()
-  below <- FALSE
-  lay <- list()
-  for (t in terms) {
-    if (is.name(t)) {
-      syms <- c(syms, as.character(t))
-    } else if (is.call(t) && identical(t[[1L]], as.name("/"))) {
-      below <- TRUE
-      syms <- c(syms, as.character(t[[2L]]), as.character(t[[3L]]))
-    } else if (is.call(t) && identical(.fig_deparse(t[[1L]]), "plot_layout")) {
-      lay <- lapply(as.list(t)[-1L], function(v) eval(v, baseenv()))
-    }
-  }
-  nm <- vapply(syms, function(s) names(names_of)[match(s, names_of)], "")
-  args <- c(list(plots = unname(nm)), if (below) list(ncol = 1L) else list(nrow = 1L), lay)
-  tfl_item("wrap_plots", args)
 }
 
 # ---- an item's arguments as R text, and back ---------------------------------
@@ -1624,98 +1469,6 @@ tfl_args_from_r <- function(fn, text) {
     sprintf("ggsave(%s, %s, width = %s, height = %s, dpi = %s, device = %s)",
             q(file), name, format(sz$width_in), format(sz$height_in),
             format(as.numeric(img$render_dpi %||% 300)), q(fmt)))
-}
-
-# ---- a composed design (plots: + compose:) as named plots --------------------
-
-# A design of several designs, each its own data (`plots:`), arranged by
-# `compose:` -- as named plots sharing one data part: each plot's objects
-# renamed after it (df -> df_<name>, sm -> sm_<name>), its items with them;
-# `compose.layout` a wrap_plots() (one row `a | b`, one column `a / b`),
-# `compose.add` items (an `&` kept as the item's `op`), `plot.dpi` rtfplot's render_dpi.
-.fig_compose_to_items <- function(design) {
-  nms <- names(design$plots)
-  steps <- list()
-  out <- list()
-  for (nm in nms) {
-    sub <- design$plots[[nm]]
-    sub <- if (inherits(sub, "tfl_fig_design")) sub else .fig_design_from_list(sub)
-    if (length(sub$plots)) .ard_stop("a composed figure inside a composed figure is not converted.")
-    x <- tfl_fig_content_from_design(sub)
-    if (inherits(x$content, "tfl_r") || any(vapply(x$content, inherits, NA, "tfl_plot"))) {
-      .ard_stop(sprintf("the composed figure's plot `%s` is a figure of its own or has panels: not converted.", nm))
-    }
-    st <- x$data$steps %||% list()
-    io <- .fig_step_io(st)
-    objs <- unique(stats::na.omit(unlist(lapply(io, function(z) c(z[["in"]], z[["out"]])))))
-    objs <- setdiff(objs, c("ard", tolower(vapply(st, function(s) s$dataset %||% "", ""))))
-    # the x axis's breaks, a code step's object, are the plot's too
-    if (any(vapply(st, function(s) identical(s$step, "code") && grepl("^x_breaks <-", s$code %||% ""), NA))) {
-      objs <- c(objs, "x_breaks")
-    }
-    ren <- function(v) if (!is.null(v) && length(v) == 1L && v %in% objs) paste0(v, "_", nm) else v
-    txt <- function(v) {
-      for (o in objs) v <- gsub(paste0("\\b", o, "\\b"), paste0(o, "_", nm), v, perl = TRUE)
-      v
-    }
-    for (i in seq_along(st)) {
-      s <- st[[i]]
-      k <- s$step
-      if (identical(k, "read")) s$out <- ren(io[[i]]$out)
-      else if (k %in% c(.fig_row_steps, "code")) {
-        s$`in` <- ren(io[[i]][["in"]])
-        if (!is.na(io[[i]]$out)) s$out <- ren(io[[i]]$out)
-        if (identical(k, "code")) s$code <- txt(s$code)
-      } else if (k %in% c("survfit", "summary", "summary_by", "rate", "count", "function")) {
-        s$`in` <- ren(io[[i]][["in"]])
-        s$name <- ren(io[[i]]$out)
-      } else if (identical(k, "subset")) {
-        s$name <- ren(io[[i]]$out)
-        if (!is.null(s$dataset)) s$dataset <- ren(s$dataset)
-      }
-      # an expression of the step that names an object (a derive's)
-      for (f in c("expr", "where")) if (is.character(s[[f]])) s[[f]] <- txt(s[[f]])
-      st[[i]] <- s
-    }
-    steps <- c(steps, st)
-    items <- Filter(function(it) !identical(it$fn, .fig_image_fn()), x$content)
-    items <- lapply(items, function(it) {
-      it$args <- .fig_rename_args(it$args, ren, txt)
-      it
-    })
-    out <- c(out, list(tfl_plot(nm, items)))
-  }
-  layout <- design$compose$layout %||% .fig_layout_default(design)
-  tok <- .fig_layout_tokens(layout)
-  ops <- unique(tok[!grepl("^[A-Za-z]", tok)])
-  if (is.null(tok) || length(ops) > 1L || any(ops %in% c("(", ")", "-"))) {
-    .ard_stop(sprintf("compose.layout `%s`: only one row (a | b) or one column (a / b) is converted.", layout))
-  }
-  wrap <- c(list(plots = tok[grepl("^[A-Za-z]", tok)]),
-            if (identical(ops, "/")) list(ncol = 1L) else list(nrow = 1L))
-  out <- c(out, list(tfl_item("wrap_plots", wrap)))
-  for (a in design$compose$add %||% list()) {
-    args <- a$args %||% list()
-    if (identical(a$op, "&")) args$op <- "&"
-    out <- c(out, list(tfl_item(a$fn, args)))
-  }
-  out <- c(out, list(tfl_item(.fig_image_fn(), list(render_dpi = .pv(design$plot %||% list(), "dpi")))))
-  list(data = list(source = "code", steps = steps), content = out, template = design$template)
-}
-
-# an item's arguments with a plot's objects renamed: an object argument by
-# its name, R text by its words, a call's arguments in turn
-.fig_rename_args <- function(a, ren, txt) {
-  lapply(stats::setNames(names(a), names(a)), function(k) {
-    v <- a[[k]]
-    if (inherits(v, "tfl_r")) return(tfl_r(txt(as.character(unclass(v)))))
-    if (inherits(v, "tfl_call")) { v$args <- .fig_rename_args(v$args, ren, txt); return(v) }
-    if (k %in% .fig_object_args || k == "x") return(ren(v))
-    if (identical(k, "mapping") && is.list(v)) {
-      return(lapply(v, function(e) if (inherits(e, "tfl_r")) tfl_r(txt(as.character(unclass(e)))) else e))
-    }
-    v
-  })
 }
 
 # Is a type an integer, or a sequence of them (list<integer>), first of its

@@ -1,8 +1,8 @@
 # tfl_check_spec(adam = ): an analysis whose n is a count of subjects, with a
 # subject counted more than once in one of its groups (SR1212-SR1214).  For
 # any group (by, strata, per), not one variable: after the data row's steps
-# the check runs here (the conditions, a plain `derive`, `arrange` and
-# `distinct`), the rows of each group are compared with the subjects they
+# the check runs here (the conditions, a plain `derive` and `distinct`),
+# the rows of each group are compared with the subjects they
 # are of.  A data check, with the study's data as the `!=` check reads them
 # (.ne_na_reader()): a warning, nothing rewritten.  The message says what
 # was found and where to look; it does not name a fix, as the check cannot
@@ -63,14 +63,21 @@
   out[!duplicated(out), , drop = FALSE]
 }
 
-# An analysis's group variables: its ARD's `by` when the ards sheet has it,
-# else its by, strata and per
+# An analysis's group variables: the groups of its ards (their `by`) and its
+# own by, strata and per.  A variable some call counts the cells of
+# (`variables`: a shift table's category after baseline) is not a group a
+# subject's records are told apart by, unless the analysis itself groups by it:
+# two records of a subject in one block of the table are two records in a group,
+# whichever cell each of them is in.
 .nsub_groups <- function(r, ards) {
+  own <- unlist(lapply(c(r$by, r$strata %||% NA, r$analysis_per %||% NA), .split_bar))
   k <- if (nrow(ards) && all(c("output_id", "analysis_id", "by") %in% names(ards))) {
     which(ards$output_id %in% r$output_id & ards$analysis_id %in% r$analysis_id)
   }
-  g <- if (length(k)) unlist(lapply(ards$by[k], .split_bar)) else
-    unlist(lapply(c(r$by, r$strata %||% NA, r$analysis_per %||% NA), .split_bar))
+  g <- if (length(k)) {
+    cells <- if ("variables" %in% names(ards)) unlist(lapply(ards$variables[k], .split_bar))
+    c(setdiff(trimws(unlist(lapply(ards$by[k], .split_bar))), trimws(cells)), own)
+  } else own
   g <- trimws(g)
   unique(g[!is.na(g) & nzchar(g)])
 }
@@ -78,7 +85,7 @@
 # The rows an analysis counts, as its program makes them: its dataset (with
 # the datasets sheet's derive), the subjects it is joined to, its
 # population's condition and derive (of the same dataset), each analysis
-# data row's condition, derive, arrange and distinct, its own condition and
+# data row's condition, derive and distinct, its own condition and
 # derive.  NULL when a step cannot be run here
 .nsub_rows <- function(x, r, subj, get_df) {
   if (!is.null(.item_conditions(r))) return(NULL)
@@ -108,16 +115,20 @@
   for (id in ch) {
     if (is.null(df)) return(NULL)
     row <- ad[match(id, ad$data_id), , drop = FALSE]
-    if (length(c(cell(row, "code"), cell(row, "then")))) return(NULL)
+    # (a `then` that is only dplyr::mutate() changes columns, not who has how
+    # many records: not run here, not a reason to say nothing)
+    th <- cell(row, "then")
+    th <- th[!vapply(th, .only_mutate, NA)]
+    if (length(c(cell(row, "code"), th))) return(NULL)
+    df <- .nsub_add(df, x, ad, id, unlist(lapply(cell(row, "add"), .split_bar)), subj, get_df)
+    if (is.null(df)) return(NULL)
     df <- .nsub_derive(.n_keep(df, cell(row, "where")), cell(row, "derive"))
     if (is.null(df)) return(NULL)
-    arr <- unlist(lapply(cell(row, "arrange"), .split_bar))
+    # (`distinct` before `arrange`, tflspec#1383 F: the first row of the
+    # data's own order; the order does not change who is counted)
     dis <- unlist(lapply(cell(row, "distinct"), .split_bar))
     if (length(dis)) {
       if (!all(dis %in% names(df))) return(NULL)
-      ord <- .nsub_order(df, arr)
-      if (is.null(ord)) return(NULL)
-      df <- df[ord, , drop = FALSE]
       df <- df[!duplicated(df[dis]), , drop = FALSE]
     }
   }
@@ -125,20 +136,18 @@
   .nsub_derive(.n_keep(df, cell(r, "where")), cell(r, "derive"))
 }
 
-# The rows' order of an `arrange` (columns, -column, desc(column)); NULL
-# when one is not a column of `df`
-.nsub_order <- function(df, arr) {
-  if (!length(arr)) return(seq_len(nrow(df)))
-  keys <- lapply(arr, function(t) {
-    t <- trimws(t)
-    desc <- grepl("^-|^desc[(]", t)
-    v <- gsub("^-|^desc[(]|[)]$", "", t)
-    if (!v %in% names(df)) return(NULL)
-    z <- xtfrm(df[[v]])
-    if (desc) -z else z
-  })
-  if (any(vapply(keys, is.null, TRUE))) return(NULL)
-  do.call(order, unname(keys))
+# `df` with the columns a row's `add` takes from the subjects (the data its
+# subjects are kept by, else its analysis set's: .n_add_dataset()), by the
+# subject key; NULL when they are not there to take
+.nsub_add <- function(df, x, ad, id, cols, subj, get_df) {
+  cols <- setdiff(cols[!is.na(cols) & nzchar(cols)], names(df))
+  if (!length(cols)) return(df)
+  ds <- .n_add_dataset(x, ad, id)
+  sd <- if (!is.na(ds)) get_df(ds)
+  if (is.null(sd) || !all(c(subj, cols) %in% names(sd))) return(NULL)
+  at <- match(df[[subj]], sd[[subj]])
+  for (v in cols) df[[v]] <- sd[[v]][at]
+  df
 }
 
 # `df` with the columns a derive makes (`NAME = expression | ...`, each in
@@ -146,6 +155,8 @@
 .nsub_derive <- function(df, derive) {
   if (is.null(df)) return(NULL)
   for (piece in unlist(lapply(derive[!is.na(derive)], .split_bar))) {
+    # (a missing value as a level of its own changes no value that is counted)
+    if (grepl("^\\s*[A-Za-z.][A-Za-z0-9._]*\\s*=\\s*(post_)?missing_level\\(", piece)) next
     if (!grepl("^\\s*[A-Za-z.][A-Za-z0-9._]*\\s*=[^=]", piece)) return(NULL)
     nm <- trimws(sub("=.*$", "", piece))
     e <- tryCatch(parse(text = sub("^[^=]*=", "", piece), keep.source = FALSE),
@@ -195,4 +206,11 @@
     "Check the subject variable, the group variables, the data row's where, and duplicates ",
     "in the data."), hit, tot, if (tot == 1L) "" else "s", ex, subj,
     if (length(g)) paste(g, collapse = ", ") else "none")
+}
+
+# Is a step of a row's own R one call of dplyr::mutate() and nothing more
+# (`mutate(...) |> filter(...)` is a call of filter())?
+.only_mutate <- function(code) {
+  e <- tryCatch(str2lang(code), error = function(err) NULL)
+  is.call(e) && paste(deparse(e[[1L]]), collapse = "") %in% c("dplyr::mutate", "mutate")
 }

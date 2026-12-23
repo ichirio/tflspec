@@ -24,8 +24,9 @@ oo_table <- function() oo_read(c(
 
 oo_figure <- function(plots = "[km, risk]") oo_read(c(
   "id: F-1", "kind: figure", "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_figure]}", "label: KM",
-  "data:", "  steps:", "    - {step: read, dataset: ADTTE}",
-  "    - {step: survfit, name: fit, time: AVAL, censor: CNSR}",
+  "data: [{id: adtte_sub, from: ADTTE}]",
+  "analysis:",
+  "  - {id: fit, type: model, data: adtte_sub, code: !r 'survfit2(Surv(AVAL, CNSR == 0) ~ 1, data = data)'}",
   "content:",
   "  - km:", "      - ggsurvfit: {x: fit, linewidth: 0.3}", "      - labs: {x: Time}",
   "  - risk:", "      - tfl_risk_panel: {fit: fit, title: At risk}",
@@ -65,17 +66,17 @@ test_that("a table: its data, items and stage results, in order, with the progra
   expect_identical(tflspec:::.ard_model_name("KM_FIT", "km_fit"), "km_fit_1")
 })
 
-test_that("a figure of two named plots and wrap_plots: the plots' R names, the steps' fit, its uses", {
+test_that("a figure of two named plots and wrap_plots: the plots' R names, the model item's fit, its uses", {
   out <- oo_figure()
   x <- tfl_output_objects(out)
   pn <- tflspec:::.fig_plot_name(c("km", "risk"))
-  expect_identical(x$name, c("fit", "km", "risk", "content", "doc"))
+  expect_identical(x$name, c("adtte_sub", "fit", "km", "risk", "content", "doc"))
   expect_true(all(x$used))
-  expect_identical(x$name_source, c("written", "written", "written", "default", "default"))
-  expect_identical(x$kind, c("model", "plot", "plot", "content", "doc"))
-  expect_identical(x$where[1:3], c("data.steps[2]", "content[1]", "content[2]"))
-  expect_identical(x$used_by[1L], "km$ggsurvfit | risk$tfl_risk_panel")
-  expect_identical(x$used_by[2L], "wrap_plots")
+  expect_identical(x$name_source, c("written", "default", "written", "written", "default", "default"))
+  expect_identical(x$kind, c("data", "model", "plot", "plot", "content", "doc"))
+  expect_identical(x$where[1:4], c("data[1]", "analysis[1]", "content[1]", "content[2]"))
+  expect_identical(x$used_by[2L], "km$ggsurvfit | risk$tfl_risk_panel")
+  expect_identical(x$used_by[3L], "wrap_plots")
   # the names the code writes
   code <- tfl_content_code(out)
   expect_true(any(startsWith(code, paste0(pn[1L], " <- "))))
@@ -130,7 +131,7 @@ test_that("a rename rewrites the fields that name it, lists the R that reads it"
   expect_true(any(grepl(sprintf("wrap_plots(%s, %s", tflspec:::.fig_plot_name("km_os"),
                                 tflspec:::.fig_plot_name("risk")), tfl_content_code(f), fixed = TRUE)))
   g <- tfl_output_rename(oo_figure(), "fit", "km_fit")
-  expect_identical(g$data$steps[[2L]]$name, "km_fit")
+  expect_identical(g$ard$analyses[[1L]]$id, "km_fit")
   expect_identical(g$content[[1L]]$items[[1L]]$args$x, "km_fit")
   expect_identical(g$content[[2L]]$items[[1L]]$args$fit, "km_fit")
   expect_error(tfl_output_rename(oo_figure(), "km", "ggplot"), "not a name of a plot")
@@ -207,15 +208,13 @@ test_that("check: a figure's name nothing above makes; a name below, twice, a da
   f2$content[[2L]]$fn <- "km"
   p <- tflspec:::.check_object_rows(f2, "F-1")
   expect_true(any(p$part == "names" & p$item == "km" & grepl("names 2 objects", p$message)))
-  f3 <- oo_figure()
-  f3$data$steps[[2L]]$name <- "adtte"
-  f3$content[[1L]]$items[[1L]]$args$x <- "adtte"
-  f3$content[[2L]]$items[[1L]]$args$fit <- "adtte"
+  # (a plot's name: an analysis item's id is the ARD definition's own check)
+  f3 <- oo_figure("[adtte, risk]")
+  f3$content[[1L]]$fn <- "adtte"
   p <- tflspec:::.check_object_rows(f3, "F-1", datasets = "ADTTE")
-  expect_identical(p$message, "`adtte` (data.steps[2]) is a study dataset's name: name the object otherwise")
-  f3$data$steps[[2L]]$name <- "filter"
-  f3$content[[1L]]$items[[1L]]$args$x <- "filter"
-  f3$content[[2L]]$items[[1L]]$args$fit <- "filter"
+  expect_identical(p$message, "`adtte` (content[1]) is a study dataset's name: name the object otherwise")
+  f3 <- oo_figure("[filter, risk]")
+  f3$content[[1L]]$fn <- "filter"
   expect_match(tflspec:::.check_object_rows(f3, "F-1")$message, "is a function's name", fixed = TRUE)
   # rule 11: made and not used -- a note
   t3 <- oo_table()
@@ -329,20 +328,4 @@ test_that("a study's report: the program's own data, what reads it, the ARD prog
   # the check: the report's names keep the rules (nothing to say)
   p <- tfl_check_spec(st, output_id = "T-14-2-1")
   expect_false(any(p$part == "names" & p$level == "error"))
-})
-
-test_that("rule 7: a step that keeps the object it reads is that object; one that does not read it is a second", {
-  steps <- c("data:", "  steps:", "    - {step: read, dataset: ADTTE}",
-             "    - {step: ard_stats, name: est, analysis_id: HR, variable: TRT01A}")
-  body <- c("content:", "  - point: {data: est, x: estimate, 'y': 'y'}")
-  fig <- function(extra) oo_read(c(
-    "id: F-1", "kind: figure", "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_figure]}",
-    "label: HR", steps, extra, body))
-  # a code step that reads est (the object above it) and keeps it changed
-  p <- tflspec:::.check_object_rows(fig(c("    - step: code", "      out: est", "      code: est <- est")), "F-1")
-  expect_false(any(p$part == "names" & p$level == "error"))
-  # one that reads df and writes est: a second object named est
-  p <- tflspec:::.check_object_rows(
-    fig(c("    - step: code", "      in: df", "      out: est", "      code: est <- df")), "F-1")
-  expect_true(any(p$part == "names" & p$item == "est" & grepl("names 2 objects", p$message)))
 })

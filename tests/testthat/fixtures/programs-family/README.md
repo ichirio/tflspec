@@ -276,6 +276,16 @@ checked identical when rewritten).  No program's text in
   `out/*/data/`, `out/*/study_setup.R` and `_snaps/golden-rtf.md`.
 
 
+- 2026-12-20 (tflspec#1268, spec 1-10-1-1): a report's `data:` is data rows
+  only; a figure's `data:` map is no longer read.  Rewritten by a one-off script
+  (not kept): the `data:` of F-14-2-1..4 in `study/sample/` and
+  `study/sample-company/` and the same reports' `output` and `spec_output` in
+  `in/sample.rds` and `in/sample-company.rds` -- a figure's population its
+  subjects row (`{id: adsl_sub, from: ADSL, population: SAF}`), its steps a
+  records row (`where`, `then`) and analysis items (F-14-2-3's `fit`, a
+  `type: model` item; F-14-2-4's `est`, a `type: value` item, its rows after
+  its `analysis_data` rows).  No file under `out/` changed.
+
 ## Rows a page: each template's own value (12-18)
 
 The series has one rows-a-page value per template (`max_rows_t_summary`,
@@ -291,3 +301,37 @@ reports' `plan_paginate_rows` args, `output` and `spec_output`), and in
 `out/<study>/tfl/<id>.R` (only the `plan_paginate_rows(max_rows = )`
 line).  Unchanged: `in/edited.rds`, `in/sheets.rds`, `out/edited/`,
 `out/sheets/`.
+
+## The figure designer's figures: an old form
+
+A figure designer's design (its layers as content, its data steps, `plot:`,
+`plots:`, `compose:`) is an old form: a report program of one stops.  The
+`sample` and `sample-company` F-14-2-3 and F-14-2-4 were designs; their
+YAML is now a report of the series' figure templates (F-14-2-3
+`tflspec_v1/f_km`, F-14-2-4 `tflspec_v1/f_forest_hr`), and
+`out/<study>/{tfl,data}/` of the two is the program made from it.  In
+`edited`, the designs (F-14-2-3, F-14-2-4, F-95, F-99-2, F-TPL) hold the
+old form's stop (`ERROR: ...`).  `in/*.rds` did not change.
+
+## The ADaM lines, and F-14-2-3 / F-14-2-4 made again (12-22)
+
+- tflspec#1431 (SR0117, the listing part): a report or ARD program lists,
+  right after `source(setup)`, the ADaM it reads (`adsl <- study$adam$adsl`).
+  Written again by the generators of `test-report-programs.R`; the only change
+  in `out/*/ard/` and `out/*/tfl/` of the studies is these added lines.
+- `in/sample.rds` and `in/sample-company.rds`: the values of F-14-2-3 and
+  F-14-2-4 were the old Plot Designer form (`plot:`), which stops since
+  tflspec#1432, so their golden files were an error text.  Made again from
+  the study files `study/<study>/spec/outputs/F-14-2-3.yml` and
+  `F-14-2-4.yml` (`f_km` and `f_forest_hr` template reports): `output` and
+  `spec_output` are what `tfl_read_outputs()` reads; `design` is `NULL`
+  (F-14-2-4: `list(figure = TRUE)`, its template has `figure:`); `ard_source`
+  is `none` for F-14-2-3 (its model makes no ARD) and `own` for F-14-2-4; `adata` lists `adsl_sub` and `adtte_sub`; `description`,
+  `file`, `fig_codelists` and `size` are as frozen.  In the ARD definition
+  (`ard$spec`, `shared$ard`, `shared$ard_spec`) only the rows of these two
+  outputs (`analysis_data`, `analyses`, `conditions`) were replaced by the
+  ones `.ard_spec_of_study()` gives, so every other ARD program (and its
+  `definition = "<md5>"`) is as it was.  Written again: `out/{sample,
+  sample-company}/tfl/F-14-2-3.R` and `F-14-2-4.R`, their `data/` parts and
+  `ard/F-14-2-4.R`, which are programs again.  `in/edited.rds` keeps the
+  Plot Designer form on purpose (`test-a2-figures.R` reads its stop).

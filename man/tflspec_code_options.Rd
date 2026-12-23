@@ -76,6 +76,7 @@ sets \code{R_LIBS} for the child R it starts and puts it back.\tabular{lcll}{
    \code{tflspec.series_dir} \tab yes \tab unset: no extra series folder \tab Folders searched for template series before the packages' and tflspec's own. \cr
    \code{tflspec.series_packages} \tab  \tab unset: no company package \tab Company packages whose \code{inst/series} is searched; a package adds itself in \code{.onLoad()}. \cr
    \code{tflspec.series_fns} \tab yes \tab unset: no series functions \tab The functions of a report's template series; set per report, read by \code{tfl_schema()}. \cr
+   \code{tflspec.series_env} \tab yes \tab unset: no series functions \tab The environment that holds those functions while a report's code runs in a session; set per report. \cr
    \code{tflspec.fig_style} \tab yes \tab unset: the built-in figure style \tab The company's figure style (\code{tfl_read_fig_style()}). \cr
    \code{tflspec.ard_methods} \tab yes \tab unset: the built-in ARD methods \tab The company's ARD methods, on top of the built-in ones. \cr
    \code{tflspec.ard_statistics} \tab yes \tab unset: the built-in ARD statistics \tab The company's ARD statistics, on top of the built-in ones. \cr
@@ -86,8 +87,6 @@ sets \code{R_LIBS} for the child R it starts and puts it back.\tabular{lcll}{
    \code{tflspec.ard_sources} \tab  \tab unset: no source files recorded \tab The setup files an ARD is built with (written by the study's setup, read by \code{save_ard()}). \cr
    \code{tflspec.ggplot2_version} \tab yes \tab unset: the installed ggplot2's major.minor \tab The ggplot2 version the figure code targets. \cr
    \code{tflspec.outputs_dir} \tab yes \tab unset: \code{spec/outputs} \tab The folder of the report files, relative to the study folder (the AI drafts). \cr
-   \code{tflspec.plain_ns} \tab yes \tab unset (FALSE) \tab Internal: tflspec's own in-memory run, code with plain \verb{pkg::} names. \cr
-   \code{tflspec.user_attached} \tab yes \tab unset \tab Internal: the packages a program's own code attaches, set while code is made. \cr
    \code{tflspec.fig_in_program} \tab  \tab unset (FALSE) \tab Internal: a figure's code is made as part of a program. \cr
    \code{rtfreporter.ard_pipe} \tab yes \tab \verb{\|>} \tab The pipe the generated ARD code is written with (\verb{\%>\%}, \verb{\|>}, \code{rstudio}). \cr
    \code{rtfreporter.font_size_half_points} \tab yes \tab 18 \tab The font size a figure's page size is measured in. \cr

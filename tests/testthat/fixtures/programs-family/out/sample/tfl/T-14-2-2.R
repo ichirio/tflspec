@@ -16,12 +16,12 @@ report_id <- "T-14-2-2"
 
 # ---- data: this report's normalized ARD ------------------------------------
 # this report's rows of the study ARD (made by programs/ard/T-14-2-2.R)
+if (!file.exists(file.path(path_ard, "report/T-14-2-2.rds"))) {
+  stop("The study ARD has no rows for ", report_id, ": run programs/ard/T-14-2-2.R first.")
+}
 ard <- readRDS(file.path(path_ard, "report/T-14-2-2.rds")) |>
   filter(output_id == report_id) |>
   select(-c(output_id, population_id))
-if (!nrow(ard)) {
-  stop("The study ARD has no rows for ", report_id, ": run programs/ard/T-14-2-2.R first.")
-}
 
 # normalize and rework
 data <- ard |> normalize_ard()
@@ -105,7 +105,7 @@ doc <- rtf_document(
     footer = rtf_footer(
       list(
         c(l = "Skin disorder: first treatment-emergent adverse event of the SOC Skin and subcutaneous tissue disorders; censored at the end of the treatment-emergent period (30 days after the last dose, death or the data cut-off)."),
-        c(l = "Kaplan-Meier estimates; 95% CI of the median by the Brookmeyer-Crowley method (log transformation). NE = not estimable."),
+        c(l = "Kaplan-Meier estimates; 95% CI of the median by the Brookmeyer-Crowley method (log-log transformation). NE = not estimable."),
         c(l = "Source: tflspec's oncology sample study XYZ-ONC-01 (simulated ADaM data; not real patients)."),
         c(l = "{PROGRAM}       Generated on: {DATETIME}")
       )

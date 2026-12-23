@@ -1,16 +1,16 @@
-# ---- figure content functions: the ggplot a figure template names ----------------
+# ---- figure content functions: the ggplot a figure template draws ----------------
 #
-# A YAML template (tflspec_v1/templates/*.yml) names its
-# figure content in `figure:` (km_simple -> km_curves, forest_hr ->
-# forest_hr).  The content is an R function of what the template's
-# analysis step makes -- a model object (`type: model`) and the ARD -- and
+# A YAML template (tflspec_v1/templates/*.yml) draws its figure with a
+# content card of one of these functions (f_km_fn: `- km_curves: {...}`,
+# f_forest_hr: `- forest_hr: {...}`); the old key `figure:` stops.  The
+# content is an R function of what the template's analysis step makes -- a model object (`type: model`) and the ARD -- and
 # the appearance params; it returns a ggplot.
 #
 # The look reuses the figure style standard (tfl_fig_style()): the
 # treatment palette, the theme's terms (pp_theme_lines()), the km censor
 # mark, the common ADaM subgroup labels (.forest_sub_labels()).
 
-# The registry, one table: the name a template's `figure:` gives -> its
+# The registry, one table: a content card's function name -> its
 # function, and what a report's program calls it with (tfl_content_code()
 # writes that call).  A later figure adds its entry here.
 #   fn      the exported function's name
@@ -40,14 +40,16 @@
                       "data = adtte_sub",
                       if (!is.null(ct) && !identical(ct, "log")) sprintf(", conf.type = \"%s\"", ct),
                       ")")),
-      params = c("time_unit", "x_label", "y_label", "axis_title_width", "legend"),
+      params = c("time_unit", "x_label", "y_label", "axis_title_width", "x_breaks", "y_breaks",
+                 "x_min", "x_max", "y_min", "y_max", "legend_position", "legend_title", "legend_n",
+                 "colours", "shapes", "linetypes", "ref_x", "ref_y"),
       titles = c("x_label", "y_label"),
       null = "axis_title_width"),
     forest_hr = list(
       fn = "forest_hr",
       model = NULL,
       params = c("comparison", "subgroup_labels", "overall_label", "heading", "favours",
-                 "x_label", "x_breaks", "x_min", "x_max", "size_by_n", "bold_headings",
+                 "x_label", "x_breaks", "x_min", "x_max", "ref_x", "size_by_n", "bold_headings",
                  "n_text", "n_by_arm", "hr_header", "hr_cell", "min_events", "conf_level",
                  "axis_title_width"),
       titles = "x_label",
@@ -109,35 +111,60 @@
   unique(gsub("[{}]", "", m))
 }
 
-# A figure report's content key, `figure: {name, args}`: the content
-# function's name (a name of the table) and its arguments -- the model's
-# ({by}, {time}, {censor}) then the function's `params`.  A report that has
-# it as a list has it as written; a report resolved from a series template
-# (`figure:` a name, the template's arguments in its `args` attribute) gets
-# it from the arguments.  NULL for a report with neither.
+# A figure report's content function card (`- km_curves: {...}`,
+# `- forest_hr: {...}`, its function a name of the table): list(at, name,
+# args), `at` its place in the content; NULL for a report with none.  A
+# content of such a card and others stops: the card is the figure.
+.fig_content_card <- function(output) {
+  content <- output$content
+  if (!is.list(content) || is.object(content) || !is.null(names(content))) return(NULL)
+  # (a card as written, `- km_curves: {...}`, or as read, a tfl_item)
+  fn_of <- function(card) if (inherits(card, "tfl_item")) as.character(card$fn %||% NA)[1L] else .tpl_card_fn(card)
+  fns <- vapply(content, fn_of, "")
+  at <- which(fns %in% names(.fig_content_table()))
+  if (!length(at)) return(NULL)
+  if (length(content) > 1L) {
+    stop(sprintf("%s: a figure drawn by %s() is that card alone in `content:` (the figure content is the call).",
+                 output$id %||% "report", fns[at[1L]]), call. = FALSE)
+  }
+  card <- content[[at]]
+  args <- if (inherits(card, "tfl_item")) card$args else card[[fns[at]]]
+  if (is.null(args)) args <- list()
+  if (!is.list(args) || (length(args) && is.null(names(args)))) {
+    stop(sprintf("%s: the card %s takes its arguments as a map, `- %s: {<arg>: <value>}`.",
+                 output$id %||% "report", fns[at], fns[at]), call. = FALSE)
+  }
+  list(at = at, name = fns[at], args = args)
+}
+
+# Whether a report has a content function's card (one that is not alone too)
+.fig_has_content_card <- function(output) {
+  !is.null(tryCatch(.fig_content_card(output), error = function(e) TRUE))
+}
+
+# A figure report's content key, list(name, args): the content function's
+# name (a name of the table) and its arguments -- the model's ({by},
+# {time}, {censor}) then the function's `params` -- as its card writes them
+# (.fig_content_card()).  An argument the function reads as NULL (`null`)
+# that a series template's `!unset` left out of the card is NULL here, from
+# the report's resolved arguments (its `args` attribute).  NULL for a report
+# with no such card.
 .fig_content_key <- function(output) {
-  fig <- output$figure
-  if (is.null(fig)) return(NULL)
-  tb <- .fig_content_table()
-  if (is.list(fig)) {
-    name <- fig$name
-    args <- fig$args %||% list()
-  } else {
-    name <- fig
-    args <- NULL
+  card <- .fig_content_card(output)
+  if (is.null(card)) return(NULL)
+  e <- .fig_content_table()[[card$name]]
+  args <- card$args
+  bad <- setdiff(names(args), c(.fig_model_args(e), e$params))
+  if (length(bad)) {
+    stop(sprintf("%s: %s() takes no argument %s; it takes %s.", output$id %||% "report", card$name,
+                 paste(bad, collapse = ", "), paste(c(.fig_model_args(e), e$params), collapse = ", ")),
+         call. = FALSE)
   }
-  if (!is.character(name) || length(name) != 1L || is.na(name) || !name %in% names(tb)) {
-    stop(sprintf("%s: the figure `%s` is not a figure content; one of %s.", output$id %||% "report",
-                 paste(format(name), collapse = " "), paste(names(tb), collapse = ", ")), call. = FALSE)
+  given <- attr(output, "args")
+  for (k in setdiff(intersect(e$null, names(given)), names(args))) {
+    if (is.null(given[[k]])) args[k] <- list(NULL)
   }
-  if (is.null(args)) {
-    given <- attr(output, "args") %||% list()
-    keep <- c(.fig_model_args(tb[[name]]), tb[[name]]$params)
-    args <- given[intersect(keep, names(given))]
-    # (a NULL is left out, but where the function reads it: `null`)
-    args <- args[!vapply(args, is.null, NA) | names(args) %in% tb[[name]]$null]
-  }
-  list(name = name, args = args)
+  list(name = card$name, args = args)
 }
 
 # ---- helpers ------------------------------------------------------------------------
@@ -203,23 +230,26 @@
   Reduce(`+`, terms[-1L], terms[[1L]])
 }
 
-# The legend's place: inside (top right), bottom, none
-.fig_fn_legend <- function(legend) {
-  legend <- match.arg(legend, c("inside", "bottom", "none"))
+# The legend's place: inside (top right), bottom, right, top, none; its
+# title only when one is given
+.fig_fn_legend <- function(legend, title = FALSE) {
+  legend <- match.arg(legend, c("inside", "bottom", "right", "top", "none"))
+  t <- if (isTRUE(title)) ggplot2::theme() else ggplot2::theme(legend.title = ggplot2::element_blank())
   switch(legend,
     inside = ggplot2::theme(legend.position = "inside",
                             legend.position.inside = c(0.98, 0.98),
-                            legend.justification.inside = c(1, 1),
-                            legend.title = ggplot2::element_blank()),
-    bottom = ggplot2::theme(legend.position = "bottom", legend.title = ggplot2::element_blank()),
+                            legend.justification.inside = c(1, 1)) + t,
+    bottom = ggplot2::theme(legend.position = "bottom") + t,
+    right = ggplot2::theme(legend.position = "right") + t,
+    top = ggplot2::theme(legend.position = "top") + t,
     none = ggplot2::theme(legend.position = "none"))
 }
 
 # ---- km_curves ----------------------------------------------------------------------
 
-#' Kaplan-Meier curves: the figure content of km_simple
+#' Kaplan-Meier curves: the figure content of f_km_fn
 #'
-#' The ggplot of the template `km_simple` (its `figure: km_curves`): the
+#' The ggplot of the template `f_km_fn` (its content card `km_curves`): the
 #' Kaplan-Meier curves of the template's model item `km_fit`, with censor
 #' marks, each curve's legend entry with its N from the ARD's `BIGN`.
 #' The colours, the censor mark and the theme are the figure style
@@ -241,7 +271,23 @@
 #'   - `axis_title_width`: the number of characters after which an axis
 #'     title wraps onto a new line, at the spaces between words (`50`);
 #'     `NULL`, `NA` or `tfl_unset()`: no wrap.
-#'   - `legend`: `"inside"` (top right), `"bottom"` or `"none"`.
+#'   - `x_breaks`, `y_breaks`: the breaks of the time axis and of the y axis
+#'     (0 to 1); `NULL`: the time axis's by `time_unit` (every 3 months, 4 weeks,
+#'     1 year or 7 days; a longer step when more than 12 would be drawn), and the
+#'     figure style's step.
+#'   - `x_min`, `x_max`, `y_min`, `y_max`: where the axes start and end (the
+#'     time axis starts at 0, the y axis is 0 to 1); `NULL`: those.  Only what
+#'     is shown: the estimates do not change.  An axis that starts after 0
+#'     hides the start of the curves.
+#'   - `legend_position`: `"inside"` (top right), `"bottom"`, `"right"`,
+#'     `"top"` or `"none"`.
+#'   - `legend_title`: the legend's title (`NULL`: none).
+#'   - `legend_n`: `FALSE`: the legend's names without their N (`TRUE`).
+#'   - `colours`, `shapes`, `linetypes`: each group's curve colour, censor
+#'     mark shape and line type, named by the group (`NULL`: the palette, the
+#'     figure style's mark, solid).
+#'   - `ref_x`, `ref_y`: the times and the y values of reference lines drawn in
+#'     the figure style's reference line (`NULL`: none).
 #' @param codelists The report's code lists, each a variable's labels named
 #'   by their codes (`list(TRT01A = c(A = "Drug X", P = "Control"))`): the
 #'   groups are shown by their labels (tfl_code_labels()).  `NULL`: the
@@ -260,7 +306,11 @@ km_curves <- function(km_fit, ard = NULL, params = list(), codelists = NULL) {
   if (!inherits(km_fit, "survfit")) stop("km_curves(): `km_fit` is a survfit object (survfit2()).", call. = FALSE)
   p <- .fig_fn_params(params, list(time_unit = .km_time_unit_default, x_label = "Time ({time_unit})",
                                    y_label = "Survival Probability",
-                                   axis_title_width = .fig_title_width_default, legend = "inside"),
+                                   axis_title_width = .fig_title_width_default, x_breaks = NULL,
+                                   y_breaks = NULL, x_min = NULL, x_max = NULL, y_min = NULL,
+                                   y_max = NULL, legend_position = "inside", legend_title = NULL,
+                                   legend_n = TRUE, colours = NULL, shapes = NULL, linetypes = NULL,
+                                   ref_x = NULL, ref_y = NULL),
                       "km_curves")
   w <- .fig_fn_width(params, p)
   o <- pp_default_options("km")
@@ -268,24 +318,69 @@ km_curves <- function(km_fit, ard = NULL, params = list(), codelists = NULL) {
   # the curves: one a level of the by variable (strata "TRT01A=Drug X")
   lv <- if (is.null(km_fit$strata)) "All" else sub("^[^=]*=", "", names(km_fit$strata))
   pal <- stats::setNames(rep_len(unname(tfl_fig_palettes()[["treatment"]]), length(lv)), lv)
+  given <- function(x) {
+    x <- unlist(x)
+    if (length(x)) x[intersect(lv, names(x))]  # (a group not named gets none)
+  }
+  col <- given(p$colours)
+  pal[names(col)] <- col
   by <- if (is.null(km_fit$strata)) NULL else sub("=.*$", "", names(km_fit$strata)[[1L]])
   # (each group's label in the report's code list, as the program has it)
   txt <- if (is.null(by)) lv else tfl_code_labels(by, codelists[[by]], parent.frame())(lv)
-  lab <- stats::setNames(.km_legend_labels(lv, ard, by, text = txt), lv)
+  lab <- stats::setNames(if (isFALSE(p$legend_n)) txt else .km_legend_labels(lv, ard, by, text = txt), lv)
   shape <- opt("censor_shape", "x")
   shape <- if (shape %in% names(pp_shape_names)) pp_shape_names[[shape]] else shape
   x_label <- gsub("{time_unit}", tools::toTitleCase(as.character(p$time_unit)), p$x_label, fixed = TRUE)
   x_label <- .fig_wrap_title(x_label, w)
-  ggsurvfit::ggsurvfit(km_fit, linewidth = as.numeric(opt("line_width", 0.3))) +
-    ggsurvfit::add_censor_mark(shape = shape, size = as.numeric(opt("censor_size", 3)),
-                               stroke = as.numeric(opt("censor_stroke", 0.6))) +
-    ggplot2::scale_colour_manual(values = pal, breaks = lv, labels = lab) +
-    ggplot2::scale_x_continuous(limits = c(0, NA), expand = ggplot2::expansion(mult = c(0, 0.03))) +
-    ggplot2::scale_y_continuous(limits = c(0, 1), breaks = seq(0, 1, as.numeric(opt("y_by", 0.2))),
-                                expand = ggplot2::expansion(mult = c(0, 0.02))) +
-    ggplot2::labs(x = x_label, y = .fig_wrap_title(p$y_label, w)) +
+  shp <- given(p$shapes)
+  lty <- given(p$linetypes)
+  stroke <- as.numeric(opt("censor_stroke", 0.6))
+  size <- as.numeric(opt("censor_size", 3))
+  g <- ggsurvfit::ggsurvfit(km_fit, linewidth = as.numeric(opt("line_width", 0.3)),
+                            linetype_aes = length(lty) > 0L)
+  # the censor marks: the series' mark, or each group's own shape
+  if (length(shp)) {
+    cens <- ggsurvfit::tidy_survfit(km_fit)
+    cens <- cens[cens$n.censor > 0, , drop = FALSE]
+    cens$strata <- as.character(cens$strata)
+    g <- g + ggplot2::geom_point(data = cens, inherit.aes = FALSE, size = size, stroke = stroke,
+                                 ggplot2::aes(x = .data$time, y = .data$estimate, colour = .data$strata,
+                                              shape = .data$strata)) +
+      ggplot2::scale_shape_manual(values = shp, breaks = lv, labels = lab)
+  } else {
+    g <- g + ggsurvfit::add_censor_mark(shape = shape, size = size, stroke = stroke)
+  }
+  g <- g + ggplot2::scale_colour_manual(values = pal, breaks = lv, labels = lab)
+  if (length(lty)) {
+    g <- g + ggplot2::scale_linetype_manual(values = lty, breaks = lv, labels = lab)
+  }
+  # (no x_breaks: the ticks follow the time unit, time_breaks() (SR1392): the figure program's own
+  # helper where it runs there, else the package's one -- by name, so that the program's copy of
+  # this function does not carry the package's lookup)
+  ticks <- get0("time_breaks", mode = "function") %||%
+    utils::getFromNamespace(".fig_helpers_env", "tflspec")()$time_breaks
+  ticks <- ticks(p$time_unit, max(km_fit$time, na.rm = TRUE), p$x_min, p$x_max)
+  g <- g +
+    ggplot2::scale_x_continuous(limits = c(0, NA), breaks = p$x_breaks %||% ticks,
+                                expand = ggplot2::expansion(mult = c(0, 0.03))) +
+    ggplot2::scale_y_continuous(limits = c(0, 1), breaks = p$y_breaks %||% seq(0, 1, as.numeric(opt("y_by", 0.2))),
+                                expand = ggplot2::expansion(mult = c(0, 0.02)))
+  ref <- list(colour = opt("ref_line_colour", "grey50"), linetype = opt("ref_linetype", "dashed"),
+              linewidth = as.numeric(opt("ref_line_width", 0.5)))
+  if (length(p$ref_x)) g <- g + do.call(ggplot2::geom_vline, c(list(xintercept = p$ref_x), ref))
+  if (length(p$ref_y)) g <- g + do.call(ggplot2::geom_hline, c(list(yintercept = p$ref_y), ref))
+  # only what is shown: the estimates do not change
+  if (!is.null(p$x_min) || !is.null(p$x_max) || !is.null(p$y_min) || !is.null(p$y_max)) {
+    g <- g + ggplot2::coord_cartesian(xlim = c(p$x_min %||% 0, p$x_max %||% NA),
+                                      ylim = c(p$y_min %||% 0, p$y_max %||% 1))
+  }
+  # (the legend's title on each scale the figure has)
+  ttl <- list(colour = p$legend_title)
+  if (length(shp)) ttl$shape <- p$legend_title
+  if (length(lty)) ttl$linetype <- p$legend_title
+  g + do.call(ggplot2::labs, c(list(x = x_label, y = .fig_wrap_title(p$y_label, w)), ttl)) +
     .fig_fn_theme(opt("theme", "boxed"), as.numeric(opt("base_size", 10))) +
-    .fig_fn_legend(p$legend)
+    .fig_fn_legend(p$legend_position, title = !is.null(p$legend_title))
 }
 
 # Each level's legend text: the level and its N from BIGN ("Drug X (N=20)")
@@ -374,9 +469,9 @@ tfl_legend_n <- function(ard, by, id = "BIGN", codelist = NULL, env = parent.fra
 
 # ---- forest_hr ----------------------------------------------------------------------
 
-#' Hazard ratio by subgroup: the figure content of forest_hr
+#' Hazard ratio by subgroup: the figure content of f_forest_hr
 #'
-#' The ggplot of the template `forest_hr` (its `figure: forest_hr`): a
+#' The ggplot of the template `f_forest_hr` (its content card `forest_hr`): a
 #' forest plot of the ARD's `HR` -- `cardx::ard_regression()` of a Cox
 #' model, exponentiated, one per condition row (the rows tagged
 #' `group1 = "subgroup"`, `group1_level = <subgroup>`, `group2 =
@@ -409,6 +504,8 @@ tfl_legend_n <- function(ard, by, id = "BIGN", codelist = NULL, env = parent.fra
 #'   - `x_min`, `x_max`: where the x axis starts and ends.  `NULL` for both: from the data, even about 1; for one: the other
 #'     end's mirror about 1.  Only what is shown: an interval that goes
 #'     beyond an end has an arrow there, and its text does not change.
+#'   - `ref_x`: the hazard ratios where more vertical reference lines are drawn,
+#'     besides the one at 1, as that one (`NULL`: none).
 #'   - `size_by_n`: `TRUE`: a point's size by its N (`FALSE`).
 #'   - `bold_headings`: `TRUE`: the headings bold (`FALSE`).
 #'   - `n_text`: `FALSE`: no N column (`TRUE`).
@@ -445,7 +542,7 @@ tfl_legend_n <- function(ard, by, id = "BIGN", codelist = NULL, env = parent.fra
 forest_hr <- function(ard, params = list(), codelists = NULL) {
   p <- .fig_fn_params(params, list(comparison = NULL, subgroup_labels = NULL, overall_label = "All subjects",
                                    heading = NULL, favours = NULL, x_label = NULL, x_breaks = NULL,
-                                   x_min = NULL, x_max = NULL, size_by_n = FALSE, bold_headings = FALSE,
+                                   x_min = NULL, x_max = NULL, ref_x = NULL, size_by_n = FALSE, bold_headings = FALSE,
                                    n_text = TRUE, n_by_arm = NULL, hr_header = NULL,
                                    hr_cell = .forest_hr_cell_default, min_events = NULL,
                                    conf_level = 0.95, axis_title_width = .fig_title_width_default),
@@ -483,6 +580,11 @@ forest_hr <- function(ard, params = list(), codelists = NULL) {
     ggplot2::geom_vline(xintercept = 1, linetype = opt("ref_linetype", "dashed"),
                         colour = opt("ref_line_colour", "grey50"),
                         linewidth = as.numeric(opt("ref_line_width", 0.5))) +
+    (if (length(p$ref_x)) {
+      ggplot2::geom_vline(xintercept = p$ref_x, linetype = opt("ref_linetype", "dashed"),
+                          colour = opt("ref_line_colour", "grey50"),
+                          linewidth = as.numeric(opt("ref_line_width", 0.5)))
+    }) +
     ggplot2::geom_errorbar(ggplot2::aes(xmin = .data$conf.low, xmax = .data$conf.high),
                            orientation = "y", width = as.numeric(opt("errorbar_width", 0.25)),
                            linewidth = line_width, na.rm = TRUE)
@@ -585,6 +687,8 @@ forest_hr <- function(ard, params = list(), codelists = NULL) {
     # the model's subjects: its arms' n_obs together
     n_obs = vapply(conds, function(cnd) {
       v <- val[cond == cnd & !is.na(arm) & sn == "n_obs"]
+      # (a condition with no record: one n_obs of no arm, 0)
+      if (!length(v)) v <- val[cond == cnd & sn == "n_obs"]
       if (length(v)) sum(v) else NA_real_
     }, 0, USE.NAMES = FALSE),
     stringsAsFactors = FALSE)

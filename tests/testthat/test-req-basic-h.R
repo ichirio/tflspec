@@ -132,7 +132,7 @@ test_that("SR0490 tfl_run_output() reads the report, makes the ARD, runs the con
   }
   ns <- asNamespace("tflspec")
   testthat::local_mocked_bindings(
-    tfl_read_outputs = spy("read", get("tfl_read_outputs", ns)),
+    .read_one_output = spy("read", get(".read_one_output", ns)),
     tfl_build_ard = spy("ard", get("tfl_build_ard", ns)),
     tfl_content_run = spy("content", get("tfl_content_run", ns)),
     .output_write_rtf = spy("rtf", get(".output_write_rtf", ns)),

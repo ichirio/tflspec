@@ -8,7 +8,7 @@ adsl <- blank_as_na(adsl)
 
 # this figure's ARD (its own file, made by programs/ard/F-91.R)
 ard <- read_ard("F-91")
-# (the definition it was made from: the report records it, #293)
+# (the definition it was made from: the report records it)
 ard_built <- ard_fingerprint("F-91")
 
 # your code: leaves `df`

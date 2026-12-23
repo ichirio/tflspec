@@ -82,7 +82,9 @@ rt_template_study <- function(root) {
         list(line = "2", cols = ".values", span = "each", text = "(N={n})"))
       o$template$args$max_rows <- 26L
     }
-    tfl_write_output(o, f)
+    # (the second data row a denominator may name: this round trip keeps a report's own rows)
+    own_rows <- any(tfl_arg_defs(template = o$template$name)$name %in% c("denominator", "col_header_n_data"))
+    tfl_write_output(ep_with_rows(o, always = own_rows), f)
   }
   d
 }
@@ -174,7 +176,7 @@ rt_data_card <- function(rows) {
   unlink(setdiff(list.files(file.path(d, "spec", "outputs"), full.names = TRUE), keep))
   txt <- readLines(keep, encoding = "UTF-8")
   at <- grep("^data:$", txt)
-  writeLines(c(txt[-(at + 0:2)], "data:", rows), keep)
+  writeLines(c(if (length(at)) txt[-(at + 0:2)] else txt, "data:", rows), keep)
   tfl_write_output(tfl_read_output(keep), keep)
   res <- function(dir) {
     o <- tfl_resolve_output(tfl_read_output(file.path(dir, "spec", "outputs", "X-t_summary.yml")),
@@ -251,10 +253,11 @@ test_that("10-2-6: the DMY-001 study: YAML -> sheets -> YAML is the same", {
   d <- file.path(root, "DMY-001")
   unlink(file.path(d, c("runs", "output", "logs", "docs", "input")), recursive = TRUE)
   # (a report's `ai:` -- the AI's assumptions -- is on no sheet: kept from
-  # the file written over.  Two forms the sheets write of their own: one
-  # label a report, the TOC's (this dry run's files have stale ones), and
-  # the content's items in the sheets' order, plan_levels() before
-  # plan_labels())
+  # the file written over.  Into a fresh folder, two forms the sheets write
+  # of their own: one label a report, the TOC's (this dry run's files have
+  # stale ones), and the content's items in the sheets' order,
+  # plan_levels() before plan_labels(); over the folder the file's own come
+  # back, compared in the same form)
   norm <- function(y) {
     y$label <- NULL
     if (is.list(y$content)) {
@@ -264,6 +267,73 @@ test_that("10-2-6: the DMY-001 study: YAML -> sheets -> YAML is the same", {
     y
   }
   rt_expect_same(d, drop = "ai", norm = norm)
+})
+
+test_that("a data row's where list: YAML -> sheets -> YAML is the same, the cell its YAML (#1383 C)", {
+  skip_if_not_installed("haven")
+  d <- file.path(withr::local_tempdir(), "study")
+  dir.create(file.path(d, "adam"), recursive = TRUE)
+  haven::write_xpt(tflspec:::.ai_chr(tflspec::adsl), file.path(d, "adam", "adsl.xpt"))
+  .test_study_init(d, adam = "adam", study_id = "RT-W")
+  file.copy(test_path("fixtures", "ai-init", "series"), file.path(d, "spec"), recursive = TRUE)
+  dir.create(file.path(d, "spec", "outputs"), showWarnings = FALSE)
+  writeLines(c(
+    "id: T-W", "kind: table", "label: Adverse events",
+    "template:", "  name: [tflspec_v1/page_standard, tflspec_v1/style_table]",
+    "data:",
+    "  - id: adsl_sub", "    from: ADSL", "    population: SAF",
+    "  - id: adae_sub", "    from: ADAE", "    subjects_in: adsl_sub",
+    "    where: [!r TRTEMFL == \"Y\", !r AESER == \"Y\" | AESEV == \"SEVERE\"]",
+    "analysis:",
+    "  - id: AE", "    method: hierarchical", "    data: adae_sub", "    by: [TRT01A]",
+    "    variables: [AEBODSYS, AEDECOD]",
+    "content:", "  - normalize_ard: {hierarchy: [AEBODSYS, AEDECOD]}", "  - table_plan: {}",
+    "  - plan_stack_rows: {}"), file.path(d, "spec", "outputs", "T-W.yml"))
+  # (the report holds the joined condition, its items on it; written back
+  # as the list)
+  f <- file.path(d, "spec", "outputs", "T-W.yml")
+  o <- tfl_read_output(f)
+  w <- o$ard$analysis_data[[2L]]$where
+  expect_identical(as.character(unclass(w))[1L], "TRTEMFL == \"Y\" & (AESER == \"Y\" | AESEV == \"SEVERE\")")
+  tfl_write_output(o, f)
+  y <- rt_parse(paste(readLines(f), collapse = "\n"))
+  expect_identical(lapply(y$data[[2L]]$where, as.character),
+                   list("TRTEMFL == \"Y\"", "AESER == \"Y\" | AESEV == \"SEVERE\""))
+  sh <- rt_expect_same(d)
+  ad <- sh$ard$analysis_data %||% sh$analysis_data
+  cell <- ad$where[ad$data_id %in% "adae_sub"]
+  expect_identical(cell, "['TRTEMFL == \"Y\"', 'AESER == \"Y\" | AESEV == \"SEVERE\"']")
+  # (the sheet's ARD definition: the one condition)
+  norm <- tflspec:::.adata_sheet(list(analysis_data = ad))
+  expect_identical(norm$where[norm$data_id == "adae_sub"],
+                   "TRTEMFL == \"Y\" & (AESER == \"Y\" | AESEV == \"SEVERE\")")
+})
+
+test_that("1-10-17-3: a template report's data row with new_id: YAML -> sheets -> YAML is the same", {
+  skip_if_not_installed("haven")
+  d <- file.path(withr::local_tempdir(), "study")
+  dir.create(file.path(d, "adam"), recursive = TRUE)
+  haven::write_xpt(tflspec:::.ai_chr(tflspec::adsl), file.path(d, "adam", "adsl.xpt"))
+  .test_study_init(d, adam = "adam", study_id = "RT-N")
+  file.copy(test_path("fixtures", "ai-init", "series"), file.path(d, "spec"), recursive = TRUE)
+  dir.create(file.path(d, "spec", "outputs"), showWarnings = FALSE)
+  f <- file.path(d, "spec", "outputs", "T-N.yml")
+  writeLines(c(
+    "id: T-N", "kind: table", "label: Renamed",
+    "template:", "  name: tflspec_v1/t_hierarchy", "  population: SAF", "  from: ADAE", "  by: TRT01A",
+    "  hierarchy: [AEBODSYS, AEDECOD]",
+    "data:",
+    "  - {id: adsl_sub, new_id: my_adsl, where: !r AGE >= 65}",
+    "  - {id: rec_sub, subjects_in: my_adsl}"), f)
+  o <- tfl_read_output(f)
+  expect_identical(o$ard$analysis_data[[1L]]$new_id, "my_adsl")
+  tfl_write_output(o, f)
+  y <- rt_parse(paste(readLines(f), collapse = "\n"))
+  expect_identical(y$data[[1L]]$new_id, "my_adsl")
+  expect_identical(y$data[[1L]]$id, "adsl_sub")
+  # (the sheets hold the report as written: the same file comes back, new_id on its row)
+  rt_expect_same(d)
+  expect_identical(rt_parse(paste(readLines(f), collapse = "\n"))$data[[1L]]$new_id, "my_adsl")
 })
 
 test_that("1-10-3-2: a data row's subjects_by: YAML -> sheets -> YAML is the same", {
@@ -293,4 +363,27 @@ test_that("1-10-3-2: a data row's subjects_by: YAML -> sheets -> YAML is the sam
   ad <- sh$ard$analysis_data
   expect_identical(match("subjects_by", names(ad)), match("subjects_in", names(ad)) + 1L)
   expect_identical(ad$subjects_by[ad$data_id %in% "adae_x"], "STUDYID | USUBJID")
+})
+
+test_that("10-2-6: over the study's folder, a report's own label and its items' order come back as its file had them", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  root <- withr::local_tempdir()
+  d <- as_study(root)
+  outs <- list.files(file.path(d, "spec", "outputs"), "[.]yml$", full.names = TRUE)
+  unlink(outs[basename(outs) != "T-14-1-1.yml"])
+  f <- file.path(d, "spec", "outputs", "T-14-1-1.yml")
+  o <- tfl_read_output(f)
+  o$label <- "Demographic characteristics, safety set"
+  tfl_write_output(o, f)
+  writeLines(c("outputs:", "  - id: T-14-1-1", "    kind: table", "    label: Demographics"),
+             file.path(d, "spec", "toc.yml"))
+  before <- rt_files(d)[["T-14-1-1.yml"]]
+  sh <- suppressMessages(tfl_sheets_from_yaml(d))
+  # (one label a report on the sheets: the TOC's)
+  expect_identical(sh$planner$description[sh$planner$output_id %in% "T-14-1-1"], "Demographics")
+  expect_identical(rt_back(d, sh)[["T-14-1-1.yml"]], before)
+  # a label changed on the sheets is the report's and the TOC's
+  sh$planner$description[sh$planner$output_id %in% "T-14-1-1"] <- "Demographics (changed)"
+  expect_identical(rt_parse(rt_back(d, sh)[["T-14-1-1.yml"]])$label, "Demographics (changed)")
 })

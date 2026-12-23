@@ -201,16 +201,89 @@ test_that("SR1289 SR1293 a sample value counts for the argument that needs it, a
   expect_true(all(c("by_break", "by_heading") %in% names(a)))
   copy_series_templates(st, "tflspec_v1/f_trend")
   writeLines(c("name: one", "extends: f_trend", "params:", "  population:", "    sample: SAF"), f)
-  fig <- function(...) tfl_report_params(tfl_output("F-1", "figure", study = st, template = list(
-    name = "tflspec_v1/one", by = "TRT01A"), ...), st, sample = TRUE)$template$args$population
+  fig <- function() tfl_report_params(tfl_output("F-1", "figure", study = st, template = list(
+    name = "tflspec_v1/one", by = "TRT01A")), st, sample = TRUE)$template$args$population
   expect_identical(fig(), "SAF")
-  expect_null(fig(data = list(population = "ENR")))
 })
 
 test_that("SR1284 default: and sample: of one argument stop; a child's default replaces the sample", {
   st <- rp_study(c("  max_rows:", "    sample: 10"))
   expect_error(tfl_arg_defs(template = "tflspec_v1/one", study_dir = st),
                "tflspec_v1/one.*max_rows.*default: or sample:, not both")
+})
+
+# (the arguments a report always chooses itself: no sample, SR1299)
+# ("ref": the reference group is one of the study's groups, no default and no sample, SR0833)
+rp_per_report <- c("by", "population", "param", "columns", "ref")
+
+test_that("SR1282 SR1299 every required argument of a series template has a default, a sample, or is chosen per report", {
+  skip_if(!nzchar(system.file("series", package = "tflspec")), "no series")
+  some <- function(v) !is.null(v) && !inherits(v, "tfl_unset") && length(v) > 0L
+  missing <- character()
+  for (f in list.files(system.file("series", "tflspec_v1", "templates", package = "tflspec"), "[.]yml$")) {
+    nm <- sub("[.]yml$", "", f)
+    # (read through extends:, as a report of it reads it)
+    d <- tfl_arg_defs(template = paste0("tflspec_v1/", nm))
+    bare <- d$required & !vapply(d$default, some, NA) & !vapply(d$sample, some, NA) &
+      !d$name %in% rp_per_report
+    missing <- c(missing, sprintf("%s: %s", nm, d$name[bare]))
+  }
+  expect_identical(missing, character())
+})
+
+test_that("SR1283 a report of each series template made from its samples resolves once the arguments without one are given", {
+  st <- as_study(withr::local_tempdir())
+  spec <- yaml::read_yaml(file.path(st, "spec", "data.yml"))
+  ds <- function(nm) getExportedValue("tflspec", tolower(nm))
+  # the first value an argument's choices give in this study (its first
+  # source word; the data a vars() or levels() reads is the report's `from`,
+  # or the subjects' for a subject data row)
+  first <- function(choices, args) {
+    w <- choices[[1L]]
+    inner <- sub("^[a-z_]+[(](.*)[)]$", "\\1", w)
+    # (levels(<var>, <data>): the data a second part names)
+    parts <- trimws(strsplit(inner, ",")[[1L]])
+    arg_of <- function(x) args[[sub("^from_args[(](.*)[)]$", "\\1", x)]]
+    data <- if (length(parts) > 1L) {
+      if (startsWith(parts[[2L]], "from_args(")) arg_of(parts[[2L]]) else parts[[2L]]
+    } else if (startsWith(inner, "adsl")) "ADSL" else args$from
+    inner <- parts[[1L]]
+    switch(sub("[(].*$", "", w),
+           populations = spec$populations[[1L]]$id,
+           study_data = spec$datasets[[1L]]$dataset,
+           vars = names(ds(data))[[1L]],
+           levels = {
+             var <- if (startsWith(inner, "from_args(")) arg_of(inner) else inner
+             sort(unique(ds(data)[[var]]))[[1L]]
+           },
+           stop("no first value for ", w))
+  }
+  some <- function(v) !is.null(v) && !inherits(v, "tfl_unset") && length(v) > 0L
+  stopped <- character()
+  for (nm in names(ep_reports)) {
+    kind <- sub("^kind: ", "", ep_reports[[nm]][[1L]])
+    o <- tfl_output("X-1", kind, study = st, template = list(name = paste0("tflspec_v1/", nm)))
+    full <- tfl_report_params(o, st, "full", sample = TRUE)
+    d <- tfl_arg_defs(template = paste0("tflspec_v1/", nm), study_dir = st)
+    args <- full$template$args
+    for (i in which(d$required & !vapply(d$name, function(p) some(args[[p]]), NA))) {
+      cols <- d$columns[[i]]
+      args[[d$name[[i]]]] <- if (identical(d$input[[i]], "table")) {
+        # (one row: its required columns)
+        need <- Filter(function(cl) isTRUE(cl$required), cols)
+        list(lapply(need, function(cl) first(cl$choices, args)))
+      } else {
+        first(d$choices[[i]], args)
+      }
+    }
+    full$template$args <- args
+    err <- tryCatch({
+      tfl_template_resolve(full, study = st)
+      NULL
+    }, error = function(e) conditionMessage(e))
+    stopped <- c(stopped, if (!is.null(err)) sprintf("%s: %s", nm, err))
+  }
+  expect_identical(stopped, character())
 })
 
 test_that("SR1292 a later change of the template's default does not reach a full report", {

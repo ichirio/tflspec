@@ -159,7 +159,7 @@ test_that("patchwork's arrangement: an inset, a spacer, a layout; a ggsurvfit th
   expect_no_error(patchwork::patchworkGrob(p2))
   # a ggsurvfit theme on a ggplot: the code attaches ggsurvfit
   o <- spec_output("figure", "F-1",
-    data = list(source = "code", steps = list(list(step = "read", dataset = "ADSL"))),
+    data = list(list(id = "df", from = "ADSL")),
     content = list(
       tfl_item("ggplot", list(data = "df", mapping = list(x = "AGE", y = "TRTDURD"))),
       tfl_item("geom_point", list()),

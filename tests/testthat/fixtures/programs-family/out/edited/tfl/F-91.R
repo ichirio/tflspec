@@ -10,6 +10,8 @@ stopifnot("run it from the study folder" = file.exists("study.yml"))
 options(tflplanner.run = basename(tempfile("run")))
 # the study's setup: its packages, data, helpers and rounding, the reports' page
 source("programs/study_setup.R")
+# the ADaM it uses, as the study's setup reads them
+adsl <- study$adam$adsl
 
 report_id <- "F-91"
 
@@ -21,7 +23,7 @@ source("programs/tfl/fig_setup.R")
 
 # this figure's ARD (its own file, made by programs/ard/F-91.R)
 ard <- read_ard("F-91")
-# (the definition it was made from: the report records it, #293)
+# (the definition it was made from: the report records it)
 ard_built <- ard_fingerprint("F-91")
 
 # your code: leaves `df`

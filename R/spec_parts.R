@@ -221,7 +221,7 @@ tfl_data_code <- function(output, study, ard = TRUE) {
       c("# this report's ARD, its own file",
         sprintf("%s <- read_ard(%s)", nm, q(ro$id)))
     } else {
-      if (is.null(spec)) spec <- .ard_spec_of_study(study, output_id = ro$id)
+      if (is.null(spec)) spec <- .ard_spec_of_output(output, study)
       .records_code(ro, d, nm, spec$spec, spec$codelists)
     }
     stmt <- !grepl("^#", lines) & nzchar(lines)
@@ -257,8 +257,9 @@ tfl_data_code <- function(output, study, ard = TRUE) {
                   population_id = txt(pop),
                   where = txt(data[["where"]]), sort = txt(data[["sort"]]), stringsAsFactors = FALSE)
   sp <- tfl_listing_spec(l, data.frame(output_id = o$id, vars = .subject_key(ard_spec)), check = FALSE)
-  code <- tfl_listing_code(sp, o$id, ard = ard_spec, part = "data",
-                           rework = .records_rework(data), codelists = codelists)
+  # (a table of the records: its code lists as its filter leaves them)
+  code <- .listing_code(sp, o$id, NULL, .records_rework(data), "multiline", codelists, "data",
+                        ard_spec, narrow = identical(o$kind, "table"))
   at <- grep("^data <- ", code)
   if (length(at)) code[at] <- sub("^data <- ", paste0(name, " <- "), code[at])
   code

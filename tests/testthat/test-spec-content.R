@@ -367,36 +367,6 @@ test_that("a Rework starts from the output's own object name", {
   expect_identical(no_bign(tfl_content_code(out, pipe = "|>"))[1L], "data <- ard_t1")
 })
 
-test_that("the content as the report's own code is written as it is and runs to `content`", {
-  out <- spec_output("figure", "F-1",
-                    data = list(source = "ard", object = "ard",
-                                steps = list(tfl_r("data <- ard[ard$x > 1, , drop = FALSE]"))))
-  out$content <- tfl_r("content <- nrow(data)\ncontent <- data.frame(n = content * 10)")
-  expect_identical(no_bign(tfl_content_code(out)), c("data <- ard[ard$x > 1, , drop = FALSE]", "",
-                                            "content <- nrow(data)",
-                                            "content <- data.frame(n = content * 10)"))
-  expect_identical(spec_content_run(out, data.frame(x = 1:3)), data.frame(n = 20))
-  # (what the content leaves is held to the content contract, tflspec#1018)
-  out$content <- tfl_r("content <- nrow(data)")
-  expect_error(spec_content_run(out, data.frame(x = 1:3)), "`content` is integer", fixed = TRUE,
-               class = "tfl_content_contract")
-  out$content <- tfl_r("plan <- 1")
-  expect_error(spec_content_run(out, data.frame(x = 1)), "leaves no `content`")
-})
-
-test_that("a data step of the report's own code is that code, whatever else data says", {
-  out <- spec_output("figure", "F-1", data = list(
-    source = "code", code = tfl_r("df <- ard\ndata <- df[df$x > 1, , drop = FALSE]"),
-    steps = list(list(fn = "geom_point"))))
-  out$content <- tfl_r("content <- data.frame(n = nrow(data))")
-  # (two statements: in a scope of their own that leaves `data`, A1; the
-  # content code itself as it is)
-  expect_identical(tfl_content_code(out), c("data <- local({", "  df <- ard",
-                                            "  data <- df[df$x > 1, , drop = FALSE]", "  data", "})",
-                                            "", "content <- data.frame(n = nrow(data))"))
-  expect_identical(spec_content_run(out, data.frame(x = 1:3)), data.frame(n = 2L))
-})
-
 test_that("a nested variable with no heading keeps its place after its parent, back from the content (#273)", {
   sp <- tfl_table_spec(
     tables = data.frame(output_id = "T-1", cols = "TRT01A", rows = "group = variable"),

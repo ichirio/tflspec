@@ -103,7 +103,8 @@ fw_code <- function(id, cols, var = "USUBJID") {
 }
 fw_tpl <- function(id, columns) {
   tfl_output(id, "listing", label = id,
-             template = list(name = "listing", columns = columns, where = "AESER == \"Y\"", sort = c("TRT01A", "USUBJID"), data = "ADAE"))
+             template = list(name = "tflspec_v1/l_records", from = "ADAE", population = "SAF", columns = columns,
+                           where = tfl_r("AESER == \"Y\""), sort = c("TRT01A", "USUBJID")))
 }
 fw_tpl_cols <- function(width = NULL) {
   cl <- function(v, label, ...) list(vars = v, label = label, ...)
@@ -179,6 +180,47 @@ test_that("a width a person set stays; the fit gives the other columns theirs", 
   # the others were fitted around the 31: the listing still fits the page
   expect_lte(sum(wc), 126L)
   expect_gte(wc[1L], max(nchar(tflspec::adae$USUBJID)))
+})
+
+test_that("a listing of the l_records template is fitted too: found by its columns argument, a width a person set stays", {
+  fw_skip()
+  d <- fw_study()
+  # (recognised by what it is: kind listing, a template with an argument of
+  # rows that have a width column; not by its name)
+  expect_identical(tflspec:::.ai_listing_columns_arg("tflspec_v1/l_records", d), "columns")
+  expect_true(is.na(tflspec:::.ai_listing_columns_arg("tflspec_v1/t_summary", d)))
+  cols <- fw_tpl_cols()
+  cols[[3L]]$width <- 31L
+  fw_put(d, fw_tpl("L-2", cols))
+  set <- suppressMessages(tfl_fill_widths(d))
+  expect_setequal(set, "L-2")
+  wt <- fw_tpl_w(d, "L-2")
+  expect_false(anyNA(wt))
+  expect_identical(wt[3L], 31L)
+  expect_gte(wt[1L], max(nchar(tflspec::adae$USUBJID)))
+  # again: nothing to do
+  expect_length(suppressMessages(tfl_fill_widths(d)), 0L)
+  # every width set: not touched, byte for byte
+  fw_put(d, fw_tpl("L-3", lapply(fw_tpl_cols(), function(cl) { cl$width <- 14L; cl })))
+  before <- readLines(fw_file(d, "L-3"))
+  expect_false("L-3" %in% suppressMessages(tfl_fill_widths(d)))
+  expect_identical(readLines(fw_file(d, "L-3")), before)
+})
+
+test_that("a listing template of the study's own that extends l_records is fitted as well", {
+  fw_skip()
+  d <- fw_study()
+  tdir <- file.path(d, "spec", "series", "tflspec_v1", "templates")
+  if (!dir.exists(tdir)) tdir <- file.path(d, "spec", "series", "templates")
+  skip_if_not(dir.exists(tdir), "the series folder of the study is not where this test expects it")
+  writeLines(c("name: l_mine", "label: My listing", "extends: l_records"), file.path(tdir, "l_mine.yml"))
+  o <- fw_tpl("L-4", fw_tpl_cols())
+  o$template$name <- "tflspec_v1/l_mine"
+  fw_put(d, o)
+  expect_identical(tflspec:::.ai_listing_columns_arg("tflspec_v1/l_mine", d), "columns")
+  set <- suppressMessages(tfl_fill_widths(d))
+  expect_setequal(set, "L-4")
+  expect_false(anyNA(fw_tpl_w(d, "L-4")))
 })
 
 test_that("with no data the code listing gets the first guess as before and the template is left alone", {
@@ -359,4 +401,51 @@ test_that("one tfl_build_ard() call runs the sheets bridge once, and gives the A
   n$sheets <- 0L
   expect_identical(tflspec:::.ard_build(st, dir = d, save = FALSE, sheets = sh), got)
   expect_identical(n$sheets, 0L)
+})
+
+test_that("the widths of one report read that report's file, not every report's (tflplanner#749)", {
+  skip_if_not_installed("rtfreporter")
+  d <- withr::local_tempdir()
+  dir.create(file.path(d, "adam"))
+  saveRDS(tflspec::adsl, file.path(d, "adam", "adsl.rds"))
+  invisible(.test_study_init(d, adam = "adam", study_id = "ONCO-01", overwrite = TRUE))
+  copy_init_series(d)
+  out <- file.path(d, "spec", "outputs")
+  for (id in c("T-1", "T-2")) {
+    o <- spec_output("table", id)
+    o$ard <- list(analyses = list(list(id = "AGE", method = "continuous", dataset = "ADSL",
+                                       population = "SAF", by = list("TRT01A"),
+                                       variables = list("AGE"))))
+    o$data <- list(source = "ard")
+    o$content <- list(tfl_item("table_plan", list(cols = "TRT01A", rows = list(group = "variable"))),
+                      tfl_item("plan_cells", list(continuous = list(n = "{N:.0f}"))))
+    tfl_write_output(o, file.path(out, paste0(id, ".yml")))
+  }
+  # the same report as reading them all gives
+  all <- tfl_read_outputs(d)
+  expect_identical(.read_outputs_some(d, "T-2"), all["T-2"])
+  expect_identical(.read_outputs_some(d, c("T-2", "T-1")), all[c("T-2", "T-1")])
+  n <- 0L
+  whole <- tfl_read_outputs
+  set <- with_mocked_bindings(suppressMessages(tfl_fill_widths(d, output_id = "T-1")),
+                              tfl_read_outputs = function(...) {
+                                n <<- n + 1L
+                                whole(...)
+                              })
+  expect_identical(set, "T-1")
+  n <- 0L
+  set <- with_mocked_bindings(suppressMessages(tfl_fill_widths(d, output_id = "T-1")),
+                              tfl_read_outputs = function(...) {
+                                n <<- n + 1L
+                                whole(...)
+                              })
+  expect_length(set, 0L)
+  expect_identical(n, 0L)
+  # a report whose file has another name, or another report in it: all are read
+  file.rename(file.path(out, "T-2.yml"), file.path(out, "other.yml"))
+  expect_null(.read_outputs_some(d, "T-2"))
+  file.copy(file.path(out, "T-1.yml"), file.path(out, "T-2.yml"))
+  expect_null(.read_outputs_some(d, "T-2"))
+  unlink(file.path(out, "T-2.yml"))
+  expect_error(tfl_fill_widths(d, output_id = "T-9"), "no report 'T-9'")
 })

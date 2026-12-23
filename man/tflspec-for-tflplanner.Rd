@@ -2,6 +2,11 @@
 % Please edit documentation in R/tflplanner_exports.R, R/tpl_data_fields.R
 \name{tflspec-for-tflplanner}
 \alias{tflspec-for-tflplanner}
+\alias{.adam_meta_used}
+\alias{.adata_chain}
+\alias{.adata_dataset}
+\alias{.adata_of}
+\alias{.adata_pop}
 \alias{.ai_adam_files}
 \alias{.ai_asm_write}
 \alias{.ai_assumption_value}
@@ -32,7 +37,15 @@
 \alias{.ai_widths_unset}
 \alias{.ai_write_text}
 \alias{.ard_need}
+\alias{.ard_read_problems}
+\alias{.ard_read_vars}
+\alias{.ard_spec_shaped}
+\alias{.ard_spec_split}
 \alias{.ard_stop}
+\alias{.arrange_re}
+\alias{.bar_names}
+\alias{.call_once_close}
+\alias{.call_once_open}
 \alias{.calls_helper}
 \alias{.check_rel_path}
 \alias{.codelists_norm}
@@ -44,13 +57,18 @@
 \alias{.data_both_text}
 \alias{.data_file_must_exist}
 \alias{.define_vl_empty}
+\alias{.derive_names}
 \alias{.fig_pkg_env}
 \alias{.fig_strip_library}
 \alias{.file_safe}
 \alias{.is_map}
 \alias{.is_part}
 \alias{.is_r}
+\alias{.items_by_row}
+\alias{.join_names}
+\alias{.levels_reads}
 \alias{.listing_data_of}
+\alias{.method_kind}
 \alias{.method_variables}
 \alias{.na_or}
 \alias{.na_scalar}
@@ -66,9 +84,17 @@
 \alias{.population_flags}
 \alias{.report_fold_series}
 \alias{.report_set}
+\alias{.review_ard_sheets}
 \alias{.review_empty}
+\alias{.review_finish}
+\alias{.review_flat}
 \alias{.review_levels}
+\alias{.review_rows}
+\alias{.review_source}
+\alias{.review_templates}
+\alias{.rounding_default}
 \alias{.rounding_lines}
+\alias{.row_note}
 \alias{.rv}
 \alias{.schema_formals}
 \alias{.schema_split}
@@ -84,8 +110,7 @@
 \alias{.spec_dir}
 \alias{.spec_kind_sheets}
 \alias{.spec_version}
-\alias{.step_keeps_population}
-\alias{.step_keeps_population_text}
+\alias{.split_bar}
 \alias{.study_file}
 \alias{.study_files}
 \alias{.study_part_file}
@@ -98,16 +123,16 @@
 \alias{.style_series_default}
 \alias{.subject_data}
 \alias{.subject_key}
+\alias{.table_spec_problems}
 \alias{.toc_fields}
 \alias{.tpl_args_placed}
+\alias{.tpl_changed_args}
 \alias{.tpl_is_file_name}
 \alias{.tpl_is_style_name}
-\alias{.tpl_plot_routed}
 \alias{.tpl_set_arg}
 \alias{.tpl_set_fill}
 \alias{.tpl_set_param}
 \alias{.tpl_shown}
-\alias{.tpl_changed_args}
 \alias{.tpl_source_in}
 \alias{.tpl_spec_in}
 \alias{.tpl_spec_of}
@@ -118,28 +143,6 @@
 \alias{.yaml_read_file}
 \alias{.yaml_write}
 \alias{pp_shape_names}
-\alias{.adata_chain}
-\alias{.adata_dataset}
-\alias{.adata_of}
-\alias{.adata_pop}
-\alias{.ard_read_problems}
-\alias{.ard_read_vars}
-\alias{.ard_spec_shaped}
-\alias{.ard_spec_split}
-\alias{.arrange_re}
-\alias{.bar_names}
-\alias{.derive_names}
-\alias{.join_names}
-\alias{.levels_reads}
-\alias{.method_kind}
-\alias{.review_ard_sheets}
-\alias{.review_finish}
-\alias{.review_flat}
-\alias{.review_rows}
-\alias{.review_source}
-\alias{.review_templates}
-\alias{.split_bar}
-\alias{.table_spec_problems}
 \alias{tfl_report_printed_titles}
 \alias{tfl_reports_printed_titles}
 \alias{tfl_template_data_fields}
@@ -173,9 +176,9 @@ every report of the study.}
 \description{
 The AI kit, which moves to tflplanner, and tflplanner's study review (the
 rules against the study's data and its ARD run) call these tflspec
-functions (and read these objects).  They are internal: their names and arguments may
-change at any time, and no one else should use them.  tflspec#1153 cuts
-the list down.
+functions (and read these objects).  They are internal: their names and
+arguments may change at any time, and no one else should use them.  The
+list will get shorter.
 }
 \section{tfl_report_printed_titles()}{
 
@@ -203,8 +206,8 @@ Whether a study's header prints the titles at all (the AI kit's
 \section{tfl_reports_printed_titles()}{
 
 The printed titles of several reports, or of every report, in one call
-(tflplanner's K05 over a study): the study's reports are read once
-(tflspec#1389).  A named list, never simplified: its names the ids in
+(tflplanner's K05 over a study): the study's reports are read
+once.  A named list, never simplified: its names the ids in
 the order given (\code{output_ids = NULL}: every report, in
 \code{\link[=tfl_read_outputs]{tfl_read_outputs()}}'s order), each element what
 \code{tfl_report_printed_titles(spec, id, fill)} gives (\code{character()} when
@@ -217,8 +220,8 @@ element is the condition, of class \code{tflspec_printed_titles_error}
 
 \section{tfl_template_data_fields()}{
 
-The data card's map of a series template's data rows (spec 1-10-17,
-tflplanner 3-6-6 .. 3-6-6-3): one row a field of each data row of the
+The data card's map of a series template's data rows (the data card of
+tflplanner's screen): one row a field of each data row of the
 template's definition (its \verb{extends:} chain folded), the template's rows
 in their order, a row's fields in the order of the data row's
 definitions, \code{id}, \code{from}, \code{population},
@@ -232,6 +235,9 @@ the columns:
 \item \code{kind}: \code{"subject"} for a row with \code{population} (the subjects), else
 \code{"records"} (a row with \code{subjects_in}, or one made from another row).
 \item \code{field}: the row's key.
+\item \code{item}: for a \code{where} list (its conditions joined by \code{&}), 1 .. k, a
+map row each condition, in the list's order; \code{NA} for any other field
+(a \code{where} of one condition included).
 \item \code{input}, \code{tier}, \code{rows}, \code{default}, \code{default_kind}, \code{label_en},
 \code{label_ja}: the key's GUI type, display attribute, the kind of data row
 it is for (\code{subject}, \code{records}, \code{all}), what a blank key is (a list

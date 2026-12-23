@@ -70,29 +70,32 @@ test_that("a study that lost nothing says nothing, and its list is the converter
 
 # -- item 2: a figure written as items -------------------------------------------
 
-rts_fig <- function(id = "F-1", top = NULL, data_extra = NULL) {
+rts_fig <- function(id = "F-1", top = NULL) {
   c(paste0("id: ", id), "kind: figure", "label: Fig one",
     "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_figure]}", top,
-    "data:", "  population: SAF", data_extra, "  steps:", "    - {step: read, dataset: ADTTE}", "    - {step: param, value: PFS}",
+    "data:", "  - {id: data, from: ADTTE, population: SAF, where: !r 'PARAMCD == \"PFS\"'}",
     "content:", "  - ggplot: {data: data, mapping: {x: AVAL, y: AGE}}", "  - geom_point: {size: 2}",
     "  - scale_x_continuous: {limits: !r 'c(0, 10)'}", "  - labs: {x: Time}")
 }
+
+test_that("a figure written as items comes back with its items and data", {
+  d <- rts_study(list("outputs/F-1.yml" = rts_fig()))
+  a <- tfl_read_outputs(d)[["F-1"]]
+  x <- rts_trip(d)
+  b <- tfl_read_outputs(x$to)[["F-1"]]
+  expect_length(b$content, 4L)
+  expect_identical(b$content, a$content)
+  # (its data rows, its analysis set on its row, as written: #1268)
+  expect_identical(b$data, a$data)
+  expect_null(b$common[["population"]])
+  expect_false(any(x$sh$not_converted$output %in% "F-1"))
+})
 
 test_that("what a figure of items has no place for is named in the notes, by report id", {
   d <- rts_study(list("outputs/F-1.yml" = rts_fig(top = "ggplot2_version: 4.0.0")))
   x <- rts_trip(d)
   expect_false(any(x$sh$not_converted$output %in% "F-1"))
   expect_identical(tfl_read_outputs(x$to)[["F-1"]]$ggplot2_version, "4.0.0")
-  # the designer's plot settings beside the items are the design list's too
-  d1 <- rts_study(list("outputs/F-1.yml" = rts_fig(top = c("plot:", "  title: T", "  theme: minimal"))))
-  x1 <- rts_trip(d1)
-  expect_false(any(x1$sh$not_converted$output %in% "F-1"))
-  expect_identical(tfl_read_outputs(x1$to)[["F-1"]]$plot, tfl_read_outputs(d1)[["F-1"]]$plot)
-  d2 <- rts_study(list("outputs/F-1.yml" = sub("steps:", "object: ard\n  steps:", rts_fig(), fixed = TRUE)))
-  x2 <- rts_trip(d2)
-  nc <- x2$sh$not_converted
-  expect_match(nc$reason[nc$output %in% "F-1"], "object is not kept", fixed = TRUE)
-  expect_true(any(vapply(x2$nc, function(e) identical(e$output, "F-1"), NA)))
 })
 
 # -- item 3: options: has no place on the sheets; a report's style is its template cell --
@@ -268,7 +271,7 @@ test_that("an unedited write and import changes nothing: the lines' heights stay
   xl <- withr::local_tempfile(fileext = ".xlsx")
   tfl_write_spec_xlsx(d, xl)
   msgs <- character()
-  r <- withCallingHandlers(tfl_import_spec_xlsx(d, xl, write = TRUE),
+  r <- withCallingHandlers(tflspec:::tfl_import_spec_xlsx(d, xl, write = TRUE),
                            message = function(m) { msgs <<- c(msgs, conditionMessage(m)); invokeRestart("muffleMessage") })
   expect_identical(nrow(r$changes), 0L)
   expect_identical(r$added, character())
@@ -297,7 +300,7 @@ test_that("an edit to a line's text keeps the line's height", {
   h$center[h$output_id %in% "T-2" & h$line == "1"] <- "Own (edited)"
   openxlsx::writeData(wb, "titles", h)
   openxlsx::saveWorkbook(wb, xl, overwrite = TRUE)
-  r <- tfl_import_spec_xlsx(d, xl, write = TRUE)
+  r <- tflspec:::tfl_import_spec_xlsx(d, xl, write = TRUE)
   expect_identical(r$changes$to[r$changes$sheet == "titles"], "center=Own (edited); row_height_twips=500")
   y <- yaml::read_yaml(file.path(d, "spec", "outputs", "T-2.yml"), handlers = .yaml_handlers())
   expect_identical(y$page$titles[["1"]]$center, "Own (edited)")
@@ -309,7 +312,7 @@ test_that("an edit to a line's text keeps the line's height", {
   h$center[nrow(h)] <- "A (edited)"
   openxlsx::writeData(wb, "titles", h)
   openxlsx::saveWorkbook(wb, xl, overwrite = TRUE)
-  expect_error(tfl_import_spec_xlsx(d, xl, write = FALSE), "tfl_series_look_from_sheets", class = "tflspec_old_form")
+  expect_error(tflspec:::tfl_import_spec_xlsx(d, xl, write = FALSE), "tfl_series_look_from_sheets", class = "tflspec_old_form")
 })
 
 test_that("an edit to the records or objects sheet is said, per sheet, and not taken in", {
@@ -325,7 +328,7 @@ test_that("an edit to the records or objects sheet is said, per sheet, and not t
   openxlsx::writeData(wb, "records", r1)
   openxlsx::saveWorkbook(wb, xl, overwrite = TRUE)
   msgs <- character()
-  r <- withCallingHandlers(tfl_import_spec_xlsx(d, xl, write = TRUE),
+  r <- withCallingHandlers(tflspec:::tfl_import_spec_xlsx(d, xl, write = TRUE),
                            message = function(m) { msgs <<- c(msgs, conditionMessage(m)); invokeRestart("muffleMessage") })
   expect_identical(r$ignored, "records")
   expect_length(msgs, 1L)
@@ -340,7 +343,7 @@ test_that("an edit to the records or objects sheet is said, per sheet, and not t
   openxlsx::writeData(wb, "objects", o1)
   openxlsx::saveWorkbook(wb, xl, overwrite = TRUE)
   msgs <- character()
-  r2 <- withCallingHandlers(tfl_import_spec_xlsx(d, xl, write = FALSE),
+  r2 <- withCallingHandlers(tflspec:::tfl_import_spec_xlsx(d, xl, write = FALSE),
                             message = function(m) { msgs <<- c(msgs, conditionMessage(m)); invokeRestart("muffleMessage") })
   expect_setequal(r2$ignored, c("records", "objects"))
   expect_length(msgs, 2L)

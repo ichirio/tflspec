@@ -6,8 +6,8 @@
 # traced to the params they read.
 
 #' @section tfl_template_data_fields():
-#' The data card's map of a series template's data rows (spec 1-10-17,
-#' tflplanner 3-6-6 .. 3-6-6-3): one row a field of each data row of the
+#' The data card's map of a series template's data rows (the data card of
+#' tflplanner's screen): one row a field of each data row of the
 #' template's definition (its `extends:` chain folded), the template's rows
 #' in their order, a row's fields in the order of the data row's
 #' definitions, `id`, `from`, `population`,
@@ -21,6 +21,9 @@
 #' * `kind`: `"subject"` for a row with `population` (the subjects), else
 #'   `"records"` (a row with `subjects_in`, or one made from another row).
 #' * `field`: the row's key.
+#' * `item`: for a `where` list (its conditions joined by `&`), 1 .. k, a
+#'   map row each condition, in the list's order; `NA` for any other field
+#'   (a `where` of one condition included).
 #' * `input`, `tier`, `rows`, `default`, `default_kind`, `label_en`,
 #'   `label_ja`: the key's GUI type, display attribute, the kind of data row
 #'   it is for (`subject`, `records`, `all`), what a blank key is (a list
@@ -106,20 +109,37 @@ tfl_template_data_fields <- function(template, series_dir = NULL) {
     rid <- .tdf_text(r[["id"]])
     for (k in keys) {
       v <- r[[k]]
-      text <- .tdf_text(v)
-      tr <- .tdf_trace_names(.tdf_spots(v), params, derive, memo)
-      one <- regmatches(text, regexec(paste0("^", .tr_ref_re, "$"), text, perl = TRUE))[[1L]]
-      edit <- if (length(one) == 2L && one[[2L]] %in% params) "param" else
-        if (length(tr$params)) "part" else "fixed"
-      rows[[length(rows) + 1L]] <- list(row_id = rid, kind = kind, field = k, text = text,
-                                        params = tr$params, via = tr$via, edit = edit)
+      # (a `where` list: a map row each condition, its `item` 1 .. k)
+      is_list <- identical(k, "where") && .tdf_is_list(v)
+      each <- if (is_list) v else list(v)
+      for (j in seq_along(each)) {
+        rows[[length(rows) + 1L]] <- c(list(row_id = rid, kind = kind, field = k,
+                                            item = if (is_list) j else NA_integer_),
+                                       .tdf_field(each[[j]], params, derive, memo))
+      }
     }
   }
   chr <- function(k) vapply(rows, function(x) x[[k]], "")
   lst <- function(k) I(lapply(rows, function(x) x[[k]]))
   data.frame(order = seq_along(rows), row_id = chr("row_id"), kind = chr("kind"),
-             field = chr("field"), text = chr("text"), params = lst("params"), via = lst("via"),
+             field = chr("field"), item = vapply(rows, function(x) as.integer(x$item), 1L),
+             text = chr("text"), params = lst("params"), via = lst("via"),
              edit = chr("edit"), stringsAsFactors = FALSE)
+}
+
+# A value that is a list (not a map, not one `!r`)
+.tdf_is_list <- function(v) {
+  is.list(v) && !is.object(v) && is.null(names(v))
+}
+
+# One field's (or `where` item's) text, params, computed values and edit
+.tdf_field <- function(v, params, derive, memo) {
+  text <- .tdf_text(v)
+  tr <- .tdf_trace_names(.tdf_spots(v), params, derive, memo)
+  one <- regmatches(text, regexec(paste0("^", .tr_ref_re, "$"), text, perl = TRUE))[[1L]]
+  edit <- if (length(one) == 2L && one[[2L]] %in% params) "param" else
+    if (length(tr$params)) "part" else "fixed"
+  list(text = text, params = tr$params, via = tr$via, edit = edit)
 }
 
 # The "{name}" names of a value, its "{{" and "}}" (a brace each) left out

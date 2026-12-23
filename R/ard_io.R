@@ -89,6 +89,13 @@
 #' @return `path`, invisibly, with the attribute `lost`: what the format
 #'   could not keep.
 #' @seealso [tfl_read_ard()]
+#' @examples
+#' ard <- data.frame(variable = "AGE", stat_name = c("N", "mean"),
+#'                   stat_label = c("n", "Mean"), stat = I(list(20L, 47.5)))
+#' f <- tempfile(fileext = ".rds")
+#' tfl_write_ard(ard, f)
+#' tfl_read_ard(f)
+#' unlink(f)
 #' @export
 tfl_write_ard <- function(ard, path, format = NULL, shape = c("rows", "nested"),
                           xpt_version = 8L) {
@@ -212,8 +219,18 @@ tfl_write_ard <- function(ard, path, format = NULL, shape = c("rows", "nested"),
 #' @param format As [tfl_write_ard()]; `NULL` from the extension (`.csv` too).
 #' @return A cards ARD (class `card` when cards is installed).
 #' @seealso [tfl_write_ard()]
+#' @examples
+#' ard <- data.frame(variable = "AGE", stat_name = c("N", "mean"),
+#'                   stat_label = c("n", "Mean"), stat = I(list(20L, 47.5)))
+#' f <- tempfile(fileext = ".rds")
+#' tfl_write_ard(ard, f)
+#' tfl_read_ard(f)
+#' unlink(f)
 #' @export
 tfl_read_ard <- function(path, format = NULL) {
+  if (is.character(path) && length(path) == 1L && !file.exists(path)) {
+    .ard_stop(sprintf("tfl_read_ard(): no file %s.", path))
+  }
   if (is.null(format) && tolower(tools::file_ext(path)) == "csv") format <- "csv"
   format <- if (identical(format, "csv")) "csv" else .ard_io_format(path, format)
   if (format == "rds") return(readRDS(path))

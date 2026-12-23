@@ -396,6 +396,9 @@
     }
   }
   analyses <- analyses[!out_of %in% cannot]
+  if (length(cannot) && !length(analyses)) {
+    warning(.ars_siera_none("tfl_ars(profile = \"siera\")", un), call. = FALSE)
+  }
 
   # each output's subject count first
   outs <- vapply(ars$outputs, `[[`, "", "id")
@@ -507,4 +510,15 @@
     }
   }
   out
+}
+
+# The words for an event the siera profile left no output in: each output
+# it left out and why (the unmapped rows of item "siera"), and what to do
+.ars_siera_none <- function(fn, un) {
+  un <- un[un$item %in% "siera", , drop = FALSE]
+  why <- if (nrow(un)) paste0(" It left out ", paste(sprintf("%s (%s)", un$where,
+    sub("^siera cannot run it: ", "", un$reason)), collapse = "; "), ".")
+  paste0(fn, ": siera can run none of the outputs, so the event has no analysis.", why,
+         " siera needs at least three analyses in an output, each grouped;",
+         " or make the ARD with tfl_build_ard().")
 }

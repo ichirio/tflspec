@@ -138,11 +138,13 @@
   from <- list(params = character(), defaults = character(), data = character(),
                analysis = character(), groups = character(), content = character())
   untyped <- character()
+  removed <- character()
   for (i in seq_along(defs)) {
     r <- .tpl_def_over(out, defs[[i]], chain[[i]], from)
     out <- r$def
     from <- r$from
     untyped <- c(setdiff(untyped, c(r$typed, r$removed)), r$untyped)
+    removed <- c(removed, r$removed)
   }
   pf <- character()
   for (i in seq_along(defs)) {
@@ -155,8 +157,13 @@
   kinds <- if (nrow(items)) Reduce(intersect, strsplit(items$kinds, "|", fixed = TRUE),
                                    .tpl_kinds_table()$kinds) else character()
   style <- .tpl_chain_style(defs, chain, is_style)
+  # (`removed`: the params a definition of the chain takes away with
+  # `!unset`, and no later one gives again; `content_layers`: each
+  # definition's own cards, root first)
   structure(out, chain = chain, file = leaf, files = files, from = from, untyped = unique(untyped),
-            kinds = kinds, kind_items = items, style = style)
+            kinds = kinds, kind_items = items, style = style,
+            removed = setdiff(unique(removed), names(out[["params"]])),
+            content_layers = lapply(defs, function(d) d[["content"]]), multi = lin$multi)
 }
 
 # The names a definition's `extends:` gives (`p` as read: one name, or a
@@ -206,6 +213,14 @@
     c(.tpl_chain_read(p, pf, dir, handlers, template, study_dir, c(path, nm)), list(parent = p))
   })
   if (length(subs) > 1L) .tpl_extends_overlap_check(subs, nm, template, report = several)
+  # (a definition that extends several: the parents that have processing,
+  # for the check, SR1187; a report's several templates are 5-7-3's)
+  multi <- unlist(lapply(subs, function(s) s$multi), recursive = FALSE)
+  if (length(subs) > 1L && !several) {
+    proc <- vapply(subs, function(s) !all(vapply(s$defs, .tpl_is_style_def, NA)), NA)
+    multi <- c(multi, list(list(definition = nm, parents = vapply(subs, function(s) s$parent, ""),
+                                processing = proc)))
+  }
   defs <- list()
   names <- character()
   files <- character()
@@ -215,17 +230,17 @@
     names <- c(names, s$names[new])
     files <- c(files, s$files[new])
   }
-  list(defs = c(defs, list(y)), names = c(names, nm), files = c(files, f))
+  list(defs = c(defs, list(y)), names = c(names, nm), files = c(files, f), multi = multi)
 }
 
 # The steps a definition as read (`y`) writes (canon 12-07): data,
-# analysis, content and page by its blocks (`figure:` the content), a
-# param in its own `step:`, `figure_style` one item of its own
+# analysis, content and page by its blocks, a param in its own `step:`,
+# `figure_style` one item of its own
 .tpl_def_steps <- function(y) {
   out <- character()
-  for (k in intersect(names(y), c(.arg_steps, "figure", "figure_style"))) {
+  for (k in intersect(names(y), c(.arg_steps, "figure_style"))) {
     if (is.null(y[[k]]) || .tpl_is_unset(y[[k]])) next
-    out <- c(out, if (k == "figure") "content" else k)
+    out <- c(out, k)
   }
   ps <- y[["params"]]
   if (is.list(ps) && !is.object(ps)) {
@@ -318,7 +333,7 @@
 
 # One definition file as read (an empty file: an empty map)
 .tpl_def_read <- function(f, handlers) {
-  y <- .yaml_read(f, handlers = handlers)
+  y <- .yaml_read_spec(f, handlers = handlers)
   if (is.null(y)) y <- list()
   if (!is.list(y) || (length(y) && !.series_is_map(y))) {
     stop(f, ": a template definition is a map of its keys.", call. = FALSE)
@@ -373,6 +388,7 @@
   } else {
     .spec_keys_raise(.spec_keys_find(y, "template", file))
   }
+  .spec_keys_raise(.page_key_problems(y[["page"]], file))
   nm <- y[["name"]]
   if (!is.character(nm) || length(nm) != 1L || is.na(nm) || !identical(nm, stem)) {
     if (is.null(nm) && !is.null(study_dir) && !is.null(template)) {
@@ -521,13 +537,16 @@
 # Rows by `id:` (a template's data and analysis rows over its parent's, a
 # report's data rows over its template's): a row of an id already there is
 # rewritten key by key -- a row with `code:` (not `!unset`) replaces it
-# whole --, a key written `~` keeps the one above, a new id is appended,
+# whole; `where:` and `then:` are added to the key above (.row_both(), SR1379,
+# SR1380) --, a key written `~` keeps the one above, a new id is appended,
 # `!unset {id: x}` removes the row of id x (one there must be), a key written
 # `!unset` in a same-id row removes that key (in a new row it is dropped).  A list that
 # is not rows (a figure's data map, the steps form) replaces whole.  `nm`,
 # the definition (or "report") the rows come from, recorded in `from` by
-# id.  list(rows, from)
-.rows_over <- function(base, over, nm = "report", from = character(), where = nm) {
+# id.  `rename`: a report's data rows (spec 1-10-17-3): a row of an id
+# already there with `new_id:` is renamed in place (.data_row_rename()).
+# list(rows, from, renamed: the old ids by their new ids)
+.rows_over <- function(base, over, nm = "report", from = character(), where = nm, rename = FALSE) {
   is_rows <- function(x) is.null(x) || (is.list(x) && !is.object(x) && is.null(names(x)))
   if (!is_rows(base) || !is_rows(over)) return(list(rows = over, from = character()))
   rows <- base %||% list()
@@ -535,8 +554,20 @@
     id <- if (is.list(e) && !is.object(e)) e[["id"]]
     as.character(unlist(id) %||% NA_character_)[1L]
   }, "")
+  renamed <- character()
+  over_ids <- vapply(over %||% list(), function(e) {
+    if (is.list(e) && !is.object(e)) as.character(unlist(e[["id"]]) %||% NA_character_)[1L] else NA_character_
+  }, "")
   for (r in over %||% list()) {
     if (is.null(r)) next
+    nid <- if (is.list(r) && !is.object(r)) r[["new_id"]]
+    if (!is.null(nid)) {
+      if (!rename) {
+        stop(sprintf("%s: `new_id:` renames a template's data row in a report; it is not a key of this list.", where),
+             call. = FALSE)
+      }
+      r[["new_id"]] <- NULL
+    }
     if (.tpl_is_unset(r)) {
       id <- .tpl_unset_id(r)
       k <- if (!is.na(id)) match(id, ids()) else NA_integer_
@@ -551,20 +582,170 @@
     }
     id <- if (is.list(r) && !is.object(r)) as.character(unlist(r[["id"]]) %||% NA_character_)[1L] else NA_character_
     k <- if (is.na(id)) NA_integer_ else match(id, ids())
+    if (!is.null(nid)) {
+      new <- .data_row_rename_id(nid, id, k, ids(), over_ids, where)
+      if (!identical(new, id)) renamed[[new]] <- id
+    }
     if (is.na(k)) {
       if (is.list(r) && !is.object(r)) r <- r[!vapply(r, .tpl_is_unset, logical(1))]
+      if (is.list(r) && is.character(r[["then"]])) attr(r[["then"]], "tfl_owner") <- nm
       rows <- c(rows, list(r))
     } else if (!is.null(r[["code"]]) && !.tpl_is_unset(r[["code"]])) {
       rows[[k]] <- r
     } else {
       for (key in names(r)) {
         if (is.null(r[[key]])) next
-        if (.tpl_is_unset(r[[key]])) rows[[k]][key] <- NULL else rows[[k]][key] <- list(r[[key]])
+        if (.tpl_is_unset(r[[key]])) {
+          rows[[k]][key] <- NULL
+        } else if (key %in% .row_both_keys && is.null(r[["code"]]) && !is.null(rows[[k]][[key]]) &&
+                   !.tpl_is_unset(rows[[k]][[key]])) {
+          # (both keys hold: the row above's and this one's; see .row_both())
+          rows[[k]][key] <- list(.row_both(key, rows[[k]][[key]], r[[key]], nm, id,
+                                           if (id %in% names(from)) from[[id]], where))
+        } else {
+          v <- r[[key]]
+          if (identical(key, "then") && is.character(v)) attr(v, "tfl_owner") <- nm
+          rows[[k]][key] <- list(v)
+        }
       }
+    }
+    if (!is.null(nid) && !identical(new, id)) {
+      rows[[k]] <- .data_row_rename(rows[[k]], new)
+      from <- from[names(from) != id]
+      id <- new
     }
     if (!is.na(id)) from[[id]] <- nm
   }
-  list(rows = rows, from = from)
+  list(rows = rows, from = from, renamed = renamed)
+}
+
+# ---- a report renames a template's data row (spec 1-10-17-3, SR1361) -------
+# `{id: adsl_sub, new_id: my_adsl}`: the row of that id is merged as any row
+# (the other keys of the entry apply), then its `id` is the new one, at its
+# place.  What the TEMPLATE wrote that names the row follows it
+# (.tpl_follow_rename(): whole values, and the symbols of its R code); a
+# reference the REPORT wrote with the old id is a check error
+# (.tpl_dangling_rows()).  What is not written follows too, a records row's
+# blank `subjects_in` (.data_rows_subjects_follow()).
+
+# The new id, or a stop: it must be a valid id, the entry must name a row of
+# the template (`k`), and no other row (the template's, or one the report
+# writes) has it
+.data_row_rename_id <- function(nid, id, k, ids, over_ids, where) {
+  new <- if (is.character(nid) && length(nid) == 1L && !is.na(nid)) trimws(nid) else NA_character_
+  if (is.na(new) || !.adata_name_ok(new)) {
+    stop(sprintf(paste0("%s: `new_id: %s` is not an id: R's name, a lower-case letter first, then ",
+                        "lower-case letters, digits, _ or ."),
+                 where, paste(as.character(unlist(nid)), collapse = ", ")), call. = FALSE)
+  }
+  if (is.na(id) || is.na(k)) {
+    stop(sprintf("%s: `new_id: %s` is on %s, which is no row of the template (the ids: %s); `new_id:` renames one.",
+                 where, new, if (is.na(id)) "an entry with no `id:`" else paste0("`id: ", id, "`"),
+                 paste(stats::na.omit(ids), collapse = ", ")), call. = FALSE)
+  }
+  if (!identical(new, id) && (new %in% ids || new %in% over_ids)) {
+    stop(sprintf("%s: `new_id: %s` (of `%s`) is the id of another data row; give it a name no row has.",
+                 where, new, id), call. = FALSE)
+  }
+  new
+}
+
+# The renames a report's data rows write, old id by new id (the entry's own
+# `id` and `new_id`; what is not a name is left to .data_row_rename_id())
+.data_rows_renames <- function(data) {
+  if (!is.list(data) || !is.null(names(data))) return(character())
+  one <- function(e) {
+    if (!is.list(e) || inherits(e, "tfl_unset")) return(NULL)
+    id <- e[["id"]]
+    nid <- e[["new_id"]]
+    if (is.character(id) && is.character(nid) && length(id) == 1L && length(nid) == 1L &&
+        !is.na(id) && !is.na(nid) && !identical(trimws(nid), id)) stats::setNames(trimws(nid), id)
+  }
+  unlist(lapply(data, one))
+}
+
+# What the TEMPLATE wrote that names a renamed row reads the new id (`renames`:
+# old id by new id): a value that is the id, anywhere in `x` but the keys that
+# name or describe a thing.  The report's own references are not touched
+# (they stay check errors).  The template's R code (`!r`, or a derived value) names the row as an
+# object: .r_symbols_renamed().
+.tpl_follow_rename <- function(x, renames) {
+  if (!length(renames) || is.null(x) || inherits(x, "tfl_unset")) return(x)
+  if (inherits(x, "tfl_r")) {
+    for (i in seq_along(x)) x[i] <- .r_symbols_renamed(as.character(unclass(x))[i], renames)
+    return(x)
+  }
+  if (is.list(x)) {
+    skip <- c("id", "label", "note", "description", "help", "title", "name", "params")
+    for (k in seq_along(x)) {
+      if (!is.null(names(x)) && names(x)[k] %in% skip) next
+      x[k] <- list(.tpl_follow_rename(x[[k]], renames))
+    }
+    return(x)
+  }
+  if (is.character(x) && !is.object(x)) {
+    hit <- !is.na(x) & x %in% names(renames)
+    x[hit] <- unname(renames[x[hit]])
+    # (a text of R: a derived value, `!r` aside; a text that does not parse stays)
+    for (i in which(!hit)) x[i] <- .r_symbols_renamed(x[i], renames)
+  }
+  x
+}
+
+# R code with the names of renamed objects (`renames`: old by new) replaced:
+# the parser's SYMBOL tokens only, each at its place, so the layout, strings
+# and comments stay as written.  Not a name after `$` or `@`, not an
+# argument's name (SYMBOL_SUB), not a call's (SYMBOL_FUNCTION_CALL).  Code
+# that does not parse is left as it is (the check reports it).  The limit: a
+# column named exactly like the data row, in a pipe, is the object to the
+# parser and is renamed with it.
+.r_symbols_renamed <- function(text, renames) {
+  if (is.na(text) || !any(vapply(names(renames), grepl, NA, x = text, fixed = TRUE))) return(text)
+  pd <- tryCatch(utils::getParseData(parse(text = text, keep.source = TRUE)), error = function(e) NULL)
+  if (is.null(pd)) return(text)
+  pd <- pd[pd$terminal, , drop = FALSE]
+  pd <- pd[order(pd$line1, pd$col1), , drop = FALSE]
+  after_dollar <- c(FALSE, pd$token[-nrow(pd)] %in% c("'$'", "'@'"))
+  hit <- which(pd$token == "SYMBOL" & pd$text %in% names(renames) & !after_dollar)
+  if (!length(hit)) return(text)
+  lines <- strsplit(text, "\n", fixed = TRUE)[[1L]]
+  for (k in rev(hit)) {
+    l <- pd$line1[k]
+    # (the parser's columns count a tab up to the next 8: the character there)
+    cols <- Reduce(function(n, ch) if (ch == "\t") (n %/% 8L + 1L) * 8L else n + 1L,
+                   strsplit(lines[l], "")[[1L]], accumulate = TRUE, 0L)[-1L]
+    at <- match(pd$col1[k], cols)
+    lines[l] <- paste0(substr(lines[l], 1L, at - 1L), renames[[pd$text[k]]],
+                       substr(lines[l], at + nchar(pd$text[k]), nchar(lines[l])))
+  }
+  paste(lines, collapse = "\n")
+}
+
+.data_row_rename <- function(row, new) {
+  row[["id"]] <- new
+  row
+}
+
+# After the rows are filled: a records row with no `subjects_in` keeps the
+# subjects of the subject-level row `adsl_sub` (.adata_subjects_in_default(),
+# SR0237); once that row is renamed (`renamed`: old ids by new ids), the
+# default is the row at its new id.  The same rows as the default takes
+.data_rows_subjects_follow <- function(rows, renamed) {
+  sid <- "adsl_sub"   # (as .adata_subjects_in_default() reads it)
+  new <- names(renamed)[renamed %in% sid]
+  if (length(new) != 1L || !length(rows) || !is.null(names(rows))) return(rows)
+  blank <- function(v) is.null(v) || inherits(v, "tfl_unset") || !length(v) ||
+    all(is.na(v) | !nzchar(trimws(as.character(unlist(v)))))
+  ids <- vapply(rows, function(e) as.character(unlist(e[["id"]]) %||% NA_character_)[1L], "")
+  for (i in seq_along(rows)) {
+    e <- rows[[i]]
+    if (!is.list(e) || is.na(ids[i]) || ids[i] == new) next
+    from <- as.character(unlist(e[["from"]]) %||% NA_character_)[1L]
+    if (is.na(from) || !blank(e[["subjects_in"]]) || !blank(e[["population"]]) || !blank(e[["code"]]) ||
+        toupper(from) %in% .subject_data() || !new %in% ids[seq_len(i - 1L)] || from %in% ids[seq_len(i - 1L)]) next
+    rows[[i]][["subjects_in"]] <- new
+  }
+  rows
 }
 
 # The cards over the cards above (plan 12.3): the creator cards
@@ -807,7 +988,7 @@
   res <- tryCatch(.report_fold_series_tpl(o, study), error = function(e) NULL)
   if (!is.null(res)) {
     src_ids <- .tpl_fig_source_ids(o, study, id, outs)
-    rows[[2L]] <- .tpl_dangling_rows(res, id, ts$name, src_ids)
+    rows[[2L]] <- .tpl_dangling_rows(res, id, ts$name, src_ids, .obj_study_datasets(study))
     # (a source table that is not in the study: one row, not one a card)
     if (!is.null(attr(src_ids, "missing"))) {
       rows[[length(rows) + 1L]] <- .check_rows(
@@ -817,7 +998,10 @@
                           attr(src_ids, "missing")))
     }
     rows[[length(rows) + 1L]] <- .tpl_ard_arg_rows(def, o, study, id, ts$name)
+    # (the report's own data rows and the template's analyses, SR1393 K32, SR1394 K33)
+    rows[[length(rows) + 1L]] <- .tpl_data_row_rows(o, res, study, id, ts$name)
   }
+  rows[[length(rows) + 1L]] <- .tpl_two_processing_rows(def, id, ts$name)
   pfrom <- attr(def, "from")$params
   for (p in attr(def, "untyped")) {
     rows[[length(rows) + 1L]] <- .check_rows(
@@ -834,6 +1018,30 @@
                         length(chain), paste(chain, collapse = " -> "), .tpl_chain_note_depth))
   }
   do.call(rbind, rows)
+}
+
+# A definition of the chain whose `extends:` takes over two or more
+# templates that have processing (params, data, analysis rows: more than a
+# style's page and cards), SR1187: an error row naming the template, the
+# definition and the parents with processing.  One with processing, and any
+# number of styles, is allowed.
+.tpl_two_processing_rows <- function(def, id, template) {
+  out <- list()
+  series <- sub("/.*$", "", template)
+  for (m in attr(def, "multi")) {
+    proc <- m$parents[m$processing]
+    if (length(proc) < 2L) next
+    out[[length(out) + 1L]] <- .check_rows(
+      output_id = id, part = "template", item = sprintf("%s/%s: extends", series, m$definition),
+      level = "error",
+      message = sprintf(paste0("template %s: `%s` extends %s, and %s have processing (params, data, ",
+                               "analysis rows); a definition extends one template with processing, and ",
+                               "any number of styles. Extend one of them, and write what the other ",
+                               "does in `%s` or in a style."),
+                        template, m$definition, paste(m$parents, collapse = ", "),
+                        paste(proc, collapse = " and "), m$definition))
+  }
+  if (length(out)) do.call(rbind, out) else .check_rows()
 }
 
 # The kind stop (plan 12.4): a report of kind `rk` on a definition `def`
@@ -886,13 +1094,22 @@
             source = src$id)
 }
 
-# A resolved template report's (`out`) ids that name nothing: an analysis
+# A resolved template report's (`out`) ids that name nothing: a data row's
+# `subjects_in`, `join` data or `from` that is no data row's id
+# (.tpl_row_refs_dangling(); `datasets`: the study's), an analysis
 # row's `data:` that is no data row's id, a card's `analysis_id` that is no
 # analysis row's id (not when an analysis row makes its ids, `analyses:
 # {per: }`).  An error row each.  `more_ids`: the ids of the ARD the report
 # reads besides its own (a figure's source table's, .tpl_fig_source_ids());
 # NA: not known, no card is checked.
-.tpl_dangling_rows <- function(out, id, template, more_ids = character()) {
+.tpl_dangling_rows <- function(out, id, template, more_ids = character(), datasets = character()) {
+  # (a row the report renamed, `new_id:`, 1-10-17-3: what still names the old id says so)
+  renamed <- attr(out, "renamed")
+  was <- function(ref) {
+    if (length(ref) == 1L && !is.na(ref) && ref %in% names(renamed)) {
+      sprintf("; the row was renamed to `%s`", renamed[[ref]])
+    } else ""
+  }
   row_ids <- function(rows) {
     if (!is.list(rows) || !is.null(names(rows))) return(character())
     as.character(unlist(lapply(rows, function(r) if (is.list(r)) as.character(unlist(r[["id"]]))[1L])))
@@ -902,14 +1119,70 @@
   an_ids <- row_ids(an)
   item <- character()
   msg <- character()
-  if (length(data_ids) && is.list(an) && is.null(names(an))) {
+  # a data row's `subjects_in`, `join`'s data and `from` (when it names a
+  # row: an R name of a data row, not a dataset) that no row has -- a
+  # template row's id a report renamed (tflplanner 3-6-6-2, #1383 E)
+  rows <- .tpl_data_rows_of(out)
+  ref <- .tpl_row_refs_dangling(rows, datasets, renamed)
+  if (length(ref$item)) {
+    item <- c(item, ref$item)
+    msg <- c(msg, ref$msg)
+  }
+  if (is.list(an) && is.null(names(an))) {
     for (a in an) {
       d <- if (is.list(a)) a[["data"]]
       if (is.character(d) && length(d) == 1L && !is.na(d) && !grepl("{", d, fixed = TRUE) &&
           !d %in% data_ids) {
         item <- c(item, sprintf("analysis: %s: data", as.character(unlist(a[["id"]]))[1L] %||% "?"))
-        msg <- c(msg, sprintf("`data: %s` names no data row (the data rows: %s).", d,
-                              paste(data_ids, collapse = ", ")))
+        # (SR1395, K34: neither the template nor the report has the row it reads: what to add)
+        msg <- c(msg, sprintf(paste0("`data: %s` names no data row (the data rows: %s)%s. Add the row to the ",
+                                     "report's `data:`: `- {id: %s, from: <a dataset or a row>, population: <the ",
+                                     "set> or subjects_in: <a row>, where: <the condition>}`."), d,
+                              if (length(data_ids)) paste(data_ids, collapse = ", ") else "none",
+                              was(d), d))
+      }
+    }
+  }
+  # what else still reads a renamed row by its old id: a denominator, and R
+  # code (a condition, a column made, `then:`) that names it as an object
+  if (length(renamed) && is.list(an) && is.null(names(an))) {
+    for (a in an) {
+      if (!is.list(a)) next
+      aid <- as.character(unlist(a[["id"]]))[1L] %||% "?"
+      dn <- a[["denominator"]]
+      if (is.character(dn) && length(dn) == 1L && !is.na(dn) && dn %in% names(renamed)) {
+        item <- c(item, sprintf("analysis: %s: denominator", aid))
+        msg <- c(msg, sprintf("`denominator: %s` names no data row (the data rows: %s)%s.", dn,
+                              paste(data_ids, collapse = ", "), was(dn)))
+      }
+    }
+  }
+  if (length(renamed)) {
+    # (every value of a row, an item or a card: R by its parsed names, a text
+    # that is the id; `skip`: the keys read above, and the names of things)
+    skip_row <- c("id", "from", "subjects_in", "join")
+    skip_item <- c("id", "data", "denominator", "label", "note", "purpose", "reason")
+    cards <- out$content
+    each <- c(lapply(rows, function(r) list(who = sprintf("data: %s", as.character(unlist(r[["id"]]))[1L]),
+                                            x = r[setdiff(names(r), skip_row)])),
+              lapply(if (is.list(an) && is.null(names(an))) an else list(), function(a) {
+                list(who = sprintf("analysis: %s", as.character(unlist(a[["id"]]))[1L] %||% "?"),
+                     x = if (is.list(a)) a[setdiff(names(a), skip_item)])
+              }),
+              # (a table's source, `rework: {source: dataset, data: rec_sub}`)
+              if (is.list(out$data) && !is.null(names(out$data))) {
+                list(list(who = "content: rework", x = out$data))
+              },
+              lapply(if (is.list(cards) && !inherits(cards, "tfl_r") && is.null(names(cards))) cards else list(),
+                     function(it) {
+                       list(who = sprintf("content: %s", if (is.list(it)) it$fn %||% "a card" else "a card"),
+                            x = if (is.list(it)) it$args else NULL)
+                     }))
+    for (e in each) for (old in names(renamed)) {
+      if (.tpl_reads_name(e$x, old)) {
+        item <- c(item, paste0(e$who, ": R"))
+        msg <- c(msg, sprintf("`%s` is read here, and it is no data row (the data rows: %s)%s.", old,
+                              paste(data_ids, collapse = ", "), was(old)))
       }
     }
   }
@@ -940,4 +1213,260 @@
   if (!length(item)) return(.check_rows())
   .check_rows(output_id = id, part = "template", item = paste0(template, ": ", item), level = "error",
               message = msg)
+}
+
+# A resolved report's data rows: its ARD's, else a figure's flat `data:` list
+.tpl_data_rows_of <- function(out) {
+  keep <- function(rows) {
+    if (!is.list(rows) || !is.null(names(rows))) return(list())
+    Filter(function(r) is.list(r) && !inherits(r, "tfl_unset"), rows)
+  }
+  rows <- keep(out$ard$analysis_data)
+  if (!length(rows) && identical(as.character(out$kind %||% "")[1L], "figure")) rows <- keep(out$data)
+  rows
+}
+
+# The data rows' references to a row no row has: `subjects_in`, `join`'s
+# `data`, and `from` when it is an R name of a data row (a lower-case
+# letter first) and not a dataset of the study (`datasets`).  A text with
+# a "{name}" left (not filled) is not looked at.  list(item, msg)
+.tpl_row_refs_dangling <- function(rows, datasets = character(), renamed = character()) {
+  one <- function(v) {
+    v <- as.character(unlist(v))
+    if (length(v) != 1L || is.na(v) || !nzchar(v) || grepl("{", v, fixed = TRUE)) NA_character_ else trimws(v)
+  }
+  ids <- vapply(rows, function(r) one(r[["id"]]), "")
+  ids <- ids[!is.na(ids)]
+  have <- if (length(ids)) paste(ids, collapse = ", ") else "none"
+  item <- character()
+  msg <- character()
+  bad <- function(rid, key, ref) {
+    item <<- c(item, sprintf("data: %s: %s", rid, key))
+    msg <<- c(msg, sprintf("data row `%s`: `%s: %s` names no data row (the data rows: %s)%s.",
+                           rid, key, ref, have,
+                           if (ref %in% names(renamed)) sprintf("; the row was renamed to `%s`", renamed[[ref]]) else ""))
+  }
+  for (r in rows) {
+    rid <- one(r[["id"]])
+    if (is.na(rid)) next
+    s <- one(r[["subjects_in"]])
+    if (!is.na(s) && !identical(s, "none") && !s %in% ids) bad(rid, "subjects_in", s)
+    f <- one(r[["from"]])
+    if (!is.na(f) && .adata_name_ok(f) && !f %in% ids && !toupper(f) %in% toupper(datasets)) {
+      bad(rid, "from", f)
+    }
+    jn <- r[["join"]]
+    jd <- if (is.list(jn) && !inherits(jn, "tfl_unset")) {
+      if (!is.null(names(jn))) jn <- list(jn)
+      vapply(jn, function(m) if (is.list(m)) one(m[["data"]]) else NA_character_, "")
+    } else if (!is.na(one(jn))) {
+      vapply(.join_parts(one(jn)), function(j) if (is.null(j)) NA_character_ else j$data, "")
+    }
+    for (d in unique(stats::na.omit(jd))) if (!d %in% ids) bad(rid, "join", d)
+  }
+  list(item = item, msg = msg)
+}
+
+# Does any value in `x` (a list, as deep as it goes) read the name `old`: R
+# (`!r`, or a text that parses) by the names of its parsed code -- a string or
+# a comment is no name --, an R text that does not parse by its words, any
+# other text only when it is the name itself
+.tpl_reads_name <- function(x, old) {
+  if (is.null(x) || inherits(x, "tfl_unset")) return(FALSE)
+  if (is.data.frame(x) || (is.list(x) && !inherits(x, "tfl_r"))) {
+    return(any(vapply(unclass(x), .tpl_reads_name, NA, old = old)))
+  }
+  if (!is.character(x) && !inherits(x, "tfl_r")) return(FALSE)
+  v <- as.character(unclass(x))
+  is_r <- inherits(x, "tfl_r")
+  any(vapply(v[!is.na(v)], function(t) {
+    e <- tryCatch(parse(text = t, keep.source = FALSE), error = function(err) NULL)
+    if (!is.null(e)) return(old %in% all.names(e))
+    is_r && grepl(paste0("(^|[^A-Za-z0-9._])", gsub(".", "\\.", old, fixed = TRUE), "($|[^A-Za-z0-9._])"), t)
+  }, NA))
+}
+
+
+# the keys of a data row that are added to the row above's (SR1379, SR1380)
+.row_both_keys <- c("then", "where")
+
+# ---- a row's `then:` and `where:` written in two places hold both ----------
+# A data row of an id the definition above has (a report's over its template's,
+# a template's over the one it extends): `where:` adds its conditions to the
+# row above's (those of the row above first; one that stands in both once), and
+# `then:` runs before the row above's step (the nearest to the report first).
+# `!unset` takes the row above's key away (the key is then the row's own
+# alone), `code:` replaces the row whole.  To replace a condition or a step of
+# a template, give the row's work to a data row of its own (another id, with
+# `code:` or what the analysis reads) -- the template's row stays what it is.
+# `base_owner`: the definition that wrote the row above (the owner of a step
+# is kept on it, `tfl_owner`, as the comment of the written program)
+.row_both <- function(key, base, over, nm, id, base_owner, where) {
+  if (identical(key, "where")) {
+    return(.where_both(base, over, paste0("the template", if (!is.null(base_owner)) paste0(" ", base_owner)),
+                       if (nm == "report") "the report" else paste0("the template ", nm)))
+  }
+  .then_both(base, over, nm, id, base_owner, where)
+}
+
+# The same R text? Compared as parsed expressions (a blank, a line break, a
+# quote style do not make two conditions); as trimmed text when one does not
+# parse (it has a `{name}` still to fill)
+.r_same <- function(a, b) {
+  a <- as.character(unclass(a))[1L]
+  b <- as.character(unclass(b))[1L]
+  pa <- tryCatch(str2lang(a), error = function(e) NULL)
+  pb <- tryCatch(str2lang(b), error = function(e) NULL)
+  if (is.null(pa) || is.null(pb)) return(identical(trimws(a), trimws(b)))
+  identical(pa, pb)
+}
+
+# A step's text with `|>` put after its last code, on that line, whatever
+# follows (a comment, a blank line, CRLF): the text parsed (a `{name}` still
+# to fill read as a name of the same length), the pipe set after the last
+# token that is not a comment
+.pipe_after <- function(x) {
+  x <- gsub("\r\n?", "\n", as.character(unclass(x))[1L])
+  x <- sub("[[:space:]]+$", "", x)
+  chk <- x
+  m <- gregexpr("\\{[^{}]*\\}", chk)
+  regmatches(chk, m) <- lapply(regmatches(chk, m), function(h) vapply(h, function(z) strrep("x", nchar(z)), ""))
+  pd <- tryCatch(utils::getParseData(parse(text = chk, keep.source = TRUE)), error = function(e) NULL)
+  if (!is.null(pd)) pd <- pd[pd$terminal & pd$token != "COMMENT", , drop = FALSE]
+  if (is.null(pd) || !nrow(pd)) {
+    # (it does not parse: the pipe at the end of the last line that has no comment)
+    return(paste0(x, " |>"))
+  }
+  last <- pd[which.max(pd$line2 * 100000L + pd$col2), ]
+  ln <- strsplit(x, "\n", fixed = TRUE)[[1L]]
+  ln[last$line2] <- paste0(substr(ln[last$line2], 1L, last$col2), " |>", substring(ln[last$line2], last$col2 + 1L))
+  paste(ln, collapse = "\n")
+}
+
+# the conditions of a `where` value, as they are (each with its class)
+.where_items <- function(x) {
+  if (is.null(x) || .tpl_is_unset(x)) return(list())
+  if (is.list(x) && is.null(names(x)) && !inherits(x, "tfl_r")) {
+    return(unlist(lapply(x, .where_items), recursive = FALSE))
+  }
+  it <- attr(x, "tfl_where_items")
+  if (!is.null(it)) return(lapply(it, if (inherits(x, "tfl_r")) tfl_r else identity))
+  if (length(x) == 1L && is.na(x)) return(list())
+  list(x)
+}
+
+.where_both <- function(base, over, base_owner = "the template", over_owner = "the report") {
+  # (a sentinel item `# condition of <whose>` stands before each owner's
+  # conditions; .where_join() reads it and says so in the written condition)
+  sentinel <- function(who) tfl_r(paste0("# condition of ", who))
+  is_sentinel <- function(v) is.character(v) && grepl("^# condition of ", as.character(unclass(v))[1L])
+  clean <- function(v) trimws(as.character(unclass(v))[1L])
+  b <- .where_items(base)
+  o <- Filter(Negate(is_sentinel), .where_items(over))
+  seen <- Filter(Negate(is_sentinel), b)
+  o <- o[!vapply(o, function(z) any(vapply(seen, function(y) .r_same(y, z), NA)), NA)]
+  if (!length(b) && !length(o)) return(NULL)
+  if (!length(o)) return(base)
+  if (!length(b)) return(over)
+  out <- c(if (!is_sentinel(b[[1L]])) list(sentinel(base_owner)), b, list(sentinel(over_owner)), o)
+  out
+}
+
+# the step of a `then` with no comment of its own, whose it is
+.then_owned <- function(x, owner, report) {
+  x <- as.character(unclass(x))[1L]
+  if (grepl("^# (the report's|step of) ", x)) return(x)
+  paste0(if (report) "# the report's step" else paste0("# step of the template ", owner), "\n", x)
+}
+
+.then_both <- function(base, over, nm, id, base_owner, where) {
+  btxt <- trimws(as.character(unclass(base))[1L])
+  otxt <- trimws(as.character(unclass(over))[1L])
+  if (.r_same(btxt, otxt)) return(over)
+  bo <- attr(base, "tfl_owner") %||% base_owner %||% "above"
+  tag <- inherits(over, "tfl_r") || inherits(base, "tfl_r")
+  res <- paste0(.pipe_after(.then_owned(over, nm, nm == "report")), "\n",
+                .then_owned(base, bo, FALSE))
+  if (tag) res <- tfl_r(res) else attr(res, "tfl_owner") <- nm
+  res
+}
+
+# After the rows are filled: of the steps of a row's `then:` (the pieces the
+# comments mark), a step that removes or renames a column a later one needs
+.rows_then_check <- function(rows, where) {
+  if (!is.list(rows) || !is.null(names(rows))) return(invisible())
+  for (r in rows) {
+    th <- if (is.list(r)) r[["then"]]
+    if (is.null(th) || !is.character(th)) next
+    th <- as.character(unclass(th))[1L]
+    if (!grepl("# step of the template ", th, fixed = TRUE)) next
+    seg <- strsplit(th, "\\|>[^\n]*\n(?=# (the report's|step of the template) )", perl = TRUE)[[1L]]
+    if (length(seg) < 2L) next
+    own <- function(x) {
+      m <- regmatches(x, regexpr("# step of the template [^\n]*", x))
+      if (length(m)) sub("# step of the template ", "", m) else "the report"
+    }
+    for (i in seq_len(length(seg) - 1L)) {
+      for (j in (i + 1L):length(seg)) {
+        .then_check_columns(seg[[i]], seg[[j]], as.character(unlist(r[["id"]]))[1L], where, own(seg[[j]]))
+      }
+    }
+  }
+  invisible()
+}
+
+# the columns a step removes or renames (select(-X), rename(new = X),
+# mutate(X = NULL)) that the step after it names: the message names the
+# column, the row and the report, not a failure of dplyr deep in the program
+.then_check_columns <- function(over, base, id, where, base_owner) {
+  e <- tryCatch(parse(text = over, keep.source = FALSE), error = function(err) NULL)
+  if (is.null(e)) return(invisible())
+  gone <- character()
+  walk <- function(x) {
+    if (is.call(x)) {
+      f <- x[[1L]]
+      fn <- if (is.call(f) && length(f) == 3L) as.character(f[[3L]]) else if (is.name(f)) as.character(f) else ""
+      args <- as.list(x)[-1L]
+      if (any(fn == c("select", "relocate"))) {
+        for (a in args) if (is.call(a) && as.character(a[[1L]])[1L] %in% c("-", "!")) {
+          gone <<- c(gone, setdiff(all.names(a[[2L]]), c("c", "all_of", "any_of", "starts_with", "ends_with", "contains")),
+                     unlist(lapply(all.vars(a[[2L]]), identity)))
+          gone <<- c(gone, unlist(Filter(is.character, as.list(a[[2L]]))))
+          if (is.call(a[[2L]])) gone <<- c(gone, unlist(lapply(as.list(a[[2L]])[-1L], function(z) if (is.character(z)) z)))
+        }
+      } else if (fn == "rename") {
+        for (a in args) if (is.name(a) || is.character(a)) gone <<- c(gone, as.character(a))
+      } else if (any(fn == c("mutate", "transmute"))) {
+        nm_ <- names(args)
+        for (i in seq_along(args)) if (is.null(args[[i]]) && nzchar(nm_[i] %||% "")) gone <<- c(gone, nm_[i])
+      }
+      for (a in as.list(x)) walk(a)
+    }
+  }
+  for (ex in e) walk(ex)
+  gone <- unique(gone[nzchar(gone)])
+  if (!length(gone)) return(invisible())
+  be <- tryCatch(parse(text = base, keep.source = FALSE), error = function(err) NULL)
+  if (is.null(be)) return(invisible())
+  need <- unique(c(all.names(be), unlist(lapply(utils::getParseData(parse(text = base, keep.source = TRUE))$text, identity))))
+  need <- gsub("^[\"']|[\"']$", "", need)
+  hit <- intersect(gone, need)
+  if (length(hit)) {
+    stop(sprintf(paste0("%s: the `then:` of data row `%s` removes or renames the column %s, which the step of %s ",
+                        "after it needs. Keep the column in the report's step, or take the template's step away with ",
+                        "`then: !unset` and do its work in the report's own."),
+                 where, id, paste0("`", hit, "`", collapse = ", "),
+                 if (identical(base_owner, "above")) "the template" else paste0("the template ", base_owner)),
+         call. = FALSE)
+  }
+  invisible()
+}
+
+# the rows without the `tfl_owner` of their steps
+.rows_strip_owner <- function(rows) {
+  if (!is.list(rows) || !is.null(names(rows))) return(rows)
+  lapply(rows, function(r) {
+    if (is.list(r) && !is.null(r[["then"]])) attr(r[["then"]], "tfl_owner") <- NULL
+    r
+  })
 }

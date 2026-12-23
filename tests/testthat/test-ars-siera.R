@@ -91,7 +91,8 @@ test_that("what siera needs beyond the model is checked", {
   sp$analyses <- sp$analyses[sp$analyses$output_id == "CI" &
                                sp$analyses$analysis_id != "RACE", ]
   sp$populations$where <- "SAFFL == \"Y\" & AGE >= 18"
-  ars <- tfl_ars(sp, profile = "siera")
+  # (its one output has two analyses: none left, said once)
+  expect_warning(ars <- tfl_ars(sp, profile = "siera"), "siera can run none of the outputs")
   ck <- tfl_check_ars(ars, schema = FALSE)
   expect_true(any(ck$field == "condition"))
   # the profile leaves out the output siera cannot run, and says why (#239);
@@ -204,4 +205,31 @@ test_that("the siera profile leaves out what siera cannot run, so the file runs 
   a2 <- tfl_ars(sp, profile = "siera", columns = list(ADAE = adae_cols))
   u2 <- tfl_ars_unmapped(a2)
   expect_match(u2$reason[u2$item == "siera" & u2$where == "T-AE"], "ADAE.TRTA", fixed = TRUE)
+})
+
+test_that("an event the siera profile leaves no output in: one warning, and tfl_ars_ard() says why (#1444)", {
+  # one output of one analysis: fewer than the three siera needs
+  sp <- tfl_ard_spec(list(
+    study = data.frame(key = "id", value = "USUBJID"),
+    datasets = data.frame(dataset = "ADSL", path = "adam/ADSL.rds"),
+    populations = data.frame(population_id = "SAF", dataset = "ADSL",
+                             where = "SAFFL == \"Y\""),
+    analyses = data.frame(output_id = "T1", analysis_id = "AGE",
+                          method = "continuous", population_id = "SAF",
+                          by = "TRT01A", variables = "AGE",
+                          purpose = "PRIMARY OUTCOME MEASURE")))
+  expect_warning(ars <- tfl_ars(sp, profile = "siera"),
+                 "siera can run none of the outputs.*T1 \\(1 analyses")
+  expect_length(ars$analyses, 0L)
+  adsl <- data.frame(USUBJID = sprintf("S%02d", 1:4), SAFFL = "Y",
+                     TRT01A = c("Drug", "Placebo"), AGE = c(61, 54, 70, 48))
+  expect_error(tfl_ars_ard(ars, list(ADSL = adsl)),
+               "tfl_ars_ard\\(\\): siera can run none of the outputs.*T1 .*at least three analyses")
+  # one output left out among others: no warning, the rest runs
+  sp2 <- siera_spec()
+  sp2$analyses <- rbind(sp2$analyses, transform(sp2$analyses[sp2$analyses$analysis_id == "AGE", ],
+                                                output_id = "T1"))
+  expect_no_warning(a2 <- tfl_ars(sp2, profile = "siera"))
+  expect_true("T1" %in% tfl_ars_unmapped(a2)$where)
+  expect_gt(length(a2$analyses), 0L)
 })

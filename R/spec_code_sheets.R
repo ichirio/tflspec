@@ -20,8 +20,7 @@
 
 #' The content of a table workbook as spec items
 #'
-#' @param spec A table definition ([tfl_read_table_spec()], [tfl_table_spec()])
-#'   or the path(s) of its workbook(s).
+#' @param spec A table definition ([tfl_read_table_spec()], [tfl_table_spec()]).
 #' @param output_id The table, when the definition has several; `NA` for the
 #'   workbook's defaults alone (the rows with no output_id): the cards of
 #'   the study's `style_table.yml` (its copy of the series), with no
@@ -32,7 +31,7 @@
 #'   defaults left out -- what its spec file says itself (a value equal to
 #'   the default is kept, as it was written).  `FALSE`: the defaults and the
 #'   table's rows together, as the plan applies them.
-#' @param ard_spec The ARD definition ([tfl_read_ard_spec()]): with it, the
+#' @param ard_spec The ARD definition ([tfl_ard_spec()]): with it, the
 #'   plan_levels() its ARD already says are left out (.levels_prune()) --
 #'   with `own`, only the orders the code lists give.  `NULL`: none left out.
 #' @return The items ([tfl_item()]), in the order the plan applies them:
@@ -43,8 +42,7 @@
   defaults <- length(output_id) == 1L && is.na(output_id)
   # (the study's lists, when the sheets carry them: a reference's rows)
   study_cl <- attr(spec, "study_codelists")
-  sp <- .as_spec(spec, "table", ".plan_content_from_sheets",
-                 output_id = if (defaults || isTRUE(own)) NULL else output_id)
+  sp <- .as_spec(spec, "table", ".plan_content_from_sheets")
   if (defaults || isTRUE(own)) {
     keep <- if (defaults) function(id) is.na(id) else function(id) !is.na(id) & id == output_id
     for (nm in names(.ard_spec_schema())) {

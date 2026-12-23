@@ -18,7 +18,7 @@ fp_report <- function(text) {
 fp_forest <- function() {
   fp_report(c(
     "id: F-2", "kind: figure", "label: Forest",
-    "template:", "  name: tflspec_v1/f_forest_hr", "  param: OS", "  subgroup_vars: [SEX]",
+    "template:", "  name: tflspec_v1/f_forest_hr", "  ref: Drug X", "  param: OS", "  subgroup_vars: [SEX]",
     "  by: TRT01A", "  comparison: Drug X",
     "  conditions:", "    - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}"))
 }
@@ -93,14 +93,15 @@ test_that("km_simple: the arguments where (adtte_sub) and subject_where (adsl_su
   rep$template$where <- tfl_r("AVAL > 0")
   rep$template$subject_where <- tfl_r("SEX == \"F\"")
   r <- fp_rows(tfl_template_resolve(rep, study = fp_study))
-  expect_identical(as.character(r$adtte_sub$where), "PARAMCD == \"OS\" & (AVAL > 0)")
+  expect_identical(as.character(r$adtte_sub$where), "PARAMCD == \"OS\" & AVAL > 0")
   expect_s3_class(r$adtte_sub$where, "tfl_r")
   expect_identical(as.character(r$adsl_sub$where), "SEX == \"F\"")
-  # a report's data row of the same id still gives the parameter
+  # a report's data row of the same id adds to the parameter's condition (SR1379)
   rep <- fp_km()
-  rep$data <- list(list(id = "adtte_sub", where = tfl_r("PARAMCD == \"PFS\"")))
+  rep$data <- list(list(id = "adtte_sub", where = tfl_r("AVAL > 0")))
   r <- fp_rows(tfl_template_resolve(rep, study = fp_study))
-  expect_identical(as.character(r$adtte_sub$where), "PARAMCD == \"PFS\"")
+  expect_identical(trimws(gsub("\\s+", " ", gsub("# condition of [^\n]*\n", "", as.character(r$adtte_sub$where)))),
+                   "PARAMCD == \"OS\" & AVAL > 0")
 })
 
 test_that("forest_hr: the arguments where (adtte_sub) and subject_where (adsl_sub), none by default (SR0835)", {
@@ -113,7 +114,7 @@ test_that("forest_hr: the arguments where (adtte_sub) and subject_where (adsl_su
   rep$template$subject_where <- tfl_r("AGE >= 65")
   o2 <- tfl_template_resolve(rep, study = fp_study)
   r <- fp_rows(o2)
-  expect_identical(as.character(r$adtte_sub$where), "PARAMCD == \"OS\" & (AVAL > 0)")
+  expect_identical(as.character(r$adtte_sub$where), "PARAMCD == \"OS\" & AVAL > 0")
   expect_identical(as.character(r$adsl_sub$where), "AGE >= 65")
   # (the HR item's own `where`, its condition rows' param, is not the argument)
   hr <- function(o) Filter(function(a) identical(a$id, "HR"), o$ard$analyses %||% o$analysis$analyses)[[1L]]

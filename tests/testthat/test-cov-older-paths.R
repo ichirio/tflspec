@@ -243,9 +243,9 @@ test_that(".as_spec(): an empty path or an NA path is refused naming what was gi
                "got text (NA)", fixed = TRUE)
 })
 
-test_that(".as_spec(): a path is read as an ARD spec workbook", {
+test_that(".as_spec(): a path is not a spec (a spec is an object)", {
   expect_error(.as_spec(file.path(tempdir(), "no-such-spec.xlsx"), "ard", "tfl_build_ard"),
-               "no-such-spec.xlsx")
+               "tfl_build_ard(): `spec` must be an ARD spec", fixed = TRUE)
 })
 
 test_that(".as_spec(): a list that is not a table spec, and anything but a listing spec, are refused", {
@@ -392,4 +392,21 @@ test_that("a CSV is read as a flat table: blanks are NULL, numbers numbers", {
   on.exit(unlink(g), add = TRUE)
   file.copy(f, g)
   expect_identical(tfl_read_ard(g, format = "csv")$stat_name, c("mean", "n"))
+})
+
+test_that("f_forest_hr's empty subset: its where is the data's, not its conditions' `{where}`", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  skip_if_not_installed("survival")
+  root <- withr::local_tempdir()
+  d <- ep_study(root)
+  f <- file.path(d, "spec", "outputs", "X-f_forest_hr.yml")
+  writeLines(sub("param: [A-Z]+", "param: NONE", readLines(f)), f)
+  st <- tfl_read_study_spec(d)
+  e <- tryCatch(suppressMessages(tfl_build_ard(st, dir = d, output_id = "X-f_forest_hr", save = TRUE)),
+                error = function(e) e)
+  expect_s3_class(e, "error")
+  expect_match(conditionMessage(e), "its data adtte_sub is empty (dataset ADTTE, where PARAMCD == \"NONE\").",
+               fixed = TRUE)
+  expect_false(grepl("{where}", conditionMessage(e), fixed = TRUE))
 })

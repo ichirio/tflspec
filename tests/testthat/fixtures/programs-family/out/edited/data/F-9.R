@@ -32,7 +32,7 @@ adtte_sub <- adtte |>
 
 # this figure's ARD (its own file, made by programs/ard/F-9.R)
 ard <- read_ard("F-9")
-# (the definition it was made from: the report records it, #293)
+# (the definition it was made from: the report records it)
 ard_built <- ard_fingerprint("F-9")
 
 # the figure's key does not hold:

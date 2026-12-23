@@ -187,25 +187,21 @@ test_that("an argument given in the call wins over the spec", {
   expect_false("group" %in% names(tbl))
 })
 
-test_that("the workbook round-trips, and nothing but a workbook is one", {
+test_that("a workbook is read back as written, and nothing but a workbook is one", {
   skip_if_no_cards()
   sp <- dm_spec("DM")
-  expect_error(tfl_write_table_spec(sp, tempfile(fileext = ".csv")), ".xlsx workbook")
-  expect_error(tfl_write_table_spec(sp, tempfile()), ".xlsx workbook")
   expect_error(tfl_read_table_spec("spec.csv"), ".xlsx workbook")
-
-  skip_if_not_installed("writexl")
+  skip_if_not_installed("openxlsx")
   skip_if_not_installed("readxl")
   f <- tempfile(fileext = ".xlsx")
   on.exit(unlink(f), add = TRUE)
-  tfl_write_table_spec(sp, f)
-  expect_true(all(c("study", "about") %in% readxl::excel_sheets(f)))
+  book_write(sp, f)
   back <- tfl_read_table_spec(f, output_id = "DM")
   expect_identical(attr(back, "output_id"), "DM")
   expect_identical(tflspec:::.ard_spec_study_value(back, "rounding"), "sas")
   expect_equal(back$cells$template, sp$cells$template)
   expect_equal(back$variables$levels, sp$variables$levels)
-  a <- spec_table(normalize_ard(make_ard()), f)
+  a <- spec_table(normalize_ard(make_ard()), back)
   b <- spec_table(normalize_ard(make_ard()), sp)
   expect_equal(a, b)
 })
@@ -278,23 +274,6 @@ test_that("`cols` has to come from somewhere", {
                           tfl_table_spec(cells = data.frame(
                             variable = "AGE", template = "{mean}"))),
                "`cols` is required")
-})
-
-test_that("tfl_table_spec_template() scaffolds the three sheets", {
-  skip_if_no_cards()
-  sp <- tfl_table_spec_template(make_ard(), cols = "TRT", output_id = "DM")
-  expect_s3_class(sp, "tfl_table_spec")
-  expect_identical(sp$tables$cols, "TRT")
-  expect_identical(sp$tables$output_id, "DM")
-  expect_true(all(c("AGE", "AGEGR", "SEX") %in% sp$variables$variable))
-  expect_false("TRT" %in% sp$variables$variable)   # a key, not a variable
-  age <- sp$cells[sp$cells$variable == "AGE", ]
-  expect_true(all(c("n", "Mean (SD)", "Min, Max") %in% age$row))
-  lv <- sp$variables$levels[sp$variables$variable == "AGEGR"]
-  expect_setequal(strsplit(lv, " | ", fixed = TRUE)[[1]], c("<65", "65-74", ">=75"))
-  # and it runs as written
-  tbl <- spec_table(normalize_ard(make_ard()), sp)
-  expect_true(all(c("Placebo") %in% names(tbl)))
 })
 
 
@@ -514,21 +493,20 @@ test_that("a report can drop the running footer and use the page sheet", {
 test_that("a definition can be split over workbooks, and a sheet said once", {
   # about 10 s or more; CI runs it on every configuration
   skip_on_cran()
-  skip_if_not_installed("writexl"); skip_if_not_installed("readxl")
+  skip_if_not_installed("openxlsx"); skip_if_not_installed("readxl")
   a <- tempfile(fileext = ".xlsx"); b <- tempfile(fileext = ".xlsx")
   on.exit(unlink(c(a, b)), add = TRUE)
-  tfl_write_table_spec(rep_spec(), a)
-  tfl_write_table_spec(tfl_table_spec(study = c(rounding = "sas"),
-                              tables = data.frame(output_id = "T1",
-                                                  cols = "TRT")), b)
-  sp <- tfl_read_report_spec(c(a, b), output_id = "T1")
+  book_write(rep_spec(), a)
+  book_write(tfl_table_spec(study = c(rounding = "sas"),
+                            tables = data.frame(output_id = "T1", cols = "TRT")), b)
+  sp <- tfl_read_table_spec(c(a, b), output_id = "T1")
   expect_identical(tflspec:::.ard_spec_study_value(sp, "rounding"), "sas")
   expect_identical(tflspec:::.ard_spec_study_value(sp, "output_path"), "out")
   expect_identical(sp$tables$cols, "TRT")
   expect_identical(nrow(sp$header), 4L)
   # the same sheet with rows in both is refused
-  tfl_write_table_spec(tfl_table_spec(header = data.frame(line = 1, left = "x")), b)
-  expect_error(tfl_read_report_spec(c(a, b)), "has rows in both")
+  book_write(tfl_table_spec(header = data.frame(line = 1, left = "x")), b)
+  expect_error(tfl_read_table_spec(c(a, b)), "has rows in both")
 })
 
 test_that("the line is the key: a report's line replaces the default one", {
@@ -584,7 +562,7 @@ test_that("the shipped AE example runs on an ARD normalized as its definitions s
     datasets = data.frame(dataset = "ADAE", path = "adae.rds"),
     analyses = data.frame(output_id = "AE", analysis_id = "AE", method = "hierarchical",
                           dataset = "ADAE", by = "TRT01A | SEX",
-                          variables = "AEBODSYS | AEDECOD")))
+                          variables = "AEBODSYS | AEDECOD", args = "denominator = adsl")))
   line <- tfl_normalize_code(sp, a, "AE")
   expect_identical(line, "data <- normalize_ard(ard, hierarchy = c(\"AEBODSYS\", \"AEDECOD\"))")
   data <- eval(parse(text = sub("^data <- ", "", line)), list(ard = ard, normalize_ard = rtfreporter::normalize_ard))
@@ -596,21 +574,3 @@ test_that("the shipped AE example runs on an ARD normalized as its definitions s
   expect_error(tfl_table_plan(rtfreporter::normalize_ard(ard), sp), "AEDECOD")
 })
 
-test_that("tfl_as_table_spec(): the variables' order is plan_levels(variable = )'s, not the labels' (#311)", {
-  skip_if_not_installed("cards")
-  ard <- cards::ard_stack(cards::ADSL, .by = ARM,
-                          cards::ard_tabulate(variables = c(SEX, AGEGR1, RACE)))
-  base <- rtfreporter::table_plan(rtfreporter::normalize_ard(ard), cols = "ARM",
-                                  rows = c(group = "variable"))
-  sp <- suppressMessages(tfl_as_table_spec(
-    base |> rtfreporter::plan_labels(RACE = "Race", SEX = "Sex"), output_id = "T"))
-  v <- sp$variables
-  expect_true(all(is.na(v$order)))
-  expect_identical(v$label[match(c("RACE", "SEX"), v$variable)], c("Race", "Sex"))
-  sp2 <- suppressMessages(tfl_as_table_spec(
-    base |> rtfreporter::plan_levels(variable = c("RACE", "SEX", "AGEGR1")) |>
-      rtfreporter::plan_labels(SEX = "Sex"), output_id = "T"))
-  v2 <- sp2$variables
-  expect_false("variable" %in% v2$variable)
-  expect_equal(v2$order[match(c("RACE", "SEX", "AGEGR1"), v2$variable)], 1:3)
-})

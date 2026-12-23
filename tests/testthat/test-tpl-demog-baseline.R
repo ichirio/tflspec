@@ -15,7 +15,7 @@ db_skip <- function() {
 # codelists:, SAMPLE-01's lists)
 db_lists <- c("SEX", "AGEGR1", "RACE", "ETHNIC")
 
-test_that("t_dm_baseline is t_summary with only by, value_labels, missing_row and population's defaults", {
+test_that("t_dm_baseline is t_summary with only by, value_labels, missing_row and population's defaults; by on top", {
   f <- file.path(tfl_series_dir("tflspec_v1"), "templates", "t_dm_baseline.yml")
   y <- yaml::read_yaml(f, handlers = list(r = function(x) paste0("!r ", x)))
   # (a report template: a name, a label, its parent and defaults; no
@@ -36,6 +36,9 @@ test_that("t_dm_baseline is t_summary with only by, value_labels, missing_row an
   # every other param is the parent's, whole
   same <- !kid$name %in% own
   expect_identical(kid[same, ], mum[same, ])
+  # (shown on top: by, its own; the rows' statistics and the column
+  # headers, the parent's -- canon 12-21)
+  for (p in c("by", "cells", "col_header")) expect_identical(kid$tier[kid$name == p], "key", info = p)
   # the defaults it sets
   dflt <- stats::setNames(kid$default, kid$name)
   expect_identical(unlist(dflt$by), "TRT01A")

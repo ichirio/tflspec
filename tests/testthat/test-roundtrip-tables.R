@@ -52,21 +52,14 @@ rt_listing <- function(steps) {
 rt_head <- tfl_item("table_plan", list(cols = "TRT01A", rows = list(group = "variable")))
 rt_nz <- tfl_item("normalize_ard", list())
 
-# the sheets through the workbooks: the table spec's and the listing spec's
-# (the planner sheet, tflplanner's, as it is)
+# the sheets through a workbook: the table spec's (the planner sheet,
+# tflplanner's, as it is; the listing sheets stay in memory)
 rt_book <- function(sh, env = parent.frame()) {
   f <- withr::local_tempfile(fileext = ".xlsx", .local_envir = env)
   keep <- intersect(names(sh$table), c("study", names(tflspec:::.ard_spec_schema())))
-  tfl_write_table_spec(tfl_table_spec(sh$table[keep]), f)
+  book_write(tfl_table_spec(sh$table[keep]), f)
   wb <- unclass(tfl_read_table_spec(f))
   sh$table[intersect(names(wb), keep)] <- wb[intersect(names(wb), keep)]
-  if (nrow(sh$listing$listings)) {
-    g <- withr::local_tempfile(fileext = ".xlsx", .local_envir = env)
-    tfl_write_listing_spec(tfl_listing_spec(sh$listing$listings, sh$listing$listing_cols), g)
-    lf <- tfl_read_listing_spec(g)
-    sh$listing$listings <- lf$listings
-    sh$listing$listing_cols <- lf$listing_cols
-  }
   sh
 }
 

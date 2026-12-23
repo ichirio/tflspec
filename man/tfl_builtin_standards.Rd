@@ -27,7 +27,7 @@ and \code{\link[=tfl_ard_methods]{tfl_ard_methods()}}.
 }
 \details{
 \code{setup_code} and \code{code_templates} are part SPEC files of the series, not
-tflspec's (canon 12-12): \code{setup_code.yml} (\code{\link[=tfl_read_setup_code]{tfl_read_setup_code()}}) and
+tflspec's: \code{setup_code.yml} (\code{\link[=tfl_read_setup_code]{tfl_read_setup_code()}}) and
 \code{code_templates.yml} (\code{\link[=tfl_read_code_templates]{tfl_read_code_templates()}}) of the core series
 \code{tflspec_v1}, read through its folder (\code{\link[=tfl_series_dir]{tfl_series_dir()}}); beside them
 are its \code{ard_statistics.yml} and \code{ard_methods.yml}

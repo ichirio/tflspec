@@ -114,7 +114,7 @@ test_that("the sheet and the analyses' data are checked", {
   d <- ad_rows(); d$data_id[3L] <- "adae_teae"
   bad(d, msg = "`data_id` repeated")
   d <- ad_rows(); d$from[2L] <- "adae_ser"
-  bad(d, msg = "neither a dataset nor an analysis data above it")
+  bad(d, msg = "neither a dataset of the study nor an analysis data above it")
   d <- ad_rows(); d$population_id[2L] <- "ITT"
   bad(d, msg = "population ITT is not in `populations`")
   # (no adsl_sub's subjects either: none, SR0237)
@@ -132,27 +132,6 @@ test_that("the sheet and the analyses' data are checked", {
   bad(an = a, msg = "its `data` or a `dataset`; not both")
   a <- an_rows(); a$denominator[2L] <- "adae_none"
   bad(an = a, msg = "denominator(s) adae_none")
-})
-
-test_that("a workbook keeps the sheet; one written before it reads it empty", {
-  skip_if_not_installed("writexl")
-  x <- ad_spec(ad_rows(), an_rows())
-  f <- file.path(withr_tempdir(), "ard_spec.xlsx")
-  tfl_write_ard_spec(x, f)
-  expect_true("analysis_data" %in% readxl::excel_sheets(f))
-  y <- tfl_read_ard_spec(f)
-  expect_identical(y$analysis_data, x$analysis_data[names(y$analysis_data)])
-  expect_identical(tfl_ard_code(y, save = FALSE, part = "body"),
-                   tfl_ard_code(x, save = FALSE, part = "body"))
-  # a workbook of the four sheets (before analysis_data)
-  old <- unclass(ad_spec(NULL, an_rows()[4L, setdiff(names(an_rows()), "data")],
-                         check = FALSE))
-  old$analysis_data <- NULL
-  g <- file.path(withr_tempdir(), "old.xlsx")
-  writexl::write_xlsx(old, g)
-  z <- tfl_read_ard_spec(g)
-  expect_identical(nrow(z$analysis_data), 0L)
-  expect_true(all(is.na(z$analyses$data)))
 })
 
 test_that("ARS: the data's population, first dataset and conditions", {
@@ -393,6 +372,47 @@ test_that("a data is made from, population, subjects_in, where, derive, keep, di
   expect_match(txt[keep_at], "SERF", fixed = TRUE)
 })
 
+test_that("a row's keys run in one order: where, add, join, derive, keep, levels, distinct, arrange, then (#1383 F)", {
+  # (one row with every key; the subjects' join carries `add`, then `where`)
+  ad <- ad_df(
+    output_id = "T1", data_id = c("adsl_sub", "adae_first", "adae_x"),
+    from = c("ADSL", "ADAE", "ADAE"),
+    population_id = c("SAF", NA, NA), subjects_in = c(NA, "adsl_sub", "adsl_sub"),
+    add = c(NA, NA, "TRT01A"),
+    where = c(NA, NA, "TRTEMFL == \"Y\""),
+    join = c(NA, NA, "join(adae_first, FIRSTDT = ASTDT, by = c(USUBJID, AESEQ))"),
+    derive = c(NA, NA, "SERF = AESER == \"Y\""),
+    keep = c(NA, NA, "AEDECOD | SERF | AESEV | FIRSTDT"),
+    levels = c(NA, NA, "AESEV = c(\"MILD\", \"MODERATE\", \"SEVERE\")"),
+    distinct = c(NA, NA, "USUBJID | AEDECOD"),
+    arrange = c(NA, NA, "USUBJID | -ASTDT"),
+    then = c(NA, NA, "dplyr::slice_head(n = 1, by = USUBJID)"))
+  an <- ad_df(output_id = "T1", analysis_id = "AE", method = "cards::ard_tabulate",
+              data = "adae_x", variables = "SERF")
+  # (the row has both distinct and arrange: the check says what the order does)
+  expect_warning(sp <- ad_spec(ad, an), "`distinct` runs before `arrange`", fixed = TRUE)
+  code <- tfl_ard_code(sp, output_id = "T1", save = FALSE, part = "body")
+  i <- grep("^adae_x <-", code)
+  expect_length(i, 1L)
+  steps <- c(add = "TRT01A", where = "filter(TRTEMFL", join = "left_join(", derive = "mutate(SERF",
+             keep = "select(USUBJID", levels = "AESEV = c(", distinct = "distinct(",
+             arrange = "arrange(", then = "slice_head(")
+  at <- vapply(steps, function(s) regexpr(s, code[i], fixed = TRUE)[[1L]], 1L)
+  expect_true(all(at > 0L), info = paste(names(at)[at < 0L], collapse = ", "))
+  expect_identical(names(sort(at)), names(steps))
+  # (keep keeps what arrange reads: arranging after it does not lose ASTDT)
+  expect_match(code[i], "select\\(USUBJID[^)]*ASTDT")
+})
+
+test_that("a subject-level row with `add` is still accepted (the screen offers add on records rows only)", {
+  ad <- ad_rows()
+  ad$add[1] <- "TRT01A"
+  an <- an_rows()[1, ]
+  x <- expect_no_error(ad_spec(ad, an))
+  # (a row of a population keeps its subjects; the program is made, no problem)
+  expect_length(grep("^adsl_sub <-", tfl_ard_code(x, output_id = "T1", save = FALSE, part = "body")), 1L)
+})
+
 test_that("an analysis_data sheet with a filled label column stops, an empty one is dropped", {
   ad <- ad_rows()
   ad$label <- c("Safety set", NA, NA, NA)
@@ -459,6 +479,36 @@ test_that("then: R piped onto the end of a data after its keys; read as R; not w
   first <- first[order(first$USUBJID), ]
   first <- first[!duplicated(first$USUBJID) & first$AESEV == "SEVERE", ]
   expect_identical(sum(as.integer(unlist(ser$stat))), nrow(first))
+})
+
+test_that("a data row's where list: joined by &, `|` in parentheses, empty items dropped (#1383 C)", {
+  row_in <- function(w) tflspec:::.data_row_in(list(id = "x", where = w))
+  w <- row_in(list(tfl_r("PARAMCD == \"OS\""), tfl_r("A | B"), "", tfl_unset(), NULL, tfl_r("C > 1")))$where
+  expect_s3_class(w, "tfl_r")
+  expect_identical(as.character(unclass(w))[1L], "PARAMCD == \"OS\" & (A | B) & C > 1")
+  # (one item left: that condition, as before; none: no where)
+  one <- row_in(list(tfl_r("PARAMCD == \"OS\""), ""))$where
+  expect_identical(one, tfl_r("PARAMCD == \"OS\""))
+  expect_false("where" %in% names(row_in(list("", tfl_unset()))))
+  # (one condition, not a list: as it is)
+  expect_identical(row_in(tfl_r("A == 1"))$where, tfl_r("A == 1"))
+  # (a report's own row before its template fills it: still the list)
+  l <- list(tfl_r("PARAMCD == \"{param}\""), tfl_r("{where}"))
+  expect_identical(row_in(l)$where, l)
+  # written back as the list; the sheet cell its YAML, joined when read
+  back <- tflspec:::.data_row_out(list(id = "x", where = w))$where
+  expect_identical(lapply(back, as.character), list("PARAMCD == \"OS\"", "A | B", "C > 1"))
+  cell <- tflspec:::.where_cell(w)
+  expect_identical(cell, "['PARAMCD == \"OS\"', 'A | B', 'C > 1']")
+  expect_identical(tflspec:::.where_cells_joined(c(cell, NA, "A == 1")),
+                   c("PARAMCD == \"OS\" & (A | B) & C > 1", NA, "A == 1"))
+  # the program's filter: the joined condition
+  d <- ad_rows()
+  d$where[3L] <- "['AESER == \"Y\"', 'AESEV == \"SEVERE\" | AEREL == \"Y\"']"
+  code <- tfl_ard_code(ad_spec(d, an_rows()), output_id = "T1", save = FALSE, part = "body")
+  i <- grep("^adae_ser <-", code)
+  expect_match(code[i], "AESER == \"Y\"", fixed = TRUE)
+  expect_match(code[i], "(AESEV == \"SEVERE\" | AEREL == \"Y\")", fixed = TRUE)
 })
 
 test_that("a records row with no subjects_in keeps adsl_sub's subjects; none keeps all; no adsl_sub, all (SR0237)", {

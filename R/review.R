@@ -311,7 +311,10 @@ summary.tfl_review <- function(object, ...) {
   x <- lapply(names(.ard_spec_sheets), function(s) {
     d <- ard[[s]]
     if (is.null(d)) d <- data.frame()
-    .normalize_ard_sheet(d, s)
+    d <- .normalize_ard_sheet(d, s)
+    # (a data row's `where` list, YAML in its cell: the one condition)
+    if (identical(s, "analysis_data") && nrow(d)) d$where <- .where_cells_joined(d$where)
+    d
   })
   names(x) <- names(.ard_spec_sheets)
   structure(x, class = "tfl_ard_spec")
@@ -351,6 +354,16 @@ summary.tfl_review <- function(object, ...) {
     if (!is.na(p) && is.na(a$data[i])) a$data[i] <- a$data[p]
   }
   .ard_spec_flat(a)
+}
+
+# Where in the item's condition rows a finding is: " (conditions row 2:
+# subgroup SEX, subgroup_lvl F)" when the row changed the text the finding
+# is about (`field`), else nothing: a finding that does not depend on the
+# row is the same for every row and is reported once
+.row_note <- function(a, i, field) {
+  if (is.null(a$cond_row) || is.na(a$cond_row[i]) ||
+      !field %in% strsplit(a$filled[i], "|", fixed = TRUE)[[1L]]) return("")
+  sprintf(" (%s)", a$cond_row[i])
 }
 
 # the names a `derive` makes (`TRTA = TRT01A | AGEGR = ...`)
@@ -412,7 +425,7 @@ summary.tfl_review <- function(object, ...) {
 
 # A06: a grouping variable also analysed
 .rule_a06 <- function(x) {
-  a <- x$analyses
+  a <- .items_by_row(x)
   out <- list()
   for (i in seq_len(nrow(a))) {
     by <- .bar_names(a$by[i])
@@ -421,7 +434,7 @@ summary.tfl_review <- function(object, ...) {
     for (k in unique(c(intersect(by, v), intersect(st, v), intersect(by, st)))) {
       out[[length(out) + 1L]] <- .rv("A06", a$output_id[i], "analyses",
                                      a$analysis_id[i], if (k %in% by) "by" else "strata",
-                                     args = c(a$analysis_id[i], k))
+                                     args = c(paste0(a$analysis_id[i], .row_note(a, i, "by")), k))
     }
   }
   out
@@ -430,7 +443,7 @@ summary.tfl_review <- function(object, ...) {
 # A08: statistics of a kind the method does not give (the continuous case
 # is tfl_ard_spec()'s error)
 .rule_a08 <- function(x) {
-  a <- x$analyses
+  a <- .items_by_row(x)
   st <- tfl_ard_statistics()
   keys <- tfl_ard_methods()
   out <- list()
@@ -441,8 +454,8 @@ summary.tfl_review <- function(object, ...) {
     if (length(bad)) {
       out[[length(out) + 1L]] <- .rv("A08", a$output_id[i], "analyses",
                                      a$analysis_id[i], "statistics",
-                                     args = c(a$analysis_id[i], kind,
-                                              paste(bad, collapse = ", ")))
+                                     args = c(paste0(a$analysis_id[i], .row_note(a, i, "statistics")),
+                                              kind, paste(bad, collapse = ", ")))
     }
   }
   out
@@ -459,15 +472,15 @@ summary.tfl_review <- function(object, ...) {
 # reserved word (a data_id named as another object is tfl_ard_spec()'s)
 .rule_a15 <- function(x) {
   out <- list()
-  a <- x$analyses
+  a <- .items_by_row(x)
   for (i in seq_len(nrow(a))) {
     for (cn in c("by", "strata", "variables")) {
       for (v in .bar_names(a[[cn]][i] %||% NA)) {
         if (.ard_own_name(v)) {
           out[[length(out) + 1L]] <- .rv("A15", a$output_id[i], "analyses",
                                          a$analysis_id[i], cn,
-                                         args = c(sprintf("`%s` of %s", cn, a$analysis_id[i]),
-                                                  v))
+                                         args = c(sprintf("`%s` of %s%s", cn, a$analysis_id[i],
+                                                          .row_note(a, i, cn)), v))
         }
       }
     }
@@ -511,7 +524,7 @@ summary.tfl_review <- function(object, ...) {
 
 # The table rules, report by report
 .rules_table <- function(sp, x) {
-  a_all <- if (!is.null(x)) .review_flat(x$analyses) else NULL
+  a_all <- if (!is.null(x)) .review_flat(.items_by_row(x)) else NULL
   ids <- .ard_first_seen(c(sp$tables$output_id, sp$cells$output_id,
                            sp$variables$output_id, sp$digits$output_id,
                            a_all$output_id))
@@ -673,7 +686,7 @@ summary.tfl_review <- function(object, ...) {
 .rule_c01 <- function(sp, x) {
   cl <- sp$codelists
   if (!nrow(cl)) return(list())
-  a <- x$analyses
+  a <- .items_by_row(x)
   out <- list()
   for (o in unique(stats::na.omit(cl$output_id))) {
     ao <- a[a$output_id %in% o, , drop = FALSE]

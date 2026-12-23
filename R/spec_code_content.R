@@ -54,6 +54,68 @@
   out
 }
 
+# The heading's N of every column the table has (SR1319): a table with two or more column
+# variables, whose heading cells say `{n}` over a variable's values, needs the N of the
+# group each such cell stands for -- named as the column is, each part by its own variable's
+# labels.  A column with none stops, naming it: rtfreporter would take the nearest outer
+# group's N (the arm's under a sex's cell), a number that is not the column's.
+# (a heading with no `{n}`, an N that is no named vector, and a table made by a program
+# the heading's values of which are the program's: nothing to check)
+.header_n_check <- function(p, id = NULL) {
+  cols <- p$roles$cols
+  data <- p$data
+  if (length(cols) < 2L || !is.data.frame(data) || !all(cols %in% names(data))) return(invisible(p))
+  n <- NULL
+  cells <- list()
+  labs <- list()
+  for (l in p$layers) {
+    if (identical(l$kind, "header")) {
+      if (!is.null(l$fields$values$n)) n <- l$fields$values$n
+      cells <- c(cells, l$fields$header$cells)
+    } else if (identical(l$kind, "labels")) {
+      for (v in names(l$fields$labels)) labs[[v]] <- l$fields$labels[[v]]
+    }
+  }
+  depth <- unique(unlist(lapply(cells, function(ce) {
+    if (is.character(ce$text) && is.character(ce$span) && any(grepl("{n}", ce$text, fixed = TRUE))) match(ce$span, cols)
+  })))
+  depth <- sort(depth[!is.na(depth)])
+  if (!length(depth)) return(invisible(p))
+  page <- if (is.function(n)) attr(n, "page", exact = TRUE)
+  parts_of <- function(d) {
+    d <- d[stats::complete.cases(d[cols]), cols, drop = FALSE]
+    unique(lapply(seq_len(nrow(d)), function(i) vapply(cols, function(v) {
+      x <- as.character(d[[v]][i])
+      l <- labs[[v]]
+      if (is.character(l) && !is.null(names(l)) && x %in% names(l)) unname(l[x]) else x
+    }, "")))
+  }
+  check <- function(nn, d, where) {
+    if (!is.numeric(nn) || is.null(names(nn))) return()
+    for (pt in parts_of(d)) for (j in depth) {
+      key <- paste(pt[seq_len(j)], collapse = "____")
+      if (!key %in% names(nn)) {
+        .ard_stop(sprintf(paste0("%sthe column heading has no N for the column %s (%s): its cell ",
+                                 "is named %s, and the heading's N are named %s.  A number of the ",
+                                 "outer group would stand in its place."),
+                          if (length(id)) paste0("Report ", id, ": ") else "", paste(pt[seq_len(j)], collapse = " / "),
+                          where, key, paste(utils::head(names(nn), 12L), collapse = ", ")))
+      }
+    }
+  }
+  if (is.function(n)) {
+    if (is.null(page) || !page %in% names(data)) return(invisible(p))
+    for (v in unique(as.character(data[[page]][!is.na(data[[page]])]))) {
+      d <- data[as.character(data[[page]]) %in% v, , drop = FALSE]
+      nn <- n(d)
+      if (is.null(nn)) .ard_stop(sprintf("%sthe column heading has no N for the page %s = %s",
+                                          if (length(id)) paste0("Report ", id, ": ") else "", page, v))
+      check(nn, d, paste0(page, " ", v))
+    }
+  } else check(n, data, "the table")
+  invisible(p)
+}
+
 # the `n` of BIGN's values: the program's `bign$n`, a list's own `n`
 .bign_n_of <- function(value) {
   if (inherits(value, "tfl_r")) return(tfl_r(paste0(unclass(value), "$n")))
@@ -65,14 +127,21 @@
 # table_plan(cols = ), as the content says it), whose values name the
 # columns the header's N goes under; NULL when the content has none
 .bign_var <- function(content) {
+  v <- .bign_vars(content)
+  if (length(v)) v[[1L]]
+}
+
+# all of the table's column variables (table_plan(cols = ), as the content
+# says them), in order; character(0) when there is none
+.bign_vars <- function(content) {
   for (it in content) {
     if (!.card_has_editor(.schema_fn_name(it$fn), "roles")) next
     v <- as.character(unlist(it$args$cols, use.names = FALSE))
     v <- trimws(unlist(strsplit(v, "|", fixed = TRUE)))
     v <- v[nzchar(v)]
-    if (length(v)) return(v[[1L]])
+    if (length(v)) return(v)
   }
-  NULL
+  character()
 }
 
 # The labels the content gives the values of `var` (its plan_labels()
@@ -81,18 +150,62 @@
 # so BIGN's n is named by them too.  A character vector code = label, or
 # the entry's R (tfl_r) as it is; NULL when there is none
 .bign_labels <- function(content, var) {
-  if (is.null(var) || is.na(var)) return(NULL)
+  var <- var[!is.na(var)]
+  if (!length(var)) return(NULL)
+  one <- function(var) {
+    for (it in content) {
+      if (!.card_has_role(.schema_fn_name(it$fn), "labels")) next
+      v <- it$args[[var]]
+      if (inherits(v, "tfl_r")) return(v)
+      v <- unlist(v)
+      if (is.character(v) && !is.null(names(v))) {
+        v <- v[nzchar(names(v)) & names(v) != var]
+        if (length(v)) return(v)
+      }
+    }
+    NULL
+  }
+  # (one column variable: its labels as they are.  Several: the labels of
+  # EACH, in a list named by the variable, so that each part of a cell's name
+  # is relabelled by its own variable's labels -- the column keys the header's
+  # N goes under are these)
+  if (length(var) == 1L) return(one(var))
+  out <- lapply(stats::setNames(var, var), one)
+  out <- out[!vapply(out, is.null, NA)]
+  if (length(out)) out
+}
+
+# The page variable of a table made a page for each value of a subject
+# variable (page_by): the table_plan() row key that plan_paginate_rows(
+# page_by = ) names, as the variable it holds; NULL for none
+.bign_page <- function(content, output = NULL) {
+  key <- NULL
   for (it in content) {
-    if (!.card_has_role(.schema_fn_name(it$fn), "labels")) next
-    v <- it$args[[var]]
-    if (inherits(v, "tfl_r")) return(v)
-    v <- unlist(v)
-    if (is.character(v) && !is.null(names(v))) {
-      v <- v[nzchar(names(v)) & names(v) != var]
-      if (length(v)) return(v)
+    # (the card that gives `page_by` is the one: its key says it)
+    if (is.character(it$args$page_by) && length(it$args$page_by) == 1L) key <- it$args$page_by
+  }
+  if (is.null(key)) return(NULL)
+  for (it in content) {
+    if (!.card_has_editor(.schema_fn_name(it$fn), "roles")) next
+    r <- it$args$rows
+    if (!is.null(r) && !is.null(names(r)) && key %in% names(r)) {
+      return(.bign_page_if_by(as.character(unlist(r[[key]])), output))
     }
   }
   NULL
+}
+
+# The page variable only when the ARD's definition makes BIGN by it (the
+# BIGN item's `by` holds it): each page then has its own N.  A BIGN item
+# that counts the groups alone (a page for each parameter) gives every page
+# the same N, so no `page`; an output with no BIGN item keeps what the
+# content says.
+.bign_page_if_by <- function(page, output) {
+  items <- c(output$ard$analyses, output$analysis$analyses)
+  big <- Filter(function(a) identical(as.character(a$id), .bign_id), items)
+  if (!length(big)) return(page)
+  by <- as.character(unlist(lapply(big, function(a) a$by)))
+  if (any(page %in% by)) page else NULL
 }
 
 # The Total column's heading when the content makes one: its plan_total()
@@ -120,13 +233,18 @@
 # header's values, when a heading reads it, then the ARD without BIGN's
 # rows -- the study's helpers (study_helpers.R: bign_values(),
 # bign_drop()), so the program runs without tflspec (A10, 2026-11-24)
-.bign_code <- function(obj, n = TRUE, labels = NULL, total = NULL) {
-  lab <- if (inherits(labels, "tfl_r")) as.character(labels)
-         else if (!is.null(labels)) paste(deparse(labels, width.cutoff = 500L), collapse = "")
+.bign_code <- function(obj, n = TRUE, labels = NULL, total = NULL, page = NULL) {
+  txt <- function(x) if (inherits(x, "tfl_r")) as.character(x)
+                     else paste(deparse(x, width.cutoff = 500L), collapse = "")
+  lab <- if (is.list(labels) && !is.object(labels)) {
+    paste0("list(", paste(sprintf("%s = %s", vapply(names(labels), function(v) if (make.names(v) == v) v else q(v), ""),
+                                  vapply(labels, txt, "")), collapse = ", "), ")")
+  } else if (!is.null(labels)) txt(labels)
   c("# BIGN: the column headings' N, apart from the table's rows",
-    if (n) sprintf("bign <- bign_values(%s%s%s)", obj,
+    if (n) sprintf("bign <- bign_values(%s%s%s%s)", obj,
                    if (is.null(lab)) "" else paste0(", labels = ", lab),
-                   if (is.null(total)) "" else paste0(", total = ", q(total))),
+                   if (is.null(total)) "" else paste0(", total = ", q(total)),
+                   if (is.null(page)) "" else paste0(", page = ", q(page))),
     sprintf("%s <- bign_drop(%s)", obj, obj),
     "")
 }
@@ -152,6 +270,10 @@
 #' @param total The Total column's heading, when the table has one
 #'   (`plan_total()`'s label, "Total" when it gives none): its N is the
 #'   groups' sum, under that name.  `NULL` (default): no Total column.
+#' @param page The name of the variable the table's pages are of (a table
+#'   with a page for each value of a subject variable), when BIGN counts by
+#'   it too.  The numbers are then each page's own: `n` is a function of
+#'   the page's data.  `NULL` (default): one table.
 #' @return `tfl_bign_values()`: `list(n = )`, the n of each group named by
 #'   its value (one unnamed number when BIGN has no group), for
 #'   `plan_col_header(values = )`; `NULL` when the ARD has no BIGN row.
@@ -166,8 +288,8 @@
 #' tfl_bign_values(ard, total = "Total")
 #' nrow(tfl_bign_drop(ard))
 #' @export
-tfl_bign_values <- function(ard, labels = NULL, total = NULL) {
-  .helpers_env()$bign_values(ard, labels = labels, total = total)
+tfl_bign_values <- function(ard, labels = NULL, total = NULL, page = NULL) {
+  .helpers_env()$bign_values(ard, labels = labels, total = total, page = page)
 }
 
 #' @rdname tfl_bign_values
@@ -251,8 +373,18 @@ tfl_content_run <- function(output, data, study = NULL) {
                              "resolved, tfl_resolve_output(output, study)."),
                       output$id, paste(tpl$name, collapse = ", ")))
   }
+  # the study's rounding (sas when it says none), as its programs' setup sets
+  # it, for the run
+  if (is.list(study)) {
+    old_r <- .study_rounding_option(study)
+    on.exit(options(old_r), add = TRUE)
+  }
   # (its template's series' own functions in scope, as tfl_content_code()
   # has them: tflspec#1096)
+  # (and defined, for a table's plan that calls one: .spec_fun())
+  senv <- .fig_series_fns_eval(output, study, new.env(parent = globalenv()))
+  old <- .ctx_set(list(series_env = if (length(ls(senv))) senv))
+  on.exit(.ctx_set(old), add = TRUE)
   .with_series_fns(output, .content_run(output, data, study),
                    study_dir = .series_study_dir(study))
 }
@@ -274,19 +406,21 @@ tfl_content_run <- function(output, data, study = NULL) {
   }
   for (it in output$content) .schema_need_version(it)
   output$content[] <- lapply(output$content, .page_heading_item)
+  # (a listing's labels as the program has them: `\n` is a line break)
+  if (identical(output$kind, "listing")) output$content <- .content_listing_labels(output$content)
   # the study's code lists the content names (`!r study$codelists$SEX`): their
   # values, as the program's setup has them
   output$content <- .study_refs_eval(output$content, attr(output, "study_codelists"))
   # the code lists' labels: the ARD holds the codes, so the plan has them
   if (identical(output$kind, "table")) {
-    output$content <- .tpl_labels_items(output$content, output$codelists, covered = TRUE)
+    output$content <- .tpl_labels_items(output$content, output$codelists)
   }
   # plan_levels() the ARD already says: left out, as the program does
   if (identical(output$kind, "table")) output$content <- .levels_prune(output$content, output)
   # BIGN's rows: the headings' N, not the table's (.bign_applies())
   if (.bign_applies(output)) {
-    v <- tfl_bign_values(data, labels = .bign_labels(output$content, .bign_var(output$content)),
-                         total = .bign_total(output$content))
+    v <- tfl_bign_values(data, labels = .bign_labels(output$content, .bign_vars(output$content)),
+                         total = .bign_total(output$content), page = .bign_page(output$content, output))
     data <- tfl_bign_drop(data)
     if (!is.null(v)) output$content <- .bign_header_items(output$content, v)
   }
@@ -344,13 +478,16 @@ tfl_content_run <- function(output, data, study = NULL) {
   }
   x <- data
   run <- function(cl, first) {
-    .spec_apply(.spec_fun(cl$fun), cl$args, first = first, env = penv)
+    .spec_apply(.spec_fun(cl$fun), cl$args, first = first, env = penv,
+                call_env = .spec_ard_env(cl, data))
   }
   for (cl in pl$pre) x <- run(cl, x)
   p <- run(pl$head, x)
   for (cl in pl$steps) p <- run(cl, p)
   # cells only place statistics (canon 11-10): one the ARD lacks stops
   .cells_vs_ard(p, id)
+  # the heading's N of every column: one that is missing stops (SR1319)
+  .header_n_check(p, id)
   p
 }
 
@@ -398,7 +535,7 @@ tfl_content_run <- function(output, data, study = NULL) {
 #'   `"|>"`.
 #' @param template `"call"` (default) or `"items"`.  A figure
 #'   of a series template (`<series>/<template>`, resolved by
-#'   [tfl_template_resolve()]) whose template names its content in `figure:`
+#'   [tfl_template_resolve()]) whose content is a content function's card
 #'   (`km_curves`, `forest_hr`): `content <- km_curves(km_fit = km_fit,
 #'   ard = ard, params = list(...))` (the study's `fig_setup.R` defines it,
 #'   so the program runs without tflspec) -- the template's function,
@@ -473,7 +610,7 @@ tfl_content_code <- function(output, data = NULL, plan = "plan", pipe = NULL,
   }
   # a figure: its layers, as the figure designer writes them
   if (identical(output$kind, "figure")) {
-    # (a series template's: its `figure:` content function's call)
+    # (a content function's card, `- km_curves: {...}`: the function's call)
     series <- .content_fig_series_code(output)
     if (!is.null(series) && identical(match.arg(template), "call")) return(series)
     # the report's subjects (its analysis set), made as its program's data
@@ -504,7 +641,7 @@ tfl_content_code <- function(output, data = NULL, plan = "plan", pipe = NULL,
   }
   # the code lists' labels: the ARD holds the codes, so the plan has them
   if (identical(output$kind, "table")) {
-    output$content <- .tpl_labels_items(output$content, output$codelists, covered = TRUE)
+    output$content <- .tpl_labels_items(output$content, output$codelists)
   }
   # plan_levels() the ARD already says (a code list applied when the ARD is
   # made, the variables in its order): not written (R/spec_levels.R)
@@ -523,8 +660,9 @@ tfl_content_code <- function(output, data = NULL, plan = "plan", pipe = NULL,
     attr(output$content, "used") <- NULL
   }
   bign_pre <- function(obj) if (bign) .bign_code(obj, n = bign_n,
-                                                   labels = .bign_labels(output$content, .bign_var(output$content)),
-                                                   total = .bign_total(output$content))
+                                                   labels = .bign_labels(output$content, .bign_vars(output$content)),
+                                                   total = .bign_total(output$content),
+                                                   page = .bign_page(output$content, output))
   # the object the pipe starts from: the output's own name for it, else
   # the ARD when the content normalizes it, else the normalized data
   # the data's steps (`data.steps`, the Rework, the old process_code): R
@@ -577,7 +715,7 @@ tfl_content_code <- function(output, data = NULL, plan = "plan", pipe = NULL,
 # "data"), the one writer both paths share (R/spec_parts.R)
 .content_listing_data <- function(output, study) {
   if (is.character(study) && length(study) == 1L) study <- tfl_read_study_spec(study)
-  s <- .ard_spec_of_study(study, output_id = output$id)
+  s <- .ard_spec_of_output(output, study)
   .records_code(output, output$data, "data", s$spec, s$codelists)
 }
 
@@ -645,9 +783,8 @@ tfl_content_code <- function(output, data = NULL, plan = "plan", pipe = NULL,
 #' `subgroup = ALL, SEX, AGEGR1`) as its `stack`.  A report with none:
 #' `data <- normalize_ard(ard)`.
 #'
-#' @param spec A table definition ([tfl_read_table_spec()]), or the path(s)
-#'   of its workbook(s).
-#' @param ard_spec The ARD definition ([tfl_read_ard_spec()]), for the
+#' @param spec A table definition ([tfl_read_table_spec()], [tfl_table_spec()]).
+#' @param ard_spec The ARD definition ([tfl_ard_spec()]), for the
 #'   hierarchy; `NULL` for none.
 #' @param output_id The table, when the definitions have several.
 #' @param ard,data The names of the ARD and of the normalized data.
@@ -666,8 +803,7 @@ tfl_content_code <- function(output, data = NULL, plan = "plan", pipe = NULL,
 #' @export
 tfl_normalize_code <- function(spec, ard_spec = NULL, output_id = NULL,
                                ard = "ard", data = "data") {
-  sp <- .ard_spec_scope(.as_spec(spec, "table", "tfl_normalize_code",
-                                 output_id = output_id), output_id)
+  sp <- .ard_spec_scope(.as_spec(spec, "table", "tfl_normalize_code"), output_id)
   a <- .normalize_spec_args(sp, ard_spec, output_id %||% attr(sp, "output_id"),
                             "tfl_normalize_code")
   layers_code <- function(v) {
@@ -756,14 +892,13 @@ tfl_normalize_code <- function(spec, ard_spec = NULL, output_id = NULL,
 #'
 #' @param data The normalized ARD, as [rtfreporter::table_plan()] takes it.
 #' @param spec A table definition ([tfl_read_table_spec()],
-#'   [tfl_table_spec()]), or the path(s) of its workbook(s).
+#'   [tfl_table_spec()]).
 #' @param output_id The table, when the definition has several.
 #' @param ... Roles for [rtfreporter::table_plan()] (`cols`, `rows`, `label`,
 #'   `stat`); one given here wins over the workbook's.  Everything else is
 #'   a layer: add its verb after this call.
 #' @return An [rtfreporter::table_plan()].
-#' @seealso [tfl_table_code()], the same steps as code; [tfl_as_table_spec()],
-#'   the other way round.
+#' @seealso [tfl_table_code()], the same steps as code.
 #' @examples
 #' if (requireNamespace("cards", quietly = TRUE) &&
 #'     requireNamespace("rtfreporter", quietly = TRUE)) {
@@ -779,8 +914,7 @@ tfl_normalize_code <- function(spec, ard_spec = NULL, output_id = NULL,
 #' }
 #' @export
 tfl_table_plan <- function(data, spec, output_id = NULL, ...) {
-  sp <- .ard_spec_scope(.as_spec(spec, "table", "tfl_table_plan",
-                                 output_id = output_id), output_id)
+  sp <- .ard_spec_scope(.as_spec(spec, "table", "tfl_table_plan"), output_id)
   roles <- .plan_spec_roles(sp)
   dots <- list(...)
   other <- setdiff(names(dots) %||% rep("", length(dots)), .plan_role_names)
@@ -812,7 +946,7 @@ tfl_table_plan <- function(data, spec, output_id = NULL, ...) {
   for (r in names(dots)) if (!is.null(dots[[r]])) roles[[r]] <- dots[[r]]
   p <- do.call(rtfreporter::table_plan, c(list(data), roles), envir = .spec_run_env())
   for (st in .content_calls(items)) {
-    p <- .spec_apply(.spec_fun(st$fun), st$args, first = p)
+    p <- .spec_apply(.spec_fun(st$fun), st$args, first = p, call_env = .spec_ard_env(st, data))
   }
   p
 }

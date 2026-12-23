@@ -198,9 +198,16 @@ tfl_series_read <- function(series, dir = NULL) {
   y <- .yaml_read_file(file, handlers = c(.yaml_handlers(), list(study = .series_study_tag)))
   if (is.null(y)) y <- stats::setNames(list(), character())
   if (!.series_is_map(y)) stop(fn, ": ", file, " is not a map.", call. = FALSE)
-  if (!is.null(y$name) && !identical(y$name, series)) {
+  .spec_keys_raise(.series_yml_key_problems(y, file))
+  # (a series is named by its series.yml's `name:`: a report's
+  # `<series>/<template>` is compared with it, not with the folder's name)
+  if (is.null(y$name)) {
+    stop(fn, ": series \"", series, "\": its series.yml writes no name: (write name: ", series,
+         "; a report's <series>/<template> names the series by it).", call. = FALSE)
+  }
+  if (!identical(y$name, series)) {
     stop(fn, ": series \"", series, "\": its series.yml says name: ", y$name,
-         " (the name is the folder's).", call. = FALSE)
+         " (a report's <series>/<template> names the series by its series.yml name:).", call. = FALSE)
   }
   values <- y$values %||% list()
   .series_values_no_study(y, file, fn)

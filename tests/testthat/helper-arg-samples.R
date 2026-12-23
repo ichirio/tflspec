@@ -245,7 +245,7 @@ as_special <- list(
   `tflspec_v1/f_box.param_var` = function() list("PARAM"),
   `tflspec_v1/f_box.colours` = function() list(c(`Drug X` = "#1F77B4", Control = "#D62728")),
   `tflspec_v1/f_forest_hr.comparison` = function() list("Drug X", "Control", tfl_unset()),
-  `tflspec_v1/f_forest_hr.ref` = function() list("Control", "Drug X", tfl_unset()),
+  `tflspec_v1/f_forest_hr.ref` = function() list("Control", "Drug X"),
   `tflspec_v1/f_forest_hr.n_by_arm` = function() list(c("Drug X", "Control"), tfl_unset()),
   `tflspec_v1/f_km.param` = function() list("PFS"),
   `tflspec_v1/f_km.where` = function() list(tfl_r("SEX == \"F\"")),
@@ -362,7 +362,7 @@ arg_samples <- function(def, fn = "?", default = def$default[[1L]]) {
 as_study <- function(root) {
   d <- file.path(root, "study")
   dir.create(file.path(d, "adam"), recursive = TRUE)
-  for (x in c("adsl", "adae", "adlb", "adtte", "adrs")) {
+  for (x in c("adsl", "adae", "adlb", "adtte", "adrs", "advs")) {
     haven::write_xpt(tflspec:::.ai_chr(getExportedValue("tflspec", x)),
                      file.path(d, "adam", paste0(x, ".xpt")))
   }
@@ -387,10 +387,9 @@ as_study <- function(root) {
              file.path(d, "spec", "outputs", "L-1.yml"))
   writeLines(c("id: F-1", "kind: figure", "label: Age by treatment duration",
                "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_figure]}",
-               # (the designer's form: a layer reads the `df` a `read` step makes)
-               "data:", "  source: code", "  population: SAF",
-               "  steps:", "    - {step: read, dataset: ADSL}",
-               "content:", "  - point: {x: AGE, y: TRTDURD}",
+               # (cards: the plot draws the report's data row, #1268)
+               "data: [{id: adsl_sub, from: ADSL, population: SAF}]",
+               "content:", "  - ggplot: {data: adsl_sub, mapping: {x: AGE, y: TRTDURD}}", "  - geom_point: {}",
                "page:", "  titles: {'1': {center: Figure 1}}"),
              file.path(d, "spec", "outputs", "F-1.yml"))
   d

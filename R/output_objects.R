@@ -5,29 +5,12 @@
 #  objects placed by `page: layout:`) is R/page_objects.R's.
 # ============================================================================
 
-# A figure's datasets: those its data steps read, from data.yml's paths
+# A figure's data: its data rows (spec 1-10), each by its id -- the data
+# part of the study's ARD program run from the study folder; the content
+# reads them by name
 .contents_fig_data <- function(o, study, dir) {
-  ds <- study$data$datasets %||% list()
-  have <- toupper(vapply(ds, function(z) z$dataset %||% NA_character_, ""))
-  steps <- o$data$steps %||% list()
-  reads <- unique(toupper(unlist(lapply(steps, function(s) if (is.list(s)) s$dataset))))
   data <- list()
-  for (r in reads) {
-    i <- match(r, have)
-    if (is.na(i)) .ard_stop(sprintf("%s reads %s, which spec/data.yml does not list.", o$id, r))
-    p <- ds[[i]]$path
-    if (!grepl("^([A-Za-z]:)?[/\\\\]", p)) p <- file.path(dir, p)
-    .data_file_must_exist(r, ds[[i]]$path, dir)
-    data[[tolower(r)]] <- .ai_read_adam(p, r, study)
-  }
-  # the report's analysis data its reads name (`data:`): its data part of
-  # the ARD program run from the study folder (tfl_ard_code(part = "data"))
-  ids <- unique(unlist(lapply(steps, function(s)
-    if (is.list(s) && identical(s$step, "read")) .fig_read_data(s))))
-  # (data rows, not steps: every row, by its id; the content reads them by name)
-  if (!length(steps)) {
-    ids <- unique(c(ids, unlist(lapply(.output_data_rows(o), function(r) if (is.list(r)) r$id))))
-  }
+  ids <- unique(unlist(lapply(.output_data_rows(o), function(r) if (is.list(r)) r$id)))
   if (length(ids)) {
     old <- .ctx_set(list(plain_ns = TRUE, study_setup = FALSE))
     on.exit(.ctx_set(old), add = TRUE)
@@ -39,8 +22,70 @@
     on.exit(setwd(wd), add = TRUE)
     .eval_study_code(code, env, study, ".", output_id = o$id)
     for (id in ids) data[[id]] <- get(id, envir = env)
+    # (kept for a content that stops: .fig_empty_restop() reads it)
+    attr(data, "tfl_data_env") <- env
   }
   data
+}
+
+# A figure's data row with no records, in .empty_data_message()'s words:
+# the report's data rows (a figure's are no ARD analysis's), the first
+# empty one in their order, its dataset and analysis set through the rows
+# it is made from, and every `where` on the way.  NULL when none is empty.
+.fig_empty_message <- function(data, study, output_id) {
+  o <- .read_one_output(output_id, study$dir)
+  if (is.null(o)) return(NULL)
+  rows <- .output_data_rows(tfl_resolve_output(o, study))
+  rows <- Filter(function(r) is.list(r) && !is.null(r$id), rows)
+  ids <- vapply(rows, function(r) as.character(r$id), "")
+  empty <- ids[ids %in% names(data) & vapply(ids, function(i) {
+    x <- data[[i]]
+    is.data.frame(x) && !nrow(x)
+  }, NA)]
+  if (!length(empty)) return(NULL)
+  n <- empty[1L]
+  where <- character()
+  pop <- NA_character_
+  ds <- NA_character_
+  cur <- n
+  for (hop in 1:10) {
+    r <- rows[[match(cur, ids)]]
+    if (!is.null(r$where)) where <- c(where, paste(as.character(r$where), collapse = " "))
+    if (is.na(pop) && !is.null(r$population)) pop <- as.character(r$population)[1L]
+    up <- c(r$subjects_in, r$from)
+    up <- as.character(up[up %in% ids])[1L]
+    if (is.na(ds) && !is.null(r$from) && !r$from %in% ids) ds <- as.character(r$from)[1L]
+    if (is.na(up)) break
+    cur <- up
+  }
+  pops <- tryCatch(.ard_spec_of_study(study, output_id = output_id)$spec$populations,
+                   error = function(e) NULL)
+  pop_where <- if (!is.na(pop) && !is.null(pops)) pops$where[pops$population_id %in% pop][1L]
+  pop_where <- if (length(pop_where)) pop_where else NA_character_
+  where <- unique(where[nzchar(where)])
+  paste0(
+    sprintf("The report %s reads no records: its data %s is empty", output_id, n),
+    sprintf(" (dataset %s", if (is.na(ds)) "not known" else ds),
+    if (!is.na(pop)) sprintf(", analysis set %s%s", pop,
+                             if (is.na(pop_where)) "" else sprintf(" [%s]", pop_where)),
+    if (length(where)) sprintf(", where %s", paste(where, collapse = " & ")),
+    "). The analysis set and the `where` leave no record; compare them with the data.")
+}
+
+# A figure's content that stopped on data with no records: said as the ARD
+# step says it (.empty_data_message(): the report, its data, the dataset,
+# the analysis set, the `where`), with the stop it gave.  Looked for on the
+# failure path only; any other stop is the content's own.
+.fig_empty_restop <- function(e, data, study, output_id) {
+  env <- attr(data, "tfl_data_env", exact = TRUE)
+  empty <- if (is.environment(env)) {
+    tryCatch(.empty_data_message(env, study, output_id) %||%
+               .fig_empty_message(data, study, output_id), error = function(e2) NULL)
+  }
+  if (is.null(empty)) stop(e)
+  stop(structure(class = c("tflspec_empty_data", "error", "condition"),
+                 list(message = paste0(empty, "\nThe build stopped with: ",
+                                       conditionMessage(e)), call = NULL)))
 }
 
 # A listing's records (the `data:` row it prints, spec 9-3): the data part of
@@ -66,13 +111,13 @@
   old <- .ctx_set(list(plain_ns = TRUE, study_setup = FALSE))
   on.exit(.ctx_set(old), add = TRUE)
   if (is.null(ard)) {
-    s <- .ard_spec_of_study(study, output_id = o$id)
+    s <- .ard_spec_of_output(o, study)
     ard <- s$spec
     codelists <- codelists %||% s$codelists
   }
   rw <- .records_rework(d)
-  code <- tfl_listing_code(sp, o$id, ard = ard, part = "data", rework = rw,
-                           codelists = codelists)
+  code <- .listing_code(sp, o$id, NULL, rw, "multiline", codelists, "data", ard,
+                        narrow = identical(o$kind, "table"))
   if (is.null(code)) .ard_stop(sprintf("%s: the listing names no dataset.", o$id))
   env <- new.env(parent = globalenv())
   eval(parse(text = tfl_helpers_code()), env)
@@ -96,7 +141,9 @@
   # class: tfl_content_contract, tfl_content_data)
   stage <- function(what, expr) {
     tryCatch(expr, error = function(e) {
-      if (inherits(e, c("tfl_content_contract", "tfl_content_data"))) .own_restop(e, what)
+      if (inherits(e, c("tfl_content_contract", "tfl_content_data", "tflspec_empty_data"))) {
+        .own_restop(e, what)
+      }
       .ard_stop(paste0(what, ": ", conditionMessage(e)))
     })
   }
@@ -126,7 +173,8 @@
     # (the warnings stay: the template's own -- subjects or records left out,
     # bars cut off -- are the user's to see, as a table's are)
     # (its subjects: the report's analysis set, made from the study, A2)
-    stage("the figure", suppressMessages(tfl_content_run(ro, data, study = st)))
+    stage("the figure", tryCatch(suppressMessages(tfl_content_run(ro, data, study = st)),
+                                 error = function(e) .fig_empty_restop(e, data, st, ro$id)))
   } else {
     ard <- stage("the ARD", suppressMessages(tfl_build_ard(st, dir = ".", output_id = ro$id, save = FALSE)))
     if (!is.null(ard$output_id)) ard <- ard[ard$output_id %in% ro$id, , drop = FALSE]
@@ -157,10 +205,16 @@
 #' @seealso [tfl_report()], [tfl_content_run()]
 #' @export
 tfl_run_output <- function(output, dir = ".", overwrite = TRUE) {
-  if (is.character(output) && length(output) == 1L) {
-    output <- if (file.exists(output)) tfl_read_output(output) else tfl_read_outputs(dir)[[output]]
+  asked <- if (is.character(output) && length(output) == 1L) output
+  if (!is.null(asked)) {
+    output <- if (file.exists(output)) tfl_read_output(output) else .read_one_output(output, dir)
   }
-  if (!inherits(output, "tfl_output")) .ard_stop("tfl_run_output(): no such report.")
+  if (!inherits(output, "tfl_output")) {
+    have <- tryCatch(names(tfl_read_outputs(dir)), error = function(e) character())
+    .ard_stop(sprintf("tfl_run_output(): no report %s in %s. Its reports: %s.",
+                      if (!is.null(asked)) encodeString(asked, quote = "'") else "(not a report)",
+                      dir, if (length(have)) paste(have, collapse = ", ") else "(none)"))
+  }
   old <- setwd(dir)
   on.exit(setwd(old), add = TRUE)
   st <- tfl_read_study_spec(".")
@@ -178,9 +232,16 @@ tfl_run_output <- function(output, dir = ".", overwrite = TRUE) {
 # run only here -- its plan_*() items, its widths -- so this is the step that
 # says the report can be made: tfl_run_output() writes the RTF with it, and
 # the check's build (.check_build_rows()) writes it to a temporary file
-.output_write_rtf <- function(output, content, st, file, overwrite = TRUE) {
+.output_write_rtf <- function(output, content, st, file, overwrite = TRUE, notes = NULL) {
   dir.create(dirname(file), recursive = TRUE, showWarnings = FALSE)
-  suppressMessages(rtfreporter::generate_rtfreport(tfl_report(output, content = content, study = st),
-                                                   file, overwrite = overwrite))
+  # (rtfreporter's notes while the table is laid out are said to nobody here;
+  # the check's build keeps them in `notes`, an environment: .check_unreached_rows())
+  withCallingHandlers(
+    rtfreporter::generate_rtfreport(tfl_report(output, content = content, study = st),
+                                    file, overwrite = overwrite),
+    message = function(m) {
+      if (!is.null(notes)) notes$msgs <- c(notes$msgs, conditionMessage(m))
+      invokeRestart("muffleMessage")
+    })
   file
 }

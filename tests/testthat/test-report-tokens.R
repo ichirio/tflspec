@@ -64,21 +64,6 @@ test_that("a token's name follows rtfreporter's rule", {
   expect_setequal(tflspec:::.rtf_own_tokens(), gsub("[{}]", "", own))
 })
 
-test_that("the tokens sheet goes through a workbook and back", {
-  skip_if_not_installed("openxlsx")
-  sp <- tk_spec(tk_tokens)
-  f <- tempfile(fileext = ".xlsx")
-  on.exit(unlink(f), add = TRUE)
-  tfl_write_report_spec(sp, f)
-  back <- tfl_read_report_spec(f)
-  t <- back$tokens
-  expect_identical(t$name, tk_tokens$name)
-  expect_identical(t$value, tk_tokens$value)
-  expect_identical(is.na(t$output_id), is.na(tk_tokens$output_id))
-  # the column help is there
-  expect_true(all(c("name", "value") %in% tfl_spec_columns("tokens")$column))
-})
-
 # the report's own tokens: OUTPUT_ID, OUTPUT_LABEL, and the TOC's
 own_spec <- function(tokens = NULL, header = NULL) tfl_table_spec(
   study = c(output_path = "out"),

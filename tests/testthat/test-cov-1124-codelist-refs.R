@@ -127,7 +127,7 @@ test_that("a `list` cell put on a list written in place makes it a reference, it
   x$list[x$variable == "SEX"] <- "SEX"
   x$label[x$variable == "SEX" & x$value == "F"] <- "Woman"
   b$put(x)
-  expect_message(r <- tfl_import_spec_xlsx(d, b$file),
+  expect_message(r <- tflspec:::tfl_import_spec_xlsx(d, b$file),
                  "codelists T-14-1-1 / SEX: the rows of a reference to the study's list SEX", fixed = TRUE)
   expect_true("codelists: T-14-1-1 / SEX" %in% r$ignored)
   expect_identical(tfl_read_outputs(d)[["T-14-1-1"]]$codelists$SEX, list(list = "SEX"))
@@ -141,7 +141,7 @@ test_that("a `list` cell emptied takes the reference off: the rows are written i
   x <- b$sheet
   x$list[x$variable == "SEX"] <- NA_character_
   b$put(x)
-  r <- suppressMessages(tfl_import_spec_xlsx(d, b$file))
+  r <- suppressMessages(tflspec:::tfl_import_spec_xlsx(d, b$file))
   expect_true(any(r$changes$column %in% "list" & r$changes$from %in% "SEX" & is.na(r$changes$to)))
   sex <- tfl_read_outputs(d)[["T-14-1-1"]]$codelists$SEX
   expect_identical(vapply(sex, function(e) e$value, ""), c("F", "M"))

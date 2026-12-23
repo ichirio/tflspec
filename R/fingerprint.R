@@ -92,6 +92,21 @@
   .fp_bytes_md5(b)
 }
 
+# .fp_file_md5() read once while the file is unchanged (its size and its
+# mtime to the fraction of a second): a study's source files are hashed for
+# each of its reports, and reading them again for each made an open slow
+.fp_file_md5_kept <- function(path) {
+  inf <- file.info(path, extra_cols = FALSE)
+  key <- paste(format(as.numeric(inf$mtime), digits = 17), inf$size)
+  id <- normalizePath(path, "/", mustWork = FALSE)
+  hit <- .file_md5_memo[[id]]
+  if (!is.null(hit) && identical(hit$key, key)) return(hit$md5)
+  md5 <- .fp_file_md5(path)
+  assign(id, list(key = key, md5 = md5), envir = .file_md5_memo)
+  md5
+}
+.file_md5_memo <- new.env(parent = emptyenv())
+
 .fp_bytes_md5 <- function(bytes) {
   # (R 4.5 and later hash the bytes themselves: a file written and read for
   # each md5 took milliseconds on Windows, seconds for a study)

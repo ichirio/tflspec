@@ -57,13 +57,40 @@
 #'   and `AnalysisId` given back as the spec's `output_id` and the ARS
 #'   analysis id.  With `keep = TRUE`, attribute `dir`.
 #' @seealso [tfl_ars()], [tfl_build_ard()]
+#' @examples
+#' \donttest{
+#' # siera's programmes read the data with readr
+#' if (requireNamespace("siera", quietly = TRUE) &&
+#'     requireNamespace("readr", quietly = TRUE) &&
+#'     requireNamespace("cards", quietly = TRUE)) {
+#'   sp <- tfl_ard_spec(list(
+#'     study = data.frame(key = "id", value = "USUBJID"),
+#'     datasets = data.frame(dataset = c("ADSL", "ADAE"),
+#'                           path = c("adam/ADSL.rds", "adam/ADAE.rds")),
+#'     populations = data.frame(population_id = "SAF", dataset = "ADSL",
+#'                              where = "SAFFL == \"Y\""),
+#'     analyses = data.frame(output_id = "T1", analysis_id = "TEAE",
+#'                           method = "hierarchical", dataset = "ADAE",
+#'                           population_id = "SAF", where = "TRTEMFL == \"Y\"",
+#'                           by = "TRTA", variables = "AEBODSYS | AEDECOD",
+#'                           args = "over_variables = TRUE")))
+#'   ard <- tfl_ars_ard(tfl_ars(sp, profile = "siera",
+#'                              purpose = "PRIMARY OUTCOME MEASURE"),
+#'                      list(ADSL = as.data.frame(cards::ADSL),
+#'                           ADAE = as.data.frame(cards::ADAE)))
+#'   head(ard[, c("OutputId", "variable", "stat_name", "stat")])
+#' }
+#' }
 #' @export
 tfl_ars_ard <- function(ars, adam, dir = tempfile("tfl_ars_"), keep = FALSE) {
-  .ard_need("siera", "tfl_ars_ard()")
-  .ard_need("dplyr", "tfl_ars_ard()")
   if (!inherits(ars, "tfl_ars") || !identical(attr(ars, "profile"), "siera")) {
     .ard_stop("`ars` must be a tfl_ars(profile = \"siera\").")
   }
+  # an event the profile left no analysis in: siera has nothing to run (and
+  # stops on the empty list of contents with an error of its own)
+  if (!length(ars$analyses)) .ard_stop(.ars_siera_none("tfl_ars_ard()", attr(ars, "unmapped")))
+  .ard_need("siera", "tfl_ars_ard()")
+  .ard_need("dplyr", "tfl_ars_ard()")
   adam <- tfl_read_adam(adam)
   used <- .ars_used(ars)
   miss <- setdiff(used$datasets, names(adam))

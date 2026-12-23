@@ -5,6 +5,8 @@
 test_that("a report of every bundled template, minimal and full, has no error and no warning", {
   skip_on_cran()
   d <- ep_study(withr::local_tempdir())
+  # (the company's own COMPANY and STATUS: the series' sample values are a warning, SR1369)
+  writeLines("tokens: {COMPANY: Acme Corp, STATUS: FINAL}", file.path(d, "spec", "options.yml"))
   st <- suppressMessages(tfl_read_study_spec(d))
   found <- character()
   # (one record a subject and parameter, as a real report picks them)
@@ -19,7 +21,7 @@ test_that("a report of every bundled template, minimal and full, has no error an
     if (nm %in% names(one_visit)) o$template$args$where <- one_visit[[nm]]
     full <- tfl_report_params(o, st, "full", sample = TRUE)
     for (form in c("minimal", "full")) {
-      tfl_write_output(tfl_report_params(full, st, form), f)
+      tfl_write_output(ep_with_rows(tfl_report_params(full, st, form)), f)
       r <- suppressWarnings(suppressMessages(tfl_check_spec(st, output_id = o$id)))
       r <- r[r$level %in% c("error", "warning"), , drop = FALSE]
       found <- c(found, sprintf("%s (%s): %s: %s", nm, form, r$item, r$message))

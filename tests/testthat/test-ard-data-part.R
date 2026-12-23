@@ -58,16 +58,6 @@ test_that("a listing reads an analysis data, or the subjects of an analysis set"
                "its `data` or a `dataset`")
 })
 
-test_that("a figure's read step names an analysis data: read by name, not from a file", {
-  d <- list(data = list(list(step = "read", data = "adae_ser"),
-                        list(step = "filter", expr = "AESEV == 'SEVERE'")),
-            layers = list(list(layer = "point", x = "AESTDY", y = "AESTDY")))
-  code <- tfl_fig_design_code(d)
-  expect_identical(attr(code, "data"), "adae_ser")
-  expect_length(attr(code, "reads"), 0L)
-  expect_true(any(grepl("^df <- adae_ser", code)))
-})
-
 test_that("the data part names each analysis set as a report's own code reads it: adsl_sub, built once (#520)", {
   x <- dp_spec()
   code <- tfl_ard_code(x, "L-1", part = "data")

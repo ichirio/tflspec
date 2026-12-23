@@ -54,7 +54,7 @@ so are \code{corstr = "exch"}, no \code{id} or \code{id = USUBJID} (text: one cl
 for the whole data) of geeglm() and \code{method = "logit"} of polr().
 \code{formula} and \code{data} are cardx's to give.
 
-Since 2026-11-19 nlme's models are catalogued too, for a regression row
+nlme's models are catalogued too, for a regression row
 that writes the model in \code{x}: \code{x = nlme::gls(AVAL ~ TRT01P * AVISIT, data = data, correlation = corSymm(form = ~ AVISITN | USUBJID), weights = varIdent(form = ~ 1 | AVISIT))} (repeated measures with an unstructured
 covariance, as SAS PROC MIXED's REPEATED fits them) and \code{x = nlme::lme(..., random = ~ 1 | USUBJID)}.  Neither takes \verb{formula =}, so a
 row that names them in \code{method} is told to write the model in \code{x} (cardx
@@ -78,7 +78,7 @@ one (\verb{wieghts =}), as it says \code{object}, \code{specs}, \code{level} and
 which \code{tidy_plus_plus()} writes itself or takes from \code{conf.level} and
 \code{contrasts_adjust}, and \code{emmeans_args} without the pairwise contrasts.
 An MMRM's \code{cov_struct()} has its \code{group} (a column in quotes: the
-covariance by arm) and \code{heterogeneous} judged too.  Since 2026-11-14 so
+covariance by arm) and \code{heterogeneous} judged too.  So
 are emmeans' \code{cov.reduce} (a function, TRUE / FALSE, a two-sided formula
 or a list of them: \code{"median"} in quotes stops emmeans), \code{cov.keep}
 (names or a number), \code{tran} (a name the installed emmeans knows:

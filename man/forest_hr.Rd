@@ -2,7 +2,7 @@
 % Please edit documentation in R/fig_content_fns.R
 \name{forest_hr}
 \alias{forest_hr}
-\title{Hazard ratio by subgroup: the figure content of forest_hr}
+\title{Hazard ratio by subgroup: the figure content of f_forest_hr}
 \usage{
 forest_hr(ard, params = list(), codelists = NULL)
 }
@@ -29,6 +29,8 @@ level of \code{conf_level}).
 \item \code{x_min}, \code{x_max}: where the x axis starts and ends.  \code{NULL} for both: from the data, even about 1; for one: the other
 end's mirror about 1.  Only what is shown: an interval that goes
 beyond an end has an arrow there, and its text does not change.
+\item \code{ref_x}: the hazard ratios where more vertical reference lines are drawn,
+besides the one at 1, as that one (\code{NULL}: none).
 \item \code{size_by_n}: \code{TRUE}: a point's size by its N (\code{FALSE}).
 \item \code{bold_headings}: \code{TRUE}: the headings bold (\code{FALSE}).
 \item \code{n_text}: \code{FALSE}: no N column (\code{TRUE}).
@@ -58,7 +60,7 @@ its list's order, and the \code{n_by_arm} columns by their arms' labels
 A ggplot.
 }
 \description{
-The ggplot of the template \code{forest_hr} (its \code{figure: forest_hr}): a
+The ggplot of the template \code{f_forest_hr} (its content card \code{forest_hr}): a
 forest plot of the ARD's \code{HR} -- \code{cardx::ard_regression()} of a Cox
 model, exponentiated, one per condition row (the rows tagged
 \code{group1 = "subgroup"}, \verb{group1_level = <subgroup>}, \code{group2 = "subgroup_lvl"}, \verb{group2_level = <level>}; the first, ALL/ALL, the

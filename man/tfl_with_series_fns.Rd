@@ -26,7 +26,7 @@ The value of \code{code}.
 \description{
 A series may bring R functions of its own (its \verb{R/} folder, or the
 installed package its \code{series.yml} names), each with a definition in its
-roxygen \verb{@section tflspec:} (tflspec#1096).  They are in the function
+roxygen \verb{@section tflspec:}.  They are in the function
 dictionary only for the reports of a template of that series:
 \code{tfl_schema()}, \code{tfl_arg_defs()}, \code{tfl_schema_check()} and the code
 writers see them inside this scope.  A tool that shows or checks a

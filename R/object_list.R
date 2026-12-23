@@ -167,32 +167,7 @@
 # content's objects are its content's rows
 .obj_parts <- function(output) {
   list(list(object = NA_character_, kind = output$kind %||% "table",
-            content = output$content, steps = output$data$steps %||% list(),
-            data_object = output$data$object))
-}
-
-# A figure's data steps that name what they make: the step, its name, the
-# name it reads (a dataset read, upper case), a fit's kind.  A step whose
-# `out` is the object it reads (.fig_step_io(): a code step that keeps the
-# object above it, changed) makes no object: it is that object, not a
-# second one of the same name (card rule 7).
-.obj_fig_steps <- function(steps) {
-  out <- list()
-  prev <- NA_character_
-  io <- tryCatch(.fig_step_io(steps), error = function(e) NULL)
-  for (i in seq_along(steps)) {
-    s <- steps[[i]]
-    if (!is.list(s)) next
-    if (!is.null(s$dataset)) prev <- toupper(as.character(s$dataset))
-    nm <- s$out %||% s$name
-    if (is.null(nm)) next
-    if (is.null(s$name) && length(io) >= i && identical(io[[i]][["in"]], as.character(nm)[1L])) next
-    kind <- if (identical(s$step, "survfit") || !is.null(s$name)) "model" else "data"
-    out[[length(out) + 1L]] <- list(i = i, name = as.character(nm), kind = kind, from = prev,
-                                    step = s$step %||% NA_character_)
-    if (identical(kind, "data")) prev <- as.character(nm)
-  }
-  out
+            content = output$content, data_object = output$data$object))
 }
 
 # The R in an item's arguments: each `!r` value, by its argument
@@ -340,23 +315,9 @@
     r_at("analysis", w, a_ids[i], r_fields(e, c("where", "post", "code", "args")))
   }
 
-  # ---- content: a figure's data steps and named plots, the result ----
+  # ---- content: a figure's named plots, the result ----
   parts <- .obj_parts(output)
   for (p in parts) {
-    sw <- "data.steps"
-    named <- .obj_fig_steps(p$steps)
-    at_i <- vapply(named, function(s) s$i, 0L)
-    for (i in seq_along(p$steps)) {
-      s <- p$steps[[i]]
-      if (!is.list(s)) next
-      j <- match(i, at_i)
-      if (!is.na(j)) {
-        row(p$object, named[[j]]$name, named[[j]]$name, "data", named[[j]]$kind,
-            sprintf("%s[%d]", sw, i), FALSE, named[[j]]$from)
-      }
-      use(.obj_chr(s[["in"]]), "data", sprintf("%s[%d]", sw, i), s$step %||% NA_character_, "in", "ref",
-          if (!is.na(j)) length(rows) else length(rows) + 1L)
-    }
     cw <- "content"
     use(.obj_chr(p$data_object), "content", "data", "data", "object", "ref", length(rows) + 1L)
     ct <- p$content
@@ -782,7 +743,6 @@ tfl_output_rename <- function(output, old, new, study = NULL) {
   is_data <- r$stage == "data" && grepl("^data\\[", r$where)
   is_ob <- grepl("^objects\\[", r$where)
   is_an <- r$stage == "analysis"
-  is_step <- grepl("data\\.steps\\[", r$where)
   if (!is.null(output$ard$analysis_data)) {
     output$ard$analysis_data <- rn_entries(output$ard$analysis_data, .obj_stage_keys$data$refs, is_data)
   }
@@ -799,16 +759,6 @@ tfl_output_rename <- function(output, old, new, study = NULL) {
   # .obj_stage_keys$page$refs)
   for (f in intersect(.obj_stage_keys$page$refs, names(output$page))) {
     output$page[[f]] <- swap(output$page[[f]])
-  }
-  rn_steps <- function(steps) {
-    lapply(steps, function(s) {
-      if (!is.list(s)) return(s)
-      if (is_step) {
-        for (f in intersect(c("out", "name"), names(s))) if (identical(s[[f]], old)) s[[f]] <- new
-      }
-      if (identical(s[["in"]], old)) s[["in"]] <- new
-      s
-    })
   }
   rn_items <- function(items, tbl = FALSE) {
     if (inherits(items, "tfl_r") || !is.list(items)) return(items)
@@ -833,7 +783,6 @@ tfl_output_rename <- function(output, old, new, study = NULL) {
     })
   }
   if (identical(output$kind, "figure")) {
-    if (!is.null(output$data$steps)) output$data$steps <- rn_steps(output$data$steps)
     output$content <- rn_items(output$content)
   } else if (.content_has_objects(output$content)) {
     output$content <- rn_items(output$content, tbl = TRUE)
@@ -869,7 +818,7 @@ tfl_output_rename <- function(output, old, new, study = NULL) {
   key <- .obj_stage_keys[[r$stage]]$result_key
   if (is.null(key)) {
     .ard_stop(sprintf(paste0("%s: %s is the %s stage's result: its name can change, but the SPEC has ",
-                             "no key for it yet (OBJECTS.md B-4)."), who, old, r$stage))
+                             "no key for it yet."), who, old, r$stage))
   }
   if (!identical(make.names(new), new)) .ard_stop(sprintf("%s: %s is not an R name.", who, new))
   others <- x$objects[x$objects$code_name != old, , drop = FALSE]
@@ -1067,8 +1016,9 @@ tfl_output_name_check <- function(output, study = NULL) {
     }
   }
   # 11) a name nothing uses (not the template's, not a stage's result; a
-  # listing prints its last data)
-  if (is.null(o$figure)) {
+  # listing prints its last data; a figure drawn by a content function's
+  # card reads its data rows in the call it makes)
+  if (!.fig_has_content_card(o)) {
     for (k in which(mine & !ob$fixed & !ob$used)) {
       add(part = "names", item = ob$spec_name[k], level = "note", message = sprintf(
         "`%s` (%s) is made and not used: nothing names it and no R reads it", ob$spec_name[k], ob$where[k]))
@@ -1086,12 +1036,9 @@ tfl_output_name_check <- function(output, study = NULL) {
     if (!tryCatch(.fig_new_content(ct), error = function(e) FALSE)) next
     plots <- vapply(ct[is_plot], function(it) as.character(it$fn), "")
     # the names above the content: the report's data, objects and items,
-    # the figure's data steps (each step's, the data's own df), the ARD
-    io <- tryCatch(.fig_step_io(p$steps), error = function(e) list())
+    # the ARD
     known <- unique(stats::na.omit(c(
-      ob$spec_name[ob$stage != "content"], ob$code_name[ob$stage != "content"],
-      "df", "ard", vapply(io, function(z) as.character(z$out %||% NA_character_), ""),
-      tryCatch(tfl_fig_data_name(list(data = p$steps)), error = function(e) NULL))))
+      ob$spec_name[ob$stage != "content"], ob$code_name[ob$stage != "content"], "df", "ard")))
     u <- x$uses[x$uses$how == "ref" & x$uses$stage == "content", , drop = FALSE]
     pre <- "^content\\["
     u <- u[grepl(pre, u$where), , drop = FALSE]

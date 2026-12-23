@@ -13,3 +13,6 @@ A data frame: \code{type}, \code{style}, \code{default}, \code{description}.
 The implemented rows of \code{\link[=tfl_fig_catalog]{tfl_fig_catalog()}}: the types and styles the
 figure templates draw.
 }
+\examples{
+head(tfl_fig_types())
+}

@@ -35,7 +35,10 @@ stop) over the template's defaults, resolves the
 series' and the study's values (\code{!series}, \code{!study}, \code{!fixed}), fills in
 the \code{"{name}"} spots of the template's \verb{data:} rows, analysis items,
 content and page, and merges the report's own \verb{data:} rows into the
-template's by id, key by key; a report row with \verb{code:} makes the whole
+template's by id, key by key -- but a report row's \verb{where:} is added to the
+template's conditions (both hold) and its \verb{then:} runs before the template's
+step (\verb{!unset} takes the template's away); a report row with
+\verb{code:} makes the whole
 data, and replaces the template's row of its id.  The result is a plain
 report SPEC, as \code{\link[=tfl_read_output]{tfl_read_output()}} reads one.
 }
@@ -89,7 +92,7 @@ name.  The operations (one a name; another key stops):
 \item{\verb{if: x, then: a, else: b}}{\code{a} when \code{x} is something (not
 nothing, \code{FALSE}, \code{""} or empty), else \code{b} (default nothing).  With
 \code{is: v}, when \code{x} is the value \code{v}; with \code{has: v}, when the list
-\code{x} holds the value \code{v} (text, after \code{as.character()}; SR0936).  An
+\code{x} holds the value \code{v} (text, after \code{as.character()}).  An
 \verb{if:} takes \verb{is:} or \verb{has:}, not both.}
 \item{\code{last: x}}{the last element of the list \code{x}.}
 \item{\code{but_last: x}}{all but the last (nothing for fewer than two).}
@@ -103,8 +106,11 @@ column the row leaves out is nothing), any other element is
 derived name stops: a name inside \code{t} means one thing.}
 \item{\verb{pairs: x, key: k, value: v}}{a map from the table \code{x} (a list of
 rows): each row's column \code{k} the name, its column \code{v} the value, in
-the rows' order (SR0943).  A row without \code{k} gives nothing; one
-without \code{v} gives nothing for its name.  A name twice stops.}
+the rows' order.  A row without \code{k} gives nothing; one
+without \code{v} gives nothing for its name.  A name twice stops.  With
+\verb{indent: i}, the value is a text and the row's column \code{i} how many
+levels it is indented (a whole number; left out, 0): four
+non-breaking spaces a level, as rtfreporter's \code{plan_stub()}.}
 \item{\verb{given: [name, ...]}}{\code{TRUE} when the report itself set any of
 these arguments (a default, a series' or a study's value does not
 count, nor one the report writes out at the template's default),
@@ -133,11 +139,11 @@ item written \code{plan_total: "{total_args}"} with \verb{total_args: \{if: "\{t
 
 A template's content card, data row or analysis row, and a report's own
 content card, may carry \verb{when:}, a key of the item (a card is its one
-function key with \verb{when:} beside it), in two forms and no R: \code{when: "{x}"} places the item when the param \code{x} is true (\code{x} must be a logical
+function key with \verb{when:} beside it, a named plot's own cards too), in two forms and no R: \code{when: "{x}"} places the item when the param \code{x} is true (\code{x} must be a logical
 param), and \code{when: {x: value}} when \code{x} equals the value (text, after
 \code{as.character()}; a list of values: one of them; a list param never
 equals).  \code{x} is a param of the template or a name of its
-\verb{derive:} (SR0104; \code{"{x}"} places the item when its value is \code{TRUE}).  Any
+\verb{derive:} (\code{"{x}"} places the item when its value is \code{TRUE}).  Any
 other form stops, naming the template or report and the item.  It is read
 once the params and \verb{derive:} are set, before the rows and cards are
 filled in, and taken off the items placed.  An item whose condition fails

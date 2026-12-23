@@ -40,8 +40,8 @@ test_that("f_km resolves: its data two rows filled in, its content the cards", {
   expect_identical(r$adtte_sub$add, "TRT01P")
   expect_identical(as.character(r$adtte_sub$where), "PARAMCD == \"OS\"")
   expect_identical(as.character(r$adtte_sub$then), "tte_time(\"months\")")
-  expect_identical(kmc_fns(o), c("ggsurvfit", "add_censor_mark", "scale_colour_tfl", "scale_fill_tfl",
-                                 "scale_y_continuous", "coord_cartesian", "labs", "theme_tfl", "theme",
+  expect_identical(kmc_fns(o), c("ggsurvfit", "add_censor_mark", "scale_colour_tfl", "scale_fill_tfl", "scale_x_continuous",
+                                 "scale_y_continuous", "coord_cartesian", "labs", "theme_tfl", "theme", "theme",
                                  "add_risktable", "rtfplot"))
   # each card passes the schema (the fit and the figure style's values as R)
   for (it in o$content) expect_identical(nrow(tfl_schema_check(it)), 0L, info = it$fn)
@@ -67,8 +67,12 @@ test_that("f_km resolves: its data two rows filled in, its content the cards", {
 test_that("f_km's filters: where on adtte_sub after the parameter, subject_where on adsl_sub (canon 12-07)", {
   r <- kmc_rows(tfl_template_resolve(kmc_report("  where: !r AGEGR1 == \"<65\"",
                                                 "  subject_where: !r SEX == \"F\""), study = kmc_study))
-  expect_identical(as.character(r$adtte_sub$where), "PARAMCD == \"OS\" & (AGEGR1 == \"<65\")")
+  expect_identical(as.character(r$adtte_sub$where), "PARAMCD == \"OS\" & AGEGR1 == \"<65\"")
   expect_s3_class(r$adtte_sub$where, "tfl_r")
+  # (the where list's conditions: one whose top is `|` in parentheses, #1383 C)
+  r2 <- kmc_rows(tfl_template_resolve(kmc_report("  where: !r AGEGR1 == \"<65\" | SEX == \"F\""),
+                                      study = kmc_study))
+  expect_identical(as.character(r2$adtte_sub$where), "PARAMCD == \"OS\" & (AGEGR1 == \"<65\" | SEX == \"F\")")
   expect_identical(as.character(r$adsl_sub$where), "SEX == \"F\"")
   # a report's data row of the same id adds to the template's
   rep <- kmc_report()
@@ -76,10 +80,11 @@ test_that("f_km's filters: where on adtte_sub after the parameter, subject_where
   r <- kmc_rows(tfl_template_resolve(rep, study = kmc_study))
   expect_identical(as.character(r$adtte_sub$where), "PARAMCD == \"OS\"")
   expect_identical(unlist(r$adtte_sub$arrange), "USUBJID")
-  # its where: wins over the params (param, where)
-  rep$data <- list(list(id = "adtte_sub", where = tfl_r("PARAMCD == \"PFS\" & AVAL > 0")))
+  # its where: is added to the template's, both hold (SR1379)
+  rep$data <- list(list(id = "adtte_sub", where = tfl_r("AVAL > 0")))
   r <- kmc_rows(tfl_template_resolve(rep, study = kmc_study))
-  expect_identical(as.character(r$adtte_sub$where), "PARAMCD == \"PFS\" & AVAL > 0")
+  expect_identical(gsub("# condition of [^\n]*\n|\n", " ", as.character(r$adtte_sub$where)) |> trimws() |> gsub(pattern = "\\s+", replacement = " "),
+                   "PARAMCD == \"OS\" & AVAL > 0")
 })
 
 test_that("f_km' program is the card chain, ggsurvfit() + ... + add_risktable()", {
@@ -93,7 +98,8 @@ test_that("f_km' program is the card chain, ggsurvfit() + ... + add_risktable()"
                                         "conf.type = \"log-log\", conf.int = 0.95)"))
   expect_false(any(grepl("FASFL", code, fixed = TRUE)))
   expect_true(grepl(paste0("add_censor_mark(shape = tfl_setting(\"censor_shape\", \"km\"), ",
-                           "size = tfl_num(\"censor_size\", \"km\"), stroke = tfl_num(\"censor_stroke\", \"km\")) +"),
+                           "size = tfl_num(\"censor_size\", \"km\"), stroke = tfl_num(\"censor_stroke\", \"km\"), ",
+                           "show.legend = FALSE) +"),
                     flat(code), fixed = TRUE))
   expect_true(grepl(paste0("add_risktable(risktable_stats = \"{ifelse(n.risk == 0 & n.event == 0 & ",
                            "n.censor == 0, '', n.risk)}\", stats_label = \"Number of Patients at Risk\""),
@@ -111,7 +117,8 @@ test_that("f_km' program is the card chain, ggsurvfit() + ... + add_risktable()"
   expect_true("scale_x_continuous" %in% kmc_fns(o2))
   code2 <- tfl_content_code(o2)
   expect_false(any(grepl("add_risktable", code2, fixed = TRUE)))
-  expect_true(any(grepl("scale_x_continuous(breaks = c(0, 6, 12))", code2, fixed = TRUE)))
+  expect_true(any(grepl("breaks = c(0, 6, 12),", code2, fixed = TRUE)))
+  expect_true(any(grepl("limits = function(x, b = c(0, 6, 12))", code2, fixed = TRUE)))
   expect_true(any(grepl("legend.position = \"inside\"", code2, fixed = TRUE)))
   expect_true(any(grepl("legend.background = element_rect(", code2, fixed = TRUE)))
   o3 <- tfl_template_resolve(kmc_report("  time_unit: days", "  x_breaks: [0, 100, 200]"),
@@ -195,12 +202,12 @@ test_that("f_km with the defaults writes the cards in this order", {
   code <- tfl_content_code(tfl_template_resolve(kmc_report(), study = kmc_study))
   at <- function(pat) grep(pat, code, fixed = TRUE)[1L]
   pos <- c(at("ggsurvfit("), at("add_censor_mark("), at("scale_colour_tfl("), at("scale_fill_tfl("),
-           at("scale_y_continuous("), at("coord_cartesian("), at("labs("), at("theme_tfl("),
+           at("scale_x_continuous("), at("scale_y_continuous("), at("coord_cartesian("), at("labs("), at("theme_tfl("),
            at("legend.position"), at("add_risktable("))
   expect_false(anyNA(pos))
   expect_identical(pos, sort(pos))
   for (gone in c("add_confidence_interval", "add_quantile", "scale_colour_manual", "scale_linetype_manual",
-                 "linetype_aes", "scale_x_continuous", "legend.background", "legend.title")) {
+                 "linetype_aes", "legend.background", "legend.title")) {
     expect_false(any(grepl(gone, code, fixed = TRUE)), info = gone)
   }
   # (conf_type not given: the series' conf_type, log-log)
@@ -255,7 +262,7 @@ test_that("f_km's content params make, or drop, their cards", {
   expect_false(has(code("  conf_band: none"), "add_confidence_interval"))
   # the axis, the legend (its box a card of its own, inside only; no title
   # unless given: labs() without colour, ggsurvfit's none)
-  expect_true(has(code("  x_breaks: [0, 12, 24]"), "scale_x_continuous(breaks = c(0, 12, 24))"))
+  expect_true(has(code("  x_breaks: [0, 12, 24]"), "breaks = c(0, 12, 24),"))
   x <- code("  legend_position: inside", "  legend_inside: bottom_left")
   expect_true(has(x, "c(0.02, 0.02)"))
   expect_true(has(x, "c(0, 0)"))
@@ -287,7 +294,7 @@ test_that("SR1215 f_km's x_max ends the time axis at what is shown; none: ggplot
   expect_match(kmc_flat(), "coord_cartesian(ylim = c(0, 1))", fixed = TRUE)
 })
 
-test_that("SR0154 a figure of cards with plot: stops, and says what to give", {
+test_that("SR0154 a figure of cards with plot: stops as an old form, and says what to write", {
   d <- withr::local_tempdir()
   write_study_yml(d, c("study_id: KMC-2"))
   copy_series_templates(d, series = "tflspec_v1")
@@ -295,7 +302,7 @@ test_that("SR0154 a figure of cards with plot: stops, and says what to give", {
   on.exit(unlink(f))
   writeLines(c("id: F-9", "kind: figure", "template:", "  name: tflspec_v1/f_km", "  population: FAS",
                "  by: TRT01P", "  param: OS", "plot: {x_min: 0, x_max: 24}"), f)
-  expect_error(tfl_resolve_output(tfl_read_output(f), tfl_read_study_spec(d)), "`plot:`.*x_max")
+  expect_error(tfl_read_output(f), "`plot`: a figure report's `plot:`, `plots:` and `compose:`", fixed = TRUE)
 })
 
 test_that("SR1216 SR0817 f_km's median line and y breaks are the figure style's, the band's alpha its own", {
@@ -426,10 +433,10 @@ test_that("SR0938 SR0162 summary_stats places the card and its rows: COX for hr,
   for (it in o$content) expect_identical(nrow(tfl_schema_check(it)), 0L, info = it$fn)
   # (no comparison: the records' steps are the time only)
   expect_identical(as.character(kmc_rows(o)$adtte_sub$then), "tte_time(\"months\")")
-  o <- tfl_template_resolve(kmc_report("  summary_stats: [n, hr_ci]"), study = kmc_study)
+  o <- tfl_template_resolve(kmc_report("  summary_stats: [n, hr_ci]", "  ref_group: Drug A"), study = kmc_study)
   expect_identical(kms_analyses(o), c("KM", "EVENTS", "COX"))
   expect_true(grepl("tfl_check_groups(\"TRT01P\"", as.character(kmc_rows(o)$adtte_sub$then), fixed = TRUE))
-  o <- tfl_template_resolve(kmc_report("  summary_stats: [hr]"), study = kmc_study)
+  o <- tfl_template_resolve(kmc_report("  summary_stats: [hr]", "  ref_group: Drug A"), study = kmc_study)
   expect_identical(kms_analyses(o), c("KM", "EVENTS", "COX"))
   o <- tfl_template_resolve(kmc_report("  summary_stats: [median, pvalue]", "  summary_position: bottom_left"),
                             study = kmc_study)
@@ -531,7 +538,7 @@ kms_build <- function(extra, env = parent.frame(), adam = tfl_example_adam()) {
 test_that("SR0162 SR0937 SR0939 f_km's summary on SAMPLE-01: 2 groups, the numbers the ARD's", {
   skip_on_cran()
   for (p in c("ggsurvfit", "survival", "haven", "cards", "cardx", "broom.helpers")) skip_if_not_installed(p)
-  b <- kms_build(c("  by: TRT01P", "  summary_stats: [n, events, median_ci, hr_ci, pvalue]"))
+  b <- kms_build(c("  by: TRT01P", "  summary_stats: [n, events, median_ci, hr_ci, pvalue]", "  ref_group: Drug A"))
   expect_setequal(unique(b$ard$analysis_id), c("KM", "EVENTS", "COX", "LOGRANK"))
   r <- tflspec:::.kms_rows(b$ard, c("n", "events", "median_ci", "hr_ci", "pvalue"),
                            list(km = "KM", events = "EVENTS", cox = "COX", logrank = "LOGRANK"),
@@ -575,7 +582,7 @@ test_that("SR0940 f_km's summary on SAMPLE-01, 1 group: per group only builds; a
                            list(km = "KM", events = "EVENTS"), tflspec:::.kms_labels)
   expect_length(r, 2L)
   for (s in c("hr_ci", "pvalue")) {
-    expect_error(suppressMessages(kms_build(c("  by: STUDYID", paste0("  summary_stats: [n, ", s, "]")))),
+    expect_error(suppressMessages(kms_build(c("  by: STUDYID", paste0("  summary_stats: [n, ", s, "]"), "  ref_group: X"))),
                  "1 group of STUDYID.*take them out of summary_stats", info = s)
   }
 })
@@ -632,9 +639,9 @@ test_that("SR1220 SR1221 SR1222 SR1223 f_km's summary: its reference group, stra
                    sprintf("%s (N=%d)", names(n), as.integer(n)))
   expect_match(kmc_model(ro), "~ TRT01P,", fixed = TRUE)
   # nothing given: the first group with subjects, no strata, no N
-  flat <- kmc_flat("  summary_stats: [hr, pvalue]")
+  flat <- kmc_flat("  summary_stats: [hr, pvalue]", "  ref_group: Drug A")
   expect_false(grepl("tfl_legend_n", flat, fixed = TRUE))
-  code <- paste(unlist(lapply(tfl_template_resolve(kmc_report("  summary_stats: [hr, pvalue]"),
+  code <- paste(unlist(lapply(tfl_template_resolve(kmc_report("  summary_stats: [hr, pvalue]", "  ref_group: Drug A"),
                                                    study = kmc_study)$ard$analyses, function(a) as.character(a$args))),
                 collapse = "\n")
   expect_false(grepl("strata(", code, fixed = TRUE))
@@ -707,7 +714,29 @@ test_that("SR0939 a level of the ARD with no subjects is not the reference, and 
                "compare the groups, and the data have 1 group")
 })
 
-test_that("SR0939 the real program, first code-list arm with no subjects: the HR is against the first arm with subjects, not NE", {
+test_that("SR1220 SR1391 f_km: ref_group is required with hr or hr_ci; missing stops before the data, one no group has names the groups", {
+  skip_on_cran()
+  for (p in c("ggsurvfit", "survival", "haven", "cards", "cardx", "broom.helpers")) skip_if_not_installed(p)
+  # (missing: the resolve's stop, naming the argument and the group variable)
+  for (st in c("[n, hr_ci]", "[hr]", "[hr, pvalue]")) {
+    e <- tryCatch(tfl_template_resolve(kmc_report(paste0("  summary_stats: ", st)), study = kmc_study),
+                  error = function(e) e)
+    expect_s3_class(e, "tflspec_template_args_missing")
+    expect_match(conditionMessage(e),
+                 "tflspec_v1/f_km: needs ref_group for hr and hr_ci: give the reference group, one of the values of TRT01P.",
+                 fixed = TRUE)
+  }
+  # (no hr, no hr_ci: nothing is asked, ref_group given or not)
+  expect_no_error(tfl_template_resolve(kmc_report("  summary_stats: [n, pvalue]"), study = kmc_study))
+  expect_no_error(tfl_template_resolve(kmc_report("  summary_stats: [n, pvalue]", "  ref_group: Drug A"), study = kmc_study))
+  expect_no_error(tfl_template_resolve(kmc_report(), study = kmc_study))
+  # (a value no group has: the groups of the data, the first line says it all)
+  expect_error(kms_build(c("  by: TRT01P", "  summary_stats: [n, hr_ci]", "  ref_group: Placebo")),
+               "Give the reference group in `ref_group`: the groups of TRT01P in the data are Drug A, Drug B.",
+               fixed = TRUE)
+})
+
+test_that("SR0939 the real program, first code-list arm with no subjects: the HR is against ref_group (Drug B), not NE", {
   skip_on_cran()
   for (p in c("ggsurvfit", "survival", "haven", "cards", "cardx", "broom.helpers")) skip_if_not_installed(p)
   # three arms in the code list (Drug A, B, C); Drug A's subjects are left out by subject_where
@@ -722,7 +751,7 @@ test_that("SR0939 the real program, first code-list arm with no subjects: the HR
     adam[[x]] <- d
   }
   b <- suppressWarnings(kms_build(c("  by: TRT01P", "  subject_where: TRT01P != 'Drug A'",
-                                    "  summary_stats: [n, hr_ci, pvalue]"), adam = adam))
+                                    "  summary_stats: [n, hr_ci, pvalue]", "  ref_group: Drug B"), adam = adam))
   r <- tflspec:::.kms_rows(b$ard, c("n", "hr_ci", "pvalue"), kms_ids, tflspec:::.kms_labels)
   expect_identical(vapply(r, `[[`, "", 1L)[-1L],
                    c("Drug A", "Drug B", "Drug C", "HR (95% CI), Drug C vs Drug B", "p-value"))
@@ -741,7 +770,7 @@ test_that("SR0939 the real program, first code-list arm with no subjects: the HR
 test_that("SR0939 the real program with a text by (no code list, no factor): the HR rows build", {
   skip_on_cran()
   for (p in c("ggsurvfit", "survival", "haven", "cards", "cardx", "broom.helpers")) skip_if_not_installed(p)
-  b <- suppressWarnings(kms_build(c("  by: SEX", "  summary_stats: [n, hr_ci, pvalue]")))
+  b <- suppressWarnings(kms_build(c("  by: SEX", "  summary_stats: [n, hr_ci, pvalue]", "  ref_group: F")))
   r <- tflspec:::.kms_rows(b$ard, c("n", "hr_ci", "pvalue"), kms_ids, tflspec:::.kms_labels)
   nm <- vapply(r, `[[`, "", 1L)
   expect_match(nm[length(nm) - 1L], "^HR \\(95% CI\\), M vs F$")
@@ -752,7 +781,7 @@ test_that("SR0938 conf_level: the headings follow it, and it reaches the KM and 
   expect_identical(tflspec:::.kms_labels_for(0.9)$median_ci, "Median (90% CI)")
   expect_identical(tflspec:::.kms_labels_for(0.975)$hr_ci, "HR (97.5% CI)")
   expect_identical(tflspec:::.kms_labels_for(0.95), tflspec:::.kms_labels)
-  o <- tfl_template_resolve(kmc_report("  summary_stats: [median_ci, hr_ci]", "  conf_type: plain",
+  o <- tfl_template_resolve(kmc_report("  summary_stats: [median_ci, hr_ci]", "  ref_group: Drug A", "  conf_type: plain",
                                        "  conf_level: 0.9"), study = kmc_study)
   an <- stats::setNames(o$ard$analyses, vapply(o$ard$analyses, function(a) a$id, ""))
   flat <- function(x) gsub("\\s+", " ", paste(as.character(x$args), collapse = " "))
@@ -765,7 +794,7 @@ test_that("SR0938 conf_level: the headings follow it, and it reaches the KM and 
 test_that("SR0938 SR0941 f_km's rows on SAMPLE-01 with conf_type plain and conf_level 0.9: the fit's and coxph's intervals", {
   skip_on_cran()
   for (p in c("ggsurvfit", "survival", "haven", "cards", "cardx", "broom.helpers")) skip_if_not_installed(p)
-  b <- kms_build(c("  by: TRT01P", "  summary_stats: [median_ci, hr_ci]", "  conf_type: plain",
+  b <- kms_build(c("  by: TRT01P", "  summary_stats: [median_ci, hr_ci]", "  ref_group: Drug A", "  conf_type: plain",
                    "  conf_level: 0.9"))
   adtte <- merge(b$adam$ADTTE[b$adam$ADTTE$PARAMCD == "OS", setdiff(names(b$adam$ADTTE), "TRT01P")],
                  b$adam$ADSL[b$adam$ADSL$FASFL == "Y", c("USUBJID", "TRT01P")], by = "USUBJID")
@@ -887,10 +916,10 @@ test_that("SR0424 SR0988 f_km's conf_level against its analyses' conf.level (ard
   def <- tflspec:::.tpl_def("tflspec_v1/f_km")
   expect_identical(def$params$conf_level$ard_arg, "conf.level")
   # the levels equal: COX takes conf_level, no row
-  p <- kmc_check(c("  conf_level: 0.9", "  summary_stats: [median_ci, hr_ci]"))
+  p <- kmc_check(c("  conf_level: 0.9", "  summary_stats: [median_ci, hr_ci]", "  ref_group: Drug A"))
   expect_false(any(grepl("conf.level", p$item, fixed = TRUE)))
   # the levels differ: the report's COX row at 0.95 (written), a warning
-  p <- kmc_check(c("  conf_level: 0.9", "  summary_stats: [median_ci, hr_ci]",
+  p <- kmc_check(c("  conf_level: 0.9", "  summary_stats: [median_ci, hr_ci]", "  ref_group: Drug A",
                    "analysis:", "  - id: COX",
                    "    args: !r 'formula = survival::Surv(AVAL, CNSR == 0) ~ TRT01P, method = \"coxph\", package = \"survival\", exponentiate = TRUE, conf.level = 0.95'"))
   w <- p[p$item == "COX$conf.level", , drop = FALSE]
@@ -899,7 +928,7 @@ test_that("SR0424 SR0988 f_km's conf_level against its analyses' conf.level (ard
   expect_identical(w$output_id, "F-9")
   expect_match(w$message, "`conf_level` 0.9, and the analysis COX computes `conf.level` at 0.95", fixed = TRUE)
   # not written: the function's default (ard_regression() passes 0.95 on)
-  p <- kmc_check(c("  conf_level: 0.9", "  summary_stats: [hr_ci]",
+  p <- kmc_check(c("  conf_level: 0.9", "  summary_stats: [hr_ci]", "  ref_group: Drug A",
                    "analysis:", "  - id: COX",
                    "    args: !r 'formula = survival::Surv(AVAL, CNSR == 0) ~ TRT01P, method = \"coxph\", package = \"survival\"'"))
   w <- p[p$item == "COX$conf.level", , drop = FALSE]

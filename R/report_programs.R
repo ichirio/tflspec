@@ -76,8 +76,8 @@
   sub("\n+$", "", code)
 }
 
-# a program's section line, as tflspec writes its own (a designed figure's
-# `# ---- data ----` and `# ---- plot ----`): to the 78th column
+# a program's section line, as tflspec writes its own (`# ---- data ----`):
+# to the 78th column
 .rp_section <- function(title) {
   head <- paste("# ----", title, "")
   paste0(head, strrep("-", max(3L, 78L - nchar(head))))
@@ -380,6 +380,12 @@
 .rp_table_dataset_lines <- function(ctx) {
   o <- ctx$report$spec_output
   if (is.null(o) || inherits(o$content, "tfl_r")) return(NULL)
+  # (the report the program's content is written from is this one with its
+  # tokens, which no records are made from: that one, so that it is resolved
+  # once for both, tflplanner#749)
+  full <- .rp_y(ctx)$output
+  bare <- function(x) x[setdiff(names(x), "tokens")]
+  if (!is.null(full) && identical(bare(full), bare(o))) o <- full
   dc <- .rp_table_objects_code(o, ctx$study)
   if (!length(dc)) NULL else unlist(dc, use.names = FALSE)
 }
@@ -387,13 +393,16 @@
 # ... by object, its ARD left out: list(data = <lines>, adpc = <lines>)
 .rp_table_objects_code <- function(o, study) {
   # (a template report: its records are the template's, once it is resolved)
+  # (it is given on as its file says it: a resolved one was resolved again,
+  # and one more time for the content, tflplanner#749)
+  said <- o
   if (is.list(o$template)) {
     o <- tfl_resolve_output(o, study)
   }
   own <- identical(o$data[["source"]], "dataset")
   parts <- any(vapply(o$content %||% list(), function(it) identical(it$fn, "plan_append"), NA))
   if (!own && !parts) return(list())
-  tfl_data_code(o, study, ard = FALSE)
+  tfl_data_code(said, study, ard = FALSE)
 }
 
 # the lines that read one dataset of the catalog into an object named
@@ -473,7 +482,7 @@
 }
 
 # the part of a figure's program between its setup and its report: a
-# figure with no design and no code of its own yet -- its datasets read,
+# figure with no spec and no code of its own yet -- its datasets read,
 # the report's subjects, the company's plot template or a TODO
 .rp_figure_lines <- function(ctx) {
   r <- ctx$report
@@ -504,34 +513,23 @@
       "tfl_check(plot)"))
 }
 
-# whether a figure's design reads an ARD (its ard_stats / ard_number pieces)
-.rp_fig_reads_ard <- function(design) {
-  if (is.null(design)) return(FALSE)
-  isTRUE(tfl_fig_uses_ard(design))
-}
-
 # The lines of a figure's program that put its ARD in `ard` (none without a
-# source; a design that reads one without a source stops, saying where to
-# choose it)
-.rp_fig_ard_lines <- function(ctx, design = NULL) {
+# source)
+.rp_fig_ard_lines <- function(ctx) {
   r <- ctx$report
   src <- r$ard_source
   lay <- ctx$layout
   # (its own, and no item of it makes an ARD: nothing to read, SR1204)
   if (identical(src$kind, "own") && .rp_no_ard(ctx, src$id)) return(NULL)
   switch(src$kind,
-    none = if (.rp_fig_reads_ard(design)) c(
-      "# the design reads an ARD (`ard`), but the figure has none",
-      sprintf("stop(\"%s reads an ARD: choose it in the figure's step %s (analysis).\")",
-              r$id, src$step),
-      ""),
+    none = NULL,
     own = , table = {
       prog <- file.path(lay[["programs_ard"]], .ard_program_name(src$id))
       id <- q(src$id)
       c(if (src$kind == "own") sprintf("# this figure's ARD (its own file, made by %s)", prog)
         else sprintf("# the ARD of %s (its own file, made by %s)", src$id, prog),
         sprintf("ard <- read_ard(%s)", id),
-        "# (the definition it was made from: the report records it, #293)",
+        "# (the definition it was made from: the report records it)",
         sprintf("ard_built <- ard_fingerprint(%s)", id),
         "")
     },
@@ -554,7 +552,7 @@
 }
 
 # The report whose ARD a figure reads from the study ARD (its own id, or
-# the table's), when its design or its own code reads one; NA otherwise
+# the table's), when its cards or its own code read one; NA otherwise
 .rp_fig_ard_need <- function(ctx) {
   r <- ctx$report
   if (!identical(r$type, "figure")) return(NA_character_)
@@ -563,7 +561,7 @@
   if (identical(src$kind, "own") && .rp_no_ard(ctx, src$id)) return(NA_character_)
   own_code <- .rp_is_code_step(r, "data") || .rp_is_code_step(r, "content")
   # (a figure of cards: its program reads its ARD, .rp_fig_key_lines())
-  if (!own_code && !isTRUE(.rp_fig_design(ctx)$cards) && !.rp_fig_reads_ard(r$design)) return(NA_character_)
+  if (!own_code && !isTRUE(.rp_fig_design(ctx)$cards)) return(NA_character_)
   src$id
 }
 
@@ -575,11 +573,11 @@
   sprintf("%s x %s in%s", sz$width_in, sz$height_in, w)
 }
 
-# the lines that draw a figure at its size on the page, its design's dpi:
-# `obj` becomes the figure the report places
+# the lines that draw a figure at its size on the page, at 300 dpi: `obj`
+# becomes the figure the report places
 .rp_fig_sized_lines <- function(ctx, obj = "plot") {
   sz <- .rp_value(ctx$report$size)
-  dpi <- as.numeric((ctx$report$design$plot$dpi %||% 300)[1L])
+  dpi <- 300
   c("",
     sprintf("# the figure drawn at its size on the page: %s, %s dpi",
             .rp_fig_size_words(sz), dpi),
@@ -587,24 +585,30 @@
             obj, obj, sz$width_in, sz$height_in, dpi))
 }
 
-# The design a figure's program is written from: the report's, but for a
-# figure whose content is cards (`ggsurvfit: ...`, its own or its
-# template's) its spec: a design list has no place for cards, and one read
-# from such a report draws nothing.  Its program is then written as a
-# content key's, from the report itself (.rp_fig_key_lines())
+# How a figure's program is written: `list(figure = TRUE)` for a figure
+# with the content key `figure:`, `cards = TRUE` too for one whose content
+# is cards (`ggsurvfit: ...`, its own or its template's), written from the
+# report itself (.rp_fig_key_lines()); NULL for one with no spec yet.  The
+# report's `design` (a figure designer's design) is an old form: it stops
 .rp_fig_design <- function(ctx) {
   r <- ctx$report
   y <- .rp_y(ctx)
-  if (is.null(y) || .rp_is_code_step(r, "data") || .rp_is_code_step(r, "content")) return(r$design)
-  o <- y$output
-  if (!identical(o$kind, "figure") || !is.null(r$design$figure)) return(r$design)
-  # (a report whose template does not resolve: its program says why)
-  ro <- tryCatch(tfl_resolve_output(o, y$study), error = function(e) NULL)
-  cards <- if (is.null(ro)) !is.null(.tpl_spec_of(o)) else is.null(ro$figure) && .fig_is_cards(ro, y$study$dir)
-  if (cards) list(figure = TRUE, cards = TRUE) else r$design
+  d <- local({
+    if (is.null(y) || .rp_is_code_step(r, "data") || .rp_is_code_step(r, "content")) return(r$design)
+    o <- y$output
+    if (!identical(o$kind, "figure") || !is.null(r$design$figure)) return(r$design)
+    # (a report whose template does not resolve: its program says why)
+    ro <- tryCatch(tfl_resolve_output(o, y$study), error = function(e) NULL)
+    cards <- if (is.null(ro)) !is.null(.tpl_spec_of(o)) else .fig_has_content_card(ro) || .fig_is_cards(ro, y$study$dir)
+    if (cards) list(figure = TRUE, cards = TRUE) else r$design
+  })
+  if (!is.null(d) && is.null(d$figure)) {
+    .old_form_stop("fig_design", paste0("tfl_report_program(): report ", r$id))
+  }
+  d
 }
 
-# A figure report with the content key `figure: {name, args}` (tflspec#835),
+# A figure report drawn by a content function's card (`- km_curves: {...}`),
 # or whose content is cards: the report's datasets, its analysis data and
 # objects (its ARD definition), its ARD (`ard`), then `content <- ...` (the
 # figure function, fig_setup.R defines it; or the cards), written with the
@@ -630,78 +634,6 @@
       ""),
     .rp_fig_ard_lines(ctx),
     call)
-}
-
-# What a design's read steps read (each figure's of a composed one): the
-# datasets, and the report's analysis data (by data_id)
-.rp_fig_design_reads <- function(design) {
-  steps <- c(design$data, unlist(lapply(design$plots %||% list(), function(p) p$data),
-                                 recursive = FALSE))
-  reads <- Filter(function(s) is.list(s) && identical(s$step, "read"), steps)
-  data <- unlist(lapply(reads, .fig_read_data))
-  ds <- unlist(lapply(reads, function(s) if (is.null(.fig_read_data(s))) .fv(s, "dataset", "read")))
-  list(datasets = unique(toupper(ds)), data = unique(as.character(data)))
-}
-
-# A designed figure's data and plot sections, as its program has them
-# (#293): `# ---- data ----` -- the code lists, the datasets read, the
-# steps' pipes -- and `# ---- plot ----` -- the palette, the chain into
-# `plot` -- then the figure checks and its size on the page
-.rp_fig_design_plot <- function(ctx, design, codelists) {
-  r <- ctx$report
-  if (!inherits(design, "tfl_fig_design")) design <- .fig_design_from_list(design)
-  # a report with an analysis set: its subjects made in the data part, the
-  # datasets the design reads joined to them (A2: no step keeps a
-  # population); the analysis data its reads name made with them
-  reads_of <- .rp_fig_design_reads(design)
-  sj <- if (length(reads_of$datasets)) .rp_fig_subjects(ctx, data = reads_of$data)
-  if (!is.null(sj)) attr(design, "subjects") <- sj$subjects
-  code <- tfl_fig_design_code(design, r$id, setup = TRUE, save = FALSE, name = "plot",
-                              codelists = codelists)
-  reads <- attr(code, "reads") %||% character()
-  lines <- .rp_split_lines(as.character(code))
-  read <- if (length(reads)) c(
-    paste0("# the data: ", paste(reads, collapse = ", "), " (data catalog)"),
-    unlist(lapply(reads, function(d) .rp_read_dataset_lines(ctx, d))),
-    "")
-  # the report's analysis data its reads name: made first, as its ARD
-  # definition says (the ARD code's data part)
-  adata <- attr(code, "data") %||% character()
-  if (!is.null(sj)) {
-    read <- c(read, .rp_fig_subjects_lines(sj, adata))
-  } else if (length(adata) || .rp_has_objects(ctx)) {
-    read <- c(read, "# the report's analysis data (its ARD definition)",
-              .rp_data_code(ctx, ctx$shared$ard, adata),
-              "")
-  }
-  # after the section's line and the code lists (when there are)
-  at <- 1L
-  if (length(lines) > 1L && startsWith(lines[[2L]], "# ---- code lists")) {
-    blank <- which(lines == "")
-    at <- blank[blank > 2L][1L]
-    # (a list the data part has too is written once)
-    read <- read[!(startsWith(read, "cl_") & read %in% lines[seq_len(at)])]
-  }
-  c(utils::head(lines, at), .rp_fig_ard_lines(ctx, design), read, utils::tail(lines, -at),
-    "", "# the figure checks: dropped rows, colours against the standard",
-    "tfl_check(plot)",
-    .rp_fig_sized_lines(ctx, "plot"))
-}
-
-# A designed figure's lines: the study's figure setup sourced (the program
-# sources it at its top instead), then the design's code
-.rp_fig_design_lines <- function(ctx, design, source = TRUE) {
-  c(if (source) c(.rp_fig_source_lines(ctx$layout), ""),
-    .rp_fig_design_plot(ctx, design, codelists = .rp_value(ctx$report$fig_codelists)))
-}
-
-# A designed figure's code in its two steps: `data` and `plot` -- for a
-# report whose other step is its own code
-.rp_fig_design_parts <- function(ctx, design) {
-  lines <- .rp_fig_design_plot(ctx, design, codelists = .rp_value(ctx$shared$codelists))
-  at <- match(TRUE, startsWith(lines, "# ---- plot"), nomatch = length(lines) + 1L)
-  list(data = utils::head(lines, at - 1L),
-       plot = utils::tail(lines, length(lines) - at + 1L))
 }
 
 # The datasets the report registers, read; a figure's subjects (its
@@ -851,7 +783,7 @@
   type <- r$type
   dc <- .rp_is_code_step(r, "data")
   cc <- .rp_is_code_step(r, "content")
-  design <- if (identical(type, "figure")) .rp_fig_design(ctx)
+  if (identical(type, "figure")) .rp_fig_design(ctx)
   todo <- function(what) paste0("stop(\"tflplanner: the ", what, " of ", r$program,
                                 " is still to be written.\")")
   data <- if (dc) {
@@ -894,9 +826,7 @@
     listing = c(.rp_section("data: the listing's data"),
                 .rp_listing_lines(ctx, rework = proc, part = "data") %||%
                   .rp_code_inputs(ctx)),
-    figure = c(.rp_section("data: the figure's data"),
-               if (!is.null(design)) .rp_fig_design_parts(ctx, design)$data else
-                 .rp_code_inputs(ctx)))
+    figure = c(.rp_section("data: the figure's data"), .rp_code_inputs(ctx)))
   content <- if (cc) {
     c("", .rp_section("content: your code"),
       .rp_code_step_lines(ctx, "content"))
@@ -904,15 +834,12 @@
     table = NULL,
     listing = c("", .rp_section("content: the listing"),
                 .rp_listing_lines(ctx, part = "content") %||% todo("listing's columns")),
-    figure = c("", .rp_section("content: the figure"),
-               if (!is.null(design)) .rp_fig_design_parts(ctx, design)$plot else
-                 todo("figure")))
+    figure = c("", .rp_section("content: the figure"), todo("figure")))
   # (one blank line between the two)
   while (length(data) && identical(data[[length(data)]], "")) data <- data[-length(data)]
-  # a figure: the figure style first (a designed figure's program sources
-  # it at its top); report_content() and report_data() are the study's
-  # setup's, for every kind
-  c(if (identical(type, "figure") && is.null(design)) c(.rp_fig_source_lines(ctx$layout), ""),
+  # a figure: the figure style first; report_content() and report_data()
+  # are the study's setup's, for every kind
+  c(if (identical(type, "figure")) c(.rp_fig_source_lines(ctx$layout), ""),
     data, content)
 }
 
@@ -948,16 +875,14 @@
     l <- .rp_listing_lines(ctx, rework = proc)
     if (!is.null(l)) return(l)
   }
-  # a figure: its design's code, or (none yet) its datasets and a plot to
-  # write
+  # a figure: its cards' or content key's code, or (none yet) its datasets
+  # and a plot to write
   if (identical(type, "figure")) {
     design <- .rp_fig_design(ctx)
     f <- if (is.null(design)) {
       .rp_figure_lines(ctx)
-    } else if (!is.null(design$figure)) {
-      c(.rp_fig_source_lines(lay), "", .rp_fig_key_lines(ctx))
     } else {
-      .rp_fig_design_lines(ctx, design)
+      c(.rp_fig_source_lines(lay), "", .rp_fig_key_lines(ctx))
     }
     if (!is.null(f)) return(f)
   }
@@ -1102,12 +1027,12 @@
   # a table normalized in its plan's pipe keeps its ARD (`ard`), one
   # normalized in its data part `data`
   obj <- if (tpl_listing) "data" else if (!table) "content" else if (.rp_table_norm_builtin(ctx)) "ard" else "data"
-  # a designed figure: its code is the design's (#293)
+  # a figure of cards or of the content key: its code is the report's
   design <- if (identical(type, "figure")) .rp_fig_design(ctx)
   # a step of the report's own code: its data and content parts are
   # .rp_code_report_lines()'s
   own <- .rp_is_code_step(r, "data") || .rp_is_code_step(r, "content")
-  # a figure report with the content key `figure: {name, args}`
+  # a figure report with the designer's content key (its design's `figure`)
   # (tflspec#835): its program is tflspec's call
   fig_key <- !is.null(design$figure) && !own
 
@@ -1129,17 +1054,11 @@
       paste0("The data and content parts make `content` (tflspec's figure function, called as the report's ",
              "`figure:` says); the report part is written from ", lay[["spec"]], "/."),
       paste0("Edit its `figure:` key in ", lay[["spec"]], "/outputs/", id, ".yml, not this code.")
-    ) else if (is.null(design)) paste0(
+    ) else paste0(
       "The data part makes `", obj, "`; the report part is written from ",
-      lay[["spec"]], "/.") else c(
-      paste0("The data and plot parts make `plot`; the report part is written from ",
-             lay[["spec"]], "/."),
-      paste0("Edit the design in the Plot Designer (", lay[["spec"]], "/outputs/",
-             id, ".yml), not this code.")))
+      lay[["spec"]], "/."))
 
-  data <- if (is.null(design) || own) .rp_data_lines(ctx) else c(
-    if (fig_key) .rp_fig_key_lines(ctx) else
-      .rp_fig_design_lines(ctx, design, source = FALSE))
+  data <- if (is.null(design) || own) .rp_data_lines(ctx) else .rp_fig_key_lines(ctx)
   # (the deliverable is the report: a table's data is not saved -- the
   # study ARD holds it by output_id)
   data_part <- if (!is.null(design) || own) data else c(
@@ -1171,6 +1090,8 @@
     .rp_study_guard,
     "# the study's setup: its packages, data, helpers and rounding, the reports' page",
     .setup_source_line(lay),
+    .rp_adam_lines(c(data_part, report_part),
+                   if (isTRUE(.ctx("study_setup"))) .rp_catalog_datasets(ctx)),
     if (!is.null(design)) .rp_fig_source_lines(lay),
     "",
     .rp_report_id_line(id),
@@ -1219,7 +1140,7 @@
 #' written.  A program sources the study's setup, `study_setup.R`
 #' ([tfl_setup_program()]),
 #' makes its data (the study's ARD rows, its records, its listing's data,
-#' its figure's design or the report's own code), then lays the report out
+#' its figure's cards or the report's own code), then lays the report out
 #' as its definition says ([tfl_content_code()], [tfl_table_code()],
 #' [tfl_report_code()]) and writes the RTF.
 #'
@@ -1238,7 +1159,9 @@
 #'   `template_listing`: a listing made from a template;
 #' * `listing`: `NULL`, or `list(own = )` when the listing sheets define it
 #'   (`own`: it starts from its analysis data or analysis set);
-#' * a figure's: `design` (its content read as a figure design, or `NULL`), `ard_source`
+#' * a figure's: `design` (`NULL`, or `list(figure = TRUE)` for a figure
+#'   with the content key `figure:`; a figure designer's design is an old
+#'   form and stops), `ard_source`
 #'   (`list(kind = , id = , file = , step = )`: none, own, table or
 #'   import), `adata` (`list(ids = , reads = )`: its analysis data and the
 #'   datasets they read), `fig_codelists` and `size` (its size on the page:
@@ -1442,6 +1365,9 @@ tfl_ard_program <- function(spec, output_id, standards = list(), dir = ".",
   if (!nrow(a)) stop("No analyses for ", output_id, call. = FALSE)
   labels <- ifelse(is.na(a$label), a$analysis_id,
                    paste0(a$analysis_id, " (", a$label, ")"))
+  # its rows into the study ARD with its definition's fingerprint
+  body <- .rp_ard_code(ctx, spec, output_id = output_id, part = "body", dir = dir,
+                       codelists = codelists)
   c(.program_banner(
       paste("Program    :", file.path(lay[["programs_ard"]], .ard_program_name(output_id))),
       paste0("Output     : ", output_id, " -> ", .report_ard_file(output_id)),
@@ -1451,9 +1377,35 @@ tfl_ard_program <- function(spec, output_id, standards = list(), dir = ".",
     "",
     .rp_study_guard,
     .setup_source_line(lay),
+    .rp_adam_lines(body, spec$datasets),
     "",
-    # its rows into the study ARD with its definition's fingerprint
-    .rp_ard_code(ctx, spec, output_id = output_id, part = "body", dir = dir,
-                 codelists = codelists),
+    body,
     .rp_run_end)
+}
+
+# the study's data catalog (its ARD definition's datasets); NULL when none
+.rp_catalog_datasets <- function(ctx) {
+  a <- tryCatch(.rp_value(ctx$shared$ard), error = function(e) NULL)
+  if (is.list(a)) a$datasets
+}
+
+# The ADaM a program uses, by its short lower-case name, one line each
+# after the study's setup (`adsl <- study$adam$adsl`): the catalog's
+# datasets (`datasets`, its column `dataset`) whose object the program's
+# code (`code`) reads, in the catalog's order.  None when the study's setup
+# does not read the data (each program reads its own).
+.rp_adam_lines <- function(code, datasets) {
+  if (!isTRUE(.ctx("study_setup")) || !is.data.frame(datasets) || !nrow(datasets) ||
+      is.null(datasets$dataset)) {
+    return(NULL)
+  }
+  nm <- unique(.r_name(datasets$dataset))
+  code <- unlist(code, use.names = FALSE)
+  used <- tryCatch(all.names(parse(text = code, keep.source = FALSE)), error = function(e) {
+    # (code that does not parse: its words outside comments)
+    unlist(regmatches(sub("#.*$", "", code), gregexpr("[A-Za-z.][A-Za-z0-9._]*", sub("#.*$", "", code))))
+  })
+  nm <- nm[nm %in% used]
+  if (!length(nm)) return(NULL)
+  c("# the ADaM it uses, as the study's setup reads them", sprintf("%s <- study$adam$%s", nm, nm))
 }

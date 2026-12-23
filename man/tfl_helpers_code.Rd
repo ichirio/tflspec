@@ -14,7 +14,7 @@ The R code of the functions the programs tflspec writes call:
 \code{blank_as_na()} (a character column's \code{""}, and a factor's, as \code{NA}: what
 \code{study$adam} holds), \code{set_levels()} (the code lists on a data: each listed column a factor of
 the codes in the list's order, as the ARD holds them, no labels; a value
-not listed stops the program), \code{adam_codes()} (the codes of one code list
+not listed stops the program; the column keeps a \code{codelist} mark), \code{listed_levels()} (the levels of a column \code{set_levels()} put a list on, the values no record has too; NULL for another column: what a records table's \code{plan_levels()} reads), \code{adam_codes()} (the codes of one code list
 of the study's ADaM metadata, \code{study$adam_meta}, by its OID, in the list's
 order: what \code{set_levels(SEX = adam_codes("CL.SEX"))} puts on a dataset;
 a list the metadata does not have stops the program), \code{reorder_by()} (a column in another's
@@ -48,7 +48,8 @@ a percentage of subjects or more have, in any, every or the Total column;
 the other terms' rows dropped), \code{ard_hierarchical_worst()} (a nested count
 split by the subject's worst level of a graded column, AESEV: a
 program calls it in place of \code{ard_hierarchical_or_none()} when it gives
-\code{worst}), \code{ard_risk_diff()} (the
+\code{worst}), \code{ard_event_count()} (the number of events, the records, beside
+the number of subjects of a row of t_event's count), \code{ard_risk_diff()} (the
 difference in the proportion of subjects between two arms in each row of
 a nested count, with Newcombe's interval: needs the package ratesci, and
 only a program that calls it), \code{relevel_ard()} (an ARD's
