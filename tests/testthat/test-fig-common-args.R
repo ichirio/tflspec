@@ -13,7 +13,8 @@ fca_common <- c("x_label", "y_label", "x_breaks", "y_breaks", "x_min", "x_max", 
 fca_left_out <- list(
   f_km = c(x_min = "the time axis starts at 0"),
   f_km_fn = c(x_min = "the time axis starts at 0", conf_level = "draws no interval (f_km has conf_band)"),
-  f_trend = character(),
+  f_trend = c(x_min = "the counts under the plot do not follow a cut axis (SR1243)",
+              x_max = "the counts under the plot do not follow a cut axis (SR1243)"),
   f_box = c(linetypes = "a box has no group lines", conf_level = "no interval: the whiskers are 1.5 IQR"),
   f_forest_hr = c(y_label = "the y axis is the rows", y_breaks = "the y axis is the rows",
                   y_min = "the y axis is the rows", y_max = "the y axis is the rows",
@@ -119,9 +120,9 @@ test_that("SR1224: f_km_fn passes the common arguments to km_curves(); the old l
   expect_error(fca_code("f_km_fn", c(base, "  legend: bottom")), "legend_position|legend")
 })
 
-test_that("SR1224: x_min and x_max of the by-x figures say what the values are on an axis of visits", {
+test_that("SR1224: x_min and x_max of f_box say what the values are on an axis of visits", {
   ts <- fca_templates()
-  for (n in c("f_trend", "f_box")) {
+  for (n in c("f_box")) {
     for (a in c("x_min", "x_max")) {
       expect_match(ts[[n]]$params[[a]]$description, "positions (1 = the first visit); whole numbers show those visits whole",
                    fixed = TRUE, info = paste(n, a))
