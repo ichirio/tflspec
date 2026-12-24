@@ -371,6 +371,16 @@ params:
     label: {en: "Groups to compare", ja: "比べる群"}
     description: "The groups compared with ref_group (the summary's hazard ratios and p-values), in this order; leave it out for every other group. A group the data lack, or ref_group itself, stops the report, naming the groups. The curves and the table's n, events and medians keep every group. Needs ref_group."
     help: {ja: "`ref_group` と比べる群（要約のハザード比と p 値）。この順に並ぶ。書かない時は、対照群以外のすべての群。データにない群や対照群そのものを書くと、群を示して止まる。曲線と、表の n・events・median は全部の群のまま。`ref_group` が要る。"}
+  ties:
+    type: enum[efron|breslow|exact]
+    input: pick
+    choices: fixed
+    default: efron
+    step: analysis
+    tier: other
+    label: {en: "Tied event times", ja: "同時刻のイベントの扱い"}
+    description: "How the Cox models treat event times that are tied: efron (the default), breslow or exact; the same for every comparison."
+    help: {ja: "Cox モデルで同じ時刻のイベント（タイ）をどう扱うか。efron（既定）、breslow、exact。どの比較にも同じ方法を使う。"}
   strata:
     type: list<column>
     input: pick
@@ -431,6 +441,7 @@ derive:
   below_pos: {if: "{summary_position}", is: below, then: true}
   clip_off: {if: "{use_summary}", then: "{below_pos}"}
   coord_clip: {if: "{clip_off}", then: off}
+  ties_args: {if: "{ties}", is: efron, then: "", else: ', method.args = list(ties = "{ties}")'}
   lr_pairs: {if: "{ref_group}", then: ', .pairs = "{ref_group}"', else: ""}
   # the comparisons: their reference group, and the strata of their models
   cmp_groups: {if: "{ref_group}", then: 'relevel(droplevels(as.factor({by})), ref = "{ref_group}")', else: 'droplevels(as.factor({by}))'}
@@ -564,7 +575,7 @@ analysis:
     label: Hazard ratio of each group against the reference
     method: regression
     data: adtte_cmp
-    args: !r 'formula = survival::Surv({time}, {censor} == 0) ~ {cmp_terms}, method = "coxph", package = "survival", exponentiate = TRUE, conf.level = {conf_level}, .pairs = "{ref_group}"'
+    args: !r 'formula = survival::Surv({time}, {censor} == 0) ~ {cmp_terms}, method = "coxph", package = "survival", exponentiate = TRUE, conf.level = {conf_level}, .pairs = "{ref_group}"{ties_args}'
     when: "{use_cox}"
   - id: LOGRANK
     label: Log-rank test of the groups

@@ -165,3 +165,33 @@ test_that("SR1445 f_km: summary_position below is the default and sets the panel
   expect_match(corner, "top_right", fixed = TRUE)
   expect_no_match(corner, "clip", fixed = TRUE)
 })
+
+test_that("SR1448 SR1449 f_km ties: efron, breslow and exact are each coxph(ties = ) on the two groups' records (tied event times); the default is efron", {
+  skip_on_cran()
+  for (p in c("haven", "cards", "cardx", "survival", "broom.helpers")) skip_if_not_installed(p)
+  rep <- function(extra) c("template:", "  name: tflspec_v1/f_km", "  param: OS", "  by: TRT01A", "  population: SAF",
+                           "  ref_group: P", "  summary_stats: [hr]", extra)
+  d <- kc_study(list(`F-E` = rep("  ties: exact"), `F-B` = rep("  ties: breslow"),
+                     `F-F` = rep("  ties: efron"), `F-D` = rep(character())), tpl = "tflspec_v1/f_km")
+  f <- file.path(d, "adam", "adtte.xpt")
+  adtte <- as.data.frame(haven::read_xpt(f))
+  adtte$AVAL <- round(adtte$AVAL / 60) * 60 + 1   # (many tied times)
+  haven::write_xpt(adtte, f)
+  est <- function(id, g) {
+    a <- as.data.frame(kc_ard(d, id))
+    a <- a[a$analysis_id %in% "COX" & vapply(a$stat_name, as.character, "") %in% "estimate", ]
+    a$stat[[which(vapply(a$variable_level, function(v) as.character(v[[1L]]), "") %in% g)[1L]]]
+  }
+  pair <- function(g, ties) {
+    x <- adtte[adtte$PARAMCD == "OS" & adtte$SAFFL == "Y" & adtte$TRT01A %in% c("P", g), ]
+    x$grp <- stats::relevel(factor(x$TRT01A), ref = "P")
+    unname(exp(stats::coef(survival::coxph(survival::Surv(AVAL, CNSR == 0) ~ grp, data = x, ties = ties))))
+  }
+  for (g in c("A", "B")) {
+    expect_equal(est("F-E", g), pair(g, "exact"), tolerance = 1e-6)
+    expect_equal(est("F-B", g), pair(g, "breslow"), tolerance = 1e-6)
+    expect_equal(est("F-F", g), pair(g, "efron"), tolerance = 1e-6)
+    expect_equal(est("F-D", g), pair(g, "efron"), tolerance = 1e-6)
+  }
+  expect_false(isTRUE(all.equal(pair("A", "exact"), pair("A", "efron"), tolerance = 1e-9)))
+})
