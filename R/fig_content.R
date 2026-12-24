@@ -1437,18 +1437,52 @@ tfl_args_from_r <- function(fn, text) {
   args
 }
 
-# a call's argument as R holds it: what evaluates on its own (a constant,
-# c(group = "variable"), cell_rows() of templates and guards) as its
-# value, anything else (a column, an expression) as an expression
+# a call's argument as R holds it: what is a constant written out (a
+# string, a number, c(group = "variable"), list(), cell_rows() of templates
+# and guards) as its value, anything else (a column, an expression, any call
+# of a function of the user's or of R's own: toupper(x), paste("T", 1:3)) as
+# the code.  A call is never run in the user's session to decide how to store
+# it: a report's code is code, whatever objects and functions the session
+# holds.
 .args_value_of <- function(x) {
   if (is.name(x)) return(.spec_expr(as.character(x)))
   # (NULL is the R text NULL: before is.atomic(), TRUE for NULL before R 4.4)
   if (is.null(x)) return(.spec_expr("NULL"))
   if (is.atomic(x)) return(x)
-  env <- new.env(parent = asNamespace("rtfreporter"))
-  v <- tryCatch(eval(x, env), error = function(e) NULL)
-  if (!is.null(v) && !is.function(v)) return(v)
+  if (.args_is_constant(x)) {
+    v <- tryCatch(eval(x, .args_const_env()), error = function(e) NULL)
+    if (!is.null(v) && !is.function(v)) return(v)
+  }
   .spec_expr(.fig_deparse(x))
+}
+
+# The constructors a constant is written with: c(), list(), data.frame() (a
+# table: plan_col_header(header =)), and rtfreporter's cell_rows(),
+# listing_col(), rtf_border(), rtf_border_line(); their arguments constants in
+# turn.  A formula (`is.na(x) ~ "NE"`) is a constant whatever it says: it is
+# not run.  A sign on a number is one too (-1).
+.args_constructors <- c("c", "list", "data.frame", "cell_rows", "listing_col", "rtf_border", "rtf_border_line")
+.args_is_constant <- function(x) {
+  if (is.null(x) || is.atomic(x)) return(TRUE)
+  if (!is.call(x) || !is.symbol(x[[1L]])) return(FALSE)
+  h <- as.character(x[[1L]])
+  if (identical(h, "~")) return(TRUE)
+  if (h %in% c("-", "+") && length(x) == 2L) return(is.numeric(x[[2L]]))
+  h %in% .args_constructors && all(vapply(as.list(x)[-1L], function(a) {
+    # (an empty argument, c(a = ), is not one)
+    !identical(a, quote(expr = )) && .args_is_constant(a)
+  }, NA))
+}
+
+# Where such a constant is run: base R and rtfreporter's constructors,
+# nothing of the user's (a namespace's parents end in the global environment)
+.args_const_env <- function() {
+  e <- new.env(parent = baseenv())
+  ns <- asNamespace("rtfreporter")
+  for (f in intersect(c("cell_rows", "listing_col", "rtf_border", "rtf_border_line"), getNamespaceExports("rtfreporter"))) {
+    assign(f, get(f, envir = ns), envir = e)
+  }
+  e
 }
 
 # a function of a figure's content (the catalog's, or a ggplot2 layer or
