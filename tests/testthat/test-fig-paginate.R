@@ -174,9 +174,9 @@ test_that("SR1097 the part takes a row table and the rows of a page: forest_hr's
   expect_identical(do.call(rbind, pages)$label, rows$label)
 })
 
-test_that("SR1098 the series says figure_max_rows, 25, with its description", {
+test_that("SR1098 the series says figure_max_rows, 16, with its description", {
   s <- tfl_series_read("tflspec_v1")
-  expect_identical(s$values$figure_max_rows, 25L)
+  expect_identical(s$values$figure_max_rows, 16L)
   expect_match(s$descriptions[["figure_max_rows"]], "page of a figure")
 })
 

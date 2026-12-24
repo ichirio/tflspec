@@ -58,7 +58,7 @@ fca_def <- function(t, a) {
   d[setdiff(names(d), c("default", "ard_arg"))]
 }
 
-test_that("SR1224: each figure template has the common arguments, or says why not", {
+test_that("SR1224 SR1409: each figure template has the common arguments, or says why not (f_rate_plot: the ones it leaves out)", {
   ts <- fca_templates()
   expect_true(all(c("f_km", "f_km_fn", "f_trend", "f_box", "f_forest_hr") %in% names(ts)))
   for (n in setdiff(names(ts), fca_pending)) {

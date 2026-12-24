@@ -14,12 +14,16 @@
 # Text columns beside the rows, each as wide as its widest cell (a mono font):
 # `cols` a named list of character vectors, one cell a row; the name is the
 # column's heading.  Gives the rows' text (the columns joined by two spaces)
-# and the heading's text over them, as list(rows =, heading =)
-.fig_text_columns <- function(cols) {
+# and the heading's text over them, as list(rows =, heading =, widths =).
+# `pad_to`: the widths of the columns of other figures, so that all are as
+# wide as the widest
+.fig_text_columns <- function(cols, pad_to = NULL) {
   pad <- function(x, w) formatC(x, width = -w)
   w <- vapply(names(cols), function(k) max(nchar(c(k, cols[[k]]))), 0)
+  if (length(pad_to) == length(w)) w <- pmax(w, pad_to)
   list(rows = do.call(paste, c(Map(pad, cols, w), sep = "  ")),
-       heading = paste(unlist(Map(pad, names(cols), w)), collapse = "  "))
+       heading = paste(unlist(Map(pad, names(cols), w)), collapse = "  "),
+       widths = unname(w))
 }
 
 # The arrows of the intervals that go beyond the axis's ends `lim`: a row
@@ -65,7 +69,9 @@
     } else ggplot2::aes(xmin = .data$conf.low, xmax = .data$conf.high),
     orientation = "y", width = as.numeric(opt("errorbar_width", 0.25)),
     linewidth = line_width, na.rm = TRUE)
-  g <- g + if (by_group) {
+  g <- g + if (by_group && isTRUE(size_by_n)) {
+    ggplot2::geom_point(ggplot2::aes(colour = .data$grp, shape = .data$grp, size = .data$n_obs), na.rm = TRUE)
+  } else if (by_group) {
     ggplot2::geom_point(ggplot2::aes(colour = .data$grp, shape = .data$grp),
                         size = as.numeric(opt("point_size", 2.5)), na.rm = TRUE)
   } else if (isTRUE(size_by_n)) {
