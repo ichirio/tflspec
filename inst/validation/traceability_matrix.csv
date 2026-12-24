@@ -414,7 +414,7 @@
 "test-a2-table-set.R","tfl_set_report_set(): writes where the reader reads, once, never in common:","ST0164","SR0219 SR0221",""
 "test-tpl-trend.R","SR1311: ref_x draws vertical reference lines, as ref_y's","ST0936","SR1311",""
 "test-stat-mean-errors.R","SR1208: mean +/- SE and mean +/- SD, by hand counts; NA for fewer than 2 values","ST0937","SR1208",""
-"test-fig-common-args.R","SR1224 SR1409: each figure template has the common arguments, or says why not (f_rate_plot: the ones it leaves out)","ST0938","SR1224 SR1409",""
+"test-fig-common-args.R","SR1224 SR1409: each figure template has the common arguments, or says why not (f_rate_plot: the ones it leaves out)","ST0938","SR1224",""
 "test-fig-common-args.R","SR1224: a common argument is defined alike in the figures that draw alike","ST0939","SR1224",""
 "test-fig-common-args.R","SR1224: f_km_fn passes the common arguments to km_curves(); the old legend stops","ST0940","SR1224",""
 "test-fig-common-args.R","SR1224: x_min and x_max of the by-x figures say what the values are on an axis of visits","ST0943","SR1224",""
