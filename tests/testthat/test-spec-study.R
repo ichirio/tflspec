@@ -23,7 +23,7 @@ test_that("an id in two files stops the read", {
   expect_error(tfl_read_outputs(d), "two files")
 })
 
-test_that("SR0327 study.yml's spec_version: 3 is read; none, an older or a newer one stops", {
+test_that("study.yml's spec_version: 3 is read; none, an older or a newer one stops", {
   d <- withr::local_tempdir()
   writeLines(c("study_id: V-1", "spec_version: 3"), file.path(d, "study.yml"))
   expect_identical(tfl_read_study_spec(d)$study$spec_version, 3L)
@@ -158,4 +158,12 @@ test_that("page: rtf_tables' font size (an earlier converter's) is the plan's on
   r <- tfl_resolve_output(o, s)
   sty <- Filter(function(it) identical(it$fn, "plan_style"), r$content)
   expect_identical(sty[[1L]]$args$font_size_half_points, 18L)
+})
+
+test_that("SR0327 the study SPEC's file is study.yml: a study.yaml is not it", {
+  d <- withr::local_tempdir()
+  writeLines(c("study_id: V-1", "spec_version: 3"), file.path(d, "study.yaml"))
+  expect_null(tfl_read_study_spec(d)$study$study_id)
+  file.rename(file.path(d, "study.yaml"), file.path(d, "study.yml"))
+  expect_identical(tfl_read_study_spec(d)$study$study_id, "V-1")
 })

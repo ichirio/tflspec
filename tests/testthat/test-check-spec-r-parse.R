@@ -1,7 +1,7 @@
 # The walker itself (.r_walk(), tflspec#986): in-memory reports, the parser
 # by the kind of slot the schema says, each `!r` once
 
-test_that("SR0419 .r_walk() reads each `!r` by its slot: expression, guard, formula, call", {
+test_that(".r_walk() reads each `!r` by its slot: expression, guard, formula, call", {
   walk <- function(...) {
     outs <- list(`T-1` = tfl_output("T-1", "table", content = list(...), template = list(name = "tflspec_v1/page_standard+style_table")))
     .r_walk(NULL, outs, "T-1")
@@ -169,7 +169,7 @@ test_that(".r_walk_study(): study.yml setup, defaults.yml, data.yml populations 
   expect_false(anyDuplicated(s$item) > 0L, info = shown)
 })
 
-test_that("no row twice: a bad value in every slot is one row each, and no `program` warning", {
+test_that("SR0419 no row twice: a bad value in every slot is one row each, and no `program` warning", {
   skip_if_not_installed("haven")
   d <- file.path(withr::local_tempdir(), "study")
   dir.create(file.path(d, "adam"), recursive = TRUE)

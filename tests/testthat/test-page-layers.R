@@ -20,7 +20,7 @@ test_that("a report's rtf_page argument keeps the template's other arguments", {
                                      margin_left_in = 0.5))
 })
 
-test_that("a report's line changes only that line's cells", {
+test_that("SR0873 a report's line changes only that line's cells", {
   tpl <- list(footer = list(`1` = list(left = "Fictional footer A"),
                             `2` = list(left = "Fictional footer B")))
   rep <- list(footer = list(`2` = list(right = "Page {PAGE}")))
@@ -103,7 +103,7 @@ pl_report <- function(page = NULL) {
   tflspec:::.series_read_yaml(f)
 }
 
-test_that("SR0213 a template's page: and the report's page: merge in tfl_template_resolve()", {
+test_that("a template's page: and the report's page: merge in tfl_template_resolve()", {
   root <- withr::local_tempdir("pl")
   st <- pl_study(root, c("page:", "  rtf_page: {orientation: landscape}",
                          "  footnotes:", "    1: {left: Fictional note 1}",

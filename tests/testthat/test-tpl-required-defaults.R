@@ -12,7 +12,7 @@ req_resolve <- function(name, ..., kind = "table") {
   tfl_template_resolve(.series_read_yaml(f), study = list(settings = list()))
 }
 
-test_that("SR0199 SR0867 t_summary, f_km and km_simple stop without population: it is required", {
+test_that("SR0867 t_summary, f_km and km_simple stop without population: it is required", {
   expect_error(req_resolve("t_summary", "by: TRT01A", "continuous: [AGE]"),
                "tflspec_v1/t_summary needs population", fixed = TRUE)
   expect_error(req_resolve("f_km", "by: TRT01A", "param: OS", kind = "figure"),
@@ -49,4 +49,21 @@ test_that("SR0804 f_km, km_simple and forest_hr stop without param: it is requir
   o <- req_resolve("f_km_fn", "population: FAS", "param: PFS", "by: TRT01A", kind = "figure")
   rows <- stats::setNames(o$data, vapply(o$data, `[[`, "", "id"))
   expect_identical(as.character(rows$adtte_sub$where), "PARAMCD == \"PFS\"")
+})
+
+test_that("SR0199 a report names its template as <series>/<name>; two or more only as a list (1-7-3)", {
+  one <- req_resolve("t_summary", "population: SAF", "by: TRT01A", "continuous: [AGE]")
+  expect_identical(attr(one, "template"), "tflspec_v1/t_summary")
+  f <- withr::local_tempfile(fileext = ".yml")
+  writeLines(c("id: R-2", "kind: table", "label: Two",
+               "template:", "  name: [tflspec_v1/page_standard, tflspec_v1/style_table]",
+               "content:", "  - table_plan: {cols: TRT01A}"), f)
+  two <- tfl_template_resolve(.series_read_yaml(f), study = list(settings = list()))
+  expect_s3_class(two, "tfl_output")
+  expect_identical(attr(two, "template"), "tflspec_v1/page_standard+style_table")
+  # no series in the name: the template is not found
+  writeLines(c("id: R-3", "kind: table", "label: Bare",
+               "template:", "  name: t_summary", "  population: SAF", "  by: TRT01A",
+               "  continuous: [AGE]"), f)
+  expect_error(tfl_template_resolve(.series_read_yaml(f), study = list(settings = list())))
 })

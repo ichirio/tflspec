@@ -106,7 +106,7 @@ prog_fx_diff <- function(study) {
   bad
 }
 
-test_that("SR0449 SR0880 SR0453 the report and ARD programs are tflplanner's, byte for byte (golden fixtures)", {
+test_that("the report and ARD programs are tflplanner's, byte for byte (golden fixtures)", {
   studies <- prog_fx_studies()
   expect_true(all(c("sample", "sample-company", "edited", "sheets") %in% studies))
   n <- 0L
