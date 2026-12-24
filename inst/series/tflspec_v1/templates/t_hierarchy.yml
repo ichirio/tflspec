@@ -427,14 +427,19 @@ derive:
   hierarchy_rd_groups: {if: "{compare}", then: "{compare}", else: "{hierarchy_rd_others}"}
   hierarchy_rd_compare: {join: "{hierarchy_rd_groups}", sep: "\", \""}
   hierarchy_rd_butlast: {but_last: "{hierarchy_rd_groups}"}
+  hierarchy_rd_butlast_on: {if: "{hierarchy_rd_on}", then: "{hierarchy_rd_butlast}"}
   hierarchy_rd_compare_one: {if: "{compare}", then: ", compare = \"{hierarchy_rd_compare}\"", else: ""}
   hierarchy_rd_compare_many: {value: ", compare = c(\"{hierarchy_rd_compare}\")"}
-  hierarchy_rd_compare_arg: {if: "{hierarchy_rd_butlast}", then: "{hierarchy_rd_compare_many}", else: "{hierarchy_rd_compare_one}"}
+  # (compare not written and not several groups from the code list: the helper
+  # takes the other group of two and stops naming the groups when there are more)
+  hierarchy_rd_one_other_arg: {if: "{compare}", then: "", else: ", one_other = TRUE"}
+  hierarchy_rd_one_other: {if: "{hierarchy_rd_butlast_on}", then: "", else: "{hierarchy_rd_one_other_arg}"}
+  hierarchy_rd_compare_arg: {if: "{hierarchy_rd_butlast_on}", then: "{hierarchy_rd_compare_many}", else: "{hierarchy_rd_compare_one}"}
   # several groups compared (compare of two or more): a column each, named by
   # its pair ("Drug A - Placebo", the ARD's COMPARISON), its heading the
   # pair's names over the same two lines, its width 24.  One comparison (or
   # compare not written): the one column risk_diff, as ever.
-  hierarchy_rd_multi: {if: "{hierarchy_rd_butlast}", then: true}
+  hierarchy_rd_multi: {if: "{hierarchy_rd_butlast_on}", then: true}
   hierarchy_rd_single: {if: "{hierarchy_rd_multi}", then: false, else: "{hierarchy_rd_on}"}
   hierarchy_rd_pair_head: {each: "{hierarchy_rd_groups}", to: {line: "1", cols: "{item} - {ref_group}", text: "{item} - {ref_group}\nRisk difference (%)\n({hierarchy_rd_pct}% CI)"}}
   hierarchy_rd_head_one: {value: {line: "1", cols: risk_diff, text: "Risk difference (%)\n({hierarchy_rd_pct}% CI)"}}
@@ -640,7 +645,7 @@ analysis:
     variables: "{hierarchy}"
     denominator: "{denominator_row}"
     args: !r over_variables = {any_row}
-    post: !r 'keep_min_pct({min_pct}, "{min_pct_in}"{hierarchy_args_page}) | ard_risk_diff(ref_group = "{ref_group}"{hierarchy_rd_compare_arg}, method = "{risk_diff_method}", conf_level = {conf_level}{hierarchy_args_page})'
+    post: !r 'keep_min_pct({min_pct}, "{min_pct_in}"{hierarchy_args_page}) | ard_risk_diff(ref_group = "{ref_group}"{hierarchy_rd_compare_arg}, method = "{risk_diff_method}", conf_level = {conf_level}{hierarchy_args_page}{hierarchy_rd_one_other})'
 content:
   - normalize_ard: {hierarchy: "{hierarchy}", overall: "{any_row_label}", keys: "{hierarchy_keys}"}
   - table_plan: {cols: "{hierarchy_cols}", rows: "{hierarchy_rows}", label: {label: "{hierarchy_label}"}}

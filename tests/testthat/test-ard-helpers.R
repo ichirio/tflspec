@@ -431,22 +431,17 @@ test_that("SR1323 ard_risk_diff(): an arm that is no level of the by column stop
   expect_match(msg, "Placebo is not a level of the by column (", fixed = TRUE)
 })
 
-test_that("SR1323 ard_risk_diff(): compare not written is the other group of two; three or more groups stop and are named", {
+test_that("SR1323 ard_risk_diff(): compare not written is the other group of two", {
   skip_if_not_installed("cards")
   skip_if_not_installed("ratesci")
   e <- helper_env()
   x <- subj_ard()
   two <- x$ard
   lv <- unique(stats::na.omit(as.character(unlist(lapply(two$group1_level, as.character)))))
-  # (the data's groups: one of them the control group)
-  if (length(lv) == 2L) {
-    same <- function(a, b) expect_identical(as.data.frame(a)$stat, as.data.frame(b)$stat)
-    same(e$ard_risk_diff(two, lv[[2L]]), e$ard_risk_diff(two, lv[[2L]], lv[[1L]]))
-  } else {
-    msg <- tryCatch(e$ard_risk_diff(two, lv[[length(lv)]]), error = function(er) conditionMessage(er))
-    expect_match(msg, "write the groups compared with the control group", fixed = TRUE)
-    for (g in lv) expect_match(msg, g, fixed = TRUE)
-  }
+  # (two groups: the other one, as written; the sample data's groups)
+  expect_length(lv, 2L)
+  same <- function(a, b) expect_identical(as.data.frame(a)$stat, as.data.frame(b)$stat)
+  same(e$ard_risk_diff(two, lv[[2L]]), e$ard_risk_diff(two, lv[[2L]], lv[[1L]]))
   expect_error(e$ard_risk_diff(two, "Control", "Control"), "the control group itself")
   expect_error(e$ard_risk_diff(two, "Control", c("Drug X", "Drug X")), "twice")
 })
@@ -474,8 +469,12 @@ test_that("SR1464 ard_risk_diff(): several groups compared are a pair each, as o
   same <- function(a, b) expect_identical(as.data.frame(a)$stat, as.data.frame(b)$stat)
   same(both[both$COMPARISON == "Drug X - Control", ], one)
   same(both[both$COMPARISON == "Drug Y - Control", ], y)
-  # (not written, with three groups: the groups are named)
-  msg <- tryCatch(e$ard_risk_diff(a3, "Control"), error = function(er) conditionMessage(er))
+  # (not written: every group but the control group, found from the ARD)
+  all <- as.data.frame(e$ard_risk_diff(a3, "Control"))
+  expect_identical(unique(all$COMPARISON), c("Drug X - Control", "Drug Y - Control"))
+  expect_identical(all$stat, both$stat)
+  # (one_other: the table's columns are made for written groups: three groups stop, named)
+  msg <- tryCatch(e$ard_risk_diff(a3, "Control", one_other = TRUE), error = function(er) conditionMessage(er))
   expect_match(msg, "write the groups compared with the control group (Control) in `compare`", fixed = TRUE)
   expect_match(msg, "Drug X, Drug Y", fixed = TRUE)
 })

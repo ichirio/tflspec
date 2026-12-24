@@ -1460,8 +1460,8 @@ ard_hierarchical_worst <- function(data, variables, worst, denominator, id, by =
 # N is 0 or missing gives NA, no error.  `ref_group`: the control group, a
 # level of the by column; `compare`: the groups compared with it, the
 # difference of each is that group minus `ref_group`.  Not written: all the
-# groups but the control group (two groups only; with three or more the
-# groups are written, the table's columns being made for them).  With one comparison the rows are as they
+# groups but the control group present in the ARD (`one_other = TRUE`: with
+# three or more groups a stop that names them).  With one comparison the rows are as they
 # were; with several each row's column COMPARISON names its pair ("Drug A -
 # Placebo"), the pairs one after the other in the order of `compare`.
 # method "newcombe":
@@ -1472,7 +1472,7 @@ ard_hierarchical_worst <- function(data, variables, worst, denominator, id, by =
 # conf.high -- proportions, as p is.  A table reads them as a comparison
 # column (rtfreporter's plan_compare()).
 #   ard |> ard_risk_diff("Placebo", "Drug X")
-ard_risk_diff <- function(ard, ref_group, compare = NULL, method = "newcombe", conf_level = 0.95, page = NULL) {
+ard_risk_diff <- function(ard, ref_group, compare = NULL, method = "newcombe", conf_level = 0.95, page = NULL, one_other = FALSE) {
   method <- match.arg(method, "newcombe")
   ref_group <- as.character(ref_group)
   compare <- if (length(compare)) as.character(compare)
@@ -1532,9 +1532,9 @@ ard_risk_diff <- function(ard, ref_group, compare = NULL, method = "newcombe", c
     if (!length(compare)) {
       stop("ard_risk_diff(): the by column has no group but the control group (", ref_group, ").", call. = FALSE)
     }
-    # (the table's columns are made for the groups `compare` names: with
-    # three or more groups it has to be written)
-    if (length(compare) > 1L) {
+    # (`one_other`: the table's columns are made for the groups `compare`
+    # names, so with three or more groups they have to be written)
+    if (isTRUE(one_other) && length(compare) > 1L) {
       stop("ard_risk_diff(): write the groups compared with the control group (", ref_group, ") in `compare`: ",
            "the groups of the by column are ", paste(c(ref_group, compare), collapse = ", "), ".", call. = FALSE)
     }
