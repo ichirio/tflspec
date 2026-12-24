@@ -323,6 +323,34 @@ test_that("SR1483 t_hierarchy: the difference column's heading names the pair, a
   expect_no_error(rs(ref_group = "C", compare = c("X", "Y"), col_header = cells, cl = list(TRT01A = list("C", "X", "Y"))))
 })
 
+test_that("SR1483 t_hierarchy: no way to two difference columns with the same heading (compare not written)", {
+  hier_skip()
+  skip_if_not_installed("ratesci")
+  d <- hier_study3(file.path(tempdir(), "hier-rd4"))
+  on.exit(unlink(d, recursive = TRUE))
+  cl3 <- c("  TRT01A:", "    - value: Control", "    - value: Drug X", "    - value: Drug Y")
+  cl2 <- c("  TRT01A:", "    - value: Control", "    - value: Drug X")
+  rep_cl <- function(id, tpl, cl) { r <- hier_report(id, tpl, hier_teae); i <- grep("^codelists:", r); c(r[seq_len(i)], cl, r[-seq_len(i + 3L)]) }
+  stops <- function(id, tpl, cl) tryCatch({ hier_run(d, id, rep_cl(id, tpl, cl), rtf = FALSE); "no stop" }, error = conditionMessage)
+  base <- c(hier_tpl, "  ref_group: Control")
+  # (no code list: the groups are found when the program runs; three groups stop and are named)
+  e <- stops("H-20", base, character())
+  expect_match(e, "write the groups compared with the control group (Control) in `compare`", fixed = TRUE)
+  expect_match(e, "Control, Drug X, Drug Y", fixed = TRUE)
+  # (a code list that lacks a group of the data: the same)
+  e <- stops("H-21", base, cl2)
+  expect_match(e, "in `compare`", fixed = TRUE)
+  # (a code list of all three: a column and a heading each)
+  expect_identical(stops("H-22", base, cl3), "no stop")
+  # (a report's own col_header naming one pair only, two compared: stops, naming the other)
+  one_pair <- c("  col_header:", "    - {line: '1', cols: row_label}", "    - {line: '1', cols: .values, span: each, text: '{col}'}",
+                "    - {line: '1', cols: Drug X vs Control, text: RD}")
+  e <- stops("H-23", c(base, "  compare: [Drug X, Drug Y]", one_pair), cl3)
+  expect_match(e, "Drug Y vs Control", fixed = TRUE)
+  # (the same group twice in compare)
+  expect_match(stops("H-24", c(base, "  compare: [Drug X, Drug X]"), cl3), "twice|more than once|duplicate", ignore.case = TRUE)
+})
+
 test_that("SR1003 t_hierarchy: the risk difference's heading names the level of its limits (conf_level)", {
   head_of <- function(...) {
     r <- tfl_template_resolve(list(id = "X", kind = "table", template = list(
