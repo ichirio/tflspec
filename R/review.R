@@ -556,12 +556,12 @@ summary.tfl_review <- function(object, ...) {
   }
   keys <- function(role) {
     v <- NULL
-    for (it in its) if (identical(it$fn, "table_plan") && !is.null(it$args[[role]])) v <- it$args[[role]]
+    for (it in its) if (.card_is_head(it$fn, "table") && !is.null(it$args[[role]])) v <- it$args[[role]]
     if (is.null(v)) .role_keys(tb[[role]][1L]) else
       .role_keys(paste(vapply(v, function(z) paste(as.character(unlist(z)), collapse = " | "), ""), collapse = " | "))
   }
   # (a plan_cells() the sheets could not hold, in content_more, is cells too)
-  has_cells <- any(vapply(its, function(it) identical(it$fn, "plan_cells"), NA))
+  has_cells <- any(vapply(its, function(it) .card_has_editor(it$fn, "cells"), NA))
   list(cols = keys("cols"), rows = keys("rows"), cells = has_cells,
        unreadable = is.null(its))
 }
@@ -631,7 +631,8 @@ summary.tfl_review <- function(object, ...) {
             nzchar(trimws(sp$report$content_code[sp$report$output_id %in% o])))
     # T09: no column key
     if (!own_code && (!nrow(tb) || is.na(tb$cols[1L]))) {
-      if (!nrow(tb) || !(length(plan_of()$cols) || isTRUE(plan_of()$unreadable))) {
+      # (a plan the sheets cannot make, with its content_more unread: silent)
+      if (!nrow(tb) || !(length(plan_of()$cols) || (isTRUE(plan_of()$unreadable) && more))) {
         add(.rv("T09", o, "tables", "", "cols", args = o))
       }
     }
