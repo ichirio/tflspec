@@ -57,8 +57,8 @@ part reads its data again with its own.
 }
 \value{
 The ARD (with \code{output_id}, \code{analysis_id}, \code{population_id}),
-invisibly; with \code{save}, also written where the study key \code{output}
-says.
+invisibly; with \code{save}, also written to the study's \verb{output/ard/} folder
+(\verb{output/ard/report/<report id>.rds}, as the program saves it).
 }
 \description{
 Runs \code{\link[=tfl_ard_code]{tfl_ard_code()}} from the study folder: the ARD is exactly what the

@@ -54,7 +54,7 @@ clr_made <- function(d) {
        hash = tfl_ard_spec_hash(a$spec, "T-14-1-1", dir = d, codelists = a$codelists))
 }
 
-test_that("a reference is read as one, not as a value; a list in place is as it was", {
+test_that("SR0034 a reference is read as one, not as a value; a list in place is as it was", {
   d <- clr_study(clr_refs)
   o <- tfl_read_outputs(d)[["T-14-1-1"]]
   expect_identical(o$codelists$SEX, list(list = "SEX"))

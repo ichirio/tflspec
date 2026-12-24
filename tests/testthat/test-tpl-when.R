@@ -92,7 +92,7 @@ test_that(".card_split: the function and the reserved keys; one function only", 
   expect_error(tflspec:::.card_split(list(when = "{x}"), "t"), "a card is one function.*no function")
 })
 
-test_that("when: \"{x}\" places an item when the logical param is true", {
+test_that("SR0101 when: \"{x}\" places an item when the logical param is true", {
   tw_series(list(when_t = tw_table(), when_f = tw_figure()))
   # a table: a data row, an analysis row and a card each
   on <- tfl_template_resolve(tw_rep(flag = TRUE))
@@ -114,7 +114,7 @@ test_that("when: \"{x}\" places an item when the logical param is true", {
   expect_false("d2" %in% tw_ids(foff$ard$analysis_data))
 })
 
-test_that("when: {x: value} places an item when the param equals the value (or one of a list)", {
+test_that("SR0101 when: {x: value} places an item when the param equals the value (or one of a list)", {
   tw_series(list(when_t = tw_table(), when_f = tw_figure()))
   for (m in c("a", "b", "c")) {
     o <- tfl_template_resolve(tw_rep(mode = m))
@@ -236,7 +236,7 @@ test_that("not_placed lists each item left out: kind, id, position, fn, reason",
   expect_identical(tw_np(f)$fn, c(NA, NA, NA, NA, "geom_point", "geom_line"))
 })
 
-test_that("a report's own card carries `when:` on the template's params", {
+test_that("SR0105 a report's own card carries `when:` on the template's params", {
   tw_series(list(when_t = tw_table()))
   card <- list(plan_empty = list(text = "Nothing."), when = list(mode = "b"))
   keep <- list(plan_hide = list(cols = "SEX"), when = "{flag}")

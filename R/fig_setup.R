@@ -53,7 +53,7 @@ tfl_fig_setup_code <- function(style = tfl_fig_style(), date = Sys.Date()) {
     "# ============================================================================",
     "#  The figure style standard and the helpers of the figure programs",
     "#  (theme_tfl, scale_colour_tfl, tfl_marker, tfl_save, tfl_check).",
-    paste0("#  Generated  : tflspec ", utils::packageVersion("tflspec"), ", ",
+    paste0("#  Generated  : tflspec ", .pkg_version("tflspec"), ", ",
            format(date, "%Y-%m-%d")),
     "# ============================================================================",
     "",

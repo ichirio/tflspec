@@ -161,7 +161,7 @@ test_that("the columns a report pages on are values: {PARAMCD} in a title does n
   expect_identical(tflspec:::.page_missing_tokens(pg, NULL, "PARAMCD")$token, "FOO")
 })
 
-test_that("a new study's empty options.yml: its series copy's options.yml tokens fill the header (STATUS)", {
+test_that("SR1169 a new study's empty options.yml: its series copy's options.yml tokens fill the header (STATUS)", {
   # a study as tflplanner's "New study -> Start empty" makes it: options.yml
   # tokens COMPANY and ANALYSIS_TYPE only, its copy of tflspec_v1 (whose
   # options.yml says STATUS: DRAFT), one table on a tflspec_v1 template

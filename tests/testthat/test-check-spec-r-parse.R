@@ -169,7 +169,7 @@ test_that(".r_walk_study(): study.yml setup, defaults.yml, data.yml populations 
   expect_false(anyDuplicated(s$item) > 0L, info = shown)
 })
 
-test_that("no row twice: a bad value in every slot is one row each, and no `program` warning", {
+test_that("SR0419 no row twice: a bad value in every slot is one row each, and no `program` warning", {
   skip_if_not_installed("haven")
   d <- file.path(withr::local_tempdir(), "study")
   dir.create(file.path(d, "adam"), recursive = TRUE)

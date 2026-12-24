@@ -55,7 +55,7 @@ test_that("page: tokens: stops as an old form, in a report and in a page set", {
                class = "tflspec_old_form")
 })
 
-test_that("{OUTPUT_SECTION} is an ordinary token: no value stops, tokens = gives it", {
+test_that("SR0347 {OUTPUT_SECTION} is an ordinary token: no value stops, tokens = gives it", {
   s <- tfl_read_study_spec(rt_dir())
   o <- rt_report()
   expect_false("OUTPUT_SECTION" %in% tflspec:::.ard_spec_output_tokens)
@@ -74,7 +74,7 @@ test_that("{OUTPUT_SECTION} is an ordinary token: no value stops, tokens = gives
   expect_identical(tk[["OUTPUT_POPULATION"]], "Safety Analysis Set")
 })
 
-test_that("the same name in the report's tokens: and tokens = stops, in the four functions", {
+test_that("SR0344 the same name in the report's tokens: and tokens = stops, in the four functions", {
   s <- tfl_read_study_spec(rt_dir())
   o <- rt_report()
   o$tokens$OUTPUT_SECTION <- "A"
@@ -123,7 +123,7 @@ test_that("a report's rows of the tokens sheet are its top-level tokens:, both w
                                           sh$table$tokens$name == "OUTPUT_POPULATION"], "Edited")
 })
 
-test_that("tfl_report_program() takes tokens = as the report's own layer", {
+test_that("SR0342 SR0451 tfl_report_program() takes tokens = as the report's own layer", {
   s <- tfl_read_study_spec(rt_dir())
   o <- rt_report()
   r <- list(id = "T-14-1-1", type = "table", program = "T-14-1-1.R", file = "T-14-1-1.rtf",

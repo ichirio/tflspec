@@ -93,3 +93,25 @@ test_that(".series_templates(): the kind its blocks and cards make (the kinds ta
   writeLines("name: z", file.path(st, "spec", "series", "stray_v1", "templates", "z.yml"))
   expect_identical(unique(tflspec:::.series_templates(st)$series), "acme_v1")
 })
+
+test_that("SR0885 a report is made from the study's copy of the series: the source changed, the report not", {
+  src <- withr::local_tempdir()
+  file.copy(system.file("series", "tflspec_v1", package = "tflspec"), src, recursive = TRUE)
+  root <- ssc_root()
+  on.exit(unlink(root, recursive = TRUE), add = TRUE)
+  st <- ssc_study(root)
+  invisible(copy_series_templates(st, series = "tflspec_v1", dir = src))
+  o <- tfl_output("T-1", "table",
+                  content = list(tfl_item("table_plan", list(cols = "TRT01A"))),
+                  template = list(name = "tflspec_v1/page_standard+style_table"))
+  size <- function() tfl_resolve_output(o, tfl_read_study_spec(st))$page$rtf_style$font_size_half_points
+  expect_identical(size(), 18L)
+  # the source series is changed: the study's report still has the copy's size
+  f <- file.path(src, "tflspec_v1", "templates", "page_standard.yml")
+  writeLines(sub("font_size_half_points: 18", "font_size_half_points: 20", readLines(f), fixed = TRUE), f)
+  expect_identical(size(), 18L)
+  # the copy changed (copied again): now the report follows it
+  g <- ssc_copy(st, "templates", "page_standard.yml")
+  writeLines(sub("font_size_half_points: 18", "font_size_half_points: 20", readLines(g), fixed = TRUE), g)
+  expect_identical(size(), 20L)
+})

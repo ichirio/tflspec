@@ -59,7 +59,7 @@ su_pkg <- function(nm) c(
 )
 su_others <- su_pkg("page_small")
 
-test_that("a study's setup code from its configuration is what its sheets write: the options; the bands per configuration", {
+test_that("SR0446 a study's setup code from its configuration is what its sheets write: the options; the bands per configuration", {
   yaml <- tfl_report_setup_code(su_study())
   sheets <- tfl_report_setup_code(su_sheets())
   # (the sheets' default rows are the configuration "page_standard": both
@@ -134,4 +134,16 @@ test_that("a report's program: in the study's program_dir, not taken for it", {
   st$study$settings$program <- "{output_id}.R"
   code <- tfl_report_code(su_output(), content = "plan", study = st)
   expect_true(any(grepl("program = \"programs/tfl/T-1.R\"", code, fixed = TRUE)))
+})
+
+test_that("SR0445 SR0446 a band's object is named after the last definition of the chain that changed it, one per page style that writes it", {
+  d <- series_study()$dir
+  writeLines(c("name: page_note", "label: Note", "extends: [page_standard]", "page:", "  header:", "    first:",
+               "      '1': {left: 'Own note'}"),
+             file.path(tflspec:::.study_series_root(d), "tflspec_v1", "templates", "page_note.yml"))
+  code <- tflspec:::.study_setup_code(tfl_read_study_spec(d))
+  objs <- sub(" <- .*", "", grep("^(header|footer)_[a-z_]+ <- ", code, value = TRUE))
+  # page_note changed the header only: its footer is page_standard's
+  expect_setequal(objs, c("header_page_standard", "footer_page_standard",
+                          "header_page_small", "footer_page_small", "header_page_note"))
 })

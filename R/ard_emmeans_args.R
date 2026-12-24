@@ -102,7 +102,7 @@
         "%s: %s gives %s, which emmeans %s's emmeans() and ref_grid() do not",
         "take (they have: %s); emmeans() would drop it without a word"),
         tag, where, paste0("`", bad, "`", collapse = ", "),
-        utils::packageVersion("emmeans"),
+        .pkg_version("emmeans"),
         paste(setdiff(unique(c(has$own, has$ref_grid)),
                       c("object", "specs", "...", "options", "data")),
               collapse = ", ")))
@@ -221,7 +221,7 @@
                 "got %s -- emmeans would take it as no transformation, so",
                 "type = \"response\" would not back-transform"),
           if (requireNamespace("emmeans", quietly = TRUE))
-            as.character(utils::packageVersion("emmeans")) else "",
+            as.character(.pkg_version("emmeans")) else "",
           paste0("\"", utils::head(known, 12L), "\"", collapse = ", "), shown)
 }
 
