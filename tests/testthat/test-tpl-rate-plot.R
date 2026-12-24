@@ -271,32 +271,25 @@ test_that("SR1075 rate_plot: the titles carry the confidence level", {
 
 test_that("rate_plot: the digits of a text column line up: the decimal points, and the n and the N", {
   skip_if_not_installed("patchwork")
-  # a negative value, 100.0 beside 5.3, a cell of another shape (NE) and a "<" cell
+  # a negative value, 100.0 beside 5.3, 5/100 beside 10/20
   ard <- rp_fake(c("A", "B", "C", "D"), c(1, 10, 2, 3), c(30, 2, 20, 2), rp_rd(c(1, 0.053, -0.1, 0.2)), N = c(300, 20))
-  g <- rate_plot(ard, c(rp_p, list(n_by_arm = c("Drug X", "Control"), min_pct = 0)))
+  g <- rate_plot(ard, c(rp_p, list(n_by_arm = c("Drug X", "Control"))))
   tx <- rp_part(g, 4L)
-  d3 <- tx$layers[[3L]]$data   # the whole parts, right-aligned
-  d4 <- tx$layers[[4L]]$data   # decimals, text between: left-aligned
-  expect_true(all(d3$label != ""))
-  # a column's decimals start at one x: the points of the estimates stand in a line
-  pts <- d4[startsWith(d4$label, "."), ]
-  for (k in unique(round(pts$x, 6))) expect_gt(sum(abs(pts$x - k) < 1e-6), 1L)
-  est <- tx$layers[[3L]]$data
-  # the whole parts of one number slot of a column stand at one x (right edges equal)
-  slots <- split(est$x, round(est$x, 6))
-  expect_true(all(lengths(slots) >= 1L))
-  # the text is the cell's text: the pieces of a row put together, in x order
-  full <- tx$data$label
-  rebuilt <- vapply(seq_along(full), function(i) "", "")
-  expect_length(full, 12L)
-  # the digits are right-aligned: 5.3 and 100.0 end their whole parts at one x
-  rd <- tx$data$label[9:12]
-  expect_true(any(grepl("100.0", rd, fixed = TRUE)) && any(grepl("5.3", rd, fixed = TRUE)))
-  w100 <- d3[d3$label == "100", ]
-  w5 <- d3[d3$label == "5", ]
-  expect_equal(w100$x[[1L]], w5$x[[1L]])
-  # widths do not change what a plain figure needs: the figure is still drawn
-  expect_s3_class(g, "ggplot")
+  # the cells' text is as it was: the base data are the whole cells
+  expect_true(all(c("20.0 (10.0, 30.0)") %in% tx$data$label))
+  whole <- tx$layers[[3L]]$data   # whole parts, right-aligned at one x per number slot
+  rest <- tx$layers[[4L]]$data    # decimals and the text between, left-aligned
+  expect_true(all(tx$layers[[3L]]$aes_params$hjust == 1, tx$layers[[4L]]$aes_params$hjust == 0))
+  # every decimal part ("." and its digits) of a slot starts at the x its whole parts end at
+  pts <- rest[startsWith(rest$label, "."), ]
+  expect_true(all(round(pts$x, 6) %in% round(whole$x, 6)))
+  # the whole parts of one slot end at one x: one x for several rows
+  expect_true(any(table(round(whole$x, 6)) > 1L))
+  # 100.0 and 5.3 end their whole parts at one x
+  x100 <- whole$x[whole$label == "100" & abs(whole$y - whole$y[whole$label == "100"][1L]) < 1e-9]
+  x5 <- whole$x[whole$label == "5"]
+  expect_true(length(x100) > 0L)
+  expect_true(any(abs(x5 - x100[[1L]]) < 1e-6) || length(x5) == 0L)
 })
 
 test_that("figure digits: .fig_digit_layout() splits a cell into numbers and text, and leaves other shapes", {

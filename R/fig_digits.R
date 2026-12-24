@@ -54,6 +54,7 @@
   if (all(is.na(key))) return(NULL)
   top <- names(which.max(table(key)))
   use <- sp[which(key == top)]
+  wide <- function(x) max(0, width_of(x))  # (the widest of the pieces)
   k <- length(use[[1L]]$txt)
   kind <- character(k)
   x <- numeric(k)
@@ -63,14 +64,14 @@
     if (use[[1L]]$num[[j]]) {
       whole <- sub("[.].*$", "", piece)
       dec <- ifelse(grepl(".", piece, fixed = TRUE), sub("^[^.]*", "", piece), "")
-      wi <- width_of(whole)
+      wi <- wide(whole)
       kind[[j]] <- "num"
       x[[j]] <- at + wi
-      at <- at + wi + width_of(dec[nzchar(dec)] %||% "")
+      at <- at + wi + wide(dec)
     } else {
       kind[[j]] <- "text"
       x[[j]] <- at
-      at <- at + width_of(piece[[1L]])
+      at <- at + wide(piece[1L])
     }
   }
   list(key = top, kind = kind, x = x, width = at)
@@ -109,4 +110,34 @@
     }
   })
   do.call(rbind, out) %||% data.frame(label = character(), x = numeric(), hjust = numeric(), cell = integer())
+}
+
+# The same alignment in a monospaced text: the cells with blanks, a whole part
+# padded on its left and the decimals on their right to the widest of the
+# column, so that the decimal points stand one under the other.  A cell of
+# another shape (NE, an empty cell, another text) is left as it is
+.fig_digit_pad <- function(cells) {
+  sp <- lapply(cells, .fig_digit_split)
+  key <- vapply(sp, .fig_digit_key, "")
+  if (all(is.na(key))) return(cells)
+  top <- names(which.max(table(key)))
+  use <- sp[which(key == top)]
+  k <- length(use[[1L]]$txt)
+  part <- function(s, j) {
+    t <- s$txt[[j]]
+    has <- grepl(".", t, fixed = TRUE)
+    list(whole = sub("[.].*$", "", t), dec = if (has) sub("^[^.]*", "", t) else "")
+  }
+  ww <- vapply(seq_len(k), function(j) if (use[[1L]]$num[[j]]) max(nchar(vapply(use, function(s) part(s, j)$whole, ""))) else 0L, 0L)
+  wd <- vapply(seq_len(k), function(j) if (use[[1L]]$num[[j]]) max(nchar(vapply(use, function(s) part(s, j)$dec, ""))) else 0L, 0L)
+  out <- cells
+  for (i in which(key == top)) {
+    s <- sp[[i]]
+    out[[i]] <- paste(vapply(seq_len(k), function(j) {
+      if (!s$num[[j]]) return(s$txt[[j]])
+      p <- part(s, j)
+      paste0(formatC(p$whole, width = ww[[j]]), formatC(p$dec, width = -wd[[j]]))
+    }, ""), collapse = "")
+  }
+  out
 }

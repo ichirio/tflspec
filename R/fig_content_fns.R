@@ -1047,6 +1047,8 @@ forest_hr <- function(ard, params = list(), codelists = NULL) {
             stats::setNames(list(rows$txt), hr_header))
   # (`pad_to`: the columns' widths of the other comparisons, so that all are
   # as wide as the widest)
+  # (the digits line up: a whole part right-aligned, the decimals under each other)
+  cols <- lapply(cols, .fig_digit_pad)
   txt <- .fig_text_columns(cols, pad_to)
   rows$txt <- txt$rows
   attr(rows, "heading") <- txt$heading

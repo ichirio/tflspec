@@ -91,3 +91,11 @@ test_that("forest_hr: no tick marks beside the rows, left or right, in every for
     expect_false(inherits(th$axis.ticks.x, "element_blank"))
   }
 })
+
+test_that("forest_hr: the hazard ratio column's digits line up", {
+  fc_skip()
+  g <- tflspec::forest_hr(fc_ard(fc_data(), c("P", "A")), list(), codelists = fc_labels)
+  lab <- ggplot2::ggplot_build(g)$layout$panel_params[[1L]]$y.sec$get_labels()
+  hr <- lab[grepl("[0-9][.][0-9]", lab)]
+  expect_length(unique(vapply(gregexpr(".", hr, fixed = TRUE), function(m) m[[1L]], 0L)), 1L)
+})
