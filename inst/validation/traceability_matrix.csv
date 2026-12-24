@@ -870,7 +870,7 @@
 "test-fig-group-keys.R","SR1410 km_curves(): colours keyed by the groups' labels go to the groups","ST0980","SR1410",""
 "test-fig-group-keys.R","SR1410 km_curves(): shapes keyed by the groups' labels go to the groups","ST0981","SR1410",""
 "test-fig-group-keys.R","SR1410 km_curves(): linetypes keyed by the groups' labels go to the groups","ST0982","SR1410",""
-"test-fig-group-keys.R","SR1410 tfl_group_keys(): values with no names go by the order of the groups as they are; of a partly named set only the names there are checked","ST0983","SR1410",""
+"test-fig-group-keys.R","SR1410 tfl_group_keys(): values with no names go by the order of the groups as they are; of a partly named set only the names there are checked","ST0986","SR1410",""
 "","","","SR1022","R/tpl_resolve.R: tfl_template_resolve() / man/tfl_template_resolve.Rd"
 "","","","SR1023","R/tpl_resolve.R: tfl_template_resolve() / man/tfl_template_resolve.Rd"
 "","","","SR1024","R/tpl_resolve.R: tfl_template_resolve() / man/tfl_template_resolve.Rd"

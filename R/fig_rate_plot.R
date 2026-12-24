@@ -207,6 +207,9 @@ rate_plot <- function(ard, params = list(), codelists = NULL) {
   }
   cmps <- dat$cmps
   K <- length(cmps)
+  # (more than two groups present: the difference columns name their two groups,
+  # under a heading; with two groups there is only one difference, no need)
+  named <- K > 1L || length(dat$arms) > 2L
   if (isTRUE(p$risk_diff_text)) {
     for (k in seq_len(K)) {
       est <- rows[[paste0("rd_est", k)]]
@@ -215,7 +218,7 @@ rate_plot <- function(ard, params = list(), codelists = NULL) {
       txt <- .rate_plot_cell(p$risk_diff_cell, est / 100, lo / 100, hi / 100)
       txt[is.na(est) | is.na(lo) | is.na(hi)] <- "NE"
       # (one comparison: the heading as always; several: each names its two groups)
-      head <- if (K == 1L) p$risk_diff_header %||% paste("Risk difference (%)", ci) else {
+      head <- if (!named) p$risk_diff_header %||% paste("Risk difference (%)", ci) else {
         paste0(arm_text(cmps[[k]]), " vs ", arm_text(dat$ref))
       }
       cols[[head]] <- txt
@@ -229,7 +232,7 @@ rate_plot <- function(ard, params = list(), codelists = NULL) {
     tc <- list(names = names(cols), width = cw, at = cumsum(c(0, cw + gap))[seq_along(cw)],
                total = sum(cw) + gap * (length(cw) - 1L) + 0.1)
     # (several comparisons: a heading over the difference columns, what the numbers are)
-    if (isTRUE(p$risk_diff_text) && K > 1L) {
+    if (isTRUE(p$risk_diff_text) && named) {
       tc$span <- list(label = p$risk_diff_header %||% paste("Risk difference (%)", ci),
                       at = tc$at[length(p$n_by_arm) + 1L])
       # (its width counts: it can be wider than the columns under it)
@@ -446,16 +449,11 @@ rate_plot <- function(ard, params = list(), codelists = NULL) {
   if (K > 1L) point <- min(point, 2)
   ttl <- if (nzchar(p$legend_title)) p$legend_title
   left <- ggplot2::ggplot(long, ggplot2::aes(x = .data$pct, y = .data$y, colour = .data$arm))
-  # (several comparisons: a marker shape for each group, in both figures, as
-  # the colour is, so that a comparison is told by its group)
-  shp <- if (length(p$shapes) || K > 1L) .fig_group_style(arms, p$colours, p$shapes)$shapes
-  if (length(shp)) {
-    left <- left + ggplot2::geom_point(ggplot2::aes(shape = .data$arm), size = point, na.rm = TRUE) +
-      ggplot2::scale_shape_manual(values = shp, breaks = arms, labels = arm_lab, name = ttl)
-  } else {
-    left <- left + ggplot2::geom_point(shape = 16, size = point, na.rm = TRUE)
-  }
-  left <- left +
+  # (a marker shape for each group, in both figures, as the colour is, so that
+  # a comparison is told by its group; the report's `shapes` can set its own)
+  shp <- .fig_group_style(arms, p$colours, p$shapes)$shapes
+  left <- left + ggplot2::geom_point(ggplot2::aes(shape = .data$arm), size = point, na.rm = TRUE) +
+    ggplot2::scale_shape_manual(values = shp, breaks = arms, labels = arm_lab, name = ttl) +
     ggplot2::scale_colour_manual(values = cols, breaks = arms, labels = arm_lab, name = ttl) +
     ggplot2::scale_x_continuous(limits = sh$rate, breaks = p$rate_breaks %||% ggplot2::waiver(),
                                 oob = function(x, ...) x) +

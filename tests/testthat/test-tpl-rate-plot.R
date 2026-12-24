@@ -516,11 +516,18 @@ test_that("SR1090 SR1091 rate_plot: several comparisons are drawn a row each und
   tx <- rp_part(g, 4L)
   expect_setequal(unique(tx$layers[[2L]]$data$label),
                   c("Control n/N", "Drug X vs Control", "Drug Y vs Control"))
-  # a heading over the two difference columns says what the numbers are; one comparison has none
+  # a heading over the two difference columns says what the numbers are
   lab <- unlist(lapply(tx$layers, function(l) l$aes_params$label))
   expect_true("Risk difference (%) (95% CI)" %in% lab)
+  # more than two groups present, one comparison: the same heading, the column names its groups
   g1 <- rate_plot(rp_fake3(), list(row_var = "AEDECOD", ref_group = "Control", compare = "Drug X", n_by_arm = "Control"))
-  expect_false("Risk difference (%) (95% CI)" %in% unlist(lapply(rp_part(g1, 4L)$layers, function(l) l$aes_params$label)))
+  tx1 <- rp_part(g1, 4L)
+  expect_true("Risk difference (%) (95% CI)" %in% unlist(lapply(tx1$layers, function(l) l$aes_params$label)))
+  expect_setequal(unique(tx1$layers[[2L]]$data$label), c("Control n/N", "Drug X vs Control"))
+  # exactly two groups: no heading, the column as it is
+  g2 <- rate_plot(rp_fake(c("T1", "T2"), 1:2, 2:1, rp_rd(c(0.1, 0))), c(rp_p, list(n_by_arm = "Control")))
+  tx2 <- rp_part(g2, 4L)
+  expect_false(any(grepl(" vs ", unlist(lapply(tx2$layers, function(l) c(l$aes_params$label, l$data$label))))))
 })
 
 test_that("SR1090 rate_plot: the axis holds the intervals of every comparison; one comparison is drawn as before, in one colour", {
@@ -533,7 +540,8 @@ test_that("SR1090 rate_plot: the axis holds the intervals of every comparison; o
   right <- rp_part(g1, 3L)
   expect_identical(nrow(right$data), 2L)
   expect_null(right$data$grp)
-  expect_null(rp_part(g1, 2L)$scales$get_scales("shape"))
+  # (the groups' marker shapes go with their colours, with one comparison too)
+  expect_false(is.null(rp_part(g1, 2L)$scales$get_scales("shape")))
   # compare not written: the comparisons the ARD has
   g0 <- rate_plot(ard, list(row_var = "AEDECOD", ref_group = "Control"))
   expect_identical(nrow(rp_part(g0, 3L)$data), 4L)
