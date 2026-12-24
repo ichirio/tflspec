@@ -246,3 +246,26 @@ test_that("SR1400: the automatic header is the header the table prints, a card's
                  tflspec:::.ch_frame(used), ignore_attr = TRUE, info = tpl)
   }
 })
+
+test_that("SR0217: col_header: !unset takes the header away (no header card), for each template with a col_header", {
+  for (tpl in c("t_summary", "t_hierarchy", "t_shift", "t_by_visit", "t_event",
+                "t_listing_summary", "t_pk_conc", "sample_dm_fn")) {
+    if (is.null(ep_reports[[tpl]])) next
+    f <- tempfile(fileext = ".yml")
+    writeLines(c("id: X", ep_reports[[tpl]]), f)
+    rep <- .series_read_yaml(f)
+    rep$template[["col_header"]] <- tfl_unset()
+    o <- tfl_template_resolve(rep, study = ch_study)
+    fns <- vapply(unclass(o)[["content"]], function(it) unclass(it)[["fn"]], "")
+    if (tpl == "sample_dm_fn") {
+      sd <- Filter(function(it) identical(unclass(it)[["fn"]], "sample_dm_table"), unclass(o)[["content"]])
+      expect_null(unclass(sd[[1L]])[["args"]][["col_header"]], info = tpl)
+    } else {
+      expect_false("plan_col_header" %in% fns, info = tpl)
+    }
+    if (!is.null(attr(o, "col_header"))) {
+      expect_false(tfl_col_header_unedited(rep, study = ch_study), info = tpl)
+      expect_identical(nrow(tfl_col_header_fit(rep, study = ch_study)$header), 0L, info = tpl)
+    }
+  }
+})

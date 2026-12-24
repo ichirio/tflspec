@@ -276,6 +276,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   given <- rs$given
   env <- list()
   origins <- character()
+  removed <- character()
   missing <- character()
   # the arguments the report changes: given, and not the default written out
   # (SR1297) -- a default a report writes acts as one left out
@@ -319,7 +320,10 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
       val <- .tr_typed_value(.tpl_follow_rename(def, follow), defs$type[[i]], p,
                              if (identical(o, "report")) "the report" else o, template, who)
     }
-    if (inherits(val, "tfl_unset")) val <- NULL
+    if (inherits(val, "tfl_unset")) {
+      val <- NULL
+      removed <- c(removed, p)
+    }
     if (!is.null(val)) attr(val, "fixed") <- attr(val, "origin") <- attr(val, "origins") <- NULL
     .tr_one_value(val, defs$type[[i]], defs$values[[i]], p, o, template, who)
     # (a number outside min: / max: of the definition, 1-8-18)
@@ -372,6 +376,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   .tr_header_cells(env, defs, given, template, who)
   args_env <- env
   labels <- attr(study, "variable_labels")
+  attr(env, "removed") <- removed
   env <- .tr_derive(tpl$derive, env, defs$name, template, asked, labels)
   .tr_check(tpl$check, env, defs$name, asked, template, who, labels,
             unset = attr(chain_def, "removed"))
@@ -646,12 +651,13 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
 # .tr_derive_ops on filled values (its options .tr_derive_opts); added to
 # `env` after the arguments, so later entries and the template's sections
 # read them as "{name}".  Nothing (NULL) stays a name whose value is nothing.
-.tr_derive_ops <- list(value = character(), "if" = c("then", "else", "is", "has"), last = character(), header = c("auto", "fit_keys", "fit_must"),
+.tr_derive_ops <- list(value = character(), "if" = c("then", "else", "is", "has"), last = character(),
                        but_last = character(), first = character(), rest = character(),
                        join = "sep", keys = "prefix", each = c("to", "from"),
                        pairs = c("key", "value", "indent"), given = character(), tokens = character(),
                        unique = character(), wrap = "width",
-                       pick = c("from", "else"), label = character(), percent = character())
+                       pick = c("from", "else"), label = character(), percent = character(),
+                       header = c("auto", "fit_keys", "fit_must"))
 
 # (`labels`: the study's variable labels, .tr_study()'s, that `label:` reads)
 .tr_derive <- function(derive, env, params, template, origins = character(), labels = NULL) {
@@ -803,7 +809,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
     pick = if (n) .tr_derive_pick(x, .tr_fill(d$from, env), .tr_fill(d[["else"]], env)),
     label = if (n) .tr_derive_pick(x, as.list(labels), NULL),
     percent = if (n) .tr_derive_percent(x, where),
-    header = .ch_use(x, .tr_fill(d$auto, env), .tr_fill(d$fit_keys, env), .tr_fill(d$fit_must, env),
+    header = .ch_use(if ("col_header" %in% attr(env, "removed")) tfl_unset() else x, .tr_fill(d$auto, env), .tr_fill(d$fit_keys, env), .tr_fill(d$fit_must, env),
                      "report" %in% origins[["col_header"]])$cells)
 }
 
