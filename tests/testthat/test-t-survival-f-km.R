@@ -35,11 +35,15 @@ test_that("SR1419, SR1429: a median, quartile or rate not reached is NE for each
                               tflspec:::.kms_labels)
   rtf <- r[["T-NE"]]$rtf
   # the median of Control: no estimate, a lower limit of 3 and no upper one -- the same text in both
-  expect_identical(rows[[2L]][[2L]], "NE (3.0, NE)")
+  txt <- vapply(rows[-1L], function(x) x[[2L]], "")
+  names(txt) <- vapply(rows[-1L], function(x) x[[1L]], "")
+  expect_identical(unname(txt[["Control"]]), "NE (3.0, NE)")
+  expect_identical(unname(txt[["Drug X"]]), "2.5 (1.0, NE)")
+  expect_true(grepl("2.5 (1.0, NE)", rtf, fixed = TRUE))
   expect_true(grepl("NE (3.0, NE)", rtf, fixed = TRUE))
   # the first quartile: NE with the lower limit 1; the third: no limit at all
   expect_true(grepl("NE (1.0, NE)", rtf, fixed = TRUE))
   expect_true(grepl("NE (NE, NE)", rtf, fixed = TRUE))
-  # the median of Drug X is there: all four have an event
-  expect_false(grepl("NE (NE, NE) | NE (NE, NE) |", "", fixed = TRUE))
+  # a rate with an estimate and no limits (Drug X at 20 days: all four had the event): each value alone, not a blank cell
+  expect_true(grepl("0.0% (NE, NE)", rtf, fixed = TRUE))
 })
