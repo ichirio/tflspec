@@ -359,7 +359,7 @@ time_breaks <- function(unit = "months", end = NULL, x_min = NULL, x_max = NULL)
   seq(ceiling(lo / step - eps) * step, floor(top / step + eps) * step, by = step)
 }
 
-# ---- tflspec's functions the programs call: km_curves(), forest_hr(), tfl_km_summary(), ggplot_add.tfl_km_below(), tfl_legend_n(), tfl_code_labels()
+# ---- tflspec's functions the programs call: km_curves(), forest_hr(), tfl_km_summary(), ggplot_add.tfl_km_below(), widthDetails.tfl_kms_frame(), heightDetails.tfl_kms_frame(), makeContent.tfl_kms_frame(), tfl_legend_n(), tfl_code_labels()
 <masked>
 # ---- (the end of tflspec's functions)
 

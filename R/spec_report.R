@@ -109,8 +109,8 @@
     # worked out from the page; blank, the figure's own size
     # (a size that fills the page: the page's other lines counted, the long
     # ones as they wrap)
-    sz <- .fig_image_size(img, pg, .fig_fit_lines(c(tt, fn), pg,
-      length(.page_band(pg, "header", tokens)) + length(.page_band(pg, "footer", tokens))))
+    running <- length(.page_band(pg, "header", tokens)) + length(.page_band(pg, "footer", tokens))
+    sz <- .fig_image_size(img, pg, function(w) .fig_fit_lines(tt, fn, pg, running, w))
     twips <- function(v) as.integer(round(v * 1440))
     if (!is.null(img)) {
       # drawn at its size on the page, at its resolution: what the page

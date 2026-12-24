@@ -57,6 +57,11 @@ tfl_fig_page_size <- function(spec, output_id = NULL, native = c(6.5, 4.5)) {
   v <- trimws(as.character(v %||% NA)[1L])
   if (is.na(v) || !nzchar(v)) return(NA)
   if (identical(tolower(v), "fit")) return("fit")
+  # "fit 80%": a share of the body
+  s <- regmatches(v, regexec("^fit\\s+([0-9.]+)\\s*%$", tolower(v)))[[1L]]
+  if (length(s) == 2L && !is.na(suppressWarnings(as.numeric(s[[2L]]))) && as.numeric(s[[2L]]) > 0) {
+    return(structure("fit", share = as.numeric(s[[2L]]) / 100))
+  }
   n <- suppressWarnings(as.numeric(v))
   if (is.na(n) || n <= 0) stop("not a size", call. = FALSE)
   n
@@ -74,12 +79,19 @@ tfl_fig_page_size <- function(spec, output_id = NULL, native = c(6.5, 4.5)) {
   # little leading; a line between the titles and the figure, and the
   # figure and the footnotes
   line_in <- b$line_in
-  body <- c(b$width, max(b$height - (lines + 2L) * line_in, 1))
+  body <- c(b$width, max(b$height - ((if (is.function(lines)) 0 else lines) + 2L) * line_in, 1))
   cell <- list(tryCatch(.fig_size_cell(r$figure_width_in), error = function(e) NA),
                tryCatch(.fig_size_cell(r$figure_height_in), error = function(e) NA))
-  mode <- vapply(cell, function(v) if (identical(v, "fit")) "fit" else
+  mode <- vapply(cell, function(v) if (identical(as.character(v), "fit")) "fit" else
     if (is.na(v)) "native" else "fixed", "")
-  size <- vapply(1:2, function(k) switch(mode[k], fit = body[k], native = native[k],
+  share <- vapply(cell, function(v) attr(v, "share") %||% 1, 1)
+  # (`lines` may be a function of the figure's width: the footnotes wrap at it)
+  if (is.function(lines)) {
+    w <- switch(mode[1L], fit = b$width * share[1L], native = native[1L], as.numeric(cell[[1L]]))
+    lines <- lines(w)
+    body <- c(b$width, max(b$height - (lines + 2L) * line_in, 1))
+  }
+  size <- vapply(1:2, function(k) switch(mode[k], fit = body[k] * share[k], native = native[k],
                                          as.numeric(cell[[k]])), 1)
   list(width_in = round(size[1L], 2L), height_in = round(size[2L], 2L),
        mode = c(width = mode[1L], height = mode[2L]))
@@ -111,7 +123,7 @@ tfl_fig_page_size <- function(spec, output_id = NULL, native = c(6.5, 4.5)) {
 }
 
 # The lines a figure's page spends besides the figure, for a height that
-# fills the page (`fit`): the titles and footnotes (`bands`, their lines as
+# fills the page (`fit`): the titles and footnotes (`titles`, `notes`, their lines as
 # .page_band() makes them; a line longer than the body wraps, a cell of a
 # line that has several taking its share), `running` lines of the header
 # and footer, and the room the page keeps around them.  A line of the page
@@ -120,12 +132,16 @@ tfl_fig_page_size <- function(spec, output_id = NULL, native = c(6.5, 4.5)) {
 # the lines .fig_page_size() takes, and a figure of the height it gives, with
 # the page's usual titles, footnotes, header and footer, still leaves them on
 # the one page.
-.fig_fit_lines <- function(bands, pg, running = 0L) {
+.fig_fit_lines <- function(titles, notes, pg, running = 0L, notes_width = NULL) {
   b <- .fig_body_in(pg)
-  chars <- b$width / (0.6 * b$pt / 72)
-  n <- sum(vapply(bands, function(v) {
-    v <- as.character(unlist(v))
-    max(1, ceiling(nchar(v) / (chars / max(length(v), 1L))))
-  }, 1))
-  1.2 * (n + running) + 1.2
+  per_line <- function(w) w / (0.6 * b$pt / 72)
+  count <- function(bands, w) {
+    chars <- per_line(w)
+    sum(vapply(bands, function(v) {
+      v <- as.character(unlist(v))
+      max(1, ceiling(nchar(v) / (chars / max(length(v), 1L))))
+    }, 1))
+  }
+  # (the footnotes stand as wide as the figure, the titles as wide as the page's body)
+  1.2 * (count(titles, b$width) + count(notes, notes_width %||% b$width) + running) + 1.2
 }
