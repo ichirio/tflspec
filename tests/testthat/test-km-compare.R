@@ -189,3 +189,82 @@ test_that("SR1448 SR1449 f_km ties: efron, breslow and exact are each coxph(ties
   }
   expect_false(isTRUE(all.equal(pair("A", "exact"), pair("A", "efron"), tolerance = 1e-9)))
 })
+
+test_that("SR1445 f_km without summary_stats: no table card, no summary analyses; the figure is as before", {
+  skip_on_cran()
+  f <- tempfile(fileext = ".yml")
+  writeLines(c("id: F-K", "kind: figure", "template:", "  name: tflspec_v1/f_km", "  param: OS", "  by: TRT01A",
+               "  population: SAF"), f)
+  txt <- paste(unlist(tfl_template_resolve(tfl_read_output(f), study = list(settings = list()))$content), collapse = " ")
+  expect_false(grepl("tfl_km_summary", txt, fixed = TRUE))
+  expect_false(grepl("clip", txt, fixed = TRUE))
+})
+
+test_that("SR1445 tfl_km_summary: a group with no subjects is no row of the table (also below)", {
+  ev <- function(g, n) tibble::tibble(analysis_id = "EVENTS", group1 = "ARM", group1_level = list(g, g),
+                                      variable = "CNSR", variable_level = list(0, 0), stat_name = c("n", "N"),
+                                      stat = list(n, n + 3), error = list(NULL, NULL))
+  ard <- rbind(ev("A", 2), ev("B", 0), ev("C", 4))
+  ard$stat[ard$group1_level == "B"] <- list(0, 0)
+  for (pos in c("below", "top_right")) {
+    r <- tflspec:::.kms_rows(ard, "n", list(km = "KM", events = "EVENTS", cox = "COX", logrank = "LOGRANK"),
+                             list(n = "N"), tflspec:::.kms_digits, identity, wide = identical(pos, "below"))
+    expect_equal(vapply(r, `[[`, "", 1L)[-1L], c("A", "C"))
+  }
+})
+
+# the legend's keys have the curves' colours (read from the built figure, not
+# from text): the table below must not change the scales, also with a group
+# dropped by the report's rows (two of three) or a study of two groups
+kc_legend <- function(three, extra = character()) {
+  d <- kc_study(list(`F-K` = c("template:", "  name: tflspec_v1/f_km", "  param: OS", "  by: TRT01A",
+                               "  population: SAF", "  ref_group: P", "  summary_stats: [n, hr, pvalue]", extra)),
+                three = three, tpl = "tflspec_v1/f_km")
+  st <- tfl_read_study_spec(d)
+  ard <- kc_ard(d, "F-K")
+  adam <- list(adsl = as.data.frame(haven::read_xpt(file.path(d, "adam", "adsl.xpt"))),
+               adtte = as.data.frame(haven::read_xpt(file.path(d, "adam", "adtte.xpt"))))
+  o <- tfl_read_outputs(d)[["F-K"]]
+  ro <- tfl_resolve_output(o, st)
+  w <- setwd(d)
+  on.exit(setwd(w))
+  p <- suppressWarnings(suppressMessages(tfl_content_run(ro, c(adam, list(ard = ard)), study = st)))
+  p1 <- if (inherits(p, "patchwork")) p[[1L]] else p
+  keys <- ggplot2::get_guide_data(p1, "colour")
+  b <- suppressWarnings(suppressMessages(ggplot2::ggplot_build(p1)))
+  curves <- unique(unlist(lapply(b$data, function(x) if ("colour" %in% names(x)) x$colour)))
+  list(p = p, keys = keys$colour, curves = curves)
+}
+
+test_that("SR1445 f_km with the table below: the legend's keys have the curves' colours (3 groups, 2 of 3, a study of 2)", {
+  skip_on_cran()
+  for (p in c("ggsurvfit", "patchwork", "haven", "cards", "cardx", "survival", "broom.helpers")) skip_if_not_installed(p)
+  for (case in list(list(three = TRUE, extra = character(), n = 3L),
+                    list(three = TRUE, extra = c("  where: !r TRT01A %in% c('P', 'A')", "  subject_where: !r TRT01A %in% c('P', 'A')"), n = 2L),
+                    list(three = FALSE, extra = character(), n = 2L))) {
+    r <- kc_legend(case$three, case$extra)
+    expect_s3_class(r$p, "patchwork")
+    expect_length(r$keys, case$n)
+    expect_false(anyNA(r$keys))
+    expect_false(any(tolower(r$keys) %in% c("grey50", "gray50", "#7f7f7f", "#808080", "grey")))
+    expect_setequal(r$keys, intersect(r$curves, r$keys))
+    expect_equal(length(unique(r$keys)), case$n)
+  }
+})
+
+test_that("SR1445 f_km with the table below: the y title wraps at the smaller of axis_title_width and 25", {
+  skip_on_cran()
+  ytitle <- function(extra) {
+    f <- tempfile(fileext = ".yml")
+    writeLines(c("id: F-K", "kind: figure", "template:", "  name: tflspec_v1/f_km", "  param: OS", "  by: TRT01A",
+                 "  population: SAF", "  y_label: Probability of progression-free survival", extra), f)
+    x <- unlist(tfl_template_resolve(tfl_read_output(f), study = list(settings = list()))$content)
+    unname(x[grepl("args.y$", names(x))])
+  }
+  with_table <- "  summary_stats: [n]"
+  expect_equal(ytitle(c(with_table, "  axis_title_width: 50")), "Probability of\nprogression-free survival")
+  expect_equal(ytitle(c(with_table, "  axis_title_width: 20")), "Probability of\nprogression-free\nsurvival")
+  expect_equal(ytitle(c(with_table, "  summary_position: top_right", "  axis_title_width: 50")),
+               "Probability of progression-free survival")
+  expect_equal(ytitle("  axis_title_width: 50"), "Probability of progression-free survival")
+})

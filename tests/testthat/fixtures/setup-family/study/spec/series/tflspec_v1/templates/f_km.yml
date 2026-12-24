@@ -457,9 +457,12 @@ derive:
   y_label_risk: {if: "{y_type}", is: risk, then: Cumulative Probability}
   y_title_text: {last: ["{y_label_survival}", "{y_label_risk}", "{y_label}"]}
   # with the summary table below the figure the panel is low (about 170 px
-  # of a page): the y title wraps at 25 characters, so that the longest usual
-  # one ("Probability of progression-free survival") is two lines
-  y_width_summary: {if: "{use_summary}", then: 25}
+  # of a page): the y title wraps at the smaller of `axis_title_width` and 25
+  # characters, so that the longest usual one ("Probability of
+  # progression-free survival") is two lines; a smaller width stays
+  # (no `min:` in derive: the values up to 25 are listed)
+  y_width_small: {if: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25], has: "{axis_title_width}", then: "{axis_title_width}", else: 25}
+  y_width_summary: {if: "{use_summary}", then: "{y_width_small}"}
   y_width_below: {if: "{summary_position}", is: below, then: "{y_width_summary}", else: ""}
   y_width: {last: ["{axis_title_width}", "{y_width_below}"]}
   y_title: {wrap: "{y_title_text}", width: "{y_width}"}
