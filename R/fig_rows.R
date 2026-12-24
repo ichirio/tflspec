@@ -122,6 +122,7 @@
 # The width, in inches, of the widest of the texts `x` set in `size` points
 # (`face` "plain" or "bold"), measured on a null device: a column of names or
 # numbers is as wide as its widest cell, whatever the rows of a page hold
+# (the default measure of .fig_digit_layout(); the summary table passes its own)
 .fig_text_width_in <- function(x, size = 8, face = "plain") {
   x <- as.character(x[!is.na(x)])
   if (!length(x)) return(0)
