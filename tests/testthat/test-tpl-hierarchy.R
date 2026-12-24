@@ -323,6 +323,71 @@ test_that("SR1483 t_hierarchy: the difference column's heading names the pair, a
   expect_no_error(rs(ref_group = "C", compare = c("X", "Y"), col_header = cells, cl = list(TRT01A = list("C", "X", "Y"))))
 })
 
+test_that("SR1483 t_hierarchy: no way to two difference columns with the same heading (compare not written)", {
+  hier_skip()
+  skip_if_not_installed("ratesci")
+  d <- hier_study3(file.path(tempdir(), "hier-rd4"))
+  on.exit(unlink(d, recursive = TRUE))
+  cl3 <- c("  TRT01A:", "    - value: Control", "    - value: Drug X", "    - value: Drug Y")
+  cl2 <- c("  TRT01A:", "    - value: Control", "    - value: Drug X")
+  rep_cl <- function(id, tpl, cl) { r <- hier_report(id, tpl, hier_teae); i <- grep("^codelists:", r); c(r[seq_len(i)], cl, r[-seq_len(i + 3L)]) }
+  stops <- function(id, tpl, cl) tryCatch({ hier_run(d, id, rep_cl(id, tpl, cl), rtf = FALSE); "no stop" }, error = conditionMessage)
+  base <- c(hier_tpl, "  ref_group: Control")
+  # (no code list: the groups are found when the program runs; three groups stop and are named)
+  e <- stops("H-20", base, character())
+  expect_match(e, "write the groups compared with the control group (Control) in `compare`", fixed = TRUE)
+  expect_match(e, "Control, Drug X, Drug Y", fixed = TRUE)
+  # (a code list that lacks a group of the data: the same)
+  e <- stops("H-21", base, cl2)
+  expect_match(e, "in `compare`", fixed = TRUE)
+  # (a code list of all three: a column and a heading each)
+  expect_identical(stops("H-22", base, cl3), "no stop")
+  # (a report's own col_header naming one pair only, two compared: stops, naming the other)
+  one_pair <- c("  col_header:", "    - {line: '1', cols: row_label}", "    - {line: '1', cols: .values, span: each, text: '{col}'}",
+                "    - {line: '1', cols: Drug X vs Control, text: RD}")
+  e <- stops("H-23", c(base, "  compare: [Drug X, Drug Y]", one_pair), cl3)
+  expect_match(e, "Drug Y vs Control", fixed = TRUE)
+  # (the same group twice in compare)
+  expect_match(stops("H-24", c(base, "  compare: [Drug X, Drug X]"), cl3), "twice|more than once|duplicate", ignore.case = TRUE)
+})
+
+test_that("SR1483 t_hierarchy: a group (or the control group) with no subject on a page: its difference cells are a dash", {
+  hier_skip()
+  skip_if_not_installed("ratesci")
+  # (a study whose group `only` has female subjects only: the males' page has none of it)
+  paged <- function(only, id) {
+    d <- hier_study(file.path(tempdir(), paste0("hier-", id)))
+    ds <- tflspec:::.ai_chr(tflspec::adsl)
+    for (x in c("adsl", "adae")) {
+      a <- tflspec:::.ai_chr(getExportedValue("tflspec", x))
+      if (only == "Control") {
+        # (the control group's males go to Drug X: none are left in it)
+        a$TRT01A[a$TRT01A == "Control" & a$SEX == "M"] <- "Drug X"
+      } else {
+        ids <- unique(ds$USUBJID[ds$TRT01A == "Drug X" & ds$SEX == "F"])[c(TRUE, FALSE, FALSE)]
+        a$TRT01A[a$USUBJID %in% ids] <- "Drug Y"
+      }
+      haven::write_xpt(a, file.path(d, "adam", paste0(x, ".xpt")))
+    }
+    cl <- c("  TRT01A:", "    - value: Control", "    - value: Drug X", "    - value: Drug Y")
+    r <- hier_report(id, c(hier_tpl, "  ref_group: Control", "  compare: [Drug X, Drug Y]", "  page_by: SEX"), hier_teae)
+    i <- grep("^codelists:", r)
+    run <- hier_run(d, id, c(r[seq_len(i)], cl, r[-seq_len(i + 3L)]))
+    on.exit(unlink(d, recursive = TRUE))
+    x <- as.data.frame(run$ard); x <- x[x$stat_name == "estimate" & grepl("^diff", x$context), ]
+    est <- vapply(x$stat, function(v) as.numeric(unlist(v))[1L], 0)
+    rtf <- paste(readLines(run$rtf, warn = FALSE), collapse = "\n")
+    list(na = sum(is.na(est)), dash = lengths(regmatches(rtf, gregexpr("\\li0\\ri0 -\\cell", rtf))))
+  }
+  g <- paged("Drug Y", "H-30")
+  expect_gt(g$na, 0L)
+  expect_identical(g$dash, g$na)
+  # (the control group with none: all its comparisons are dashes)
+  c0 <- paged("Control", "H-31")
+  expect_gt(c0$na, 0L)
+  expect_identical(c0$dash, c0$na)
+})
+
 test_that("SR1003 t_hierarchy: the risk difference's heading names the level of its limits (conf_level)", {
   head_of <- function(...) {
     r <- tfl_template_resolve(list(id = "X", kind = "table", template = list(

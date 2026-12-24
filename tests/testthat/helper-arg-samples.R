@@ -318,6 +318,9 @@ as_special <- list(
   `tflspec_v1/t_hierarchy.worst_levels` = function() list(c("MILD", "MODERATE", "SEVERE")),
   # (statistics of the catalog the default cells do not name: the ARD has more)
   `tflspec_v1/t_summary.statistics` = function() list(c("p25", "p75"), "geo_mean", tfl_unset()),
+  # (a variable nests under one level of one parent)
+  `tflspec_v1/t_summary.nest` = function() list(list(AGE = list(SEX = "F"))),
+  `tflspec_v1/t_dm_baseline.nest` = function() list(list(AGE = list(SEX = "F"))),
   # (the layouts that extend t_summary have its statistics param)
   `tflspec_v1/t_dm_baseline.statistics` = function() list(c("p25", "p75"), "geo_mean", tfl_unset()),
   `tflspec_v1/sample_dm_rows.statistics` = function() list(c("p25", "p75"), "geo_mean", tfl_unset())
