@@ -21,6 +21,8 @@ rp_file <- function(o) {
 rp_made <- function(o, study = NULL) {
   r <- tfl_template_resolve(o, study = study)
   attr(r, "origins") <- NULL
+  # (a header the report writes whole and the template's default are the same report: where it came from is not the report)
+  if (!is.null(attr(r, "col_header"))) attr(r, "col_header")$source <- NULL
   r
 }
 

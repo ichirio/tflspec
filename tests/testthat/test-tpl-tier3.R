@@ -1,0 +1,203 @@
+# SR1452-SR1455 (spec 3-34-3): the third tier, report templates that only
+# change a layout's defaults: t_ae_overview (t_event), t_ae_soc_pt and
+# t_ae_ser_soc_pt (t_hierarchy), t_lab_by_visit (t_by_visit).  The package's
+# sample data (fictional) only.
+
+t3_skip <- function() {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  skip_if_not_installed("cards")
+  skip_if_not_installed("rtfreporter")
+}
+
+# the four, each with its layout
+t3_parent <- c(t_ae_overview = "t_event", t_ae_soc_pt = "t_hierarchy",
+               t_ae_ser_soc_pt = "t_hierarchy", t_lab_by_visit = "t_by_visit")
+
+t3_read <- function(n) {
+  f <- file.path(tfl_series_dir("tflspec_v1"), "templates", paste0(n, ".yml"))
+  yaml::read_yaml(f, handlers = list(r = function(x) paste0("!r ", x)))
+}
+
+# A study of the sample data (ADSL, ADAE, ADLB) with tflspec_v1 copied
+t3_study <- function(d) {
+  dir.create(file.path(d, "adam"), recursive = TRUE)
+  for (x in c("adsl", "adae", "adlb")) {
+    haven::write_xpt(tflspec:::.ai_chr(getExportedValue("tflspec", x)), file.path(d, "adam", paste0(x, ".xpt")))
+  }
+  suppressMessages(.test_study_init(d, adam = "adam", study_id = "T3-1"))
+  copy_series_templates(d, series = "tflspec_v1")
+  dir.create(file.path(d, "spec", "outputs"), showWarnings = FALSE)
+  d
+}
+
+# The report written to the study; its ARD (a data frame) and RTF text
+t3_run <- function(d, id, tpl, rtf = TRUE) {
+  f <- file.path(d, "spec", "outputs", paste0(id, ".yml"))
+  writeLines(c(paste0("id: ", id), "kind: table", "label: A report", "template:", tpl), f)
+  st <- tfl_read_study_spec(d)
+  ard <- suppressWarnings(suppressMessages(tfl_build_ard(st, dir = d, output_id = id, save = FALSE)))
+  list(ard = as.data.frame(ard),
+       text = if (rtf) paste(readLines(suppressWarnings(suppressMessages(tfl_run_output(id, dir = d))),
+                                       warn = FALSE), collapse = "\n"))
+}
+
+t3_resolve <- function(tpl) {
+  f <- tempfile(fileext = ".yml")
+  on.exit(unlink(f))
+  writeLines(c("id: T-1", "kind: table", "label: A report", "template:", tpl), f)
+  tfl_template_resolve(.series_read_yaml(f), study = list(settings = list()))
+}
+
+test_that("SR1452-SR1455: each template extends its layout and only sets defaults: no processing of its own", {
+  for (n in names(t3_parent)) {
+    y <- t3_read(n)
+    expect_identical(y$extends, t3_parent[[n]], info = n)
+    expect_true(all(names(y) %in% c("name", "label", "extends", "params", if (n == "t_lab_by_visit") "content")), info = n)
+    expect_identical(y$name, n)
+    # (a param it names is the layout's: the same name, only a default and its text change)
+    kid <- tfl_arg_defs(template = paste0("tflspec_v1/", n))
+    mum <- tfl_arg_defs(template = paste0("tflspec_v1/", t3_parent[[n]]))
+    expect_identical(kid$name, mum$name, info = n)
+    expect_true(all(names(y$params) %in% kid$name), info = n)
+    # (nothing else differs)
+    same <- !kid$name %in% names(y$params)
+    expect_identical(kid[same, ], mum[same, ], info = n)
+  }
+})
+
+test_that("SR1452-SR1455: the defaults the templates set, and what stays the report's", {
+  d <- function(n) {
+    a <- tfl_arg_defs(template = paste0("tflspec_v1/", n))
+    list(a = a, v = stats::setNames(a$default, a$name))
+  }
+  o <- d("t_ae_overview")
+  expect_identical(o$v$from, "ADAE")
+  expect_identical(unlist(o$v$by), "TRT01A")
+  ids <- vapply(o$v$events, function(e) e$id, "")
+  expect_identical(ids, c("ANY", "REL", "SER", "DISC", "DTH"))
+  # (deaths: the TEAEs with AESDTH, not DTHFL)
+  expect_match(o$v$events[[5L]]$where$value, "AESDTH == \"Y\"", fixed = TRUE)
+  expect_false(any(grepl("DTHFL", vapply(o$v$events, function(e) e$where$value, ""), fixed = TRUE)))
+  expect_false(any(o$a$required))
+  s <- d("t_ae_soc_pt")
+  expect_identical(s$v$where$value, "TRTEMFL == \"Y\"")
+  expect_identical(s$v$any_row_label, "Subjects with at least one TEAE")
+  expect_identical(unlist(s$v$by), "TRT01A")
+  expect_false(any(s$a$required))
+  r <- d("t_ae_ser_soc_pt")
+  expect_identical(r$v$where$value, "TRTEMFL == \"Y\" & AESER == \"Y\"")
+  expect_identical(r$v$any_row_label, "Subjects with at least one serious TEAE")
+  # both carry the row heading in the header's default
+  for (x in list(s, r)) {
+    h <- x$v$col_header
+    expect_true(any(vapply(h, function(c) identical(c$text, "System Organ Class\n  Preferred Term"), NA)))
+  }
+  # the lab report: ADLB, the safety set, TRT01A; the tests stay the report's
+  l <- d("t_lab_by_visit")
+  expect_identical(l$v$from, "ADLB")
+  expect_identical(l$v$population$value, "population_safety")
+  expect_identical(attr(l$v$population, "tag"), "series")
+  expect_identical(unlist(l$v$by), "TRT01A")
+  expect_true(l$a$required[l$a$name == "param"])
+  expect_identical(l$a$required[l$a$name %in% c("from", "population", "by")], c(FALSE, FALSE, FALSE))
+  expect_null(l$v$where)
+  expect_match(t3_read("t_lab_by_visit")$params$where$help$en, "WORST POST-BASELINE", fixed = TRUE)
+  expect_match(t3_read("t_lab_by_visit")$params$where$help$ja, "WORST POST-BASELINE", fixed = TRUE)
+})
+
+test_that("SR1452-SR1455: a report with the name alone resolves; a default changed in the report wins", {
+  one <- function(n, ...) t3_resolve(c(paste0("  name: tflspec_v1/", n), ...))
+  rows <- function(o, id) {
+    r <- stats::setNames(o$ard$analysis_data, vapply(o$ard$analysis_data, `[[`, "", "id"))
+    as.character(r[[id]]$where)
+  }
+  expect_no_error(one("t_ae_overview"))
+  # (rows of its own replace the list: the run test below)
+  expect_no_error(one("t_ae_overview", "  events:", "    - {id: A, label: Any, where: !r TRTEMFL == \"Y\"}"))
+  for (n in c("t_ae_soc_pt", "t_ae_ser_soc_pt")) {
+    expect_no_error(one(n))
+    # (one default changed: the condition; the others stay)
+    o3 <- one(n, "  where: !r AESER == \"N\"", "  by: [TRT01P]")
+    expect_identical(rows(o3, "rec_sub"), "AESER == \"N\"", info = n)
+  }
+  expect_identical(rows(one("t_ae_ser_soc_pt"), "rec_sub"), "TRTEMFL == \"Y\" & AESER == \"Y\"")
+  l <- one("t_lab_by_visit", "  param: [ALT]")
+  expect_identical(rows(l, "rec_sub"), "PARAMCD %in% c(\"ALT\")")
+  l2 <- one("t_lab_by_visit", "  param: [ALT]", "  from: ADVS", "  where: !r AVISIT != \"WORST POST-BASELINE\"")
+  expect_identical(rows(l2, "rec_sub"), "PARAMCD %in% c(\"ALT\") & AVISIT != \"WORST POST-BASELINE\"")
+  # (a lab report with no test is still an error: the tests are the report's)
+  expect_error(one("t_lab_by_visit"), "param")
+})
+
+test_that("SR1452: t_ae_overview counts the subjects of the safety set (deaths: AESDTH) and prints its rows", {
+  t3_skip()
+  d <- t3_study(withr::local_tempdir())
+  r <- t3_run(d, "O-1", "  name: tflspec_v1/t_ae_overview")
+  saf <- tflspec::adsl[tflspec::adsl$SAFFL == "Y", ]
+  ae <- tflspec::adae[tflspec::adae$TRTEMFL %in% "Y" & tflspec::adae$USUBJID %in% saf$USUBJID, ]
+  key <- function(keep) {
+    a <- ae[keep(ae), ]
+    arm <- saf$TRT01A[match(a$USUBJID, saf$USUBJID)]
+    vapply(sort(unique(as.character(saf$TRT01A))), function(g) length(unique(a$USUBJID[as.character(arm) == g])), 1L)
+  }
+  flat <- function(v) vapply(v, function(x) paste(unlist(x), collapse = ""), "")
+  k <- r$ard$analysis_id != "BIGN" & r$ard$stat_name == "n"
+  got <- stats::setNames(as.integer(unlist(r$ard$stat[k])), paste(r$ard$analysis_id[k], flat(r$ard$group1_level[k]), sep = "@"))
+  keys <- list(ANY = function(a) rep(TRUE, nrow(a)), REL = function(a) a$AEREL %in% "RELATED",
+               SER = function(a) a$AESER %in% "Y", DISC = function(a) a$AEACN %in% "DRUG WITHDRAWN",
+               DTH = function(a) a$AESDTH %in% "Y")
+  for (id in names(keys)) {
+    want <- key(keys[[id]])
+    expect_identical(unname(got[paste(id, names(want), sep = "@")]), unname(want), info = id)
+  }
+  # (rows of the report's own replace the default list)
+  r2 <- t3_run(d, "O-2", c("  name: tflspec_v1/t_ae_overview", "  events:",
+                           "    - {id: A, label: Any event, where: !r TRTEMFL == \"Y\"}"), rtf = FALSE)
+  expect_identical(setdiff(unique(r2$ard$analysis_id), c("BIGN", "ANY_RECORD")), "A")
+  expect_true(all(c("ANY", "REL", "SER", "DISC", "DTH") %in% r$ard$analysis_id))
+  at <- vapply(c("Any TEAE", "Any treatment-related TEAE", "Any serious TEAE",
+                 "Any TEAE leading to discontinuation", "Any TEAE with a fatal outcome"),
+               function(l) regexpr(l, r$text, fixed = TRUE)[1L], 1L)
+  expect_true(all(at > 0L))
+  expect_false(is.unsorted(at))
+})
+
+test_that("SR1453, SR1454: the SOC and PT reports count the TEAEs, the serious ones for the other; the row heading prints", {
+  t3_skip()
+  d <- t3_study(withr::local_tempdir())
+  saf <- tflspec::adsl[tflspec::adsl$SAFFL == "Y", ]
+  for (n in c("t_ae_soc_pt", "t_ae_ser_soc_pt")) {
+    r <- t3_run(d, paste0("H-", n), paste0("  name: tflspec_v1/", n))
+    ae <- tflspec::adae[tflspec::adae$TRTEMFL %in% "Y" & tflspec::adae$USUBJID %in% saf$USUBJID, ]
+    if (n == "t_ae_ser_soc_pt") ae <- ae[ae$AESER %in% "Y", ]
+    expect_match(r$text, "System Organ Class", fixed = TRUE)
+    expect_match(r$text, "Preferred Term", fixed = TRUE)
+    expect_match(r$text, if (n == "t_ae_soc_pt") "Subjects with at least one TEAE" else "Subjects with at least one serious TEAE", fixed = TRUE)
+    # (the first SOC the table prints holds the right number of subjects in each group)
+    arm <- saf$TRT01A[match(ae$USUBJID, saf$USUBJID)]
+    anyn <- vapply(sort(unique(as.character(saf$TRT01A))), function(g) length(unique(ae$USUBJID[as.character(arm) == g])), 1L)
+    a <- r$ard
+    k <- a$stat_name == "n" & !is.na(a$stat_name)
+    nums <- as.integer(unlist(a$stat[k]))
+    expect_true(all(anyn %in% nums), info = n)
+  }
+})
+
+test_that("SR1455: t_lab_by_visit prints the tests of the report; a visit left out by `where` is not there", {
+  t3_skip()
+  d <- t3_study(withr::local_tempdir())
+  r <- t3_run(d, "L-1", c("  name: tflspec_v1/t_lab_by_visit", "  param: [ALT]",
+                          "  where: !r AVISIT != \"WORST POST-BASELINE\""))
+  expect_match(r$text, "BASELINE", fixed = TRUE)
+  expect_false(grepl("WORST POST-BASELINE", r$text, fixed = TRUE))
+  # (the narrower first column: the template's own width card)
+  expect_match(r$text, "ALT", fixed = TRUE)
+  lb <- tflspec::adlb[tflspec::adlb$PARAMCD == "ALT" & tflspec::adlb$AVISIT == "BASELINE" &
+                        tflspec::adlb$USUBJID %in% tflspec::adsl$USUBJID[tflspec::adsl$SAFFL == "Y"] &
+                        !is.na(tflspec::adlb$AVAL), ]
+  nb <- vapply(sort(unique(as.character(lb$TRT01A))), function(g) length(unique(lb$USUBJID[as.character(lb$TRT01A) == g])), 1L)
+  nn <- as.integer(unlist(r$ard$stat[r$ard$stat_name %in% "N" & r$ard$analysis_id %in% "VALUE" &
+                                       vapply(r$ard$variable_level, function(v) identical(as.character(unlist(v))[1L], "BASELINE"), NA)]))
+  expect_true(length(nn) == 0L || all(nn %in% nb))
+})

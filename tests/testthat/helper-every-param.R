@@ -10,6 +10,12 @@ ep_reports <- list(
   # variables are the report's)
   t_dm_baseline = c("kind: table", "template:", "  name: tflspec_v1/t_dm_baseline",
                      "  continuous: [AGE]", "  categorical: [SEX]"),
+  # (the third tier: a layout's defaults for one kind of report; the lab
+  # report's tests stay the report's)
+  t_ae_overview = c("kind: table", "template:", "  name: tflspec_v1/t_ae_overview"),
+  t_ae_soc_pt = c("kind: table", "template:", "  name: tflspec_v1/t_ae_soc_pt"),
+  t_ae_ser_soc_pt = c("kind: table", "template:", "  name: tflspec_v1/t_ae_ser_soc_pt"),
+  t_lab_by_visit = c("kind: table", "template:", "  name: tflspec_v1/t_lab_by_visit", "  param: [ALT]"),
   f_forest_hr = c("kind: figure", "template:", "  name: tflspec_v1/f_forest_hr", "  ref_group: Drug X",
                 "  param: OS", "  subgroup_vars: [SEX]",
                 "  by: TRT01A",

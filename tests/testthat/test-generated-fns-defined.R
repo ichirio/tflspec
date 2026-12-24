@@ -17,6 +17,10 @@
 # each argument set switches other parts on, so their calls are scanned too.
 gf_reports <- list(
   t_dm_baseline = list("table", list(continuous = list("AGE"), categorical = list("SEX"))),
+  t_ae_overview = list("table", list()),
+  t_ae_soc_pt = list("table", list()),
+  t_ae_ser_soc_pt = list("table", list()),
+  t_lab_by_visit = list("table", list(param = list("ALT"))),
   f_forest_hr = list("figure", list(param = "OS", ref_group = "Control", subgroup_vars = list("SEX"), by = "TRT01A", conditions = list(
     list(subgroup = "SEX", subgroup_lvl = "F", where = tfl_r("SEX == \"F\""))))),
   f_km = list("figure", list(population = "ITT", param = "OS", by = "TRT01A")),

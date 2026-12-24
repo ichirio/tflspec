@@ -317,6 +317,17 @@ as_special <- list(
   `tflspec_v1/sample_dm_rows.statistics` = function() list(c("p25", "p75"), "geo_mean", tfl_unset())
 )
 
+# (the third tier changes only a layout's defaults: its params are the layout's, so are their samples)
+as_kids <- c(t_ae_overview = "t_event", t_ae_soc_pt = "t_hierarchy", t_ae_ser_soc_pt = "t_hierarchy",
+              t_lab_by_visit = "t_by_visit")
+for (as_kid in names(as_kids)) {
+  as_child <- as_kids[[as_kid]]
+  as_from <- grep(paste0("^tflspec_v1/", as_child, "[.]"), names(as_special), value = TRUE)
+  for (as_k in as_from) {
+    as_special[[sub(paste0("/", as_child, "[.]"), paste0("/", as_kid, "."), as_k)]] <- as_special[[as_k]]
+  }
+}
+
 #' 2-3 values of an argument, valid for its type and not its default
 #'
 #' @param def One row of tfl_arg_defs().

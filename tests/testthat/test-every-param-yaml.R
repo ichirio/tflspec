@@ -80,6 +80,19 @@ ep_stops <- c(
   "t_hierarchy.from=!unset" = "a row reads the data row rec_sub, whose dataset is the argument from; give from"
 )
 
+# (the third tier changes only a layout's defaults: its params go with the layout's partners, allowances and stops)
+ep_kids <- c(t_ae_overview = "t_event", t_ae_soc_pt = "t_hierarchy", t_ae_ser_soc_pt = "t_hierarchy",
+              t_lab_by_visit = "t_by_visit")
+for (ep_kid in names(ep_kids)) {
+  ep_child <- ep_kids[[ep_kid]]
+  for (ep_nm in c("ep_with", "ep_allow", "ep_stops")) {
+    ep_obj <- get(ep_nm)
+    ep_hit <- ep_obj[startsWith(names(ep_obj), paste0(ep_child, "."))]
+    names(ep_hit) <- sub(paste0("^", ep_child, "[.]"), paste0(ep_kid, "."), names(ep_hit))
+    assign(ep_nm, c(ep_obj, ep_hit))
+  }
+}
+
 # Cases a GitHub issue holds (each skipped with its number), by
 # `template.param`, or `template.param=!unset` for its !unset only
 ep_issues <- character()
