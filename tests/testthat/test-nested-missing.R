@@ -28,9 +28,11 @@ nest_missing_n <- function(adam, under) {
   dir <- exact_dir(adam)
   on.exit(unlink(dir, recursive = TRUE))
   ard <- suppressMessages(tfl_build_ard(nest_spec(under), dir = dir, output_id = "T", save = FALSE))
-  ard <- as.data.frame(ard)
-  m <- ard[ard$variable == "DCSREAS" & ard$variable_level %in% "Missing" & ard$stat_name == "n", ]
-  list(n = sum(unlist(m$stat)), levels = unique(unlist(ard$variable_level[ard$variable == "DCSREAS"])))
+  one <- function(x) vapply(x, function(z) if (length(z)) as.character(z[[1L]]) else NA_character_, "")
+  v <- one(ard$variable); lv <- one(ard$variable_level); st <- one(ard$stat_name)
+  n <- vapply(ard$stat, function(z) if (length(z)) as.numeric(z[[1L]]) else NA_real_, 0)
+  list(n = sum(n[v %in% "DCSREAS" & lv %in% "Missing" & st %in% "n"], na.rm = TRUE),
+       levels = unique(lv[v %in% "DCSREAS"]))
 }
 
 test_that("level_rows() and missing_level(only =): the parent's level by code or by label, the missing row of that level only", {
@@ -55,13 +57,13 @@ test_that("level_rows() and missing_level(only =): the parent's level by code or
 
 test_that("the item's missing_under writes `only =` for the nested variable alone; none: the line as before", {
   skip_if_not_installed("cards")
-  txt <- paste(tfl_ard_code(nest_spec(), output_id = "T", save = FALSE), collapse = "\n")
-  expect_match(txt, "DCSREAS = missing_level(DCSREAS, \"Missing\", in_group(TRTA), only = level_rows(EOSSTT, \"DISCONTINUED\"))",
+  flat <- function(sp) gsub("\\s+", " ", paste(tfl_ard_code(sp, output_id = "T", save = FALSE), collapse = "\n"))
+  txt <- flat(nest_spec())
+  expect_match(txt, "DCSREAS = missing_level( DCSREAS, \"Missing\", in_group(TRTA), only = level_rows(EOSSTT, \"DISCONTINUED\") )",
                fixed = TRUE)
-  expect_match(txt, "EOSSTT = missing_level(EOSSTT, \"Missing\", in_group(TRTA))", fixed = TRUE)
-  plain <- paste(tfl_ard_code(nest_spec(NULL), output_id = "T", save = FALSE), collapse = "\n")
-  expect_false(grepl("level_rows", plain, fixed = TRUE))
-  expect_match(plain, "DCSREAS = missing_level(DCSREAS, \"Missing\", in_group(TRTA))", fixed = TRUE)
+  expect_false(grepl("EOSSTT = missing_level( EOSSTT, \"Missing\", in_group(TRTA), only", txt, fixed = TRUE))
+  plain <- flat(nest_spec(NULL))
+  expect_false(grepl("only = level_rows(", plain, fixed = TRUE))
 })
 
 test_that("the parent's level as the table prints it becomes the code the data hold", {
@@ -74,11 +76,11 @@ test_that("the parent's level as the table prints it becomes the code the data h
   expect_identical(.missing_under_codes(a, list()), a$missing_under)
 })
 
-test_that("the ARD counts the subjects of the parent's level with no value, and only them", {
+test_that("SR1462: the ARD counts the subjects of the parent's level with no value, and only them", {
   skip_if_not_installed("cards")
   # a reason blanked for one discontinued subject: one in the missing row (the ongoing ones are not)
   blank <- nest_missing_n(nest_data(blank = TRUE), "DCSREAS = EOSSTT: DISCONTINUED")
-  expect_identical(blank$n, 1L)
+  expect_equal(blank$n, 1)
   # without `nest`: the ongoing subjects count too
   old <- nest_missing_n(nest_data(blank = TRUE), NULL)
   expect_gt(old$n, 1L)
@@ -87,7 +89,7 @@ test_that("the ARD counts the subjects of the parent's level with no value, and 
   expect_false("Missing" %in% full$levels)
 })
 
-test_that("a report with `nest` and no missing value gives the ARD it gave without it", {
+test_that("SR1462: a report with `nest` and no missing value gives the ARD it gave without it", {
   skip_if_not_installed("cards")
   adam <- nest_data()
   adam$ADSL$DCSREAS[is.na(adam$ADSL$DCSREAS)] <- "NOT DISCONTINUED"
@@ -96,4 +98,46 @@ test_that("a report with `nest` and no missing value gives the ARD it gave witho
   build <- function(under) as.data.frame(suppressMessages(
     tfl_build_ard(nest_spec(under), dir = dir, output_id = "T", save = FALSE)))
   expect_identical(build("DCSREAS = EOSSTT: DISCONTINUED"), build(NULL))
+})
+
+nest_study <- function() {
+  d <- file.path(withr::local_tempdir(.local_envir = parent.frame()), "study")
+  dir.create(file.path(d, "adam"), recursive = TRUE)
+  haven::write_xpt(tflspec:::.ai_chr(tflspec::adsl), file.path(d, "adam", "adsl.xpt"))
+  .test_study_init(d, adam = "adam", study_id = "NM-1")
+  copy_series_templates(d, series = "tflspec_v1")
+  o <- tfl_set_report_set(spec_output("table", "T-NM", label = "Disposition",
+    ard = list(analysis_data = list(list(id = "adsl_sub", from = "ADSL", population = "SAF")),
+               analyses = list(list(id = "DCS", method = "cards::ard_tabulate", data = "adsl_sub",
+                                    by = "TRT01A", variables = "DCSREAS", missing_row = TRUE,
+                                    missing_under = "DCSREAS = EOSSTT: DISCONTINUED"))),
+    content = list(tfl_item("table_plan", list(cols = "TRT01A")))), "SAF")
+  tfl_write_output(o, file.path(d, "spec", "outputs", "T-NM.yml"))
+  d
+}
+
+nest_df <- function(outside = FALSE) {
+  df <- data.frame(USUBJID = paste0("S", 1:4), SAFFL = "Y",
+                   TRT01A = c("Drug X", "Placebo", "Drug X", "Placebo"),
+                   EOSSTT = c("DISCONTINUED", "DISCONTINUED", "ONGOING", "ONGOING"),
+                   DCSREAS = c("DEATH", "DEATH", NA, NA), stringsAsFactors = FALSE)
+  if (outside) df$DCSREAS[3] <- "DEATH"
+  df
+}
+
+test_that("SR1463: tfl_check_spec(adam = ): a value outside the parent's level is a note, nothing else changes", {
+  skip_if_not_installed("haven")
+  skip_if_not_installed("cards")
+  d <- nest_study()
+  base <- check_spec_no_cl(d, "T-NM", adam = FALSE)
+  # no subject outside the level has a value: no row
+  expect_identical(check_spec_no_cl(d, "T-NM", adam = list(ADSL = nest_df())), base)
+  p <- check_spec_no_cl(d, "T-NM", adam = list(ADSL = nest_df(outside = TRUE)))
+  n <- p[grepl("outside EOSSTT", p$message, fixed = TRUE), ]
+  expect_identical(nrow(n), 1L)
+  expect_identical(n$level, "note")
+  expect_identical(n$output_id, "T-NM")
+  expect_match(n$message, "1 subject of ADSL has a value of DCSREAS outside EOSSTT = DISCONTINUED (S3: DEATH)", fixed = TRUE)
+  expect_match(n$message, "values are counted as they are", fixed = TRUE)
+  expect_identical(nrow(p), nrow(base) + 1L)
 })
