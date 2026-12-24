@@ -99,14 +99,44 @@ test_that("SR1398 f_forest_hr with compare: HR, interval and N are the two arms'
   expect_equal(r2$estimate[r2$subgroup == "ALL"], unname(f2_cox(a2, c("P", "A"))[["estimate"]]), tolerance = 1e-6)
 })
 
-test_that("SR1398 f_forest_hr without compare: three groups stop, naming the control group and the others", {
+test_that("SR1413 f_forest_hr without compare: three groups, every group against the control group, each pair from its two groups' records", {
   skip_on_cran()
   for (p in c("haven", "cards", "cardx", "survival", "broom.helpers")) skip_if_not_installed(p)
-  d <- f2_study(list(`F-ALL` = f2_base))
-  e <- tryCatch(f2_ard(d, "F-ALL"), error = function(e) conditionMessage(e))
-  expect_match(e, "Write the group compared with the control group in `compare`: the groups of TRT01A in the data are",
-               fixed = TRUE)
-  for (g in c("P", "A", "B")) expect_match(e, g, fixed = TRUE)
+  d <- f2_study(list(`F-ALL` = f2_base, `F-BOTH` = c(f2_base, "  compare: [A, B]")))
+  adtte <- as.data.frame(haven::read_xpt(file.path(d, "adam", "adtte.xpt")))
+  r <- tflspec:::.forest_hr_rows(f2_ard(d, "F-ALL"))
+  expect_setequal(attr(r, "comparison"), c("A", "B"))
+  for (arm in c("A", "B")) {
+    x <- r[r$comparison == arm & r$subgroup == "ALL", ]
+    w <- f2_cox(adtte, c("P", arm))
+    expect_equal(x$estimate, unname(w[["estimate"]]), tolerance = 1e-6)
+    expect_equal(x$n_obs, unname(w[["n"]]))
+  }
+  # (compare naming both groups: the same rows)
+  both <- tflspec:::.forest_hr_rows(f2_ard(d, "F-BOTH"))
+  expect_equal(both[, c("comparison", "subgroup", "level", "estimate", "n_obs")],
+               r[, c("comparison", "subgroup", "level", "estimate", "n_obs")], ignore_attr = TRUE)
+})
+
+test_that("SR1414 f_forest_hr through the template: compare_layout colours is one figure, pages one for each comparison (three groups)", {
+  skip_on_cran()
+  for (p in c("haven", "cards", "cardx", "survival", "broom.helpers", "patchwork")) skip_if_not_installed(p)
+  d <- f2_study(list(`F-COL` = f2_base, `F-PG` = c(f2_base, "  compare_layout: pages"),
+                     `F-PN` = c(f2_base, "  compare_layout: panels")))
+  st <- tfl_read_study_spec(d)
+  fig <- function(id) {
+    ro <- tfl_resolve_output(tfl_read_output(file.path(d, "spec", "outputs", paste0(id, ".yml"))), st)
+    withr::with_dir(d, {
+      ard <- suppressWarnings(suppressMessages(tfl_build_ard(st, output_id = id)))
+      suppressWarnings(suppressMessages(tfl_content_run(ro, list(adsl = as.data.frame(haven::read_xpt("adam/adsl.xpt")),
+        adtte = as.data.frame(haven::read_xpt("adam/adtte.xpt")), ard = ard), study = st)))
+    })
+  }
+  expect_s3_class(fig("F-COL"), "ggplot")
+  pages <- fig("F-PG")
+  expect_length(pages, 2L)
+  expect_true(all(vapply(pages, inherits, NA, "ggplot")))
+  expect_s3_class(fig("F-PN"), "patchwork")
 })
 
 test_that("SR1398 f_forest_hr in a study of two arms: with compare the ARD is the one without it", {

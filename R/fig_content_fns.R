@@ -48,7 +48,7 @@
     forest_hr = list(
       fn = "forest_hr",
       model = NULL,
-      params = c("compare", "subgroup_labels", "overall_label", "heading", "favours",
+      params = c("compare", "compare_layout", "subgroup_labels", "overall_label", "heading", "favours",
                  "x_label", "x_breaks", "x_min", "x_max", "ref_x", "size_by_n", "bold_headings",
                  "n_text", "n_by_arm", "hr_header", "hr_cell", "min_events", "conf_level",
                  "axis_title_width"),
@@ -500,7 +500,7 @@ tfl_legend_n <- function(ard, by, id = "BIGN", codelist = NULL, env = parent.fra
 #'     comparison (a list of ggplots, a page each in the report), the same x
 #'     axis; `"panels"` the comparisons' panels side by side, the row names
 #'     once at the left, the same x axis.  Too many comparisons or rows for a
-#'     page (colours: more than 30 lines; panels: more than 3 comparisons)
+#'     page (colours: more than 30 lines high; panels: more than 3 comparisons)
 #'     stop with a message that names `"pages"`.
 #'   - `subgroup_labels`: the headings, named by the subgroup
 #'     (`list(SEX = "Sex")`; `NULL`: the common ADaM variables' labels,
