@@ -664,9 +664,11 @@ test_that("SR1353 role: records marks the records' dataset of a template that pi
 })
 
 test_that("SR1354 placeholders: names a text's column placeholders", {
-  d <- tfl_arg_defs(template = "tflspec_v1/t_shift")
-  expect_identical(d$placeholders[[match("post_header", d$name)]], "col")
-  expect_identical(d$placeholders[[match("heading", d$name)]], character())
+  # (no shipped template names placeholders now: the table is made from a definition)
+  d <- tflspec:::.arg_table(list(a = list(type = "string", placeholders = "col"), b = list(type = "string")),
+                            "content", "x")
+  expect_identical(d$placeholders[[1L]], "col")
+  expect_identical(d$placeholders[[2L]], character())
   expect_error(tflspec:::.arg_table(list(a = list(type = "string", placeholders = "{col}")), "content", "x"),
                "placeholders: is a placeholder's name")
 })
