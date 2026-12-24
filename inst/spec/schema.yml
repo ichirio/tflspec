@@ -1350,6 +1350,12 @@ blank_rows_by_rule:
       - column: missing_label
         description: 'The label of the missing row; blank: Missing.'
         example: Not reported
+      - column: missing_under
+        description: 'A template item: the variables whose missing row is of one
+          level of another variable only, `variable = parent: level`, | between them
+          (the level as the table prints it, plan_nest()''s form); blank: the missing
+          row counts every subject with no value.'
+        example: 'DCSREAS = EOSSTT: Discontinued'
       - column: analysis_per
         description: 'A template item: how its analyses are named; level (a depth
           an analysis, <id>_ANY, <id>_L1, ...) or columns | between them (a condition
