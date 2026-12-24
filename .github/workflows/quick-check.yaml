@@ -57,6 +57,9 @@ jobs:
        (contains(github.event.pull_request.labels.*.name, 'automerge') ||
         contains(github.event.pull_request.labels.*.name, 'tflplanner-check')))
     runs-on: ubuntu-latest
+    # (a test process that hangs must not hold the job: .github/run-tests.R ends a file over
+    # 15 minutes; this is the job's own limit)
+    timeout-minutes: 60
     # (the release job keeps its name: tests (ubuntu-latest, R release))
     name: tests (ubuntu-latest, R ${{ matrix.r == 'oldest' && needs.r-oldest.outputs.r || 'release' }})
     # a newer push to the same pull request cancels the run still going (in
