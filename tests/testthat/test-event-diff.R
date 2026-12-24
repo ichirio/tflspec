@@ -123,3 +123,25 @@ test_that("SR1484: a group with no subject on a page has a dash in the differenc
     expect_false(grepl(dash, substring(r$rtf, 1L, at), fixed = TRUE), info = tpl)
   }
 })
+
+test_that("SR1276: with no record at all t_event prints the empty text; records that meet no row keep their rows of 0; empty_text empty keeps the rows", {
+  ed_skip()
+  txt <- "No observations meet the reporting criteria."
+  # (no record at all: the analysis set's subjects have none)
+  r <- ed_run("  where: !r TRTEMFL == \"NO\"")
+  expect_true(grepl(txt, r$rtf, fixed = TRUE))
+  expect_false(grepl("Any TEAE", r$rtf, fixed = TRUE))
+  expect_false(grepl("n (%)", r$rtf, fixed = TRUE))
+  # (records, but none meets the row: the row of 0 stays, no sentence)
+  none <- "    - {id: NONE, label: Nothing met, where: !r AESEV == \"NO SUCH\"}"
+  r0 <- ed_run(events = none)
+  expect_false(grepl(txt, r0$rtf, fixed = TRUE))
+  expect_true(grepl("Nothing met", r0$rtf, fixed = TRUE))
+  # (the sentence off: the rows of 0 as they are)
+  re <- ed_run(c("  where: !r TRTEMFL == \"NO\"", "  empty_text: !unset"))
+  expect_false(grepl(txt, re$rtf, fixed = TRUE))
+  expect_true(grepl("Any TEAE", re$rtf, fixed = TRUE))
+  # (a sentence of the report's own)
+  rw <- ed_run(c("  where: !r TRTEMFL == \"NO\"", "  empty_text: Nothing to show."))
+  expect_true(grepl("Nothing to show.", rw$rtf, fixed = TRUE))
+})

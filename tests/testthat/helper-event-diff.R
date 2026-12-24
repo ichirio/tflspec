@@ -53,7 +53,7 @@ ed_hand <- function(d, ref, cmp, sex = NULL) {
 # t_hierarchy), its ARD, its RTF text and its resolved code SPEC.  `by_codes`: the
 # groups of TRT01A's code list; `extra`: more lines under `template:`.
 ed_run <- function(extra = character(), by_codes = c("P", "A", "B"), template = "t_event",
-                   where = NULL, dir = withr::local_tempdir(.local_envir = parent.frame())) {
+                   where = NULL, events = NULL, dir = withr::local_tempdir(.local_envir = parent.frame())) {
   d <- ed_data()
   dir.create(file.path(dir, "adam"), recursive = TRUE)
   for (x in c("adsl", "adae")) haven::write_xpt(d[[x]], file.path(dir, "adam", paste0(x, ".xpt")))
@@ -64,11 +64,11 @@ ed_run <- function(extra = character(), by_codes = c("P", "A", "B"), template = 
          sprintf("    - {value: %s, label: %s}", names(labs), labs)),
          "template:", paste0("  name: tflspec_v1/", template), "  population: !unset", "  by: [TRT01A]",
          "  from: ADAE", if (length(where)) paste0("  subject_where: !r ", where), extra,
-         if (template == "t_event") c("  events:",
+         if (template == "t_event") c("  events:", events %||% c(
            "    - {id: ANY, label: Any TEAE, where: !r TRTEMFL == \"Y\"}",
            "    - {id: SER, label: Serious TEAE, where: !r TRTEMFL == \"Y\" & AESER == \"Y\", indent: 1}",
            "    - {id: NONE, label: None, where: !r AESEV == \"NO SUCH\"}",
-           "    - {id: DEATH, label: Death, data: adsl_sub, where: !r DTHFL == \"Y\"}")
+           "    - {id: DEATH, label: Death, data: adsl_sub, where: !r DTHFL == \"Y\"}"))
          else "  hierarchy: [AEBODSYS, AEDECOD]")
   f <- file.path(dir, "spec", "outputs", "T-1.yml")
   writeLines(y, f)
