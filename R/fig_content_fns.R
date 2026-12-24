@@ -648,12 +648,13 @@ forest_hr <- function(ard, params = list(), codelists = NULL) {
     .fig_fn_theme(opt("theme", "boxed"), base_size) +
     ggplot2::theme(axis.text.y.left = ggplot2::element_text(hjust = 0),
                    axis.text.y.right = ggplot2::element_text(hjust = 0, family = "mono"),
+                   axis.ticks.y = ggplot2::element_blank(),
                    legend.position = "none") +
     (if (!is.null(title)) {
       list(ggplot2::labs(title = title),
            ggplot2::theme(plot.title = ggplot2::element_text(hjust = 0.5, face = "bold", size = base_size)))
     }) +
-    (if (!left) ggplot2::theme(axis.text.y.left = ggplot2::element_blank(), axis.ticks.y.left = ggplot2::element_blank()))
+    (if (!left) ggplot2::theme(axis.text.y.left = ggplot2::element_blank()))
 }
 
 # The x axis's limits of all comparisons: even about 1 (log), as one figure
@@ -791,6 +792,7 @@ forest_hr <- function(ard, params = list(), codelists = NULL) {
     .fig_fn_theme(opt("theme", "boxed"), base_size) +
     ggplot2::theme(axis.text.y.left = ggplot2::element_text(hjust = 0),
                    axis.text.y.right = ggplot2::element_text(hjust = 0, family = "mono"),
+                   axis.ticks.y = ggplot2::element_blank(),
                    legend.position = "bottom")
 }
 

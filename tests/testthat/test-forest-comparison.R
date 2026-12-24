@@ -77,3 +77,17 @@ test_that("SR1414 forest_hr: one comparison is the figure it was, whatever `comp
   expect_error(tflspec::forest_hr(fc_ard(d4), list(compare_layout = "panels")), "compare_layout = \"pages\"", fixed = TRUE)
   expect_length(tflspec::forest_hr(fc_ard(d4), list(compare_layout = "pages")), 4L)
 })
+
+test_that("forest_hr: no tick marks beside the rows, left or right, in every form; the HR axis keeps its ticks", {
+  fc_skip()
+  forms <- list(one = tflspec::forest_hr(fc_ard(), list(compare = "A"), codelists = fc_labels),
+                colours = tflspec::forest_hr(fc_ard(fc_data(), c("P", "A")), list(), codelists = fc_labels),
+                panels = tflspec::forest_hr(fc_ard(fc_data(), c("P", "A")), list(compare_layout = "panels"), codelists = fc_labels))
+  forms$pages <- tflspec::forest_hr(fc_ard(fc_data(), c("P", "A")), list(compare_layout = "pages"), codelists = fc_labels)
+  forms <- c(forms[c("one", "colours")], forms$pages, list(forms$panels))
+  for (p in forms) {
+    th <- ggplot2::ggplot_build(p)$plot$theme
+    expect_s3_class(th$axis.ticks.y, "element_blank")
+    expect_false(inherits(th$axis.ticks.x, "element_blank"))
+  }
+})
