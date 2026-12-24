@@ -1,6 +1,6 @@
 # t_survival's arguments and their defaults (SR1416, SR1429).
 
-test_that("SR1416, SR1429: t_survival has the arguments of the summary table, with the defaults", {
+test_that("SR1416, SR1429, SR1489: t_survival has the arguments of the summary table, with the defaults", {
   a <- tfl_arg_defs(template = "tflspec_v1/t_survival")
   expect_true(all(c("from", "subject_from", "param", "by", "population", "time_unit", "where",
                     "subject_where", "time", "censor", "conf_level", "conf_type", "ref_group",

@@ -314,7 +314,7 @@ as_special <- list(
   `tflspec_v1/t_survival.compare` = function() list("Drug X"),
   `tflspec_v1/t_survival.ties` = function() list("breslow"),
   `tflspec_v1/t_survival.strata` = function() list("STRATA1"),
-  `tflspec_v1/t_survival.stats` = function() list(c("events", "median", "hr")),
+  `tflspec_v1/t_survival.stats` = function() list(c("events", "median", "range")),
   `tflspec_v1/t_survival.times` = function() list(c(6, 12)),
   `tflspec_v1/t_survival.labels` = function() list(list(events = "Text A", median = "Text B")),
   `tflspec_v1/t_survival.formats` = function() list(list(median = 2L)),

@@ -29,10 +29,16 @@ test_that("SR1417: stats chooses the blocks and their order", {
   expect_false(grepl("Censored", r$rtf, fixed = TRUE))
 })
 
-test_that("range is not in the table yet, and says so", {
+test_that("SR1417: range gives the smallest and the largest time, a censored one with a +, also tied with an event", {
   d <- ts_study()
-  ts_report(d, "T-S4", c(ts_args, "stats: [median, range]"))
-  expect_error(ts_build(d, "T-S4"), "range is not in t_survival yet")
+  ts_range_records(d)
+  ts_report(d, "T-S4", c(ts_args, "stats: [range]", "time_unit: days", "formats: {median: 0}"))
+  r <- ts_build(d, "T-S4")[[1]]
+  # Control: 1 (an event and a censoring at 1: the event first), the largest 5 is a censoring tied with an event
+  expect_true(grepl("1 to 5+", r$rtf, fixed = TRUE))
+  # Drug X: the smallest, 2, is a censoring; the largest, 6, an event
+  expect_true(grepl("2+ to 6", r$rtf, fixed = TRUE))
+  expect_true(grepl("Min to max", r$rtf, fixed = TRUE))
 })
 
 test_that("SR1420: the rate rows are at the times given, in the time unit", {
@@ -54,7 +60,7 @@ test_that("SR1428, SR1430: labels and param_label change the text of the rows an
   expect_false(grepl("Hazard ratio vs", r$rtf, fixed = TRUE))
 })
 
-test_that("formats and conf_level change the decimals and the interval's name", {
+test_that("SR1488: formats and conf_level change the decimals and the interval's name", {
   d <- ts_study()
   ts_report(d, "T-S7", c(ts_args, "ref_group: Control", "stats: [median, hr, pvalue]", "conf_level: 0.9",
                          "formats: {pvalue: 2, hr: 3}"))

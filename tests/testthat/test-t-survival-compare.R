@@ -20,7 +20,7 @@ test_that("SR1425: pvalue or compare without ref_group stops and names the argum
 
 test_that("hr in the default stats is silent without ref_group", {
   d <- ts_study()
-  ts_report(d, "T-S10", c(ts_args, "stats: [events, hr]"))
+  ts_report(d, "T-S10", ts_args)
   expect_no_error(ts_build(d, "T-S10"))
 })
 
@@ -62,12 +62,20 @@ test_that("SR1427: ties changes the Cox model's method", {
   }
 })
 
-test_that("stats of the comparisons only leave out the control group's column", {
+test_that("SR1422: stats of the comparisons only keep the control group's column, empty", {
   d <- ts_study()
   cols <- function(x) lengths(regmatches(x, gregexpr("(N=", x, fixed = TRUE)))
   ts_report(d, "T-S17", c(ts_args, "ref_group: Control", "stats: [hr, pvalue]"))
   ts_report(d, "T-S18", c(ts_args, "ref_group: Control", "stats: [events, hr]"))
   r <- ts_build(d, c("T-S17", "T-S18"))
-  expect_identical(cols(r[["T-S17"]]$rtf), 1L)
+  expect_identical(cols(r[["T-S17"]]$rtf), 2L)
   expect_identical(cols(r[["T-S18"]]$rtf), 2L)
+})
+
+test_that("an hr or a rate the report chose, with no ref_group or no times, stops and says what to give", {
+  d <- ts_study()
+  ts_report(d, "T-S19", c(ts_args, "stats: [median, hr]"))
+  ts_report(d, "T-S20", c(ts_args, "stats: [median, rate]"))
+  expect_error(ts_build(d, "T-S19"), "hr needs ref_group")
+  expect_error(ts_build(d, "T-S20"), "rate needs times")
 })

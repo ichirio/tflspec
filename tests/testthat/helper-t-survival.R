@@ -81,3 +81,23 @@ ts_events_only <- function(d) {
   haven::write_xpt(tflspec:::.ai_chr(adtte), file.path(d, "adam", "adtte.xpt"))
   invisible(d)
 }
+
+# hand-made times: Control 1 (event), 1 (censored), 3, 5 (event), 5 (censored);
+# Drug X 2 (censored), 3, 4, 6 (events): the ADaM files written anew, the times in days
+ts_range_records <- function(d) {
+  adsl <- tflspec::adsl
+  adtte <- tflspec::adtte
+  adsl$TRT01P <- as.character(adsl$TRT01P)
+  adtte$TRT01P <- as.character(adtte$TRT01P)
+  id <- function(g, n) sort(adsl$USUBJID[adsl$TRT01P == g & adsl$ITTFL == "Y"])[seq_len(n)]
+  pick <- c(id("Control", 5), id("Drug X", 4))
+  adsl <- adsl[adsl$USUBJID %in% pick, ]
+  adtte <- adtte[adtte$USUBJID %in% pick & adtte$PARAMCD == "PFS", ]
+  adtte <- adtte[match(pick, adtte$USUBJID), ]
+  adtte$AVAL <- c(1, 1, 3, 5, 5, 2, 3, 4, 6)
+  adtte$CNSR <- c(0L, 1L, 0L, 0L, 1L, 1L, 0L, 0L, 0L)
+  adtte$AVALU <- "DAYS"
+  haven::write_xpt(tflspec:::.ai_chr(adsl), file.path(d, "adam", "adsl.xpt"))
+  haven::write_xpt(tflspec:::.ai_chr(adtte), file.path(d, "adam", "adtte.xpt"))
+  invisible(d)
+}

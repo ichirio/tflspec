@@ -919,9 +919,10 @@ ard_survdiff_pairs <- function(data, formula, ..., .pairs = NULL) {
 # in `variable_level`) put under the compared group's own column: the rows of
 # `ref_group` dropped, and -- where the model has rows of the group variable
 # `by` -- the rows of other terms (strata, covariates).  Each row is the
-# group (group1 = by, group1_level = the group) and its `variable` is `name`;
-# the reference has no row, so its cell stays blank.  An ARD with no row goes
-# through as it is.
+# group (group1 = by, group1_level = the group) and its `variable` is `name`.
+# The reference has one record with no value (stat_name "none"): its cell stays
+# blank and its column stays, also in a table of comparisons alone.  An ARD with
+# no row goes through as it is.
 #   ard |> in_group_column("TRT01P", "Placebo", "HR")
 in_group_column <- function(ard, by, ref_group, name) {
   if (!is.data.frame(ard) || !nrow(ard)) return(ard)
@@ -934,7 +935,48 @@ in_group_column <- function(ard, by, ref_group, name) {
   ard$group1_level <- ard$variable_level
   ard$variable <- rep(name, nrow(ard))
   ard$variable_level <- rep(list(NULL), nrow(ard))
-  ard
+  if (!nrow(ard)) return(ard)
+  none <- ard[1L, , drop = FALSE]
+  none$group1_level <- list(ref_group)
+  none$stat_name <- "none"
+  none$stat <- list(NA)
+  dplyr::bind_rows(none, ard)
+}
+
+# The smallest and the largest time of each group (the ARD of continuous
+# statistics min and max of the time, in the group columns) with a mark each:
+# the statistics min_c and max_c, "+" when that observation is a censoring.
+# The records of a group are put in the order of the time, an event before a
+# censoring at the same time (as the Kaplan-Meier estimate takes them), so the
+# first and the last of them are the smallest and the largest observation: a
+# censoring tied with an event at the largest time makes the largest censored,
+# one tied at the smallest does not make the smallest so.  The rows' variable
+# is "RANGE".  `censor` is the column of the status (0 an event).
+#   ard |> range_marks(data, "TRT01P", "AVAL", "CNSR")
+range_marks <- function(ard, data, by, time, censor) {
+  if (!is.data.frame(ard) || !nrow(ard)) return(ard)
+  lv <- vapply(ard$group1_level, function(x) if (length(x)) as.character(x[[1L]]) else NA_character_, "")
+  g <- as.character(data[[by]])
+  mark <- function(l, last) {
+    d <- data[g %in% l & !is.na(data[[time]]), , drop = FALSE]
+    if (!nrow(d)) return("")
+    o <- order(d[[time]], d[[censor]] != 0)
+    i <- if (last) o[length(o)] else o[1L]
+    if (isTRUE(d[[censor]][i] != 0)) "+" else ""
+  }
+  ard$variable <- rep("RANGE", nrow(ard))
+  one <- function(stat, name, last) {
+    r <- ard[ard$stat_name %in% stat, , drop = FALSE]
+    r$stat_name <- rep(name, nrow(r))
+    r$stat_label <- rep(name, nrow(r))
+    r$stat <- lapply(lv[ard$stat_name %in% stat], mark, last = last)
+    if ("fmt_fun" %in% names(r)) r$fmt_fun <- rep(list(NULL), nrow(r))
+    if ("fmt_fn" %in% names(r)) r$fmt_fn <- rep(list(NULL), nrow(r))
+    r
+  }
+  out <- rbind(ard, one("min", "min_c", FALSE), one("max", "max_c", TRUE))
+  class(out) <- class(ard)
+  out
 }
 
 # The rows of a group no record fell in dropped: a group a code list
