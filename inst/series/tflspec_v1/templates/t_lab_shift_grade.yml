@@ -1,0 +1,141 @@
+# tflspec_v1/templates/t_lab_shift_grade.yml -- a report template: the shift of
+# the laboratory toxicity grade (BTOXGR at baseline, ATOXGR after it) as t_shift
+# (spec 3-34-3-10, 3-34-4).  The grades are one direction of a test, high or
+# low (`direction`, the report's: a test can be abnormal both ways): each
+# subject counts once for a test, with the highest grade in that direction
+# after baseline (lab_grade_shift(), a step of the records' row).  The rows are
+# the grade at baseline, "Not High" (or "Not Low": grade 0 and the other
+# direction's grades), 1 to 4 and Missing (no grade at baseline); the columns
+# are the same after baseline, each group; a grade with no subject is shown.
+# Where the direction of a grade comes from: see lab_grade_shift().  The tests
+# (`param`) and the records kept (`where`: the post-baseline records) are the
+# report's; the default `where` keeps the on-treatment records that are not the
+# baseline record, and is the one place the visits are named.
+name: t_lab_shift_grade
+label: Shift of laboratory toxicity grade
+extends: t_shift
+params:
+  from:
+    default: ADLB
+    required: false
+    tier: key
+    description: The BDS dataset of the records (the data row rec_sub's from); ADLB by default.
+    help:
+      en: "The BDS dataset of the records (the data row rec_sub's from).  ADLB by default."
+      ja: "レコードの BDS データセット（data の行 rec_sub の from）。デフォルトは ADLB です。"
+  by:
+    default: [TRT01A]
+    required: false
+    tier: key
+    unset: stop
+    help:
+      en: "The column variable(s); the groups across.  TRT01A (the actual treatment) by default."
+      ja: "列に並べる群の変数。既定は TRT01A（実際に投与された群）。"
+  param:
+    type: list<string>
+    input: pick
+    choices: levels(from_args(param_var), from_args(from))
+    ordered: true
+    required: true
+    step: data
+    tier: required
+    description: The tests (their codes, the values of param_var), a page each; no default.
+    help:
+      en: "The tests of the table (the values of the test variable, PARAMCD), a page each.  There is no default."
+      ja: "表にする検査項目（検査項目の変数 PARAMCD の値）。1 項目 1 ページ。デフォルトはありません。"
+  direction:
+    type: enum[high|low]
+    input: pick
+    choices: fixed
+    required: true
+    step: data
+    tier: required
+    description: The direction of the abnormality the grades are of, high or low; no default. A test that is abnormal both ways is a table for each direction.
+    help:
+      en: "The direction of the abnormality the grades are of: high or low.  There is no default: a test that can be abnormal both ways gets a table for each."
+      ja: "グレードを見る異常の方向（high または low）。デフォルトはありません。両方向に異常になる検査は、方向ごとに 1 つの表にします。"
+  grade:
+    type: column
+    input: pick
+    choices: vars(rec_sub)
+    default: ATOXGR
+    step: data
+    tier: other
+    description: The grade after baseline.  ATOXGRH or ATOXGRL (with base_grade BTOXGRH or BTOXGRL) are used as they are; ATOXGR is read by its sign, else by ANRIND.
+    help:
+      en: "The grade after baseline.  ATOXGRH (high) or ATOXGRL (low), with base_grade BTOXGRH or BTOXGRL, are used as they are.  ATOXGR: a study whose grades have a negative one is read by the sign (negative low, above 0 high); a study without one, by ANRIND."
+      ja: "ベースライン後のグレード。ATOXGRH（高い方）または ATOXGRL（低い方）を、base_grade の BTOXGRH または BTOXGRL と合わせて指定すると、そのまま使います。ATOXGR は、負のグレードがある試験では符号（負が低い方、正が高い方）で、ない試験では ANRIND で方向を見ます。"
+  base_grade:
+    type: column
+    input: pick
+    choices: vars(rec_sub)
+    default: BTOXGR
+    step: data
+    tier: other
+    description: The grade at baseline; see grade.
+    help:
+      en: "The grade at baseline (BTOXGRH or BTOXGRL with grade ATOXGRH or ATOXGRL).  See grade."
+      ja: "ベースラインのグレード（grade が ATOXGRH または ATOXGRL なら BTOXGRH または BTOXGRL）。grade を参照。"
+  where:
+    default: !r 'ONTRTFL == "Y" & !ABLFL %in% "Y"'
+    tier: key
+    description: "A condition on the records used, as R; the post-baseline on-treatment records by default (ONTRTFL == \"Y\" and not the baseline record)."
+    help:
+      en: "A condition on the records used, as R.  By default the on-treatment records that are not the baseline record: ONTRTFL == \"Y\" & !ABLFL %in% \"Y\".  The grade table counts each subject once for a test, with the highest grade of these records."
+      ja: "使うレコードの条件（R の式）。デフォルトは、ベースラインの記録でない治療中のレコード（ONTRTFL == \"Y\" & !ABLFL %in% \"Y\"）です。被験者は、検査項目ごとに、これらのレコードの最高グレードで 1 回数えます。"
+  count_cell:
+    default: "{n} ({p:.0f%})"
+    tier: key
+    description: The cell template of a count; n (percent, no decimal) by default, five grades under each group being many columns.
+  baseline:
+    default: BTOXGR_GP
+    tier: other
+    description: The grade at baseline as the table groups it (made by lab_grade_shift()), the rows.
+  post:
+    default: ATOXGR_GP
+    tier: other
+    description: The grade after baseline as the table groups it (made by lab_grade_shift()), the columns.
+  value_labels:
+    default:
+      PARAMCD: !r study$codelists$PARAMCD
+    tier: other
+    description: The printed text of the codes; the test's name from the study's code list.
+  denominator:
+    default: lb_den
+    tier: usual
+    description: The data row the percentages divide by; by default the subjects with a record for the test (lb_den).
+  col_header:
+    default:
+      - {line: "1", cols: row_label}
+      - {line: "1", cols: .values, span: TRT01A, text: "{col1} (N={n})"}
+      - {line: "2", cols: row_label}
+      - {line: "2", cols: .values, span: TRT01A, text: "Highest post-baseline grade [a]"}
+      - {line: "3", cols: row_label, text: Baseline grade}
+      - {line: "3", cols: .values, span: each, text: "{col}"}
+derive:
+  # (the tests as R text: a raw string takes any character, a quote too)
+  gs_params: {join: "{param}", sep: ')---", r"---('}
+  gs_not: {if: "{direction}", is: high, then: Not High, else: Not Low}
+  gs_where: {if: "{where}", then: "{where}", else: "TRUE"}
+data:
+  - id: rec_sub
+    where: !r TRUE
+    then: !r 'lab_grade_shift("{direction}", param = c(r"---({gs_params})---"), param_var = "{param_var}", grade = "{grade}", base_grade = "{base_grade}", keep = {gs_where})'
+  - id: lb_den
+    from: rec_sub
+    distinct: [USUBJID, PARAMCD]
+content:
+  # (15 value columns, three groups of five grades: a narrow stub and value
+  # columns, the percent with no decimal (count_cell) and the page's font a
+  # size smaller, so that a cell does not wrap on a Letter page)
+  - id: columns
+    plan_columns: {widths: {row_label: 12, .values: 10}}
+page:
+  rtf_style: {font: Courier New, font_size_half_points: 14}
+  footnotes:
+    '1':
+      left: 'Source: ADLB; Data cut-off: {DATACUT}'
+    '2':
+      left: '[a] The highest grade in the {direction} direction among the post-baseline records of a subject and test.  {gs_not}: grade 0 and the grades of the other direction.  Missing: no grade at baseline.'
+    '3':
+      left: Percentages are of the subjects of the group with a post-baseline record for the test (the sum of the Total row), not of the subjects of the baseline grade's row.  A subject with no such record is not in the table; the number is N in the heading less the sum of the Total row.

@@ -108,9 +108,12 @@ missing_level <- function(x, label = "Missing", group = NULL, only = NULL) {
   if (!is.null(only)) miss <- miss & only %in% TRUE
   if (!any(if (is.null(group)) miss else miss & group %in% TRUE)) return(x)
   lv <- if (is.factor(x)) levels(x) else sort(unique(as.character(x[!is.na(x)])))
+  keep <- isTRUE(attr(x, "keep_levels"))
   x <- as.character(x)
   x[miss] <- label
-  factor(x, levels = unique(c(lv, label)))
+  x <- factor(x, levels = unique(c(lv, label)))
+  if (keep) attr(x, "keep_levels") <- TRUE
+  x
 }
 
 # The rows of a parent variable that are at one level, the level given as
@@ -121,6 +124,91 @@ missing_level <- function(x, label = "Missing", group = NULL, only = NULL) {
 level_rows <- function(x, level, codelist = NULL) {
   codes <- c(level, if (!is.null(names(codelist))) names(codelist)[codelist %in% level])
   as.character(x) %in% codes
+}
+
+# The records of a toxicity grade shift table (t_lab_shift_grade): one record a
+# subject and parameter, the one with the highest grade in the direction asked
+# for, and two columns, BTOXGR_GP and ATOXGR_GP, the grade at baseline and
+# after it as the table groups it: "Not High" (or "Not Low": grade 0 and the
+# other direction's grades), "1" to "4".  A
+# record with no grade has none (its baseline is the table's Missing row).
+# `param`, `keep`: the records used (the parameters; a condition on the data,
+# as R).  Where the direction of a grade is read from:
+#  * `grade` and `base_grade` other than ATOXGR and BTOXGR (ATOXGRH and
+#    BTOXGRH, ATOXGRL and BTOXGRL): the grades as they are, 0 and above;
+#  * ATOXGR and BTOXGR in a dataset with a negative grade anywhere (all its
+#    records, before `keep` and `param`): the sign (negative low, above 0 high);
+#  * ATOXGR and BTOXGR without one: ANRIND (BNRIND) HIGH or LOW.
+# A grade that cannot be told (above 0 with ANRIND NORMAL or missing, in a
+# dataset with no negative grade) and a grade that contradicts its ANRIND stop
+# the table: the message gives how many records, the first subject and
+# parameter, and what to write.
+#   adlb |> lab_grade_shift("high", param = "ALT", keep = ONTRTFL == "Y")
+lab_grade_shift <- function(data, direction, param = NULL, param_var = "PARAMCD", keep = NULL,
+                            grade = "ATOXGR", base_grade = "BTOXGR") {
+  if (!is.data.frame(data)) stop("lab_grade_shift(): `data` is a data frame.", call. = FALSE)
+  if (length(direction) != 1L || !direction %in% c("high", "low")) {
+    stop("lab_grade_shift(): `direction` is high or low.", call. = FALSE)
+  }
+  need <- c(grade, base_grade, param_var, "USUBJID")
+  if (any(!need %in% names(data))) {
+    stop(sprintf("lab_grade_shift(): the data have no column %s.", paste(setdiff(need, names(data)), collapse = ", ")), call. = FALSE)
+  }
+  num <- function(x) suppressWarnings(as.numeric(as.character(x)))
+  as_given <- !(identical(grade, "ATOXGR") && identical(base_grade, "BTOXGR"))
+  signed <- any(num(data[[grade]]) < 0 | num(data[[base_grade]]) < 0, na.rm = TRUE)
+  use <- rep(TRUE, nrow(data))
+  if (!is.null(param)) use <- use & data[[param_var]] %in% param
+  ke <- substitute(keep)
+  if (!is.null(ke)) use <- use & eval(ke, data, parent.frame()) %in% TRUE
+  d <- data[use, , drop = FALSE]
+  fix <- paste("Name the grade variables of the direction in `grade` and `base_grade`",
+               "(ATOXGRH and BTOXGRH for high, ATOXGRL and BTOXGRL for low).")
+  one <- function(g, flag, when) {
+    g <- num(g)
+    if (as_given) return(g)
+    f <- if (is.null(flag)) rep("", length(g)) else toupper(trimws(as.character(flag)))
+    f[is.na(f)] <- ""
+    pos <- !is.na(g) & g > 0
+    neg <- !is.na(g) & g < 0
+    side <- rep(NA_character_, length(g))
+    side[neg] <- "low"
+    if (signed) {
+      side[pos] <- "high"
+      bad <- (pos & f == "LOW") | (neg & f == "HIGH")
+      what <- "the grade and the range indicator contradict each other"
+    } else {
+      side[pos & f == "HIGH"] <- "high"
+      side[pos & f == "LOW"] <- "low"
+      bad <- pos & !f %in% c("HIGH", "LOW")
+      what <- "the grade is above 0 and the range indicator is neither HIGH nor LOW, so the direction cannot be told"
+    }
+    if (any(bad)) {
+      k <- which(bad)[1L]
+      stop(sprintf("lab_grade_shift(): %d record%s with a %s grade: %s. The first: subject %s, parameter %s. %s",
+                   sum(bad), if (sum(bad) == 1L) "" else "s", when, what,
+                   d[["USUBJID"]][k], d[[param_var]][k], fix), call. = FALSE)
+    }
+    ifelse(is.na(g), NA_real_, ifelse(!is.na(side) & side == direction, abs(g), 0))
+  }
+  post <- one(d[[grade]], d[["ANRIND"]], "post-baseline")
+  base <- one(d[[base_grade]], d[["BNRIND"]], "baseline")
+  o <- order(d[["USUBJID"]], d[[param_var]], -post, na.last = TRUE)
+  d <- d[o, , drop = FALSE]
+  post <- post[o]
+  base <- base[o]
+  top <- !duplicated(data.frame(d[["USUBJID"]], d[[param_var]]))
+  d <- d[top, , drop = FALSE]
+  top_grade <- max(4, post[top], base[top], na.rm = TRUE)
+  # (the text the table prints; `keep_levels`: the levels all stay in the
+  # table, a grade nobody has is a row and a column of 0: drop_unused_levels())
+  not <- if (direction == "high") "Not High" else "Not Low"
+  lv <- c(not, as.character(seq_len(top_grade)))
+  grp <- function(g) structure(factor(ifelse(is.na(g), NA_character_, ifelse(g == 0, not, as.character(g))), levels = lv),
+                               keep_levels = TRUE)
+  d[["BTOXGR_GP"]] <- grp(base[top])
+  d[["ATOXGR_GP"]] <- grp(post[top])
+  d
 }
 
 # The rows that have a group: no missing value (or blank) in any of the
@@ -425,7 +513,7 @@ drop_no_group <- function(data, by) {
 # with 0 (SR1378).  Other types as they are.
 #   drop_unused_levels(SEX, "Missing")
 drop_unused_levels <- function(x, keep = character()) {
-  if (!is.factor(x)) return(x)
+  if (!is.factor(x) || isTRUE(attr(x, "keep_levels"))) return(x)
   lv <- levels(x)
   factor(x, levels = lv[lv %in% c(as.character(x[!is.na(x)]), keep)], ordered = is.ordered(x))
 }
