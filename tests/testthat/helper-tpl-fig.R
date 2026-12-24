@@ -94,7 +94,7 @@ tplfig_arm_codelist <- function() {
 # the groups of a scale and their printed labels, the two arms of the sample
 # in the order they come
 tplfig_arm_labels <- function(p) {
-  sc <- p$scales$get_scales("colour")
+  sc <- ggplot2::ggplot_build(p)$plot$scales$get_scales("colour")
   br <- sc$get_breaks()
   lb <- unname(sc$get_labels(br))
   list(codes = br[br %in% c("A", "B")], labels = lb[br %in% c("A", "B")])
