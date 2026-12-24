@@ -264,6 +264,7 @@ test_that("SR0785 SR0787 SR0788 SR0789 SR0795 SR0797 l_records: the report's fil
   expect_identical(lc[[1L]]$args$width, 12L)
   expect_identical(lc[[2L]]$args$width, 30L)
   # max_rows an argument, the shape fixed
+  expect_identical(v1_card(o, "plan_listing")$type, "multiline")
   expect_true("max_rows" %in% v1_params("l_records"))
   expect_false("type" %in% v1_params("l_records"))
   # by_heading with by_break block stops
