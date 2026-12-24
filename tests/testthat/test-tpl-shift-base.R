@@ -298,7 +298,7 @@ test_that("t_shift: total with the Total row and post_total -- the Total group's
   }
 })
 
-test_that("t_shift: missing_row off, analysis_ids, and the study's code lists", {
+test_that("SR0770 SR0771 t_shift: missing_row off, analysis_ids, and the study's code lists", {
   shb_skip()
   d <- shb_study(file.path(tempdir(), "shb-opts"))
   on.exit(unlink(d, recursive = TRUE))
@@ -319,10 +319,10 @@ test_that("t_shift: missing_row off, analysis_ids, and the study's code lists", 
   }
 })
 
-test_that("t_shift: by is required", {
+test_that("SR0781 t_shift: by is required", {
   expect_error(tfl_template_resolve(list(id = "X", kind = "table",
                                          template = list(name = "tflspec_v1/t_shift"))),
-               "needs by")
+               "tflspec_v1/t_shift needs by", fixed = TRUE)
 })
 
 # the default header's cells of a report of the template with `by`

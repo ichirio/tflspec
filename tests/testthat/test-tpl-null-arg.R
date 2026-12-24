@@ -35,7 +35,7 @@ test_that("`~` is read as YAML null: the name is there, its value NULL", {
   expect_null(r$template$heading)
 })
 
-test_that("an argument written `~` is the same as one left out: heading, sort_column", {
+test_that("SR0753 an argument written `~` is the same as one left out: heading, sort_column", {
   absent <- na_resolve()
   na_same(absent, na_resolve("  heading: ~"), "heading: ~")
   na_same(absent, na_resolve("  sort_column: ~"), "sort_column: ~")
