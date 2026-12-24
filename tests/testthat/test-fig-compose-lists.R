@@ -133,3 +133,11 @@ test_that("texts picked of letters are texts of constants", {
   it <- .fig_lang_item(str2lang('scale_fill_identity("trt", labels = letters[1:4])'))
   expect_true(cl_ok(it))
 })
+
+test_that("a second wrap_plots on a figure of named plots stops: the arrangement is the template's", {
+  w <- function(h) tfl_item("wrap_plots", list(plots = list(A = "km", B = "risk"), heights = h))
+  expect_error(
+    .fig_compose_lines("fig", list(list(name = "km"), list(name = "risk")), list(w(c(2, 1)), w(c(1, 1)))),
+    "the arrangement (`wrap_plots`) is the template's", fixed = TRUE)
+  expect_no_error(.fig_compose_lines("fig", list(list(name = "km"), list(name = "risk")), list(w(c(2, 1)))))
+})

@@ -45,9 +45,11 @@ sp <- tfl_table_spec(tables = data.frame(
   overall_label = "Subjects with at least one TEAE"))
 ard <- tfl_ard_spec(list(
   datasets = data.frame(dataset = "ADAE", path = "adae.rds"),
+  populations = data.frame(population_id = "SAF", dataset = "ADAE"),
   analyses = data.frame(output_id = "T-2", analysis_id = "AE",
                         method = "hierarchical", dataset = "ADAE", by = "TRTA",
                         variables = "AEBODSYS | AEDECOD",
+                        population_id = "SAF",
                         args = "over_variables = TRUE")))
 tfl_normalize_code(sp, ard, "T-2")
 }
