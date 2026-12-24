@@ -68,6 +68,7 @@ test_that("a forest_hr report sets each look param and the call carries it", {
   expect_identical(code[-1L], c(
     "content <- forest_hr(", "  ard = ard,", "  params = list(",
     "    compare = \"Drug X\",",
+    "    compare_layout = \"colours\",",
     "    subgroup_labels = c(SEX = \"Sex at birth\"),",
     "    overall_label = \"All subjects\",",
     "    favours = c(\"Favours Drug X\", \"Favours Control\"),",
