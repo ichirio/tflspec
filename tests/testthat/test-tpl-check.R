@@ -96,7 +96,12 @@ test_that("check: t_hierarchy's and f_km's rules on filled arguments say what is
     e <- refused[[m]]
     expect_false(inherits(e, "tflspec_template_args_missing"), info = m)
     expect_match(conditionMessage(e), m, fixed = TRUE)
+    # (for a screen: the rule's own words, and the arguments it is about)
+    expect_s3_class(e, "tflspec_template_refused")
+    expect_match(e$text, paste0("^", m))
+    expect_identical(substring(conditionMessage(e), nchar(conditionMessage(e)) - nchar(e$text) + 1L), e$text)
   }
+  expect_identical(refused[["compare needs ref_group"]]$args, "compare")
   # an argument that is empty and asked for stays a missing one
   e <- stop_of("f_km", param = "OS", by = "TRT01A", summary_stats = "hr")
   expect_s3_class(e, "tflspec_template_args_missing")
