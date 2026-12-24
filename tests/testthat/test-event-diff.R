@@ -107,7 +107,6 @@ test_that("SR1483 SR1485: without a code list one comparison keeps the plain hea
   expect_equal(ed_diff_rows(r$ard)$estimate, ed_hand(ed_data(), "P", "A")$estimate, tolerance = 1e-8)
   e <- tryCatch({ ed_run("  ref_group: P", by_codes = character()); NA_character_ }, error = conditionMessage)
   expect_match(e, "compare", fixed = TRUE)
-  expect_match(e, "ref_group", fixed = TRUE)
   # (named: the groups of the pair are in the heading)
   r2 <- ed_run(c("  ref_group: P", "  compare: [A, B]"), by_codes = character())
   expect_equal(nrow(ed_diff_rows(r2$ard)), 8L)

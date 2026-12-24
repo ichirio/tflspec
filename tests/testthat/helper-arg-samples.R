@@ -310,6 +310,10 @@ as_special <- list(
   `tflspec_v1/t_hierarchy.compare` = function() list("Drug X"),
   `tflspec_v1/t_hierarchy.risk_diff_method` = function() list("newcombe"),
   `tflspec_v1/t_hierarchy.conf_level` = function() list(0.9),
+  `tflspec_v1/t_event.ref_group` = function() list("Control"),
+  `tflspec_v1/t_event.compare` = function() list("Drug X"),
+  `tflspec_v1/t_event.risk_diff_method` = function() list("newcombe"),
+  `tflspec_v1/t_event.conf_level` = function() list(0.9),
   `tflspec_v1/t_hierarchy.worst_var` = function() list("AESEV"),
   `tflspec_v1/t_hierarchy.worst_levels` = function() list(c("MILD", "MODERATE", "SEVERE")),
   # (statistics of the catalog the default cells do not name: the ARD has more)
