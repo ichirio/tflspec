@@ -492,10 +492,27 @@ tfl_read_output <- function(path) {
 # yaml::read_yaml() with `.yaml_flow_tags()` applied to the file's text
 .yaml_read_file <- function(path, handlers = list()) {
   txt <- paste(.read_utf8(path), collapse = "\n")
+  # (in a pass over reports one at a time -- tfl_check_findings() -- a file
+  # whose text is the same is not read again: R/check_findings.R)
+  key <- if (isTRUE(.yaml_kept$on) && !length(handlers)) paste(path, rlang::hash(txt), .yaml_kept$opts)
+  if (!is.null(key) && !is.null(.yaml_kept$values[[key]])) return(.yaml_kept$values[[key]][[1L]])
   .yaml_tags_check(txt, path)
-  .yaml_load(.yaml_flow_tags(txt), handlers, label = path,
-             template_text = function(p, top) .yaml_template_text(p, top, path))
+  v <- .yaml_load(.yaml_flow_tags(txt), handlers, label = path,
+                  template_text = function(p, top) .yaml_template_text(p, top, path))
+  if (!is.null(key)) {
+    if (length(.yaml_kept$values) > 3000L) .yaml_kept$values <- list()
+    .yaml_kept$values[[key]] <- list(v)
+  }
+  v
 }
+
+# The files read in such a pass, by path, text and the `tflspec.*` options (a
+# read depends on nothing else); it lives as long as the session, and is
+# bounded
+.yaml_kept <- new.env(parent = emptyenv())
+.yaml_kept$on <- FALSE
+.yaml_kept$opts <- ""
+.yaml_kept$values <- list()
 
 # -- numbers written without quotes -------------------------------------------
 # YAML reads 14.10 as 14.1, 0123 as the octal 83 and 1.0 as 1.  A number

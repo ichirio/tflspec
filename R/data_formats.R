@@ -62,7 +62,36 @@
   f <- .data_format(path)
   if (is.null(f)) stop("No reader for .", tools::file_ext(path), call. = FALSE)
   if (!is.null(f$pkg)) .ard_need(f$pkg, f$what)
-  f$read(path)
+  if (!isTRUE(.data_keep$on)) return(f$read(path))
+  # (kept for the check's pass, or for the caller's session: tfl_check_findings(
+  # keep_data = TRUE); a file is read again when its size or time changed)
+  st <- .data_stamp(path)
+  e <- .data_keep$files[[path]]
+  if (!is.null(e) && identical(e$stamp, st)) return(e$data)
+  d <- f$read(path)
+  .data_keep$files[[path]] <- list(stamp = st, data = d)
+  d
+}
+
+# What the datasets read in a pass are kept in, and for how long
+.data_keep <- new.env(parent = emptyenv())
+.data_keep$on <- FALSE
+.data_keep$files <- list()
+.data_stamp <- function(path) {
+  i <- file.info(path)
+  list(size = i$size, mtime = as.numeric(i$mtime))
+}
+# Start a pass that keeps what it reads; `keep` TRUE leaves it for the next
+# call (the caller lets it go with a call that has `keep` FALSE).  Returns a
+# function that ends the pass.
+.data_keep_open <- function(keep = FALSE) {
+  .data_keep$on <- TRUE
+  function() {
+    if (!isTRUE(keep)) {
+      .data_keep$files <- list()
+      .data_keep$on <- FALSE
+    }
+  }
 }
 
 # The column names of a dataset file, without its rows where the format allows
@@ -71,6 +100,9 @@
   f <- .data_format(path)
   if (is.null(f) || is.null(f$cols)) return(NULL)
   if (!is.null(f$pkg)) .ard_need(f$pkg, f$what)
+  # (a dataset kept in the pass: its names, no second read)
+  e <- if (isTRUE(.data_keep$on)) .data_keep$files[[path]]
+  if (!is.null(e) && identical(e$stamp, .data_stamp(path))) return(names(e$data))
   f$cols(path)
 }
 

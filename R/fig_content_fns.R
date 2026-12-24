@@ -48,7 +48,7 @@
     forest_hr = list(
       fn = "forest_hr",
       model = NULL,
-      params = c("compare", "subgroup_labels", "overall_label", "heading", "favours",
+      params = c("compare", "compare_layout", "subgroup_labels", "overall_label", "heading", "favours",
                  "x_label", "x_breaks", "x_min", "x_max", "ref_x", "size_by_n", "bold_headings",
                  "n_text", "n_by_arm", "hr_header", "hr_cell", "min_events", "conf_level",
                  "axis_title_width"),
@@ -59,9 +59,6 @@
 
 # forest_hr()'s rules on its params' values (.fig_content_table() `check`)
 .forest_hr_check <- function(p) {
-  if (length(p$compare) > 1L) {
-    return(sprintf("compare is one group for now (one comparison); %d given.", length(p$compare)))
-  }
   n <- length(p$favours)
   if (!is.null(p$favours) && n != 2L) {
     return(sprintf("favours is two labels, left and right of 1; %d given.", n))
@@ -492,8 +489,19 @@ tfl_legend_n <- function(ard, by, id = "BIGN", codelist = NULL, env = parent.fra
 #'   `conf.high`, `n_obs` (and `n_event` for `n_by_arm`).
 #' @param params The appearance params, a named list; an unset one takes
 #'   its default:
-#'   - `compare`: the arm shown, one group (the template's `compare`; `NULL`: the first
-#'     arm with an interval, not the reference).
+#'   - `compare`: the arm or arms shown, each against the reference (`NULL`:
+#'     every arm with an interval, all but the reference).  An ARD of three
+#'     groups or more holds a model of each pair, from the two groups' records.
+#'   - `compare_layout`: how several comparisons are shown (one comparison: one figure,
+#'     this does not apply): `"colours"` (the default) one panel, each comparison
+#'     under the other in each row, in its own colour of the figure style's
+#'     `treatment` palette and its own marker shape, a legend below that names
+#'     the two groups compared, a line of text each; `"pages"` a figure for each
+#'     comparison (a list of ggplots, a page each in the report), the same x
+#'     axis; `"panels"` the comparisons' panels side by side, the row names
+#'     once at the left, the same x axis.  Too many comparisons or rows for a
+#'     page (colours: more than 26 lines high; panels: more than 3 comparisons)
+#'     stop with a message that names `"pages"`.
 #'   - `subgroup_labels`: the headings, named by the subgroup
 #'     (`list(SEX = "Sex")`; `NULL`: the common ADaM variables' labels,
 #'     else the subgroup's name).
@@ -531,7 +539,8 @@ tfl_legend_n <- function(ard, by, id = "BIGN", codelist = NULL, env = parent.fra
 #'   by their codes: each subgroup's levels are shown by their labels, in
 #'   its list's order, and the `n_by_arm` columns by their arms' labels
 #'   (tfl_code_labels()).  `NULL`: the program's `cl_<variable>`, else the codes.
-#' @return A ggplot.
+#' @return A ggplot; for several comparisons with `compare_layout = "pages"` a list of
+#'   ggplots, with `"panels"` the panels put together (patchwork).
 #' @seealso [km_curves()]
 #' @examplesIf requireNamespace("cardx", quietly = TRUE) && requireNamespace("survival", quietly = TRUE) && requireNamespace("broom.helpers", quietly = TRUE)
 #' set.seed(1)
@@ -543,8 +552,8 @@ tfl_legend_n <- function(ard, by, id = "BIGN", codelist = NULL, env = parent.fra
 #' @importFrom rlang .data
 #' @export
 forest_hr <- function(ard, params = list(), codelists = NULL) {
-  p <- .fig_fn_params(params, list(compare = NULL, subgroup_labels = NULL, overall_label = "All subjects",
-                                   heading = NULL, favours = NULL, x_label = NULL, x_breaks = NULL,
+  p <- .fig_fn_params(params, list(compare = NULL, compare_layout = "colours", subgroup_labels = NULL,
+                                   overall_label = "All subjects", heading = NULL, favours = NULL, x_label = NULL, x_breaks = NULL,
                                    x_min = NULL, x_max = NULL, ref_x = NULL, size_by_n = FALSE, bold_headings = FALSE,
                                    n_text = TRUE, n_by_arm = NULL, hr_header = NULL,
                                    hr_cell = .forest_hr_cell_default, min_events = NULL,
@@ -561,7 +570,18 @@ forest_hr <- function(ard, params = list(), codelists = NULL) {
   by <- .forest_by(ard)
   arms <- if (length(p$n_by_arm)) tfl_code_labels(by, codelists[[by %||% ""]], env)(p$n_by_arm)
   ci <- sprintf("(%s%% CI)", .ci_pct(p$conf_level))
-  rows <- .forest_hr_layout(est, p$subgroup_labels, arms, p$hr_header %||% paste("HR", ci),
+  hdr <- p$hr_header %||% paste("HR", ci)
+  if (length(attr(est, "comparison")) > 1L) {
+    return(.forest_hr_many(est, p, arms, hdr, ci, w, tfl_code_labels(by, codelists[[by %||% ""]], env)))
+  }
+  .forest_hr_one(est, p, arms, hdr, ci, w)
+}
+
+# The figure of one comparison; `lim` the x axis's limits when they are set
+# by the other comparisons' figures too, `title` its heading, `left` FALSE:
+# no row names at the left (the panels after the first)
+.forest_hr_one <- function(est, p, arms, hdr, ci, w, lim_all = NULL, title = NULL, left = TRUE) {
+  rows <- .forest_hr_layout(est, p$subgroup_labels, arms, hdr,
                             n_text = isTRUE(p$n_text), overall_label = p$overall_label)
   pts <- rows[!rows$head, , drop = FALSE]
   # the axis's labels, a heading row bold (plotmath: bquote() keeps the
@@ -598,7 +618,8 @@ forest_hr <- function(ard, params = list(), codelists = NULL) {
   }
   if (isTRUE(p$size_by_n)) g <- g + ggplot2::scale_size_area(max_size = 4, guide = "none")
   if (!is.null(p$favours)) {
-    g <- g + ggplot2::annotate("text", x = c(1, 1), y = 0, label = paste0(c("", "  "), p$favours, c("  ", "")),
+    g <- g + ggplot2::annotate("text", x = c(1, 1), y = -0.3,
+                               label = paste0(c("", "  "), p$favours, c("  ", "")),
                                hjust = c(1, 0), size = base_size / ggplot2::.pt * 0.8)
   }
   # the x axis even about 1 (log): the favours' labels a half each; an end
@@ -606,7 +627,7 @@ forest_hr <- function(ard, params = list(), codelists = NULL) {
   # that goes beyond has an arrow at that end
   m <- max(abs(log(c(pts$conf.low, pts$conf.high, p$x_breaks, 0.5, 2))), na.rm = TRUE) * 1.05
   given <- .forest_hr_limits(p$x_min, p$x_max)
-  lim <- given %||% exp(c(-m, m))
+  lim <- given %||% lim_all %||% exp(c(-m, m))
   ends <- .forest_hr_arrows(pts, lim)
   if (nrow(ends)) {
     g <- g + ggplot2::geom_segment(ggplot2::aes(x = .data$x, xend = .data$xend, y = .data$y, yend = .data$y),
@@ -618,7 +639,7 @@ forest_hr <- function(ard, params = list(), codelists = NULL) {
                            oob = function(x, ...) x,
                            expand = if (length(given)) ggplot2::expansion() else ggplot2::waiver()) +
     ggplot2::scale_y_continuous(breaks = c(rows$y, top), labels = y_labels,
-                                limits = c(if (is.null(p$favours)) 0.5 else -0.2, top + 0.3),
+                                limits = c(if (is.null(p$favours)) 0.5 else -0.9, top + 0.3),
                                 expand = ggplot2::expansion(add = 0.1),
                                 sec.axis = ggplot2::dup_axis(breaks = c(rows$y, top),
                                                              labels = c(rows$txt, attr(rows, "heading")),
@@ -627,8 +648,154 @@ forest_hr <- function(ard, params = list(), codelists = NULL) {
     .fig_fn_theme(opt("theme", "boxed"), base_size) +
     ggplot2::theme(axis.text.y.left = ggplot2::element_text(hjust = 0),
                    axis.text.y.right = ggplot2::element_text(hjust = 0, family = "mono"),
-                   legend.position = "none")
+                   axis.ticks.y = ggplot2::element_blank(),
+                   legend.position = "none") +
+    (if (!is.null(title)) {
+      list(ggplot2::labs(title = title),
+           ggplot2::theme(plot.title = ggplot2::element_text(hjust = 0.5, face = "bold", size = base_size)))
+    }) +
+    (if (!left) ggplot2::theme(axis.text.y.left = ggplot2::element_blank()))
 }
+
+# The x axis's limits of all comparisons: even about 1 (log), as one figure
+# has them
+.forest_hr_lim_all <- function(est, p) {
+  m <- max(abs(log(c(est$conf.low, est$conf.high, p$x_breaks, 0.5, 2))), na.rm = TRUE) * 1.05
+  .forest_hr_limits(p$x_min, p$x_max) %||% exp(c(-m, m))
+}
+
+# Several comparisons (`est` has a column `comparison`), by p$compare_layout.  A comparison's
+# name: its group and the reference's, by their labels (`lab`)
+.forest_hr_many <- function(est, p, arms, hdr, ci, w, lab) {
+  lay <- match.arg(as.character(p$compare_layout), c("colours", "pages", "panels"))
+  cmps <- attr(est, "comparison")
+  ref <- attr(est, "reference")
+  names_k <- paste(lab(cmps), "vs", if (length(ref)) lab(ref) else "reference")
+  est_k <- lapply(cmps, function(k) {
+    e <- est[est$comparison == k, setdiff(names(est), "comparison"), drop = FALSE]
+    rownames(e) <- NULL
+    e
+  })
+  lim <- .forest_hr_lim_all(est, p)
+  if (lay != "colours") {
+    if (lay == "panels" && length(cmps) > 3L) {
+      stop(sprintf("forest_hr(): %d comparisons do not fit side by side on a page (3 at most); use compare_layout = \"pages\".",
+                   length(cmps)), call. = FALSE)
+    }
+    one <- function(k) .forest_hr_one(est_k[[k]], p, arms, hdr, ci, w, lim_all = lim, title = names_k[[k]],
+                                      left = lay == "pages" || k == 1L)
+    plots <- lapply(seq_along(cmps), one)
+    if (lay == "pages") return(plots)
+    .fig_fn_need("patchwork", "forest_hr")
+    return(patchwork::wrap_plots(plots, nrow = 1L))
+  }
+  # one panel: a row has a line for each comparison
+  rows_of <- function(pad = NULL) lapply(est_k, function(e) {
+    .forest_hr_layout(e, p$subgroup_labels, arms, hdr, n_text = isTRUE(p$n_text),
+                      overall_label = p$overall_label, pad_to = pad)
+  })
+  first <- rows_of()
+  wid <- do.call(pmax, lapply(first, function(r) attr(r, "widths")))
+  lays <- rows_of(wid)
+  r1 <- lays[[1L]]
+  K <- length(cmps)
+  h <- ifelse(r1$head, 1L, K)
+  # (a row's lines 0.9 of a line apart, so that the digits of two lines stand
+  # clear of each other (at 0.75 of a line they touched) and are still seen as
+  # a pair, 1.3 lines from the next pair; a heading row has 0.75 of a line.
+  # The figure's height in lines: a report's figure is rtfreporter's native
+  # size, 5 in high, which leaves 3.8 in for the panel; at 0.147 in a line it
+  # holds 26 of them)
+  step <- 0.9
+  e <- ifelse(r1$head, 0.75, step * (K - 1) + 1.3)
+  height <- sum(e) - 0.25
+  if (height > 26) {
+    stop(sprintf("forest_hr(): %d comparisons of %d rows are %.0f lines high, more than a page holds (26); use compare_layout = \"pages\".",
+                 K, nrow(r1), height), call. = FALSE)
+  }
+  y0 <- height - c(0, cumsum(e))[seq_along(e)]
+  top <- height + 1
+  ax <- do.call(rbind, lapply(seq_len(nrow(r1)), function(i) {
+    j <- seq_len(h[[i]])
+    data.frame(y = y0[[i]] - step * (j - 1L), ly = y0[[i]] - step * (h[[i]] - 1L) / 2,
+               left = ifelse(j == 1L, r1$label[[i]], ""),
+               first = j == 1L, head = r1$head[[i]],
+               right = vapply(j, function(jj) if (r1$head[[i]]) "" else lays[[jj]]$txt[[i]], ""),
+               stringsAsFactors = FALSE)
+  }))
+  pts <- do.call(rbind, lapply(seq_len(nrow(r1)), function(i) {
+    if (r1$head[[i]]) return(NULL)
+    do.call(rbind, lapply(seq_len(K), function(j) {
+      x <- lays[[j]][i, c("estimate", "conf.low", "conf.high", "n_obs"), drop = FALSE]
+      x$y <- y0[[i]] - step * (j - 1L)
+      x$comparison <- factor(names_k[[j]], levels = names_k)
+      x
+    }))
+  }))
+  pts <- pts[is.finite(pts$estimate), , drop = FALSE]
+  o <- pp_default_options("forest")
+  opt <- function(k, d) { x <- o[[k]]; if (is.null(x) || identical(x, "")) d else x }
+  base_size <- as.numeric(opt("base_size", 10))
+  line_width <- as.numeric(opt("line_width", 0.5))
+  pal <- stats::setNames(rep_len(unname(tfl_fig_palettes()[["treatment"]]), K), names_k)
+  shapes <- stats::setNames(rep_len(c(15L, 16L, 17L, 18L, 8L, 3L), K), names_k)
+  y_labels <- if (isTRUE(p$bold_headings)) {
+    as.expression(Map(function(l, hd) {
+      if (hd) bquote(bold(.(l))) else if (startsWith(l, " ")) bquote(phantom("MM") * .(trimws(l))) else l
+    }, ax$left, ax$head))
+  } else ax$left
+  g <- ggplot2::ggplot(pts, ggplot2::aes(x = .data$estimate, y = .data$y, colour = .data$comparison,
+                                         shape = .data$comparison)) +
+    ggplot2::geom_vline(xintercept = 1, linetype = opt("ref_linetype", "dashed"),
+                        colour = opt("ref_line_colour", "grey50"),
+                        linewidth = as.numeric(opt("ref_line_width", 0.5))) +
+    (if (length(p$ref_x)) {
+      ggplot2::geom_vline(xintercept = p$ref_x, linetype = opt("ref_linetype", "dashed"),
+                          colour = opt("ref_line_colour", "grey50"),
+                          linewidth = as.numeric(opt("ref_line_width", 0.5)))
+    }) +
+    ggplot2::geom_errorbar(ggplot2::aes(xmin = .data$conf.low, xmax = .data$conf.high),
+                           orientation = "y", width = as.numeric(opt("errorbar_width", 0.25)),
+                           linewidth = line_width, na.rm = TRUE)
+  g <- g + if (isTRUE(p$size_by_n)) {
+    ggplot2::geom_point(ggplot2::aes(size = .data$n_obs), na.rm = TRUE)
+  } else {
+    ggplot2::geom_point(size = as.numeric(opt("point_size", 2.5)), na.rm = TRUE)
+  }
+  if (isTRUE(p$size_by_n)) g <- g + ggplot2::scale_size_area(max_size = 4, guide = "none")
+  base_size_fav <- base_size / ggplot2::.pt * 0.8
+  if (!is.null(p$favours)) {
+    g <- g + ggplot2::annotate("text", x = c(1, 1), y = -0.3, label = paste0(c("", "  "), p$favours, c("  ", "")),
+                               hjust = c(1, 0), size = base_size_fav, colour = "black")
+  }
+  given <- .forest_hr_limits(p$x_min, p$x_max)
+  ends <- .forest_hr_arrows(pts, lim)
+  if (nrow(ends)) {
+    ends$comparison <- pts$comparison[match(ends$y, pts$y)]
+    g <- g + ggplot2::geom_segment(ggplot2::aes(x = .data$x, xend = .data$xend, y = .data$y, yend = .data$y),
+                                   data = ends, inherit.aes = FALSE, linewidth = line_width,
+                                   arrow = grid::arrow(length = grid::unit(2, "mm")))
+  }
+  g +
+    ggplot2::scale_colour_manual(values = pal, name = NULL) +
+    ggplot2::scale_shape_manual(values = shapes, name = NULL) +
+    ggplot2::scale_x_log10(breaks = p$x_breaks %||% ggplot2::waiver(), limits = lim,
+                           oob = function(x, ...) x,
+                           expand = if (length(given)) ggplot2::expansion() else ggplot2::waiver()) +
+    ggplot2::scale_y_continuous(breaks = c(ax$ly[ax$first], top), labels = c(y_labels[ax$first], p$heading %||% ""),
+                                limits = c(if (is.null(p$favours)) 0.5 else -0.9, top + 0.3),
+                                expand = ggplot2::expansion(add = 0.1),
+                                sec.axis = ggplot2::dup_axis(breaks = c(ax$y, top),
+                                                             labels = c(ax$right, attr(r1, "heading")),
+                                                             name = NULL)) +
+    ggplot2::labs(x = .fig_wrap_title(p$x_label %||% paste("Hazard Ratio", ci), w), y = NULL) +
+    .fig_fn_theme(opt("theme", "boxed"), base_size) +
+    ggplot2::theme(axis.text.y.left = ggplot2::element_text(hjust = 0),
+                   axis.text.y.right = ggplot2::element_text(hjust = 0, family = "mono"),
+                   axis.ticks.y = ggplot2::element_blank(),
+                   legend.position = "bottom")
+}
+
 
 # The arrows of the intervals that go beyond the axis's ends `lim`: a row
 # each, the last 4% of the axis (log) up to the end (an interval that is
@@ -673,23 +840,43 @@ forest_hr <- function(ard, params = list(), codelists = NULL) {
     v <- val[cond == cnd & arm %in% a_lv & sn == s]
     if (length(v)) v[[1L]] else NA_real_
   }
-  # the arms compared with the reference: those with an interval
+  # the arms compared with the reference: those with an interval; the
+  # reference: the arm with none (an ARD of three groups or more holds each
+  # pair's model, the reference's rows once)
   arms <- unique(arm[!is.na(arm) & sn == "conf.low" & !is.na(val)])
   if (is.null(compare)) {
     if (!length(arms)) stop("forest_hr(): the HR rows have no arm with an interval.", call. = FALSE)
-    compare <- arms[[1L]]
-  } else if (!compare %in% arms) {
+    compare <- arms
+  } else if (!all(compare %in% arms)) {
     stop(sprintf("forest_hr(): `compare` (%s) is the reference arm or not an arm of the HR rows; one of %s.",
-                 compare, paste(arms, collapse = ", ")), call. = FALSE)
+                 paste(setdiff(compare, arms), collapse = ", "), paste(arms, collapse = ", ")), call. = FALSE)
   }
+  comparison <- compare
+  refs <- setdiff(unique(arm[!is.na(arm)]), arms)
+  key <- data.frame(subgroup = sub[match(conds, cond)], level = lvl[match(conds, cond)], stringsAsFactors = FALSE)
+  one <- function(cmp) {
+    .forest_hr_rows_one(cmp, key, conds, cond, arm, sn, val, get, refs, n_by_arm, cell, min_events)
+  }
+  out <- if (length(comparison) == 1L) one(comparison) else {
+    parts <- lapply(comparison, function(cmp) { r <- one(cmp); r$comparison <- cmp; r })
+    do.call(rbind, parts)
+  }
+  attr(out, "comparison") <- comparison
+  attr(out, "reference") <- if (length(refs)) refs[[1L]]
+  out
+}
+
+# The rows of one comparison arm; its N is the pair's own: the arm's n_obs and
+# the reference's together
+.forest_hr_rows_one <- function(comparison, key, conds, cond, arm, sn, val, get, refs, n_by_arm, cell, min_events) {
   out <- data.frame(
-    subgroup = sub[match(conds, cond)], level = lvl[match(conds, cond)],
-    estimate = vapply(conds, get, 0, a_lv = compare, s = "estimate", USE.NAMES = FALSE),
-    conf.low = vapply(conds, get, 0, a_lv = compare, s = "conf.low", USE.NAMES = FALSE),
-    conf.high = vapply(conds, get, 0, a_lv = compare, s = "conf.high", USE.NAMES = FALSE),
+    subgroup = key$subgroup, level = key$level,
+    estimate = vapply(conds, get, 0, a_lv = comparison, s = "estimate", USE.NAMES = FALSE),
+    conf.low = vapply(conds, get, 0, a_lv = comparison, s = "conf.low", USE.NAMES = FALSE),
+    conf.high = vapply(conds, get, 0, a_lv = comparison, s = "conf.high", USE.NAMES = FALSE),
     # the model's subjects: its arms' n_obs together
     n_obs = vapply(conds, function(cnd) {
-      v <- val[cond == cnd & !is.na(arm) & sn == "n_obs"]
+      v <- val[cond == cnd & !is.na(arm) & arm %in% c(comparison, refs) & sn == "n_obs"]
       # (a condition with no record: one n_obs of no arm, 0)
       if (!length(v)) v <- val[cond == cnd & sn == "n_obs"]
       if (length(v)) sum(v) else NA_real_
@@ -704,8 +891,7 @@ forest_hr <- function(ard, params = list(), codelists = NULL) {
   txt <- eval(str2lang(.forest_hr_cell_code(cell)), c(as.list(out), list(fmt_num = .fmt_num)), baseenv())
   out$txt <- ifelse(ok, txt, "NE")
   if (!is.null(min_events)) {
-    # (the reference arm: the one with no interval in any row)
-    two <- c(compare, setdiff(arm[!is.na(arm) & sn == "n_event"], arms))
+    two <- c(comparison, refs)
     ev <- vapply(conds, function(cnd) {
       v <- val[cond == cnd & arm %in% two & sn == "n_event"]
       if (length(v)) sum(v) else NA_real_
@@ -716,7 +902,6 @@ forest_hr <- function(ard, params = list(), codelists = NULL) {
     ok <- ok & !few
   }
   out[!ok, c("estimate", "conf.low", "conf.high")] <- NA_real_
-  attr(out, "compare") <- compare
   out
 }
 
@@ -743,9 +928,10 @@ forest_hr <- function(ard, params = list(), codelists = NULL) {
 
 # The rows drawn: a heading above each subgroup's levels (the levels
 # indented), the overall row `overall_label`; y from the top; `hr_header`
-# the hazard ratio column's heading, `n_text` whether N is a column
+# the hazard ratio column's heading, `n_text` whether N is a column; `pad_to`
+# the least widths of the text columns
 .forest_hr_layout <- function(est, subgroup_labels = NULL, n_by_arm = NULL, hr_header = "HR (95% CI)",
-                              n_text = TRUE, overall_label = "All subjects") {
+                              n_text = TRUE, overall_label = "All subjects", pad_to = NULL) {
   all <- est$subgroup == "ALL"
   subs <- unique(est$subgroup[!all])
   lab <- .forest_sub_labels(subs, subgroup_labels)
@@ -779,7 +965,11 @@ forest_hr <- function(ard, params = list(), codelists = NULL) {
             stats::setNames(list(rows$txt), hr_header))
   pad <- function(x, w) formatC(x, width = -w)
   w <- vapply(names(cols), function(k) max(nchar(c(k, cols[[k]]))), 0)
+  # (`pad_to`: the columns' widths of the other comparisons, so that all
+  # are as wide as the widest)
+  if (length(pad_to) == length(w)) w <- pmax(w, pad_to)
   rows$txt <- do.call(paste, c(Map(pad, cols, w), sep = "  "))
   attr(rows, "heading") <- paste(unlist(Map(pad, names(cols), w)), collapse = "  ")
+  attr(rows, "widths") <- unname(w)
   rows
 }
