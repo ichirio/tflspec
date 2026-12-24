@@ -151,6 +151,11 @@
   # analysis's formats reads, R/format_sets.R)
   ard$format_sets <- .study_format_sets(study)
   spec <- .tfl_ard_spec(ard, blank_notes = FALSE)
+  # (a nested variable's missing row: the parent's level as the table prints it,
+  # as the code the data hold)
+  if ("missing_under" %in% names(spec$analyses)) {
+    spec$analyses$missing_under <- .missing_under_codes(spec$analyses, .study_codelists(study))
+  }
   # (the study's ADaM metadata, for the datasets of its catalog: the levels
   # study$adam has, which the program's own reads put on too, and its
   # fingerprint counts)
