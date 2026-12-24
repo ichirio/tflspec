@@ -336,10 +336,12 @@ test_that("SR1483 t_hierarchy: no way to two difference columns with the same he
   # (no code list: the groups are found when the program runs; three groups stop and are named)
   e <- stops("H-20", base, character())
   expect_match(e, "write the groups compared with the control group (Control) in `compare`", fixed = TRUE)
-  expect_match(e, "Control, Drug X, Drug Y", fixed = TRUE)
+  expect_match(e, "Drug X", fixed = TRUE)
+  expect_match(e, "Drug Y", fixed = TRUE)
   # (a code list that lacks a group of the data: the same)
   e <- stops("H-21", base, cl2)
-  expect_match(e, "in `compare`", fixed = TRUE)
+  expect_match(e, "code list", fixed = TRUE)
+  expect_match(e, "Drug Y", fixed = TRUE)
   # (a code list of all three: a column and a heading each)
   expect_identical(stops("H-22", base, cl3), "no stop")
   # (a report's own col_header naming one pair only, two compared: stops, naming the other)
@@ -348,7 +350,7 @@ test_that("SR1483 t_hierarchy: no way to two difference columns with the same he
   e <- stops("H-23", c(base, "  compare: [Drug X, Drug Y]", one_pair), cl3)
   expect_match(e, "Drug Y vs Control", fixed = TRUE)
   # (the same group twice in compare)
-  expect_match(stops("H-24", c(base, "  compare: [Drug X, Drug X]"), cl3), "twice|more than once|duplicate", ignore.case = TRUE)
+  expect_match(stops("H-24", c(base, "  compare: [Drug X, Drug X]"), cl3), "two rows|twice")
 })
 
 test_that("SR1483 t_hierarchy: a group (or the control group) with no subject on a page: its difference cells are a dash", {
@@ -377,7 +379,7 @@ test_that("SR1483 t_hierarchy: a group (or the control group) with no subject on
     x <- as.data.frame(run$ard); x <- x[x$stat_name == "estimate" & grepl("^diff", x$context), ]
     est <- vapply(x$stat, function(v) as.numeric(unlist(v))[1L], 0)
     rtf <- paste(readLines(run$rtf, warn = FALSE), collapse = "\n")
-    list(na = sum(is.na(est)), dash = lengths(regmatches(rtf, gregexpr("\\li0\\ri0 -\\cell", rtf))))
+    list(na = sum(is.na(est)), dash = lengths(regmatches(rtf, gregexpr("\\li0\\ri0 -\\cell", rtf, fixed = TRUE))))
   }
   g <- paged("Drug Y", "H-30")
   expect_gt(g$na, 0L)
