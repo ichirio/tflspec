@@ -37,9 +37,8 @@ the \code{"{name}"} spots of the template's \verb{data:} rows, analysis items,
 content and page, and merges the report's own \verb{data:} rows into the
 template's by id, key by key -- but a report row's \verb{where:} is added to the
 template's conditions (both hold) and its \verb{then:} runs before the template's
-step (\verb{!unset} takes the template's away); a report row with
-\verb{code:} makes the whole
-data, and replaces the template's row of its id.  The result is a plain
+step (\code{!unset} takes the template's away); a report row with
+\verb{code:} makes the whole data, and replaces the template's row of its id.  The result is a plain
 report SPEC, as \code{\link[=tfl_read_output]{tfl_read_output()}} reads one.
 }
 \details{
@@ -108,7 +107,7 @@ derived name stops: a name inside \code{t} means one thing.}
 rows): each row's column \code{k} the name, its column \code{v} the value, in
 the rows' order.  A row without \code{k} gives nothing; one
 without \code{v} gives nothing for its name.  A name twice stops.  With
-\verb{indent: i}, the value is a text and the row's column \code{i} how many
+\code{indent: i}, the value is a text and the row's column \code{i} how many
 levels it is indented (a whole number; left out, 0): four
 non-breaking spaces a level, as rtfreporter's \code{plan_stub()}.}
 \item{\verb{given: [name, ...]}}{\code{TRUE} when the report itself set any of
