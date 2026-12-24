@@ -5,7 +5,7 @@
 # column headers, f_km's summary table and p-values, f_forest_hr, f_rate_plot,
 # f_scatter_ref and t_by_visit's blank rows are tested with their own branches.
 
-v1_dir <- function() system.file("series", "tflspec_v1", package = "tflspec")
+v1_dir <- function() tfl_series_dir("tflspec_v1")
 v1_tpl <- function(name) .series_read_yaml(file.path(v1_dir(), "templates", paste0(name, ".yml")))
 v1_names <- function() sub("[.]yml$", "", list.files(file.path(v1_dir(), "templates"), "[.]yml$"))
 
