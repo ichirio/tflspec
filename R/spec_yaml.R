@@ -1355,7 +1355,19 @@ tfl_write_output <- function(x, path) {
 .yaml_out_handlers <- function() {
   list(tfl_r = function(x) structure(as.character(x), tag = "!r"),
        tfl_unset = .unset_out,
-       logical = .yaml_logical)
+       logical = .yaml_logical,
+       numeric = .yaml_number)
+}
+
+# a whole number is written as a whole number (`50`, not `50.0`, which is
+# what yaml writes for a double); it reads back as the same number.  A
+# value with a decimal, an NA or one past the integer range is written as it is.
+.yaml_number <- function(x) {
+  if (length(x) && is.double(x) && all(is.finite(x)) && all(x == round(x)) &&
+      all(abs(x) < .Machine$integer.max)) {
+    storage.mode(x) <- "integer"
+  }
+  x
 }
 
 # the plain list a tfl_output is written as (NA scalars left out; a
