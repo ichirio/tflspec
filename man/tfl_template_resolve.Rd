@@ -91,7 +91,8 @@ name.  The operations (one a name; another key stops):
 \item{\verb{if: x, then: a, else: b}}{\code{a} when \code{x} is something (not
 nothing, \code{FALSE}, \code{""} or empty), else \code{b} (default nothing).  With
 \code{is: v}, when \code{x} is the value \code{v}; with \code{has: v}, when the list
-\code{x} holds the value \code{v} (text, after \code{as.character()}).  An
+\code{x} holds the value \code{v} (text, after \code{as.character()}; \code{v} is filled
+in, as \code{{name}}).  An
 \verb{if:} takes \verb{is:} or \verb{has:}, not both.}
 \item{\code{last: x}}{the last element of the list \code{x}.}
 \item{\code{but_last: x}}{all but the last (nothing for fewer than two).}
