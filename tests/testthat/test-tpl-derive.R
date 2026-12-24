@@ -160,3 +160,18 @@ test_that("SR0917 SR0919 SR0920 derive: first and rest of a list; each's {index}
   expect_identical(e$from2, c("2", "3"))
   expect_identical(e$tok, c("{col2}", "{col3}"))
 })
+
+test_that("SR1255 derive: pick from a map, else a second map, else the name; one plain text holds for every name", {
+  env <- list(h = c("A", "B", "C"), m = list(B = "b"), d = list(C = "c"), word = "w", none = NULL)
+  e <- derive_run(list(
+    maps = list(pick = "{h}", from = "{m}", "else" = "{d}"),
+    from_word = list(pick = "{h}", from = "{word}", "else" = "{d}"),
+    else_word = list(pick = "{h}", from = "{m}", "else" = "x"),
+    no_from = list(pick = "{h}", from = "{none}", "else" = "x"),
+    one_name = list(pick = "{word}", from = "{m}", "else" = "x")), env)
+  expect_identical(e$maps, c("A", "b", "c"))
+  expect_identical(e$from_word, c("w", "w", "w"))
+  expect_identical(e$else_word, c("x", "b", "x"))
+  expect_identical(e$no_from, c("x", "x", "x"))
+  expect_identical(e$one_name, "x")
+})
