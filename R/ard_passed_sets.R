@@ -68,7 +68,7 @@
     "%s: cardx %s's %s() gives %s %s itself; written in `args` too it",
     "reaches that call twice and the analysis stops (the ARD holds the",
     "error, the table's cells are empty)"),
-    tag, utils::packageVersion("cardx"), sub("^.*::", "", call),
+    tag, .pkg_version("cardx"), sub("^.*::", "", call),
     paste0(to, "()", collapse = " / "),
     paste0("`", own, "`", collapse = ", "))
 }
@@ -91,7 +91,7 @@
   sprintf(paste(
     "%s: cardx %s's %s() has no argument %s, and passes it on to %s, which",
     "has none either (it has: %s); it would be ignored"),
-    tag, utils::packageVersion("cardx"), sub("^.*::", "", call),
+    tag, .pkg_version("cardx"), sub("^.*::", "", call),
     paste0("`", bad, "`", collapse = ", "), paste0(to, "()", collapse = " / "),
     paste(setdiff(has, c("x", "y", "data", "paired", "ci", "...")),
           collapse = ", "))
@@ -107,7 +107,7 @@
   sprintf(paste(
     "%s: cardx %s's %s() has no argument %s, and passes it on to smd::smd(),",
     "which has none either (it has: %s); the analysis would stop on it"),
-    tag, utils::packageVersion("cardx"), sub("^.*::", "", call),
+    tag, .pkg_version("cardx"), sub("^.*::", "", call),
     paste0("`", bad, "`", collapse = ", "),
     paste(setdiff(fm, c("x", "g", "w", "na.rm", "std.error")), collapse = ", "))
 }

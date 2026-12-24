@@ -225,7 +225,7 @@ tfl_setup_program <- function(file, meta = list(), study = NULL, ard = NULL,
                               attached = character(), study_code = TRUE,
                               fig_libs = character(), layout = tfl_study_layout(),
                               date = Sys.Date(),
-                              generator = paste("tflspec", utils::packageVersion("tflspec")),
+                              generator = paste("tflspec", .pkg_version("tflspec")),
                               series_fns = NULL) {
   fn <- "tfl_setup_program()"
   # (the values as the caller has them: worked out before the context is set)
@@ -529,6 +529,10 @@ tfl_setup_program <- function(file, meta = list(), study = NULL, ard = NULL,
 # designed figures': ggsurvfit for a KM ...), the company's figure style
 # (tfl_fig_setup_code()), and fig_sized(), a figure at its size on the
 # page
+# the packages every figure program attaches (fig_setup.R); a figure's own
+# code in a session meets them too (.own_code_parent())
+.fig_setup_libs <- c("ggplot2", "patchwork", "dplyr")
+
 .setup_fig <- function(standards, fig_libs, layout, date) {
   # (a table the company has not given: tflspec's own)
   pick <- function(key, part) {
@@ -542,8 +546,7 @@ tfl_setup_program <- function(file, meta = list(), study = NULL, ard = NULL,
   at <- match(FALSE, grepl("^#", code), nomatch = length(code) + 1L) - 1L
   rest <- utils::tail(code, length(code) - at)
   rest <- rest[cumsum(nzchar(rest)) > 0L]
-  libs <- c("ggplot2", "patchwork", "dplyr")
-  libs <- c(libs, sort(setdiff(unique(as.character(fig_libs)), libs)))
+  libs <- c(.fig_setup_libs, sort(setdiff(unique(as.character(fig_libs)), .fig_setup_libs)))
   c(utils::head(code, at),
     if (at) "",
     "# the study's setup: the company's, the study's folders and id, your own",
