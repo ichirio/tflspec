@@ -113,6 +113,8 @@ rp_p <- list(row_var = "AEDECOD", risk_diff_arms = c("Drug X", "Control"))
 # the parts of a rate plot, side by side: 1 the row names, 2 the groups'
 # percentages, 3 the differences, 4 the text columns (when it has any)
 rp_part <- function(g, k) c(g$patches$plots, list(g))[[k]]
+# a short last page holds the four parts in a plot of their own, above a spacer
+rp_page <- function(g) if (inherits(g$patches$plots[[1L]], "patchwork")) g$patches$plots[[1L]] else g
 
 test_that("SR1045 SR1046 SR1047 SR1048 SR1049 SR1050 f_rate_plot: layout, parts, data rows, required and default arguments", {
   rep <- function(tpl) list(id = "X", kind = "figure", template = c(list(name = "tflspec_v1/f_rate_plot"), tpl))
@@ -336,12 +338,13 @@ test_that("SR1080 SR1087 SR1088 SR1089 rate_plot: more rows than max_rows go to 
   ard$variable_level[ard$variable_level == "T7"] <- "A much longer name of a row"
   pg <- rate_plot(ard, c(rp_p, list(max_rows = 3, n_by_arm = "Drug X")))
   expect_length(pg, 3L)
-  expect_identical(vapply(pg, function(p) nrow(rp_part(p, 3L)$data), 0L), c(3L, 3L, 1L))
-  lim <- function(p, k) rp_part(p, k)$scales$get_scales("x")$limits
+  expect_identical(vapply(pg, function(p) nrow(rp_part(rp_page(p), 3L)$data), 0L), c(3L, 3L, 1L))
+  lim <- function(p, k) rp_part(rp_page(p), k)$scales$get_scales("x")$limits
   for (k in 2:4) expect_identical(lim(pg[[1L]], k), lim(pg[[3L]], k))
   # (the same widths on every page: the longest name is on one page only)
-  expect_identical(pg[[1L]]$patches$layout$widths, pg[[3L]]$patches$layout$widths)
-  expect_identical(rp_part(pg[[3L]], 3L)$data$y, rp_part(pg[[1L]], 3L)$data$y[1L])
+  expect_identical(pg[[1L]]$patches$layout$widths, rp_page(pg[[3L]])$patches$layout$widths)
+  # (the last page's row is at the top of its figure, as the first row of a full page is)
+  expect_identical(rp_part(rp_page(pg[[3L]]), 3L)$data$y, 1)
   # no more rows than max_rows: one plot, not a list
   expect_s3_class(rate_plot(ard, rp_p), "ggplot")
 })
@@ -445,4 +448,17 @@ test_that("SR1064 rate_plot: the two figures side by side clip alike, so their f
   skip_if_not_installed("patchwork")
   g <- rate_plot(rp_fake(c("T1", "T2"), 1:2, 2:1, rp_rd(c(0.1, -0.1))), rp_p)
   expect_identical(rp_part(g, 2L)$coordinates$clip, rp_part(g, 3L)$coordinates$clip)
+})
+
+test_that("SR1089 rate_plot: the last page with fewer rows is only as high as its rows, a row as high as on the other pages", {
+  skip_if_not_installed("patchwork")
+  terms <- paste0("T", 1:7)
+  ard <- rp_fake(terms, 1:7, 7:1, rp_rd(seq(0.3, -0.3, length.out = 7)))
+  pg <- rate_plot(ard, c(rp_p, list(max_rows = 3)))
+  # (the last page has one row: nothing is cut)
+  last <- pg[[3L]]
+  expect_identical(as.numeric(last$patches$layout$heights), c(1.8, 2))
+  expect_identical(nrow(rp_part(rp_page(last), 3L)$data), 1L)
+  # a full page is drawn as before
+  expect_null(pg[[1L]]$patches$layout$heights)
 })

@@ -328,9 +328,13 @@ rate_plot <- function(ard, params = list(), codelists = NULL) {
 # same row places
 .rate_plot_page <- function(page, sh, slots, p, arms, tc, ci, w, widths, opt, base_size, arm_lab, panel_in = 4) {
   n <- nrow(page)
-  y <- fig_page_y(n, slots)
+  # a last page with fewer rows than the others: its figures are only as high
+  # as its rows (the row as high as on the other pages), the room left empty
+  # below them, under the axis titles, favours texts and legend
+  short <- !is.null(slots) && n < slots
+  y <- fig_page_y(n, if (!short) slots)
   page$y <- as.numeric(y)
-  top <- max(c(n, slots)) + 1
+  top <- max(c(n, if (!short) slots)) + 1
   ylim <- c(0.5, top + 0.3)
   ybrk <- c(page$y, top)
   text_size <- base_size * 0.8 / ggplot2::.pt
@@ -409,5 +413,10 @@ rate_plot <- function(ard, params = list(), codelists = NULL) {
       yscale() + ggplot2::labs(x = NULL, y = NULL) + theme_all + bare
   }
   g <- patchwork::wrap_plots(parts, nrow = 1L, widths = widths[seq_along(parts)], guides = "collect")
+  if (short) {
+    # (the panels' heights go as the y ranges: n + 0.8 rows, and the rest of the page's slots + 0.8)
+    g <- patchwork::wrap_plots(g, patchwork::plot_spacer(), ncol = 1L, heights = c(n + 0.8, slots - n),
+                               guides = "collect")
+  }
   g & ggplot2::theme(legend.position = p$legend_position)
 }
