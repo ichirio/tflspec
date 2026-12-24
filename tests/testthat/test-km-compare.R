@@ -105,7 +105,7 @@ test_that("SR0939 f_km compare: only the listed groups are compared; one the dat
   for (id in c("F-KX", "F-KR")) {
     e <- tryCatch({ w <- setwd(d); on.exit(setwd(w)); suppressWarnings(suppressMessages(tfl_build_ard(st, output_id = id))); NULL },
                   error = function(e) conditionMessage(e))
-    expect_match(if (is.null(e)) "" else e, "Give the groups to compare in `compare`")
+    expect_match(if (is.null(e)) "" else e, "Give the comparison groups in `compare`")
     expect_match(if (is.null(e)) "" else e, "groups of TRT01A in the data are")
   }
 })

@@ -358,8 +358,8 @@ params:
     step: analysis
     tier: usual
     label: {en: "Control group", ja: "対照群"}
-    description: "The group the summary's hazard ratios (hr, hr_ci) are against, each from the records of that group and this one; required with them, no default - an arm no record has stops the report, naming the groups the data have. The log-rank p-value needs none. The order of the groups in the legend does not change."
-    help: {ja: "要約のハザード比（hr・hr_ci）の対照群。各群のハザード比は、その群と対照群のレコードだけで求める。hr か hr_ci がある時は必須で、デフォルトはない。データにない群を指定すると、データにある群を示して止まる。log-rank 検定の p 値には要らない。凡例の群の順は変えない。"}
+    description: "The control group of the summary's hazard ratios (hr, hr_ci) and p-values (pvalue): each compared group against it, from the records of that group and this one. Required for hr and hr_ci, no default; a group no record has stops the report, naming the groups the data have. With pvalue alone: written - one log-rank test of each group against it; not written - the one test of all the groups. The order of the groups in the legend does not change."
+    help: {ja: "要約のハザード比（hr・hr_ci）と p 値（pvalue）の対照群。比べる群ごとに、その群と対照群のレコードだけで求める。hr か hr_ci がある時は必須で、デフォルトはない。データにない群を指定すると、データにある群を示して止まる。pvalue だけの時は、書けば各群と対照群の log-rank 検定を 1 つずつ、書かなければ全部の群の検定を 1 つ。凡例の群の順は変えない。"}
   compare:
     type: list<level>
     input: pick
@@ -368,8 +368,8 @@ params:
     default: ~
     step: analysis
     tier: usual
-    label: {en: "Groups to compare", ja: "比べる群"}
-    description: "The groups compared with ref_group (the summary's hazard ratios and p-values), in this order; leave it out for every other group. A group the data lack, or ref_group itself, stops the report, naming the groups. The curves and the table's n, events and medians keep every group. Needs ref_group."
+    label: {en: "Groups compared", ja: "比べる群"}
+    description: "The groups compared with the control group (ref_group): the summary's hazard ratios and p-values, each from the records of that group and the control group; in this order. Not written - every other group. A group the data lack, or the control group itself, stops the report, naming the groups. The curves and the table's n, events and medians keep every group. Needs ref_group."
     help: {ja: "`ref_group` と比べる群（要約のハザード比と p 値）。この順に並ぶ。書かない時は、対照群以外のすべての群。データにない群や対照群そのものを書くと、群を示して止まる。曲線と、表の n・events・median は全部の群のまま。`ref_group` が要る。"}
   ties:
     type: enum[efron|breslow|exact]
@@ -524,7 +524,7 @@ check:
     message: "needs ref_group for hr and hr_ci: give the reference group, one of the values of {by}."
   - fail: {value: "{compare_no_ref}"}
     args: [compare]
-    message: "compare needs ref_group: give the reference group, one of the values of {by}."
+    message: "compare needs ref_group: give the control group, one of the values of {by}."
 data:
   - id: adsl_sub
     from: "{subject_from}"

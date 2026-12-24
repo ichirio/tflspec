@@ -436,9 +436,9 @@ tfl_check_ref <- function(data, by, ref, arg = "ref", what = "reference group", 
     cmp <- as.character(unlist(compare))
     miss <- cmp[!cmp %in% g]
     if (length(miss) || r %in% cmp) {
-      stop(sprintf("Give the groups to compare in `compare`: %s. The groups of %s in the data are %s; the reference group is %s.",
+      stop(sprintf("Give the comparison groups in `compare`: %s. The groups of %s in the data are %s; the control group is %s.",
                    if (length(miss)) sprintf("%s %s not a group of the data", paste(miss, collapse = ", "), if (length(miss) == 1L) "is" else "are")
-                   else sprintf("%s is the reference group itself", r),
+                   else sprintf("%s is the control group itself", r),
                    by, paste(g, collapse = ", "), r), call. = FALSE)
     }
   }
