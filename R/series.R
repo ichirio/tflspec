@@ -188,8 +188,18 @@ tfl_series_read <- function(series, dir = NULL) {
 # a series's series.yml read from the folder `path` (a source's, or a
 # study's copy), as tfl_series_read() gives it
 .series_read_at <- function(path, series, fn) {
-  # (once a call, R/call_once.R: each report's resolve read its series)
-  .once("series", list(path, series, fn), function() .series_read_at_now(path, series, fn))
+  # (once a call, R/call_once.R: each report's resolve read its series; in a
+  # pass over reports one at a time, tfl_check_findings(), once for the
+  # session while series.yml's text is the same)
+  read <- function() .once("series", list(path, series, fn), function() .series_read_at_now(path, series, fn))
+  if (!isTRUE(.yaml_kept$on)) return(read())
+  file <- .series_spec_file(path)
+  key <- paste("series", path, series, fn, if (file.exists(file)) unname(tools::md5sum(file)), .yaml_kept$opts)
+  v <- .yaml_kept$values[[key]]
+  if (!is.null(v)) return(v[[1L]])
+  v <- read()
+  .yaml_kept$values[[key]] <- list(v)
+  v
 }
 .series_read_at_now <- function(path, series, fn) {
   file <- .series_spec_file(path)
