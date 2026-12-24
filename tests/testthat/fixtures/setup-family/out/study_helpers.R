@@ -888,6 +888,7 @@ ard_survdiff_pairs <- function(data, formula, ..., .pairs = NULL) {
              attr(stats::terms(formula), "term.labels"))
   g <- if (length(by)) as.character(data[[by]])
   others <- if (length(by) && .pairs %in% g) setdiff(unique(g[!is.na(g)]), .pairs)
+  # (one group or more besides the reference: the groups are named in the ARD)
   if (length(others) < 1L) return(fit(data))
   if (is.factor(data[[by]])) others <- intersect(levels(data[[by]]), others) else others <- sort(others)
   parts <- lapply(others, function(o) {

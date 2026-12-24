@@ -7,9 +7,9 @@
 #' list will get shorter.
 #'
 #' @name tflspec-for-tflplanner
-#' @aliases .adam_meta_used .adata_chain .adata_dataset .adata_of .adata_pop
-#'   .ai_adam_files .ai_asm_write .ai_assumption_value .ai_confirm_rows
-#'   .ai_data_paths .ai_data_paths_text .ai_facts_series
+#' @aliases .adam_meta_used .adata_chain .adata_dataset .adata_of
+#'   .adata_pop .ai_adam_files .ai_asm_write .ai_assumption_value
+#'   .ai_confirm_rows .ai_data_paths .ai_data_paths_text .ai_facts_series
 #'   .ai_folder_assumptions .ai_half_width .ai_has_widths .ai_id_key
 #'   .ai_id_regex .ai_id_type .ai_is_ja .ai_listing_functions
 #'   .ai_listing_widths_set .ai_one_line .ai_paths_from_ai .ai_read_adam
@@ -35,14 +35,14 @@
 #'   .series_style_below .series_template_file .series_template_rows
 #'   .series_templates .series_templates_dir .shell_code_of .spec_dir
 #'   .spec_kind_sheets .spec_version .split_bar .study_file .study_files
-#'   .study_part_file .study_path .study_rounding_option
-#'   .study_series_root .study_set_ids .study_spec_or_null .style_def_page
-#'   .style_series_default
-#'   .subject_data .subject_key .table_spec_problems .toc_fields
-#'   .tpl_args_placed .tpl_changed_args .tpl_is_file_name .tpl_is_style_name
-#'   .tpl_set_arg .tpl_set_fill .tpl_set_param .tpl_shown .tpl_source_in
-#'   .tpl_spec_in .tpl_spec_of .yaml_flow_tags .yaml_handlers
-#'   .yaml_out_handlers .yaml_read .yaml_read_file .yaml_write pp_shape_names
+#'   .study_part_file .study_path .study_rounding_option .study_series_root
+#'   .study_set_ids .study_spec_or_null .style_def_page
+#'   .style_series_default .subject_data .subject_key .table_spec_problems
+#'   .toc_fields .tpl_args_placed .tpl_changed_args .tpl_is_file_name
+#'   .tpl_is_style_name .tpl_set_arg .tpl_set_fill .tpl_set_param
+#'   .tpl_shown .tpl_source_in .tpl_spec_in .tpl_spec_of .yaml_flow_tags
+#'   .yaml_handlers .yaml_out_handlers .yaml_read .yaml_read_file
+#'   .yaml_write pp_shape_names
 #' @section .ch_frame() and .ch_lines():
 #' A column header's cells, and the line each cell stands on, for a header card
 #' that locks lines by the rule of `col_header`'s check.
@@ -150,9 +150,9 @@
 #' @rawNamespace export(.review_empty)
 #' @rawNamespace export(.review_finish)
 #' @rawNamespace export(.review_flat)
+#' @rawNamespace export(.review_kind_names)
 #' @rawNamespace export(.review_levels)
 #' @rawNamespace export(.review_rows)
-#' @rawNamespace export(.review_kind_names)
 #' @rawNamespace export(.review_source)
 #' @rawNamespace export(.review_templates)
 #' @rawNamespace export(.rounding_default)

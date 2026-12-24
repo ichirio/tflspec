@@ -32,7 +32,7 @@
 # The check's rows: one note a report naming its variables with no list
 .check_no_codelist_rows <- function(study, adam, ids, outs, get_df = NULL) {
   if (is.null(adam) || isFALSE(adam) || is.null(study$dir) || !length(ids)) return(.check_rows())
-  x <- tryCatch(suppressMessages(suppressWarnings(.ard_spec_of_study(study, any_record = FALSE)$spec)),
+  x <- tryCatch(suppressMessages(suppressWarnings(.check_ard_spec(study))),
                 error = function(e) NULL)
   an <- x$analyses
   if (is.null(an) || !nrow(an)) return(.check_rows())

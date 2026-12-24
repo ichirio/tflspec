@@ -165,6 +165,7 @@
                      .dr_strings(attr(res, "args"))), collapse = "\n")
       if (grepl(paste0("(?<![A-Za-z0-9_.])", gsub("([.])", "\\\\\\1", nm), "(?![A-Za-z0-9_])"), txt, perl = TRUE)) next
       out[[length(out) + 1L]] <- .check_rows(
+        rule = "K32",
         output_id = id, part = "template", item = paste0("data: ", nm), level = "warning",
         message = sprintf(paste0("the data row `%s` that the report adds is read by no analysis, no other data row ",
                                  "and no code. Make an analysis read it (`data: %s` in the analysis); to add only a ",
@@ -193,6 +194,7 @@
         says <- vapply(names(by_row), function(r) sprintf("%s read%s `%s`", paste(by_row[[r]], collapse = ", "),
                                                          if (length(by_row[[r]]) == 1L) "s" else "", r), "")
         out[[length(out) + 1L]] <- .check_rows(
+        rule = "K33",
           output_id = id, part = "template", item = paste0("analysis: ", paste(moved, collapse = ", "), ": data"),
           level = "warning",
           message = sprintf(paste0("the report gives only some of %s's analyses another `data:`, so they read ",
@@ -218,6 +220,7 @@
     text <- function(r) gsub("\\s+", " ", trimws(paste(.dr_strings(rows_t[[match(r, .dr_ids(rows_t))]][["then"]]), collapse = " ")))
     says <- paste0("`", vapply(holders, text, ""), "`", if (length(holders) > 1L) paste0(" (in `", holders, "`)"))
     out[[length(out) + 1L]] <- .check_rows(
+        rule = "K35",
       output_id = id, part = "template", item = paste0("analysis: ", a, ": data"), level = "warning",
       message = sprintf(paste0("in the template %s reads `%s`, whose %s %s; the report moved it to `%s`, which has no such step: ",
                                "write it under `%s`'s `then:`, or make the row `from: %s`."),

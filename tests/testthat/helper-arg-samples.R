@@ -256,6 +256,8 @@ as_special <- list(
   `tflspec_v1/f_km.time` = function() list("ADY"),
   `tflspec_v1/f_km.censor` = function() list("PARAMN"),
   `tflspec_v1/f_km.conf_level` = function() list(0.9),
+  `tflspec_v1/f_km.compare` = function() list("Drug X"),
+  `tflspec_v1/f_km.ref_group` = function() list("Control"),
   `tflspec_v1/f_forest_hr.conf_level` = function() list(0.9),
   # (a log axis about 1; a text of the row's statistics)
   `tflspec_v1/f_forest_hr.x_min` = function() list(0.2),

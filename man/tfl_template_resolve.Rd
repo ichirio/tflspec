@@ -91,7 +91,8 @@ name.  The operations (one a name; another key stops):
 \item{\verb{if: x, then: a, else: b}}{\code{a} when \code{x} is something (not
 nothing, \code{FALSE}, \code{""} or empty), else \code{b} (default nothing).  With
 \code{is: v}, when \code{x} is the value \code{v}; with \code{has: v}, when the list
-\code{x} holds the value \code{v} (text, after \code{as.character()}).  An
+\code{x} holds the value \code{v} (text, after \code{as.character()}; \code{v} is filled
+in, as \code{{name}}).  An
 \verb{if:} takes \verb{is:} or \verb{has:}, not both.}
 \item{\code{last: x}}{the last element of the list \code{x}.}
 \item{\code{but_last: x}}{all but the last (nothing for fewer than two).}
@@ -129,6 +130,10 @@ text in the map \code{m}, else in the map \code{d}, else the name itself.}
 \item{\code{label: x}}{the label of the variable named \code{x}: the study's code
 list \code{variable} (its codes the variables' names), else the name
 itself.}
+\item{\verb{header: x, auto: a, fit_keys: k, fit_must: m}}{a table's column header: the cells \code{x}
+(the report's \code{col_header}, else the template's default) when they have a line or a cell for every
+column variable \code{k} and column \code{m}, else the automatic cells \code{a}; a header the report itself
+writes is used as it is (its misfit stops, the check of \code{col_header}).}
 \item{\code{percent: x}}{the number \code{x} as percent, without the sign: \code{"95"}
 for 0.95 (a confidence level in a title).}
 }

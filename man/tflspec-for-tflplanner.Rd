@@ -92,6 +92,7 @@
 \alias{.review_empty}
 \alias{.review_finish}
 \alias{.review_flat}
+\alias{.review_kind_names}
 \alias{.review_levels}
 \alias{.review_rows}
 \alias{.review_source}
