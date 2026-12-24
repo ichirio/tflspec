@@ -69,6 +69,30 @@ tfl_fig_page_size <- function(spec, output_id = NULL, native = c(6.5, 4.5)) {
     v <- suppressWarnings(as.numeric(v %||% NA))
     if (length(v) != 1L || is.na(v)) d else v
   }
+  b <- .fig_body_in(pg)
+  # a line: the page's font size (half-points; rtfreporter's 9 pt) and a
+  # little leading; a line between the titles and the figure, and the
+  # figure and the footnotes
+  line_in <- b$line_in
+  body <- c(b$width, max(b$height - (lines + 2L) * line_in, 1))
+  cell <- list(tryCatch(.fig_size_cell(r$figure_width_in), error = function(e) NA),
+               tryCatch(.fig_size_cell(r$figure_height_in), error = function(e) NA))
+  mode <- vapply(cell, function(v) if (identical(v, "fit")) "fit" else
+    if (is.na(v)) "native" else "fixed", "")
+  size <- vapply(1:2, function(k) switch(mode[k], fit = body[k], native = native[k],
+                                         as.numeric(cell[[k]])), 1)
+  list(width_in = round(size[1L], 2L), height_in = round(size[2L], 2L),
+       mode = c(width = mode[1L], height = mode[2L]))
+}
+
+# The page's body (inches): the paper (the page sheet's `width_in` /
+# `height_in`, else its `paper_size` in its `orientation`) less its margins,
+# and the height of a line of its font
+.fig_body_in <- function(pg) {
+  num <- function(v, d) {
+    v <- suppressWarnings(as.numeric(v %||% NA))
+    if (length(v) != 1L || is.na(v)) d else v
+  }
   paper <- .fig_papers[[tolower(pg$paper_size %||% .rtf_page_default("paper_size"))]] %||%
     .fig_papers[[tolower(.rtf_page_default("paper_size"))]] %||% .fig_papers$letter
   landscape <- !identical(tolower(pg$orientation %||% .rtf_page_default("orientation")), "portrait")
@@ -79,21 +103,29 @@ tfl_fig_page_size <- function(spec, output_id = NULL, native = c(6.5, 4.5)) {
     k <- paste0("margin_", side, "_in")
     num(pg[[k]], as.numeric(.rtf_page_default(k)))
   }
-  # a line: the page's font size (half-points; rtfreporter's 9 pt) and a
-  # little leading; a line between the titles and the figure, and the
-  # figure and the footnotes
   # (the fallback 18, rtfreporter's factory font size, is in the options table)
   fs <- "rtfreporter.font_size_half_points"
   hp <- num(pg$font_size_half_points, getOption(fs, .option_default(fs)))
-  line_in <- hp / 2 * 1.2 / 72
-  body <- c(pw - m("left") - m("right"),
-            max(ph - m("top") - m("bottom") - (lines + 2L) * line_in, 1))
-  cell <- list(tryCatch(.fig_size_cell(r$figure_width_in), error = function(e) NA),
-               tryCatch(.fig_size_cell(r$figure_height_in), error = function(e) NA))
-  mode <- vapply(cell, function(v) if (identical(v, "fit")) "fit" else
-    if (is.na(v)) "native" else "fixed", "")
-  size <- vapply(1:2, function(k) switch(mode[k], fit = body[k], native = native[k],
-                                         as.numeric(cell[[k]])), 1)
-  list(width_in = round(size[1L], 2L), height_in = round(size[2L], 2L),
-       mode = c(width = mode[1L], height = mode[2L]))
+  list(width = pw - m("left") - m("right"), height = ph - m("top") - m("bottom"),
+       line_in = hp / 2 * 1.2 / 72, pt = hp / 2)
+}
+
+# The lines a figure's page spends besides the figure, for a height that
+# fills the page (`fit`): the titles and footnotes (`bands`, their lines as
+# .page_band() makes them; a line longer than the body wraps, a cell of a
+# line that has several taking its share), `running` lines of the header
+# and footer, and the room the page keeps around them.  A line of the page
+# is a little taller than the font says it is (LibreOffice and Word set a
+# 9 pt Courier line at about 0.18 in, the font says 0.15), so the count is in
+# the lines .fig_page_size() takes, and a figure of the height it gives, with
+# the page's usual titles, footnotes, header and footer, still leaves them on
+# the one page.
+.fig_fit_lines <- function(bands, pg, running = 0L) {
+  b <- .fig_body_in(pg)
+  chars <- b$width / (0.6 * b$pt / 72)
+  n <- sum(vapply(bands, function(v) {
+    v <- as.character(unlist(v))
+    max(1, ceiling(nchar(v) / (chars / max(length(v), 1L))))
+  }, 1))
+  1.2 * (n + running) + 1.2
 }

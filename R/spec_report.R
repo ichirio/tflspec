@@ -107,7 +107,10 @@
     img <- if (.fig_new_content(output$content)) .fig_split_content(output$content)$image
     # its size on the page: inches as twips, or the page's body (fit)
     # worked out from the page; blank, the figure's own size
-    sz <- .fig_image_size(img, pg, length(tt) + length(fn))
+    # (a size that fills the page: the page's other lines counted, the long
+    # ones as they wrap)
+    sz <- .fig_image_size(img, pg, .fig_fit_lines(c(tt, fn), pg,
+      length(.page_band(pg, "header", tokens)) + length(.page_band(pg, "footer", tokens))))
     twips <- function(v) as.integer(round(v * 1440))
     if (!is.null(img)) {
       # drawn at its size on the page, at its resolution: what the page

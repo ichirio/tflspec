@@ -43,3 +43,37 @@ test_that("the report step sizes only what is said", {
   expect_true(any(grepl("rtf_figures(plot, width_twips = 13680)", code, fixed = TRUE)))
 })
 
+
+# f_km with its summary below the curves: the figure fills the page's body
+# (the template's own page setting), a size the report writes wins, other
+# positions and no summary keep the figure style's size.
+fk_page <- function(extra = character()) {
+  f <- withr::local_tempfile(fileext = ".yml")
+  writeLines(c("id: F-K", "kind: figure", "template:", "  name: tflspec_v1/f_km", "  param: OS",
+               "  by: TRT01A", "  population: SAF", extra), f)
+  tfl_template_resolve(tfl_read_output(f), study = list(settings = list()))$page$rtf_figures
+}
+
+test_that("f_km: summary below fills the page; inside or no summary keeps the figure style's size", {
+  skip_on_cran()
+  expect_identical(fk_page("  summary_stats: [n]"), list(width_twips = "fit", height_twips = "fit"))
+  expect_null(fk_page(c("  summary_stats: [n]", "  summary_position: top_right")))
+  expect_null(fk_page())
+})
+
+test_that("f_km: the fitted size is the body wide and as high as titles, footnotes, header and footer leave; long lines shorten it; a size written wins", {
+  pg <- list(rtf_figures = list(width_twips = "fit", height_twips = "fit"),
+             rtf_page = list(paper_size = "letter", orientation = "landscape"))
+  size <- function(bands, img = NULL, page = pg) {
+    .fig_image_size(img, page, .fig_fit_lines(bands, page, running = 4L))
+  }
+  std <- size(list("Figure 1", "KM plot", "(Full Analysis Set)", "+ marks a censored subject.", "At risk is under the curves."))
+  expect_equal(std$width_in, 9.5)
+  expect_equal(std$height_in, 4.9, tolerance = 0.05)
+  long <- size(list("Figure 1", paste(rep("long title", 20), collapse = " "),
+                    "+ marks a censored subject.", paste(rep("a long footnote", 30), collapse = " ")))
+  expect_lt(long$height_in, std$height_in)
+  expect_gt(long$height_in, 3.5)
+  own <- size(list("Figure 1"), img = list(render_width = 8, render_height = 4.2))
+  expect_equal(c(own$width_in, own$height_in), c(8, 4.2))
+})
