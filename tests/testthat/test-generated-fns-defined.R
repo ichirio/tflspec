@@ -64,6 +64,10 @@ gf_reports <- list(
     by = list("TRT01A"), param_var = "PARAMCD", across = "AVISIT")),
   t_pk_conc = list("table", list(population = "SAF", from = "ADLB",
     by = list("TRT01A"), across = "AVISIT")),
+  t_response = list("table", list(population = "ITT", param = "BOR", by = list("TRT01A"))),
+  `t_response#compare` = list("table", list(population = "ITT", param = "BOR", by = list("TRT01A"), ref_group = "Control",
+                                            stats = list("rate", "diff", "odds_ratio", "pvalue"), test = "cmh",
+                                            strata = list("STRATA1"))),
   t_shift = list("table", list(by = list("TRT01A"))),
   t_survival = list("table", list(population = "ITT", param = "PFS", by = "TRT01A", ref_group = "Control",
                                         stats = list("events", "median", "quartiles", "rate", "hr", "pvalue"),
@@ -77,10 +81,10 @@ gf_reports <- list(
 )
 
 # a report's template and its output id ("f_km#options": f_km, "X-f_km-options")
-# the reports to run: the risk difference's needs the package ratesci, and only it
+# the reports to run: the ones with a risk difference need the package ratesci, and only they
 gf_names <- function() {
   nm <- names(gf_reports)
-  if (requireNamespace("ratesci", quietly = TRUE)) nm else setdiff(nm, "t_hierarchy#risk_diff")
+  if (requireNamespace("ratesci", quietly = TRUE)) nm else setdiff(nm, c("t_hierarchy#risk_diff", "t_response#compare"))
 }
 
 gf_template <- function(nm) sub("#.*$", "", nm)
@@ -423,7 +427,7 @@ gf_unresolved <- function(progs, rfiles, parts = c("company_setup", "study_helpe
       }
       miss <- setdiff(cl$name, known)
       q <- unique(q$name)
-      # (ratesci's call is in the helpers; without the package only its report is left out)
+      # (ratesci's call is in the helpers; without the package only its reports are left out)
       if (!requireNamespace("ratesci", quietly = TRUE)) q <- q[!startsWith(q, "ratesci::")]
       bad_q <- q[!vapply(strsplit(q, "::", fixed = TRUE), function(x) {
         requireNamespace(x[[1L]], quietly = TRUE) && x[[2L]] %in% gf_exports(x[[1L]])

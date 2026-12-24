@@ -71,6 +71,12 @@ ep_with <- list(
   t_hierarchy.risk_diff_cell = list(list("analysis", "ref_group", "Control"),
                                           list("analysis", "compare", "Drug X")),
   t_hierarchy.worst_levels = list(list("analysis", "worst_var", "AESEV")),
+  # (the response table's comparison: with its control group; the test with its p-value)
+  t_response.compare = list(list("analysis", "ref_group", "Control")),
+  t_response.risk_diff_method = list(list("analysis", "ref_group", "Control")),
+  t_response.test = list(list("analysis", "ref_group", "Control"), list("content", "stats", c("rate", "pvalue"))),
+  t_response.strata = list(list("analysis", "ref_group", "Control"), list("content", "stats", c("rate", "pvalue")),
+                           list("analysis", "test", "cmh")),
   # (the comparisons' params: with a control group)
   t_survival.compare = list(list("analysis", "ref_group", "Control")),
   t_survival.ties = list(list("analysis", "ref_group", "Control")),
@@ -83,7 +89,8 @@ ep_allow <- c(
   l_records.formats = "a listing counts nothing: formats is kept as every template has it",
   "f_box.x_angle=\"0\"" = "the default, level",
   "f_trend.x_angle=\"0\"" = "the default, level",
-  t_hierarchy.risk_diff_method = "newcombe is the one method: its only value is the default"
+  t_hierarchy.risk_diff_method = "newcombe is the one method: its only value is the default",
+  t_response.risk_diff_method = "newcombe is the one method: its only value is the default"
 )
 
 # Values that stop with a message of their own, as they should

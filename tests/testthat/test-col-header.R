@@ -46,6 +46,9 @@ test_that("SR1401: a header equal to the automatic one is unedited; a changed on
   expect_true(tfl_col_header_unedited(r, study = ch_study))
   r$template$col_header <- tflspec:::.ch_cells(tfl_col_header_auto(r, study = ch_study))
   expect_true(tfl_col_header_unedited(r, study = ch_study))
+  # (a cell with no text, written as `text: ''`)
+  r$template$col_header[[1L]]$text <- ""
+  expect_true(tfl_col_header_unedited(r, study = ch_study))
   r$template$col_header[[3L]]$text <- "Variable"
   expect_false(tfl_col_header_unedited(r, study = ch_study))
   # a second by: the edited text stays, the first by gets its line
