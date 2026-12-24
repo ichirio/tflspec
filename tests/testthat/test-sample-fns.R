@@ -175,14 +175,6 @@ test_that("KM: sample_km_fn and sample_km_hybrid draw f_km's figure", {
   }
 })
 
-# A 0 alone in a count column: rtfreporter before #1263 prints it bare, from
-# #1263 on with blanks around it, under the counts.  Evened out for the stored
-# RTFs only, and only until they are made again with an rtfreporter that has
-# #1263: then this goes.
-sf_plain_zero <- function(x) {
-  gsub("(\\\\ri0 )(?:\\\\u160\\?)*0(?:\\\\u160\\?)*(\\\\cell)", "\\10\\2", x, perl = TRUE)
-}
-
 test_that("inst/examples/dm-three-forms: programs/ and output/ are what make.R makes", {
   ex <- system.file("examples", "dm-three-forms", package = "tflspec")
   to <- withr::local_tempdir()
@@ -199,8 +191,7 @@ test_that("inst/examples/dm-three-forms: programs/ and output/ are what make.R m
     expect_identical(readLines(file.path(to, "programs", f)), readLines(file.path("programs", f)), info = f)
   }
   for (f in list.files("output")) {
-    made <- function(x) sf_plain_zero(sf_unhang(sf_body(x)))
-    expect_identical(made(file.path(to, "output", f)), made(file.path("output", f)), info = f)
+    expect_identical(sf_unhang(sf_body(file.path(to, "output", f))), sf_unhang(sf_body(file.path("output", f))), info = f)
     # (the page header, which sf_body leaves out, prints the analysis set's
     # label from data.yml, as the committed output has it)
     expect_match(paste(readLines(file.path(to, "output", f)), collapse = "\n"),
