@@ -324,29 +324,6 @@ test_that("SR1483 t_hierarchy: the difference column's heading names the pair, a
   expect_no_error(rs(ref_group = "C", compare = c("X", "Y"), col_header = cells, cl = list(TRT01A = list("C", "X", "Y"))))
 })
 
-test_that("SR1464 t_hierarchy: the groups of a report with no code list of its own come from the study's list", {
-  hier_skip()
-  skip_if_not_installed("yaml")
-  d <- hier_study(file.path(tempdir(), "hier-stlist"))
-  on.exit(unlink(d, recursive = TRUE), add = TRUE)
-  f <- file.path(d, "spec", "defaults.yml")
-  y <- yaml::read_yaml(f) %||% list()
-  y$codelists$TRT01A <- list(list(value = "Control", label = "Placebo"), list(value = "Drug X", label = "Drug X"),
-                             list(value = "Drug Y", label = "Drug Y"))
-  yaml::write_yaml(y, f)
-  rep <- list(id = "X", kind = "table", template = list(name = "tflspec_v1/t_hierarchy", from = "ADAE", by = "TRT01A",
-                                                         hierarchy = c("AEBODSYS", "AEDECOD"), ref_group = "Control"))
-  hd <- function(r) r$content[[which(vapply(r$content, function(it) identical(it$fn, "plan_col_header"), NA))]]$args$header
-  h <- tail(hd(tfl_template_resolve(rep, study = d)), 2L)
-  # (the study's list, its labels: a column each, the pair by the labels)
-  expect_identical(vapply(h, function(c) c$cols, ""), c("Drug X vs Control", "Drug Y vs Control"))
-  expect_identical(vapply(h, function(c) strsplit(c$text, "\n")[[1L]][1L], ""), c("Drug X vs Placebo", "Drug Y vs Placebo"))
-  # (the report's own list over the study's: two groups, one column)
-  rep$codelists <- list(TRT01A = list(list(value = "Control"), list(value = "Drug X")))
-  h1 <- tail(hd(tfl_template_resolve(rep, study = d)), 1L)[[1L]]
-  expect_identical(h1$cols, "risk_diff")
-})
-
 test_that("SR1464 t_hierarchy: compare not written, with a Total column: the groups are the by variable's, at one, two and three levels", {
   hier_skip()
   skip_if_not_installed("ratesci")
@@ -1066,4 +1043,81 @@ test_that("SR0753 SR0754 SR1308 t_hierarchy of three levels: every row under its
       expect_true(all(empty), info = paste(id, "a second empty heading"))
     }
   }
+})
+
+# The header cells of a run's RTF: the groups' (the cells with an N) and the difference columns' (the cells
+# that say "Risk difference"), each in the order the page prints them, the text of its first line
+hier_head_cells <- function(rtf) {
+  x <- paste(readLines(rtf, warn = FALSE), collapse = "\n")
+  row <- grep("n \\(%\\)", strsplit(x, "\\trowd", fixed = TRUE)[[1L]], value = TRUE)[1L]
+  cells <- strsplit(row, "\\cell", fixed = TRUE)[[1L]]
+  cells <- trimws(sub("^.*\\\\ri0 ", "", cells))
+  first <- sub("\\\\line.*$", "", cells)
+  list(groups = first[grepl("(N=", cells, fixed = TRUE)],
+       pairs = first[grepl("Risk difference", cells, fixed = TRUE)])
+}
+
+# A report of the three-group study with the by variable's code list as given (NULL: none)
+hier_report3 <- function(id, tpl, list_lines = NULL) {
+  r <- hier_report(id, tpl, hier_teae)
+  i <- grep("^codelists:", r)
+  c(r[seq_len(i - 1L)], if (length(list_lines)) c("codelists:", list_lines), r[-seq_len(i + 3L)])
+}
+
+test_that("SR1464 SR1483 t_hierarchy: the difference columns follow the group columns -- the report's list in another order, with labels, a planned group nobody has", {
+  hier_skip()
+  skip_if_not_installed("ratesci")
+  d <- hier_study3(file.path(tempdir(), "hier-one-source"))
+  on.exit(unlink(d, recursive = TRUE), add = TRUE)
+  ref <- c("  ref_group: Control")
+  agree <- function(h, ref_name, order = NULL) {
+    others <- setdiff(h$groups, ref_name)
+    want <- paste(order %||% others, "vs", ref_name)
+    expect_equal(h$pairs, want)
+  }
+  # (the list in another order: the columns in it, the pairs after it, compare not written)
+  rev <- hier_run(d, "H-50", hier_report3("H-50", c(hier_tpl, ref),
+                    c("  TRT01A:", "    - value: Drug Y", "    - value: Control", "    - value: Drug X")))
+  h <- hier_head_cells(rev$rtf)
+  expect_equal(h$groups, c("Drug Y", "Control", "Drug X"))
+  agree(h, "Control")
+  # (labels in the list: the columns show them and the pairs name the same)
+  lab <- c("  TRT01A:", "    - {value: Control, label: Placebo}", "    - {value: Drug X, label: High dose}",
+           "    - {value: Drug Y, label: Low dose}")
+  l1 <- hier_run(d, "H-51", hier_report3("H-51", c(hier_tpl, ref), lab))
+  h <- hier_head_cells(l1$rtf)
+  expect_equal(h$groups, c("Placebo", "High dose", "Low dose"))
+  agree(h, "Placebo")
+  # (compare written, in another order than the groups: its order holds, the names are the columns')
+  l2 <- hier_run(d, "H-52", hier_report3("H-52", c(hier_tpl, ref, "  compare: [Drug Y, Drug X]"), lab))
+  h <- hier_head_cells(l2$rtf)
+  expect_equal(h$groups, c("Placebo", "High dose", "Low dose"))
+  agree(h, "Placebo", order = c("Low dose", "High dose"))
+  # (a group the list plans that nobody has: its column stands, its difference cells are a dash, no stop)
+  plan <- c("  TRT01A:", "    - value: Control", "    - value: Drug X", "    - value: Drug Y", "    - value: Drug Z")
+  p1 <- hier_run(d, "H-53", hier_report3("H-53", c(hier_tpl, ref), plan))
+  h <- hier_head_cells(p1$rtf)
+  expect_equal(h$groups, c("Control", "Drug X", "Drug Y", "Drug Z"))
+  agree(h, "Control")
+  rtf <- paste(readLines(p1$rtf, warn = FALSE), collapse = "\n")
+  expect_gt(lengths(regmatches(rtf, gregexpr("\\li0\\ri0 -\\cell", rtf, fixed = TRUE))), 0L)
+  # (the study's own list, another order and other labels, is not read: the report gives none)
+  f <- file.path(d, "spec", "defaults.yml")
+  y <- yaml::read_yaml(f) %||% list()
+  y$codelists$TRT01A <- list(list(value = "Drug Y", label = "Low"), list(value = "Control", label = "Plc"),
+                             list(value = "Drug X", label = "High"))
+  yaml::write_yaml(y, f)
+  s1 <- hier_run(d, "H-54", hier_report3("H-54", c(hier_tpl, ref, "  compare: [Drug X, Drug Y]")))
+  h <- hier_head_cells(s1$rtf)
+  expect_false(any(grepl("Low|Plc|High", c(h$groups, h$pairs))))
+  agree(h, "Control", order = c("Drug X", "Drug Y"))
+})
+
+test_that("SR1464 SR1483 t_hierarchy: three groups, no compare and no code list of the report's: the program stops and says the line to write", {
+  hier_skip()
+  skip_if_not_installed("ratesci")
+  d <- hier_study3(file.path(tempdir(), "hier-one-source-stop"))
+  on.exit(unlink(d, recursive = TRUE), add = TRUE)
+  expect_error(hier_run(d, "H-55", hier_report3("H-55", c(hier_tpl, "  ref_group: Control")), rtf = FALSE),
+               "Write the line `compare: \\[Drug (X|Y), Drug (X|Y)\\]`")
 })

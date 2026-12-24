@@ -1703,7 +1703,9 @@ ard_risk_diff <- function(ard, ref_group, compare = NULL, method = "newcombe", c
     # names, so with three or more groups they have to be written)
     if (isTRUE(one_other) && length(compare) > 1L) {
       stop("ard_risk_diff(): write the groups compared with the control group (", ref_group, ") in `compare`: ",
-           "the groups of the by column are ", paste(c(ref_group, compare), collapse = ", "), ".", call. = FALSE)
+           "the groups of the by column are ", paste(c(ref_group, compare), collapse = ", "), ". ",
+           "Write the line `compare: [", paste(compare, collapse = ", "), "]` in the report (or give the by variable's code list in it).",
+           call. = FALSE)
     }
   }
   # (one comparison: its rows)
