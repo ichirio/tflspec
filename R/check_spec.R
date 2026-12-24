@@ -520,8 +520,16 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
     # template's default, t_dm_baseline's value_labels -- is checked as its
     # value, the study's list, as the program's setup and tfl_content_run()
     # have it: R the check would refuse in a slot of texts)
+    # (a template's list of fixed words with a word that is none of them, by
+    # the argument the report writes; its card's own row is the same finding)
+    lw <- attr(ro, "list_words")
+    for (a in names(lw)) {
+      add(output_id = id, part = "content", item = paste0("template(", a, ")"), level = "error", message = lw[[a]])
+    }
+    if (length(lw)) form_ok <- FALSE
     for (it in .content_to_check(ro)) {
       p <- tfl_schema_check(it)
+      if (length(lw)) p <- p[!startsWith(p$message, "has \""), , drop = FALSE]
       if (nrow(p) && identical(it$fn, "plan_cells") && length(groups)) {
         p <- p[!(p$arg %in% groups & grepl("is a row's label", p$message, fixed = TRUE)), , drop = FALSE]
       }

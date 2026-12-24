@@ -276,6 +276,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   # the arguments the report changes: given, and not the default written out
   # (SR1297) -- a default a report writes acts as one left out
   changed <- character()
+  list_words <- list()
   dflt <- lapply(tpl$params, function(p) p$default)
   for (i in seq_len(nrow(defs))) {
     p <- defs$name[[i]]
@@ -318,6 +319,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
     if (inherits(val, "tfl_unset")) val <- NULL
     if (!is.null(val)) attr(val, "fixed") <- attr(val, "origin") <- attr(val, "origins") <- NULL
     .tr_one_value(val, defs$type[[i]], defs$values[[i]], p, o, template, who)
+    list_words[[p]] <- .tr_list_words(val, defs$type[[i]], p, o, template, who)
     # (a number outside min: / max: of the definition, 1-8-18)
     .tr_range_value(val, defs$min[i], defs$max[i], p, o, template, who)
     .tr_rows_enum(val, tpl$params[[p]][["columns"]], p, o, template, who,
@@ -528,6 +530,9 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   # every item that carried a `when:`, placed or not, with `placed`)
   attr(out, "not_placed") <- wh$not_placed
   attr(out, "conditions") <- wh$conditions
+  # (the words of its lists of fixed words that are none of them, a sentence
+  # an argument: the check's, .tr_list_words())
+  if (length(list_words)) attr(out, "list_words") <- list_words
   # (the template's page layer, for tfl_page_origins(): what its own
   # definitions set, attr(, "from")$page; its style's -- the chain up to
   # its kind's style, standard_<kind> -- is the style layer's)
@@ -1125,11 +1130,25 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
          length(val), ".", call. = FALSE)
   }
   if (length(values) && !inherits(val, "tfl_r") && !as.character(val) %in% values) {
-    stop(who, ": ", template, "'s ", p, " is one of ", paste(values, collapse = ", "),
-         "; ", from, " gives ", encodeString(as.character(val), quote = "\""), ".",
-         call. = FALSE)
+    stop(.tr_word_text(val, values, p, from, template, who), call. = FALSE)
   }
   invisible()
+}
+
+# The sentence of a word (or the words) that is none of an argument's
+.tr_word_text <- function(val, values, p, from, template, who) {
+  paste0(who, ": ", template, "'s ", p, " is one of ", paste(values, collapse = ", "), "; ", from,
+         " gives ", paste(encodeString(as.character(val), quote = "\""), collapse = ", "), ".")
+}
+
+# A list of fixed words (list<enum[...]>): the sentence of the words that
+# are none of them, NULL for none.  Said by the check, no stop: a report
+# written before a word went still opens and is saved, the word kept
+.tr_list_words <- function(val, type, p, origin, template, who) {
+  if (is.na(type) || !startsWith(type, "list<enum[")) return(NULL)
+  w <- .schema_list_words(val, .schema_type(type))
+  if (is.null(w)) return(NULL)
+  .tr_word_text(w$bad, w$type$args, p, if (identical(origin, "report")) "the report" else origin, template, who)
 }
 
 # A number argument's value inside the range of its definition (min: and

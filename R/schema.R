@@ -759,6 +759,8 @@ tfl_schema_check <- function(item) {
 .schema_list_words <- function(v, ty) {
   if (is.object(v) || !is.null(names(v)) || !length(v)) return(NULL)
   if (!all(vapply(v, function(x) is.character(x) && length(x) == 1L && !is.object(x), NA))) return(NULL)
+  # (one word, where the type takes one word too: its own message has them all)
+  if (ty$kind == "either" && length(v) == 1L && any(vapply(ty$args, function(t) identical(t$kind, "enum"), NA))) return(NULL)
   for (t in if (ty$kind == "either") ty$args else list(ty)) {
     if (!identical(t$kind, "list") || length(t$args) != 1L || !identical(t$args[[1L]]$kind, "enum")) next
     bad <- setdiff(unlist(v), unlist(t$args[[1L]]$args))
