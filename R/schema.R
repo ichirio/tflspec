@@ -745,7 +745,26 @@ tfl_schema_check <- function(item) {
     m <- .neutral_refusal(v, a)
     if (!is.null(m)) return(m)
   }
+  # a list of fixed words: the ones that are none of them, by name
+  w <- .schema_list_words(v, ty)
+  if (!is.null(w)) {
+    return(sprintf("has %s; it takes %s", paste0("\"", w$bad, "\"", collapse = ", "), .schema_show(w$type)))
+  }
   sprintf("is %s; it takes %s", .schema_what(v), .schema_show(ty))
+}
+
+# The words of `v` that a list of fixed words (list<enum[...]>, alone or one
+# of the type's alternatives) does not have: list(bad, type), the words and
+# the enum; NULL when `v` is no plain list of words or has none
+.schema_list_words <- function(v, ty) {
+  if (is.object(v) || !is.null(names(v)) || !length(v)) return(NULL)
+  if (!all(vapply(v, function(x) is.character(x) && length(x) == 1L && !is.object(x), NA))) return(NULL)
+  for (t in if (ty$kind == "either") ty$args else list(ty)) {
+    if (!identical(t$kind, "list") || length(t$args) != 1L || !identical(t$args[[1L]]$kind, "enum")) next
+    bad <- setdiff(unlist(v), unlist(t$args[[1L]]$args))
+    if (length(bad)) return(list(bad = bad, type = t$args[[1L]]))
+  }
+  NULL
 }
 
 # The members a value is checked against: a bare `call` next to a family
