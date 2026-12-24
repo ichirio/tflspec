@@ -529,7 +529,7 @@ test_that("a bare call lists the names a person picks, and a border call is not 
   }
 })
 
-test_that("the closed list of 14 choice sources is tfl_choice_sources() (CG-4)", {
+test_that("SR1326 the closed list of 14 choice sources is tfl_choice_sources() (CG-4)", {
   s <- tfl_choice_sources()
   expect_identical(s$word, c("vars", "levels", "codelist", "columns", "populations", "study_data",
                              "objects", "stats", "format_sets", "styles", "figure_style", "tokens",
@@ -618,7 +618,7 @@ test_that("every data row key and analysis item key has a label and a one-line h
   }
 })
 
-test_that("role: population marks a template's analysis set: one at most a template", {
+test_that("SR1344 role: population marks a template's analysis set: one at most a template", {
   dir <- file.path(system.file("series", package = "tflspec"), "tflspec_v1", "templates")
   for (t in sub("[.]yml$", "", list.files(dir, "[.]yml$"))) {
     d <- tfl_arg_defs(template = paste0("tflspec_v1/", t))
@@ -633,7 +633,7 @@ test_that("role: population marks a template's analysis set: one at most a templ
   expect_error(tflspec:::.arg_table(two, "data", "x"), "more than one argument \\(a, b\\)")
 })
 
-test_that("every role param's pick takes only the listed values (free: false)", {
+test_that("SR1350 every role param's pick takes only the listed values (free: false)", {
   dir <- file.path(system.file("series", package = "tflspec"), "tflspec_v1", "templates")
   for (t in sub("[.]yml$", "", list.files(dir, "[.]yml$"))) {
     d <- tfl_arg_defs(template = paste0("tflspec_v1/", t))
@@ -642,20 +642,20 @@ test_that("every role param's pick takes only the listed values (free: false)", 
   }
 })
 
-test_that("role: source marks a data row's source dataset key", {
+test_that("SR1351 role: source marks a data row's source dataset key", {
   d <- tfl_arg_defs(fn = "data")
   expect_identical(d$name[!is.na(d$role)], "from")
   expect_identical(d$role[d$name == "from"], "source")
 })
 
-test_that("role: group marks a template's groups' variable", {
+test_that("SR1352 role: group marks a template's groups' variable", {
   d <- tfl_arg_defs(template = "tflspec_v1/t_summary")
   expect_identical(d$name[d$role %in% "group"], "by")
   # (a listing's by divides it, no groups)
   expect_false("group" %in% tfl_arg_defs(template = "tflspec_v1/l_records")$role)
 })
 
-test_that("role: records marks the records' dataset of a template that picks two", {
+test_that("SR1353 role: records marks the records' dataset of a template that picks two", {
   d <- tfl_arg_defs(template = "tflspec_v1/t_event")
   expect_identical(d$name[d$role %in% "records"], "from")
   expect_true(is.na(d$role[d$name == "subject_from"]))
@@ -663,7 +663,7 @@ test_that("role: records marks the records' dataset of a template that picks two
   expect_false("records" %in% tfl_arg_defs(template = "tflspec_v1/t_summary")$role)
 })
 
-test_that("placeholders: names a text's column placeholders", {
+test_that("SR1354 placeholders: names a text's column placeholders", {
   d <- tfl_arg_defs(template = "tflspec_v1/t_shift")
   expect_identical(d$placeholders[[match("post_header", d$name)]], "col")
   expect_identical(d$placeholders[[match("heading", d$name)]], character())
@@ -671,7 +671,7 @@ test_that("placeholders: names a text's column placeholders", {
                "placeholders: is a placeholder's name")
 })
 
-test_that("levels() may name the data its variable's values are read from", {
+test_that("SR1355 levels() may name the data its variable's values are read from", {
   ok <- function(x) expect_silent(tflspec:::.arg_check_choices(x, "x"))
   ok("levels(PARAMCD, adtte_sub)")
   ok("levels(from_args(param_var), from_args(from))")
@@ -684,7 +684,7 @@ test_that("levels() may name the data its variable's values are read from", {
   expect_identical(d$choices[[match("param", d$name)]], "levels(PARAMCD, from_args(from))")
 })
 
-test_that("a series template's own data is defs: a records pick and a levels pick of it, nothing hidden", {
+test_that("SR1356 a series template's own data is defs: a records pick and a levels pick of it, nothing hidden", {
   dir <- file.path(system.file("series", package = "tflspec"), "tflspec_v1", "templates")
   for (f in list.files(dir, "[.]yml$", full.names = TRUE)) {
     expect_false(any(grepl("^\\s+hidden:", readLines(f, encoding = "UTF-8"))), info = basename(f))

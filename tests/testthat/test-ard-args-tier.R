@@ -15,7 +15,7 @@ test_that("every args.csv row names a real argument, its tier key or folded", {
   }
 })
 
-test_that("tfl_ard_args() gives each argument's input and tier", {
+test_that("SR1342 tfl_ard_args() gives each argument's input and tier", {
   skip_if_not_installed("cards")
   a <- tfl_ard_args("cards::ard_summary")
   expect_identical(tail(names(a), 2L), c("input", "tier"))
