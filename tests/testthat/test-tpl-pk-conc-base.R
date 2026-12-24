@@ -191,7 +191,7 @@ test_that("SR1139 t_pk_conc: the ARD computes the statistics the cells name, the
                    c("N", "mean", "sd", "median"))
 })
 
-test_that("t_pk_conc: the summary's BLQ rule on the report's pc_sub, the listing prints BLQ (SR1147 to SR1149)", {
+test_that("t_pk_conc: the summary's BLQ rule on the report's pc_sub, the listing prints BLQ (SR1147, SR1148, SR1149)", {
   pkb_skip()
   d <- pkb_study(file.path(tempdir(), "pkb-blq"))
   on.exit(unlink(d, recursive = TRUE))

@@ -236,7 +236,7 @@ test_that("t_listing_summary: no code list, the columns and the rows in the data
                                          "Median", "Min, Max"))))
 })
 
-test_that("t_listing_summary: analysis_ids, decimal_align, split_at and max_rows (SR1105, SR1126 to SR1128)", {
+test_that("t_listing_summary: analysis_ids, decimal_align, split_at and max_rows (SR1105, SR1126, SR1127, SR1128)", {
   res <- function(...) {
     tfl_template_resolve(list(id = "X", kind = "table", template = list(
       name = "tflspec_v1/t_listing_summary", population = "SAF", from = "ADPP",

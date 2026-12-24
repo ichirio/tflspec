@@ -2,7 +2,7 @@
 # catalog (tfl_ard_args()): said when the definition is read, a warning as
 # for an argument the function does not have.
 
-test_that("a value that does not fit its argument's kind is said", {
+test_that("SR0259 a value that does not fit its argument's kind is said", {
   skip_if_not_installed("cards")
   skip_if_not_installed("cardx")
   ci <- function(args) list(method = "proportion_ci", population_id = "SAF",
