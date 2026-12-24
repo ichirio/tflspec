@@ -159,7 +159,7 @@ params:
     tier: other
     description: The heading of the column of the number of events (event_count).
   sort_by:
-    type: enum[frequency|levels]
+    type: enum[frequency|levels]|list<enum[frequency|levels]>
     input: pick
     choices: fixed
     default: frequency
@@ -167,7 +167,8 @@ params:
     tier: other
     description: How the rows are ordered - frequency, the most frequent first
       (sort_column picks the count); levels, the code list's order, else the
-      letters'.
+      letters'.  One value for every level, or one for each level of
+      hierarchy, outer first ([frequency, frequency, levels]).
   col_header_n_data:
     type: string
     input: pick
@@ -561,25 +562,49 @@ derive:
   hierarchy_header_plain: {if: "{event_count}", then: "{hierarchy_header_events}", else: "{hierarchy_header_made_k}"}
   hierarchy_header_auto: {if: "{worst_var}", then: "{hierarchy_header_worst}", else: "{hierarchy_header_plain}"}
   hierarchy_header: {if: "{hierarchy_header_given}", then: "{col_header}", else: "{hierarchy_header_auto}"}
-  # plan_sort's keys: the overall row, every outer level by its own count (none
-  # for one level), the levels' own rows before those under them, then the
-  # most frequent first, the label last; the count is the column
+  # plan_sort's keys, level by level: the overall row; a pair of keys for
+  # every outer level, outer first -- the first its order (frequency: its own
+  # count; levels: its name, the code list's order, else the letters'), the
+  # second its name, so that a level's rows stay under it however many levels
+  # there are; the levels' own rows before those under them; then the
+  # innermost level's order (frequency: the most frequent first, the label
+  # last; levels: the rows as the ARD has them).  The count is the column
   # sort_column's, or all columns' total
   hierarchy_count: {if: "{sort_column}", then: "[{sort_column}]", else: ""}
-  # (a pair of keys for every outer level, outer first: its own count, then its
-  # name, so that a level's rows stay under it however many levels there are)
-  hierarchy_outer_pairs: {each: "{hierarchy_outer}", from: "{hierarchy_g1_no}", to: ["-n@group{index}{hierarchy_count}", "group{index}"]}
+  # (sort_by: one value for every level, or one a level: the value of each
+  # level s1, s2, ... from the values given, else the first one)
+  hierarchy_sort_first: {first: "{sort_by}"}
+  hierarchy_sort_given: {keys: "{sort_by}", prefix: s}
+  hierarchy_sort_one: {each: "{hierarchy}", to: {name: "s{index}", value: "{hierarchy_sort_first}"}}
+  hierarchy_sort_all: {pairs: "{hierarchy_sort_one}", key: name, value: value}
+  hierarchy_sort_level_ids: {each: "{hierarchy}", to: "s{index}"}
+  hierarchy_sort_values: {pick: "{hierarchy_sort_level_ids}", from: "{hierarchy_sort_given}", else: "{hierarchy_sort_all}"}
+  hierarchy_sort_outer: {but_last: "{hierarchy_sort_values}"}
+  hierarchy_sort_inner: {last: "{hierarchy_sort_values}"}
+  hierarchy_outer_firsts: {each: "{hierarchy_sort_outer}", from: "{hierarchy_g1_no}", to: "{item}{index}"}
+  hierarchy_outer_counts: {each: "{hierarchy_outer}", from: "{hierarchy_g1_no}", to: {name: "frequency{index}", value: "-n@group{index}{hierarchy_count}"}}
+  hierarchy_outer_names: {each: "{hierarchy_outer}", from: "{hierarchy_g1_no}", to: {name: "levels{index}", value: "group{index}"}}
+  hierarchy_outer_keys: {pairs: ["{hierarchy_outer_counts}", "{hierarchy_outer_names}"], key: name, value: value}
+  hierarchy_outer_first: {pick: "{hierarchy_outer_firsts}", from: "{hierarchy_outer_keys}"}
+  hierarchy_outer_pairs: {each: "{hierarchy_outer_first}", from: "{hierarchy_g1_no}", to: ["{item}", "group{index}"]}
   hierarchy_outer_sort: {unique: "{hierarchy_outer_pairs}"}
-  hierarchy_sort_freq:
-    value: ["{hierarchy_page_sort}", .overall, "{hierarchy_outer_sort}", .depth, "-n{hierarchy_count}", label]
-  # sort_by levels: the code list's order (the ARD's, a factor's levels),
-  # else the letters': the rows as the ARD has them, the levels' own rows
-  # before those under them
-  hierarchy_outer_levels: {each: "{hierarchy_outer}", from: "{hierarchy_g1_no}", to: "group{index}"}
-  hierarchy_sort_levels:
-    value: ["{hierarchy_page_sort}", .overall, "{hierarchy_outer_levels}", .depth]
-  hierarchy_sort: {if: "{sort_by}", is: levels, then: "{hierarchy_sort_levels}", else: "{hierarchy_sort_freq}"}
-  hierarchy_levels_column: {if: "{sort_by}", is: levels, then: "{sort_column}"}
+  hierarchy_inner_sort: {if: "{hierarchy_sort_inner}", is: frequency, then: ["-n{hierarchy_count}", label]}
+  hierarchy_sort:
+    value: ["{hierarchy_page_sort}", .overall, "{hierarchy_outer_sort}", .depth, "{hierarchy_inner_sort}"]
+  # (checks: sort_column with no level by frequency; sort_by with another
+  # number of values than one or the levels')
+  hierarchy_levels_column: {if: "{sort_by}", has: frequency, then: "", else: "{sort_column}"}
+  hierarchy_n_levels: {last: "{hierarchy_sort_level_ids}"}
+  hierarchy_sort_ids: {each: "{sort_by}", to: "s{index}"}
+  hierarchy_n_sorts: {last: "{hierarchy_sort_ids}"}
+  hierarchy_n_ok: {pairs: [{name: "{hierarchy_n_levels}", value: ok}], key: name, value: value}
+  hierarchy_n_is: {pick: ["{hierarchy_n_sorts}"], from: "{hierarchy_n_ok}", else: {s1: ok}}
+  hierarchy_sort_misfit: {if: "{hierarchy_n_is}", is: ok, then: "", else: true}
+  hierarchy_sort_numbers: {each: "{sort_by}", to: "{index}"}
+  hierarchy_sort_n: {last: "{hierarchy_sort_numbers}"}
+  hierarchy_level_numbers: {each: "{hierarchy}", to: "{index}"}
+  hierarchy_level_n: {last: "{hierarchy_level_numbers}"}
+  hierarchy_level_names: {join: "{hierarchy}"}
 check:
   - fail: {value: "{hierarchy_rd_by_many}"}
     args: [risk_diff, by]
@@ -598,6 +623,8 @@ check:
   - fail: {value: "{hierarchy_levels_column}"}
     args: [sort_by, sort_column]
     message: "sort_column picks the count of the frequency order; it is not used with sort_by levels."
+  - fail: {value: "{hierarchy_sort_misfit}"}
+    message: "`sort_by` has {hierarchy_sort_n} values, `hierarchy` has {hierarchy_level_n} levels ({hierarchy_level_names}); write one value for all of them or one for each."
   - fail: {value: "{hierarchy_events_worst}"}
     args: [event_count, worst_var]
     message: "event_count and worst_var are two layouts of the columns; give one of them."

@@ -1119,14 +1119,17 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   one <- type %in% c("string", "number", "logical", "column", "level") ||
     startsWith(type, "enum[")
   if (!one) return(invisible())
+  # (one word or a list of them, `enum[...]|list<enum[...]>`: each value a word)
+  several <- any(startsWith(.type_members(type), "list<enum["))
   from <- if (identical(origin, "report")) "the report" else origin
-  if (length(val) != 1L || (is.list(val) && !inherits(val, "tfl_r"))) {
+  if (!several && (length(val) != 1L || (is.list(val) && !inherits(val, "tfl_r")))) {
     stop(who, ": ", template, "'s ", p, " is one value (", type, "); ", from, " gives ",
          length(val), ".", call. = FALSE)
   }
-  if (length(values) && !inherits(val, "tfl_r") && !as.character(val) %in% values) {
+  bad <- if (length(values) && !inherits(val, "tfl_r")) setdiff(as.character(unlist(val)), values)
+  if (length(bad)) {
     stop(who, ": ", template, "'s ", p, " is one of ", paste(values, collapse = ", "),
-         "; ", from, " gives ", encodeString(as.character(val), quote = "\""), ".",
+         "; ", from, " gives ", encodeString(bad[1L], quote = "\""), ".",
          call. = FALSE)
   }
   invisible()
