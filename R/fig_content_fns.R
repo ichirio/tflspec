@@ -699,14 +699,14 @@ forest_hr <- function(ard, params = list(), codelists = NULL) {
   r1 <- lays[[1L]]
   K <- length(cmps)
   h <- ifelse(r1$head, 1L, K)
-  # (a row's lines 0.75 of a line apart, so that they are seen as a pair, and
-  # a quarter line more under the pair; a text line is 0.75 of the line's
-  # height at least, 8 pt of 10.7 pt, so the texts do not touch.  The
-  # figure's height in lines: a report's figure is rtfreporter's native size,
-  # 5 in high, which leaves 3.8 in for the panel; at 0.147 in a line (0.11 in of
-  # text over 0.75) it holds 26 of them)
-  step <- 0.75
-  e <- ifelse(r1$head, 1, step * (K - 1) + 1.25)
+  # (a row's lines 0.9 of a line apart, so that the digits of two lines stand
+  # clear of each other (at 0.75 of a line they touched) and are still seen as
+  # a pair, 1.3 lines from the next pair; a heading row has 0.75 of a line.
+  # The figure's height in lines: a report's figure is rtfreporter's native
+  # size, 5 in high, which leaves 3.8 in for the panel; at 0.147 in a line it
+  # holds 26 of them)
+  step <- 0.9
+  e <- ifelse(r1$head, 0.75, step * (K - 1) + 1.3)
   height <- sum(e) - 0.25
   if (height > 26) {
     stop(sprintf("forest_hr(): %d comparisons of %d rows are %.0f lines high, more than a page holds (26); use compare_layout = \"pages\".",
@@ -716,7 +716,8 @@ forest_hr <- function(ard, params = list(), codelists = NULL) {
   top <- height + 1
   ax <- do.call(rbind, lapply(seq_len(nrow(r1)), function(i) {
     j <- seq_len(h[[i]])
-    data.frame(y = y0[[i]] - step * (j - 1L), left = ifelse(j == 1L, r1$label[[i]], ""),
+    data.frame(y = y0[[i]] - step * (j - 1L), ly = y0[[i]] - step * (h[[i]] - 1L) / 2,
+               left = ifelse(j == 1L, r1$label[[i]], ""),
                first = j == 1L, head = r1$head[[i]],
                right = vapply(j, function(jj) if (r1$head[[i]]) "" else lays[[jj]]$txt[[i]], ""),
                stringsAsFactors = FALSE)
@@ -780,7 +781,7 @@ forest_hr <- function(ard, params = list(), codelists = NULL) {
     ggplot2::scale_x_log10(breaks = p$x_breaks %||% ggplot2::waiver(), limits = lim,
                            oob = function(x, ...) x,
                            expand = if (length(given)) ggplot2::expansion() else ggplot2::waiver()) +
-    ggplot2::scale_y_continuous(breaks = c(ax$y[ax$first], top), labels = c(y_labels[ax$first], p$heading %||% ""),
+    ggplot2::scale_y_continuous(breaks = c(ax$ly[ax$first], top), labels = c(y_labels[ax$first], p$heading %||% ""),
                                 limits = c(if (is.null(p$favours)) 0.5 else -0.9, top + 0.3),
                                 expand = ggplot2::expansion(add = 0.1),
                                 sec.axis = ggplot2::dup_axis(breaks = c(ax$y, top),
