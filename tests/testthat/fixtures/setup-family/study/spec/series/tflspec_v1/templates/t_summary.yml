@@ -351,7 +351,7 @@ derive:
   summary_header_many: {if: "{summary_header_given}", then: "", else: "{summary_header_n}"}
   summary_header: {if: "{summary_header_many}", then: "{summary_header_by}", else: "{col_header}"}
   # plan_empty's arguments, or nothing (no card): the sentence alone, no
-  # column header, when the table has no record (spec 3-1-13, 3-1-13-2, 3-9-14, 3-9-14-1)
+  # column header, when the table has no record
   summary_empty: {if: "{empty_text}", then: {text: "{empty_text}", when: !r "records_none(ard)", position: replace}}
 check:
   - fail: {if: "{any_vars}", else: true}

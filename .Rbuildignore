@@ -22,3 +22,5 @@
 ^CONTRIBUTING\.md$
 ^\.gitattributes$
 ^tools$
+^tests/testthat/Rplots\.pdf$
+^Rplots\.pdf$
