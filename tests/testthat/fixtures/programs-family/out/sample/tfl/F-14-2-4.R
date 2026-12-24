@@ -38,7 +38,7 @@ adtte_sub <- adtte |>
     relationship = "many-to-one"
   ) |>
   filter(PARAMCD == "TTSKIN") |>
-  tfl_check_ref("TRT01A", "Control") |>
+  tfl_check_ref("TRT01A", "Control", arg = "ref_group", one_other = TRUE) |>
   mutate(
     TRT01A = if (length(TRT01A)) relevel(droplevels(as.factor(TRT01A)), ref = "Control") else droplevels(as.factor(TRT01A))
   )
@@ -52,6 +52,7 @@ ard_built <- ard_fingerprint("F-14-2-4")
 content <- forest_hr(
   ard = ard,
   params = list(
+    compare_layout = "colours",
     overall_label = "All subjects",
     x_label = "Hazard Ratio (95% CI), Drug X vs Control",
     size_by_n = FALSE,

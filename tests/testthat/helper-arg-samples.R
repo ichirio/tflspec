@@ -248,14 +248,16 @@ as_special <- list(
   `tflspec_v1/f_box.value` = function() list("CHG"),
   `tflspec_v1/f_box.param_var` = function() list("PARAM"),
   `tflspec_v1/f_box.colours` = function() list(c(`Drug X` = "#1F77B4", Control = "#D62728")),
-  `tflspec_v1/f_forest_hr.comparison` = function() list("Drug X", "Control", tfl_unset()),
-  `tflspec_v1/f_forest_hr.ref` = function() list("Control", "Drug X"),
+  `tflspec_v1/f_forest_hr.compare` = function() list("Drug X", "Control", tfl_unset()),
+  `tflspec_v1/f_forest_hr.ref_group` = function() list("Control", "Drug X"),
   `tflspec_v1/f_forest_hr.n_by_arm` = function() list(c("Drug X", "Control"), tfl_unset()),
   `tflspec_v1/f_km.param` = function() list("PFS"),
   `tflspec_v1/f_km.where` = function() list(tfl_r("SEX == \"F\"")),
   `tflspec_v1/f_km.time` = function() list("ADY"),
   `tflspec_v1/f_km.censor` = function() list("PARAMN"),
   `tflspec_v1/f_km.conf_level` = function() list(0.9),
+  `tflspec_v1/f_km.compare` = function() list("Drug X"),
+  `tflspec_v1/f_km.ref_group` = function() list("Control"),
   `tflspec_v1/f_forest_hr.conf_level` = function() list(0.9),
   # (a log axis about 1; a text of the row's statistics)
   `tflspec_v1/f_forest_hr.x_min` = function() list(0.2),
@@ -302,15 +304,19 @@ as_special <- list(
   `tflspec_v1/t_shift.post` = function() list("ATOXGR", tfl_unset()),
   `tflspec_v1/t_shift.param_var` = function() list("PARAM", tfl_unset()),
   `tflspec_v1/t_hierarchy.sort_column` = function() list("AEDECOD", tfl_unset()),
-  # (the risk difference's two arms and the worst level's column: the sample
+  # (the risk difference's two groups and the worst level's column: the sample
   # data's)
-  `tflspec_v1/t_hierarchy.risk_diff_arms` = function() list(c("Drug X", "Control")),
+  `tflspec_v1/t_hierarchy.ref_group` = function() list("Control"),
+  `tflspec_v1/t_hierarchy.compare` = function() list("Drug X"),
   `tflspec_v1/t_hierarchy.risk_diff_method` = function() list("newcombe"),
   `tflspec_v1/t_hierarchy.conf_level` = function() list(0.9),
   `tflspec_v1/t_hierarchy.worst_var` = function() list("AESEV"),
   `tflspec_v1/t_hierarchy.worst_levels` = function() list(c("MILD", "MODERATE", "SEVERE")),
   # (statistics of the catalog the default cells do not name: the ARD has more)
   `tflspec_v1/t_summary.statistics` = function() list(c("p25", "p75"), "geo_mean", tfl_unset()),
+  # (a variable nests under one level of one parent)
+  `tflspec_v1/t_summary.nest` = function() list(list(AGE = list(SEX = "F"))),
+  `tflspec_v1/t_dm_baseline.nest` = function() list(list(AGE = list(SEX = "F"))),
   # (the layouts that extend t_summary have its statistics param)
   `tflspec_v1/t_dm_baseline.statistics` = function() list(c("p25", "p75"), "geo_mean", tfl_unset()),
   `tflspec_v1/sample_dm_rows.statistics` = function() list(c("p25", "p75"), "geo_mean", tfl_unset())
