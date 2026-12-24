@@ -786,3 +786,78 @@ test_that("SR1307 t_hierarchy total_label is the heading of the Total column; th
   expect_true(grepl("Total", text(h0), fixed = TRUE))
   expect_false(grepl("All subjects", text(h0), fixed = TRUE))
 })
+
+# A hierarchy's rows (label, depth, a count an arm) as they should stand, from the records
+# alone: each level's terms by `by` (the subjects over the arms, or in the arm `column`), the
+# most frequent first and then the letters', or the letters' order alone ("levels"); a term's
+# own row, then the rows under it
+hier_want <- function(rec, levs, by = "frequency", column = NULL) {
+  arms <- c("Drug X", "Control")
+  n_of <- function(r) vapply(arms, function(a) length(unique(r$USUBJID[r$TRT01A %in% a])), 0L)
+  walk <- function(r, k) {
+    if (k > length(levs)) return(NULL)
+    v <- as.character(r[[levs[k]]])
+    terms <- sort(unique(v), method = "radix")
+    n <- vapply(terms, function(t) if (is.null(column)) sum(n_of(r[v == t, ])) else n_of(r[v == t, ])[[column]], 0L)
+    if (identical(by, "frequency")) terms <- terms[order(-n, terms, method = "radix")]
+    do.call(rbind, lapply(terms, function(t) {
+      own <- n_of(r[v == t, ])
+      rbind(data.frame(label = t, depth = k, x = own[[1L]], c = own[[2L]]), walk(r[v == t, ], k + 1L))
+    }))
+  }
+  walk(rec, 1L)
+}
+
+# the same of a report's table
+hier_rows <- function(d, id, lines) {
+  h <- hier_run(d, id, lines)
+  st <- tfl_read_study_spec(d)
+  o <- tfl_template_resolve(tfl_read_output(file.path(d, "spec", "outputs", paste0(id, ".yml"))), study = d)
+  a <- h$ard[setdiff(names(h$ard), c("output_id", "population_id"))]
+  p <- tfl_content_run(o, a, study = st$study)
+  t <- as.data.frame(rtfreporter::plan_apply(p, "table"))
+  n <- function(v) as.integer(sub(" .*$", "", trimws(as.character(v))))
+  gk <- grep("^group[0-9]+$", names(t), value = TRUE)
+  up <- rowSums(!is.na(t[gk]))
+  # (a level's own row holds its term in its group's column, its label empty)
+  own <- is.na(t$label)
+  label <- as.character(t$label)
+  label[own] <- vapply(which(own), function(i) as.character(t[[gk[up[i]]]][i]), "")
+  out <- data.frame(label = label, depth = as.integer(up + !own), x = n(t[["Drug X"]]), c = n(t[["Control"]]))
+  list(rows = out[-1L, ], pages = suppressMessages(rtfreporter::plan_apply(p)))
+}
+
+test_that("SR0753 SR0754 SR1308 t_hierarchy of three levels: every row under its own parent, each level in its order", {
+  hier_skip()
+  d <- hier_study(file.path(tempdir(), "hier-three"))
+  on.exit(unlink(d, recursive = TRUE))
+  ae <- tflspec::adae[tflspec::adae$TRTEMFL %in% "Y", ]
+  ae[] <- lapply(ae, function(v) if (is.factor(v)) as.character(v) else v)
+  # SOC / PT / grade, a subject at the highest grade of a term; SOC / HLT / PT, the middle
+  # level (fictional: by the term's first letter, so one HLT can stand under two SOCs) made in the data step
+  kinds <- list(
+    G = list(levs = c("AEBODSYS", "AEDECOD", "AETOXGR"),
+             then = "dplyr::slice_max(AETOXGR, by = c(USUBJID, AEBODSYS, AEDECOD), with_ties = FALSE)",
+             rec = ae[order(-as.integer(ae$AETOXGR)), ][!duplicated(ae[order(-as.integer(ae$AETOXGR)), c("USUBJID", "AEBODSYS", "AEDECOD")]), ]),
+    H = list(levs = c("AEBODSYS", "AEHLT", "AEDECOD"),
+             then = "dplyr::mutate(AEHLT = paste(\"Group\", substr(AEDECOD, 1, 1)))",
+             rec = transform(ae, AEHLT = paste("Group", substr(AEDECOD, 1, 1)))))
+  for (k in names(kinds)) {
+    x <- kinds[[k]]
+    for (how in list(list("frequency", NULL), list("frequency", "Control"), list("levels", NULL))) {
+      id <- paste0("H-", k, substr(how[[1L]], 1L, 1L), substr(paste0(how[[2L]], "A"), 1L, 1L))
+      got <- hier_rows(d, id, hier_report(
+        id, c("  from: ADAE", "  by: [TRT01A]", sprintf("  hierarchy: [%s]", paste(x$levs, collapse = ", ")),
+              paste0("  sort_by: ", how[[1L]]), if (length(how[[2L]])) paste0("  sort_column: ", how[[2L]])),
+        c(hier_teae, sprintf("    then: !r '%s'", x$then))))
+      want <- hier_want(x$rec, x$levs, how[[1L]], how[[2L]])
+      expect_identical(lapply(got$rows, unname), lapply(want, unname), info = id)
+      # (no heading without a count but one said again at the top of a page)
+      empty <- vapply(got$pages, function(pg) {
+        e <- which(is.na(pg$data[[2L]]) | !nzchar(as.character(pg$data[[2L]])))
+        length(e) == 0L || identical(e, seq_along(e))
+      }, NA)
+      expect_true(all(empty), info = paste(id, "a second empty heading"))
+    }
+  }
+})

@@ -59,7 +59,8 @@
 #' @param ard The report's ARD (a data frame with `analysis_id`).
 #' @param stats The statistics shown, in this order: any of `"n"`,
 #'   `"events"`, `"median"`, `"median_ci"` (a column each, a row a group),
-#'   `"hr"`, `"hr_ci"`, `"pvalue"` (rows under the groups).
+#'   `"hr"`, `"hr_ci"`, `"pvalue"` (rows under the groups; with
+#'   `position = "below"` a column each, as the groups').
 #' @param labels The heading of each statistic, by its name; one not given
 #'   keeps its default (`N`, `Events`, `Median`, `Median (95% CI)`, `HR`,
 #'   `HR (95% CI)`, `p-value`; the percent of the two intervals is
@@ -69,7 +70,9 @@
 #' @param formats The decimals of each statistic, by its name (`median`,
 #'   `median_ci`, `hr`, `hr_ci`, `pvalue`); one not given keeps its default.
 #' @param position The corner of the panel the table takes: `"bottom_left"`
-#'   (the first), `"bottom_right"`, `"top_left"` or `"top_right"`.
+#'   (the first), `"bottom_right"`, `"top_left"` or `"top_right"`; or
+#'   `"below"`, a part of its own under the figure and its numbers at risk
+#'   (hides no curve; the comparisons are a column each, a row a group).
 #' @param size The text size, in ggplot2's units (mm), as `geom_text()`'s.
 #' @param ids The analysis ids of the four analyses, by role (`km`,
 #'   `events`, `cox`, `logrank`).
@@ -89,7 +92,7 @@
 #' @export
 tfl_km_summary <- function(ard, stats = c("n", "events", "median_ci"), labels = NULL,
                            conf_level = 0.95, formats = NULL,
-                           position = c("bottom_left", "bottom_right", "top_left", "top_right"),
+                           position = c("bottom_left", "bottom_right", "top_left", "top_right", "below"),
                            size = 3,
                            ids = c(km = "KM", events = "EVENTS", cox = "COX", logrank = "LOGRANK"),
                            group_labels = NULL) {
@@ -111,9 +114,53 @@ tfl_km_summary <- function(ard, stats = c("n", "events", "median_ci"), labels = 
   }
   labs <- utils::modifyList(.kms_labels_for(conf_level), as.list(labels %||% list()))
   gl <- if (is.function(group_labels)) group_labels else tfl_code_labels(NULL, group_labels)
-  rows <- .kms_rows(ard, stats, ids, labs, .kms_digits_for(formats), gl)
+  rows <- .kms_rows(ard, stats, ids, labs, .kms_digits_for(formats), gl, wide = identical(position, "below"))
+  if (identical(position, "below")) return(.kms_below(rows, size))
   layer_grob <- .kms_grob(rows, position, size)
   ggplot2::annotation_custom(layer_grob, xmin = -Inf, xmax = Inf, ymin = -Inf, ymax = Inf)
+}
+
+# The table under the figure (SR1445): `tfl_km_summary(position = "below")`
+# is this object, added with `+` after the plot's other items (and its
+# risk table): the plot is built as it stands and the table, a plot of its
+# own, is stacked under it -- under the numbers at risk -- as a part whose
+# height is its lines (absolute, by the font size); the rest is the
+# figure's.  The program writes only `+ tfl_km_summary(...)`.
+.kms_below <- function(rows, size) structure(list(rows = rows, size = size), class = "tfl_km_below")
+
+#' @rawNamespace S3method(ggplot2::ggplot_add, tfl_km_below)
+#' @noRd
+ggplot_add.tfl_km_below <- function(object, plot, object_name) {
+  gp <- grid::gpar(fontsize = object$size * ggplot2::.pt)
+  rows <- object$rows
+  compare <- vapply(rows, function(r) isTRUE(attr(r, "compare")), NA)
+  parts <- lapply(Filter(length, list(rows[!compare], rows[compare])), .kms_frame, gp = gp)
+  nl <- .kms_lines(rows)
+  line <- 1.25 * gp$fontsize
+  placed <- lapply(seq_along(parts), function(i) {
+    grid::gTree(children = grid::gList(parts[[i]]), vp = grid::viewport(
+      x = grid::unit(0.5 * gp$fontsize, "points"),
+      y = grid::unit(1, "npc") - grid::unit(line + if (i == 1L) 0 else line * sum(nl[!compare]), "points"),
+      width = grid::grobWidth(parts[[i]]), height = grid::grobHeight(parts[[i]]), just = c("left", "top")))
+  })
+  tab <- ggplot2::ggplot() +
+    ggplot2::annotation_custom(grid::gTree(children = do.call(grid::gList, placed), name = "tfl_km_summary_table"),
+                               xmin = -Inf, xmax = Inf, ymin = -Inf, ymax = Inf) +
+    ggplot2::theme_void()
+  fig <- if (inherits(plot, "ggsurvfit")) ggsurvfit::ggsurvfit_build(plot) else plot
+  # The numbers at risk get a height of their own, by the number of groups,
+  # so that their rows look the same with 2, 3 or 4 groups: a title and the
+  # axis line (2 rows) and a row a group, each 0.65 of the table's row
+  # (1.25 x font).  The 0.65 is measured, not derived: with the series'
+  # text size (the table's and the numbers at risk's are the same, 3.5 mm)
+  # the rows of ggsurvfit's risk table stand as close as its own default
+  # (10 pt rows for 3.5 mm text); the font follows `size`, the table's.
+  n_grp <- attr(rows, "n_groups") %||% (sum(!compare) - 1L)
+  if (inherits(fig, "patchwork") && length(fig$patches$layout$heights) == 2L) {
+    fig$patches$layout$heights <- grid::unit(c(1, 0.65 * line * (n_grp + 2L) + 4), c("null", "points"))
+  }
+  patchwork::wrap_plots(fig, tab, ncol = 1,
+                        heights = grid::unit(c(1, line * (sum(nl) + 1) + 6), c("null", "points")))
 }
 
 # one column of the ARD as text (its list cells unlisted; NULL is NA)
@@ -183,7 +230,7 @@ tfl_km_summary <- function(ard, stats = c("n", "events", "median_ci"), labels = 
 # The table as rows of text: the header, a row a group, then the
 # comparison rows (a list of character vectors, the first column the
 # row's name)
-.kms_rows <- function(ard, stats, ids, labs, digits = .kms_digits, group_labels = identity) {
+.kms_rows <- function(ard, stats, ids, labs, digits = .kms_digits, group_labels = identity, wide = FALSE) {
   gstats <- intersect(stats, .kms_group_stats)
   cstats <- stats[stats %in% .kms_compare_stats]
   km <- .kms_part(ard, ids$km)
@@ -217,7 +264,7 @@ tfl_km_summary <- function(ard, stats = c("n", "events", "median_ci"), labels = 
   out <- list()
   if (length(gstats)) {
     out[[1L]] <- unname(c("", vapply(gstats, function(s) labs[[s]], "")))
-    for (g in groups) {
+    for (g in full) {
       cells <- vapply(gstats, function(s) {
         switch(s,
           n = .kms_fmt(.kms_num(ev[.kms_chr(ev$group1_level) %in% g, ], "N"), 0),
@@ -233,17 +280,30 @@ tfl_km_summary <- function(ard, stats = c("n", "events", "median_ci"), labels = 
     }
   }
   compare <- function(x) structure(x, compare = TRUE)
+  # (a comparison of each group with the reference: a row of its own, or -- `wide`,
+  # the table below the panel -- a column of the group's row: `cols`)
+  cmp_rows <- list()
+  cols <- list()
+  add_group <- function(s, g, ref, txt) {
+    # (the p-value's row names its pair only when the data have more than two groups)
+    lab <- if (identical(s, "pvalue") && length(full) <= 2L) labs[[s]] else
+      sprintf("%s, %s vs %s", labs[[s]], group_labels(g), group_labels(ref))
+    cmp_rows[[length(cmp_rows) + 1L]] <<- structure(compare(c(lab, txt)), role = "group")
+    key <- paste(s, ref)
+    if (is.null(cols[[key]])) cols[[key]] <<- list(head = sprintf("%s\nvs %s", labs[[s]], group_labels(ref)), cells = character())
+    cols[[key]]$cells[[g]] <<- txt
+  }
   for (s in cstats) {
     if (s %in% c("hr", "hr_ci")) {
       cox <- .kms_need(.kms_part(ard, ids$cox), ids$cox, "the hazard ratio")
       lev <- .kms_chr(cox$variable_level)
       ref <- .kms_ref(cox, full)
-      for (g in setdiff(full, ref)) {
+      for (g in intersect(setdiff(full, ref), unique(lev))) {
         d <- cox[lev %in% g, , drop = FALSE]
         txt <- if (s == "hr") .kms_fmt(.kms_num(d, "estimate"), digits$hr) else
           .kms_ci(.kms_num(d, "estimate"), .kms_num(d, "conf.low"), .kms_num(d, "conf.high"),
                   digits$hr_ci)
-        out[[length(out) + 1L]] <- compare(c(sprintf("%s, %s vs %s", labs[[s]], group_labels(g), group_labels(ref)), txt))
+        add_group(s, g, ref, txt)
       }
     } else {
       lr <- .kms_need(.kms_part(ard, ids$logrank), ids$logrank, "the log-rank p-value")
@@ -252,10 +312,47 @@ tfl_km_summary <- function(ard, stats = c("n", "events", "median_ci"), labels = 
         stop("tfl_km_summary(): the log-rank test of the ARD stopped: ", err[!is.na(err)][1L],
              ".", call. = FALSE)
       }
-      out[[length(out) + 1L]] <- compare(c(labs[[s]], .kms_p(.kms_num(lr, "p.value"), digits$pvalue)))
+      pl <- .kms_chr(lr$variable_level)
+      if (any(!is.na(pl))) {
+        # (with a reference group: one test of each group against it, SR0939)
+        rf <- .kms_chr(lr$ref_level)[!is.na(pl)][1L]
+        for (g in intersect(setdiff(full, rf), unique(pl[!is.na(pl)]))) {
+          d <- lr[pl %in% g, , drop = FALSE]
+          add_group(s, g, rf, .kms_p(.kms_num(d, "p.value"), digits$pvalue))
+        }
+      } else {
+        # (one group compared with the reference, known from the hazard ratio's rows:
+        # its test is that group's, the column's cell)
+        cox <- .kms_part(ard, ids$cox)
+        one <- if (!is.null(cox)) {
+          cl <- .kms_chr(cox$variable_level)
+          ref1 <- .kms_ref(cox, full)
+          intersect(setdiff(full, ref1), unique(cl))
+        }
+        if (isTRUE(wide) && length(one) == 1L) {
+          add_group(s, one, ref1, .kms_p(.kms_num(lr, "p.value"), digits$pvalue))
+        } else {
+          cmp_rows[[length(cmp_rows) + 1L]] <- compare(c(labs[[s]], .kms_p(.kms_num(lr, "p.value"), digits$pvalue)))
+        }
+      }
     }
   }
-  out
+  if (isTRUE(wide) && length(gstats) && length(cols)) {
+    # one row a group, a column a comparison; the reference's cells stay empty
+    out[[1L]] <- unname(c(out[[1L]], vapply(cols, function(k) k$head, "")))
+    for (i in seq_along(full)) {
+      out[[i + 1L]] <- unname(c(out[[i + 1L]], vapply(cols, function(k) {
+        if (full[[i]] %in% names(k$cells)) k$cells[[full[[i]]]] else ""
+      }, "")))
+    }
+    cmp_rows <- Filter(function(r) !identical(attr(r, "role"), "group"), cmp_rows)
+  }
+  structure(c(out, cmp_rows), n_groups = length(full))
+}
+
+# the lines of each row of text cells (a heading may be two lines)
+.kms_lines <- function(rows) {
+  vapply(rows, function(r) max(1L, lengths(regmatches(r, gregexpr("\n", r, fixed = TRUE))) + 1L), 1L)
 }
 
 # Rows of text cells as a frame: the first column left, the others right;
@@ -272,7 +369,7 @@ tfl_km_summary <- function(ard, stats = c("n", "events", "median_ci"), labels = 
     })) + grid::unit(0.8 * fs, "points")
   })
   fr <- grid::frameGrob(layout = grid::grid.layout(
-    nr, nc, widths = do.call(grid::unit.c, w), heights = grid::unit(rep(1.25 * fs, nr), "points")))
+    nr, nc, widths = do.call(grid::unit.c, w), heights = grid::unit(1.25 * fs * .kms_lines(rows), "points")))
   for (i in seq_len(nr)) {
     for (j in seq_len(nc)) {
       left <- j == 1L
@@ -370,6 +467,9 @@ tfl_check_groups <- function(data, by, min = 2, why = NULL) {
 #'   text names it.
 #' @param what What the group is, as the stop's text says it ("reference
 #'   group", "comparison group").
+#' @param compare The groups compared with `ref` (`NULL`: none given); each
+#'   must be a group of the data and none the reference itself, else the stop
+#'   names the groups.
 #' @param one_other `TRUE`: the data are cut to `ref` and the one other group; with
 #'   more than one other group a stop names them (the groups compared go in
 #'   `compare`).  `FALSE`: the data are not cut.
@@ -379,7 +479,7 @@ tfl_check_groups <- function(data, by, min = 2, why = NULL) {
 #' identical(tfl_check_ref(d, "ARM", "Control"), d)
 #' try(tfl_check_ref(d, "ARM", "Placebo"))
 #' @export
-tfl_check_ref <- function(data, by, ref, arg = "ref", what = "reference group", one_other = FALSE) {
+tfl_check_ref <- function(data, by, ref, arg = "ref", what = "reference group", compare = NULL, one_other = FALSE) {
   if (!is.data.frame(data)) stop("tfl_check_ref(): `data` is a data frame.", call. = FALSE)
   if (!is.character(by) || length(by) != 1L || !by %in% names(data)) {
     stop("tfl_check_ref(): `by` is the name of a column of `data`.", call. = FALSE)
@@ -392,6 +492,17 @@ tfl_check_ref <- function(data, by, ref, arg = "ref", what = "reference group", 
   if (is.na(r) || !nzchar(r) || !r %in% g) {
     stop(sprintf("Give the %s in `%s`: the groups of %s in the data are %s.",
                  what, arg, by, if (length(g)) paste(g, collapse = ", ") else "none"), call. = FALSE)
+  }
+  # (the groups compared with it: groups of the data, and not the reference itself)
+  if (length(compare)) {
+    cmp <- as.character(unlist(compare))
+    miss <- cmp[!cmp %in% g]
+    if (length(miss) || r %in% cmp) {
+      stop(sprintf("Give the comparison groups in `compare`: %s. The groups of %s in the data are %s; the control group is %s.",
+                   if (length(miss)) sprintf("%s %s not a group of the data", paste(miss, collapse = ", "), if (length(miss) == 1L) "is" else "are")
+                   else sprintf("%s is the control group itself", r),
+                   by, paste(g, collapse = ", "), r), call. = FALSE)
+    }
   }
   if (isTRUE(one_other)) {
     # (the reference group and the one other group; with more, a stop that

@@ -81,7 +81,8 @@ test_that("SR0828 a forest_hr report's program calls forest_hr() on the ARD with
   # (the look params with a default, forest_hr()'s, written as every
   # template argument with a value is)
   expect_identical(code[-1L], c("content <- forest_hr(", "  ard = ard,", "  params = list(",
-                                "    compare = \"Drug X\",", "    overall_label = \"All subjects\",",
+                                "    compare = \"Drug X\",", "    compare_layout = \"colours\",",
+                                "    overall_label = \"All subjects\",",
                                 "    size_by_n = FALSE,", "    bold_headings = FALSE,", "    n_text = TRUE,",
                                 "    hr_cell = \"{estimate:.2f} ({conf.low:.2f}, {conf.high:.2f})\",",
                                 "    conf_level = 0.95,", "    axis_title_width = 50", "  )", ")"))

@@ -52,6 +52,7 @@ ard_built <- ard_fingerprint("F-14-2-4")
 content <- forest_hr(
   ard = ard,
   params = list(
+    compare_layout = "colours",
     overall_label = "All subjects",
     x_label = "Hazard Ratio (95% CI), Drug X vs Control",
     size_by_n = FALSE,

@@ -108,6 +108,8 @@ fcl_skip <- function() {
 
 # a built plot's scale labels (in the scale's order)
 fcl_labels <- function(p, aes) {
+  # (a figure with a summary table below is a stack of parts: the legend's labels are read from the drawing)
+  if (inherits(p, "patchwork") && identical(aes, "colour")) return(kc_drawn_colours(p)$labels)
   as.character(ggplot2::ggplot_build(p)$plot$scales$get_scales(aes)$get_labels())
 }
 
@@ -122,7 +124,7 @@ test_that("f_km: the legend, the summary and the number at risk show the labels,
   # (the number at risk's rows, drawn: its y axis's texts, from the bottom --
   # the list's first group on top)
   texts <- function(g) c(if (is.character(g$label)) g$label, unlist(lapply(c(g$children, g$grobs), texts)))
-  t <- texts(patchwork::patchworkGrob(ggsurvfit::ggsurvfit_build(f$plot)))
+  t <- texts(patchwork::patchworkGrob(if (inherits(f$plot, "patchwork")) f$plot else ggsurvfit::ggsurvfit_build(f$plot)))
   t <- t[startsWith(names(t), "axis") & t %in% c("A", "P", "Control", "Drug X")]
   expect_identical(unname(t), c("Drug X", "Control"))
   # (the summary's rows: the groups and the hazard ratio's comparison)
