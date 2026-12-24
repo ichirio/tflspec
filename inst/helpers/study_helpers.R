@@ -211,6 +211,23 @@ lab_grade_shift <- function(data, direction, param = NULL, param_var = "PARAMCD"
   d
 }
 
+# One record a subject and test: the data as it is, or an error that says how
+# many subjects have more than one, the first of them, and what to write
+# (t_lab_shift counts a subject once, so it does not choose a record itself).
+#   rec |> one_record_each("PARAMCD")
+one_record_each <- function(data, param_var = "PARAMCD", key = "USUBJID") {
+  d <- data[c(key, param_var)]
+  more <- duplicated(d) | duplicated(d, fromLast = TRUE)
+  if (!any(more)) return(data)
+  pairs <- unique(d[more, , drop = FALSE])
+  who <- unique(as.character(pairs[[key]]))
+  stop(sprintf(paste0("%d subject%s more than one record for a test (%d subject and test pairs). The first: subject %s, test %s. ",
+                      "The table counts one record a subject and test: narrow `where` to one, for example one visit ",
+                      "(AVISIT == \"WORST POST-BASELINE\") or the flag of the records you want (ONTRTFL == \"Y\")."),
+               length(who), if (length(who) == 1L) " has" else "s have", nrow(pairs),
+               as.character(pairs[[key]][1L]), as.character(pairs[[param_var]][1L])), call. = FALSE)
+}
+
 # The groups' headings with their number of subjects, "Drug X (N=80)", for a
 # table that prints a group as a row heading (the column header's N is not
 # there): each code of the variable `var` in the ARD's BIGN rows with its
