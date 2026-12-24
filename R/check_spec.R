@@ -441,6 +441,8 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
           level = "error", message = one(ro))
       next
     }
+    # (a package its program needs and this PC lacks, R/needs_package.R)
+    rows[[length(rows) + 1L]] <- .needs_check_rows(ro, id)
     # (a token its page says that has no value: the code cannot be written)
     miss <- .page_missing_tokens(ro$page %||% list(), ro$tokens, .report_page_value_cols(ro))
     if (nrow(miss)) {
