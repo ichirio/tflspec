@@ -1426,6 +1426,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   out <- .tpl_args_placed(t, own = names_ok, name = template)$args
   bad <- setdiff(names(out), names_ok)
   if (length(bad)) {
+    .tpl_axis_args_stop(bad, template, who)
     near <- vapply(bad, function(b) .near_name(b, names_ok), "")
     say <- ifelse(is.na(near), "", sprintf(" (did you mean `%s`?)", near))
     stop(who, ": ", template, " has no argument ", paste0(bad, say, collapse = ", "),

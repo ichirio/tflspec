@@ -306,6 +306,12 @@
       paste0("a style is a definition of the series, templates/<name>.yml with its `page:`, which a ",
              "template extends (`extends: <name>`)"),
       "a series is closed: its styles are its definitions"),
+    c("template_axis_args",
+      paste0("a template's `x_min` (f_km, f_km_fn, f_trend, f_box) and `x_max` (f_trend, f_box), the ",
+             "ends of a cut axis"),
+      paste0("take the line out: the time axis of f_km and f_km_fn starts at 0; under f_trend and f_box the ",
+             "counts do not follow a cut axis, so choose the visits shown with `where`"),
+      "the time axis starts at 0; the counts under a figure do not follow a cut axis"),
     c("figure_key", "a report's or a template's `figure:` (a figure content function, `figure: km_curves`, `figure: {name, args}`)",
       paste0("write the function as the one card of `content:`, its arguments in it ",
              "(`content: [{km_curves: {by: TRT01A, time_unit: months}}]`, `- forest_hr: {...}`)"),
@@ -508,4 +514,27 @@
   own <- basename(dirname(dir)) != .tpl_renamed_series
   if (own && file.exists(file.path(dir, paste0(p, ".yml")))) return(invisible())
   .tpl_old_name_stop(p, where)
+}
+
+# A figure template's axis arguments that are gone: `x_min` of f_km and f_km_fn
+# (the time axis starts at 0), `x_min` and `x_max` of f_trend and f_box (the
+# counts under the figure do not follow a cut axis).  Stops when the report
+# writes one (`bad`: its arguments that are no argument), naming it and saying
+# what to do.  `template`: the template's name as written.
+.tpl_axis_args_gone <- list(
+  f_km = list(args = "x_min", why = "the time axis starts at 0", do = "take the line out"),
+  f_km_fn = list(args = "x_min", why = "the time axis starts at 0", do = "take the line out"),
+  f_trend = list(args = c("x_min", "x_max"),
+                 why = "the counts under the figure do not follow a cut axis",
+                 do = "choose the visits shown with `where`, and take the lines out"),
+  f_box = list(args = c("x_min", "x_max"),
+               why = "the counts under the figure do not follow a cut axis",
+               do = "choose the visits shown with `where`, and take the lines out"))
+.tpl_axis_args_stop <- function(bad, template, who) {
+  g <- .tpl_axis_args_gone[[sub("^.*/", "", template)]]
+  hit <- intersect(g$args, bad)
+  if (is.null(g) || !length(hit)) return(invisible())
+  .old_form_stop("template_axis_args", paste0(who, ": ", template),
+                 was = paste0("a cut axis (", paste0("`", hit, "`", collapse = ", "), ")"),
+                 instead = paste0(g$why, "; ", g$do))
 }

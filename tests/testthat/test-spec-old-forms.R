@@ -54,6 +54,16 @@ of_report <- function(...) {
 }
 on_tpl <- c("kind: table", "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}")
 on_fig <- c("kind: figure", "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_figure]}")
+# a report of a figure template of the sample study with these arguments, resolved
+of_axis <- function(name, ...) {
+  d <- withr::local_tempdir()
+  bds_study(d)
+  f <- file.path(d, "spec", "outputs", "F-AX.yml")
+  writeLines(c("id: F-AX", "kind: figure", "label: x", "template:", paste0("  name: tflspec_v1/", name),
+               "  population: SAF", "  from: ADTTE", "  param: OS", "  by: TRT01A", paste0("  ", c(...))), f)
+  st <- tfl_read_study_spec(d)
+  caught(tfl_resolve_output(tfl_read_output(f), st))
+}
 # a definition of the study's copy of tflspec_v1 with these lines, read
 of_def <- function(...) {
   d <- withr::local_tempdir()
@@ -172,6 +182,7 @@ old_form_triggers <- list(
   # (an old name of the bundled series, from the map: R/spec_old_forms.R)
   old_template_name = function() of_report("kind: table", paste0(
     "template: {name: tflspec_v1/", names(tflspec:::.tpl_renamed)[[1L]], "}")),
+  template_axis_args = function() of_axis("f_km", "x_min: 3"),
   series_styles = function() {
     d <- withr::local_tempdir()
     dir.create(file.path(d, "x_v1"))
@@ -406,6 +417,28 @@ test_that("spec 9-3 (SR0021): a report whose only old part is a report-level com
                      class = "tflspec_old_form")
   expect_match(conditionMessage(e2), "common", fixed = TRUE)
   expect_match(conditionMessage(e2), "OUTPUT_POPULATION", fixed = TRUE)
+})
+
+test_that("SR1259 SR1243 SR1244: an axis argument that is gone stops, naming it and what to do", {
+  skip_on_cran()
+  for (n in c("f_km", "f_km_fn")) {
+    e <- of_axis(n, "x_min: 3")
+    expect_true("template_axis_args" %in% of_forms(e), info = n)
+    m <- conditionMessage(e)
+    expect_match(m, "`x_min`", fixed = TRUE)
+    expect_match(m, "the time axis starts at 0; take the line out", fixed = TRUE)
+    expect_false(grepl("did you mean", m, fixed = TRUE))
+  }
+  for (n in c("f_trend", "f_box")) {
+    e <- of_axis(n, "x_min: 1.5", "x_max: 2.5")
+    expect_true("template_axis_args" %in% of_forms(e), info = n)
+    m <- conditionMessage(e)
+    expect_match(m, "`x_min`, `x_max`", fixed = TRUE)
+    expect_match(m, "the counts under the figure do not follow a cut axis", fixed = TRUE)
+    expect_match(m, "choose the visits shown with `where`, and take the lines out", fixed = TRUE)
+  }
+  # f_km keeps its x_max
+  expect_null(of_axis("f_km", "x_max: 24"))
 })
 
 test_that("figure: is an old form of a report and of a template: the function is a content card", {
