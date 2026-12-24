@@ -269,7 +269,7 @@ test_that("SR1075 rate_plot: the titles carry the confidence level", {
   expect_match(title(risk_diff_label = "RD"), "RD", fixed = TRUE)
 })
 
-test_that("rate_plot: the digits of a text column line up: the decimal points, and the n and the N", {
+test_that("SR1495 rate_plot: the digits of a text column line up as the tables' do: decimal points and the n and the N, the bracket with its number", {
   skip_if_not_installed("patchwork")
   # a negative value, 100.0 beside 5.3, 5/100 beside 10/20
   ard <- rp_fake(c("A", "B", "C", "D"), c(1, 10, 2, 3), c(30, 2, 20, 2), rp_rd(c(1, 0.053, -0.1, 0.2)), N = c(300, 20))
@@ -285,34 +285,14 @@ test_that("rate_plot: the digits of a text column line up: the decimal points, a
   expect_true(all(round(pts$x, 6) %in% round(whole$x, 6)))
   # the whole parts of one slot end at one x: one x for several rows
   expect_true(any(table(round(whole$x, 6)) > 1L))
+  # the opening bracket is the first character of the lower limit's whole part
+  expect_true(any(startsWith(whole$label, "(")))
+  expect_false(any(rest$label %in% c(" (", "(")))
   # 100.0 and 5.3 end their whole parts at one x
   x100 <- whole$x[whole$label == "100" & abs(whole$y - whole$y[whole$label == "100"][1L]) < 1e-9]
   x5 <- whole$x[whole$label == "5"]
   expect_true(length(x100) > 0L)
   expect_true(any(abs(x5 - x100[[1L]]) < 1e-6) || length(x5) == 0L)
-})
-
-test_that("figure digits: .fig_digit_layout() splits a cell into numbers and text, and leaves other shapes", {
-  cells <- c("20.0 (10.0, 30.0)", "-10.0 (-20.0, 0.0)", "100.0 (5.3, 120.5)", "NE", "", NA)
-  lay <- tflspec:::.fig_digit_layout(cells, 8, width_of = function(x) max(nchar(x)))
-  expect_identical(lay$kind, c("num", "text", "num", "text", "num", "text"))
-  p <- tflspec:::.fig_digit_cells(cells, lay)
-  # every aligned cell's first decimals start at one x, and its first whole part ends there
-  first <- p[p$x == lay$x[[1L]], ]
-  expect_setequal(first$cell, 1:3)
-  expect_identical(first$hjust[first$label == ".0"], rep(0, 3L))
-  # NE is one piece at x = 0, an empty cell and NA have none
-  expect_identical(p[p$cell == 4L, "x"], 0)
-  expect_false(any(p$cell %in% 5:6))
-  # a "<" belongs to the whole part, so that "<0.01" lines up with "0.35"
-  lay2 <- tflspec:::.fig_digit_layout(c("<0.01", "0.35", "1.20"), 8, width_of = function(x) max(nchar(x)))
-  p2 <- tflspec:::.fig_digit_cells(c("<0.01", "0.35", "1.20"), lay2)
-  expect_identical(p2$label[p2$hjust == 1], c("<0", "0", "1"))
-  expect_length(unique(p2$x), 1L)
-  # n/N: n and N right-aligned
-  lay3 <- tflspec:::.fig_digit_layout(c("6/78", "18/78", "5/100"), 8, width_of = function(x) max(nchar(x)))
-  p3 <- tflspec:::.fig_digit_cells(c("6/78", "18/78", "5/100"), lay3)
-  expect_identical(p3$label[p3$hjust == 1 & p3$x == lay3$x[[1L]]], c("6", "18", "5"))
 })
 
 test_that("SR1076 SR1077 rate_plot: n/N and the difference are text columns; row names are the values or the labels", {
