@@ -635,8 +635,8 @@ test_that("SR1220 SR1221 SR1222 SR1223 f_km's summary: its reference group, stra
   data <- c(stats::setNames(b$adam, tolower(names(b$adam))), list(ard = b$ard))
   fig <- suppressWarnings(suppressMessages(tfl_content_run(ro, data, study = b$study)))
   n <- table(b$adam$ADSL$TRT01P[b$adam$ADSL$FASFL == "Y"])
-  expect_identical((if (inherits(fig, "patchwork")) fig[[1L]] else fig)$scales$get_scales("colour")$labels(c("Drug A", "Drug B")),
-                   sprintf("%s (N=%d)", names(n), as.integer(n)))
+  # (the legend's names, read from the drawn figure: the table below makes it a patchwork)
+  expect_true(all(sprintf("%s (N=%d)", names(n), as.integer(n)) %in% kc_drawn_colours(fig)$texts))
   expect_match(kmc_model(ro), "~ TRT01P,", fixed = TRUE)
   # nothing given: the first group with subjects, no strata, no N
   flat <- kmc_flat("  summary_stats: [hr, pvalue]", "  ref_group: Drug A")

@@ -59,7 +59,8 @@
 #' @param ard The report's ARD (a data frame with `analysis_id`).
 #' @param stats The statistics shown, in this order: any of `"n"`,
 #'   `"events"`, `"median"`, `"median_ci"` (a column each, a row a group),
-#'   `"hr"`, `"hr_ci"`, `"pvalue"` (rows under the groups).
+#'   `"hr"`, `"hr_ci"`, `"pvalue"` (rows under the groups; with
+#'   `position = "below"` a column each, as the groups').
 #' @param labels The heading of each statistic, by its name; one not given
 #'   keeps its default (`N`, `Events`, `Median`, `Median (95% CI)`, `HR`,
 #'   `HR (95% CI)`, `p-value`; the percent of the two intervals is
@@ -70,8 +71,8 @@
 #'   `median_ci`, `hr`, `hr_ci`, `pvalue`); one not given keeps its default.
 #' @param position The corner of the panel the table takes: `"bottom_left"`
 #'   (the first), `"bottom_right"`, `"top_left"` or `"top_right"`; or
-#'   `"below"`, under the panel and its axis (hides no curve; the plot's
-#'   `coord_cartesian(clip = "off")` is needed for it to show).
+#'   `"below"`, a part of its own under the figure and its numbers at risk
+#'   (hides no curve; the comparisons are a column each, a row a group).
 #' @param size The text size, in ggplot2's units (mm), as `geom_text()`'s.
 #' @param ids The analysis ids of the four analyses, by role (`km`,
 #'   `events`, `cox`, `logrank`).
