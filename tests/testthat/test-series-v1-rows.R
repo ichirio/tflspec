@@ -404,8 +404,8 @@ test_that("SR1160 t_pk_conc: from ADPC, param_var PARAMCD, across ATPT, value AV
 test_that("SR1129 SR1161 the argument tables: the names in the file's order, the required ones", {
   tbl <- function(x) strsplit(x, " ")[[1L]]
   want <- list(
-    t_listing_summary = list(tbl("population where subject_where from subject_from subject_vars by param_var across value statistics analysis_ids formats value_cell na subject heading across_heading summary_label cells page_heading decimal_align split_at max_rows empty_text"), tbl("population from by across")),
-    t_pk_conc = list(tbl("population where subject_where from subject_from subject_vars blq by param_var across value statistics analysis_ids formats value_cell blq_label na subject heading across_heading summary_label cells page_heading decimal_align split_at max_rows empty_text"), tbl("by")))
+    t_listing_summary = list(tbl("population where subject_where from subject_from subject_vars by param_var across value statistics analysis_ids formats value_cell na subject col_header summary_label cells page_heading decimal_align split_at max_rows empty_text"), tbl("population from by across")),
+    t_pk_conc = list(tbl("population where subject_where from subject_from subject_vars blq by param_var across value statistics analysis_ids formats value_cell blq_label na subject col_header summary_label cells page_heading decimal_align split_at max_rows empty_text"), tbl("by")))
   for (n in names(want)) {
     d <- tfl_arg_defs(template = paste0("tflspec_v1/", n))
     expect_identical(v1_params(n), want[[n]][[1L]], info = n)
