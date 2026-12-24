@@ -123,6 +123,10 @@
   env <- new.env(parent = baseenv())
   assign("study", list(codelists = lists %||% list()), envir = env)
   one <- function(v) {
+    # (a template's own entry that reads the ARD once the table is made, as a
+    # group heading with its N: nothing a check can know of it; any other
+    # !r expression is the user's and stays for the check to find)
+    if (.is_ard_helper_call(v)) return(NULL)
     if (.has_study_ref(v)) {
       e <- if (!is.null(lists)) tryCatch(str2lang(as.character(unclass(v))), error = function(err) NULL)
       if (is.null(e) || !.study_ref_plain(e)) return(NULL)
@@ -139,6 +143,14 @@
     it$args <- one(it$args)
     it
   })
+}
+
+# An !r expression that calls a study helper which works on the table's ARD
+# (group_n_labels(): the group headings with their N), written by a template
+.is_ard_helper_call <- function(v) {
+  if (!inherits(v, "tfl_r")) return(FALSE)
+  e <- tryCatch(str2lang(as.character(unclass(v))), error = function(err) NULL)
+  !is.null(e) && any(all.names(e) %in% "group_n_labels")
 }
 
 # An expression of references to the study's lists and constants only
