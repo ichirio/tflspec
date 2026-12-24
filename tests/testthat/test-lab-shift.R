@@ -13,7 +13,7 @@ test_that("SR1468: one_record_each(): the data as it is with one record a subjec
   expect_error(f(d2), "^2 subjects have more than one record for a test\\. The first: subject S2, test ALT\\.")
 })
 
-lsl_run <- function(d, where = "  where: AVISIT == \"WORST POST-BASELINE\"", edit = identity, extra = NULL) {
+lsl_run <- function(d, where = "  where: AVISIT == \"WORST POST-BASELINE\"", edit = identity, extra = NULL, param = "[ALT]") {
   skip_on_cran()
   skip_if_not_installed("haven")
   skip_if_not_installed("cards")
@@ -27,7 +27,7 @@ lsl_run <- function(d, where = "  where: AVISIT == \"WORST POST-BASELINE\"", edi
   copy_series_templates(d, series = "tflspec_v1")
   dir.create(file.path(d, "spec", "outputs"), showWarnings = FALSE)
   writeLines(c("id: S-1", "kind: table", "label: A report", "tokens:", "  DATACUT: 30JUN2026", extra, "template:",
-               "  name: tflspec_v1/t_lab_shift", "  param: [ALT]", where),
+               "  name: tflspec_v1/t_lab_shift", paste0("  param: ", param), where),
              file.path(d, "spec", "outputs", "S-1.yml"))
   rtf <- suppressWarnings(suppressMessages(tfl_run_output("S-1", dir = d)))
   paste(readLines(rtf, warn = FALSE), collapse = "\n")
@@ -93,4 +93,26 @@ test_that("SR1459: t_lab_shift: a subject with no baseline category is in the Mi
 test_that("SR1468: t_lab_shift with two or more records for a subject and test stops and says to narrow where", {
   d <- withr::local_tempdir()
   expect_error(lsl_run(d, where = "  where: ~"), "more than one record for a test.*narrow `where`")
+})
+
+test_that("SR1459: t_lab_shift: the percentages divide by the group's subjects with a post-baseline record for the test (as t_lab_shift_grade); a group nobody was tested in keeps 0 and shows no percent", {
+  wst <- function(a, p, g) a[a$PARAMCD == p & a$AVISIT == "WORST POST-BASELINE" & a$TRT01A == g, ]
+  ctl <- function(a, p) wst(a, p, "Control")
+  # five subjects of Control have no ALT record: the group's N stays, the tested are fewer
+  gone <- ctl(tflspec::adlb, "ALT")$USUBJID[1:5]
+  edit <- function(a) a[!(a$PARAMCD == "ALT" & a$USUBJID %in% gone), ]
+  sp <- ctl(edit(tflspec::adlb), "ALT")
+  n_all <- length(unique(tflspec::adsl$USUBJID[tflspec::adsl$TRT01A == "Control" & tflspec::adsl$SAFFL == "Y"]))
+  n_nn <- sum(sp$BNRIND == "NORMAL" & sp$ANRIND == "NORMAL")
+  cell <- function(n, den) sprintf("%d (%.1f)", n, 100 * n / den)
+  expect_lt(nrow(sp), n_all)
+  txt <- gsub("\\u160?", " ", lsl_run(withr::local_tempdir(), edit = edit), fixed = TRUE)
+  expect_true(grepl(cell(n_nn, nrow(sp)), txt, fixed = TRUE))
+  expect_false(grepl(cell(n_nn, n_all), txt, fixed = TRUE))
+  # two tests, HGB with nobody tested in Drug X: its cells stay 0, with no percent of 0
+  drop <- function(a) a[!(a$PARAMCD == "HGB" & a$TRT01A == "Drug X"), ]
+  txt2 <- gsub("\\u160?", " ", lsl_run(withr::local_tempdir(), edit = drop, param = "[ALT, HGB]"), fixed = TRUE)
+  expect_false(grepl("NaN|Inf|NA\\b", txt2))
+  hg <- wst(drop(tflspec::adlb), "HGB", "Control")
+  expect_true(grepl(cell(sum(hg$BNRIND == "NORMAL" & hg$ANRIND == "NORMAL"), nrow(hg)), txt2, fixed = TRUE))
 })
