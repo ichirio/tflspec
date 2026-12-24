@@ -1460,14 +1460,19 @@ tfl_args_from_r <- function(fn, text) {
 # table: plan_col_header(header =)), and rtfreporter's cell_rows(),
 # listing_col(), rtf_border(), rtf_border_line(); their arguments constants in
 # turn.  A formula (`is.na(x) ~ "NE"`) is a constant whatever it says: it is
-# not run.  A sign on a number is one too (-1).
+# not run.  A sign on a number (-1) and a range of two numbers (1:3) are too.
 .args_constructors <- c("c", "list", "data.frame", "cell_rows", "listing_col", "rtf_border", "rtf_border_line")
 .args_is_constant <- function(x) {
   if (is.null(x) || is.atomic(x)) return(TRUE)
-  if (!is.call(x) || !is.symbol(x[[1L]])) return(FALSE)
-  h <- as.character(x[[1L]])
+  if (!is.call(x)) return(FALSE)
+  f <- x[[1L]]
+  # (rtfreporter::cell_rows() is cell_rows())
+  if (is.call(f) && identical(f[[1L]], quote(`::`)) && identical(as.character(f[[2L]]), "rtfreporter")) f <- f[[3L]]
+  if (!is.symbol(f)) return(FALSE)
+  h <- as.character(f)
   if (identical(h, "~")) return(TRUE)
   if (h %in% c("-", "+") && length(x) == 2L) return(is.numeric(x[[2L]]))
+  if (identical(h, ":") && length(x) == 3L) return(is.numeric(x[[2L]]) && is.numeric(x[[3L]]))
   h %in% .args_constructors && all(vapply(as.list(x)[-1L], function(a) {
     # (an empty argument, c(a = ), is not one)
     !identical(a, quote(expr = )) && .args_is_constant(a)
