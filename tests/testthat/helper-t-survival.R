@@ -105,3 +105,25 @@ ts_range_records <- function(d) {
   haven::write_xpt(tflspec:::.ai_chr(adtte), file.path(d, "adam", "adtte.xpt"))
   invisible(d)
 }
+
+# a Control group whose median and quartiles are not reached but have a lower limit
+# (14 subjects, an event at 1, 2 and 3, the rest censored: the median NE with a lower
+# limit of 3, the first quartile NE with 1, the third NE with none), and a Drug X group
+# with an event each (4 subjects): the ADaM files written anew, the times in days
+ts_ne_records <- function(d) {
+  adsl <- tflspec::adsl
+  adtte <- tflspec::adtte
+  adsl$TRT01P <- as.character(adsl$TRT01P)
+  adtte$TRT01P <- as.character(adtte$TRT01P)
+  id <- function(g, n) sort(adsl$USUBJID[adsl$TRT01P == g & adsl$ITTFL == "Y"])[seq_len(n)]
+  pick <- c(id("Control", 14), id("Drug X", 4))
+  adsl <- adsl[adsl$USUBJID %in% pick, ]
+  adtte <- adtte[adtte$USUBJID %in% pick & adtte$PARAMCD == "PFS", ]
+  adtte <- adtte[match(pick, adtte$USUBJID), ]
+  adtte$AVAL <- c(1:14, 1:4)
+  adtte$CNSR <- c(0L, 0L, 0L, rep(1L, 11), rep(0L, 4))
+  adtte$AVALU <- "DAYS"
+  haven::write_xpt(tflspec:::.ai_chr(adsl), file.path(d, "adam", "adsl.xpt"))
+  haven::write_xpt(tflspec:::.ai_chr(adtte), file.path(d, "adam", "adtte.xpt"))
+  invisible(d)
+}
