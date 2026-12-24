@@ -193,7 +193,7 @@ test_that("km_simple and forest_hr: the report's where reaches the program", {
   }
 })
 
-test_that("f_km: param is required (no default); a report's param, or none stops", {
+test_that("SR0089: f_km: param is required (no default); a report's param, or none stops", {
   rep <- function(...) {
     sp_report(c("id: F-9", "kind: figure", "template:", "  name: tflspec_v1/f_km", "  population: FAS",
                 "  by: TRT01P", ...))
@@ -216,7 +216,7 @@ test_that("f_km: param is required (no default); a report's param, or none stops
   expect_identical(as.character(o$data[[2L]]$where), "PARAMCD == \"EFS\"")
 })
 
-test_that("a required argument's !unset keeps the required message (not the unset: stop one)", {
+test_that("SR0089: a required argument's !unset keeps the required message (not the unset: stop one)", {
   # (a required argument's `unset` is "stop" by default, tfl_arg_defs(); it
   # has no default to leave it out for)
   d <- tfl_arg_defs(template = "tflspec_v1/f_km_fn")

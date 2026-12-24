@@ -6,7 +6,7 @@ chk_run <- function(check, env = list(), params = names(env), origins = characte
   tflspec:::.tr_check(check, env, params, origins, "t/x", "who()", unset = unset)
 }
 
-test_that("check: a fail that is something stops with the filled message", {
+test_that("SR0109: check: a fail that is something stops with the filled message", {
   chk <- list(list(fail = list("if" = "{x}", then = "{y}"), message = "x with {y} is wrong."))
   expect_error(chk_run(chk, list(x = TRUE, y = "Q")), "^who\\(\\): t/x: x with Q is wrong\\.$")
   expect_null(chk_run(chk, list(x = FALSE, y = "Q")))
