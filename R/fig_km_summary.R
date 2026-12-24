@@ -113,7 +113,7 @@ tfl_km_summary <- function(ard, stats = c("n", "events", "median_ci"), labels = 
   }
   labs <- utils::modifyList(.kms_labels_for(conf_level), as.list(labels %||% list()))
   gl <- if (is.function(group_labels)) group_labels else tfl_code_labels(NULL, group_labels)
-  rows <- .kms_rows(ard, stats, ids, labs, .kms_digits_for(formats), gl)
+  rows <- .kms_rows(ard, stats, ids, labs, .kms_digits_for(formats), gl, wide = identical(position, "below"))
   if (identical(position, "below")) return(.kms_below(rows, size))
   layer_grob <- .kms_grob(rows, position, size)
   ggplot2::annotation_custom(layer_grob, xmin = -Inf, xmax = Inf, ymin = -Inf, ymax = Inf)
@@ -129,12 +129,13 @@ tfl_km_summary <- function(ard, stats = c("n", "events", "median_ci"), labels = 
   compare <- vapply(rows, function(r) isTRUE(attr(r, "compare")), NA)
   parts <- lapply(Filter(length, list(rows[!compare], rows[compare])), .kms_frame, gp = gp)
   line <- 1.25 * gp$fontsize
-  h <- line * length(rows)
+  nl <- .kms_lines(rows)
+  h <- line * sum(nl)
   # (the axis' tick labels and title are between the panel and the table)
   off <- 3.2 * gp$fontsize + 14
   placed <- lapply(seq_along(parts), function(i) {
     grid::gTree(children = grid::gList(parts[[i]]), vp = grid::viewport(
-      x = 0, y = grid::unit(1, "npc") - grid::unit(if (i == 1L) 0 else line * sum(!compare), "points"),
+      x = 0, y = grid::unit(1, "npc") - grid::unit(if (i == 1L) 0 else line * sum(nl[!compare]), "points"),
       width = grid::grobWidth(parts[[i]]), height = grid::grobHeight(parts[[i]]), just = c("left", "top")))
   })
   tab <- grid::gTree(children = do.call(grid::gList, placed), name = "tfl_km_summary_table",
@@ -213,7 +214,7 @@ tfl_km_summary <- function(ard, stats = c("n", "events", "median_ci"), labels = 
 # The table as rows of text: the header, a row a group, then the
 # comparison rows (a list of character vectors, the first column the
 # row's name)
-.kms_rows <- function(ard, stats, ids, labs, digits = .kms_digits, group_labels = identity) {
+.kms_rows <- function(ard, stats, ids, labs, digits = .kms_digits, group_labels = identity, wide = FALSE) {
   gstats <- intersect(stats, .kms_group_stats)
   cstats <- stats[stats %in% .kms_compare_stats]
   km <- .kms_part(ard, ids$km)
@@ -263,6 +264,16 @@ tfl_km_summary <- function(ard, stats = c("n", "events", "median_ci"), labels = 
     }
   }
   compare <- function(x) structure(x, compare = TRUE)
+  # (a comparison of each group with the reference: a row of its own, or -- `wide`,
+  # the table below the panel -- a column of the group's row: `cols`)
+  cmp_rows <- list()
+  cols <- list()
+  add_group <- function(s, g, ref, txt) {
+    cmp_rows[[length(cmp_rows) + 1L]] <<- structure(compare(c(sprintf("%s, %s vs %s", labs[[s]], group_labels(g), group_labels(ref)), txt)), role = "group")
+    key <- paste(s, ref)
+    if (is.null(cols[[key]])) cols[[key]] <<- list(head = sprintf("%s\nvs %s", labs[[s]], group_labels(ref)), cells = character())
+    cols[[key]]$cells[[g]] <<- txt
+  }
   for (s in cstats) {
     if (s %in% c("hr", "hr_ci")) {
       cox <- .kms_need(.kms_part(ard, ids$cox), ids$cox, "the hazard ratio")
@@ -273,7 +284,7 @@ tfl_km_summary <- function(ard, stats = c("n", "events", "median_ci"), labels = 
         txt <- if (s == "hr") .kms_fmt(.kms_num(d, "estimate"), digits$hr) else
           .kms_ci(.kms_num(d, "estimate"), .kms_num(d, "conf.low"), .kms_num(d, "conf.high"),
                   digits$hr_ci)
-        out[[length(out) + 1L]] <- compare(c(sprintf("%s, %s vs %s", labs[[s]], group_labels(g), group_labels(ref)), txt))
+        add_group(s, g, ref, txt)
       }
     } else {
       lr <- .kms_need(.kms_part(ard, ids$logrank), ids$logrank, "the log-rank p-value")
@@ -288,15 +299,29 @@ tfl_km_summary <- function(ard, stats = c("n", "events", "median_ci"), labels = 
         rf <- .kms_chr(lr$ref_level)[!is.na(pl)][1L]
         for (g in intersect(setdiff(full, rf), unique(pl[!is.na(pl)]))) {
           d <- lr[pl %in% g, , drop = FALSE]
-          out[[length(out) + 1L]] <- compare(c(sprintf("%s, %s vs %s", labs[[s]], group_labels(g), group_labels(rf)),
-                                               .kms_p(.kms_num(d, "p.value"), digits$pvalue)))
+          add_group(s, g, rf, .kms_p(.kms_num(d, "p.value"), digits$pvalue))
         }
       } else {
-        out[[length(out) + 1L]] <- compare(c(labs[[s]], .kms_p(.kms_num(lr, "p.value"), digits$pvalue)))
+        cmp_rows[[length(cmp_rows) + 1L]] <- compare(c(labs[[s]], .kms_p(.kms_num(lr, "p.value"), digits$pvalue)))
       }
     }
   }
-  out
+  if (isTRUE(wide) && length(gstats) && length(cols)) {
+    # one row a group, a column a comparison; the reference's cells stay empty
+    out[[1L]] <- unname(c(out[[1L]], vapply(cols, function(k) k$head, "")))
+    for (i in seq_along(groups)) {
+      out[[i + 1L]] <- unname(c(out[[i + 1L]], vapply(cols, function(k) {
+        if (groups[[i]] %in% names(k$cells)) k$cells[[groups[[i]]]] else ""
+      }, "")))
+    }
+    cmp_rows <- Filter(function(r) !identical(attr(r, "role"), "group"), cmp_rows)
+  }
+  c(out, cmp_rows)
+}
+
+# the lines of each row of text cells (a heading may be two lines)
+.kms_lines <- function(rows) {
+  vapply(rows, function(r) max(1L, lengths(regmatches(r, gregexpr("\n", r, fixed = TRUE))) + 1L), 1L)
 }
 
 # Rows of text cells as a frame: the first column left, the others right;
@@ -313,7 +338,7 @@ tfl_km_summary <- function(ard, stats = c("n", "events", "median_ci"), labels = 
     })) + grid::unit(0.8 * fs, "points")
   })
   fr <- grid::frameGrob(layout = grid::grid.layout(
-    nr, nc, widths = do.call(grid::unit.c, w), heights = grid::unit(rep(1.25 * fs, nr), "points")))
+    nr, nc, widths = do.call(grid::unit.c, w), heights = grid::unit(1.25 * fs * .kms_lines(rows), "points")))
   for (i in seq_len(nr)) {
     for (j in seq_len(nc)) {
       left <- j == 1L
