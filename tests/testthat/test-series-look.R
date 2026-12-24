@@ -48,7 +48,7 @@ look_sheets <- function() {
     ard = list(), planner = data.frame(output_id = "T-1"))
 }
 
-test_that("the study-wide rows round-trip: a report on the series' page and table look folds to them", {
+test_that("SR0302 SR0305 the study-wide rows round-trip: a report on the series' page and table look folds to them", {
   d <- look_study()
   ser <- look_series(d)
   msgs <- testthat::capture_messages(r <- tfl_series_look_from_sheets(look_sheets(), ser))
@@ -218,4 +218,13 @@ test_that(".look_put() replaces a block whose list is not indented, up to the ne
   expect_identical(names(y$content[[1L]]), "plan_total")
   expect_false(any(grepl("plan_cells|plan_stub", readLines(f))))
   expect_true("page:" %in% readLines(f))
+})
+
+test_that("SR0304 the other page style of the copy (page_small) is not changed", {
+  d <- look_study()
+  ser <- look_series(d)
+  small <- file.path(ser, "templates", "page_small.yml")
+  before <- tools::md5sum(small)
+  suppressMessages(tfl_series_look_from_sheets(look_sheets(), ser))
+  expect_identical(tools::md5sum(small), before)
 })

@@ -15,7 +15,7 @@ db_skip <- function() {
 # codelists:, SAMPLE-01's lists)
 db_lists <- c("SEX", "AGEGR1", "RACE", "ETHNIC")
 
-test_that("t_dm_baseline is t_summary with only by, value_labels, missing_row and population's defaults; by on top", {
+test_that("SR0927 SR0928 SR0931 SR0932 t_dm_baseline is t_summary with only by, value_labels, missing_row and population's defaults; by on top", {
   f <- file.path(tfl_series_dir("tflspec_v1"), "templates", "t_dm_baseline.yml")
   y <- yaml::read_yaml(f, handlers = list(r = function(x) paste0("!r ", x)))
   # (a report template: a name, a label, its parent and defaults; no
@@ -97,7 +97,7 @@ db_body <- function(f) {
   x[!grepl("[0-9]{2}:[0-9]{2}\\\\cell|\\\\creatim|^\\{\\\\header", x)]
 }
 
-test_that("a t_dm_baseline report builds its ARD and RTF, the same as t_summary with its defaults written", {
+test_that("SR0933 a t_dm_baseline report builds its ARD and RTF, the same as t_summary with its defaults written", {
   db_skip()
   d <- db_study()
   b <- db_build(d, "DB-1")

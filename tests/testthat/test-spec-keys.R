@@ -318,7 +318,7 @@ test_that("contents: is an old form; content: of maps is its shape's problem", {
                fixed = TRUE)
 })
 
-test_that("tfl_check_spec(): a report's keys are rows, not one unreadable file", {
+test_that("SR0416 tfl_check_spec(): a report's keys are rows, not one unreadable file", {
   d <- withr::local_tempdir()
   write_study_yml(d, "study_id: S-1")
   copy_series_parts(d)

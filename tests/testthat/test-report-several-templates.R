@@ -52,7 +52,7 @@ test_that("the sheets' template cell: several names by ' | '", {
   expect_null(tflspec:::.tpl_sheet_name_in(" ", "T-1"))
 })
 
-test_that("a report on [page_standard, style_table]: a definition's code and RTF", {
+test_that("SR0069 a report on [page_standard, style_table]: a definition's code and RTF", {
   skip_on_cran()
   skip_if_not_installed("haven")
   root <- withr::local_tempdir("several")
