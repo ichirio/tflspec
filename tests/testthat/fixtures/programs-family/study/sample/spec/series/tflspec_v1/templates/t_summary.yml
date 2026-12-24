@@ -311,7 +311,7 @@ derive:
   # something to summarise: a continuous or a categorical variable
   any_vars: {if: "{continuous}", then: true, else: "{categorical}"}
   # several by columns: the default header is a line a by column, as
-  # t_by_visit's, the N the first's (SR0918).  The report's own header is
+  # t_by_visit's, the N the first's.  The report's own header is
   # used as it is, and a child template's, but one that writes {n}: a count
   # is each by column's own, so a column of two has none
   summary_by_first: {first: "{by}"}

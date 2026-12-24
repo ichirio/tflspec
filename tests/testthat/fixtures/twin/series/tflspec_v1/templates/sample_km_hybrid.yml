@@ -229,7 +229,7 @@ derive:
   # the time axis takes in the last break that is shown today (within 5% of the data's end),
   # so that the number at risk's last column is not cut in half
   x_break_text: {join: "{x_breaks}", sep: ", "}
-  # (no x_breaks: the ticks follow the time unit, time_breaks() (SR1392), as numbers like x_breaks
+  # (no x_breaks: the ticks follow the time unit, time_breaks(), as numbers like x_breaks
   # are: the axis, its limits and the number at risk are given the same ones)
   x_ticks: {if: "{x_breaks}", then: "c({x_break_text})", else: 'time_breaks("{time_unit}", max(adtte_sub[["{time}"]], na.rm = TRUE))'}
   x_reach: {value: '\(x, b = {x_ticks}) range(x, b[b <= x[2] + 0.05 * diff(x)], na.rm = TRUE)'}

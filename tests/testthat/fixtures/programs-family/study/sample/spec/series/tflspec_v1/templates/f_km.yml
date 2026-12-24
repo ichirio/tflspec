@@ -404,7 +404,7 @@ derive:
   use_compare: {first: ["{use_cox}", "{use_logrank}"]}
   # adtte_sub's steps: the time in the unit, and, for a comparison, the
   # check that there are two groups or more
-  # and, for a hazard ratio, that ref_group is one of the groups (SR1391)
+  # and, for a hazard ratio, that ref_group is one of the groups
   rec_ref: {if: "{use_cox}", then: ' |> tfl_check_ref("{by}", "{ref_group}", arg = "ref_group")', else: ""}
   rec_then: {if: "{use_compare}", then: 'tte_time("{time_unit}") |> tfl_check_groups("{by}", why = "The summary''s hr, hr_ci and pvalue compare the groups: take them out of summary_stats."){rec_ref}', else: 'tte_time("{time_unit}")'}
   # (check: a hazard ratio without its reference group)
@@ -437,7 +437,7 @@ derive:
   # the time axis takes in the last break that is shown today (within 5% of the data's end),
   # so that the number at risk's last column is not cut in half
   x_break_text: {join: "{x_breaks}", sep: ", "}
-  # (no x_breaks: the ticks follow the time unit, time_breaks() (SR1392), as numbers like x_breaks
+  # (no x_breaks: the ticks follow the time unit, time_breaks(), as numbers like x_breaks
   # are: the axis, its limits and the number at risk are given the same ones)
   x_min_arg: {first: ["{x_min}", "NULL"]}
   x_max_arg: {first: ["{x_max}", "NULL"]}

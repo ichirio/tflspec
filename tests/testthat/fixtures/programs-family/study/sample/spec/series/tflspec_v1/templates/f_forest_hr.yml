@@ -303,7 +303,7 @@ derive:
   # the model's arms: those with subjects, the reference (`ref`, required)
   # first -- set after the code lists, which give the data their list's order
   # the step `then` stops first when `ref` is not one of the
-  # data's arms (SR1390); with no record there is nothing to set (the data
+  # data's arms; with no record there is nothing to set (the data
   # row's own stop says it is empty)
   # the two groups the model compares: the check of `comparison` (the message
   # names every group of the data), then the records of the reference and of

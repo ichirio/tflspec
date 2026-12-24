@@ -74,7 +74,7 @@ sample_dm_ard_rows <- function(data, by, defs, denominator = data, overall = FAL
                                   if (is.null(stats)) c("N", "mean", "sd", "median", "min", "max") else stats)))
     }
     # (as the cards' program: the missing level first, only where a value is
-    # missing, SR1378; then blanks as NA and the variable's unused levels
+    # missing; then blanks as NA and the variable's unused levels
     # dropped)
     d <- data
     if (isTRUE(missing)) {
@@ -83,7 +83,7 @@ sample_dm_ard_rows <- function(data, by, defs, denominator = data, overall = FAL
       d[[v]] <- missing_level(d[[v]], missing_text, if (length(by)) do.call(in_group, unname(as.list(d[by]))))
     }
     d <- blank(d)
-    # (the missing row's own level of a factor stays, with 0: SR1378)
+    # (the missing row's own level of a factor stays, with 0)
     if (is.factor(d[[v]])) d[[v]] <- drop_unused_levels(d[[v]], if (isTRUE(missing)) missing_text)
     cards::ard_tabulate(d, by = dplyr::all_of(g), variables = dplyr::all_of(v),
                         denominator = denominator, statistic = ~ if (is.null(stats)) c("n", "N", "p") else stats)

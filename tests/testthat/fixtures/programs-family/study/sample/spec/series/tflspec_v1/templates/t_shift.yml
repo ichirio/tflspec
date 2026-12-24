@@ -418,7 +418,7 @@ analysis:
     # worst record, replaces the template's row and its `then:` with it.  With
     # a record that lacks the category after baseline anywhere in the table,
     # that category's missing is a column of its own, the last, missing_label,
-    # the same in every group (SR1376); with none, the records as they are)
+    # the same in every group; with none, the records as they are)
     derive: '{post} = post_missing_level({post}, "{missing_label}", in_group({no_group_cols}))'
     formats: "{formats}"
     ards:

@@ -14,7 +14,7 @@
 # Fixed by its purpose: subjects counted (the ARD method `subjects`), one
 # row a condition in the order written, each row's analysis_id its id
 # (BIGN for the header's N), the rows flat, a row kept with 0.  Not in
-# this version (canon 11-18 E4): the worst severity, risk differences.
+# this version: the worst severity, risk differences.
 # The number of events is the argument event_count (a column beside each
 # group's n (%): the records the row's condition keeps; a row on the
 # subjects has none: its cell stays empty).  Its content, in
@@ -273,7 +273,7 @@ derive:
       - {line: "2", cols: .values}
   # (several by columns: a spanner line a by column, the first with its
   # name and N, each other with its own value, then the heading and n (%);
-  # as t_shift's, SR0918, SR1319.  A value_header the report gives is used
+  # as t_shift's.  A value_header the report gives is used
   # as it is)
   event_by_first: {first: "{by}"}
   event_by_rest: {rest: "{by}"}

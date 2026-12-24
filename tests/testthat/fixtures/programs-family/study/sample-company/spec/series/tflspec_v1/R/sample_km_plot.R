@@ -100,7 +100,7 @@ sample_km_plot <- function(fit, type = "survival", time_unit = NULL, colours = N
   if (length(linetypes)) p <- p + ggplot2::scale_linetype_manual(values = unlist(linetypes))
   # (the time axis takes in the last break shown today, within 5% of the data's end: the
   # number at risk's last column is not cut in half)
-  # (no x_breaks: the ticks follow the time unit, time_breaks() (SR1392), as numbers like x_breaks
+  # (no x_breaks: the ticks follow the time unit, time_breaks(), as numbers like x_breaks
   # are: the axis, its limits and the number at risk are given the same ones)
   xb <- if (length(x_breaks)) unlist(x_breaks) else time_breaks(time_unit, max(fit$time, na.rm = TRUE))
   xr <- function(x, b = xb) {
