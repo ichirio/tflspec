@@ -7,9 +7,9 @@
 #' list will get shorter.
 #'
 #' @name tflspec-for-tflplanner
-#' @aliases .adam_meta_used .adata_chain .adata_dataset .adata_of .adata_pop
-#'   .ai_adam_files .ai_asm_write .ai_assumption_value .ai_confirm_rows
-#'   .ai_data_paths .ai_data_paths_text .ai_facts_series
+#' @aliases .adam_meta_used .adata_chain .adata_dataset .adata_of
+#'   .adata_pop .ai_adam_files .ai_asm_write .ai_assumption_value
+#'   .ai_confirm_rows .ai_data_paths .ai_data_paths_text .ai_facts_series
 #'   .ai_folder_assumptions .ai_half_width .ai_has_widths .ai_id_key
 #'   .ai_id_regex .ai_id_type .ai_is_ja .ai_listing_functions
 #'   .ai_listing_widths_set .ai_one_line .ai_paths_from_ai .ai_read_adam
@@ -18,30 +18,47 @@
 #'   .ai_widths_read .ai_widths_remember .ai_widths_unset .ai_write_text
 #'   .ard_need .ard_read_problems .ard_read_vars .ard_spec_shaped
 #'   .ard_spec_split .ard_stop .arg_type_problem .arrange_re .bar_names
-#'   .call_once_close .call_once_open .calls_helper .check_rel_path .codelists_norm
-#'   .content_parts .content_to_check .conv_is_tpl_spec .csv_read .csv_write .data_both
-#'   .data_both_text .data_file_must_exist .define_vl_empty .derive_names
-#'   .fig_pkg_env .fig_strip_library .file_safe .is_map .is_part .is_r
-#'   .items_by_row .join_names .levels_reads .listing_data_of .method_kind
+#'   .call_once_close .call_once_open .calls_helper .ch_frame .ch_lines
+#'   .check_rel_path .codelists_norm .content_parts .content_to_check
+#'   .conv_is_tpl_spec .csv_read .csv_write .data_both .data_both_text
+#'   .data_file_must_exist .define_vl_empty .derive_names .fig_pkg_env
+#'   .fig_strip_library .file_safe .is_map .is_part .is_r .items_by_row
+#'   .join_names .levels_reads .listing_data_of .method_kind
 #'   .method_variables .na_or .na_scalar .old_form_text .output_from_list
 #'   .outputs_dir .own_content_data .page_config_flat .page_known
 #'   .page_output_tokens_used .parts_objects .pop_unknown_text
 #'   .population_flags .report_fold_series .report_set .review_ard_sheets
-#'   .review_empty .review_finish .review_flat .review_levels .review_rows
-#'   .review_source .review_templates .rounding_default .rounding_lines
-#'   .row_note .rv .schema_formals .schema_split .series_functions_dir
-#'   .series_layout .series_spec_file .series_style_below
-#'   .series_template_file .series_template_rows .series_templates
-#'   .series_templates_dir .shell_code_of .spec_dir .spec_kind_sheets
-#'   .spec_version .split_bar .study_file .study_files .study_part_file
-#'   .study_path .study_rounding_option .study_series_root .study_set_ids
-#'   .study_spec_or_null .style_def_page .style_series_default
-#'   .subject_data .subject_key .table_spec_problems .toc_fields
-#'   .tpl_args_placed .tpl_changed_args .tpl_is_file_name
+#'   .review_empty .review_finish .review_flat .review_kind_names
+#'   .review_levels .review_rows .review_source .review_templates
+#'   .rounding_default .rounding_lines .row_note .rv .schema_formals
+#'   .schema_split .series_functions_dir .series_layout .series_spec_file
+#'   .series_style_below .series_template_file .series_template_rows
+#'   .series_templates .series_templates_dir .shell_code_of .spec_dir
+#'   .spec_kind_sheets .spec_version .split_bar .study_file .study_files
+#'   .study_part_file .study_path .study_rounding_option .study_series_root
+#'   .study_set_ids .study_spec_or_null .style_def_page
+#'   .style_series_default .subject_data .subject_key .table_spec_problems
+#'   .toc_fields .tpl_args_placed .tpl_changed_args .tpl_is_file_name
 #'   .tpl_is_style_name .tpl_set_arg .tpl_set_fill .tpl_set_param
 #'   .tpl_shown .tpl_source_in .tpl_spec_in .tpl_spec_of .yaml_flow_tags
 #'   .yaml_handlers .yaml_out_handlers .yaml_read .yaml_read_file
 #'   .yaml_write pp_shape_names
+#' @section .ch_frame() and .ch_lines():
+#' A column header's cells, and the line each cell stands on, for a header card
+#' that locks lines by the rule of `col_header`'s check.
+#' `.ch_frame(cells)`: `cells` is a list of cell maps (`line`, `cols`, `span`,
+#' `text`, and `align`, `bold`, `border_top`, `border_bottom` when set), as a
+#' template or a report writes them (a plan_col_header()'s `header`), or such
+#' a data frame; the value is a data frame of those eight text columns, `NA`
+#' where a cell sets none.
+#' `.ch_lines(frame, keys, must = character())`: `frame` is that data frame;
+#' `keys` the table's column variables as a character vector, the outermost
+#' first (a plan's column variables, `table_plan(cols = )` in order); `must`
+#' the columns a cell has to sit on (the risk difference's, `"risk_diff"`),
+#' none by default.  The value is a data frame (`line`, `variable`): a row for
+#' each key (or `must` column) a cell of the line names, by a span of its
+#' name or `{col}` / `{col1}` in the text; one row with `NA` for a line that
+#' names none.
 #' @keywords internal
 #' @rawNamespace export(.adam_meta_used)
 #' @rawNamespace export(.adata_chain)
@@ -89,6 +106,8 @@
 #' @rawNamespace export(.call_once_close)
 #' @rawNamespace export(.call_once_open)
 #' @rawNamespace export(.calls_helper)
+#' @rawNamespace export(.ch_frame)
+#' @rawNamespace export(.ch_lines)
 #' @rawNamespace export(.check_rel_path)
 #' @rawNamespace export(.codelists_norm)
 #' @rawNamespace export(.content_parts)
@@ -131,6 +150,7 @@
 #' @rawNamespace export(.review_empty)
 #' @rawNamespace export(.review_finish)
 #' @rawNamespace export(.review_flat)
+#' @rawNamespace export(.review_kind_names)
 #' @rawNamespace export(.review_levels)
 #' @rawNamespace export(.review_rows)
 #' @rawNamespace export(.review_source)

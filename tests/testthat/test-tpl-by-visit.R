@@ -146,9 +146,9 @@ test_that("t_by_visit max_rows (SR1405): a parameter's pages break between visit
   rpt <- function(id, extra) c(bv_report(id, c(bv_tpl, extra)),
                                "  value_labels:", "    PARAMCD: !r study$codelists$PARAMCD",
                                "    AVISIT: !r study$codelists$AVISIT")
-  # 12 rows: a visit's block is 5 rows (its name, four statistics), the
-  # page's blank first and last rows count too: two visits to a page
-  r <- bds_run(d, "T-1", rpt("T-1", "  max_rows: 12"))
+  # 13 rows: a visit's block is 6 rows (its name, four statistics, a blank
+  # row), the page's blank first row counts too: two visits to a page
+  r <- bds_run(d, "T-1", rpt("T-1", "  max_rows: 13"))
   pages <- bv_pages(readLines(r$rtf, warn = FALSE))
   st <- tfl_read_study_spec(d)
   n_plan <- length(rtfreporter::plan_apply(withr::with_dir(d, tflspec:::.output_build_content(
@@ -185,18 +185,47 @@ test_that("t_by_visit max_rows (SR1405): a parameter's pages break between visit
   expect_true(any(grepl("Visit 1 (Cont.)", p2[[2L]], fixed = TRUE)))
 })
 
-test_that("t_by_visit: a parameter that fits a page is as before (a page each, no cut)", {
+test_that("SR1412: t_by_visit has a blank row under the column header, between the visits and after the last one", {
   bds_skip()
   d <- bds_study(withr::local_tempdir())
-  old <- c("content:", "  - plan_paginate_group: {col: param, keep: false, heading: \"Parameter: {value}\", heading_at: title}",
-           "    id: paginate")
-  rtf_of <- function(id, extra) {
-    x <- readLines(bds_run(d, id, c(bv_report(id, bv_tpl), extra))$rtf, warn = FALSE)
-    gsub("[0-9]{2}[A-Za-z]{3}[0-9]{4}( +[0-9:]+)?", "", x)
-  }
-  new <- rtf_of("T-1", character())
-  expect_identical(length(bv_pages(new)), 2L)
-  expect_identical(new, rtf_of("T-1", old))
+  pages <- bv_pages(readLines(bds_run(d, "T-1", bv_report("T-1", bv_tpl))$rtf, warn = FALSE))
+  expect_length(pages, 2L)
+  p <- pages[[1L]]
+  body <- p[seq(grep("Visit\\cell", p, fixed = TRUE)[1L] + 1L, length(p))]
+  body <- body[grepl("\\row", body, fixed = TRUE)]
+  what <- ifelse(grepl("(BASELINE|DAY 1)[\\]cell", body), "visit",
+                 ifelse(grepl("(n|SD[)]|Median|Max)[\\]cell", body), "stat",
+                        # (one empty cell of the table's whole width)
+                        ifelse(grepl("cellx13680 \\cell\\row", body, fixed = TRUE), "blank", "page")))
+  what <- what[what != "page"]
+  # three visits, four statistics each
+  expect_identical(what, c("blank", rep(c("visit", rep("stat", 4L), "blank"), 3L)))
+})
+
+test_that("a report's own where on an analysis item is added to the template's, joined with and (SR1379)", {
+  o <- bv_resolve(c(bv_tpl, "analysis:", "  - {id: CHANGE, where: !r AVISITN > 0}"))
+  it <- stats::setNames(o$ard$analyses, vapply(o$ard$analyses, `[[`, "", "id"))
+  w <- as.character(unclass(it$CHANGE$where))
+  expect_length(w, 1L)
+  expect_identical(lengths(regmatches(w, gregexpr("AVISITN > 0", w, fixed = TRUE))), 1L)
+  expect_match(w, "!is.na(", fixed = TRUE)
+  expect_match(w, " &\n", fixed = TRUE)
+  expect_silent(parse(text = w))
+  # (a row of the report with no where of its own: the template's alone)
+  o0 <- bv_resolve(bv_tpl)
+  it0 <- stats::setNames(o0$ard$analyses, vapply(o0$ard$analyses, `[[`, "", "id"))
+  expect_false(grepl("AVISITN", as.character(unclass(it0$CHANGE$where)), fixed = TRUE))
+})
+
+test_that("a single condition with a comment is written without it; a # inside a quoted text stays", {
+  expect_identical(tflspec:::.tpl_and('AESER == "Y"  # serious only'), 'AESER == "Y"')
+  expect_identical(tflspec:::.tpl_and('AETERM == "a # b"'), 'AETERM == "a # b"')
+  o <- bv_resolve(c(bv_tpl, "data:", "  - id: rec_sub", "    where: !r 'AVISITN > 0  # after baseline'"))
+  r <- stats::setNames(o$ard$analysis_data, vapply(o$ard$analysis_data, `[[`, "", "id"))
+  w <- as.character(unclass(r$rec_sub$where))
+  expect_false(grepl("after baseline", w, fixed = TRUE))
+  expect_match(w, "AVISITN > 0", fixed = TRUE)
+  expect_silent(parse(text = paste0("dplyr::filter(", w, ")")))
 })
 
 test_that("a report's own where on an analysis item is added to the template's, joined with and (SR1379)", {

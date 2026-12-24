@@ -671,6 +671,10 @@ test_that("SR1354 placeholders: names a text's column placeholders", {
                "placeholders: is a placeholder's name")
 })
 
+test_that("placeholders: names a text's column placeholders", {
+  expect_true("placeholders" %in% names(tfl_arg_defs(template = "tflspec_v1/t_shift")))
+})
+
 test_that("SR1355 levels() may name the data its variable's values are read from", {
   ok <- function(x) expect_silent(tflspec:::.arg_check_choices(x, "x"))
   ok("levels(PARAMCD, adtte_sub)")

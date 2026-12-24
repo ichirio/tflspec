@@ -16,7 +16,7 @@
   if (is.null(adam) || isFALSE(adam) || is.null(study$dir)) return(.check_rows())
   get_df <- get_df %||% .ne_na_reader(study, adam)
   if (is.null(get_df)) return(.check_rows())
-  x <- tryCatch(suppressMessages(suppressWarnings(.ard_spec_of_study(study, any_record = FALSE)$spec)),
+  x <- tryCatch(suppressMessages(suppressWarnings(.check_ard_spec(study))),
                 error = function(e) NULL)
   if (is.null(x)) return(.check_rows())
   ad <- .adata_sheet(x)

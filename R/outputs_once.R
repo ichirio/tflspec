@@ -22,6 +22,7 @@
 .outputs_once$on <- FALSE
 .outputs_once$entries <- list()
 .outputs_once$any_record <- list()
+.outputs_once$override <- NULL
 
 # Open the keep for a pass: TRUE when this call opened it (and closes it,
 # `on.exit(.outputs_once_close())`), FALSE inside a pass already open (the
@@ -38,6 +39,7 @@
   .outputs_once$on <- FALSE
   .outputs_once$entries <- list()
   .outputs_once$any_record <- list()
+  .outputs_once$override <- NULL
   invisible()
 }
 
@@ -61,7 +63,7 @@
       for (cnd in e$conditions) {
         if (inherits(cnd, "warning")) warning(cnd) else message(cnd)
       }
-      return(e$value)
+      return(.outputs_once_override(e$value))
     }
   }
   conditions <- list()
@@ -69,6 +71,15 @@
   value <- withCallingHandlers(read(), warning = keep, message = keep)
   .outputs_once$entries <- c(.outputs_once$entries,
                              list(list(key = key, value = value, conditions = conditions)))
+  .outputs_once_override(value)
+}
+
+# Reports as the caller holds them (tfl_check_findings(reports =): edits not
+# saved yet) stand in the pass for the files' reports of the same id, and
+# join them when the id is new; the keep itself is the files' read
+.outputs_once_override <- function(value) {
+  ov <- .outputs_once$override
+  if (length(ov)) value[names(ov)] <- ov
   value
 }
 

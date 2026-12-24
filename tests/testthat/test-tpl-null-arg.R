@@ -30,18 +30,18 @@ na_same <- function(a, b, info = NULL) {
 }
 
 test_that("`~` is read as YAML null: the name is there, its value NULL", {
-  r <- .series_read_yaml(na_file("  heading: ~"))
-  expect_true("heading" %in% names(r$template))
-  expect_null(r$template$heading)
+  r <- .series_read_yaml(na_file("  col_header: ~"))
+  expect_true("col_header" %in% names(r$template))
+  expect_null(r$template$col_header)
 })
 
-test_that("an argument written `~` is the same as one left out: heading, sort_column", {
+test_that("an argument written `~` is the same as one left out: col_header, sort_column", {
   absent <- na_resolve()
-  na_same(absent, na_resolve("  heading: ~"), "heading: ~")
+  na_same(absent, na_resolve("  col_header: ~"), "col_header: ~")
   na_same(absent, na_resolve("  sort_column: ~"), "sort_column: ~")
   # given as R, NULL: the same
   r <- .series_read_yaml(na_file())
-  r$template["heading"] <- list(NULL)
+  r$template["col_header"] <- list(NULL)
   na_same(absent, tfl_template_resolve(r), "R NULL")
   # SR0753: the default order of the rows
   expect_identical(as.character(unlist(na_item(absent, "plan_sort")$keys)),

@@ -998,6 +998,7 @@
                           attr(src_ids, "missing")))
     }
     rows[[length(rows) + 1L]] <- .tpl_ard_arg_rows(def, o, study, id, ts$name)
+    rows[[length(rows) + 1L]] <- .tpl_header_note_rows(def, o, study, id, ts$name)
     # (the report's own data rows and the template's analyses, SR1393 K32, SR1394 K33)
     rows[[length(rows) + 1L]] <- .tpl_data_row_rows(o, res, study, id, ts$name)
   }
@@ -1211,7 +1212,7 @@
     }
   }
   if (!length(item)) return(.check_rows())
-  .check_rows(output_id = id, part = "template", item = paste0(template, ": ", item), level = "error",
+  .check_rows(rule = "K34", output_id = id, part = "template", item = paste0(template, ": ", item), level = "error",
               message = msg)
 }
 
