@@ -45,5 +45,5 @@ test_that("SR1419, SR1429: a median, quartile or rate not reached is NE for each
   expect_true(grepl("NE (1.0, NE)", rtf, fixed = TRUE))
   expect_true(grepl("NE (NE, NE)", rtf, fixed = TRUE))
   # a rate with an estimate and no limits (Drug X at 20 days: all four had the event): each value alone, not a blank cell
-  expect_true(grepl("0.0% (NE, NE)", rtf, fixed = TRUE))
+  expect_true(grepl("0.0 (NE, NE)", rtf, fixed = TRUE))
 })
