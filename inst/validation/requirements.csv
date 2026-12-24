@@ -341,7 +341,6 @@
 "SR0022","SR0020","9-3","guard","帳票 SPEC に、`extends:`・`style:`・`last_step:`・`template:` の下の `args:`・ステップごとの引数の欄がある時は、読み込みをエラーとすること。メッセージに、移行先を示すこと。","","","active","9-3-1-2 実装済"
 "SR0023","SR0020","9-3","guard","試験 SPEC に `settings.style` がある時は、読み込みをエラーとすること。メッセージに、移行先を示すこと。","","","active","9-3-1-3 実装済"
 "SR0024","","9-3","behaviour","`R/spec_old_forms.R` の旧形式の定義を、読み込み時のエラーメッセージと `tfl_check_spec()` の検査結果の両方に使うこと。","tfl_check_spec","","active","9-3-2 実装済"
-"SR1465","SR1191","9-3","guard","付属のシリーズ tflspec_v1 のテンプレートの、群を比べる引数の古い名前（`risk_diff`・`risk_diff_arms`・`ref`・`comparison`。正本 12-24）を書いた時は、エラーとすること。メッセージに、新しい名前（`ref_group`・`compare`）での書き方を示すこと。","","","draft","9-3-3-1 実装中"
 "SR0349","","2-1","behaviour","パーツごとに、パーツ SPEC を読み込む関数と書き出す関数を 1 組ずつ提供すること。","","","active","2-1-1 実装済"
 "SR0353","","2-1","behaviour","会社標準が無い時に使う、tflspec に付属する会社の入力を返すこと（`tfl_builtin_standards()`）。","tfl_builtin_standards","","active","2-1-2 実装済"
 "SR0354","","2-1","data","会社標準のパーツ SPEC のファイル（options・ARD の方法・ARD の統計量・コードのひな形・setup のコード）は、ファイルの形を変えずに、会社のシリーズのフォルダーの中の `series.yml` の隣に置くこと。","","","draft","2-1-3 実装中"
