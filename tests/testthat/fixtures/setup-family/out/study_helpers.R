@@ -1590,6 +1590,43 @@ ard_risk_diff <- function(ard, ref_group, compare = NULL, method = "newcombe", c
   structure(out, class = c("card", "tbl_df", "tbl", "data.frame"))
 }
 
+# The risk difference of each of several groups against the control group:
+# ard_risk_diff() for each group of `compare` (not written: every group of the
+# by column but the control group), the rows together, a column `compare`
+# naming the group each row's difference is of (that group minus the control
+# group).  One group: the same rows as ard_risk_diff()'s, with the column.
+#   ard |> ard_risk_diff_each("Placebo", c("Drug A 10 mg", "Drug A 20 mg"))
+ard_risk_diff_each <- function(ard, ref_group, compare = NULL, method = "newcombe", conf_level = 0.95, page = NULL) {
+  ref_group <- as.character(ref_group)
+  compare <- if (length(compare)) unique(as.character(unlist(compare)))
+  if (length(ref_group) != 1L || is.na(ref_group)) {
+    stop("ard_risk_diff_each(): `ref_group` is the control group, one level of the by column.", call. = FALSE)
+  }
+  if (!length(compare)) {
+    # (every group but the control group: the by column is the group
+    # column that has it)
+    gk <- grep("^group[0-9]+$", names(ard), value = TRUE)
+    lv <- NULL
+    for (k in gk) {
+      v <- unique(stats::na.omit(vapply(ard[[paste0(k, "_level")]], function(x)
+        if (length(x) && !is.na(x[[1L]])) as.character(x[[1L]]) else NA_character_, "")))
+      if (ref_group %in% v) { lv <- v; break }
+    }
+    compare <- setdiff(lv, ref_group)
+    if (!length(compare)) {
+      # (no row, or the control group is no level: ard_risk_diff() says which)
+      return(ard_risk_diff(ard, ref_group, NULL, method = method, conf_level = conf_level, page = page))
+    }
+  }
+  parts <- lapply(compare, function(g) {
+    r <- as.data.frame(ard_risk_diff(ard, ref_group, g, method = method, conf_level = conf_level, page = page))
+    if (nrow(r)) r$compare <- g
+    r
+  })
+  out <- as.data.frame(dplyr::bind_rows(parts))
+  structure(out, class = c("card", "tbl_df", "tbl", "data.frame"))
+}
+
 # A hierarchical ARD (cards::ard_stack_hierarchical(), SOC / PT) with its
 # code lists' values no subject has, counted 0 -- cards counts only the
 # values some group has.  The outermost variable: each level of its factor

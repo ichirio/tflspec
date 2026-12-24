@@ -20,6 +20,13 @@
   if (!is.null(cl) && (!one(cl) || cl <= 0 || cl >= 1)) {
     return("conf_level is a number between 0 and 1 (0.95: 95%).")
   }
+  if (length(p$ref_group) > 1L) {
+    return(sprintf("ref_group is one group, the control group; %d given.", length(p$ref_group)))
+  }
+  if (length(p$ref_group) && p$ref_group %in% p$compare) {
+    return(sprintf("compare has the control group, %s; the groups compared are the others.", p$ref_group))
+  }
+  if (anyDuplicated(p$compare)) return("compare names a group twice.")
   if (!is.null(p$sort) && !p$sort %in% c("risk_diff", "none")) {
     return("sort is risk_diff (the largest risk difference first) or none (the order given).")
   }
@@ -52,7 +59,7 @@
 .rate_plot_norm <- function(p) {
   chr <- function(x) if (is.null(x)) NULL else as.character(unlist(x))
   num <- function(x) if (is.null(x)) NULL else suppressWarnings(as.numeric(unlist(x)))
-  for (k in c("favours", "n_by_arm", "row_ids", "risk_diff_arms")) p[k] <- list(chr(p[[k]]))
+  for (k in c("favours", "n_by_arm", "row_ids", "ref_group", "compare")) p[k] <- list(chr(p[[k]]))
   for (k in c("widths", "rate_breaks", "risk_diff_breaks")) p[k] <- list(num(p[[k]]))
   p
 }
@@ -112,7 +119,12 @@
 #'     are conditions, named by `row_ids`).
 #'   - `row_ids`: the conditions' ids, in the order written.
 #'   - `row_labels`: the rows' text by the value (`row_var`) or by the id.
-#'   - `risk_diff_arms`: the two groups of the difference.
+#'   - `ref_group`: the control group of the differences (`NULL`: the group
+#'     that is not compared, with the ARD's one comparison).
+#'   - `compare`: the groups compared with it, each one's difference (the group
+#'     minus the control group) in the right figure; several are drawn each
+#'     in its group's colour and marker shape, a text column each (`NULL`: the
+#'     comparisons the ARD has, a column `compare` of its difference rows).
 #'   - `sort`: `"risk_diff"` (the largest difference first; a row with no
 #'     estimable difference last) or `"none"` (the order given).
 #'   - `max_rows`: the most rows a page holds (`25`).
@@ -130,13 +142,17 @@
 #'   - `axis_title_width`, `colours`, `shapes`, `legend_position`,
 #'     `legend_title`, `legend_n`, `conf_level`, `empty_text`.
 #' @param codelists The report's code lists (the groups by their labels).
+#' A page with fewer rows than `max_rows` (the last of several, or the only
+#' one) has its figures only as high as its rows, a row as high as on a full
+#' page, the room left empty below.
+#'
 #' @return A ggplot (a patchwork of four parts), or a list of them, a page each.
 #' @seealso [forest_hr()]
 #' @importFrom rlang .data
 #' @export
 rate_plot <- function(ard, params = list(), codelists = NULL) {
   p <- .fig_fn_params(params, list(row_var = NULL, row_ids = NULL, row_labels = NULL,
-                                   risk_diff_arms = NULL, sort = "risk_diff", max_rows = 25,
+                                   ref_group = NULL, compare = NULL, sort = "risk_diff", max_rows = 25,
                                    heading = NULL, n_by_arm = NULL, risk_diff_text = TRUE,
                                    risk_diff_cell = .rate_plot_cell_default, risk_diff_header = NULL,
                                    rate_label = "Percentage of subjects", risk_diff_label = NULL,
@@ -185,10 +201,22 @@ rate_plot <- function(ard, params = list(), codelists = NULL) {
     cols[[paste(arm_text(a), "n/N")]] <- sprintf("%s/%s", format(rows[[paste0("n_", a)]], trim = TRUE),
                                                  format(rows[[paste0("N_", a)]], trim = TRUE))
   }
+  cmps <- dat$cmps
+  K <- length(cmps)
   if (isTRUE(p$risk_diff_text)) {
-    txt <- .rate_plot_cell(p$risk_diff_cell, rows$estimate / 100, rows$conf.low / 100, rows$conf.high / 100)
-    txt[is.na(rows$estimate) | is.na(rows$conf.low) | is.na(rows$conf.high)] <- "NE"
-    cols[[p$risk_diff_header %||% paste("Risk difference (%)", ci)]] <- txt
+    for (k in seq_len(K)) {
+      est <- rows[[paste0("rd_est", k)]]
+      lo <- rows[[paste0("rd_lo", k)]]
+      hi <- rows[[paste0("rd_hi", k)]]
+      txt <- .rate_plot_cell(p$risk_diff_cell, est / 100, lo / 100, hi / 100)
+      txt[is.na(est) | is.na(lo) | is.na(hi)] <- "NE"
+      # (one comparison: the heading as always; several: each names its two groups)
+      head <- if (K == 1L) p$risk_diff_header %||% paste("Risk difference (%)", ci) else {
+        paste0(arm_text(cmps[[k]]), " vs ", arm_text(dat$ref),
+               if (is.null(p$risk_diff_header)) paste(" (%)", ci) else paste0(": ", p$risk_diff_header))
+      }
+      cols[[head]] <- txt
+    }
   }
   tc <- NULL
   if (length(cols)) {
@@ -217,14 +245,16 @@ rate_plot <- function(ard, params = list(), codelists = NULL) {
   w_right <- min(w %||% Inf, fit[2L])
   # (what every page shares, from ALL the rows: the axes' ranges)
   shared <- function(all) {
-    m <- max(abs(c(all$conf.low, all$conf.high, p$risk_diff_breaks, p$risk_diff_min, p$risk_diff_max, 0)),
-             na.rm = TRUE) * 1.05
+    ends <- unlist(all[c(paste0("rd_lo", seq_len(K)), paste0("rd_hi", seq_len(K)))])
+    m <- max(abs(c(ends, p$risk_diff_breaks, p$risk_diff_min, p$risk_diff_max, 0)), na.rm = TRUE) * 1.05
     top <- max(c(all$pct_max, p$rate_breaks), na.rm = TRUE)
     list(rd = c(p$risk_diff_min %||% -m, p$risk_diff_max %||% m),
          rate = c(0, p$rate_max %||% (top * 1.1)))
   }
+  # (a single page of few rows is short too: its rows as high as on a full page)
   draw <- function(page, sh, slots) {
-    .rate_plot_page(page, sh, slots, p = p, arms = dat$arms, tc = tc, ci = ci, w = c(w_left, w_right),
+    .rate_plot_page(page, sh, slots %||% max_rows, p = p, arms = dat$arms, cmps = cmps, tc = tc, ci = ci,
+                    w = c(w_left, w_right),
                     widths = widths, opt = opt, base_size = base_size, arm_lab = arm_lab,
                     panel_in = share[2L])
   }
@@ -282,8 +312,29 @@ rate_plot <- function(ard, params = list(), codelists = NULL) {
   d$.term <- term_of(d)
   d$.stat <- .fig_fn_chr(d$stat_name)
   d$.val <- .fig_fn_num(d$stat)
-  rd <- function(t, s) {
-    v <- d$.val[d$.term == t & d$.stat == s]
+  # the comparisons: the group each difference row is of (the column
+  # `compare` of ard_risk_diff_each()); an ARD of one comparison without it:
+  # the group that is not the control group
+  d$.cmp <- if ("compare" %in% names(d)) .fig_fn_chr(d$compare) else rep(NA_character_, nrow(d))
+  have <- unique(stats::na.omit(d$.cmp))
+  ref <- p$ref_group
+  if (!length(have)) {
+    one_cmp <- if (length(p$compare)) p$compare[[1L]] else setdiff(arms, ref)[[1L]]
+    have <- one_cmp
+    d$.cmp <- rep(one_cmp, nrow(d))
+  }
+  cmps <- if (length(p$compare)) p$compare else have
+  if (!all(cmps %in% arms)) {
+    stop(sprintf("rate_plot(): the group compared, %s, is not a group of the ARD (%s).",
+                 paste(setdiff(cmps, arms), collapse = ", "), paste(arms, collapse = ", ")), call. = FALSE)
+  }
+  if (!length(ref)) ref <- setdiff(arms, cmps)[1L]
+  if (is.na(ref) || !ref %in% arms) {
+    stop(sprintf("rate_plot(): the control group (ref_group) is not a group of the ARD (%s).",
+                 paste(arms, collapse = ", ")), call. = FALSE)
+  }
+  rd <- function(t, s, k) {
+    v <- d$.val[d$.term == t & d$.stat == s & d$.cmp %in% cmps[[k]]]
     if (length(v)) v[[1L]] * 100 else NA_real_
   }
   lab <- function(t) {
@@ -291,9 +342,16 @@ rate_plot <- function(ard, params = list(), codelists = NULL) {
     if (is.null(l)) t else as.character(l)
   }
   rows <- data.frame(term = terms, label = vapply(terms, lab, ""), stringsAsFactors = FALSE)
-  rows$estimate <- vapply(terms, rd, 0, s = "estimate", USE.NAMES = FALSE)
-  rows$conf.low <- vapply(terms, rd, 0, s = "conf.low", USE.NAMES = FALSE)
-  rows$conf.high <- vapply(terms, rd, 0, s = "conf.high", USE.NAMES = FALSE)
+  # a column of each comparison's estimate and interval (rd_est<k>, rd_lo<k>,
+  # rd_hi<k>); `estimate`, `conf.low` and `conf.high` the first one's (the rows' order)
+  for (k in seq_along(cmps)) {
+    rows[[paste0("rd_est", k)]] <- vapply(terms, rd, 0, s = "estimate", k = k, USE.NAMES = FALSE)
+    rows[[paste0("rd_lo", k)]] <- vapply(terms, rd, 0, s = "conf.low", k = k, USE.NAMES = FALSE)
+    rows[[paste0("rd_hi", k)]] <- vapply(terms, rd, 0, s = "conf.high", k = k, USE.NAMES = FALSE)
+  }
+  rows$estimate <- rows$rd_est1
+  rows$conf.low <- rows$rd_lo1
+  rows$conf.high <- rows$rd_hi1
   for (x in arms) {
     n <- vapply(terms, get, 0, a_ = x, s = "n", USE.NAMES = FALSE)
     n[is.na(n)] <- 0
@@ -311,7 +369,7 @@ rate_plot <- function(ard, params = list(), codelists = NULL) {
     data.frame(term = rows$term, arm = rep(x, nrow(rows)), pct = unname(rows[[paste0("pct_", x)]]),
                stringsAsFactors = FALSE)))
   if (is.null(long)) long <- data.frame(term = character(), arm = character(), pct = numeric())
-  list(by = by, arms = arms, rows = rows, long = long)
+  list(by = by, arms = arms, rows = rows, long = long, ref = ref, cmps = cmps)
 }
 
 # No row left: the sentence in place of the figure (nothing when empty)
@@ -326,7 +384,7 @@ rate_plot <- function(ard, params = list(), codelists = NULL) {
 # One page: the row labels, the left figure (the groups' percentages), the
 # right figure (the difference) and the text columns, side by side on the
 # same row places
-.rate_plot_page <- function(page, sh, slots, p, arms, tc, ci, w, widths, opt, base_size, arm_lab, panel_in = 4) {
+.rate_plot_page <- function(page, sh, slots, p, arms, cmps, tc, ci, w, widths, opt, base_size, arm_lab, panel_in = 4) {
   n <- nrow(page)
   # a last page with fewer rows than the others: its figures are only as high
   # as its rows (the row as high as on the other pages), the room left empty
@@ -367,11 +425,14 @@ rate_plot <- function(ard, params = list(), codelists = NULL) {
                y = unname(page$y))))
   cols <- if (length(p$colours)) unlist(p$colours)[arms] else stats::setNames(
     rep_len(unname(tfl_fig_palettes()[["treatment"]]), length(arms)), arms)
+  K <- length(cmps)
   point <- as.numeric(opt("point_size", 2.5))
   ttl <- if (nzchar(p$legend_title)) p$legend_title
   left <- ggplot2::ggplot(long, ggplot2::aes(x = .data$pct, y = .data$y, colour = .data$arm))
-  if (length(p$shapes)) {
-    shp <- vapply(arms, function(x) pp_shape_code(p$shapes[[x]], 16), 0)
+  # (several comparisons: a marker shape for each group, in both figures, as
+  # the colour is, so that a comparison is told by its group)
+  shp <- if (length(p$shapes) || K > 1L) .fig_group_style(arms, p$colours, p$shapes)$shapes
+  if (length(shp)) {
     left <- left + ggplot2::geom_point(ggplot2::aes(shape = .data$arm), size = point, na.rm = TRUE) +
       ggplot2::scale_shape_manual(values = shp, breaks = arms, labels = arm_lab, name = ttl)
   } else {
@@ -386,9 +447,25 @@ rate_plot <- function(ard, params = list(), codelists = NULL) {
     theme_all + xtitle +
     ggplot2::theme(axis.text.y = ggplot2::element_blank(), axis.ticks.y = ggplot2::element_blank())
   # the difference and its interval
-  right <- .fig_interval_layers(ggplot2::ggplot(page, ggplot2::aes(x = .data$estimate, y = .data$y)),
-                                page, ref = 0, opt = opt)
-  ends <- .fig_interval_arrows(page, sh$rd, log = FALSE)
+  # (several comparisons: a row's intervals one under the other within the
+  # row's place, the first on top; the caps as narrow as the room is)
+  step <- if (K > 1L) 0.7 / K else 0
+  rd <- do.call(rbind, lapply(seq_len(K), function(k) {
+    r <- data.frame(estimate = page[[paste0("rd_est", k)]], conf.low = page[[paste0("rd_lo", k)]],
+                    conf.high = page[[paste0("rd_hi", k)]], y = page$y + ((K + 1) / 2 - k) * step,
+                    label = page$label)
+    if (K > 1L) r$grp <- factor(cmps[[k]], levels = arms)
+    r
+  }))
+  opt_rd <- if (K > 1L) function(k, d) if (k == "errorbar_width") min(as.numeric(opt(k, d)), 0.6 * step) else opt(k, d) else opt
+  right <- .fig_interval_layers(ggplot2::ggplot(rd, ggplot2::aes(x = .data$estimate, y = .data$y)),
+                                rd, ref = 0, opt = opt_rd, by_group = K > 1L)
+  if (K > 1L) {
+    right <- right +
+      ggplot2::scale_colour_manual(values = cols, limits = arms, guide = "none") +
+      ggplot2::scale_shape_manual(values = shp, limits = arms, guide = "none")
+  }
+  ends <- .fig_interval_arrows(rd, sh$rd, log = FALSE)
   if (nrow(ends)) right <- right + .fig_arrow_layer(ends, as.numeric(opt("line_width", 0.5)))
   if (!is.null(p$favours)) {
     right <- right + .fig_favours_below(p$favours, at0, base_size, panel_in)

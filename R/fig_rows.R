@@ -31,9 +31,12 @@
   d <- (tr(lim[[2L]]) - tr(lim[[1L]])) * 0.04
   low <- which(rows$conf.low < lim[[1L]])
   high <- which(rows$conf.high > lim[[2L]])
-  data.frame(y = rows$y[c(low, high)],
-             x = rep(c(un(tr(lim[[1L]]) + d), un(tr(lim[[2L]]) - d)), c(length(low), length(high))),
-             xend = rep(lim, c(length(low), length(high))))
+  out <- data.frame(y = rows$y[c(low, high)],
+                    x = rep(c(un(tr(lim[[1L]]) + d), un(tr(lim[[2L]]) - d)), c(length(low), length(high))),
+                    xend = rep(lim, c(length(low), length(high))))
+  # (rows that are drawn by group, a column `grp`: the arrow has its group)
+  if ("grp" %in% names(rows)) out$grp <- rows$grp[c(low, high)]
+  out
 }
 
 # The marks of the rows `pts` (columns estimate, conf.low, conf.high, y) on `g`:
@@ -41,7 +44,10 @@
 # the column n_obs).  `opt` is pp_default_options("forest")'s reader
 # (key, default).  `ref_more`: more reference lines, as the one at `ref`, a
 # layer of their own (the forest plot's `ref_x`).
-.fig_interval_layers <- function(g, pts, ref, opt, size_by_n = FALSE, ref_more = NULL) {
+# `by_group` TRUE: the intervals and points are drawn by `pts$grp`, each group
+# its own colour and marker shape (the caller adds the two scales, see
+# .fig_group_style()); the points' shape is then the group's
+.fig_interval_layers <- function(g, pts, ref, opt, size_by_n = FALSE, ref_more = NULL, by_group = FALSE) {
   line_width <- as.numeric(opt("line_width", 0.5))
   shape <- pp_shape_code(opt("point_shape", "solid_square"))
   g <- g +
@@ -54,10 +60,15 @@
                                  linewidth = as.numeric(opt("ref_line_width", 0.5)))
   }
   g <- g +
-    ggplot2::geom_errorbar(ggplot2::aes(xmin = .data$conf.low, xmax = .data$conf.high),
-                           orientation = "y", width = as.numeric(opt("errorbar_width", 0.25)),
-                           linewidth = line_width, na.rm = TRUE)
-  g <- g + if (isTRUE(size_by_n)) {
+    ggplot2::geom_errorbar(if (by_group) {
+      ggplot2::aes(xmin = .data$conf.low, xmax = .data$conf.high, colour = .data$grp)
+    } else ggplot2::aes(xmin = .data$conf.low, xmax = .data$conf.high),
+    orientation = "y", width = as.numeric(opt("errorbar_width", 0.25)),
+    linewidth = line_width, na.rm = TRUE)
+  g <- g + if (by_group) {
+    ggplot2::geom_point(ggplot2::aes(colour = .data$grp, shape = .data$grp),
+                        size = as.numeric(opt("point_size", 2.5)), na.rm = TRUE)
+  } else if (isTRUE(size_by_n)) {
     ggplot2::geom_point(ggplot2::aes(size = .data$n_obs), shape = shape, na.rm = TRUE)
   } else {
     ggplot2::geom_point(shape = shape, size = as.numeric(opt("point_size", 2.5)), na.rm = TRUE)
@@ -75,9 +86,31 @@
 
 # The arrows past the axis, drawn as `.fig_interval_arrows()` gives them
 .fig_arrow_layer <- function(ends, line_width) {
-  ggplot2::geom_segment(ggplot2::aes(x = .data$x, xend = .data$xend, y = .data$y, yend = .data$y),
-                        data = ends, inherit.aes = FALSE, linewidth = line_width,
-                        arrow = grid::arrow(length = grid::unit(2, "mm")))
+  ggplot2::geom_segment(if ("grp" %in% names(ends)) {
+    ggplot2::aes(x = .data$x, xend = .data$xend, y = .data$y, yend = .data$y, colour = .data$grp)
+  } else ggplot2::aes(x = .data$x, xend = .data$xend, y = .data$y, yend = .data$y),
+  data = ends, inherit.aes = FALSE, linewidth = line_width,
+  arrow = grid::arrow(length = grid::unit(2, "mm")))
+}
+
+# The colour and the marker shape of each group of a figure that tells groups
+# apart by both (several comparisons in a figure: the forest plot, the rate
+# plot): a list `colours` and `shapes`, named by the groups.  `colours` and
+# `shapes` (named by the group; or NULL) are the report's; a group they leave
+# out has the figure style's `treatment` colour of its place, and the
+# marker of its place in .fig_marker_shapes.
+.fig_marker_shapes <- c(15L, 16L, 17L, 18L, 8L, 3L)
+.fig_group_style <- function(groups, colours = NULL, shapes = NULL) {
+  pal <- rep_len(unname(tfl_fig_palettes()[["treatment"]]), length(groups))
+  col <- vapply(seq_along(groups), function(i) {
+    v <- colours[[groups[[i]]]]
+    if (is.null(v)) pal[[i]] else as.character(v)
+  }, "")
+  shp <- vapply(seq_along(groups), function(i) {
+    v <- shapes[[groups[[i]]]]
+    if (is.null(v)) .fig_marker_shapes[(i - 1L) %% length(.fig_marker_shapes) + 1L] else pp_shape_code(v, 16)
+  }, 0)
+  list(colours = stats::setNames(col, groups), shapes = stats::setNames(shp, groups))
 }
 
 # The width, in inches, of the widest of the texts `x` set in `size` points

@@ -34,7 +34,7 @@ rp_ard_of <- function(d, id, tpl, name = "f_rate_plot", kind = "figure") {
   as.data.frame(suppressMessages(suppressWarnings(tfl_build_ard(st, dir = d, output_id = id, save = FALSE))))
 }
 
-rp_arms <- c("  risk_diff_arms: [Drug X, Control]")
+rp_arms <- c("  ref_group: Control", "  compare: [Drug X]")
 
 # one stat of the ARD rows of an analysis, by term and group
 rp_stat <- function(a, id, term, arm, s, by = "variable_level") {
@@ -74,7 +74,7 @@ rp_runs <- local({
       cache <<- list(d = d,
                      rv = rp_ard_of(d, "RP-1", c(rp_arms, "  row_var: AEDECOD")),
                      th = rp_ard_of(d, "TH-1", c("  from: ADAE", "  hierarchy: [AEDECOD]", "  any_row: false",
-                                                 "  risk_diff: true", "  risk_diff_arms: [Drug X, Control]"),
+                                                 "  ref_group: Control", "  compare: [Drug X]"),
                                     name = "t_hierarchy", kind = "table"),
                      ev = rp_ard_of(d, "RP-2", c(rp_arms, "  events:",
                                                  "    - {id: ANY, label: Any TEAE, where: !r TRTEMFL == \"Y\"}",
@@ -109,21 +109,25 @@ rp_fake <- function(terms, n1, n2, rd, N = c(10, 10)) {
   rbind(bign, rate, diff)
 }
 rp_rd <- function(est) data.frame(estimate = est, conf.low = est - 0.1, conf.high = est + 0.1)
-rp_p <- list(row_var = "AEDECOD", risk_diff_arms = c("Drug X", "Control"))
+rp_p <- list(row_var = "AEDECOD", ref_group = "Control", compare = "Drug X")
 # the parts of a rate plot, side by side: 1 the row names, 2 the groups'
 # percentages, 3 the differences, 4 the text columns (when it has any)
-rp_part <- function(g, k) c(g$patches$plots, list(g))[[k]]
-# a short last page holds the four parts in a plot of their own, above a spacer
+# a page with fewer rows than max_rows (the last, or the only one) holds the
+# four parts in a plot of their own, above a spacer
 rp_page <- function(g) if (inherits(g$patches$plots[[1L]], "patchwork")) g$patches$plots[[1L]] else g
+rp_part <- function(g, k) {
+  g <- rp_page(g)
+  c(g$patches$plots, list(g))[[k]]
+}
 
 test_that("SR1045 SR1046 SR1047 SR1048 SR1049 SR1050 f_rate_plot: layout, parts, data rows, required and default arguments", {
   rep <- function(tpl) list(id = "X", kind = "figure", template = c(list(name = "tflspec_v1/f_rate_plot"), tpl))
-  ok <- list(population = "SAF", by = "TRT01A", risk_diff_arms = c("Drug X", "Control"), row_var = "AEDECOD")
+  ok <- list(population = "SAF", by = "TRT01A", ref_group = "Control", row_var = "AEDECOD")
   r <- tfl_template_resolve(rep(ok))
   expect_identical(vapply(r$ard$analysis_data, `[[`, "", "id"), c("adsl_sub", "rec_sub"))
   expect_identical(r$ard$analysis_data[[2L]]$from, "ADAE")
   a <- tfl_arg_defs(template = "tflspec_v1/f_rate_plot")
-  expect_setequal(a$name[a$required], c("population", "by", "risk_diff_arms"))
+  expect_setequal(a$name[a$required], c("population", "by", "ref_group"))
   def <- function(k) unlist(a$default[[which(a$name == k)]])
   expect_identical(def("risk_diff_method"), "newcombe")
   h <- tfl_arg_defs(template = "tflspec_v1/t_hierarchy")
@@ -136,24 +140,24 @@ test_that("SR1045 SR1046 SR1047 SR1048 SR1049 SR1050 f_rate_plot: layout, parts,
 
 test_that("SR1051 f_rate_plot: row_var and events together, or neither, is an error that says to give one", {
   rep <- function(tpl) list(id = "X", kind = "figure", template = c(list(
-    name = "tflspec_v1/f_rate_plot", population = "SAF", by = "TRT01A", risk_diff_arms = c("Drug X", "Control")), tpl))
+    name = "tflspec_v1/f_rate_plot", population = "SAF", by = "TRT01A", ref_group = "Control"), tpl))
   ev <- list(list(id = "ANY", label = "Any", where = tfl_r("TRTEMFL == \"Y\"")))
   expect_error(tfl_template_resolve(rep(list(row_var = "AEDECOD", events = ev))), "row_var and events.*one of them")
   expect_error(tfl_template_resolve(rep(list())), "row_var .* or events.*one of them")
   expect_no_error(tfl_template_resolve(rep(list(events = ev))))
 })
 
-test_that("SR1057 f_rate_plot: risk_diff_arms that are not two values is an error that says first minus second", {
-  rep <- function(arms) list(id = "X", kind = "figure", template = list(
-    name = "tflspec_v1/f_rate_plot", population = "SAF", by = "TRT01A", row_var = "AEDECOD", risk_diff_arms = arms))
-  expect_error(tfl_template_resolve(rep("Drug X")), "two values of the by variable, the first minus the second")
-  expect_error(tfl_template_resolve(rep(c("Drug X", "Control", "Other"))), "the first minus the second")
-  # two values, but one the data's groups lack, or the same twice: the stop names the groups of the data
+test_that("SR1057 f_rate_plot: ref_group is required; a group the data lack, in ref_group or compare, stops naming the groups of the data", {
+  rep <- function(...) list(id = "X", kind = "figure", template = list(
+    name = "tflspec_v1/f_rate_plot", population = "SAF", by = "TRT01A", row_var = "AEDECOD", ...))
+  expect_error(tfl_template_resolve(rep()), "ref_group")
+  expect_no_error(tfl_template_resolve(rep(ref_group = "Control")))
+  expect_no_error(tfl_template_resolve(rep(ref_group = "Control", compare = c("Drug X", "Drug Y"))))
   rp_skip()
   d <- rp_runs()$d
-  for (arms in c("[Drug X, Nope]", "[Drug X, Drug X]")) {
-    expect_error(rp_ard_of(d, "RP-8", c(paste0("  risk_diff_arms: ", arms), "  row_var: AEDECOD")),
-                 "two different values of TRT01A, the first minus the second; the groups in the data are Drug X, Control", info = arms)
+  for (x in c("  ref_group: Nope", "  ref_group: Control\n  compare: [Nope]")) {
+    expect_error(rp_ard_of(d, "RP-8", c(strsplit(x, "\n")[[1L]], "  row_var: AEDECOD")),
+                 "the groups of TRT01A in the data are", info = x)
   }
 })
 
@@ -272,7 +276,7 @@ test_that("SR1076 SR1077 rate_plot: n/N and the difference are text columns; row
   expect_identical(rp_part(g, 1L)$data$label, c("Alpha", "B"))
   expect_identical(rp_part(g, 4L)$data$label, c("1/10", "2/10", "3/10", "2/10", "20.0 (10.0, 30.0)", "-10.0 (-20.0, 0.0)"))
   # no text columns: no fourth part
-  expect_length(rate_plot(ard, c(rp_p, list(risk_diff_text = FALSE)))$patches$plots, 2L)
+  expect_length(rp_page(rate_plot(ard, c(rp_p, list(risk_diff_text = FALSE))))$patches$plots, 2L)
   g2 <- rate_plot(ard, c(rp_p, list(risk_diff_cell = "{estimate:.2f%} [{conf.low:.0f%}]")))
   expect_identical(rp_part(g2, 4L)$data$label[1L], "20.00 [10]")
   expect_error(rate_plot(ard, c(rp_p, list(risk_diff_cell = "{nope}"))), "risk_diff_cell")
@@ -286,7 +290,7 @@ test_that("SR1064 SR1076 SR1077 f_rate_plot: groups coded A and B with labels in
   expect_true(all(c("A", "B") %in% data$adsl$TRT01A))
   f <- file.path(d, "spec", "outputs", "RP-L.yml")
   writeLines(c("id: RP-L", "kind: figure", "label: Rates", "template:", "  name: tflspec_v1/f_rate_plot",
-               "  population: SAF", "  by: TRT01A", "  risk_diff_arms: [A, B]", "  row_var: AEDECOD",
+               "  population: SAF", "  by: TRT01A", "  ref_group: B", "  compare: [A]", "  row_var: AEDECOD",
                "  where: !r TRTEMFL == \"Y\"", "  n_by_arm: [A]", "  max_rows: 100", tplfig_arm_colours(), tplfig_arm_codelist()), f)
   st <- tfl_read_study_spec(d)
   tfl_write_output(tfl_template_to_spec(tfl_read_output(f), st), f)
@@ -415,7 +419,7 @@ rp_labelled <- function(lines, id = "RP-K") {
   data <- tplfig_study(d, c("adsl", "adae"), id, recode = tplfig_arm_recode)
   f <- file.path(d, "spec", "outputs", paste0(id, ".yml"))
   writeLines(c(paste0("id: ", id), "kind: figure", "label: Rates", "template:", "  name: tflspec_v1/f_rate_plot",
-               "  population: SAF", "  by: TRT01A", "  risk_diff_arms: [A, B]", "  row_var: AEDECOD",
+               "  population: SAF", "  by: TRT01A", "  ref_group: B", "  compare: [A]", "  row_var: AEDECOD",
                "  where: !r TRTEMFL == \"Y\"", "  n_by_arm: [A]", "  max_rows: 100", lines, tplfig_arm_codelist()), f)
   st <- tfl_read_study_spec(d)
   tfl_write_output(tfl_template_to_spec(tfl_read_output(f), st), f)
@@ -461,4 +465,117 @@ test_that("SR1089 rate_plot: the last page with fewer rows is only as high as it
   expect_identical(nrow(rp_part(rp_page(last), 3L)$data), 1L)
   # a full page is drawn as before
   expect_null(pg[[1L]]$patches$layout$heights)
+})
+
+# an ARD of three groups by hand: the rate rows of each group and the
+# differences of the two groups compared (Drug X, Drug Y) against Control, each
+# difference row with its `compare`
+rp_fake3 <- function(terms = c("A", "B")) {
+  arms <- c("Drug X", "Drug Y", "Control")
+  bign <- do.call(rbind, lapply(1:3, function(k) data.frame(
+    analysis_id = "BIGN", group1 = NA_character_, group1_level = NA_character_, variable = "TRT01A",
+    variable_level = arms[k], stat_name = "n", stat = 10, compare = NA_character_, stringsAsFactors = FALSE)))
+  n <- rbind(c(2, 4, 1), c(5, 1, 3))[seq_along(terms), , drop = FALSE]
+  rate <- do.call(rbind, lapply(seq_along(terms), function(i) do.call(rbind, lapply(1:3, function(k) {
+    data.frame(analysis_id = "RATE", group1 = "TRT01A", group1_level = arms[k], variable = "AEDECOD",
+               variable_level = terms[i], stat_name = c("n", "N", "p"), stat = c(n[i, k], 10, n[i, k] / 10),
+               compare = NA_character_, stringsAsFactors = FALSE)
+  }))))
+  diff <- do.call(rbind, lapply(seq_along(terms), function(i) do.call(rbind, lapply(1:2, function(k) {
+    est <- (n[i, k] - n[i, 3L]) / 10
+    r <- data.frame(analysis_id = "RD_RATE", group1 = NA_character_, group1_level = NA_character_,
+                    variable = "AEDECOD", variable_level = terms[i],
+                    stat_name = c("estimate", "conf.low", "conf.high"), stat = c(est, est - 0.2, est + 0.2),
+                    stringsAsFactors = FALSE)
+    r$compare <- arms[k]
+    r
+  }))))
+  rbind(bign, rate, diff)
+}
+
+test_that("SR1090 SR1091 rate_plot: several comparisons are drawn a row each under the other, in the group's colour and marker shape, a text column each", {
+  skip_if_not_installed("patchwork")
+  g <- rate_plot(rp_fake3(), list(row_var = "AEDECOD", ref_group = "Control", compare = c("Drug X", "Drug Y"),
+                                  n_by_arm = "Control"))
+  right <- rp_part(g, 3L)
+  # (a row of each comparison: the first compared above the second, within the row's place)
+  expect_identical(nrow(right$data), 4L)
+  expect_identical(levels(right$data$grp), c("Drug X", "Drug Y", "Control"))
+  expect_identical(as.character(right$data$grp), c("Drug X", "Drug X", "Drug Y", "Drug Y"))
+  top <- right$data[right$data$y > 1.5, ]
+  expect_true(top$y[top$grp == "Drug X"] > top$y[top$grp == "Drug Y"])
+  # (a difference is its group's minus the control group's, in percentage points)
+  expect_equal(sort(right$data$estimate[right$data$grp == "Drug X"]), sort(c(10, 20)))
+  expect_equal(sort(right$data$estimate[right$data$grp == "Drug Y"]), sort(c(30, -20)))
+  # one colour and one marker shape for a group in both figures
+  left <- rp_part(g, 2L)
+  expect_identical(unname(left$scales$get_scales("colour")$palette(3L)), unname(right$scales$get_scales("colour")$palette(3L)))
+  expect_identical(unname(left$scales$get_scales("shape")$palette(3L)), unname(right$scales$get_scales("shape")$palette(3L)))
+  expect_length(unique(unname(left$scales$get_scales("shape")$palette(3L))), 3L)
+  # the text columns: n/N, then a difference column for each comparison named by its groups
+  tx <- rp_part(g, 4L)
+  expect_setequal(unique(tx$layers[[2L]]$data$label),
+                  c("Control n/N", "Drug X vs Control (%) (95% CI)", "Drug Y vs Control (%) (95% CI)"))
+})
+
+test_that("SR1090 rate_plot: the axis holds the intervals of every comparison; one comparison is drawn as before, in one colour", {
+  skip_if_not_installed("patchwork")
+  ard <- rp_fake3()
+  g2 <- rate_plot(ard, list(row_var = "AEDECOD", ref_group = "Control", compare = c("Drug X", "Drug Y")))
+  lim <- rp_part(g2, 3L)$scales$get_scales("x")$limits
+  expect_true(lim[1L] <= -40 && lim[2L] >= 50)
+  g1 <- rate_plot(ard, list(row_var = "AEDECOD", ref_group = "Control", compare = "Drug X"))
+  right <- rp_part(g1, 3L)
+  expect_identical(nrow(right$data), 2L)
+  expect_null(right$data$grp)
+  expect_null(rp_part(g1, 2L)$scales$get_scales("shape"))
+  # compare not written: the comparisons the ARD has
+  g0 <- rate_plot(ard, list(row_var = "AEDECOD", ref_group = "Control"))
+  expect_identical(nrow(rp_part(g0, 3L)$data), 4L)
+})
+
+test_that("SR1091 rate_plot: the control group in compare, a group the ARD lacks and a group twice are errors", {
+  skip_if_not_installed("patchwork")
+  ard <- rp_fake3()
+  p <- list(row_var = "AEDECOD", ref_group = "Control")
+  expect_error(rate_plot(ard, c(p, list(compare = c("Drug X", "Control")))), "compare has the control group, Control")
+  expect_error(rate_plot(ard, c(p, list(compare = c("Drug X", "Drug X")))), "twice")
+  expect_error(rate_plot(ard, c(p, list(compare = "Nope"))), "not a group of the ARD")
+})
+
+test_that("SR1089 rate_plot: one page of few rows is short too, its rows as high as on a full page", {
+  skip_if_not_installed("patchwork")
+  ard <- rp_fake(c("T1", "T2", "T3"), 1:3, 3:1, rp_rd(c(0.1, 0, -0.1)))
+  g <- rate_plot(ard, c(rp_p, list(max_rows = 10)))
+  expect_s3_class(g, "ggplot")
+  # (3 rows of the 10 places: the figures 3.8 rows high, 7 rows of room below)
+  expect_identical(as.numeric(g$patches$layout$heights), c(3.8, 7))
+  expect_identical(nrow(rp_part(g, 3L)$data), 3L)
+  # a page of as many rows as max_rows is a plain figure
+  full <- rate_plot(ard, c(rp_p, list(max_rows = 3)))
+  expect_null(full$patches$layout$heights)
+})
+
+test_that("SR1090 f_rate_plot: several groups compared give a difference row each, a column compare, the numbers by hand", {
+  rp_skip()
+  d <- withr::local_tempdir()
+  rp_study(d)
+  # (a third group: the Drug X subjects with an odd number of the subject id's last digit)
+  adsl <- tflspec:::.ai_chr(tflspec::adsl)
+  odd <- adsl$TRT01A == "Drug X" & as.integer(sub("^.*?([0-9]+)$", "\\1", adsl$USUBJID)) %% 2L == 1L
+  adsl$TRT01A[odd] <- "Drug Y"
+  haven::write_xpt(adsl, file.path(d, "adam", "adsl.xpt"))
+  a <- rp_ard_of(d, "RP-3G", c("  ref_group: Control", "  row_var: AEDECOD"))
+  expect_setequal(unique(as.character(a$compare[a$analysis_id == "RD_RATE"])), c("Drug X", "Drug Y"))
+  expect_true(all(is.na(a$compare[a$analysis_id != "RD_RATE"])))
+  for (g in c("Drug X", "Drug Y")) {
+    n <- function(arm) rp_stat(a, "RATE", "Nausea", arm, "n")
+    N <- function(arm) rp_stat(a, "RATE", "Nausea", arm, "N")
+    h <- rp_newcombe(n(g), N(g), n("Control"), N("Control"))
+    i <- which(a$analysis_id == "RD_RATE" & a$variable_level == "Nausea" & a$compare %in% g & a$stat_name == "estimate")
+    expect_equal(as.numeric(a$stat[[i]]), h[["estimate"]])
+  }
+  # compare written: only those; the control group's own group is an error
+  b <- rp_ard_of(d, "RP-3H", c("  ref_group: Control", "  compare: [Drug Y]", "  row_var: AEDECOD"))
+  expect_identical(unique(as.character(b$compare[b$analysis_id == "RD_RATE"])), "Drug Y")
 })

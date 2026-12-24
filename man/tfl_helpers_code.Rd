@@ -52,7 +52,8 @@ program calls it in place of \code{ard_hierarchical_or_none()} when it gives
 the number of subjects of a row of t_event's count), \code{ard_risk_diff()} (the
 difference in the proportion of subjects between two arms in each row of
 a nested count, with Newcombe's interval: needs the package ratesci, and
-only a program that calls it), \code{relevel_ard()} (an ARD's
+only a program that calls it; \code{ard_risk_diff_each()} for several groups
+against the control group), \code{relevel_ard()} (an ARD's
 columns in their code lists' order, after an analysis that is not
 cards'), \code{save_ard()} (one report's ARD into its own file,
 \verb{output/ard/report/<id>.rds}, and what was built into its record,
