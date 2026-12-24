@@ -500,7 +500,7 @@ tfl_legend_n <- function(ard, by, id = "BIGN", codelist = NULL, env = parent.fra
 #'     comparison (a list of ggplots, a page each in the report), the same x
 #'     axis; `"panels"` the comparisons' panels side by side, the row names
 #'     once at the left, the same x axis.  Too many comparisons or rows for a
-#'     page (colours: more than 30 lines high; panels: more than 3 comparisons)
+#'     page (colours: more than 26 lines high; panels: more than 3 comparisons)
 #'     stop with a message that names `"pages"`.
 #'   - `subgroup_labels`: the headings, named by the subgroup
 #'     (`list(SEX = "Sex")`; `NULL`: the common ADaM variables' labels,
@@ -703,12 +703,14 @@ forest_hr <- function(ard, params = list(), codelists = NULL) {
   # (a row's lines 0.75 of a line apart, so that they are seen as a pair, and
   # a quarter line more under the pair; a text line is 0.75 of the line's
   # height at least, 8 pt of 10.7 pt, so the texts do not touch.  The
-  # figure's height in lines: the page holds 30 of them at that size)
+  # figure's height in lines: a report's figure is rtfreporter's native size,
+  # 5 in high, which leaves 3.8 in for the panel; at 0.147 in a line (0.11 in of
+  # text over 0.75) it holds 26 of them)
   step <- 0.75
   e <- ifelse(r1$head, 1, step * (K - 1) + 1.25)
   height <- sum(e) - 0.25
-  if (height > 30) {
-    stop(sprintf("forest_hr(): %d comparisons of %d rows are %.0f lines high, more than a page holds (30); use compare_layout = \"pages\".",
+  if (height > 26) {
+    stop(sprintf("forest_hr(): %d comparisons of %d rows are %.0f lines high, more than a page holds (26); use compare_layout = \"pages\".",
                  K, nrow(r1), height), call. = FALSE)
   }
   y0 <- height - c(0, cumsum(e))[seq_along(e)]

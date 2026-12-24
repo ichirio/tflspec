@@ -25,7 +25,7 @@ the two groups compared, a line of text each; \code{"pages"} a figure for each
 comparison (a list of ggplots, a page each in the report), the same x
 axis; \code{"panels"} the comparisons' panels side by side, the row names
 once at the left, the same x axis.  Too many comparisons or rows for a
-page (colours: more than 30 lines; panels: more than 3 comparisons)
+page (colours: more than 26 lines high; panels: more than 3 comparisons)
 stop with a message that names \code{"pages"}.
 \item \code{subgroup_labels}: the headings, named by the subgroup
 (\code{list(SEX = "Sex")}; \code{NULL}: the common ADaM variables' labels,

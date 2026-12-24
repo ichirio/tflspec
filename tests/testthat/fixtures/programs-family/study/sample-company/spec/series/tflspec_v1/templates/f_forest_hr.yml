@@ -327,6 +327,9 @@ derive:
   # control group; not written: no cut, every group is compared, `.pairs` in HR)
   cmp_quoted: {each: "{compare}", to: '"{item}"'}
   cmp_checks: {each: "{compare}", to: ' |> tfl_check_ref("{by}", "{item}", arg = "compare", what = "comparison group")'}
+  panels_w: {if: "{compare_layout}", is: panels, then: 9.4}
+  panels_h: {if: "{compare_layout}", is: panels, then: 4.5}
+  panels_fit: {if: "{compare_layout}", is: panels, then: fit}
   cmp_checks_text: {join: "{cmp_checks}", sep: ""}
   cmp_quoted_text: {join: "{cmp_quoted}", sep: ", "}
   cmp_cut: {if: "{compare}", then: '{cmp_checks_text} |> (\(d) d[d[["{by}"]] %in% c("{ref_group}", {cmp_quoted_text}), , drop = FALSE])()', else: ""}
@@ -395,3 +398,7 @@ content:
 page:
   titles: ~
   footnotes: ~
+  # the panels side by side are drawn 9.4 in wide, 4.5 in high (a landscape
+  # page's body), then fitted to the page's body: a portrait page shows them
+  # smaller, never over the edge; a size the report's own page: sets wins
+  rtf_figures: {render_width: "{panels_w}", render_height: "{panels_h}", width_twips: "{panels_fit}"}
