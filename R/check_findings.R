@@ -127,7 +127,7 @@ tfl_check_key <- function(study, output_id = NULL, reports = NULL) {
   common <- rlang::hash(list(
     study[setdiff(names(study), c("dir", "toc"))],
     .check_versions_text(),
-    as.character(utils::packageVersion("tflspec"))))
+    as.character(.pkg_version("tflspec"))))
   toc <- study$toc
   series_hash <- list()
   one <- function(id) {
