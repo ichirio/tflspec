@@ -64,7 +64,7 @@ hier_teae <- c("  - id: rec_sub", "    where: !r TRTEMFL == \"Y\"")
 test_that("t_hierarchy on ADAE gives the AE code SPEC's ARD (ae_soc_pt's) and an RTF", {
   hier_skip()
   d <- hier_study(file.path(tempdir(), "hier-ae"))
-  on.exit(unlink(d, recursive = TRUE))
+  on.exit(unlink(d, recursive = TRUE), add = TRUE)
   h <- hier_run(d, "H-1", hier_report("H-1", hier_tpl, hier_teae))
   # (the code SPEC twin of the retired ae_soc_pt template, test-template-twin.R)
   x <- readLines(test_path("fixtures", "twin", "T-14-3-1C.yml"))
@@ -79,7 +79,7 @@ test_that("t_hierarchy on ADAE gives the AE code SPEC's ARD (ae_soc_pt's) and an
 test_that("t_hierarchy: analysis_ids rename the depths", {
   hier_skip()
   d <- hier_study(file.path(tempdir(), "hier-ids"))
-  on.exit(unlink(d, recursive = TRUE))
+  on.exit(unlink(d, recursive = TRUE), add = TRUE)
   h <- hier_run(d, "H-2", hier_report("H-2", c(hier_tpl, "  analysis_ids: {ANY: AEANY, L2: AEPT}"),
                                       hier_teae), rtf = FALSE)
   expect_identical(unique(as.character(h$ard$analysis_id)), c("BIGN", "AEANY", "L1", "AEPT"))
@@ -105,7 +105,7 @@ test_that("t_hierarchy: from and hierarchy default to ADAE's SOC and PT (D4); by
 test_that("t_hierarchy: sort_column orders the rows by one arm's count", {
   hier_skip()
   d <- hier_study(file.path(tempdir(), "hier-sort"))
-  on.exit(unlink(d, recursive = TRUE))
+  on.exit(unlink(d, recursive = TRUE), add = TRUE)
   # the keys: the arm's count, the SOC by its own
   r <- tfl_template_resolve(
     list(id = "X", kind = "table", template = list(
@@ -128,7 +128,7 @@ test_that("t_hierarchy: sort_column orders the rows by one arm's count", {
 test_that("t_hierarchy: empty_text prints when no record is left; none when unset", {
   hier_skip()
   d <- hier_study(file.path(tempdir(), "hier-empty"))
-  on.exit(unlink(d, recursive = TRUE))
+  on.exit(unlink(d, recursive = TRUE), add = TRUE)
   none <- c("  - id: rec_sub", "    where: !r TRTEMFL == \"Z\"")
   h <- hier_run(d, "H-4", hier_report("H-4", hier_tpl, none))
   x <- readLines(h$rtf, warn = FALSE)
@@ -163,7 +163,7 @@ test_that("t_hierarchy: empty_text prints when no record is left; none when unse
 test_that("t_hierarchy: min_pct filters the rows; total needs the Total column", {
   hier_skip()
   d <- hier_study(file.path(tempdir(), "hier-pct"))
-  on.exit(unlink(d, recursive = TRUE))
+  on.exit(unlink(d, recursive = TRUE), add = TRUE)
   all <- hier_run(d, "H-6", hier_report("H-6", hier_tpl, hier_teae), rtf = FALSE)
   few <- hier_run(d, "H-7", hier_report("H-7", c(hier_tpl, "  min_pct: 20"), hier_teae), rtf = FALSE)
   rows <- function(a) length(unique(as.character(unlist(as.data.frame(a)$variable_level))))
@@ -203,7 +203,7 @@ test_that("SR0999 SR1000 SR1002 t_hierarchy: risk_diff adds the RD analyses, a d
   hier_skip()
   skip_if_not_installed("ratesci")
   d <- hier_study(file.path(tempdir(), "hier-rd"))
-  on.exit(unlink(d, recursive = TRUE))
+  on.exit(unlink(d, recursive = TRUE), add = TRUE)
   h <- hier_run(d, "H-10", hier_report("H-10", c(hier_tpl, "  ref_group: Control",
                                                  "  compare: [Drug X]"), hier_teae))
   a <- as.data.frame(h$ard)
@@ -252,7 +252,7 @@ test_that("SR1464 t_hierarchy: a difference column for each group compared, each
   hier_skip()
   skip_if_not_installed("ratesci")
   d <- hier_study3(file.path(tempdir(), "hier-rd3"))
-  on.exit(unlink(d, recursive = TRUE))
+  on.exit(unlink(d, recursive = TRUE), add = TRUE)
   cl <- c("  TRT01A:", "    - value: Control", "    - value: Drug X", "    - value: Drug Y")
   rep3 <- function(id, tpl) { r <- hier_report(id, tpl, hier_teae); i <- grep("^codelists:", r); c(r[seq_len(i)], cl, r[-seq_len(i + 3L)]) }
   two <- hier_run(d, "H-12", rep3("H-12", c(hier_tpl, "  ref_group: Control", "  compare: [Drug X, Drug Y]")))
@@ -323,11 +323,34 @@ test_that("SR1483 t_hierarchy: the difference column's heading names the pair, a
   expect_no_error(rs(ref_group = "C", compare = c("X", "Y"), col_header = cells, cl = list(TRT01A = list("C", "X", "Y"))))
 })
 
+test_that("SR1464 t_hierarchy: the groups of a report with no code list of its own come from the study's list", {
+  hier_skip()
+  skip_if_not_installed("yaml")
+  d <- hier_study(file.path(tempdir(), "hier-stlist"))
+  on.exit(unlink(d, recursive = TRUE), add = TRUE)
+  f <- file.path(d, "spec", "defaults.yml")
+  y <- yaml::read_yaml(f) %||% list()
+  y$codelists$TRT01A <- list(list(value = "Control", label = "Placebo"), list(value = "Drug X", label = "Drug X"),
+                             list(value = "Drug Y", label = "Drug Y"))
+  yaml::write_yaml(y, f)
+  rep <- list(id = "X", kind = "table", template = list(name = "tflspec_v1/t_hierarchy", from = "ADAE", by = "TRT01A",
+                                                         hierarchy = c("AEBODSYS", "AEDECOD"), ref_group = "Control"))
+  hd <- function(r) r$content[[which(vapply(r$content, function(it) identical(it$id, "header"), NA))]]$args$header
+  h <- tail(hd(tfl_template_resolve(rep, study = d)), 2L)
+  # (the study's list, its labels: a column each, the pair by the labels)
+  expect_identical(vapply(h, function(c) c$cols, ""), c("Drug X vs Control", "Drug Y vs Control"))
+  expect_identical(vapply(h, function(c) strsplit(c$text, "\n")[[1L]][1L], ""), c("Drug X vs Placebo", "Drug Y vs Placebo"))
+  # (the report's own list over the study's: two groups, one column)
+  rep$codelists <- list(TRT01A = list(list(value = "Control"), list(value = "Drug X")))
+  h1 <- tail(hd(tfl_template_resolve(rep, study = d)), 1L)[[1L]]
+  expect_identical(h1$cols, "risk_diff")
+})
+
 test_that("SR1483 t_hierarchy: no way to two difference columns with the same heading (compare not written)", {
   hier_skip()
   skip_if_not_installed("ratesci")
   d <- hier_study3(file.path(tempdir(), "hier-rd4"))
-  on.exit(unlink(d, recursive = TRUE))
+  on.exit(unlink(d, recursive = TRUE), add = TRUE)
   cl3 <- c("  TRT01A:", "    - value: Control", "    - value: Drug X", "    - value: Drug Y")
   cl2 <- c("  TRT01A:", "    - value: Control", "    - value: Drug X")
   rep_cl <- function(id, tpl, cl) { r <- hier_report(id, tpl, hier_teae); i <- grep("^codelists:", r); c(r[seq_len(i)], cl, r[-seq_len(i + 3L)]) }
@@ -375,7 +398,7 @@ test_that("SR1483 t_hierarchy: a group (or the control group) with no subject on
     r <- hier_report(id, c(hier_tpl, "  ref_group: Control", "  compare: [Drug X, Drug Y]", "  page_by: SEX"), hier_teae)
     i <- grep("^codelists:", r)
     run <- hier_run(d, id, c(r[seq_len(i)], cl, r[-seq_len(i + 3L)]))
-    on.exit(unlink(d, recursive = TRUE))
+    on.exit(unlink(d, recursive = TRUE), add = TRUE)
     x <- as.data.frame(run$ard); x <- x[x$stat_name == "estimate" & grepl("^diff", x$context), ]
     est <- vapply(x$stat, function(v) as.numeric(unlist(v))[1L], 0)
     rtf <- paste(readLines(run$rtf, warn = FALSE), collapse = "\n")
@@ -423,7 +446,7 @@ hier_any_n <- function(a, arm) {
 test_that("SR1004 t_hierarchy: worst_var splits each arm by the worst level, the code list's order", {
   hier_skip()
   d <- hier_study(file.path(tempdir(), "hier-worst"))
-  on.exit(unlink(d, recursive = TRUE))
+  on.exit(unlink(d, recursive = TRUE), add = TRUE)
   # (the code list's order is not the alphabetical one: MODERATE, MILD, SEVERE)
   ord <- c("MODERATE", "MILD", "SEVERE")
   expect_no_warning(h <- hier_run(d, "H-11", hier_report(
@@ -448,7 +471,7 @@ test_that("SR1004 t_hierarchy: worst_var splits each arm by the worst level, the
 test_that("SR1004 t_hierarchy: worst_levels give the order; none known stops", {
   hier_skip()
   d <- hier_study(file.path(tempdir(), "hier-worst-lv"))
-  on.exit(unlink(d, recursive = TRUE))
+  on.exit(unlink(d, recursive = TRUE), add = TRUE)
   ord <- c("SEVERE", "MODERATE", "MILD")
   h <- hier_run(d, "H-16", hier_report("H-16", c(hier_tpl, "  worst_var: AESEV",
                                                  "  worst_levels: [SEVERE, MODERATE, MILD]"), hier_teae),
@@ -464,7 +487,7 @@ test_that("SR1004 t_hierarchy: worst_levels give the order; none known stops", {
 test_that("SR1004 t_hierarchy: the program calls ard_hierarchical_worst() only with worst_var", {
   hier_skip()
   d <- hier_study(file.path(tempdir(), "hier-worst-code"))
-  on.exit(unlink(d, recursive = TRUE))
+  on.exit(unlink(d, recursive = TRUE), add = TRUE)
   code <- function(id, ...) {
     hier_run(d, id, hier_report(id, c(hier_tpl, ...), hier_teae), rtf = FALSE)
     paste(suppressMessages(tfl_ard_code(tfl_read_study_spec(d), output_id = id, save = FALSE)),
@@ -481,7 +504,7 @@ test_that("SR1004 t_hierarchy: the program calls ard_hierarchical_worst() only w
 test_that("SR1004 the ARD program carries the helpers a study's source files call, read from the study folder", {
   hier_skip()
   d <- hier_study(file.path(tempdir(), "hier-source"))
-  on.exit(unlink(d, recursive = TRUE))
+  on.exit(unlink(d, recursive = TRUE), add = TRUE)
   hier_run(d, "H-20", hier_report("H-20", hier_tpl, hier_teae), rtf = FALSE)
   dir.create(file.path(d, "R"))
   writeLines("own_t <- function(d) tte_time(d)\nsource(\"R/util.R\")", file.path(d, "R", "own.R"))
@@ -546,7 +569,7 @@ test_that("SR1005 ard_hierarchical_worst: a Missing column only with a record of
 test_that("SR1006 t_hierarchy: min_pct sums a split term's levels", {
   hier_skip()
   d <- hier_study(file.path(tempdir(), "hier-worst-pct"))
-  on.exit(unlink(d, recursive = TRUE))
+  on.exit(unlink(d, recursive = TRUE), add = TRUE)
   cl <- hier_sev_cl(c("MILD", "MODERATE", "SEVERE"))
   all <- hier_run(d, "H-12", hier_report("H-12", c(hier_tpl, "  worst_var: AESEV"), hier_teae, cl),
                   rtf = FALSE)
@@ -579,7 +602,7 @@ test_that("SR1010 t_hierarchy: risk_diff and worst_var with no record left", {
   hier_skip()
   skip_if_not_installed("ratesci")
   d <- hier_study(file.path(tempdir(), "hier-rdsev-none"))
-  on.exit(unlink(d, recursive = TRUE))
+  on.exit(unlink(d, recursive = TRUE), add = TRUE)
   none <- c("  - id: rec_sub", "    where: !r TRTEMFL == \"Z\"")
   cl <- hier_sev_cl(c("MILD", "MODERATE", "SEVERE"))
   shown <- function(h) any(grepl("No observations meet the reporting criteria.", readLines(h$rtf, warn = FALSE), fixed = TRUE))
@@ -629,7 +652,7 @@ test_that("SR1010 t_hierarchy: risk_diff and worst_var with no record left", {
 test_that("SR1164 t_hierarchy: worst_var with no order known stops, with records or none", {
   hier_skip()
   d <- hier_study(file.path(tempdir(), "hier-worst-order"))
-  on.exit(unlink(d, recursive = TRUE))
+  on.exit(unlink(d, recursive = TRUE), add = TRUE)
   none <- c("  - id: rec_sub", "    where: !r TRTEMFL == \"Z\"")
   for (i in 1:2) {
     id <- paste0("H-4", i)
@@ -650,7 +673,7 @@ test_that("SR1164 t_hierarchy: the worst_levels description says the empty one i
 test_that("SR1010 t_hierarchy: any_row false with total true", {
   hier_skip()
   d <- hier_study(file.path(tempdir(), "hier-noany-total"))
-  on.exit(unlink(d, recursive = TRUE))
+  on.exit(unlink(d, recursive = TRUE), add = TRUE)
   h <- hier_run(d, "H-31", hier_report("H-31", c(hier_tpl, "  any_row: false", "  total: true"), hier_teae))
   a <- as.data.frame(h$ard)
   expect_false("ANY" %in% as.character(a$analysis_id))
@@ -679,7 +702,7 @@ test_that("SR1000 SR1001 t_hierarchy: RD_L1 and RD_L2 values, a row with an arm 
   hier_skip()
   skip_if_not_installed("ratesci")
   d <- hier_study(file.path(tempdir(), "hier-rd-values"))
-  on.exit(unlink(d, recursive = TRUE))
+  on.exit(unlink(d, recursive = TRUE), add = TRUE)
   arms <- c("Drug X", "Control")
   h <- hier_run(d, "H-32", hier_report("H-32", c(hier_tpl, "  ref_group: Control",
                                                  "  compare: [Drug X]",
@@ -711,7 +734,7 @@ test_that("SR1002 t_hierarchy: risk_diff_cell and the risk difference's cell of 
   hier_skip()
   skip_if_not_installed("ratesci")
   d <- hier_study(file.path(tempdir(), "hier-rd-cell"))
-  on.exit(unlink(d, recursive = TRUE))
+  on.exit(unlink(d, recursive = TRUE), add = TRUE)
   h <- hier_run(d, "H-33", hier_report("H-33", c(
     hier_tpl, "  ref_group: Control", "  compare: [Drug X]",
     "  risk_diff_cell: \"{estimate:.2f%} [{conf.low:.2f%}; {conf.high:.2f%}]\"",
@@ -863,7 +886,7 @@ hier_plain_events <- function(arm) {
 test_that("SR1306 t_hierarchy event_count: each row's records beside its subjects, as plain R counts them", {
   hier_skip()
   d <- hier_study(file.path(tempdir(), "hier-ev"))
-  on.exit(unlink(d, recursive = TRUE))
+  on.exit(unlink(d, recursive = TRUE), add = TRUE)
   for (case in list(list("a", "  total: true"), list("b", c("  total: true", "  min_pct: 30")),
                     list("c", "  any_row: false"), list("d", c("  any_row: false", "  min_pct: 30")))) {
     id <- paste0("H-E", case[[1L]])
@@ -898,7 +921,7 @@ test_that("SR1306 t_hierarchy event_count: each row's records beside its subject
 test_that("SR1315 SR1317 t_hierarchy event_count is not with worst_var or risk_diff", {
   hier_skip()
   d <- hier_study(file.path(tempdir(), "hier-ev2"))
-  on.exit(unlink(d, recursive = TRUE))
+  on.exit(unlink(d, recursive = TRUE), add = TRUE)
   bad <- list(c("  worst_var: AESEV", "  worst_levels: [MILD, MODERATE, SEVERE]"),
               c("  ref_group: Control", "  compare: [Drug X]"))
   for (i in seq_along(bad)) {
@@ -911,7 +934,7 @@ test_that("SR1315 SR1317 t_hierarchy event_count is not with worst_var or risk_d
 test_that("SR1308 t_hierarchy sort_by: frequency is the default, levels is the letters' order; sort_column only with frequency", {
   hier_skip()
   d <- hier_study(file.path(tempdir(), "hier-sort"))
-  on.exit(unlink(d, recursive = TRUE))
+  on.exit(unlink(d, recursive = TRUE), add = TRUE)
   rows <- function(h) {
     t <- readLines(h$rtf, warn = FALSE)
     s <- regmatches(t, regexpr("(GASTROINTESTINAL|BLOOD AND LYMPHATIC|GENERAL DISORDERS)[A-Z ]*", t))
@@ -930,7 +953,7 @@ test_that("SR1308 t_hierarchy sort_by: frequency is the default, levels is the l
 test_that("SR1307 t_hierarchy total_label is the heading of the Total column; the default is the series' word", {
   hier_skip()
   d <- hier_study(file.path(tempdir(), "hier-tl"))
-  on.exit(unlink(d, recursive = TRUE))
+  on.exit(unlink(d, recursive = TRUE), add = TRUE)
   text <- function(h) paste(readLines(h$rtf, warn = FALSE), collapse = "\n")
   h <- hier_run(d, "H-Tl1", hier_report("H-Tl1", c(hier_tpl, "  total: true", "  total_label: All subjects"), hier_teae))
   expect_true(grepl("All subjects", text(h), fixed = TRUE))
@@ -983,7 +1006,7 @@ hier_rows <- function(d, id, lines) {
 test_that("SR0753 SR0754 SR1308 t_hierarchy of three levels: every row under its own parent, each level in its order", {
   hier_skip()
   d <- hier_study(file.path(tempdir(), "hier-three"))
-  on.exit(unlink(d, recursive = TRUE))
+  on.exit(unlink(d, recursive = TRUE), add = TRUE)
   ae <- tflspec::adae[tflspec::adae$TRTEMFL %in% "Y", ]
   ae[] <- lapply(ae, function(v) if (is.factor(v)) as.character(v) else v)
   # SOC / PT / grade, a subject at the highest grade of a term; SOC / HLT / PT, the middle
