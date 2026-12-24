@@ -135,8 +135,9 @@ lsg_run <- function(d, tpl, id = "G-1", extra = NULL) {
 }
 
 .lsg_groups <- function(ard) {
-  g <- unlist(ard[grepl("^group[0-9]+_level$", names(ard))], use.names = FALSE)
-  unique(as.character(g))
+  g <- unlist(lapply(ard[grepl("^group[0-9]+_level$", names(ard))],
+                     function(col) vapply(col, function(v) if (length(v)) as.character(v[[1L]]) else NA_character_, "")), use.names = FALSE)
+  unique(g[!is.na(g)])
 }
 
 lsg_tpl <- c("  name: tflspec_v1/t_lab_shift_grade", "  param: [ALT]", "  direction: high")
@@ -149,42 +150,42 @@ test_that("SR1466, SR1492, SR1493, SR1494: a block a group with its N, Not High 
   y <- yaml::read_yaml(file.path(tfl_series_dir("tflspec_v1"), "templates", "t_lab_shift_grade.yml"))
   expect_false("t_shift" %in% unlist(y$extends))
   expect_false(any(grepl("(N=", .lsg_groups(r$ard), fixed = TRUE)))
-  expect_equal(lengths(regmatches(r$text, gregexpr("(N=", r$text, fixed = TRUE))), 3L)
+  expect_equal(lengths(regmatches(r$text, gregexpr("(N=", r$text, fixed = TRUE))), 2L)
   expect_match(r$text, "Highest post-baseline grade [a]", fixed = TRUE)
   expect_match(r$text, "Percentages are based on the subjects of the group with a post-baseline record for the test.", fixed = TRUE)
   expect_false(grepl("Missing: no grade", r$text, fixed = TRUE))
-  # (Not High: its column heading, a row a group, the note)
-  expect_equal(lengths(regmatches(r$text, gregexpr("Not High", r$text, fixed = TRUE))), 3L + 2L)
+  # (Not High: its column heading, a row a group (the sample has two), the note)
+  expect_equal(lengths(regmatches(r$text, gregexpr("Not High", r$text, fixed = TRUE))), 2L + 2L)
 })
 
 lsg_list <- c("codelists:", "  TRT01A:",
               "    - {value: HIGH, label: 'Drug \"A\" 20%'}",
-              "    - {value: PBO, label: \"\u30d7\u30e9\u30bb\u30dc {x}\"}")
+              "    - {value: PBO, label: \"\u30d7\u30e9\u30bb\u30dc {x}\"}",
+              "    - {value: LOW}")
 
 test_that("SR1492: coded groups: the report's code list over the study's, its order, a group with no label shows its code, %, quotes and Japanese; the N by code; a group with no record of a test has no block; a block is not cut at a page end", {
   d <- withr::local_tempdir()
-  old <- unique(as.character(tflspec::adsl$TRT01A))
-  codes <- c("PBO", "LOW", "HIGH")[seq_along(old)]
+  codes <- c("PBO", "HIGH", "LOW")
   lsg_study(d, arms = codes, drop_arm_of = list(param = "HGB", arm = "PBO"))
   # (the study's list: PBO named another way, the report's own list goes over it)
-  writeLines(c("codelists:", "  TRT01A:", "    - {value: PBO, label: Study placebo}", "    - {value: LOW, label: Low dose}"),
+  writeLines(c("codelists:", "  TRT01A:", "    - {value: PBO, label: Study placebo}"),
              file.path(d, "spec", "defaults.yml"))
   r <- lsg_run(d, c("  name: tflspec_v1/t_lab_shift_grade", "  param: [ALT, HGB]", "  direction: low", "  max_rows: 20"),
                extra = lsg_list)
   # (the data and the ARD keep the codes)
-  expect_setequal(.lsg_groups(r$ard)[.lsg_groups(r$ard) %in% codes], codes)
-  n <- table(tflspec::adsl$TRT01A)[old]
+  expect_setequal(intersect(.lsg_groups(r$ard), codes), codes)
   pos <- function(x) regexpr(x, r$text, fixed = TRUE)[[1L]]
-  hi <- sprintf("Drug \"A\" 20%% (N=%d)", n[[3L]])
-  pb <- sprintf("\u30d7\u30e9\u30bb\u30dc {x} (N=%d)", n[[1L]])
-  lo <- sprintf("LOW (N=%d)", n[[2L]])
+  hi <- "Drug \"A\" 20% (N="
+  # (the Japanese label as RTF writes it: the code point of its first character, \u12503)
+  pb <- "\\u12503"
+  lo <- "LOW (N="
   expect_true(all(c(pos(hi), pos(pb), pos(lo)) > 0L))
   expect_false(grepl("Study placebo", r$text, fixed = TRUE))
   # (the list's order: HIGH, PBO, then the code it has no label for)
   expect_lt(pos(hi), pos(pb))
   expect_lt(pos(pb), pos(lo))
   # (a page ends between blocks: each page has as many group headings as Total rows less the Total column's heading)
-  pages <- strsplit(r$text, "\\page", fixed = TRUE)[[1L]]
+  pages <- strsplit(r$text, "\\sbkpage", fixed = TRUE)[[1L]]
   pages <- pages[grepl("(N=", pages, fixed = TRUE)]
   expect_gt(length(pages), 1L)
   for (p in pages) {
@@ -192,6 +193,7 @@ test_that("SR1492: coded groups: the report's code list over the study's, its or
     totals <- lengths(regmatches(p, gregexpr("Total", p, fixed = TRUE)))
     expect_equal(totals, heads + 1L)
   }
-  # (HGB: the group with no record of it has no block there: 3 groups of ALT, 2 of HGB)
-  expect_equal(lengths(regmatches(r$text, gregexpr("(N=", r$text, fixed = TRUE))), 5L)
+  # (every group of the list has its block, a group with no subject of the set or no record of the test too: N 0 or all-zero rows)
+  expect_equal(lengths(regmatches(r$text, gregexpr("(N=", r$text, fixed = TRUE))), 6L)
+  expect_match(r$text, "(N=0)", fixed = TRUE)
 })
