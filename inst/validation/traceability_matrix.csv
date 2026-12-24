@@ -25,7 +25,7 @@
 "test-tpl-fig-series-params.R","a required argument's !unset keeps the required message (not the unset: stop one)","ST0031","SR0079 SR0089",""
 "test-tpl-null-arg.R","max_rows: `~` the default, !unset none, `!r NULL` passes NULL","ST0032","SR0083 SR0087",""
 "test-tpl-null-arg.R","`~` takes the default, not none: empty_text and any_row","ST0033","SR0085 SR0088",""
-"test-tpl-null-arg.R","an argument written `~` is the same as one left out: heading, sort_column","ST0034","SR0085",""
+"test-tpl-null-arg.R","an argument written `~` is the same as one left out: col_header, sort_column","ST0034","SR0085",""
 "test-template-map-merge.R",".tr_merge_map(): names over, maps merged, !unset removed","ST0035","SR0086",""
 "test-template-map-merge.R","a report's formats keep the series' names it does not write","ST0036","SR0086",""
 "test-template-map-merge.R","a name whose value is !unset is removed from the series' map","ST0037","SR0087",""

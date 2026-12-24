@@ -16,10 +16,10 @@
 #' study's lists (`spec/defaults.yml` `codelists:`), on a study and reports
 #' held in memory: what a writer has before it writes.
 #' [tfl_check_spec()] reads the study folder and gives the same rows; the
-#' xlsx import (`tfl_import_spec_xlsx()`) runs it before it writes, on the
-#' files as read and as it would write them, and stops on a row the new
-#' text has and the old has not (the same report, `part`, `item`, `list`
-#' and `code`; the message is not compared, as it names the study's lists).
+#' writer runs it before it writes, on the files as read and as it
+#' would write them, and stops on a row the new text has and the old has not
+#' (the same report, `part`, `item`, `list` and `code`; the message is not
+#' compared, as it names the study's lists).
 #' A template's default reference is not the report's and is not checked.
 #'
 #' @param study A study read with [tfl_read_study_spec()] (its code lists

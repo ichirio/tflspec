@@ -396,11 +396,12 @@ test_that("SR0958: the rows are flat (the template puts no indent; the report ad
   expect_false(any(grepl("indent", unlist(r$content), fixed = TRUE)))
 })
 
-test_that("SR0959: max_rows pages the rows; heading and value_header make the column headings", {
+test_that("SR0959: max_rows pages the rows; col_header makes the column headings", {
   evt_skip()
   d <- evt_study(withr::local_tempdir())
-  r <- evt_run(d, "E-12", c(evt_ae[1:3], "  max_rows: 3", "  heading: Condition rows",
-                            "  value_header: \"{col} / N={n}\"", evt_ae[4:10]))
+  r <- evt_run(d, "E-12", c(evt_ae[1:3], "  max_rows: 3", "  col_header:",
+                            "    - {line: '1', cols: row_label, text: Condition rows}",
+                            "    - {line: '1', cols: .values, span: each, text: \"{col} / N={n}\"}", evt_ae[4:10]))
   txt <- paste(readLines(r$rtf, warn = FALSE), collapse = "\n")
   expect_match(txt, "Condition rows", fixed = TRUE)
   expect_match(txt, "Drug X / N=", fixed = TRUE)
@@ -502,17 +503,14 @@ test_that("SR1309: the same numbers as t_hierarchy's any row for the same record
   expect_length(hv, 3L)
 })
 
-test_that("SR1309: event_count_header and total_label name the columns; value_header or no from stops", {
+test_that("SR1309: total_label names the Total column, the events column is Events; no from stops", {
   evt_skip()
   d <- evt_study(withr::local_tempdir())
-  r <- evt_run(d, "E-evt", c(evt_ae[1:3], "  event_count: true", "  event_count_header: Records",
+  r <- evt_run(d, "E-evt", c(evt_ae[1:3], "  event_count: true",
                              "  total: true", "  total_label: All", evt_ae[4:6]))
   txt <- paste(readLines(r$rtf, warn = FALSE), collapse = "\n")
-  expect_true(grepl("Records", txt, fixed = TRUE))
+  expect_true(grepl("Events", txt, fixed = TRUE))
   expect_true(grepl("All", txt, fixed = TRUE))
-  expect_false(grepl("Events", txt, fixed = TRUE))
-  expect_error(evt_run(d, "E-evv", c(evt_ae[1:3], "  event_count: true", "  value_header: \"{col}\"", evt_ae[4:6]),
-                       rtf = FALSE), "event_count and value_header")
   # (a row of the subjects only: no records, so no from is needed)
   expect_no_error(evt_run(d, "E-evf", c("  by: [TRT01A]", "  event_count: true", "  events:",
                                         "    - {id: SAF, label: Safety, where: !r SAFFL == \"Y\", data: adsl_sub}"), rtf = FALSE))

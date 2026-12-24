@@ -197,6 +197,10 @@ as_special <- list(
   # (a width in characters: whole numbers, the template's default 50 aside)
   `tflspec_v1/*.axis_title_width` = function() list(30L, 70L, tfl_unset()),
   `tflspec_v1/*.col_header_n_data` = function() list("adsl_all"),
+  # (a header with a line or a cell for each column variable the table has: a cell's {col1} {col2} ...)
+  `tflspec_v1/*.col_header` = function() list(list(
+    list(line = "1", cols = "row_label", text = "A"),
+    list(line = "1", cols = ".values", span = "each", text = "{col1} {col2} {col3}"))),
   `tflspec_v1/*.formats` = function() list(list(mean = 3L, sd = 4L, p = "xx.xx%"), tfl_unset()),
   `tflspec_v1/*.population` = function() list("ITT", "EFF", tfl_unset()),
   `tflspec_v1/*.continuous` = function() list(c("AGE", "TRTDURD"), tfl_unset()),

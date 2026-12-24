@@ -221,7 +221,7 @@ cat(dm$table_code, sep = "\n")
 
 The analysis set is `SAF`, so `{OUTPUT_POPULATION}` is its label in
 `spec/data.yml`. It prints where the page has the token: the series
-style `standard` puts it in the header, on its own line.
+style `page_standard` puts it in the header, on its own line.
 
 The report program:
 
@@ -448,8 +448,8 @@ listing of other columns with a summary is two reports, a
 - `cells`, `summary_label`: the summary's rows, as in `t_summary`.
 - `statistics` (no default): more statistics for the ARD. The ARD has
   the statistics the `cells` name, then these, each once.
-- `heading`, `across_heading`, `page_heading`, `split_at`, `max_rows`:
-  the look.
+- `col_header` (the column header, written as cells; absent: the one the
+  arguments make), `page_heading`, `split_at`, `max_rows`: the look.
 
 ### Digits
 
@@ -478,7 +478,11 @@ template:
   by: [TRT01A]
   param_var: PARCAT1
   across: PARAMCD
-  across_heading: PK Parameter
+  col_header:
+    - {line: 1, cols: row_label}
+    - {line: 1, cols: .values, text: PK Parameter}
+    - {line: 2, cols: row_label, text: Subject ID}
+    - {line: 2, cols: .values, span: each, text: "{col}"}
   formats: {N: 0, mean: 2, sd: 3, median: 2, min: 2, max: 2,
             AUCLST: {mean: 4s, sd: 4s}}
 ```
@@ -492,8 +496,7 @@ forms come from `tfl_report_params()`. Both make the same table.
 - **Full** writes every argument with its value, so that you can read and edit
   them all in one place. The values are the report's from then on: a later
   change of the template's default does not reach them. Arguments that cannot
-  go together are not both written (`col_header`, or `heading` and
-  `value_header`).
+  go together are not both written.
 - **Minimal** writes the required arguments, the source datasets and what
   differs from the template's defaults. A required argument with no value is
   `~`, for you to fill in.

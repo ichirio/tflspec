@@ -3,10 +3,11 @@
 # A method that is not a keyword of tfl_ard_methods() nor `pkg::function` is
 # read as the study's own function (a note, SR1266) and its keys are not
 # judged (SR1265).  So a mistyped catalogued function (`ard_tabulat`) reads
-# as one too: tfl_check_spec() says, as a warning of the report, an own
-# function that is defined nowhere the program could find it -- not in the
-# study key `source`'s files, the report's series' R files, the study
-# helpers, nor a package attached (or base R).
+# as one too: tfl_check_spec() says, as an error of the report (the program
+# stops on it), an own function that is defined nowhere the program could find
+# it -- not in the study key `source`'s files, the report's series' R files,
+# the study helpers, nor a package attached (or base R) -- with the nearest
+# method or function name.
 
 # The rows of a report (`id`, its output `o`) for the own functions its ARD
 # read named (`conds`: the `tflspec_ard_own_methods` conditions .tfl_ard_spec()
@@ -31,7 +32,7 @@
                    "(not in the study key `source`'s files, the series' R files, the study helpers, ",
                    "nor an attached package): the ARD program will stop.%s"), f, hint)
   }, "")
-  .check_rows(output_id = id, part = "ard", item = paste0("method: ", m), level = "warning",
+  .check_rows(output_id = id, part = "ard", item = paste0("method: ", m), level = "error",
               message = unname(msg))
 }
 
