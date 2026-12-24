@@ -54,6 +54,10 @@ test_that("a check reads a code-list reference as its value, and runs no other R
   n <- tfl_output("T-1", "table", template = NULL, content = list(tfl_item("plan_nest", list(
     DCSREAS = list(EOSSTT = tfl_r("local({ cl <- study$codelists$EOSSTT; cl[1] })"))))))
   expect_identical(.content_to_check(n, list(EOSSTT = c(A = "a")))[[1L]]$args, list(DCSREAS = list(EOSSTT = c(A = "a"))))
+  # (a template's own group heading, read from the ARD once the table is made, is left out; another !r is the user's and stays)
+  g <- tfl_output("T-1", "table", template = NULL, content = list(tfl_item("plan_labels", list(
+    TRT01A = tfl_r("group_n_labels(ard, \"TRT01A\")"), SEX = tfl_r("sample(3)")))))
+  expect_identical(names(.content_to_check(g, list(SEX = c(F = "Female")))[[1L]]$args), "SEX")
   # (a list where one text is due is refused, as the value it is)
   o$content <- list(tfl_item("plan_total", list(label = tfl_r("study$codelists$SEX"))))
   bad <- .content_to_check(o, list(SEX = c(F = "Female", M = "Male")))[[1L]]

@@ -73,13 +73,13 @@ series_spots <- function(x) {
 test_that("a definition that extends a layout (the samples of series functions, a report template) folds and reads", {
   skip_if(!nzchar(series_dir()), "the series folder is not installed")
   lay <- series_templates(layered = TRUE)
-  expect_setequal(names(lay), c("sample_dm_rows.yml", "sample_shift_fn.yml", "t_disposition.yml", "t_dm_baseline.yml"))
+  expect_setequal(names(lay), c("sample_dm_rows.yml", "sample_shift_fn.yml", "t_disposition.yml", "t_dm_baseline.yml", "t_lab_shift.yml"))
   for (nm in names(lay)) {
     a <- tfl_arg_defs(template = paste0("tflspec_v1/", sub("[.]yml$", "", nm)))
     expect_true(nrow(a) > 0L, info = nm)
     # (the samples change the processing: their own params for the analysis
-    # variables; the report templates, t_dm_baseline and t_disposition, keep their layout's)
-    expect_identical(any(c("analysis_ids", "continuous") %in% a$name), nm %in% c("t_dm_baseline.yml", "t_disposition.yml"), info = nm)
+    # variables; the report templates, t_dm_baseline, t_disposition and t_lab_shift, keep their layout's)
+    expect_identical(any(c("analysis_ids", "continuous") %in% a$name), nm %in% c("t_dm_baseline.yml", "t_disposition.yml", "t_lab_shift.yml"), info = nm)
   }
 })
 
@@ -107,10 +107,9 @@ test_that("every file in the tflspec_v1 series folder parses", {
 test_that("every template has its keys, a BIGN item and ids on its items", {
   skip_if(!nzchar(series_dir()), "the series folder is not installed")
   ts <- series_templates()
-  # (7, and 3 samples of series functions' templates, sample_*, tflspec#1096;
-  # the 2 that extend a layout below; t_by_visit, f_trend, f_box,
-  # t_event, t_listing_summary, t_pk_conc and f_scatter_ref)
-  expect_length(ts, 17L)
+  # (none is lost on the way: at least the 20 of 2026-12-25, those that extend
+  # another layout below not counted; a new template needs no change here)
+  expect_gte(length(ts), 20L)
   # (a listing counts nothing: l_records has no analysis step; nor
   # do f_km's samples, their figure drawn from the data's steps)
   no_analysis <- c("l_records.yml", "sample_km_fn.yml", "sample_km_hybrid.yml")
@@ -145,7 +144,8 @@ test_that("the percentages' denominator is BIGN's or its own row and the items s
   # (the shipped templates and the test series' ones: demog, ae_soc_pt,
   # lab_tox_shift, orr_subgroup, listing)
   ts <- c(series_templates(), series_templates(test_path("fixtures", "series", "tflspec_test")))
-  expect_length(ts, 22L)
+  # (at least: a new template needs no change here)
+  expect_gte(length(ts), 25L)
   for (nm in c("demog", "ae_soc_pt", "lab_tox_shift", "t_shift", "t_summary",
                "t_hierarchy")) {
     a <- ts[[paste0(nm, ".yml")]]$analysis
@@ -261,10 +261,11 @@ test_that("every \"{x}\" in a derive: entry names a param or an earlier derived 
     t <- series_templates()[[nm]]
     known <- names(t$params)
     for (k in names(t$derive)) {
-      # (an each:'s `to` reads its rows' columns and {item}; "{{" is a brace)
+      # (an each:'s `to` reads its rows' columns and {item}; "{{" is a brace;
+      # a decimal inside one, "{{p:.{digits}f}}", is still looked at)
       e <- t$derive[[k]]
       if (!is.null(e$each)) e$to <- NULL
-      e <- rapply(e, function(s) gsub("\\{\\{[^{}]*\\}\\}", "", s), classes = "character",
+      e <- rapply(e, function(s) gsub("\\{\\{[^{}]*", "", s), classes = "character",
                   how = "replace")
       bad <- setdiff(series_spots(e), known)
       expect_true(length(bad) == 0L, info = paste(nm, k, paste(bad, collapse = " ")))

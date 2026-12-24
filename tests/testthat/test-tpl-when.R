@@ -92,7 +92,7 @@ test_that(".card_split: the function and the reserved keys; one function only", 
   expect_error(tflspec:::.card_split(list(when = "{x}"), "t"), "a card is one function.*no function")
 })
 
-test_that("SR0101 when: \"{x}\" places an item when the logical param is true", {
+test_that("SR0101 SR0102 when: \"{x}\" places an item when the logical param is true", {
   tw_series(list(when_t = tw_table(), when_f = tw_figure()))
   # a table: a data row, an analysis row and a card each
   on <- tfl_template_resolve(tw_rep(flag = TRUE))
@@ -460,7 +460,7 @@ test_that("a template report's two cards of a verb with `when:` read, resolve an
   expect_length(tfl_read_output(g)$content, 2L)
 })
 
-test_that("a template report's `!unset` card and its own card of the verb: the own arguments stay, either order", {
+test_that("SR0102 a template report's `!unset` card and its own card of the verb: the own arguments stay, either order", {
   tw_series(list(when_t = tw_table("id: tot")))
   f <- tempfile(fileext = ".yml")
   on.exit(unlink(f), add = TRUE)

@@ -224,3 +224,16 @@ test_that("SR1411 the place of every kind of finding on a data row or an analysi
   expect_identical(at("data", "data$population"), p("analysis_data", "", "population"))
   expect_identical(at("data", "data$adsl_sub"), p("analysis_data", "adsl_sub", "population"))
 })
+
+test_that("SR1411 a report's data checks read the ARD definition of that report once, no other report's", {
+  skip_if_not_installed("haven")
+  d <- cf_study()
+  real <- .ard_spec_of_study
+  asked <- list()
+  local_mocked_bindings(.ard_spec_of_study = function(study, output_id = NULL, ..., any_record = TRUE) {
+    if (!any_record) asked[[length(asked) + 1L]] <<- output_id
+    real(study, output_id = output_id, ..., any_record = any_record)
+  })
+  tfl_check_findings(d, "X-OK", data = TRUE)
+  expect_identical(asked, list("X-OK"))
+})
