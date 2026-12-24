@@ -17,7 +17,7 @@
 # each argument set switches other parts on, so their calls are scanned too.
 gf_reports <- list(
   t_dm_baseline = list("table", list(continuous = list("AGE"), categorical = list("SEX"))),
-  f_forest_hr = list("figure", list(param = "OS", ref = "Control", subgroup_vars = list("SEX"), by = "TRT01A", conditions = list(
+  f_forest_hr = list("figure", list(param = "OS", ref_group = "Control", subgroup_vars = list("SEX"), by = "TRT01A", conditions = list(
     list(subgroup = "SEX", subgroup_lvl = "F", where = tfl_r("SEX == \"F\""))))),
   f_km = list("figure", list(population = "ITT", param = "OS", by = "TRT01A")),
   `f_km#options` = list("figure", list(population = "ITT", param = "OS", by = "TRT01A", risktable = FALSE, median_line = TRUE,
@@ -53,7 +53,7 @@ gf_reports <- list(
     from = "ADAE", by = list("TRT01A"), hierarchy = list("AEDECOD"), sort_column = "TRT01A")),
   `t_hierarchy#risk_diff` = list("table", list(
     from = "ADAE", by = list("TRT01A"), hierarchy = list("AEBODSYS", "AEDECOD"),
-    risk_diff = TRUE, risk_diff_arms = list("Drug X", "Control"))),
+    ref_group = "Control", compare = list("Drug X"))),
   `t_hierarchy#worst` = list("table", list(
     from = "ADAE", by = list("TRT01A"), hierarchy = list("AEBODSYS", "AEDECOD"),
     worst_var = "AESEV", worst_levels = list("MILD", "MODERATE", "SEVERE"))),

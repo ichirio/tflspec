@@ -27,7 +27,7 @@ Total).
 }
 \description{
 The cells of the header the template makes for the report's own arguments
-(the columns it is split by, \code{worst_var}, \code{event_count}, \code{risk_diff}, \code{total}):
+(the columns it is split by, \code{worst_var}, \code{event_count}, \code{ref_group}, \code{total}):
 what \code{col_header} is when it is absent or \code{~}.  A template's own default
 header (a child template's) is that header while it has a line for each
 column of the report; one that has not gives way to the automatic header.

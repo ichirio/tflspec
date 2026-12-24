@@ -204,8 +204,8 @@ test_that("SR0999 SR1000 SR1002 t_hierarchy: risk_diff adds the RD analyses, a d
   skip_if_not_installed("ratesci")
   d <- hier_study(file.path(tempdir(), "hier-rd"))
   on.exit(unlink(d, recursive = TRUE))
-  h <- hier_run(d, "H-10", hier_report("H-10", c(hier_tpl, "  risk_diff: true",
-                                                 "  risk_diff_arms: [Drug X, Control]"), hier_teae))
+  h <- hier_run(d, "H-10", hier_report("H-10", c(hier_tpl, "  ref_group: Control",
+                                                 "  compare: [Drug X]"), hier_teae))
   a <- as.data.frame(h$ard)
   expect_identical(unique(as.character(a$analysis_id)),
                    c("BIGN", "ANY", "L1", "L2", "RD_ANY", "RD_L1", "RD_L2"))
@@ -222,6 +222,30 @@ test_that("SR0999 SR1000 SR1002 t_hierarchy: risk_diff adds the RD analyses, a d
   expect_equal(as.numeric(unlist(rd$stat[rd$stat_name == "conf.low"])), unname(ci[1, "lower"]))
   expect_equal(as.numeric(unlist(rd$stat[rd$stat_name == "conf.high"])), unname(ci[1, "upper"]))
   expect_true(any(grepl("Risk difference", readLines(h$rtf, warn = FALSE), fixed = TRUE)))
+  # (compare not written: the other group of two, as written; with three or more groups, a stop naming them)
+  arms <- unique(stats::na.omit(as.character(tflspec::adsl$TRT01A)))
+  if (length(arms) == 2L) {
+    h2 <- hier_run(d, "H-10b", hier_report("H-10b", c(hier_tpl, "  ref_group: Control"), hier_teae), rtf = FALSE)
+    expect_identical(as.data.frame(h2$ard)$stat, as.data.frame(h$ard)$stat)
+  } else {
+    e <- tryCatch(hier_run(d, "H-10b", hier_report("H-10b", c(hier_tpl, "  ref_group: Control"), hier_teae),
+                           rtf = FALSE), error = conditionMessage)
+    expect_match(e, "write the group compared with the control group (Control) in `compare`", fixed = TRUE)
+    for (g in setdiff(arms, "Control")) expect_match(e, g, fixed = TRUE)
+  }
+})
+
+test_that("SR1003 t_hierarchy: the risk difference's heading names the level of its limits (conf_level)", {
+  head_of <- function(...) {
+    r <- tfl_template_resolve(list(id = "X", kind = "table", template = list(
+      name = "tflspec_v1/t_hierarchy", from = "ADAE", by = "TRT01A", hierarchy = c("AEBODSYS", "AEDECOD"),
+      ref_group = "Control", compare = "Drug X", ...)))
+    h <- r$content[[which(vapply(r$content, function(it) identical(it$id, "header"), NA))]]$args$header
+    h[[which(vapply(h, function(x) identical(x$cols, "risk_diff"), NA))]]$text
+  }
+  expect_identical(head_of(), "Risk difference (%)\n(95% CI)")
+  expect_identical(head_of(conf_level = 0.95), "Risk difference (%)\n(95% CI)")
+  expect_identical(head_of(conf_level = 0.9), "Risk difference (%)\n(90% CI)")
 })
 
 # a code list of AESEV, in `ord`'s order
@@ -381,14 +405,15 @@ test_that("SR1006 t_hierarchy: min_pct sums a split term's levels", {
 test_that("SR1003 SR1007 SR1008 SR1009 t_hierarchy: the risk difference and the worst level need their pieces, and not each other", {
   rep <- function(...) list(id = "X", kind = "table", template = list(
     name = "tflspec_v1/t_hierarchy", from = "ADAE", by = "TRT01A", ...))
-  expect_error(tfl_template_resolve(rep(risk_diff = TRUE)), "risk_diff_arms")
-  expect_error(tfl_template_resolve(rep(risk_diff = TRUE, risk_diff_arms = c("Drug X", "Control"),
+  # (ref_group alone is the risk difference: the other group is found in the data, when it is run)
+  expect_no_error(tfl_template_resolve(rep(ref_group = "Control")))
+  expect_error(tfl_template_resolve(rep(ref_group = "Control", compare = "Drug X",
                                         worst_var = "AESEV")), "worst_var")
-  # (the two groups: checked when the template is resolved, naming the argument)
-  expect_error(tfl_template_resolve(rep(risk_diff = TRUE, risk_diff_arms = "Drug X")), "risk_diff_arms")
-  expect_error(tfl_template_resolve(rep(risk_diff = TRUE, risk_diff_arms = c("Drug X", "Control", "Other"))),
-               "risk_diff_arms")
-  expect_no_error(tfl_template_resolve(rep(risk_diff = TRUE, risk_diff_arms = c("Drug X", "Control"))))
+  # (the groups: checked when the template is resolved, naming the argument)
+  expect_error(tfl_template_resolve(rep(compare = "Drug X")), "compare needs ref_group")
+  expect_error(tfl_template_resolve(rep(ref_group = "Control", compare = c("Drug X", "Other"))),
+               "one group for now")
+  expect_no_error(tfl_template_resolve(rep(ref_group = "Control", compare = "Drug X")))
   # (off: no RD analysis, no `worst` in the count's call)
   r <- tfl_template_resolve(rep())
   ids <- vapply(r$ard$analyses, function(x) as.character(x$id %||% ""), "")
@@ -404,7 +429,7 @@ test_that("SR1010 t_hierarchy: risk_diff and worst_var with no record left", {
   none <- c("  - id: rec_sub", "    where: !r TRTEMFL == \"Z\"")
   cl <- hier_sev_cl(c("MILD", "MODERATE", "SEVERE"))
   shown <- function(h) any(grepl("No observations meet the reporting criteria.", readLines(h$rtf, warn = FALSE), fixed = TRUE))
-  rd <- c("  risk_diff: true", "  risk_diff_arms: [Drug X, Control]")
+  rd <- c("  ref_group: Control", "  compare: [Drug X]")
   n <- 0L
   run <- function(..., rtf = TRUE) {
     n <<- n + 1L
@@ -502,8 +527,8 @@ test_that("SR1000 SR1001 t_hierarchy: RD_L1 and RD_L2 values, a row with an arm 
   d <- hier_study(file.path(tempdir(), "hier-rd-values"))
   on.exit(unlink(d, recursive = TRUE))
   arms <- c("Drug X", "Control")
-  h <- hier_run(d, "H-32", hier_report("H-32", c(hier_tpl, "  risk_diff: true",
-                                                 "  risk_diff_arms: [Drug X, Control]",
+  h <- hier_run(d, "H-32", hier_report("H-32", c(hier_tpl, "  ref_group: Control",
+                                                 "  compare: [Drug X]",
                                                  "  conf_level: 0.9"),
                                        c("  - id: rec_sub", "    where: !r TRTEMFL == \"Y\" & AESEV == \"SEVERE\"")),
                 rtf = FALSE)
@@ -534,7 +559,7 @@ test_that("SR1002 t_hierarchy: risk_diff_cell and the risk difference's cell of 
   d <- hier_study(file.path(tempdir(), "hier-rd-cell"))
   on.exit(unlink(d, recursive = TRUE))
   h <- hier_run(d, "H-33", hier_report("H-33", c(
-    hier_tpl, "  risk_diff: true", "  risk_diff_arms: [Drug X, Control]",
+    hier_tpl, "  ref_group: Control", "  compare: [Drug X]",
     "  risk_diff_cell: \"{estimate:.2f%} [{conf.low:.2f%}; {conf.high:.2f%}]\"",
     "  col_header:", "    - {line: '1', cols: row_label}",
     "    - {line: '1', cols: .values, span: each, text: \"{col}\\n(N={n})\\nn (%)\"}",
@@ -594,7 +619,7 @@ test_that("SR1165 ard_risk_diff: with two by variables each key takes its own N"
   x <- hier_two_by()
   ard <- cards::ard_stack_hierarchical(x$ae, variables = c(SOC, PT), by = c(TRT, SEX),
                                        denominator = x$adsl, id = USUBJID, over_variables = TRUE)
-  rd <- as.data.frame(f(ard, c("Drug X", "Control")))
+  rd <- as.data.frame(f(ard, "Control", "Drug X"))
   est <- function(sex) {
     i <- rd$variable == "PT" & hier_chr(rd$group1_level) == sex & rd$stat_name == "estimate"
     as.numeric(unlist(rd$stat[i]))
@@ -618,7 +643,7 @@ test_that("SR1165 ard_risk_diff: a stratum where an arm has no subject gives NA,
               adsl, by = "USUBJID")
   ard <- cards::ard_stack_hierarchical(ae, variables = c(SOC, PT), by = c(TRT, SEX),
                                        denominator = adsl, id = USUBJID, over_variables = TRUE)
-  rd <- as.data.frame(f(ard, c("Drug X", "Control")))
+  rd <- as.data.frame(f(ard, "Control", "Drug X"))
   v <- function(sex) {
     i <- rd$variable == "PT" & hier_chr(rd$group1_level) == sex
     as.numeric(unlist(rd$stat[i]))
@@ -721,7 +746,7 @@ test_that("SR1315 SR1317 t_hierarchy event_count is not with worst_var or risk_d
   d <- hier_study(file.path(tempdir(), "hier-ev2"))
   on.exit(unlink(d, recursive = TRUE))
   bad <- list(c("  worst_var: AESEV", "  worst_levels: [MILD, MODERATE, SEVERE]"),
-              c("  risk_diff: true", "  risk_diff_arms: [Drug X, Control]"))
+              c("  ref_group: Control", "  compare: [Drug X]"))
   for (i in seq_along(bad)) {
     id <- paste0("H-Ef", i)
     expect_error(hier_run(d, id, hier_report(id, c(hier_tpl, "  event_count: true", bad[[i]]), hier_teae),
@@ -759,4 +784,79 @@ test_that("SR1307 t_hierarchy total_label is the heading of the Total column; th
   h0 <- hier_run(d, "H-Tl2", hier_report("H-Tl2", c(hier_tpl, "  total: true"), hier_teae))
   expect_true(grepl("Total", text(h0), fixed = TRUE))
   expect_false(grepl("All subjects", text(h0), fixed = TRUE))
+})
+
+# A hierarchy's rows (label, depth, a count an arm) as they should stand, from the records
+# alone: each level's terms by `by` (the subjects over the arms, or in the arm `column`), the
+# most frequent first and then the letters', or the letters' order alone ("levels"); a term's
+# own row, then the rows under it
+hier_want <- function(rec, levs, by = "frequency", column = NULL) {
+  arms <- c("Drug X", "Control")
+  n_of <- function(r) vapply(arms, function(a) length(unique(r$USUBJID[r$TRT01A %in% a])), 0L)
+  walk <- function(r, k) {
+    if (k > length(levs)) return(NULL)
+    v <- as.character(r[[levs[k]]])
+    terms <- sort(unique(v), method = "radix")
+    n <- vapply(terms, function(t) if (is.null(column)) sum(n_of(r[v == t, ])) else n_of(r[v == t, ])[[column]], 0L)
+    if (identical(by, "frequency")) terms <- terms[order(-n, terms, method = "radix")]
+    do.call(rbind, lapply(terms, function(t) {
+      own <- n_of(r[v == t, ])
+      rbind(data.frame(label = t, depth = k, x = own[[1L]], c = own[[2L]]), walk(r[v == t, ], k + 1L))
+    }))
+  }
+  walk(rec, 1L)
+}
+
+# the same of a report's table
+hier_rows <- function(d, id, lines) {
+  h <- hier_run(d, id, lines)
+  st <- tfl_read_study_spec(d)
+  o <- tfl_template_resolve(tfl_read_output(file.path(d, "spec", "outputs", paste0(id, ".yml"))), study = d)
+  a <- h$ard[setdiff(names(h$ard), c("output_id", "population_id"))]
+  p <- tfl_content_run(o, a, study = st$study)
+  t <- as.data.frame(rtfreporter::plan_apply(p, "table"))
+  n <- function(v) as.integer(sub(" .*$", "", trimws(as.character(v))))
+  gk <- grep("^group[0-9]+$", names(t), value = TRUE)
+  up <- rowSums(!is.na(t[gk]))
+  # (a level's own row holds its term in its group's column, its label empty)
+  own <- is.na(t$label)
+  label <- as.character(t$label)
+  label[own] <- vapply(which(own), function(i) as.character(t[[gk[up[i]]]][i]), "")
+  out <- data.frame(label = label, depth = as.integer(up + !own), x = n(t[["Drug X"]]), c = n(t[["Control"]]))
+  list(rows = out[-1L, ], pages = suppressMessages(rtfreporter::plan_apply(p)))
+}
+
+test_that("SR0753 SR0754 SR1308 t_hierarchy of three levels: every row under its own parent, each level in its order", {
+  hier_skip()
+  d <- hier_study(file.path(tempdir(), "hier-three"))
+  on.exit(unlink(d, recursive = TRUE))
+  ae <- tflspec::adae[tflspec::adae$TRTEMFL %in% "Y", ]
+  ae[] <- lapply(ae, function(v) if (is.factor(v)) as.character(v) else v)
+  # SOC / PT / grade, a subject at the highest grade of a term; SOC / HLT / PT, the middle
+  # level (fictional: by the term's first letter, so one HLT can stand under two SOCs) made in the data step
+  kinds <- list(
+    G = list(levs = c("AEBODSYS", "AEDECOD", "AETOXGR"),
+             then = "dplyr::slice_max(AETOXGR, by = c(USUBJID, AEBODSYS, AEDECOD), with_ties = FALSE)",
+             rec = ae[order(-as.integer(ae$AETOXGR)), ][!duplicated(ae[order(-as.integer(ae$AETOXGR)), c("USUBJID", "AEBODSYS", "AEDECOD")]), ]),
+    H = list(levs = c("AEBODSYS", "AEHLT", "AEDECOD"),
+             then = "dplyr::mutate(AEHLT = paste(\"Group\", substr(AEDECOD, 1, 1)))",
+             rec = transform(ae, AEHLT = paste("Group", substr(AEDECOD, 1, 1)))))
+  for (k in names(kinds)) {
+    x <- kinds[[k]]
+    for (how in list(list("frequency", NULL), list("frequency", "Control"), list("levels", NULL))) {
+      id <- paste0("H-", k, substr(how[[1L]], 1L, 1L), substr(paste0(how[[2L]], "A"), 1L, 1L))
+      got <- hier_rows(d, id, hier_report(
+        id, c("  from: ADAE", "  by: [TRT01A]", sprintf("  hierarchy: [%s]", paste(x$levs, collapse = ", ")),
+              paste0("  sort_by: ", how[[1L]]), if (length(how[[2L]])) paste0("  sort_column: ", how[[2L]])),
+        c(hier_teae, sprintf("    then: !r '%s'", x$then))))
+      want <- hier_want(x$rec, x$levs, how[[1L]], how[[2L]])
+      expect_identical(lapply(got$rows, unname), lapply(want, unname), info = id)
+      # (no heading without a count but one said again at the top of a page)
+      empty <- vapply(got$pages, function(pg) {
+        e <- which(is.na(pg$data[[2L]]) | !nzchar(as.character(pg$data[[2L]])))
+        length(e) == 0L || identical(e, seq_along(e))
+      }, NA)
+      expect_true(all(empty), info = paste(id, "a second empty heading"))
+    }
+  }
 })
