@@ -82,7 +82,7 @@ tfl_fig_setup_code <- function(style = tfl_fig_style(), date = Sys.Date()) {
     # (the figure functions a report's `figure:` calls, and what they use:
     # tflspec's own, written here; their style is the tables above, 6-2-7)
     .fn_defs_lines(c("km_curves", "forest_hr", "tfl_km_summary", "ggplot_add.tfl_km_below", "widthDetails.tfl_kms_frame", "heightDetails.tfl_kms_frame",
-                     "makeContent.tfl_kms_frame", "tfl_legend_n", "tfl_code_labels"),
+                     "makeContent.tfl_kms_frame", "tfl_legend_n", "tfl_code_labels", "tfl_group_keys", "tfl_scatter_points"),
                    shims = list(tfl_fig_style = c(
       "function() list(",
       "  settings = tfl_settings,",

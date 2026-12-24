@@ -16,7 +16,7 @@ prov_study <- function() {
   d
 }
 
-test_that("provenance: argument by argument, and the item below", {
+test_that("SR0212 SR0870 provenance: argument by argument, and the item below", {
   d <- prov_study()
   st <- tfl_read_study_spec(d)
   o <- spec_output("table", "T",

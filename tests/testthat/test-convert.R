@@ -589,7 +589,7 @@ test_that("a study without a report workbook converts: a sheet that is not there
   expect_identical(nrow(tflspec:::.conv_scope(data.frame(output_id = c("T-1", NA)), "T-1")), 1L)
 })
 
-test_that("a report's ai: block, which no sheet holds, stays through the sheets (#1328)", {
+test_that("SR1320 SR1321 a report's ai: block, which no sheet holds, stays through the sheets (#1328)", {
   skip_if_not_installed("openxlsx")
   to <- withr::local_tempdir()
   copy_series_templates(to, series = "tflspec_v1")
