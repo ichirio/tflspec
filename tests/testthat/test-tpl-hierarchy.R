@@ -205,8 +205,8 @@ test_that("SR0999 SR1000 SR1002 t_hierarchy: risk_diff adds the RD analyses, a d
   skip_if_not_installed("ratesci")
   d <- hier_study(file.path(tempdir(), "hier-rd"))
   on.exit(unlink(d, recursive = TRUE))
-  h <- hier_run(d, "H-10", hier_report("H-10", c(hier_tpl, "  risk_diff: true",
-                                                 "  risk_diff_arms: [Drug X, Control]"), hier_teae))
+  h <- hier_run(d, "H-10", hier_report("H-10", c(hier_tpl, "  ref_group: Control",
+                                                 "  compare: [Drug X]"), hier_teae))
   a <- as.data.frame(h$ard)
   expect_identical(unique(as.character(a$analysis_id)),
                    c("BIGN", "ANY", "L1", "L2", "RD_ANY", "RD_L1", "RD_L2"))
@@ -223,6 +223,30 @@ test_that("SR0999 SR1000 SR1002 t_hierarchy: risk_diff adds the RD analyses, a d
   expect_equal(as.numeric(unlist(rd$stat[rd$stat_name == "conf.low"])), unname(ci[1, "lower"]))
   expect_equal(as.numeric(unlist(rd$stat[rd$stat_name == "conf.high"])), unname(ci[1, "upper"]))
   expect_true(any(grepl("Risk difference", readLines(h$rtf, warn = FALSE), fixed = TRUE)))
+  # (compare not written: the other group of two, as written; with three or more groups, a stop naming them)
+  arms <- unique(stats::na.omit(as.character(tflspec::adsl$TRT01A)))
+  if (length(arms) == 2L) {
+    h2 <- hier_run(d, "H-10b", hier_report("H-10b", c(hier_tpl, "  ref_group: Control"), hier_teae), rtf = FALSE)
+    expect_identical(as.data.frame(h2$ard)$stat, as.data.frame(h$ard)$stat)
+  } else {
+    e <- tryCatch(hier_run(d, "H-10b", hier_report("H-10b", c(hier_tpl, "  ref_group: Control"), hier_teae),
+                           rtf = FALSE), error = conditionMessage)
+    expect_match(e, "write the group compared with the control group (Control) in `compare`", fixed = TRUE)
+    for (g in setdiff(arms, "Control")) expect_match(e, g, fixed = TRUE)
+  }
+})
+
+test_that("SR1003 t_hierarchy: the risk difference's heading names the level of its limits (conf_level)", {
+  head_of <- function(...) {
+    r <- tfl_template_resolve(list(id = "X", kind = "table", template = list(
+      name = "tflspec_v1/t_hierarchy", from = "ADAE", by = "TRT01A", hierarchy = c("AEBODSYS", "AEDECOD"),
+      ref_group = "Control", compare = "Drug X", ...)))
+    h <- r$content[[which(vapply(r$content, function(it) identical(it$id, "header"), NA))]]$args$header
+    h[[which(vapply(h, function(x) identical(x$cols, "risk_diff"), NA))]]$text
+  }
+  expect_identical(head_of(), "Risk difference (%)\n(95% CI)")
+  expect_identical(head_of(conf_level = 0.95), "Risk difference (%)\n(95% CI)")
+  expect_identical(head_of(conf_level = 0.9), "Risk difference (%)\n(90% CI)")
 })
 
 # a code list of AESEV, in `ord`'s order
@@ -382,14 +406,15 @@ test_that("SR1006 t_hierarchy: min_pct sums a split term's levels", {
 test_that("SR1003 SR1007 SR1008 SR1009 t_hierarchy: the risk difference and the worst level need their pieces, and not each other", {
   rep <- function(...) list(id = "X", kind = "table", template = list(
     name = "tflspec_v1/t_hierarchy", from = "ADAE", by = "TRT01A", ...))
-  expect_error(tfl_template_resolve(rep(risk_diff = TRUE)), "risk_diff_arms")
-  expect_error(tfl_template_resolve(rep(risk_diff = TRUE, risk_diff_arms = c("Drug X", "Control"),
+  # (ref_group alone is the risk difference: the other group is found in the data, when it is run)
+  expect_no_error(tfl_template_resolve(rep(ref_group = "Control")))
+  expect_error(tfl_template_resolve(rep(ref_group = "Control", compare = "Drug X",
                                         worst_var = "AESEV")), "worst_var")
-  # (the two groups: checked when the template is resolved, naming the argument)
-  expect_error(tfl_template_resolve(rep(risk_diff = TRUE, risk_diff_arms = "Drug X")), "risk_diff_arms")
-  expect_error(tfl_template_resolve(rep(risk_diff = TRUE, risk_diff_arms = c("Drug X", "Control", "Other"))),
-               "risk_diff_arms")
-  expect_no_error(tfl_template_resolve(rep(risk_diff = TRUE, risk_diff_arms = c("Drug X", "Control"))))
+  # (the groups: checked when the template is resolved, naming the argument)
+  expect_error(tfl_template_resolve(rep(compare = "Drug X")), "compare needs ref_group")
+  expect_error(tfl_template_resolve(rep(ref_group = "Control", compare = c("Drug X", "Other"))),
+               "one group for now")
+  expect_no_error(tfl_template_resolve(rep(ref_group = "Control", compare = "Drug X")))
   # (off: no RD analysis, no `worst` in the count's call)
   r <- tfl_template_resolve(rep())
   ids <- vapply(r$ard$analyses, function(x) as.character(x$id %||% ""), "")
@@ -405,7 +430,7 @@ test_that("SR1010 t_hierarchy: risk_diff and worst_var with no record left", {
   none <- c("  - id: rec_sub", "    where: !r TRTEMFL == \"Z\"")
   cl <- hier_sev_cl(c("MILD", "MODERATE", "SEVERE"))
   shown <- function(h) any(grepl("No observations meet the reporting criteria.", readLines(h$rtf, warn = FALSE), fixed = TRUE))
-  rd <- c("  risk_diff: true", "  risk_diff_arms: [Drug X, Control]")
+  rd <- c("  ref_group: Control", "  compare: [Drug X]")
   n <- 0L
   run <- function(..., rtf = TRUE) {
     n <<- n + 1L
@@ -503,8 +528,8 @@ test_that("SR1000 SR1001 t_hierarchy: RD_L1 and RD_L2 values, a row with an arm 
   d <- hier_study(file.path(tempdir(), "hier-rd-values"))
   on.exit(unlink(d, recursive = TRUE))
   arms <- c("Drug X", "Control")
-  h <- hier_run(d, "H-32", hier_report("H-32", c(hier_tpl, "  risk_diff: true",
-                                                 "  risk_diff_arms: [Drug X, Control]",
+  h <- hier_run(d, "H-32", hier_report("H-32", c(hier_tpl, "  ref_group: Control",
+                                                 "  compare: [Drug X]",
                                                  "  conf_level: 0.9"),
                                        c("  - id: rec_sub", "    where: !r TRTEMFL == \"Y\" & AESEV == \"SEVERE\"")),
                 rtf = FALSE)
@@ -535,7 +560,7 @@ test_that("SR1002 t_hierarchy: risk_diff_cell and the risk difference's cell of 
   d <- hier_study(file.path(tempdir(), "hier-rd-cell"))
   on.exit(unlink(d, recursive = TRUE))
   h <- hier_run(d, "H-33", hier_report("H-33", c(
-    hier_tpl, "  risk_diff: true", "  risk_diff_arms: [Drug X, Control]",
+    hier_tpl, "  ref_group: Control", "  compare: [Drug X]",
     "  risk_diff_cell: \"{estimate:.2f%} [{conf.low:.2f%}; {conf.high:.2f%}]\"",
     "  col_header:", "    - {line: '1', cols: row_label}",
     "    - {line: '1', cols: .values, span: each, text: \"{col}\\n(N={n})\\nn (%)\"}",
@@ -595,7 +620,7 @@ test_that("SR1165 ard_risk_diff: with two by variables each key takes its own N"
   x <- hier_two_by()
   ard <- cards::ard_stack_hierarchical(x$ae, variables = c(SOC, PT), by = c(TRT, SEX),
                                        denominator = x$adsl, id = USUBJID, over_variables = TRUE)
-  rd <- as.data.frame(f(ard, c("Drug X", "Control")))
+  rd <- as.data.frame(f(ard, "Control", "Drug X"))
   est <- function(sex) {
     i <- rd$variable == "PT" & hier_chr(rd$group1_level) == sex & rd$stat_name == "estimate"
     as.numeric(unlist(rd$stat[i]))
@@ -619,7 +644,7 @@ test_that("SR1165 ard_risk_diff: a stratum where an arm has no subject gives NA,
               adsl, by = "USUBJID")
   ard <- cards::ard_stack_hierarchical(ae, variables = c(SOC, PT), by = c(TRT, SEX),
                                        denominator = adsl, id = USUBJID, over_variables = TRUE)
-  rd <- as.data.frame(f(ard, c("Drug X", "Control")))
+  rd <- as.data.frame(f(ard, "Control", "Drug X"))
   v <- function(sex) {
     i <- rd$variable == "PT" & hier_chr(rd$group1_level) == sex
     as.numeric(unlist(rd$stat[i]))
@@ -722,7 +747,7 @@ test_that("SR1315 SR1317 t_hierarchy event_count is not with worst_var or risk_d
   d <- hier_study(file.path(tempdir(), "hier-ev2"))
   on.exit(unlink(d, recursive = TRUE))
   bad <- list(c("  worst_var: AESEV", "  worst_levels: [MILD, MODERATE, SEVERE]"),
-              c("  risk_diff: true", "  risk_diff_arms: [Drug X, Control]"))
+              c("  ref_group: Control", "  compare: [Drug X]"))
   for (i in seq_along(bad)) {
     id <- paste0("H-Ef", i)
     expect_error(hier_run(d, id, hier_report(id, c(hier_tpl, "  event_count: true", bad[[i]]), hier_teae),

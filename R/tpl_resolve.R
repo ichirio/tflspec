@@ -1442,6 +1442,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
 .tr_given <- function(t, names_ok, template, who) {
   out <- .tpl_args_placed(t, own = names_ok, name = template)$args
   bad <- setdiff(names(out), names_ok)
+  .tpl_compare_names_stop(out, bad, names_ok, template, who)
   if (length(bad)) {
     near <- vapply(bad, function(b) .near_name(b, names_ok), "")
     say <- ifelse(is.na(near), "", sprintf(" (did you mean `%s`?)", near))

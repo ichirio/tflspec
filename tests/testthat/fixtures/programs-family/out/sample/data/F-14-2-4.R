@@ -23,7 +23,7 @@ adtte_sub <- adtte |>
     relationship = "many-to-one"
   ) |>
   filter(PARAMCD == "TTSKIN") |>
-  tfl_check_ref("TRT01A", "Control") |>
+  tfl_check_ref("TRT01A", "Control", arg = "ref_group", one_other = TRUE) |>
   mutate(
     TRT01A = if (length(TRT01A)) relevel(droplevels(as.factor(TRT01A)), ref = "Control") else droplevels(as.factor(TRT01A))
   )

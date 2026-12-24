@@ -116,7 +116,7 @@ test_that("forest_hr() takes its params", {
   ard <- rbind(hr[, c("analysis_id", "variable", "variable_level", "stat_name", "stat")],
                                   as.data.frame(.fcf_bign(d))[, c("analysis_id", "variable", "variable_level",
                                                                   "stat_name", "stat")])
-  p <- forest_hr(hr, list(comparison = "Drug X", subgroup_labels = list(SEX = "Gender"),
+  p <- forest_hr(hr, list(compare = "Drug X", subgroup_labels = list(SEX = "Gender"),
                           favours = c("Favours Drug X", "Favours Control"),
                           x_breaks = c(0.25, 0.5, 1, 2, 4), size_by_n = TRUE,
                           bold_headings = TRUE, n_by_arm = c("Drug X", "Control")))
@@ -131,7 +131,7 @@ test_that("forest_hr() takes its params", {
   expect_identical(nrow(p1$data), 1L)
   expect_no_error(ggplot2::ggplot_build(p1))
   expect_no_error(ggplot2::ggplot_build(forest_hr(ard)))
-  expect_error(forest_hr(hr, list(comparison = "Control")), "reference arm")
+  expect_error(forest_hr(hr, list(compare = "Control")), "reference arm")
   expect_error(forest_hr(hr, list(favours = "x")), "two labels")
   expect_error(forest_hr(hr, list(size = 3)), "unknown params size")
   expect_error(forest_hr(as.data.frame(.fcf_bign(d))), "no HR rows")
@@ -156,7 +156,7 @@ test_that("SR1226: the heading and the axis title say the level of conf_level", 
   # the template: the model's intervals at that level, and the call says it
   o <- tfl_template_resolve(list(id = "F-1", kind = "figure",
                                  template = list(name = "tflspec_v1/f_forest_hr", param = "OS", by = "TRT01A",
-                                                 ref = "Placebo", comparison = "Drug X", conf_level = 0.9)),
+                                                 ref_group = "Placebo", compare = "Drug X", conf_level = 0.9)),
                             study = list(settings = list()))
   hr_item <- Filter(function(a) identical(a$id, "HR"), o$ard$analyses)[[1L]]
   expect_match(as.character(hr_item$args), "conf.level = 0.9", fixed = TRUE)
@@ -292,7 +292,7 @@ test_that("SR1227 SR1226: strata stratify the overall row's model only; the numb
   copy_series_templates(d, series = "tflspec_v1")
   dir.create(file.path(d, "spec", "outputs"), showWarnings = FALSE, recursive = TRUE)
   writeLines(c("id: F-9", "kind: figure", "label: Forest", "template:", "  name: tflspec_v1/f_forest_hr",
-               "  population: FAS", "  param: OS", "  by: TRT01P", "  ref: Drug A", "  strata: [SEX]",
+               "  population: FAS", "  param: OS", "  by: TRT01P", "  ref_group: Drug A", "  strata: [SEX]",
                "  conf_level: 0.9", "  subgroup_vars: [AGEGR1]", "  conditions:",
                "    - {subgroup: AGEGR1, subgroup_lvl: \"<65\", where: !r AGEGR1 == \"<65\"}"),
              file.path(d, "spec", "outputs", "F-9.yml"))
@@ -365,8 +365,8 @@ test_that("SR1224: forest_hr() draws more reference lines besides the one at 1",
   skip_if_not_installed("cardx")
   hr <- .fcf_hr(.fcf_adtte())
   vl <- function(p) sum(vapply(p$layers, function(l) class(l$geom)[1L], "") == "GeomVline")
-  p0 <- forest_hr(hr, list(comparison = "Drug X"))
-  p1 <- forest_hr(hr, list(comparison = "Drug X", ref_x = c(0.8, 1.25)))
+  p0 <- forest_hr(hr, list(compare = "Drug X"))
+  p1 <- forest_hr(hr, list(compare = "Drug X", ref_x = c(0.8, 1.25)))
   expect_identical(vl(p0), 1L)
   expect_identical(vl(p1), 2L)
 })

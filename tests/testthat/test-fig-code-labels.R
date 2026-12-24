@@ -37,7 +37,7 @@ fcl_reports <- list(
   km_fn = "template: {name: tflspec_v1/f_km_fn, population: ITT, param: OS, by: TRT01A}",
   box = "template: {name: tflspec_v1/f_box, population: SAF, from: ADLB, param: ALT, by: TRT01A, value: AVAL}",
   trend = "template: {name: tflspec_v1/f_trend, population: SAF, from: ADLB, param: ALT, by: TRT01A, value: CHG}",
-  forest = c("template:", "  name: tflspec_v1/f_forest_hr", "  ref: P", "  population: ITT", "  param: OS",
+  forest = c("template:", "  name: tflspec_v1/f_forest_hr", "  ref_group: P", "  population: ITT", "  param: OS",
              "  subgroup_vars: [SEX]", "  by: TRT01A", "  n_by_arm: [A, P]", "  conditions:",
              "    - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}",
              "    - {subgroup: SEX, subgroup_lvl: M, where: !r SEX == \"M\"}"))

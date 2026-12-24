@@ -327,7 +327,10 @@ tfl_km_summary <- function(ard, stats = c("n", "events", "median_ci"), labels = 
 #' @param min The fewest groups the analyses need.
 #' @param why What needs them, and what to do instead: the stop's last
 #'   sentence.
-#' @return `data`, unchanged.
+#' @param one_other `TRUE`: the data are cut to `ref` and the one other group; with
+#'   more than one other group a stop names them (the groups compared go in
+#'   `compare`).  `FALSE`: the data are not cut.
+#' @return `data`, unchanged (cut with `one_other`).
 #' @examples
 #' d <- data.frame(ARM = c("A", "B"), AVAL = 1:2)
 #' identical(tfl_check_groups(d, "ARM"), d)
@@ -367,13 +370,16 @@ tfl_check_groups <- function(data, by, min = 2, why = NULL) {
 #'   text names it.
 #' @param what What the group is, as the stop's text says it ("reference
 #'   group", "comparison group").
-#' @return `data`, unchanged.
+#' @param one_other `TRUE`: the data are cut to `ref` and the one other group; with
+#'   more than one other group a stop names them (the groups compared go in
+#'   `compare`).  `FALSE`: the data are not cut.
+#' @return `data`, unchanged (cut with `one_other`).
 #' @examples
 #' d <- data.frame(ARM = c("Drug X", "Control"), AVAL = 1:2)
 #' identical(tfl_check_ref(d, "ARM", "Control"), d)
 #' try(tfl_check_ref(d, "ARM", "Placebo"))
 #' @export
-tfl_check_ref <- function(data, by, ref, arg = "ref", what = "reference group") {
+tfl_check_ref <- function(data, by, ref, arg = "ref", what = "reference group", one_other = FALSE) {
   if (!is.data.frame(data)) stop("tfl_check_ref(): `data` is a data frame.", call. = FALSE)
   if (!is.character(by) || length(by) != 1L || !by %in% names(data)) {
     stop("tfl_check_ref(): `by` is the name of a column of `data`.", call. = FALSE)
@@ -386,6 +392,16 @@ tfl_check_ref <- function(data, by, ref, arg = "ref", what = "reference group") 
   if (is.na(r) || !nzchar(r) || !r %in% g) {
     stop(sprintf("Give the %s in `%s`: the groups of %s in the data are %s.",
                  what, arg, by, if (length(g)) paste(g, collapse = ", ") else "none"), call. = FALSE)
+  }
+  if (isTRUE(one_other)) {
+    # (the reference group and the one other group; with more, a stop that
+    # names them -- the groups compared are written in `compare`)
+    other <- setdiff(levels(droplevels(as.factor(data[[by]]))), r)
+    if (length(other) > 1L) {
+      stop(sprintf("Write the group compared with the control group in `compare`: the groups of %s in the data are %s.",
+                   by, paste(c(r, other), collapse = ", ")), call. = FALSE)
+    }
+    return(data[data[[by]] %in% c(r, other), , drop = FALSE])
   }
   data
 }

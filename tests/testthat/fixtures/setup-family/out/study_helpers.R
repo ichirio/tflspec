@@ -361,7 +361,7 @@ tfl_check_groups <- function(data, by, min = 2, why = NULL) {
 # step of a data row's pipe before an analysis against a reference group
 # (f_forest_hr's hazard ratios).
 #   adtte |> tfl_check_ref("TRT01A", "Control")
-tfl_check_ref <- function(data, by, ref, arg = "ref", what = "reference group") {
+tfl_check_ref <- function(data, by, ref, arg = "ref", what = "reference group", one_other = FALSE) {
   if (!is.data.frame(data)) stop("tfl_check_ref(): `data` is a data frame.", call. = FALSE)
   if (!is.character(by) || length(by) != 1L || !by %in% names(data)) {
     stop("tfl_check_ref(): `by` is the name of a column of `data`.", call. = FALSE)
@@ -374,6 +374,16 @@ tfl_check_ref <- function(data, by, ref, arg = "ref", what = "reference group") 
   if (is.na(r) || !nzchar(r) || !r %in% g) {
     stop(sprintf("Give the %s in `%s`: the groups of %s in the data are %s.",
                  what, arg, by, if (length(g)) paste(g, collapse = ", ") else "none"), call. = FALSE)
+  }
+  if (isTRUE(one_other)) {
+    # (the reference group and the one other group; with more, a stop that
+    # names them -- the groups compared are written in `compare`)
+    other <- setdiff(levels(droplevels(as.factor(data[[by]]))), r)
+    if (length(other) > 1L) {
+      stop(sprintf("Write the group compared with the control group in `compare`: the groups of %s in the data are %s.",
+                   by, paste(c(r, other), collapse = ", ")), call. = FALSE)
+    }
+    return(data[data[[by]] %in% c(r, other), , drop = FALSE])
   }
   data
 }
@@ -1454,20 +1464,31 @@ ard_hierarchical_worst <- function(data, variables, worst, denominator, id, by =
 # row) or of the `subjects` method (a condition): the difference's rows,
 # the counts' rows dropped (a subjects' difference is context
 # "diff_subjects").  A row an arm has no n for counts 0 there; an arm whose
-# N is 0 or missing gives NA, no error.  `arms`: two
-# levels of the by column, the first minus the second.  method "newcombe":
+# N is 0 or missing gives NA, no error.  `ref_group`: the control group, a
+# level of the by column; `compare`: the group compared with it (one for
+# now): the difference is `compare` minus `ref_group`.  Not written: with two
+# groups the other one; with three or more groups a stop that names them.
+# method "newcombe":
 # Newcombe's hybrid score interval (ratesci::moverci(type = "wilson"), the
 # MOVER-Wilson interval).  The rows are cards::diff_ard_hierarchical()'s
 # (the by column taken off, the groups after it one number down; context
 # "diff_hierarchical", stat_name estimate) and its interval, conf.low and
 # conf.high -- proportions, as p is.  A table reads them as a comparison
 # column (rtfreporter's plan_compare()).
-#   ard |> ard_risk_diff(c("Drug X", "Placebo"))
-ard_risk_diff <- function(ard, arms, method = "newcombe", conf_level = 0.95, page = NULL) {
+#   ard |> ard_risk_diff("Placebo", "Drug X")
+ard_risk_diff <- function(ard, ref_group, compare = NULL, method = "newcombe", conf_level = 0.95, page = NULL) {
   method <- match.arg(method, "newcombe")
-  arms <- as.character(arms)
-  if (length(arms) != 2L) {
-    stop("ard_risk_diff(): `arms` is two levels of the by column, the first minus the second.",
+  ref_group <- as.character(ref_group)
+  compare <- if (length(compare)) as.character(compare)
+  if (length(ref_group) != 1L || is.na(ref_group)) {
+    stop("ard_risk_diff(): `ref_group` is the control group, one level of the by column.", call. = FALSE)
+  }
+  if (length(compare) > 1L) {
+    stop("ard_risk_diff(): `compare` is one group for now (one comparison); ", length(compare), " are given.",
+         call. = FALSE)
+  }
+  if (length(compare) && identical(compare, ref_group)) {
+    stop("ard_risk_diff(): `compare` (", compare, ") is the control group itself; name another group.",
          call. = FALSE)
   }
   if (!requireNamespace("ratesci", quietly = TRUE)) {
@@ -1487,7 +1508,9 @@ ard_risk_diff <- function(ard, arms, method = "newcombe", conf_level = 0.95, pag
   # (one input for both kinds of rows: a row's key, its groups, its n and
   # its N -- the nested counts' rows and the subjects' rows, SR1012)
   on <- (ard$context %in% "hierarchical" | kinds$subjects) & ard$stat_name %in% c("n", "N", "p")
-  has <- vapply(gk, function(k) all(arms %in% one(ard[[paste0(k, "_level")]][on])), NA)
+  # (the groups asked for: the control group and, if written, the one compared)
+  need <- c(compare, ref_group)
+  has <- vapply(gk, function(k) all(need %in% one(ard[[paste0(k, "_level")]][on])), NA)
   if (!any(on)) {
     # (no hierarchical row left -- no record, or min_pct dropped all: no
     # difference's row; the table shows its empty_text)
@@ -1502,11 +1525,23 @@ ard_risk_diff <- function(ard, arms, method = "newcombe", conf_level = 0.95, pag
   }
   if (!any(has)) {
     lv <- unique(stats::na.omit(one(ard[[paste0(gk[1L], "_level")]][on])))
-    stop("ard_risk_diff(): ", paste(arms, collapse = " and "), " are not both levels of the ",
-         "by column (", paste(lv, collapse = ", "), ").", call. = FALSE)
+    stop("ard_risk_diff(): ", paste(need, collapse = " and "), if (length(need) > 1L) " are not both" else " is not",
+         if (length(need) > 1L) " levels" else " a level", " of the by column (", paste(lv, collapse = ", "), ").", call. = FALSE)
   }
   byk <- gk[has][1L]
   byl <- paste0(byk, "_level")
+  if (!length(compare)) {
+    # (not written: the other group of two; three or more are named)
+    lv <- unique(stats::na.omit(one(ard[[byl]][on & !is.na(ard[[byk]])])))
+    other <- setdiff(lv, ref_group)
+    if (length(other) != 1L) {
+      stop("ard_risk_diff(): write the group compared with the control group (", ref_group, ") in `compare`: ",
+           if (length(other)) paste0("the groups of the by column are ", paste(c(ref_group, other), collapse = ", "))
+           else "the by column has no other group", ".", call. = FALSE)
+    }
+    compare <- other
+  }
+  arms <- c(compare, ref_group)
   d <- ard[on & !is.na(ard[[byk]]), , drop = FALSE]
   arm <- one(d[[byl]])
   d <- d[arm %in% arms, , drop = FALSE]
