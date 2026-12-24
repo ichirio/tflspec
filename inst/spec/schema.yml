@@ -2920,7 +2920,7 @@ tfl_km_summary:
     labels: {type: "map<string, string>", input: table, label: {en: Labels, ja: 見出し}, columns: {key: {label: {en: Statistic, ja: 統計量}, type: "enum[n|events|median|median_ci|hr|hr_ci|pvalue]", input: pick}, value: {label: {en: Label, ja: 見出し}, type: string, input: text}}}
     conf_level: {type: number, label: {en: Confidence level, ja: 信頼水準}, description: "The level of the intervals the ARD holds; the percent of the default headings of median_ci and hr_ci."}
     formats: {type: "map<enum[median|median_ci|hr|hr_ci|pvalue], integer>", input: table, label: {en: Decimals, ja: 小数の桁}, description: "The decimals of each statistic; one left out keeps its default.", columns: {key: {label: {en: Statistic, ja: 統計量}}, value: {label: {en: Decimals, ja: 小数の桁}}}}
-    position: {type: "enum[top_right|top_left|bottom_right|bottom_left]", label: {en: Corner, ja: 角}}
+    position: {type: "enum[below|top_right|top_left|bottom_right|bottom_left]", label: {en: Place, ja: 位置}}
     size: {type: "number|r", label: {en: Text size, ja: 文字の大きさ}}
     ids: {type: "map<string, string>", input: table, label: {en: Analysis ids, ja: 解析の ID}, columns: {key: {label: {en: Analysis, ja: 解析}, type: "enum[km|events|cox|logrank]", input: pick}, value: {label: {en: Analysis id, ja: 解析の ID}, type: string, input: text}}}
 

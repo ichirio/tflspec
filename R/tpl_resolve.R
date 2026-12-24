@@ -83,7 +83,8 @@
 #'   \item{`if: x, then: a, else: b`}{`a` when `x` is something (not
 #'     nothing, `FALSE`, `""` or empty), else `b` (default nothing).  With
 #'     `is: v`, when `x` is the value `v`; with `has: v`, when the list
-#'     `x` holds the value `v` (text, after `as.character()`).  An
+#'     `x` holds the value `v` (text, after `as.character()`; `v` is filled
+#'     in, as `{name}`).  An
 #'     `if:` takes `is:` or `has:`, not both.}
 #'   \item{`last: x`}{the last element of the list `x`.}
 #'   \item{`but_last: x`}{all but the last (nothing for fewer than two).}
@@ -790,7 +791,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   n <- length(x)
   switch(op,
     value = x,
-    "if" = .tr_fill(if (.tr_derive_test(x, d)) d$then else d[["else"]], env),
+    "if" = .tr_fill(if (.tr_derive_test(x, if (!is.null(d$has)) { d$has <- .tr_fill(d$has, env); d } else d)) d$then else d[["else"]], env),
     last = if (n) x[[n]],
     but_last = if (n > 1L) x[-n],
     first = if (n) x[[1L]],
@@ -1607,6 +1608,10 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   if (per_map) it$analyses <- NULL else an <- NULL
   an <- .tr_fill(an, env, shadow)
   f <- .tr_fill(it, env, shadow)
+  # (the item's `where:` the template's and the report's both wrote: added
+  # with "and", as for a data row, SR1379)
+  if ("where" %in% names(f)) f["where"] <- list(.where_join(f[["where"]]))
+  if ("where" %in% names(f) && is.null(f[["where"]])) f[["where"]] <- NULL
   if (!is.null(f$params)) f$params <- as.character(unlist(f$params))
   # (conditions filled to none, or `!unset`: the argument left out)
   cond <- if (!is.null(cond)) .tr_fill(cond, env)
@@ -1691,6 +1696,17 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
 
 # the "{name}" spots of a text (not the shadowed ones, not unknown names)
 .tr_text <- function(s, env, shadow = character()) {
+  # (a template's step that fills to nothing is left out: the report's step
+  # `... |>` that the template's `{name}` follows ends where the report's does)
+  tail_re <- paste0("\\s*\\|>[ \\t]*\n# step of [^\n]*\n[ \\t]*", .tr_ref_re, "\\s*$")
+  if (grepl(tail_re, s, perl = TRUE)) {
+    nm <- sub(paste0("(?s)^.*\n[ \\t]*", .tr_ref_re, "\\s*$"), "\\1", s, perl = TRUE)
+    v <- env[[nm]]
+    if (nm %in% names(env) && !nm %in% shadow &&
+        (is.null(v) || inherits(v, "tfl_unset") || !nzchar(trimws(.tr_as_text(v))))) {
+      s <- sub(tail_re, "", s, perl = TRUE)
+    }
+  }
   # (one pass from the left: "{{" and "}}" a brace each, "{name}" its
   # value -- so "{{col{index}}}" is "{col2}")
   m <- gregexpr(paste0("\\{\\{|\\}\\}|", .tr_ref_re), s, perl = TRUE)

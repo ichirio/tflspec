@@ -52,6 +52,7 @@
 \alias{.ch_lines}
 \alias{.check_rel_path}
 \alias{.codelists_norm}
+\alias{.content_parts}
 \alias{.content_to_check}
 \alias{.conv_is_tpl_spec}
 \alias{.csv_read}
@@ -91,6 +92,7 @@
 \alias{.review_empty}
 \alias{.review_finish}
 \alias{.review_flat}
+\alias{.review_kind_names}
 \alias{.review_levels}
 \alias{.review_rows}
 \alias{.review_source}
