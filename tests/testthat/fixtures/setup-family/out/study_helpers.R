@@ -130,6 +130,22 @@ level_rows <- function(x, level, codelist = NULL) {
   as.character(x) %in% codes
 }
 
+# The statuses of a disposition table (EOTSTT, EOSSTT) in the order it reads
+# them: COMPLETED, ONGOING, DISCONTINUED, then any other value (sorted).  A
+# column with a code list keeps its list's order; a status nobody has gets no
+# level.
+#   adsl_sub |> status_levels()
+status_levels <- function(data, vars = c("EOTSTT", "EOSSTT")) {
+  first <- c("COMPLETED", "ONGOING", "DISCONTINUED")
+  for (v in intersect(vars, names(data))) {
+    x <- data[[v]]
+    if (isTRUE(attr(x, "codelist"))) next
+    lv <- sort(unique(as.character(x[!is.na(x)])))
+    data[[v]] <- factor(as.character(x), levels = c(intersect(first, lv), setdiff(lv, first)))
+  }
+  data
+}
+
 # The rows that have a group: no missing value (or blank) in any of the
 # columns given, as the tables count a subject with none in no group.
 #   dplyr::mutate(data, SEX = missing_level(SEX, "Missing", in_group(TRT01A)))

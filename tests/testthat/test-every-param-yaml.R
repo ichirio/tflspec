@@ -205,6 +205,14 @@ ep_problems <- function(r) {
                  ifelse(nzchar(r$error), substr(r$error, 1L, 200L), "the code does not change")))
 }
 
+# (t_disposition changes only t_summary's defaults: its params go with t_summary's partners, allowances and stops)
+for (ep_nm in c("ep_with", "ep_allow", "ep_stops")) {
+  ep_obj <- get(ep_nm)
+  ep_hit <- ep_obj[startsWith(names(ep_obj), "t_summary.")]
+  names(ep_hit) <- sub("^t_summary[.]", "t_disposition.", names(ep_hit))
+  assign(ep_nm, c(ep_obj, ep_hit))
+}
+
 test_that("every template in the package has a report here", {
   expect_setequal(paste0("tflspec_v1/", names(ep_reports)), ep_templates())
 })
