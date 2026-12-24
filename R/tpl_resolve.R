@@ -125,6 +125,9 @@
 #'     (the report's `col_header`, else the template's default) when they have a line or a cell for every
 #'     column variable `k` and column `m`, else the automatic cells `a`; a header the report itself
 #'     writes is used as it is (its misfit stops, the check of `col_header`).}
+#'   \item{`codelist: x, without: w`}{the values of the report's code list of the
+#'     variable `x`, in its order, without those of `w`; nothing when the report has no
+#'     code list of `x`.}
 #'   \item{`percent: x`}{the number `x` as percent, without the sign: `"95"`
 #'     for 0.95 (a confidence level in a title).}
 #' }
@@ -377,6 +380,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   args_env <- env
   labels <- attr(study, "variable_labels")
   attr(env, "removed") <- removed
+  attr(env, "codelists") <- report$codelists
   env <- .tr_derive(tpl$derive, env, defs$name, template, asked, labels)
   .tr_check(tpl$check, env, defs$name, asked, template, who, labels,
             unset = attr(chain_def, "removed"))
@@ -657,7 +661,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
                        pairs = c("key", "value", "indent"), given = character(), tokens = character(),
                        unique = character(), wrap = "width",
                        pick = c("from", "else"), label = character(), percent = character(),
-                       header = c("auto", "fit_keys", "fit_must"))
+                       codelist = "without", header = c("auto", "fit_keys", "fit_must"))
 
 # (`labels`: the study's variable labels, .tr_study()'s, that `label:` reads)
 .tr_derive <- function(derive, env, params, template, origins = character(), labels = NULL) {
@@ -809,6 +813,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
     pick = if (n) .tr_derive_pick(x, .tr_fill(d$from, env), .tr_fill(d[["else"]], env)),
     label = if (n) .tr_derive_pick(x, as.list(labels), NULL),
     percent = if (n) .tr_derive_percent(x, where),
+    codelist = if (n) .tr_derive_codelist(x, .tr_fill(d$without, env), attr(env, "codelists")),
     header = .ch_use(if ("col_header" %in% attr(env, "removed")) tfl_unset() else x, .tr_fill(d$auto, env), .tr_fill(d$fit_keys, env), .tr_fill(d$fit_must, env),
                      "report" %in% origins[["col_header"]])$cells)
 }
@@ -819,6 +824,15 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   vapply(as.character(unlist(x, use.names = FALSE)), function(k) {
     as.character(unlist(from[[k]] %||% other[[k]] %||% k))[1L]
   }, "", USE.NAMES = FALSE)
+}
+
+# `codelist:` -- the values of the report's code list of the variable `x`, in
+# its order, `without:` some of them; nothing when the report gives no such list
+.tr_derive_codelist <- function(x, without, codelists) {
+  cl <- codelists[[as.character(unlist(x))[1L]]]
+  v <- as.character(unlist(lapply(cl, function(e) if (is.list(e)) e$value else e), use.names = FALSE))
+  v <- setdiff(v[!is.na(v) & nzchar(v)], as.character(unlist(without)))
+  if (length(v)) v
 }
 
 # `percent:` -- a number as percent, "95" for 0.95

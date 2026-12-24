@@ -287,8 +287,14 @@ test_that("SR1464 t_hierarchy: a difference column for each group compared, each
   expect_setequal(unique(tx$COMPARISON[tx$analysis_id == "RD_ANY"]), c("Drug X - Control", "Drug Y - Control"))
   expect_identical(tx$stat[tx$analysis_id == "RD_ANY" & tx$COMPARISON == "Drug Y - Control"],
                    rd$stat[rd$COMPARISON == "Drug Y - Control"])
-  # (compare not written, three groups: the stop names them)
-  e <- tryCatch(hier_run(d, "H-15", rep3("H-15", c(hier_tpl, "  ref_group: Control")), rtf = FALSE), error = conditionMessage)
+  # (compare not written: the groups of the report's code list but the control group, as written)
+  all3 <- hier_run(d, "H-15", rep3("H-15", c(hier_tpl, "  ref_group: Control")), rtf = FALSE)
+  ax <- as.data.frame(all3$ard)
+  expect_identical(ax$stat[ax$analysis_id == "RD_ANY"], rd$stat)
+  expect_setequal(unique(ax$COMPARISON[ax$analysis_id == "RD_ANY"]), c("Drug X - Control", "Drug Y - Control"))
+  # (no code list of the by variable, three groups in the data: the stop names them)
+  nolist <- function(id, tpl) { r <- hier_report(id, tpl, hier_teae); i <- grep("^codelists:", r); r[-(i + 0:3)] }
+  e <- tryCatch(hier_run(d, "H-16", nolist("H-16", c(hier_tpl, "  ref_group: Control")), rtf = FALSE), error = conditionMessage)
   expect_match(e, "write the groups compared with the control group (Control) in `compare`", fixed = TRUE)
   expect_match(e, "Drug X, Drug Y", fixed = TRUE)
 })
