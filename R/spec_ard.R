@@ -276,7 +276,7 @@
     # (BIGN's own groups, a page variable (`page_by`), come first: each
     # page has its subjects with a record)
     bg <- if (nrow(big)) trimws(strsplit(col(big, "by")[1L], "[,|]")[[1L]]) else character()
-    # (`by: []` is stored as "none": BIGN of a table whose columns are no group of the subjects)
+    # (`by: []` -- no columns, said so -- is stored as "(none)": no group of BIGN's)
     bg <- bg[!is.na(bg) & nzchar(bg) & !tolower(bg) %in% c("none", "(none)")]
     if (length(bg)) by <- paste(c(bg, by[!is.na(by)]), collapse = " | ")
     # (the analysis's row: its data, set and condition as they are)
