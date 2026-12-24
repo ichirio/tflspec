@@ -14,8 +14,19 @@ the ARD has no \code{analysis_id}), stats \code{estimate}, \code{conf.low},
 \item{params}{The appearance params, a named list; an unset one takes
 its default:
 \itemize{
-\item \code{comparison}: the arm shown (\code{NULL}: the first arm with an interval,
-not the reference).
+\item \code{compare}: the arm or arms shown, each against the reference (\code{NULL}:
+every arm with an interval, all but the reference).  An ARD of three
+groups or more holds a model of each pair, from the two groups' records.
+\item \code{compare_layout}: how several comparisons are shown (one comparison: one figure,
+this does not apply): \code{"colours"} (the default) one panel, each comparison
+under the other in each row, in its own colour of the figure style's
+\code{treatment} palette and its own marker shape, a legend below that names
+the two groups compared, a line of text each; \code{"pages"} a figure for each
+comparison (a list of ggplots, a page each in the report), the same x
+axis; \code{"panels"} the comparisons' panels side by side, the row names
+once at the left, the same x axis.  Too many comparisons or rows for a
+page (colours: more than 30 lines; panels: more than 3 comparisons)
+stop with a message that names \code{"pages"}.
 \item \code{subgroup_labels}: the headings, named by the subgroup
 (\code{list(SEX = "Sex")}; \code{NULL}: the common ADaM variables' labels,
 else the subgroup's name).
@@ -57,7 +68,8 @@ its list's order, and the \code{n_by_arm} columns by their arms' labels
 (tfl_code_labels()).  \code{NULL}: the program's \verb{cl_<variable>}, else the codes.}
 }
 \value{
-A ggplot.
+A ggplot; for several comparisons with \code{compare_layout = "pages"} a list of
+ggplots, with \code{"panels"} the panels put together (patchwork).
 }
 \description{
 The ggplot of the template \code{f_forest_hr} (its content card \code{forest_hr}): a
