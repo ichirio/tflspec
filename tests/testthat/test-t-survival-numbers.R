@@ -2,7 +2,7 @@
 # from the template (the median, the quartiles, the rates, the hazard ratio
 # with its interval, the log-rank p-value, the counts).
 
-test_that("the counts, medians, quartiles and rates are survival's", {
+test_that("SR1418, SR1419: the counts, medians, quartiles and rates are survival's", {
   d <- ts_study()
   ts_report(d, "T-N1", c("param: PFS", "by: TRT01P", "population: ITT", "stats: [events, censored, median, quartiles, rate]",
                          "times: [6, 12]"))
@@ -23,7 +23,7 @@ test_that("the counts, medians, quartiles and rates are survival's", {
   }
 })
 
-test_that("the hazard ratio, its interval and the log-rank p-value are survival's, with three groups too", {
+test_that("SR1423: the hazard ratio, its interval and the log-rank p-value are survival's, with three groups too", {
   d <- ts_study()
   # (a third group made of the first half of Drug X's records)
   adtte <- tflspec::adtte

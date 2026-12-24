@@ -3,7 +3,7 @@
 
 ts_args <- c("param: PFS", "by: TRT01P", "population: ITT")
 
-test_that("SR1417: the default stats make events, censored, median, rate and hr rows, in blocks", {
+test_that("SR1415, SR1417, SR1424: the default stats make events, censored, median, rate and hr rows, in blocks", {
   d <- ts_study()
   ts_report(d, "T-S2", c(ts_args, "ref_group: Control", "times: [6, 12]"))
   r <- ts_build(d, "T-S2")[[1]]
@@ -17,7 +17,7 @@ test_that("SR1417: the default stats make events, censored, median, rate and hr 
   expect_true(regexpr("Median (95% CI)", r$rtf, fixed = TRUE) < regexpr("HR (95% CI)", r$rtf, fixed = TRUE))
 })
 
-test_that("SR1418: stats chooses the blocks and their order", {
+test_that("SR1417: stats chooses the blocks and their order", {
   d <- ts_study()
   ts_report(d, "T-S3", c(ts_args, "ref_group: Control", "stats: [median, quartiles, events, pvalue]"))
   r <- ts_build(d, "T-S3")[[1]]
@@ -29,7 +29,7 @@ test_that("SR1418: stats chooses the blocks and their order", {
   expect_false(grepl("Censored", r$rtf, fixed = TRUE))
 })
 
-test_that("SR1419: range is not in the table yet, and says so", {
+test_that("range is not in the table yet, and says so", {
   d <- ts_study()
   ts_report(d, "T-S4", c(ts_args, "stats: [median, range]"))
   expect_error(ts_build(d, "T-S4"), "range is not in t_survival yet")

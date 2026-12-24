@@ -1,7 +1,7 @@
 # SR1429: the table's numbers are f_km's summary table's for the same
 # endpoint and study: N, events, median, hazard ratio, p-value.
 
-test_that("t_survival and f_km give the same ARD numbers, also with strata and ties", {
+test_that("SR1429: t_survival and f_km give the same ARD numbers, also with strata and ties", {
   skip_if_not_installed("ggsurvfit")
   d <- ts_study()
   for (ex in list(character(), c("strata: [STRATA1]", "ties: exact"))) {

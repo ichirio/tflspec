@@ -10,7 +10,7 @@ test_that("SR1421: without ref_group there are no comparison rows or analyses", 
   expect_false(grepl("Hazard ratio", r$rtf, fixed = TRUE))
 })
 
-test_that("SR1422: pvalue or compare without ref_group stops and names the argument", {
+test_that("SR1425: pvalue or compare without ref_group stops and names the argument", {
   d <- ts_study()
   ts_report(d, "T-S9", c(ts_args, "stats: [median, pvalue]"))
   expect_error(ts_build(d, "T-S9"), "ref_group")
@@ -18,13 +18,13 @@ test_that("SR1422: pvalue or compare without ref_group stops and names the argum
   expect_error(ts_build(d, "T-S9"), "ref_group")
 })
 
-test_that("SR1423: hr in the default stats is silent without ref_group", {
+test_that("hr in the default stats is silent without ref_group", {
   d <- ts_study()
   ts_report(d, "T-S10", c(ts_args, "stats: [events, hr]"))
   expect_no_error(ts_build(d, "T-S10"))
 })
 
-test_that("SR1424: the control group's cell of a comparison row is empty, the other group has the value", {
+test_that("SR1422: the control group's cell of a comparison row is empty, the other group has the value", {
   d <- ts_study()
   ts_report(d, "T-S11", c(ts_args, "ref_group: Control", "stats: [hr]"))
   r <- ts_build(d, "T-S11")[[1]]
@@ -32,7 +32,7 @@ test_that("SR1424: the control group's cell of a comparison row is empty, the ot
   expect_length(ts_stat(r$ard, "COX", "Drug X", "estimate"), 1L)
 })
 
-test_that("SR1425: a group the data does not have in ref_group stops", {
+test_that("a group the data does not have in ref_group stops", {
   d <- ts_study()
   ts_report(d, "T-S12", c(ts_args, "ref_group: Nothing"))
   expect_error(ts_build(d, "T-S12"), "Control")
