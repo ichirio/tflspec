@@ -108,9 +108,173 @@ missing_level <- function(x, label = "Missing", group = NULL, only = NULL) {
   if (!is.null(only)) miss <- miss & only %in% TRUE
   if (!any(if (is.null(group)) miss else miss & group %in% TRUE)) return(x)
   lv <- if (is.factor(x)) levels(x) else sort(unique(as.character(x[!is.na(x)])))
+  keep <- isTRUE(attr(x, "keep_levels"))
   x <- as.character(x)
   x[miss] <- label
-  factor(x, levels = unique(c(lv, label)))
+  x <- factor(x, levels = unique(c(lv, label)))
+  if (keep) attr(x, "keep_levels") <- TRUE
+  x
+}
+
+# The records of a toxicity grade shift table (t_lab_shift_grade): one record a
+# subject and parameter, the one with the highest grade in the direction asked
+# for, and two columns, BTOXGR_GP and ATOXGR_GP, the grade at baseline and
+# after it as the table groups it: "Not High" (or "Not Low": grade 0 and the
+# other direction's grades), "1" to "4".  A
+# record with no grade has none (its baseline is the table's Missing row).
+# `param`, `keep`: the records used (the parameters; a condition on the data,
+# as R).  Where the direction of a grade is read from:
+#  * `grade` and `base_grade` other than ATOXGR and BTOXGR (ATOXGRH and
+#    BTOXGRH, ATOXGRL and BTOXGRL): the grades as they are, 0 and above;
+#  * ATOXGR and BTOXGR in a dataset with a negative grade anywhere (all its
+#    records, before `keep` and `param`): the sign (negative low, above 0 high);
+#  * ATOXGR and BTOXGR without one: ANRIND (BNRIND) HIGH or LOW.
+# A grade that cannot be told (above 0 with ANRIND NORMAL or missing, in a
+# dataset with no negative grade) and a grade that contradicts its ANRIND stop
+# the table: the message gives how many records, the first subject and
+# parameter, and what to write.
+#   adlb |> lab_grade_shift("high", param = "ALT", keep = ONTRTFL == "Y")
+lab_grade_shift <- function(data, direction, param = NULL, param_var = "PARAMCD", keep = NULL,
+                            grade = "ATOXGR", base_grade = "BTOXGR") {
+  if (!is.data.frame(data)) stop("lab_grade_shift(): `data` is a data frame.", call. = FALSE)
+  if (length(direction) != 1L || !direction %in% c("high", "low")) {
+    stop("lab_grade_shift(): `direction` is high or low.", call. = FALSE)
+  }
+  need <- c(grade, base_grade, param_var, "USUBJID")
+  if (any(!need %in% names(data))) {
+    stop(sprintf("lab_grade_shift(): the data have no column %s.", paste(setdiff(need, names(data)), collapse = ", ")), call. = FALSE)
+  }
+  num <- function(x) suppressWarnings(as.numeric(as.character(x)))
+  as_given <- !(identical(grade, "ATOXGR") && identical(base_grade, "BTOXGR"))
+  signed <- any(num(data[[grade]]) < 0 | num(data[[base_grade]]) < 0, na.rm = TRUE)
+  use <- rep(TRUE, nrow(data))
+  if (!is.null(param)) use <- use & data[[param_var]] %in% param
+  ke <- substitute(keep)
+  if (!is.null(ke)) use <- use & eval(ke, data, parent.frame()) %in% TRUE
+  d <- data[use, , drop = FALSE]
+  fix <- paste("Name the grade variables of the direction in `grade` and `base_grade`",
+               "(ATOXGRH and BTOXGRH for high, ATOXGRL and BTOXGRL for low).")
+  one <- function(g, flag, when) {
+    g <- num(g)
+    if (as_given) return(g)
+    f <- if (is.null(flag)) rep("", length(g)) else toupper(trimws(as.character(flag)))
+    f[is.na(f)] <- ""
+    pos <- !is.na(g) & g > 0
+    neg <- !is.na(g) & g < 0
+    side <- rep(NA_character_, length(g))
+    side[neg] <- "low"
+    if (signed) {
+      side[pos] <- "high"
+      bad <- (pos & f == "LOW") | (neg & f == "HIGH")
+      what <- "the grade and the range indicator contradict each other"
+    } else {
+      side[pos & f == "HIGH"] <- "high"
+      side[pos & f == "LOW"] <- "low"
+      bad <- pos & !f %in% c("HIGH", "LOW")
+      what <- "the grade is above 0 and the range indicator is neither HIGH nor LOW, so the direction cannot be told"
+    }
+    if (any(bad)) {
+      k <- which(bad)[1L]
+      stop(sprintf("lab_grade_shift(): %d record%s with a %s grade: %s. The first: subject %s, parameter %s. %s",
+                   sum(bad), if (sum(bad) == 1L) "" else "s", when, what,
+                   d[["USUBJID"]][k], d[[param_var]][k], fix), call. = FALSE)
+    }
+    ifelse(is.na(g), NA_real_, ifelse(!is.na(side) & side == direction, abs(g), 0))
+  }
+  post <- one(d[[grade]], d[["ANRIND"]], "post-baseline")
+  base <- one(d[[base_grade]], d[["BNRIND"]], "baseline")
+  o <- order(d[["USUBJID"]], d[[param_var]], -post, na.last = TRUE)
+  d <- d[o, , drop = FALSE]
+  post <- post[o]
+  base <- base[o]
+  top <- !duplicated(data.frame(d[["USUBJID"]], d[[param_var]]))
+  d <- d[top, , drop = FALSE]
+  top_grade <- max(4, post[top], base[top], na.rm = TRUE)
+  # (the text the table prints; `keep_levels`: the levels all stay in the
+  # table, a grade nobody has is a row and a column of 0: drop_unused_levels())
+  not <- if (direction == "high") "Not High" else "Not Low"
+  lv <- c(not, as.character(seq_len(top_grade)))
+  grp <- function(g) structure(factor(ifelse(is.na(g), NA_character_, ifelse(g == 0, not, as.character(g))), levels = lv),
+                               keep_levels = TRUE)
+  d[["BTOXGR_GP"]] <- grp(base[top])
+  d[["ATOXGR_GP"]] <- grp(post[top])
+  d
+}
+
+# One record a subject and test: the data as it is, or an error that says how
+# many subjects have more than one, the first of them, and what to write
+# (t_lab_shift counts a subject once, so it does not choose a record itself).
+#   rec |> one_record_each("PARAMCD")
+one_record_each <- function(data, param_var = "PARAMCD", key = "USUBJID") {
+  d <- data[c(key, param_var)]
+  more <- duplicated(d) | duplicated(d, fromLast = TRUE)
+  if (!any(more)) return(data)
+  pairs <- unique(d[more, , drop = FALSE])
+  who <- unique(as.character(pairs[[key]]))
+  stop(sprintf(paste0("%d subject%s more than one record for a test. The first: subject %s, test %s. ",
+                      "The table counts one record for each subject and test: narrow `where` to one, for example one visit ",
+                      "(AVISIT == \"WORST POST-BASELINE\") or the flag of the records you want (ONTRTFL == \"Y\")."),
+               length(who), if (length(who) == 1L) " has" else "s have",
+               as.character(pairs[[key]][1L]), as.character(pairs[[param_var]][1L])), call. = FALSE)
+}
+
+# The reference range categories of a shift table: Low, Normal and High, in
+# this order, also with nobody in them.  A column with the study's or the
+# report's code list (set_levels()) has that list alone, its codes in its
+# order (a value outside it stopped set_levels()); any other column has the
+# three, then the other values it has (LOW LOW, ABNORMAL) in the alphabet's
+# order, so that none is lost.
+# The levels are kept whole (drop_unused_levels()); a missing value stays
+# missing (the Missing row of the table).
+#   rec |> range_levels(c("BNRIND", "ANRIND"))
+range_levels <- function(data, vars, levels = c("LOW", "NORMAL", "HIGH")) {
+  for (v in intersect(vars, names(data))) {
+    x <- data[[v]]
+    chr <- as.character(x)
+    chr[!is.na(chr) & !nzchar(trimws(chr))] <- NA
+    lv <- if (is.factor(x) && isTRUE(attr(x, "codelist"))) {
+      levels(x)
+    } else {
+      c(levels, setdiff(sort(unique(chr[!is.na(chr)])), levels))
+    }
+    data[[v]] <- structure(factor(chr, levels = lv), keep_levels = TRUE,
+                           codelist = if (isTRUE(attr(x, "codelist"))) TRUE)
+  }
+  data
+}
+
+# The groups' headings with their number of subjects, "Drug X (N=80)", for a
+# table that prints a group as a row heading (the column header's N is not
+# there): each code of the variable `var` in the ARD's BIGN rows with its
+# label and its N, as a plan_labels() entry.  The data and the ARD keep the
+# codes; this is made at the end.  `labels`: the code list (a label named by
+# its code), else the program's `cl_<var>`, else the codes; the order is the
+# list's, then the codes it has not got, in the order of the ARD.  A code with
+# no label is its own.
+#   plan_labels(TRT01A = group_n_labels(ard, "TRT01A"))
+group_n_labels <- function(ard, var, labels = NULL, id = "BIGN") {
+  if (is.null(labels)) {
+    labels <- get0(paste0("cl_", gsub("[^a-z0-9]+", "_", tolower(var))), envir = parent.frame())
+  }
+  # (a table's ARD has BIGN's rows set aside, bign_drop())
+  kept <- attr(ard, "tfl_bign", exact = TRUE)
+  if (!any(as.character(ard$analysis_id) %in% id) && is.data.frame(kept)) ard <- kept
+  b <- ard[as.character(ard$analysis_id) %in% id & as.character(ard$variable) %in% var &
+             as.character(ard$stat_name) %in% "n", , drop = FALSE]
+  if (!nrow(b)) {
+    stop(sprintf("group_n_labels(): the ARD has no %s rows of `%s` (the groups' numbers of subjects).", id, var), call. = FALSE)
+  }
+  code <- vapply(b$variable_level, function(x) as.character(x[[1L]]), "")
+  n <- vapply(b$stat, function(x) as.numeric(x[[1L]]), 0)
+  names(n) <- code
+  n <- n[!duplicated(code)]
+  if (is.character(labels) && !is.null(names(labels))) {
+    n <- n[order(match(names(n), names(labels), nomatch = length(labels) + 1L))]
+    lab <- ifelse(names(n) %in% names(labels), unname(labels[names(n)]), names(n))
+  } else {
+    lab <- names(n)
+  }
+  stats::setNames(sprintf("%s (N=%s)", lab, format(n, trim = TRUE, scientific = FALSE)), names(n))
 }
 
 # The rows of a parent variable that are at one level, the level given as
@@ -527,7 +691,7 @@ drop_no_group <- function(data, by) {
 # with 0 (SR1378).  Other types as they are.
 #   drop_unused_levels(SEX, "Missing")
 drop_unused_levels <- function(x, keep = character()) {
-  if (!is.factor(x)) return(x)
+  if (!is.factor(x) || isTRUE(attr(x, "keep_levels"))) return(x)
   lv <- levels(x)
   factor(x, levels = lv[lv %in% c(as.character(x[!is.na(x)]), keep)], ordered = is.ordered(x))
 }

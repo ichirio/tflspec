@@ -61,6 +61,15 @@
     if (is.null(own)) {
       args <- append(args, stats::setNames(list(dict[[v]]), v), after = after)
       after <- after + 1L
+    } else if (inherits(own, "tfl_r")) {
+      # (the template's own R gives the labels; group_n_labels() takes the
+      # list's labels in its `labels`: the group's heading is the label with its N)
+      m <- regmatches(as.character(own), regexec('^group_n_labels\\(ard, "([^"]+)"\\)$', as.character(own)))[[1L]]
+      if (length(m) == 2L) {
+        args[[v]] <- tfl_r(sprintf('group_n_labels(ard, "%s", labels = %s)', m[[2L]],
+                                   paste(deparse(dict[[v]], width.cutoff = 500L), collapse = "")))
+      }
+      next
     } else if (is.character(own) || (is.list(own) && all(vapply(own, is.character, NA)))) {
       # (the text it has wins; the form it has stays)
       # (one unnamed text is the variable's own heading: keyed by its name)

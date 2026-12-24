@@ -98,6 +98,14 @@ ep_stops <- c(
   "t_hierarchy.from=!unset" = "a row reads the data row rec_sub, whose dataset is the argument from; give from"
 )
 
+# (t_lab_shift changes only t_shift's defaults: its params go with t_shift's partners, allowances and stops)
+for (ep_nm in c("ep_with", "ep_allow", "ep_stops")) {
+  ep_obj <- get(ep_nm)
+  ep_hit <- ep_obj[startsWith(names(ep_obj), "t_shift.")]
+  names(ep_hit) <- sub("^t_shift[.]", "t_lab_shift.", names(ep_hit))
+  assign(ep_nm, c(ep_obj, ep_hit))
+}
+
 # Cases a GitHub issue holds (each skipped with its number), by
 # `template.param`, or `template.param=!unset` for its !unset only
 ep_issues <- character()
