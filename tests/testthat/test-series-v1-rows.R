@@ -376,7 +376,7 @@ test_that("SR0860 the layouts' required arguments are the ones that must be give
   req <- unique(unlist(lapply(defs, function(d) d$name[d$required %in% TRUE])))
   # the group variable, the dataset, the analysis variable, the columns
   expect_true(all(req %in% c("population", "from", "param", "by", "value", "across", "columns",
-                             "conditions", "hierarchy", "ref", "continuous", "categorical", "events")), info = paste(req, collapse = " "))
+                             "conditions", "hierarchy", "ref_group", "continuous", "categorical", "events")), info = paste(req, collapse = " "))
 })
 
 test_that("SR1101 SR1132 SR1123 SR1158 SR1138 SR1151 the two listing-and-summary tables: page_small, a page a pair, max_rows, no Total, a blank between", {
