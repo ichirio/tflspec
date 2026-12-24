@@ -63,7 +63,11 @@ ep_with <- list(
                                       list("analysis", "compare", "Drug X")),
   t_hierarchy.risk_diff_cell = list(list("analysis", "ref_group", "Control"),
                                           list("analysis", "compare", "Drug X")),
-  t_hierarchy.worst_levels = list(list("analysis", "worst_var", "AESEV"))
+  t_hierarchy.worst_levels = list(list("analysis", "worst_var", "AESEV")),
+  # (the comparisons' params: with a control group)
+  t_survival.compare = list(list("analysis", "ref_group", "Control")),
+  t_survival.ties = list(list("analysis", "ref_group", "Control")),
+  t_survival.strata = list(list("analysis", "ref_group", "Control"))
 )
 
 # A param whose value changes nothing in the code, and why (one a line;

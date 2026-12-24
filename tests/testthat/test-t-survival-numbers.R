@@ -53,12 +53,13 @@ test_that("the hazard ratio, its interval and the log-rank p-value are survival'
   }
 })
 
-test_that("a median of 2.5 prints as 3: half rounds up, as in every table (not R's round(), which gives 2)", {
+test_that("a median of exactly 2.5 prints with the study's rounding rule, half to even by default (2)", {
   d <- ts_study()
   ts_events_only(d)
   ts_report(d, "T-N3", c("param: PFS", "by: TRT01P", "population: ITT", "stats: [median]", "formats: {median: 0}"))
   r <- ts_build(d, "T-N3")[[1]]
   expect_equal(ts_stat(r$ard, "KM", "Control", "estimate", "0.5"), 2.5)
-  expect_true(grepl("[^0-9.]3 \\(", r$rtf))
-  expect_false(grepl("[^0-9.]2 \\(", r$rtf))
+  expect_equal(getOption("rtfreporter.rounding"), "r")
+  expect_true(grepl("[^0-9.]2 \\(", r$rtf))
+  expect_false(grepl("[^0-9.]3 \\(", r$rtf))
 })

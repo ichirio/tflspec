@@ -291,14 +291,14 @@ derive:
   use_pvalue: {if: "{ref_group}", then: "{use_pvalue_stat}"}
   use_compare: {first: ["{use_hr}", "{use_pvalue}"]}
   use_range: {if: "{stats}", has: range, then: true}
+  # adtte_sub's steps: the time in the unit, the status text, and, for a comparison, the checks of the groups
+  compare_text: {join: "{compare}", sep: "\", \""}
+  compare_arg: {if: "{compare}", then: ', compare = c("{compare_text}")', else: ""}
   # stats of the comparisons only (hr, pvalue): no column for the control group, which would be empty
   use_group_stats: {first: ["{use_status}", "{use_time}", "{use_rate}"]}
   cmp_only: {if: "{use_group_stats}", then: "", else: "{use_compare}"}
   bign_keep: {if: "{compare}", then: 'dplyr::filter(variable_level %in% c("{compare_text}"))', else: 'dplyr::filter(!variable_level %in% "{ref_group}")'}
   bign_post: {if: "{cmp_only}", then: "{bign_keep}", else: "dplyr::filter(TRUE)"}
-  # adtte_sub's steps: the time in the unit, the status text, and, for a comparison, the checks of the groups
-  compare_text: {join: "{compare}", sep: "\", \""}
-  compare_arg: {if: "{compare}", then: ', compare = c("{compare_text}")', else: ""}
   rec_ref: {if: "{use_compare}", then: ' |> tfl_check_ref("{by}", "{ref_group}", arg = "ref_group"{compare_arg})', else: ""}
   rec_groups: {if: "{use_compare}", then: ' |> tfl_check_groups("{by}", why = "The hazard ratio and the p-value compare the groups: take hr and pvalue out of stats.")', else: ""}
   st_ev: {if: "{use_events}", then: '{censor} == 0 ~ "Events"'}
@@ -426,7 +426,7 @@ derive:
       categorical: "{count_cell}"
       prob:
         - !r 'is.na(estimate) ~ "NE (NE, NE)"'
-        - !r 'is.na(conf.high) ~ "{estimate:.1f} ({conf.low:.1f}, NE)"'
+        - !r 'is.na(conf.high) ~ "{{estimate:.{fm_median}f}} ({{conf.low:.{fm_median}f}}, NE)"'
         - "{{estimate:.{fm_median}f}} ({{conf.low:.{fm_median}f}}, {{conf.high:.{fm_median}f}})"
       time: "{{estimate:.{fm_rate}f%}} ({{conf.low:.{fm_rate}f%}}, {{conf.high:.{fm_rate}f%}})"
       HR: "{sv_hr_cells}"
