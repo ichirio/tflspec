@@ -161,6 +161,12 @@ if (length(problems)) {
   cat("\n==== problems ====\n")
   cat(paste0(problems, "\n"), sep = "")
 }
-cat(sprintf("\n%d files, %d checks, %d failed, %d errors, %d skipped\n",
-            length(done), as.integer(num(4L)), as.integer(num(5L)), as.integer(num(6L)), as.integer(num(7L))))
+summary_line <- sprintf("%d files, %d checks, %d failed, %d errors, %d skipped",
+                        length(done), as.integer(num(4L)), as.integer(num(5L)), as.integer(num(6L)), as.integer(num(7L)))
+cat("\n", summary_line, "\n", sep = "")
+# (the job's summary page, when GitHub gives one)
+gs <- Sys.getenv("GITHUB_STEP_SUMMARY")
+if (nzchar(gs)) {
+  cat(c("## Tests", summary_line, if (length(problems)) c("", "Problems:", problems)), file = gs, sep = "\n", append = TRUE)
+}
 quit(status = if (length(problems)) 1L else 0L)
