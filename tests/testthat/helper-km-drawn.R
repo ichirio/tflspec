@@ -25,5 +25,12 @@ kc_drawn_colours <- function(p, w = 7, h = 5) {
     o <- tryCatch(grid::grid.get(n), error = function(e) NULL)
     if (!is.null(o$label)) as.character(unlist(o$label))
   }))
-  list(keys = keys, curves = curves, texts = texts)
+  # the legend's labels, in its order: the text after each "label-i-j" cell
+  lab_at <- which(grepl("^label-[0-9]+-[0-9]+", nm))
+  labels <- unlist(lapply(lab_at, function(i) {
+    j <- i + which(grepl("^GRID\\.text", nm[(i + 1L):length(nm)]))[1L]
+    o <- tryCatch(grid::grid.get(nm[j]), error = function(e) NULL)
+    if (!is.null(o$label)) as.character(o$label)
+  }))
+  list(keys = keys, curves = curves, texts = texts, labels = labels)
 }
