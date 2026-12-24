@@ -16,7 +16,7 @@ co_spec <- function(where = NA) {
                   by = "ARM", variables = "AGEGR1 | SEX", where = where))
 }
 
-test_that("a label-only change leaves the ARD program and its fingerprint as they were", {
+test_that("SR0367 a label-only change leaves the ARD program and its fingerprint as they were", {
   sp <- co_spec()
   cl <- co_cl()
   relabel <- co_cl(c("Below 65", "65-80 years", "Above 80", "Male", "Female"))

@@ -43,6 +43,7 @@ test_that("an argument written `~` is the same as one left out: col_header, sort
   r <- .series_read_yaml(na_file())
   r$template["col_header"] <- list(NULL)
   na_same(absent, tfl_template_resolve(r), "R NULL")
+  # SR0753: the default order of the rows
   expect_identical(as.character(unlist(na_item(absent, "plan_sort")$keys)),
                    c(".overall", "-n@group1", "group1", ".depth", "-n", "label"))
 })
