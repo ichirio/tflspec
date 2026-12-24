@@ -74,6 +74,8 @@ gf_reports <- list(
   t_shift = list("table", list(by = list("TRT01A"))),
   t_summary = list("table", list(population = "SAF", by = list("TRT01A"), continuous = list("AGE"),
                                        categorical = list("SEX"))),
+  f_scatter_ref = list("figure", list(from = "ADLB", by = "TRT01A", x = "BASE", y = "AVAL",
+                                      where = tfl_r("PARAMCD == \"ALT\" & AVISIT == \"CYCLE 2 DAY 1\""))),
   f_trend = list("figure", list(population = "SAF", from = "ADLB", param = "ALT",
                                       by = "TRT01A", value = "CHG"))
 )

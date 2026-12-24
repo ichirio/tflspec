@@ -16,7 +16,7 @@ co_spec <- function(where = NA) {
                   by = "ARM", variables = "AGEGR1 | SEX", where = where))
 }
 
-test_that("a label-only change leaves the ARD program and its fingerprint as they were", {
+test_that("SR0367, SR0369: a label-only change leaves the ARD program and its fingerprint as they were", {
   sp <- co_spec()
   cl <- co_cl()
   relabel <- co_cl(c("Below 65", "65-80 years", "Above 80", "Male", "Female"))
@@ -39,7 +39,7 @@ test_that("a label-only change leaves the ARD program and its fingerprint as the
   expect_false(any(grepl("Men|Women|Under 65|Over 80", code)))
 })
 
-test_that("a change of codes or of their order changes the ARD program and its fingerprint", {
+test_that("SR0368: a change of codes or of their order changes the ARD program and its fingerprint", {
   sp <- co_spec()
   cl <- co_cl()
   code <- tfl_ard_code(sp, save = FALSE, codelists = cl)

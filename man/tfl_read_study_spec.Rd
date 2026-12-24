@@ -36,7 +36,7 @@ tflspec's built-in one for a part it does not give),
 a page is a page set, \verb{styles: <name>: page:}).
 \code{tfl_read_outputs()}: a named list of \code{tfl_output}, by id.
 
-The keys a file takes are a closed list (spec-keys-v2): a key of
+The keys a file takes are a closed list: a key of
 \code{study.yml} (its top level, \verb{settings:}, \verb{ai:}, \verb{keys:}), a report file
 or \code{defaults.yml} (its top level, a step's block, \verb{options:}) or
 \code{options.yml} (\code{rounding}, \code{tokens})
@@ -57,7 +57,7 @@ message.
 }
 \details{
 \code{spec/options.yml} holds the two values of the whole study that are not a
-look (review doc section 3): \verb{rounding:} (\code{sas}, a half away from zero,
+look: \verb{rounding:} (\code{sas}, a half away from zero,
 or \code{r}, a half to even), which every report of the study uses whatever a
 layer, a template or the report says, and \verb{tokens:}, the company's default
 tokens (the lowest layer: a report's \verb{tokens:} > study.yml \verb{tokens:} >
@@ -76,7 +76,7 @@ Every report and ARD program's setup sets the rounding
 \code{plan_digits(rounding = )}, or its \code{!unset}, is an error
 (\code{\link[=tfl_resolve_output]{tfl_resolve_output()}}).  The file's keys are
 a closed list: \code{rounding} and \code{tokens} (\verb{options:} is read from
-\code{defaults.yml} until the style move).  A study with no file has no
+\code{defaults.yml} still).  A study with no file has no
 rounding and no tokens.  \code{defaults.yml} \verb{force:} is an old form and
 stops, as does the other old place of the rounding, study.yml's \code{settings: rounding}.
 

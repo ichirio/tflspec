@@ -115,7 +115,7 @@ test_that("the study copy gets R/, and study_setup.R sources it", {
   expect_false("library(tflspecv1)" %in% setup)
 })
 
-test_that("DM: the three forms give one table, and each analysis keeps its id", {
+test_that("SR0838 SR0841 SR0843 DM: the three forms give one table, and each analysis keeps its id", {
   d <- sf_study()
   ex <- system.file("examples", "dm-three-forms", "spec", package = "tflspec")
   ids <- c("T-DM-1", "T-DM-2", "T-DM-3")
@@ -129,7 +129,7 @@ test_that("DM: the three forms give one table, and each analysis keeps its id", 
   }
 })
 
-test_that("Lab shift: sample_shift_fn gives t_shift's table and ids; two conditions on one parameter, two ids", {
+test_that("SR0848 Lab shift: sample_shift_fn gives t_shift's table and ids; two conditions on one parameter, two ids", {
   d <- sf_study()
   rec <- c("data:", "  - id: rec_sub", "    where: !r PARAMCD %in% c(\"ALT\", \"HGB\") & !ABLFL %in% \"Y\"",
            paste0("    then: !r 'dplyr::arrange(match(ANRIND, c(\"HIGH\", \"LOW\", \"NORMAL\"))) |> ",
@@ -161,7 +161,7 @@ test_that("Lab shift: sample_shift_fn gives t_shift's table and ids; two conditi
   expect_gt(n[["ALT_C2"]], 0L)
 })
 
-test_that("KM: sample_km_fn and sample_km_hybrid draw f_km's figure", {
+test_that("SR0852 SR0856 KM: sample_km_fn and sample_km_hybrid draw f_km's figure", {
   skip_if_not_installed("ggsurvfit")
   d <- sf_study()
   for (x in list(c("F-KM1", "f_km"), c("F-KM2", "sample_km_fn"), c("F-KM3", "sample_km_hybrid"))) {
@@ -174,14 +174,6 @@ test_that("KM: sample_km_fn and sample_km_hybrid draw f_km's figure", {
     expect_identical(sf_body(r[[id]]$rtf), sf_body(r[["F-KM1"]]$rtf), info = id)
   }
 })
-
-# A 0 alone in a count column: rtfreporter before #1263 prints it bare, from
-# #1263 on with blanks around it, under the counts.  Evened out for the stored
-# RTFs only, and only until they are made again with an rtfreporter that has
-# #1263: then this goes.
-sf_plain_zero <- function(x) {
-  gsub("(\\\\ri0 )(?:\\\\u160\\?)*0(?:\\\\u160\\?)*(\\\\cell)", "\\10\\2", x, perl = TRUE)
-}
 
 test_that("inst/examples/dm-three-forms: programs/ and output/ are what make.R makes", {
   ex <- system.file("examples", "dm-three-forms", package = "tflspec")
@@ -199,8 +191,14 @@ test_that("inst/examples/dm-three-forms: programs/ and output/ are what make.R m
     expect_identical(readLines(file.path(to, "programs", f)), readLines(file.path("programs", f)), info = f)
   }
   for (f in list.files("output")) {
-    made <- function(x) sf_plain_zero(sf_unhang(sf_body(x)))
-    expect_identical(made(file.path(to, "output", f)), made(file.path("output", f)), info = f)
+    expect_identical(sf_unhang(sf_body(file.path(to, "output", f))), sf_unhang(sf_body(file.path("output", f))), info = f)
+    # (the footer, which sf_body leaves out for its date: this program by its
+    # name, no folder of the PC the files were made on)
+    foot <- lapply(c(file.path(to, "output", f), file.path("output", f)), function(x) {
+      sub("[0-9]{2}[A-Za-z]{3}[0-9]{4} +[0-9]{2}:[0-9]{2}", "<date>", grep("^\\{\\\\footer", readLines(x), value = TRUE))
+    })
+    expect_match(foot[[1L]], " make.R       Generated on: <date>\\cell", fixed = TRUE, info = f)
+    expect_identical(foot[[2L]], foot[[1L]], info = f)
     # (the page header, which sf_body leaves out, prints the analysis set's
     # label from data.yml, as the committed output has it)
     expect_match(paste(readLines(file.path(to, "output", f)), collapse = "\n"),

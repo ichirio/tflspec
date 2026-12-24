@@ -113,8 +113,8 @@ test_that("every template has its keys, a BIGN item and ids on its items", {
   ts <- series_templates()
   # (7, and 3 samples of series functions' templates, sample_*, tflspec#1096;
   # the 2 that extend a layout below; t_by_visit, f_trend, f_box,
-  # t_event, t_listing_summary and t_pk_conc)
-  expect_length(ts, 16L)
+  # t_event, t_listing_summary, t_pk_conc and f_scatter_ref)
+  expect_length(ts, 17L)
   # (a listing counts nothing: l_records has no analysis step; nor
   # do f_km's samples, their figure drawn from the data's steps)
   no_analysis <- c("l_records.yml", "sample_km_fn.yml", "sample_km_hybrid.yml")
@@ -136,9 +136,9 @@ test_that("every template has its keys, a BIGN item and ids on its items", {
       if (is.null(a$id)) NA_character_ else a$id
     }, character(1))
     expect_false(anyNA(ids), info = nm)
-    # (a figure without a header has no BIGN item: f_trend, f_box; nor
+    # (a figure without a header has no BIGN item: f_trend, f_box, f_scatter_ref; nor
     # t_listing_summary, no_bign above)
-    if (!nm %in% c("f_trend.yml", "f_box.yml")) {
+    if (!nm %in% c("f_trend.yml", "f_box.yml", "f_scatter_ref.yml")) {
       expect_identical("BIGN" %in% ids, !nm %in% no_bign, info = nm)
     }
   }
@@ -149,7 +149,7 @@ test_that("the percentages' denominator is BIGN's or its own row and the items s
   # (the shipped templates and the test series' ones: demog, ae_soc_pt,
   # lab_tox_shift, orr_subgroup, listing)
   ts <- c(series_templates(), series_templates(test_path("fixtures", "series", "tflspec_test")))
-  expect_length(ts, 21L)
+  expect_length(ts, 22L)
   for (nm in c("demog", "ae_soc_pt", "lab_tox_shift", "t_shift", "t_summary",
                "t_hierarchy")) {
     a <- ts[[paste0(nm, ".yml")]]$analysis

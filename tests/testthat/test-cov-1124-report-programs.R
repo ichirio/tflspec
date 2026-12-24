@@ -317,7 +317,7 @@ test_that("the report part's content is the plan for a table, `content` for a li
   expect_true(any(grepl("content", code, fixed = TRUE)))
 })
 
-test_that("the template series' folders reach the code context", {
+test_that("SR0878 the template series' folders reach the code context", {
   d <- withr_tempdir()
   expect_identical(.rp_context(character(), FALSE, d, tfl_study_layout()), list(series_dir = d))
   x <- rpc_inputs("sample")
@@ -346,4 +346,80 @@ test_that("an ARD program's banner names the report's own ARD file; the study ke
   x$study <- data.frame(key = "output", value = "out/study_ard.rds")
   expect_error(tfl_ard_spec(x), "the study key `output` is retired: the place of the ARD is fixed",
                fixed = TRUE)
+})
+
+# ---- the programs of a study: what each is, where it reads and writes --------
+
+rpc_text <- function(code) paste(code, collapse = "\n")
+
+test_that("SR0449 one function for each kind of program; part = \"data\" gives only the data part of the report's", {
+  x <- rpc_inputs("sample")
+  r <- x$reports[["T-14-1-1"]]
+  whole <- rpc_text(rpc_program(x, r))
+  data <- rpc_text(rpc_program(x, r, part = "data"))
+  expect_true(nzchar(data))
+  expect_lt(nchar(data), nchar(whole))
+  expect_true(grepl(data, whole, fixed = TRUE))
+  # the report's program, the study ARD program and the setup are three functions
+  expect_match(whole, "Program    : programs/tfl/T-14-1-1.R", fixed = TRUE)
+  ard <- rpc_text(tfl_ard_program(x$ard$spec, "T-14-1-1", date = x$date))
+  expect_match(ard, "Program    : programs/ard/T-14-1-1.R", fixed = TRUE)
+  expect_false(identical(ard, whole))
+  expect_true(is.function(tfl_setup_program))
+  expect_error(tfl_setup_program("batch"), "`file` is one of study_setup")
+})
+
+test_that("SR0880 SR0450 SR0452 the study ARD program writes the report's ARD under its id, the report's program reads that file", {
+  x <- rpc_inputs("sample")
+  id <- "T-14-1-1"
+  expect_true(id %in% x$ard$ids)
+  file <- file.path(tfl_study_layout()[["ard"]], "report", paste0(id, ".rds"))
+  ard <- rpc_text(tfl_ard_program(x$ard$spec, id, date = x$date))
+  expect_match(ard, paste0("Output     : ", id, " -> ", file), fixed = TRUE)
+  prog <- rpc_text(rpc_program(x, x$reports[[id]]))
+  # the report's program reads the file the ARD program makes, and says which program made it
+  expect_match(prog, sprintf("readRDS(file.path(path_ard, \"report/%s.rds\"))", id), fixed = TRUE)
+  expect_match(prog, sprintf("(made by programs/ard/%s.R)", id), fixed = TRUE)
+  # the RTF: under the report's id, in the layout's folder
+  expect_match(prog, sprintf("file = \"%s\"", file.path(tfl_study_layout()[["tfl"]], paste0(id, ".rtf"))), fixed = TRUE)
+})
+
+test_that("SR0452 SR0450 a layout given changes the folders of the programs and the taken-in ARD", {
+  x <- rpc_inputs("edited")
+  lay <- tfl_study_layout()
+  lay[["programs_tfl"]] <- "code/tfl"
+  lay[["programs_ard"]] <- "code/ard"
+  lay[["ard_import"]] <- "in/ards"
+  imp <- Filter(function(v) !is.null(v$ard_import), x$reports)
+  expect_gt(length(imp), 0L)
+  r <- imp[[1L]]
+  base <- rpc_text(rpc_program(x, r))
+  # the ARD given: read from the layout's ard_import folder
+  expect_match(base, sprintf("taken in (%s/%s)", tfl_study_layout()[["ard_import"]], r$ard_import), fixed = TRUE)
+  expect_match(base, sprintf("file.path(path_ard_import, \"%s\")", r$ard_import), fixed = TRUE)
+  changed <- rpc_text(tfl_report_program(r, study = x$study, shared = x$shared, standards = x$standards,
+                                       attached = x$attached, layout = lay, date = x$date, generator = "tflspec 0.0.0"))
+  expect_match(changed, sprintf("taken in (in/ards/%s)", r$ard_import), fixed = TRUE)
+  expect_match(changed, paste0("Program    : code/tfl/", r$program), fixed = TRUE)
+  # the study ARD program too
+  y <- rpc_inputs("sample")
+  a <- rpc_text(tfl_ard_program(y$ard$spec, "T-14-1-1", date = y$date, layout = lay))
+  expect_match(a, "Program    : code/ard/T-14-1-1.R", fixed = TRUE)
+})
+
+test_that("SR0453 a program is run from the study folder and its paths are relative to it", {
+  x <- rpc_inputs("sample")
+  id <- "T-14-1-1"
+  ard <- tfl_ard_program(x$ard$spec, id, date = x$date)
+  # the ARD program stops outside the study folder
+  expect_true(any(grepl("run it from the study folder", ard, fixed = TRUE)))
+  prog <- rpc_program(x, x$reports[[id]])
+  for (code in list(ard, prog)) {
+    quoted <- unlist(regmatches(code, gregexpr("\"[^\"]*[./][^\"]*\"", code)))
+    paths <- quoted[grepl("^\"(programs|output|data|input|spec)/", quoted)]
+    expect_gt(length(paths), 0L)
+    expect_false(any(grepl("^\"(/|[A-Za-z]:)", quoted)))
+  }
+  # (the sample's setup is sourced by its relative path)
+  expect_true(any(grepl("source(\"programs/study_setup.R\")", prog, fixed = TRUE)))
 })

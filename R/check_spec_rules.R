@@ -12,10 +12,11 @@
 # them, `item` a regular expression the row's item matches, `why` the reason
 # (for this file and the PR that adds a rule; not shown to the user).
 .check_user_rules <- data.frame(
-  part = "page",
-  item = "^[{]COMPANY[}]$",
-  level = "warning",
-  why = "the company's name and the study's status are the company's to give (options.yml tokens)",
+  part = c("page", "program"),
+  item = c("^[{]COMPANY[}]$", "^package "),
+  level = c("warning", "error"),
+  why = c("the company's name and the study's status are the company's to give (options.yml tokens)",
+          "a package that is not installed: the report is right, the person installs it"),
   stringsAsFactors = FALSE)
 
 # `p`, tfl_check_spec()'s rows, with the column `settled_by` at the end:

@@ -58,7 +58,7 @@ test_that("tfl_study_refs() lists a report's own references: lists, picked codes
   expect_error(tfl_study_refs(list()), "a report as read", fixed = TRUE)
 })
 
-test_that("an unknown {list:} name is an error row with the report, the variable and the name", {
+test_that("SR0432 an unknown {list:} name is an error row with the report, the variable and the name", {
   d <- srf_study(c(srf_trt, "SEX: {list: GENDER}"))
   p <- tfl_check_spec(d, adam = FALSE)
   r <- srf_refs(p)
@@ -134,7 +134,7 @@ test_that("a template's default reference is pruned and not reported; the report
   expect_identical(rr$item, "template: value_labels / RACE")
 })
 
-test_that("the check of the reports in memory gives the rows tfl_check_spec() gives on the folder", {
+test_that("SR0433 the check of the reports in memory gives the rows tfl_check_spec() gives on the folder", {
   d <- srf_study(c(srf_trt, "SEX: {list: GENDER}", "AGEGR1: {list: AGEGR1, codes: [\">=65\", \"<70\"]}"),
                  labels = "{RACE: !r study$codelists$RACE}")
   st <- tfl_read_study_spec(d)

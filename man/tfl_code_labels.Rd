@@ -24,9 +24,10 @@ report's code list of that variable, the list the program's head defines
 as \verb{cl_<variable>} (\code{cl_trt01a <- c(A = "Drug X", P = "Control")}).  A
 value the list does not have, and every value of a variable with no
 list, is shown as it is.  The data, the models and the ARD keep the
-codes (their order is the list's, set_levels()), and the values a
-report gives by group (colours, line types) stay keyed by the code: only
-the drawing shows the labels, as a table's plan_labels() does.  The
+codes (their order is the list's, set_levels()); the values a report gives
+by group (colours, shapes, line types) are keyed by the code or by the label
+(tfl_group_keys()): only the drawing shows the labels, as a table's
+plan_labels() does.  The
 series templates' figures give it to their scales' \code{labels}.
 }
 \examples{
