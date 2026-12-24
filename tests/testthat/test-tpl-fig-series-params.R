@@ -16,8 +16,8 @@ sp_report <- function(text) {
 
 sp_forest_lines <- c(
   "id: F-2", "kind: figure", "label: Forest",
-  "template:", "  name: tflspec_v1/f_forest_hr", "  ref: Drug X", "  param: OS", "  subgroup_vars: [SEX]",
-  "  by: TRT01A", "  comparison: Drug X",
+  "template:", "  name: tflspec_v1/f_forest_hr", "  ref_group: Drug X", "  param: OS", "  subgroup_vars: [SEX]",
+  "  by: TRT01A", "  compare: [Drug X]",
   "  conditions:", "    - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}")
 
 sp_km_lines <- c(
@@ -67,7 +67,7 @@ test_that("a forest_hr report sets each look param and the call carries it", {
   code <- tfl_content_code(o)
   expect_identical(code[-1L], c(
     "content <- forest_hr(", "  ard = ard,", "  params = list(",
-    "    comparison = \"Drug X\",",
+    "    compare = \"Drug X\",",
     "    subgroup_labels = c(SEX = \"Sex at birth\"),",
     "    overall_label = \"All subjects\",",
     "    favours = c(\"Favours Drug X\", \"Favours Control\"),",

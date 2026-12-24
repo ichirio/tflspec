@@ -8,8 +8,8 @@ fk_lines <- function() {
            "template:", "  name: tflspec_v1/f_km_fn", "  population: ITT", "  param: OS", "  time_unit: months",
            "  by: TRT01A"),
     forest = c("id: F-22", "kind: figure", "label: Forest", "data:", "  - id: adsl_sub", "    population: ITT",
-               "template:", "  name: tflspec_v1/f_forest_hr", "  ref: Drug X", "  param: OS", "  subgroup_vars: [SEX]",
-               "  by: TRT01A", "  comparison: Drug X",
+               "template:", "  name: tflspec_v1/f_forest_hr", "  ref_group: Drug X", "  param: OS", "  subgroup_vars: [SEX]",
+               "  by: TRT01A", "  compare: [Drug X]",
                "  conditions:", "    - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}"))
 }
 
@@ -55,7 +55,7 @@ test_that("SR0155 tfl_template_to_spec() writes the content function's card for 
   expect_identical(k$args$legend_position, "bottom")
   fo <- fk_spec(fk_lines()$forest, d)
   # (axis_title_width: the study's figure style's, 50, as resolved)
-  expect_identical(.fig_content_key(fo), list(name = "forest_hr", args = list(comparison = "Drug X", overall_label = "All subjects",
+  expect_identical(.fig_content_key(fo), list(name = "forest_hr", args = list(compare = "Drug X", overall_label = "All subjects",
                                                                     size_by_n = FALSE, bold_headings = FALSE, n_text = TRUE,
                                                                     hr_cell = "{estimate:.2f} ({conf.low:.2f}, {conf.high:.2f})",
                                                                     conf_level = 0.95,

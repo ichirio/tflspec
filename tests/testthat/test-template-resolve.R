@@ -64,7 +64,7 @@ tr_reports <- function() {
       "    where: !r PARAMCD == \"TTSKIN\"", "    add: [TRT01A, SEX]",
       "template:", "  name: tflspec_v1/f_forest_hr", "  param: OS", "  by: TRT01A",
       "  conditions:", "    - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}",
-      "  ref: Control", "  comparison: Drug X"))
+      "  ref_group: Control", "  compare: [Drug X]"))
   )
 }
 

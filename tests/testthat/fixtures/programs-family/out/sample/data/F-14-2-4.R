@@ -23,7 +23,8 @@ adtte_sub <- adtte |>
     relationship = "many-to-one"
   ) |>
   filter(PARAMCD == "TTSKIN") |>
-  tfl_check_ref("TRT01A", "Control") |>
+  tfl_check_ref("TRT01A", "Control", arg = "ref_group") |>
+  (function(d, g = setdiff(levels(droplevels(as.factor(d[["TRT01A"]]))), "Control")) if (length(g) > 1L) stop("Write the group compared with the control group in `compare`: the groups of TRT01A in the data are ", paste(c("Control", g), collapse = ", "), ".", call. = FALSE) else d[d[["TRT01A"]] %in% c("Control", g), , drop = FALSE])() |>
   mutate(
     TRT01A = if (length(TRT01A)) relevel(droplevels(as.factor(TRT01A)), ref = "Control") else droplevels(as.factor(TRT01A))
   )
