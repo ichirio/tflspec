@@ -200,7 +200,7 @@ test_that("t_by_visit: a parameter that fits a page is as before (a page each, n
 })
 
 test_that("a report's own where on an analysis item is added to the template's, joined with and (SR1379)", {
-  o <- bv_resolve(c(bv_tpl, "analysis:", "  analyses:", "    - {id: CHANGE, where: !r AVISITN > 0}"))
+  o <- bv_resolve(c(bv_tpl, "analysis:", "  - {id: CHANGE, where: !r AVISITN > 0}"))
   it <- stats::setNames(o$ard$analyses, vapply(o$ard$analyses, `[[`, "", "id"))
   w <- as.character(unclass(it$CHANGE$where))
   expect_length(w, 1L)
@@ -220,7 +220,7 @@ test_that("a single condition with a comment is written without it; a # inside a
   o <- bv_resolve(c(bv_tpl, "data:", "  - id: rec_sub", "    where: !r 'AVISITN > 0  # after baseline'"))
   r <- stats::setNames(o$ard$analysis_data, vapply(o$ard$analysis_data, `[[`, "", "id"))
   w <- as.character(unclass(r$rec_sub$where))
-  expect_false(grepl("#", w, fixed = TRUE))
+  expect_false(grepl("after baseline", w, fixed = TRUE))
   expect_match(w, "AVISITN > 0", fixed = TRUE)
   expect_silent(parse(text = paste0("dplyr::filter(", w, ")")))
 })

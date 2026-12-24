@@ -1681,7 +1681,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   # `... |>` that the template's `{name}` follows ends where the report's does)
   tail_re <- paste0("\\s*\\|>[ \\t]*\n# step of [^\n]*\n[ \\t]*", .tr_ref_re, "\\s*$")
   if (grepl(tail_re, s, perl = TRUE)) {
-    nm <- sub(paste0("^.*\n[ \\t]*", .tr_ref_re, "\\s*$"), "\\1", s, perl = TRUE)
+    nm <- sub(paste0("(?s)^.*\n[ \\t]*", .tr_ref_re, "\\s*$"), "\\1", s, perl = TRUE)
     v <- env[[nm]]
     if (nm %in% names(env) && !nm %in% shadow &&
         (is.null(v) || inherits(v, "tfl_unset") || !nzchar(trimws(.tr_as_text(v))))) {
