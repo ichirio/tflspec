@@ -284,7 +284,10 @@ ggplot_add.tfl_km_below <- function(object, plot, object_name) {
   cmp_rows <- list()
   cols <- list()
   add_group <- function(s, g, ref, txt) {
-    cmp_rows[[length(cmp_rows) + 1L]] <<- structure(compare(c(sprintf("%s, %s vs %s", labs[[s]], group_labels(g), group_labels(ref)), txt)), role = "group")
+    # (the p-value's row names its pair only when the data have more than two groups)
+    lab <- if (identical(s, "pvalue") && length(full) <= 2L) labs[[s]] else
+      sprintf("%s, %s vs %s", labs[[s]], group_labels(g), group_labels(ref))
+    cmp_rows[[length(cmp_rows) + 1L]] <<- structure(compare(c(lab, txt)), role = "group")
     key <- paste(s, ref)
     if (is.null(cols[[key]])) cols[[key]] <<- list(head = sprintf("%s\nvs %s", labs[[s]], group_labels(ref)), cells = character())
     cols[[key]]$cells[[g]] <<- txt
