@@ -340,6 +340,10 @@ rate_plot <- function(ard, params = list(), codelists = NULL) {
   bare <- ggplot2::theme(axis.text = ggplot2::element_blank(), axis.ticks = ggplot2::element_blank(),
                          axis.title = ggplot2::element_blank(), panel.border = ggplot2::element_blank(),
                          panel.grid = ggplot2::element_blank(), axis.line = ggplot2::element_blank())
+  # one coordinate setting for both figures: a panel clipped at its edge draws
+  # its frame half as thick as one that is not (the right figure is not, its
+  # favours texts lie below it)
+  coord <- ggplot2::coord_cartesian(clip = "off")
   at0 <- (0 - sh$rd[1L]) / diff(sh$rd)
   lines <- if (is.null(p$favours)) 0 else max(lengths(strsplit(
     unlist(.fig_favours_text(p$favours, at0, base_size, panel_in)), "\n", fixed = TRUE)))
@@ -373,7 +377,7 @@ rate_plot <- function(ard, params = list(), codelists = NULL) {
     ggplot2::scale_colour_manual(values = cols, breaks = arms, labels = arm_lab, name = ttl) +
     ggplot2::scale_x_continuous(limits = sh$rate, breaks = p$rate_breaks %||% ggplot2::waiver(),
                                 oob = function(x, ...) x) +
-    yscale(labels = NULL) +
+    yscale(labels = NULL) + coord +
     ggplot2::labs(x = .fig_wrap_title(p$rate_label, w[1L]), y = NULL) +
     theme_all + xtitle +
     ggplot2::theme(axis.text.y = ggplot2::element_blank(), axis.ticks.y = ggplot2::element_blank())
@@ -388,7 +392,7 @@ rate_plot <- function(ard, params = list(), codelists = NULL) {
   right <- right +
     ggplot2::scale_x_continuous(limits = sh$rd, breaks = p$risk_diff_breaks %||% ggplot2::waiver(),
                                 oob = function(x, ...) x, expand = ggplot2::expansion(0)) +
-    yscale(labels = NULL) + ggplot2::coord_cartesian(clip = "off") +
+    yscale(labels = NULL) + coord +
     ggplot2::labs(x = .fig_wrap_title(p$risk_diff_label %||% paste("Risk difference (%)", ci), w[2L]), y = NULL) +
     theme_all + xtitle +
     ggplot2::theme(axis.text.y = ggplot2::element_blank(), axis.ticks.y = ggplot2::element_blank())

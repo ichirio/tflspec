@@ -440,3 +440,9 @@ test_that("SR1410 f_rate_plot: shapes keyed by the groups' labels go to the grou
   expect_identical(length(unique(shp("label"))), 2L)
   expect_error(rp_labelled("  shapes: {Drug Q: square}"), "`shapes` names \"Drug Q\": the groups of TRT01A are")
 })
+
+test_that("SR1064 rate_plot: the two figures side by side clip alike, so their frames are the same line", {
+  skip_if_not_installed("patchwork")
+  g <- rate_plot(rp_fake(c("T1", "T2"), 1:2, 2:1, rp_rd(c(0.1, -0.1))), rp_p)
+  expect_identical(rp_part(g, 2L)$coordinates$clip, rp_part(g, 3L)$coordinates$clip)
+})
