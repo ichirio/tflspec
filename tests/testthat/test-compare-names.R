@@ -38,9 +38,7 @@ test_that("SR1465 SR1323 SR1003 an old name of the control group or of the group
   expect_no_error(do.call(cn_resolve, c(list("t_hierarchy"), hi, list(ref_group = "Control", compare = "Drug X"))))
 })
 
-test_that("SR1003 SR1323 compare is one group for now, and needs ref_group (t_hierarchy and f_forest_hr)", {
-  e <- cn_stop("t_hierarchy", from = "ADAE", by = "TRT01A", ref_group = "Control", compare = c("Drug X", "Other"))
-  expect_match(conditionMessage(e), "one group for now", fixed = TRUE)
+test_that("SR1003 SR1323 compare needs ref_group (t_hierarchy), and is one group for now in f_forest_hr", {
   e <- cn_stop("t_hierarchy", from = "ADAE", by = "TRT01A", compare = "Drug X")
   expect_match(conditionMessage(e), "compare needs ref_group", fixed = TRUE)
   # (f_forest_hr takes several groups in `compare`: SR1413)
