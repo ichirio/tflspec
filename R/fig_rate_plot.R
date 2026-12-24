@@ -213,7 +213,7 @@ rate_plot <- function(ard, params = list(), codelists = NULL) {
       # (one comparison: the heading as always; several: each names its two groups)
       head <- if (K == 1L) p$risk_diff_header %||% paste("Risk difference (%)", ci) else {
         paste0(arm_text(cmps[[k]]), " vs ", arm_text(dat$ref),
-               if (is.null(p$risk_diff_header)) paste(" (%)", ci) else paste0(": ", p$risk_diff_header))
+               if (!is.null(p$risk_diff_header)) paste0(": ", p$risk_diff_header))
       }
       cols[[head]] <- txt
     }
@@ -427,6 +427,8 @@ rate_plot <- function(ard, params = list(), codelists = NULL) {
     rep_len(unname(tfl_fig_palettes()[["treatment"]]), length(arms)), arms)
   K <- length(cmps)
   point <- as.numeric(opt("point_size", 2.5))
+  # (several comparisons: smaller points, the marks of a row lie close)
+  if (K > 1L) point <- min(point, 2)
   ttl <- if (nzchar(p$legend_title)) p$legend_title
   left <- ggplot2::ggplot(long, ggplot2::aes(x = .data$pct, y = .data$y, colour = .data$arm))
   # (several comparisons: a marker shape for each group, in both figures, as
@@ -457,7 +459,11 @@ rate_plot <- function(ard, params = list(), codelists = NULL) {
     if (K > 1L) r$grp <- factor(cmps[[k]], levels = arms)
     r
   }))
-  opt_rd <- if (K > 1L) function(k, d) if (k == "errorbar_width") min(as.numeric(opt(k, d)), 0.6 * step) else opt(k, d) else opt
+  opt_rd <- if (K > 1L) function(k, d) {
+    if (k == "errorbar_width") min(as.numeric(opt(k, d)), 0.6 * step)
+    else if (k == "point_size") min(as.numeric(opt(k, d)), 2)
+    else opt(k, d)
+  } else opt
   right <- .fig_interval_layers(ggplot2::ggplot(rd, ggplot2::aes(x = .data$estimate, y = .data$y)),
                                 rd, ref = 0, opt = opt_rd, by_group = K > 1L)
   if (K > 1L) {
