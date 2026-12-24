@@ -175,9 +175,10 @@
 #' `message:` (text, `"{name}"` filled in).  The items are worked out in
 #' order once `derive:` is; when an item's `fail` is something (the `if:`
 #' rule), resolving stops with `<template>: <message>`.  An item may also
-#' list `args:`, the params the rule asks for (one of them is enough): it
-#' then stops with the error of a required argument left empty (class
-#' `tflspec_template_args_missing`, the one a screen shows as a note).  An
+#' list `args:`, the params the rule asks for (one of them is enough): when
+#' all of them are empty, it stops with the error of a required argument left
+#' empty (class `tflspec_template_args_missing`, the one a screen shows as a
+#' note); with one of them filled in it is a plain stop with the message.  An
 #' unknown key, a missing `fail` or `message`, or a `check:` that is not a
 #' list stops too.
 #' An operation inside `then`/`else` is not worked out: derive a name for it
@@ -729,9 +730,12 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
     x <- .tr_derive_one(it$fail, env, paste0(at, " fail"), params, origins, labels)
     if (.tr_is_something(x)) {
       msg <- paste0(who, ": ", template, ": ", .tr_fill(it$message, env))
-      # (`args`: the arguments the rule asks for, one of them enough -- the
-      # error a GUI reads as a note on them, as a required argument's)
-      if (length(args)) .tpl_args_missing_stop(msg, template, args, any = TRUE)
+      # (`args`: the arguments the rule asks for, one of them enough.  All of
+      # them empty: the error a GUI reads as a note to fill one in, as a
+      # required argument's.  One filled in: the rule refuses what is there,
+      # and its message says why)
+      empty <- !vapply(args, function(a) .tr_is_something(env[[a]]), NA)
+      if (length(args) && all(empty)) .tpl_args_missing_stop(msg, template, args, any = TRUE)
       stop(msg, call. = FALSE)
     }
   }

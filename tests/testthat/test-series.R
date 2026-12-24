@@ -48,7 +48,7 @@ series_test_demog <- c(
   "    from: ADSL",
   "    population: !series population_safety")
 
-test_that("tfl_series_dir() finds a series in dir, then the option", {
+test_that("SR0278 SR0277 tfl_series_dir() finds a series in dir, then the option", {
   root <- series_test_root()
   on.exit(unlink(root, recursive = TRUE), add = TRUE)
   a <- file.path(root, "a")
@@ -141,7 +141,7 @@ test_that(".series_resolve() replaces the tags and records the origins", {
   expect_identical(attr(rr, "origins")[["a"]], "report")
 })
 
-test_that("!series without a value stops, naming the template and the key", {
+test_that("SR0092: !series without a value stops, naming the template and the key", {
   root <- series_test_root()
   on.exit(unlink(root, recursive = TRUE), add = TRUE)
   series_test_make(root)

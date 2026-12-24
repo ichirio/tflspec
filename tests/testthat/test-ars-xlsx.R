@@ -37,7 +37,7 @@ read_sheet <- function(f, s) {
                 stringsAsFactors = FALSE)
 }
 
-test_that("the reporting event is written as CDISC's Excel template", {
+test_that("SR0666 the reporting event is written as CDISC's Excel template", {
   skip_if_not_installed("writexl")
   skip_if_not_installed("readxl")
   rs <- list(titles = xlsx_df(list(output_id = "DM", line = "1",

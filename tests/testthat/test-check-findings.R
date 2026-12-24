@@ -226,6 +226,12 @@ test_that("SR1411 a finding on a data row names the data rows' sheet and the row
   k <- tfl_check_findings(d, "X-ADD")
   k <- k[k$rule == "K32", ]
   expect_identical(c(k$area, k$sheet, k$row), c("ard", "analysis_data", "adsl_old"))
+  # (the template's row given again with another analysis set than its argument)
+  f <- file.path(d, "spec", "outputs", "X-ADD.yml")
+  writeLines(sub("where: !r AGE >= 65", "population: ITT", sub("adsl_old", "adsl_sub", readLines(f)), fixed = TRUE), f)
+  k <- tfl_check_findings(d, "X-ADD")
+  k <- k[grepl("the report's own row adsl_sub", k$message, fixed = TRUE), ]
+  expect_identical(c(k$area, k$sheet, k$row, k$field), c("ard", "analysis_data", "adsl_sub", "population"))
 })
 
 test_that("SR1411 the place of every kind of finding on a data row or an analysis", {
@@ -238,4 +244,5 @@ test_that("SR1411 the place of every kind of finding on a data row or an analysi
   expect_identical(at("template", "data: adsl_sub"), p("analysis_data", "adsl_sub", ""))
   expect_identical(at("template", "analysis: A, B: data"), p("analyses", "A", "data"))
   expect_identical(at("data", "data$population"), p("analysis_data", "", "population"))
+  expect_identical(at("data", "data$adsl_sub"), p("analysis_data", "adsl_sub", "population"))
 })
