@@ -211,6 +211,23 @@ lab_grade_shift <- function(data, direction, param = NULL, param_var = "PARAMCD"
   d
 }
 
+# The groups' values with their number of subjects, "Placebo (N=78)", for a
+# table that prints a group as a row heading (the column header's N is not
+# there): the column `by` of `data`, the levels (the order) kept, the N from
+# `subjects`, the data the N counts (one row a subject, the analysis set).
+#   rec |> group_with_n("TRT01A", adsl_sub)
+group_with_n <- function(data, by, subjects) {
+  if (!by %in% names(data) || !by %in% names(subjects)) {
+    stop(sprintf("group_with_n(): `%s` is a column of the records and of the subjects.", by), call. = FALSE)
+  }
+  x <- data[[by]]
+  lv <- if (is.factor(x)) levels(x) else sort(unique(as.character(x[!is.na(x)])))
+  n <- table(factor(as.character(subjects[[by]]), levels = lv))
+  lab <- paste0(lv, " (N=", as.integer(n), ")")
+  data[[by]] <- factor(lab[match(as.character(x), lv)], levels = lab)
+  data
+}
+
 # The rows that have a group: no missing value (or blank) in any of the
 # columns given, as the tables count a subject with none in no group.
 #   dplyr::mutate(data, SEX = missing_level(SEX, "Missing", in_group(TRT01A)))
