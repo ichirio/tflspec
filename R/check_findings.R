@@ -279,7 +279,12 @@ tfl_check_key <- function(study, output_id = NULL, reports = NULL) {
         k <- regmatches(item, regexec("^(population|record|dataset)s? ?(.*)$", item))[[1L]]
         place("data", if (length(k) && identical(k[2L], "population")) "populations" else "datasets",
               if (length(k)) k[3L] else "", "")
-      } else place("ard", "analysis_data", "", sub("^(data|toc)([$]|$)", "", item))
+      } else {
+        # (`data$adsl_sub`: the analysis set of a row the report has)
+        f <- sub("^(data|toc)([$]|$)", "", item)
+        own <- f %in% as.character(unlist(lapply(.data_rows(report), function(e) e[["id"]])))
+        place("ard", "analysis_data", if (own) f else "", if (own) "population" else f)
+      }
     },
     codelists = place("codelists", "codelists", sub("^codelists: ?", "", item), ""),
     report = place("spec", "report", "", item),
