@@ -87,7 +87,7 @@ test_that("check: t_hierarchy's and f_km's rules on filled arguments say what is
   }
   hier <- function(...) stop_of("t_hierarchy", from = "ADAE", hierarchy = c("AEBODSYS", "AEDECOD"), ...)
   refused <- list(
-    "compare is one group for now" = hier(by = "TRT01A", ref_group = "Placebo", compare = c("Drug X", "Drug Y")),
+    "event_count and worst_var" = hier(by = "TRT01A", event_count = TRUE, worst_var = "AESEV"),
     "compare needs ref_group" = hier(by = "TRT01A", compare = "Drug X"),
     "ref_group takes one by variable" = hier(by = c("TRT01A", "SEX"), ref_group = "Placebo"),
     "event_count and ref_group" = hier(by = "TRT01A", event_count = TRUE, ref_group = "Placebo"),

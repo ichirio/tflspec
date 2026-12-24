@@ -46,6 +46,9 @@ test_that("SR1401: a header equal to the automatic one is unedited; a changed on
   expect_true(tfl_col_header_unedited(r, study = ch_study))
   r$template$col_header <- tflspec:::.ch_cells(tfl_col_header_auto(r, study = ch_study))
   expect_true(tfl_col_header_unedited(r, study = ch_study))
+  # (a cell with no text, written as `text: ''`)
+  r$template$col_header[[1L]]$text <- ""
+  expect_true(tfl_col_header_unedited(r, study = ch_study))
   r$template$col_header[[3L]]$text <- "Variable"
   expect_false(tfl_col_header_unedited(r, study = ch_study))
   # a second by: the edited text stays, the first by gets its line
@@ -111,7 +114,7 @@ test_that("SR1402: the line rule is reachable from tflplanner (.ch_frame, .ch_li
   expect_identical(ln$variable, c("TRT01A", "SEX"))
 })
 
-test_that("SR1400, SR1402: a child template's default header is used when it fits, the automatic one when it does not; the report's own wrong header stops", {
+test_that("SR1400, SR1402, SR1407: a child template's default header is used when it fits, the automatic one when it does not; the report's own wrong header stops", {
   st <- withr::local_tempdir("chc")
   writeLines(c("spec_version: 3", "study_id: STUDY-CH"), file.path(st, "study.yml"))
   copy_series_templates(st, "tflspec_v1/t_shift")

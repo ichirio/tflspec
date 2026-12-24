@@ -391,7 +391,7 @@
 # The known name closest to `k` (2 edits or fewer, or one the start of the
 # other), NA when none is close
 .near_name <- function(k, known) {
-  if (!length(known)) return(NA_character_)
+  if (!length(known) || length(k) != 1L || is.na(k)) return(NA_character_)
   # (the edits a typo may have scale with the key: a short key one letter
   # added or dropped -- a letter changed makes another word, `date` / `data`
   # --, a longer one two edits)
