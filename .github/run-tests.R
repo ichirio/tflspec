@@ -8,6 +8,10 @@
 # exit status 1 if anything failed or errored, a worker died, or a file has no
 # result.  Run from the package's root:  Rscript .github/run-tests.R
 # (Rscript .github/run-tests.R worker <dir> <id> is the worker.)
+# Environment: TEST_PROCS (processes, default 4); TEST_FILES (only these files,
+# names separated by spaces or commas; default every test-*.R);
+# TEST_ERROR_WARNINGS=true (a warning that starts with "Error in " counts as a
+# problem: an error of shiny's server under testServer() is only that).
 
 args <- commandArgs(TRUE)
 pkg <- read.dcf("DESCRIPTION", fields = "Package")[1L, 1L]
@@ -67,6 +71,9 @@ if (length(args) && identical(args[1L], "worker")) {
           say("ERROR", f, t$test, if (length(x$srcref)) x$srcref[1L] else "", one_line(conditionMessage(x)))
         } else if (inherits(x, "expectation_skip")) {
           ns <- ns + 1L
+        } else if (identical(Sys.getenv("TEST_ERROR_WARNINGS"), "true") && inherits(x, "expectation_warning") &&
+                   grepl("^Error in ", conditionMessage(x))) {
+          say("HIDDEN", f, t$test, "", one_line(conditionMessage(x)))
         }
       }
     }
@@ -79,6 +86,12 @@ if (length(args) && identical(args[1L], "worker")) {
 nproc <- suppressWarnings(as.integer(Sys.getenv("TEST_PROCS", "4")))
 if (is.na(nproc) || nproc < 1L) nproc <- 4L
 files <- sort(list.files(tdir, "^test-.*[.][Rr]$"))
+only <- Sys.getenv("TEST_FILES")
+if (nzchar(only)) {
+  only <- unique(strsplit(trimws(only), "[ ,\n]+")[[1L]])
+  if (length(setdiff(only, files))) stop("no such test file: ", paste(setdiff(only, files), collapse = ", "))
+  files <- sort(only)
+}
 if (!length(files)) stop("no test files in ", tdir)
 # the biggest first (a file's size stands for its time)
 size <- file.size(file.path(tdir, files))
@@ -130,7 +143,7 @@ done <- res[kind == "DONE"]
 done_files <- vapply(done, `[`, "", 2L)
 num <- function(i) sum(vapply(done, function(p) as.numeric(p[i]), 0))
 problems <- character()
-for (p in res[kind %in% c("FAILED", "ERROR")]) {
+for (p in res[kind %in% c("FAILED", "ERROR", "HIDDEN")]) {
   problems <- c(problems, sprintf("%s: %s | %s (line %s): %s", p[1L], p[2L], p[3L], p[4L], p[5L]))
 }
 for (p in res[kind == "FILE-ERROR"]) {
