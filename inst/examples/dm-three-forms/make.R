@@ -40,6 +40,9 @@ writeLines(c("rounding: sas", "tokens: {COMPANY: Sample Pharma, STATUS: DRAFT}")
 dir.create(file.path(d, "spec", "series"), recursive = TRUE, showWarnings = FALSE)
 invisible(file.copy(system.file("series", "tflspec_v1", package = "tflspec"),
           file.path(d, "spec", "series"), recursive = TRUE, overwrite = TRUE))
+# (the footer names this program without its folder: these files are shipped)
+page <- file.path(d, "spec", "series", "tflspec_v1", "templates", "page_standard.yml")
+writeLines(sub("{PROGRAM_FULL}", "{PROGRAM_NAME}", readLines(page), fixed = TRUE), page)
 invisible(file.copy(file.path("spec", paste0(ids, ".yml")), file.path(d, "spec", "outputs"), overwrite = TRUE))
 st <- tfl_read_study_spec(d)
 
@@ -70,6 +73,6 @@ for (id in ids) {
   plan <- suppressWarnings(suppressMessages(tfl_content_run(o, a, study = st)))
   doc <- tfl_report(o, content = plan, study = st)
   suppressMessages(rtfreporter::generate_rtfreport(doc, file.path(to, "output", paste0(id, ".rtf")),
-                                                   overwrite = TRUE))
+                                                   overwrite = TRUE, program = "make.R"))
 }
 setwd(old)

@@ -113,3 +113,26 @@ test_that("`!series` values come from the series.yml beside the template's own s
   writeLines(sub("^  missing_label: .*$", "  missing_label: FROM-B", sy), file.path(dB, "series.yml"))
   expect_identical(cx_lab(cx_labs(tfl_template_resolve(rp, study = cx_study))[[1L]], "SEX"), "FROM-B")
 })
+
+test_that("SR0869 SR0461 a report adds data and analysis rows to the template's, and a row of the same id replaces it", {
+  root <- withr::local_tempdir()
+  cx_series(root, templates = list(two = cx_two))
+  withr::local_options(tflspec.series_dir = root)
+  f <- withr::local_tempfile(fileext = ".yml")
+  writeLines(c(cx_head("T-2", "cxs/two"),
+               "data:", "  - id: adsl_sub", "    from: ADSL", "    population: ITT",
+               "  - id: adsl_all", "    from: ADSL",
+               "analysis:",
+               "  - id: CAT", "    method: categorical", "    data: adsl_sub", "    by: [ARM]", "    variables: [SEX]",
+               "  - id: NEW", "    method: categorical", "    data: adsl_all", "    by: [ARM]", "    variables: [RACE]"), f)
+  r <- tfl_template_resolve(tflspec:::.output_to_list(tfl_read_output(f)), study = cx_study)
+  ids <- function(x) vapply(x, function(a) a$id, "")
+  # data: the template's row replaced (same id), the report's new one added
+  expect_setequal(ids(r$ard$analysis_data), c("adsl_sub", "adsl_all"))
+  expect_identical(Filter(function(a) a$id == "adsl_sub", r$ard$analysis_data)[[1L]]$population, "ITT")
+  # analysis: the template's CAT replaced, its CI kept, the report's NEW added
+  expect_setequal(ids(r$ard$analyses), c("CAT", "CI", "NEW"))
+  cat1 <- Filter(function(a) a$id == "CAT", r$ard$analyses)[[1L]]
+  expect_identical(unlist(cat1$by), "ARM")
+  expect_identical(unlist(cat1$variables), "SEX")
+})

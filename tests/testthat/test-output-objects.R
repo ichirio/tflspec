@@ -179,7 +179,7 @@ test_that("the default name of a new object: <dataset>_sub, <kind>_<n>, the stag
                    c(plan = "plan", content = "content", doc = "doc"))
 })
 
-test_that("check: a figure's name nothing above makes; a name below, twice, a dataset's; unused", {
+test_that("SR0429 SR0431 check: a figure's name nothing above makes; a name below, twice, a dataset's; unused", {
   expect_identical(nrow(tflspec:::.check_object_rows(oo_figure(), "F-1")), 0L)
   p <- tflspec:::.check_object_rows(oo_figure("[km, riks]"), "F-1")
   # (and risk, which nothing uses now: a note)
