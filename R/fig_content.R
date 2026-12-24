@@ -1254,6 +1254,11 @@ tfl_plot <- function(name, items = list(), from = "own", input = NULL, form = c(
   syms <- .fig_plot_name(vapply(plots, `[[`, "", "name"))
   fns <- vapply(compose, function(it) .schema_fn_name(it$fn), "")
   w <- compose[fns == "wrap_plots"]
+  if (length(w) > 1L) {
+    stop("a figure of named plots (", name, "): the arrangement (`wrap_plots`) is the template's ",
+         "and cannot be replaced by a `wrap_plots` of the report yet; take it out of the report ",
+         "(its `plot_layout` and the other items can still be added).", call. = FALSE)
+  }
   first <- if (length(w)) {
     a <- w[[1L]]$args %||% list()
     # (by a design's letter, A = p_km, as the content names them)

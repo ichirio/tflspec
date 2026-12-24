@@ -91,9 +91,10 @@
 .tpl_and <- function(...) {
   x <- vapply(Filter(function(v) length(v) && !is.na(v[1L]) && nzchar(v[1L]), list(...)),
               function(v) as.character(v)[1L], "")
-  if (length(x) < 2L) return(if (length(x)) x)
-  # (an item's `# comment` would run on over the `&` and the items after it)
+  # (an item's `# comment` would run on over the `&` and the items after it,
+  # or over the `)` the program writes after a single condition)
   x <- vapply(x, .r_no_comments, "")
+  if (length(x) < 2L) return(if (length(x)) unname(x))
   x <- vapply(x, function(v) {
     e <- tryCatch(str2lang(v), error = function(err) NULL)
     if (is.call(e) && as.character(e[[1L]]) %in% c("|", "||")) sprintf("(%s)", v) else v
