@@ -235,6 +235,64 @@ test_that("SR0999 SR1000 SR1002 t_hierarchy: risk_diff adds the RD analyses, a d
   }
 })
 
+# A study of three groups: every third subject of the sample's Drug X in a third group, Drug Y
+# (ADSL's and ADAE's TRT01A, TRTA the same)
+hier_study3 <- function(d) {
+  hier_study(d)
+  for (x in c("adsl", "adae")) {
+    a <- getExportedValue("tflspec", x)
+    drugy <- a$USUBJID %in% unique(tflspec::adsl$USUBJID[tflspec::adsl$TRT01A == "Drug X"])[c(TRUE, FALSE, FALSE)]
+    a$TRT01A[drugy] <- "Drug Y"
+    haven::write_xpt(tflspec:::.ai_chr(a), file.path(d, "adam", paste0(x, ".xpt")))
+  }
+  d
+}
+
+test_that("SR1464 t_hierarchy: a difference column for each group compared, each the one comparison's numbers", {
+  hier_skip()
+  skip_if_not_installed("ratesci")
+  d <- hier_study3(file.path(tempdir(), "hier-rd3"))
+  on.exit(unlink(d, recursive = TRUE))
+  cl <- c("  TRT01A:", "    - value: Control", "    - value: Drug X", "    - value: Drug Y")
+  rep3 <- function(id, tpl) { r <- hier_report(id, tpl, hier_teae); i <- grep("^codelists:", r); c(r[seq_len(i)], cl, r[-seq_len(i + 3L)]) }
+  two <- hier_run(d, "H-12", rep3("H-12", c(hier_tpl, "  ref_group: Control", "  compare: [Drug X, Drug Y]")))
+  x <- as.data.frame(two$ard)
+  rd <- x[x$analysis_id == "RD_ANY", ]
+  expect_setequal(unique(rd$COMPARISON), c("Drug X - Control", "Drug Y - Control"))
+  # (each pair: the numbers of the group's and the control group's counts, as ratesci gives them)
+  s <- x[x$analysis_id == "ANY" & x$variable == "..ard_hierarchical_overall..", ]
+  val <- function(arm, nm) as.numeric(unlist(s$stat[hier_chr(s$group1_level) %in% arm & s$stat_name == nm]))
+  for (g in c("Drug X", "Drug Y")) {
+    est <- as.numeric(unlist(rd$stat[rd$COMPARISON == paste(g, "- Control") & rd$stat_name == "estimate"]))
+    expect_equal(est, val(g, "n") / val(g, "N") - val("Control", "n") / val("Control", "N"))
+    ci <- ratesci::moverci(val(g, "n"), val(g, "N"), val("Control", "n"), val("Control", "N"),
+                           contrast = "RD", type = "wilson")$estimates
+    expect_equal(as.numeric(unlist(rd$stat[rd$COMPARISON == paste(g, "- Control") & rd$stat_name == "conf.low"])),
+                 unname(ci[1, "lower"]))
+  }
+  # (the heading: each pair's names over the same two lines; one column's width each)
+  txt <- paste(readLines(two$rtf, warn = FALSE), collapse = "\n")
+  expect_match(txt, "Drug X - Control", fixed = TRUE)
+  expect_match(txt, "Drug Y - Control", fixed = TRUE)
+  # (one comparison, in a study of three groups: no pair's column, the table as with two groups)
+  one <- hier_run(d, "H-13", rep3("H-13", c(hier_tpl, "  ref_group: Control", "  compare: [Drug Y]")))
+  expect_false("COMPARISON" %in% names(as.data.frame(one$ard)))
+  expect_false(grepl("Drug Y - Control", paste(readLines(one$rtf, warn = FALSE), collapse = ""), fixed = TRUE))
+  y <- as.data.frame(one$ard); y <- y[y$analysis_id == "RD_ANY", ]
+  expect_identical(y$stat, rd$stat[rd$COMPARISON == "Drug Y - Control"])
+  # (with a Total column, a page_by and min_pct the pairs are the same numbers)
+  tot <- hier_run(d, "H-14", rep3("H-14", c(hier_tpl, "  ref_group: Control", "  compare: [Drug X, Drug Y]",
+                                             "  total: true", "  min_pct: 5")), rtf = FALSE)
+  tx <- as.data.frame(tot$ard)
+  expect_setequal(unique(tx$COMPARISON[tx$analysis_id == "RD_ANY"]), c("Drug X - Control", "Drug Y - Control"))
+  expect_identical(tx$stat[tx$analysis_id == "RD_ANY" & tx$COMPARISON == "Drug Y - Control"],
+                   rd$stat[rd$COMPARISON == "Drug Y - Control"])
+  # (compare not written, three groups: the stop names them)
+  e <- tryCatch(hier_run(d, "H-15", rep3("H-15", c(hier_tpl, "  ref_group: Control")), rtf = FALSE), error = conditionMessage)
+  expect_match(e, "write the groups compared with the control group (Control) in `compare`", fixed = TRUE)
+  expect_match(e, "Drug X, Drug Y", fixed = TRUE)
+})
+
 # a code list of AESEV, in `ord`'s order
 hier_sev_cl <- function(ord) c("  AESEV:", paste0("    - value: ", ord))
 
@@ -398,8 +456,7 @@ test_that("SR1003 SR1007 SR1008 SR1009 t_hierarchy: the risk difference and the 
                                         worst_var = "AESEV")), "worst_var")
   # (the groups: checked when the template is resolved, naming the argument)
   expect_error(tfl_template_resolve(rep(compare = "Drug X")), "compare needs ref_group")
-  expect_error(tfl_template_resolve(rep(ref_group = "Control", compare = c("Drug X", "Other"))),
-               "one group for now")
+  expect_no_error(tfl_template_resolve(rep(ref_group = "Control", compare = c("Drug X", "Other"))))
   expect_no_error(tfl_template_resolve(rep(ref_group = "Control", compare = "Drug X")))
   # (off: no RD analysis, no `worst` in the count's call)
   r <- tfl_template_resolve(rep())

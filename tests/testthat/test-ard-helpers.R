@@ -437,18 +437,47 @@ test_that("SR1323 ard_risk_diff(): compare not written is the other group of two
   e <- helper_env()
   x <- subj_ard()
   two <- x$ard
-  lv <- unique(stats::na.omit(unlist(two$group1_level)))
+  lv <- unique(stats::na.omit(as.character(unlist(lapply(two$group1_level, as.character)))))
   # (the data's groups: one of them the control group)
   if (length(lv) == 2L) {
     same <- function(a, b) expect_identical(as.data.frame(a)$stat, as.data.frame(b)$stat)
     same(e$ard_risk_diff(two, lv[[2L]]), e$ard_risk_diff(two, lv[[2L]], lv[[1L]]))
   } else {
     msg <- tryCatch(e$ard_risk_diff(two, lv[[length(lv)]]), error = function(er) conditionMessage(er))
-    expect_match(msg, "write the group compared with the control group", fixed = TRUE)
+    expect_match(msg, "write the groups compared with the control group", fixed = TRUE)
     for (g in lv) expect_match(msg, g, fixed = TRUE)
   }
-  expect_error(e$ard_risk_diff(two, "Control", c("Drug X", "Placebo")), "one group for now")
   expect_error(e$ard_risk_diff(two, "Control", "Control"), "the control group itself")
+  expect_error(e$ard_risk_diff(two, "Control", c("Drug X", "Drug X")), "twice")
+})
+
+# three groups: a third one of the safety set's subjects
+subj_ard3 <- function() {
+  d <- adsl[adsl$SAFFL == "Y", ]
+  d$TRT01A <- factor(c("Drug X", "Control", "Drug Y")[seq_len(nrow(d)) %% 3L + 1L], levels = c("Control", "Drug X", "Drug Y"))
+  d$FEM <- ifelse(d$SEX == "F", "Y", "N")
+  d$OLD <- ifelse(d$AGE >= 65, "Y", "N")
+  cards::ard_tabulate_value(d, by = TRT01A, variables = c(FEM, OLD), value = list(FEM = "Y", OLD = "Y"))
+}
+
+test_that("SR1464 ard_risk_diff(): several groups compared are a pair each, as one comparison is, named by a column", {
+  skip_if_not_installed("cards")
+  skip_if_not_installed("ratesci")
+  e <- helper_env()
+  a3 <- subj_ard3()
+  one <- e$ard_risk_diff(a3, "Control", "Drug X")
+  y <- e$ard_risk_diff(a3, "Control", "Drug Y")
+  both <- as.data.frame(e$ard_risk_diff(a3, "Control", c("Drug X", "Drug Y")))
+  # (one comparison: no column of the pair, the rows as ever)
+  expect_false("COMPARISON" %in% names(one))
+  expect_identical(unique(both$COMPARISON), c("Drug X - Control", "Drug Y - Control"))
+  same <- function(a, b) expect_identical(as.data.frame(a)$stat, as.data.frame(b)$stat)
+  same(both[both$COMPARISON == "Drug X - Control", ], one)
+  same(both[both$COMPARISON == "Drug Y - Control", ], y)
+  # (not written, with three groups: the groups are named)
+  msg <- tryCatch(e$ard_risk_diff(a3, "Control"), error = function(er) conditionMessage(er))
+  expect_match(msg, "write the groups compared with the control group (Control) in `compare`", fixed = TRUE)
+  expect_match(msg, "Drug X, Drug Y", fixed = TRUE)
 })
 
 test_that("SR1011 SR1012 SR1016 SR1017 ard_risk_diff(): a subjects ARD gives each condition's difference and interval, as ratesci does, Total unused", {
@@ -532,7 +561,7 @@ test_that("SR1018 ard_risk_diff(): the nested counts' result is as it was before
   expect_true(all(r$context == "diff_hierarchical"))
   expect_gt(nrow(r), 30L)
   # (and a subjects ARD beside it adds its rows, the nested rows unchanged)
-  both <- as.data.frame(e$ard_risk_diff(dplyr::bind_rows(a, subj_ard()$ard), c("Drug X", "Control")))
+  both <- as.data.frame(e$ard_risk_diff(dplyr::bind_rows(a, subj_ard()$ard), "Control", "Drug X"))
   expect_identical(both[both$context == "diff_hierarchical", ], as.data.frame(r), ignore_attr = TRUE)
 })
 

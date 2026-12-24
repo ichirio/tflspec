@@ -849,8 +849,11 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   ind <- .tr_option(d$indent, "")
   if (!nzchar(k) || !nzchar(v)) stop(where, ": pairs takes key: and value:, a column each.", call. = FALSE)
   if (is.data.frame(x)) x <- lapply(seq_len(nrow(x)), function(i) as.list(x[i, , drop = FALSE]))
+  # (a derive's list of rows beside rows made by each: -- its rows in the list, not a list in it)
+  rows <- list()
+  for (e in x) rows <- c(rows, if (is.list(e) && is.null(names(e)) && length(e)) e else list(e))
   out <- list()
-  for (e in x) {
+  for (e in rows) {
     if (!is.list(e) || is.null(names(e))) {
       stop(where, ": pairs reads a table, a row a map of its columns.", call. = FALSE)
     }

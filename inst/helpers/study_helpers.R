@@ -1448,9 +1448,12 @@ ard_hierarchical_worst <- function(data, variables, worst, denominator, id, by =
 # the counts' rows dropped (a subjects' difference is context
 # "diff_subjects").  A row an arm has no n for counts 0 there; an arm whose
 # N is 0 or missing gives NA, no error.  `ref_group`: the control group, a
-# level of the by column; `compare`: the group compared with it (one for
-# now): the difference is `compare` minus `ref_group`.  Not written: with two
-# groups the other one; with three or more groups a stop that names them.
+# level of the by column; `compare`: the groups compared with it, the
+# difference of each is that group minus `ref_group`.  Not written: all the
+# groups but the control group (two groups only; with three or more the
+# groups are written, the table's columns being made for them).  With one comparison the rows are as they
+# were; with several each row's column COMPARISON names its pair ("Drug A -
+# Placebo"), the pairs one after the other in the order of `compare`.
 # method "newcombe":
 # Newcombe's hybrid score interval (ratesci::moverci(type = "wilson"), the
 # MOVER-Wilson interval).  The rows are cards::diff_ard_hierarchical()'s
@@ -1466,13 +1469,12 @@ ard_risk_diff <- function(ard, ref_group, compare = NULL, method = "newcombe", c
   if (length(ref_group) != 1L || is.na(ref_group)) {
     stop("ard_risk_diff(): `ref_group` is the control group, one level of the by column.", call. = FALSE)
   }
-  if (length(compare) > 1L) {
-    stop("ard_risk_diff(): `compare` is one group for now (one comparison); ", length(compare), " are given.",
+  if (ref_group %in% compare) {
+    stop("ard_risk_diff(): `compare` (", ref_group, ") is the control group itself; name another group.",
          call. = FALSE)
   }
-  if (length(compare) && identical(compare, ref_group)) {
-    stop("ard_risk_diff(): `compare` (", compare, ") is the control group itself; name another group.",
-         call. = FALSE)
+  if (anyDuplicated(compare)) {
+    stop("ard_risk_diff(): `compare` names ", compare[duplicated(compare)][1L], " twice.", call. = FALSE)
   }
   if (!requireNamespace("ratesci", quietly = TRUE)) {
     stop("ard_risk_diff(): the risk difference's interval needs the package ratesci; ",
@@ -1509,77 +1511,88 @@ ard_risk_diff <- function(ard, ref_group, compare = NULL, method = "newcombe", c
   if (!any(has)) {
     lv <- unique(stats::na.omit(one(ard[[paste0(gk[1L], "_level")]][on])))
     stop("ard_risk_diff(): ", paste(need, collapse = " and "), if (length(need) > 1L) " are not both" else " is not",
-         " a level", if (length(need) > 1L) "s", " of the by column (", paste(lv, collapse = ", "), ").", call. = FALSE)
+         if (length(need) > 1L) " levels" else " a level", " of the by column (", paste(lv, collapse = ", "), ").", call. = FALSE)
   }
   byk <- gk[has][1L]
   byl <- paste0(byk, "_level")
   if (!length(compare)) {
-    # (not written: the other group of two; three or more are named)
+    # (not written: all the groups but the control group)
     lv <- unique(stats::na.omit(one(ard[[byl]][on & !is.na(ard[[byk]])])))
-    other <- setdiff(lv, ref_group)
-    if (length(other) != 1L) {
-      stop("ard_risk_diff(): write the group compared with the control group (", ref_group, ") in `compare`: ",
-           if (length(other)) paste0("the groups of the by column are ", paste(c(ref_group, other), collapse = ", "))
-           else "the by column has no other group", ".", call. = FALSE)
+    compare <- setdiff(lv, ref_group)
+    if (!length(compare)) {
+      stop("ard_risk_diff(): the by column has no group but the control group (", ref_group, ").", call. = FALSE)
     }
-    compare <- other
+    # (the table's columns are made for the groups `compare` names: with
+    # three or more groups it has to be written)
+    if (length(compare) > 1L) {
+      stop("ard_risk_diff(): write the groups compared with the control group (", ref_group, ") in `compare`: ",
+           "the groups of the by column are ", paste(c(ref_group, compare), collapse = ", "), ".", call. = FALSE)
+    }
   }
-  arms <- c(compare, ref_group)
-  d <- ard[on & !is.na(ard[[byk]]), , drop = FALSE]
-  arm <- one(d[[byl]])
-  d <- d[arm %in% arms, , drop = FALSE]
-  arm <- arm[arm %in% arms]
-  # (a row of the table: every group but the by column, and its variable)
-  others <- setdiff(gk, byk)
-  part <- function(ks) do.call(paste, c(lapply(ks, function(k) {
-    v <- d[[if (k %in% gk) paste0(k, "_level") else k]]
-    paste(if (k %in% gk) d[[k]] else "", if (is.list(v)) one(v) else as.character(v))
-  }), sep = "\r"))
-  key <- part(c(others, "variable", "variable_level"))
-  # (the groups beside the by column: with two by variables an arm's N is
-  # one per value of the other)
-  gkey <- if (length(others)) part(others) else rep("", nrow(d))
-  num <- function(i) if (length(i)) suppressWarnings(as.numeric(d$stat[[i[1L]]])) else NA_real_
-  stat_of <- function(k, a, s) num(which(key == k & arm == a & d$stat_name == s))
-  keys <- unique(key[d$stat_name == "n"])
-  # (an arm's N in the row's own key, else in the same groups' other rows)
-  n_of <- function(k, a) {
-    v <- stat_of(k, a, "N")
-    if (!is.na(v)) return(v)
-    i <- which(key == k)[1L]
-    num(which(gkey == gkey[i] & arm == a & d$stat_name == "N"))
+  # (one comparison: its rows)
+  pair <- function(cmp) {
+    arms <- c(cmp, ref_group)
+    d <- ard[on & !is.na(ard[[byk]]), , drop = FALSE]
+    arm <- one(d[[byl]])
+    d <- d[arm %in% arms, , drop = FALSE]
+    arm <- arm[arm %in% arms]
+    # (a row of the table: every group but the by column, and its variable)
+    others <- setdiff(gk, byk)
+    part <- function(ks) do.call(paste, c(lapply(ks, function(k) {
+      v <- d[[if (k %in% gk) paste0(k, "_level") else k]]
+      paste(if (k %in% gk) d[[k]] else "", if (is.list(v)) one(v) else as.character(v))
+    }), sep = "\r"))
+    key <- part(c(others, "variable", "variable_level"))
+    # (the groups beside the by column: with two by variables an arm's N is
+    # one per value of the other)
+    gkey <- if (length(others)) part(others) else rep("", nrow(d))
+    num <- function(i) if (length(i)) suppressWarnings(as.numeric(d$stat[[i[1L]]])) else NA_real_
+    stat_of <- function(k, a, s) num(which(key == k & arm == a & d$stat_name == s))
+    keys <- unique(key[d$stat_name == "n"])
+    # (an arm's N in the row's own key, else in the same groups' other rows)
+    n_of <- function(k, a) {
+      v <- stat_of(k, a, "N")
+      if (!is.na(v)) return(v)
+      i <- which(key == k)[1L]
+      num(which(gkey == gkey[i] & arm == a & d$stat_name == "N"))
+    }
+    x1 <- vapply(keys, stat_of, 0, a = arms[1L], s = "n")
+    x2 <- vapply(keys, stat_of, 0, a = arms[2L], s = "n")
+    x1[is.na(x1)] <- 0
+    x2[is.na(x2)] <- 0
+    big1 <- vapply(keys, n_of, 0, a = arms[1L])
+    big2 <- vapply(keys, n_of, 0, a = arms[2L])
+    e <- ratesci::moverci(x1, big1, x2, big2,
+                          contrast = "RD", type = "wilson", level = conf_level)$estimates
+    e <- matrix(e, ncol = ncol(e), dimnames = dimnames(e))
+    # (a group with no subject in the row's stratum: no difference, NA)
+    e[!(big1 > 0 & big2 > 0) | is.na(big1) | is.na(big2), ] <- NA_real_
+    rows <- lapply(seq_along(keys), function(j) {
+      i <- which(key == keys[j] & d$stat_name == "n")[1L]
+      r <- d[rep(i, 3L), , drop = FALSE]
+      r$stat_name <- c("estimate", "conf.low", "conf.high")
+      r$stat_label <- c("Risk difference", "CI lower limit", "CI upper limit")
+      r$stat <- list(e[j, "est"], e[j, "lower"], e[j, "upper"])
+      p <- which(key == keys[j] & d$stat_name == "p")
+      if ("fmt_fun" %in% names(r) && length(p)) r$fmt_fun <- rep(d$fmt_fun[p[1L]], 3L)
+      r$context <- if (d$context[i] %in% "tabulate_value") "diff_subjects" else "diff_hierarchical"
+      r
+    })
+    out <- as.data.frame(dplyr::bind_rows(rows))
+    # (the by column off: the groups after it one number down)
+    out[c(byk, byl)] <- NULL
+    after <- gk[as.integer(sub("^group", "", gk)) > as.integer(sub("^group", "", byk))]
+    for (k in after) {
+      to <- paste0("group", as.integer(sub("^group", "", k)) - 1L)
+      names(out)[names(out) == k] <- to
+      names(out)[names(out) == paste0(k, "_level")] <- paste0(to, "_level")
+    }
+    out
   }
-  x1 <- vapply(keys, stat_of, 0, a = arms[1L], s = "n")
-  x2 <- vapply(keys, stat_of, 0, a = arms[2L], s = "n")
-  x1[is.na(x1)] <- 0
-  x2[is.na(x2)] <- 0
-  big1 <- vapply(keys, n_of, 0, a = arms[1L])
-  big2 <- vapply(keys, n_of, 0, a = arms[2L])
-  e <- ratesci::moverci(x1, big1, x2, big2,
-                        contrast = "RD", type = "wilson", level = conf_level)$estimates
-  e <- matrix(e, ncol = ncol(e), dimnames = dimnames(e))
-  # (a group with no subject in the row's stratum: no difference, NA)
-  e[!(big1 > 0 & big2 > 0) | is.na(big1) | is.na(big2), ] <- NA_real_
-  rows <- lapply(seq_along(keys), function(j) {
-    i <- which(key == keys[j] & d$stat_name == "n")[1L]
-    r <- d[rep(i, 3L), , drop = FALSE]
-    r$stat_name <- c("estimate", "conf.low", "conf.high")
-    r$stat_label <- c("Risk difference", "CI lower limit", "CI upper limit")
-    r$stat <- list(e[j, "est"], e[j, "lower"], e[j, "upper"])
-    p <- which(key == keys[j] & d$stat_name == "p")
-    if ("fmt_fun" %in% names(r) && length(p)) r$fmt_fun <- rep(d$fmt_fun[p[1L]], 3L)
-    r$context <- if (d$context[i] %in% "tabulate_value") "diff_subjects" else "diff_hierarchical"
-    r
-  })
-  out <- as.data.frame(dplyr::bind_rows(rows))
-  # (the by column off: the groups after it one number down)
-  out[c(byk, byl)] <- NULL
-  after <- gk[as.integer(sub("^group", "", gk)) > as.integer(sub("^group", "", byk))]
-  for (k in after) {
-    to <- paste0("group", as.integer(sub("^group", "", k)) - 1L)
-    names(out)[names(out) == k] <- to
-    names(out)[names(out) == paste0(k, "_level")] <- paste0(to, "_level")
-  }
+  outs <- lapply(compare, pair)
+  # (several comparisons: a column names each one's pair)
+  if (length(compare) > 1L) for (i in seq_along(compare)) outs[[i]]$COMPARISON <- paste(compare[i], ref_group, sep = " - ")
+  out <- if (length(outs) == 1L) outs[[1L]] else as.data.frame(dplyr::bind_rows(outs))
   structure(out, class = c("card", "tbl_df", "tbl", "data.frame"))
 }
 
