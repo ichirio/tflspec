@@ -47,8 +47,8 @@ test_that("check: args names the params the rule asks for: the required-argument
                        list(a = TRUE)), "item 1: args lists the template's params")
   # (a param a template below unset: the rule asks for the others; none
   # left, the plain error)
-  e <- tryCatch(chk_run(list(list(fail = list(value = "{a}"), message = "m", args = list("z", "a"))),
-                        list(a = TRUE), unset = "z"), error = identity)
+  e <- tryCatch(chk_run(list(list(fail = list("if" = "{a}", "else" = TRUE), message = "m", args = list("z", "a"))),
+                        list(a = NULL), unset = "z"), error = identity)
   expect_identical(e$args, "a")
   e <- tryCatch(chk_run(list(list(fail = list(value = "{a}"), message = "m", args = list("z"))),
                         list(a = TRUE), unset = "z"), error = identity)
@@ -61,6 +61,46 @@ test_that("check: args names the params the rule asks for: the required-argument
                 error = identity)
   expect_s3_class(e, "tflspec_template_args_missing")
   expect_setequal(e$args, c("continuous", "categorical"))
+})
+
+test_that("check: args with one of them filled in: a plain stop with the message, the arguments are not missing", {
+  # (rule: `a` and `b` don't go together, or `a` needs `b`)
+  chk <- list(list(fail = list(value = "{bad}"), message = "a with b: {a}.", args = list("a", "b")))
+  run <- function(...) tryCatch(chk_run(chk, c(list(bad = TRUE), list(...))), error = identity)
+  for (e in list(run(a = c("X", "Y"), b = "Z"), run(a = "X", b = NULL), run(a = NULL, b = "Z"), run(a = "", b = TRUE))) {
+    expect_s3_class(e, "simpleError")
+    expect_false(inherits(e, "tflspec_template_args_missing"))
+    expect_match(conditionMessage(e), "^who\\(\\): t/x: a with b: ")
+  }
+  # all empty, an emptied text and an option that is off among them
+  for (e in list(run(a = NULL, b = NULL), run(a = "", b = NULL), run(a = character(), b = FALSE))) {
+    expect_s3_class(e, "tflspec_template_args_missing")
+    expect_identical(e$args, c("a", "b"))
+  }
+})
+
+test_that("check: t_hierarchy's and f_km's rules on filled arguments say what is wrong, not that they are missing", {
+  stop_of <- function(name, ...) {
+    tryCatch(tfl_template_resolve(list(id = "T-1", kind = if (name == "f_km") "figure" else "table",
+                                       template = c(list(name = paste0("tflspec_v1/", name), population = "SAF"), list(...)))),
+             error = identity)
+  }
+  hier <- function(...) stop_of("t_hierarchy", from = "ADAE", hierarchy = c("AEBODSYS", "AEDECOD"), ...)
+  refused <- list(
+    "compare is one group for now" = hier(by = "TRT01A", ref_group = "Placebo", compare = c("Drug X", "Drug Y")),
+    "compare needs ref_group" = hier(by = "TRT01A", compare = "Drug X"),
+    "ref_group takes one by variable" = hier(by = c("TRT01A", "SEX"), ref_group = "Placebo"),
+    "event_count and ref_group" = hier(by = "TRT01A", event_count = TRUE, ref_group = "Placebo"),
+    "compare needs ref_group: give" = stop_of("f_km", param = "OS", by = "TRT01A", compare = "Drug X"))
+  for (m in names(refused)) {
+    e <- refused[[m]]
+    expect_false(inherits(e, "tflspec_template_args_missing"), info = m)
+    expect_match(conditionMessage(e), m, fixed = TRUE)
+  }
+  # an argument that is empty and asked for stays a missing one
+  e <- stop_of("f_km", param = "OS", by = "TRT01A", summary_stats = "hr")
+  expect_s3_class(e, "tflspec_template_args_missing")
+  expect_identical(e$args, "ref_group")
 })
 
 test_that("given: true only for an argument the report set; unknown names stop", {
