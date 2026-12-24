@@ -384,7 +384,8 @@ test_that("SR1078 SR1079 the shared parts draw a hazard ratio (reference 1, log)
   expect_identical(.fig_row_y(3L), 3:1)
   expect_identical(.fig_text_columns(list(N = c("5", "10"), HR = c("1", "2")))$rows, c("5   1 ", "10  2 "))
   # forest_hr and rate_plot call the parts
-  expect_true(".fig_interval_layers" %in% all.names(body(forest_hr)))
+  # (forest_hr hands one comparison to .forest_hr_one() and several to .forest_hr_many())
+  expect_true(all(vapply(list(.forest_hr_one, .forest_hr_many), function(f) ".fig_interval_layers" %in% all.names(body(f)), NA)))
   expect_true(".fig_interval_layers" %in% all.names(body(.rate_plot_page)))
 })
 
