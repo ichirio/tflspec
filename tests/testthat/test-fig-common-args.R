@@ -19,7 +19,8 @@ fca_left_out <- list(
                   y_min = "the y axis is the rows", y_max = "the y axis is the rows",
                   ref_y = "the y axis is the rows", legend_position = "no groups, no legend",
                   legend_title = "no groups, no legend", legend_n = "no groups, no legend",
-                  colours = "no groups", shapes = "no groups", linetypes = "no groups"))
+                  colours = "no groups", shapes = "no groups", linetypes = "no groups"),
+  f_scatter_ref = c(linetypes = "points, no group lines", conf_level = "no interval"))
 
 # the figure templates that are samples of another one (pending: SR1224 asks
 # for the common arguments of every figure template; GT decides about these)
@@ -66,7 +67,7 @@ test_that("SR1224: a common argument is defined alike in the figures that draw a
   ts <- fca_templates()
   # every figure is in a family or the only one of its kind
   for (n in setdiff(names(ts), fca_pending)) {
-    if (!n %in% unlist(fca_families)) expect_true(n %in% c("f_forest_hr"), info = paste(n, "is in no family"))
+    if (!n %in% unlist(fca_families)) expect_true(n %in% c("f_forest_hr", "f_scatter_ref"), info = paste(n, "is in no family"))
   }
   for (fam in fca_families) {
     for (a in fca_common) {

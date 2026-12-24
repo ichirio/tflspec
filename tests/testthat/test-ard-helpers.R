@@ -177,7 +177,7 @@ test_that("drop_empty_groups(): a group with N = 0 and nothing else loses its ro
   expect_identical(nrow(e$drop_empty_groups(no_group)), 1L)
 })
 
-test_that("keep_min_pct(): the terms of a percentage of subjects or more, in any / all / the Total column", {
+test_that("SR0130: keep_min_pct(): the terms of a percentage of subjects or more, in any / all / the Total column", {
   skip_if_not_installed("cards")
   e <- helper_env()
   saf <- adsl[adsl$SAFFL == "Y", ]

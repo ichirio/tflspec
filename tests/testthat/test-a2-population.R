@@ -58,7 +58,7 @@ test_that("what the N check looks at: BIGN's variable counted from another datas
   expect_identical(.n_count_pairs(x, "T-1")[[1L]]$dataset, "ADVS")
 })
 
-test_that("the N check on the data: a warning only when both carry the variable and a subject's value differs", {
+test_that("SR0418 the N check on the data: a warning only when both carry the variable and a subject's value differs", {
   pr <- .n_count_pairs(a2_spec(), "T-1")[[1L]]
   dn <- data.frame(USUBJID = c("S1", "S2", "S3"), TRT01A = c("Drug X", "Control", "Drug X"),
                    SAFFL = c("Y", "Y", "N"))
