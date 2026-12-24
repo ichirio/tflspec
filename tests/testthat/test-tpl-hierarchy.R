@@ -1121,3 +1121,22 @@ test_that("SR1464 SR1483 t_hierarchy: three groups, no compare and no code list 
   expect_error(hier_run(d, "H-55", hier_report3("H-55", c(hier_tpl, "  ref_group: Control")), rtf = FALSE),
                "Write the line `compare: \\[Drug (X|Y), Drug (X|Y)\\]`")
 })
+
+test_that("SR1464 t_hierarchy: three differences or more get narrower row-title and group columns, one and two stay as they are", {
+  hier_skip()
+  d <- hier_study3(file.path(tempdir(), "hier-widths"))
+  on.exit(unlink(d, recursive = TRUE), add = TRUE)
+  widths <- function(compare) {
+    r <- hier_report("H-60", c(hier_tpl, "  ref_group: Control", compare), hier_teae,
+                     codelists = c("    - value: Drug Y", "    - value: Drug Z"))
+    f <- tempfile(fileext = ".yml")
+    writeLines(r, f)
+    o <- tfl_template_resolve(tfl_read_output(f), study = d)
+    it <- Filter(function(i) identical(i$fn, "plan_columns"), o$content)
+    unlist(it[[length(it)]]$args$widths)
+  }
+  expect_equal(widths("  compare: [Drug X, Drug Y]"), c(row_label = 40, .values = 18, `Drug X vs Control` = 24, `Drug Y vs Control` = 24))
+  expect_equal(widths("  compare: [Drug X, Drug Y, Drug Z]"),
+               c(row_label = 26, .values = 16, `Drug X vs Control` = 28, `Drug Y vs Control` = 28, `Drug Z vs Control` = 28))
+  expect_equal(widths("  compare: [Drug X]"), c(row_label = 40, .values = 18, risk_diff = 24))
+})
