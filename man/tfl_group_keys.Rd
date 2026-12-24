@@ -38,6 +38,9 @@ text is one group's value and another's label, the value wins.  A key of a
 group the code list has but this report's data has not is let through (a
 study writes its colours once for all its reports).  A key that is neither
 stops, naming the groups.  A group with no key has none (the palette's).
+Values with no names at all are let through as they are (they go by the
+order of the groups, as ever); of a partly named \code{x} only the names there
+are translated and checked.
 }
 \examples{
 tfl_group_keys(c(`Drug X` = "red"), c("A", "B"), "TRT01A",

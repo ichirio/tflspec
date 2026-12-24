@@ -467,6 +467,9 @@ tfl_code_labels <- function(var, codelist = NULL, env = parent.frame()) {
 #' group the code list has but this report's data has not is let through (a
 #' study writes its colours once for all its reports).  A key that is neither
 #' stops, naming the groups.  A group with no key has none (the palette's).
+#' Values with no names at all are let through as they are (they go by the
+#' order of the groups, as ever); of a partly named `x` only the names there
+#' are translated and checked.
 #'
 #' @param x The values, each named by a key (a named vector or list); `NULL`
 #'   for none.
@@ -483,14 +486,17 @@ tfl_code_labels <- function(var, codelist = NULL, env = parent.frame()) {
 tfl_group_keys <- function(x, groups, var = NULL, arg = "colours", codelist = NULL, env = parent.frame()) {
   if (!length(x)) return(x)
   key <- names(x)
-  if (is.null(key) || anyNA(key) || !all(nzchar(key))) {
-    stop("`", arg, "` names its groups: each value has the name of a group.", call. = FALSE)
-  }
+  # (values without names go by the order of the groups, as ever; only the names
+  # there are get translated and checked)
+  if (is.null(key)) return(x)
+  if (anyNA(key)) key[is.na(key)] <- ""
+  named <- nzchar(key)
+  if (!any(named)) return(x)
   cl <- .fig_codelist(var, codelist, env)
   lv <- if (is.factor(groups)) levels(droplevels(groups)) else unique(as.character(groups))
   lv <- lv[!is.na(lv)]
   lab <- if (length(cl)) ifelse(is.na(m <- unname(cl)[match(lv, names(cl))]), lv, m) else lv
-  to <- vapply(key, function(k) {
+  to <- vapply(key[named], function(k) {
     if (k %in% lv) return(k)
     if (k %in% lab) return(lv[match(k, lab)])
     if (length(cl) && k %in% names(cl)) return(k)
@@ -499,7 +505,7 @@ tfl_group_keys <- function(x, groups, var = NULL, arg = "colours", codelist = NU
   }, "")
   if (anyNA(to)) {
     shown <- ifelse(lab == lv, lv, paste0(lv, " (", lab, ")"))
-    stop("`", arg, "` names ", paste0("\"", key[is.na(to)], "\"", collapse = ", "), ": the groups",
+    stop("`", arg, "` names ", paste0("\"", key[named][is.na(to)], "\"", collapse = ", "), ": the groups",
          if (length(var) == 1L && !is.na(var)) paste0(" of ", var), " are ", paste(shown, collapse = ", "), ".",
          call. = FALSE)
   }
@@ -507,7 +513,7 @@ tfl_group_keys <- function(x, groups, var = NULL, arg = "colours", codelist = NU
     stop("`", arg, "` names the group ", paste0("\"", to[anyDuplicated(to)], "\""), " twice (by its value and by its label).",
          call. = FALSE)
   }
-  names(x) <- unname(to)
+  names(x)[named] <- unname(to)
   x
 }
 

@@ -3096,7 +3096,7 @@ scale_colour_manual:
   visible: [values, breaks]
   args:
     limits: {type: "function<rev>|list<string|number>|r", label: {en: Levels, ja: 水準}, description: "The levels in their order (the axis or the legend), or rev: the levels reversed (a forest plot's rows from the top). Data outside them are dropped."}
-    values: {type: "vec<string, string>|list<string>|call<hcl.colors, gray.colors, grey.colors, rainbow, heat.colors, terrain.colors, topo.colors, cm.colors, palette.colors, brewer.pal, viridis, magma, inferno, plasma, cividis, turbo>|r", label: {en: Colours, ja: 色}}
+    values: {type: "vec<string, string>|list<string>|call<hcl.colors, gray.colors, grey.colors, rainbow, heat.colors, terrain.colors, topo.colors, cm.colors, palette.colors, brewer.pal, viridis, magma, inferno, plasma, cividis, turbo, tfl_group_keys>|r", label: {en: Colours, ja: 色}}
 
 scale_fill_manual:
   package: ggplot2
@@ -3107,7 +3107,7 @@ scale_fill_manual:
   visible: [values, breaks]
   args:
     limits: {type: "function<rev>|list<string|number>|r", label: {en: Levels, ja: 水準}, description: "The levels in their order (the axis or the legend), or rev: the levels reversed (a forest plot's rows from the top). Data outside them are dropped."}
-    values: {type: "vec<string, string>|list<string>|call<hcl.colors, gray.colors, grey.colors, rainbow, heat.colors, terrain.colors, topo.colors, cm.colors, palette.colors, brewer.pal, viridis, magma, inferno, plasma, cividis, turbo>|r", label: {en: Colours, ja: 色}}
+    values: {type: "vec<string, string>|list<string>|call<hcl.colors, gray.colors, grey.colors, rainbow, heat.colors, terrain.colors, topo.colors, cm.colors, palette.colors, brewer.pal, viridis, magma, inferno, plasma, cividis, turbo, tfl_group_keys>|r", label: {en: Colours, ja: 色}}
 
 scale_shape_manual:
   package: ggplot2
@@ -3118,6 +3118,7 @@ scale_shape_manual:
   visible: [values, breaks]
   args:
     limits: {type: "function<rev>|list<string|number>|r", label: {en: Levels, ja: 水準}, description: "The levels in their order (the axis or the legend), or rev: the levels reversed (a forest plot's rows from the top). Data outside them are dropped."}
+    values: {type: "vec<string, string>|vec<string, number>|list<string|number>|call<tfl_group_keys>|r", label: {en: Shapes, ja: 形}}
 
 scale_linetype_manual:
   package: ggplot2
@@ -3128,6 +3129,7 @@ scale_linetype_manual:
   visible: [values, breaks]
   args:
     limits: {type: "function<rev>|list<string|number>|r", label: {en: Levels, ja: 水準}, description: "The levels in their order (the axis or the legend), or rev: the levels reversed (a forest plot's rows from the top). Data outside them are dropped."}
+    values: {type: "vec<string, string>|vec<string, number>|list<string|number>|call<tfl_group_keys>|r", label: {en: Line types, ja: 線種}}
 
 coord_cartesian:
   package: ggplot2

@@ -326,6 +326,8 @@ as_special <- list(
   `tflspec_v1/f_rate_plot.events` = function() list(data.frame(
     id = c("A", "B"), label = c("A", "B"), where = c("A", "B"), data = c("rec_sub", "adsl_sub"),
     stringsAsFactors = FALSE)),
+  # (an argument with a range, min: and max:: values inside it)
+  `tflspec_v1/f_scatter_ref.point_alpha` = function() list(0.5, 0.25),
   `tflspec_v1/t_hierarchy.worst_var` = function() list("AESEV"),
   `tflspec_v1/t_hierarchy.worst_levels` = function() list(c("MILD", "MODERATE", "SEVERE")),
   # (statistics of the catalog the default cells do not name: the ARD has more)
