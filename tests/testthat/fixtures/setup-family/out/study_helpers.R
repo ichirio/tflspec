@@ -106,14 +106,28 @@ adam_codes <- function(codelist, meta = study$adam_meta) {
 # value is missing in the table (over the whole table, not by group): `x` as
 # it is when none is (SR1378).  `group`: the rows that are in a group
 # (in_group()); a missing value of a subject no group counts is not the
-# table's.
+# table's.  `only`: the rows the missing row is of (level_rows()): a
+# variable that sits under one level of another is missing only for the
+# subjects of that level; a missing value elsewhere stays missing, not counted.
 #   missing_level(SEX, "Missing", in_group(TRT01A))
-missing_level <- function(x, label = "Missing", group = NULL) {
-  if (!anyNA(if (is.null(group)) x else x[group %in% TRUE])) return(x)
+missing_level <- function(x, label = "Missing", group = NULL, only = NULL) {
+  miss <- is.na(x)
+  if (!is.null(only)) miss <- miss & only %in% TRUE
+  if (!any(if (is.null(group)) miss else miss & group %in% TRUE)) return(x)
   lv <- if (is.factor(x)) levels(x) else sort(unique(as.character(x[!is.na(x)])))
   x <- as.character(x)
-  x[is.na(x)] <- label
+  x[miss] <- label
   factor(x, levels = unique(c(lv, label)))
+}
+
+# The rows of a parent variable that are at one level, the level given as
+# the table prints it (its label in the code list) or as the data hold it
+# (the code): TRUE where `x` is that level.  `codelist`: the study's list of
+# the variable, codes as names and labels as values (NULL: none).
+#   level_rows(EOSSTT, "Discontinued", study$codelists[["EOSSTT"]])
+level_rows <- function(x, level, codelist = NULL) {
+  codes <- c(level, if (!is.null(names(codelist))) names(codelist)[codelist %in% level])
+  as.character(x) %in% codes
 }
 
 # The rows that have a group: no missing value (or blank) in any of the

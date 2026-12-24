@@ -2,6 +2,12 @@
 # `nest`): it counts the subjects of the parent's level whose own value is
 # missing, and only them.  No `nest`: nothing changes.
 
+item_spec <- function(r, extra = list()) {
+  sp <- tfl_ard_spec(exact_spec(r))
+  for (k in names(extra)) sp$analyses[[k]] <- extra[[k]]
+  sp
+}
+
 nest_data <- function(blank = FALSE) {
   adam <- exact_data()
   a <- adam$ADSL
