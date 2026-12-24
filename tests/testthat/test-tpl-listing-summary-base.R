@@ -96,8 +96,9 @@ test_that("SR1130 t_listing_summary: resolves to a listing, its summary part and
   }
   expect_match(wh("rec_sub"), 'ANL01FL == "Y"', fixed = TRUE)
   expect_match(wh("adsl_sub"), "AGE >= 65", fixed = TRUE)
-  # value_cell, na and heading (SR1117, SR1125)
-  r <- res(value_cell = "<{value}>", na = "-", heading = "Subject")
+  # value_cell, na and the header (SR1117, SR1125)
+  r <- res(value_cell = "<{value}>", na = "-", col_header = list(
+    list(line = "1", cols = "row_label", text = "Subject"), list(line = "1", cols = ".values", span = "each", text = "{col}")))
   cl <- Filter(function(i) identical(i$fn, "plan_cells"), r$content)[[1L]]
   expect_identical(cl$args$default, "<{value}>")
   expect_identical(cl$args$na, "-")

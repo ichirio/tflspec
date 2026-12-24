@@ -382,7 +382,8 @@ tfl_content_run <- function(output, data, study = NULL) {
   # (its template's series' own functions in scope, as tfl_content_code()
   # has them: tflspec#1096)
   # (and defined, for a table's plan that calls one: .spec_fun())
-  senv <- .fig_series_fns_eval(output, study, new.env(parent = globalenv()))
+  # (where the packages its program attaches are found, as in a program: #1057)
+  senv <- .fig_series_fns_eval(output, study, new.env(parent = .own_code_parent()))
   old <- .ctx_set(list(series_env = if (length(ls(senv))) senv))
   on.exit(.ctx_set(old), add = TRUE)
   .with_series_fns(output, .content_run(output, data, study),
@@ -419,6 +420,11 @@ tfl_content_run <- function(output, data, study = NULL) {
   if (identical(output$kind, "table")) output$content <- .levels_prune(output$content, output)
   # BIGN's rows: the headings' N, not the table's (.bign_applies())
   if (.bign_applies(output)) {
+    if (.output_own_groups(output)) {
+      so <- .sort_once(output$content, .bign_total(output$content))
+      output$content[] <- so$content
+      if (so$check) .helpers_env()$stop_sorted_twice(data)
+    }
     v <- tfl_bign_values(data, labels = .bign_labels(output$content, .bign_vars(output$content)),
                          total = .bign_total(output$content), page = .bign_page(output$content, output))
     data <- tfl_bign_drop(data)
@@ -654,15 +660,21 @@ tfl_content_code <- function(output, data = NULL, plan = "plan", pipe = NULL,
   # reads (after the data's steps: normalize_ard() keeps BIGN's rows), as
   # tfl_table_code() writes them, so a program's data part never has them
   bign <- .bign_applies(output)
+  sorted <- FALSE
   if (bign) {
+    if (.output_own_groups(output)) {
+      so <- .sort_once(output$content, .bign_total(output$content))
+      output$content[] <- so$content
+      sorted <- so$check
+    }
     output$content <- .bign_header_items(output$content, tfl_r("bign"))
     bign_n <- isTRUE(attr(output$content, "used"))
     attr(output$content, "used") <- NULL
   }
-  bign_pre <- function(obj) if (bign) .bign_code(obj, n = bign_n,
+  bign_pre <- function(obj) if (bign) c(if (sorted) sprintf("stop_sorted_twice(%s)", obj), .bign_code(obj, n = bign_n,
                                                    labels = .bign_labels(output$content, .bign_vars(output$content)),
                                                    total = .bign_total(output$content),
-                                                   page = .bign_page(output$content, output))
+                                                   page = .bign_page(output$content, output)))
   # the object the pipe starts from: the output's own name for it, else
   # the ARD when the content normalizes it, else the normalized data
   # the data's steps (`data.steps`, the Rework, the old process_code): R
@@ -795,9 +807,11 @@ tfl_content_code <- function(output, data = NULL, plan = "plan", pipe = NULL,
 #'   overall_label = "Subjects with at least one TEAE"))
 #' ard <- tfl_ard_spec(list(
 #'   datasets = data.frame(dataset = "ADAE", path = "adae.rds"),
+#'   populations = data.frame(population_id = "SAF", dataset = "ADAE"),
 #'   analyses = data.frame(output_id = "T-2", analysis_id = "AE",
 #'                         method = "hierarchical", dataset = "ADAE", by = "TRTA",
 #'                         variables = "AEBODSYS | AEDECOD",
+#'                         population_id = "SAF",
 #'                         args = "over_variables = TRUE")))
 #' tfl_normalize_code(sp, ard, "T-2")
 #' @export

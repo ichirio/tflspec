@@ -73,6 +73,19 @@
   NA_character_
 }
 
+# The rows the plan's cells place: without the ones a comparison column takes
+# (plan_compare(), a test's p-value beside the arms), told apart as
+# rtfreporter does it (widen_ard()): no value for a column key, in a context
+# no row of the arms has.  Every other row stays, so a statistic a variable's
+# own cells name is still looked for.
+.cells_body_rows <- function(d, plan) {
+  compare <- any(vapply(plan$layers, function(l) identical(l$kind, "compare"), NA))
+  keys <- intersect(setdiff(as.character(unlist(plan$roles$cols)), ".stat_group"), names(d))
+  if (!compare || !length(keys) || !"context" %in% names(d)) return(d)
+  no_key <- Reduce(`|`, lapply(keys, function(k) is.na(d[[k]])))
+  d[!(no_key & !d$context %in% d$context[!no_key]), , drop = FALSE]
+}
+
 # Stops when a cell of the table's plan names a statistic its ARD has not
 # for the rows it applies to.  Quiet for what it cannot read: a plan of
 # records (not an ARD), stat groups (a template per group).
@@ -85,6 +98,7 @@
   }
   entries <- .cells_entries(plan)
   if (!length(entries)) return(invisible(plan))
+  d <- .cells_body_rows(d, plan)
   ctx <- if ("context" %in% names(d)) as.character(d$context) else rep(NA_character_, nrow(d))
   knd <- if (".kind" %in% names(d)) as.character(d$.kind) else rep(NA_character_, nrow(d))
   sn <- as.character(d$stat_name)
