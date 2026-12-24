@@ -524,6 +524,19 @@ summary.tfl_review <- function(object, ...) {
 # report's own R changes the data's names in a way the review cannot follow
 # (a post that mutates, renames or joins, other than the one that names the
 # rows' ids): its rules then say nothing.
+# "An analysis reads a name" means: the name is in an analysis' by, strata or
+# variables (nested calls too), or is written in its args, code or post, or
+# is the id of a row its conditions make, or is the helper MEASURE.  So:
+#  - T01: a column or row key of the table names a variable no analysis
+#    reads;
+#  - T02: a `variables` row is for a variable no analysis reads;
+#  - T04: a `cells` row (also of a table_plan / plan_cells) is for a variable
+#    no analysis reads;
+#  - T09: the table has no column key and its table_plan is empty;
+#  - T10: the table has analyses but no `cells` row (a table_plan /
+#    plan_cells counts as one).
+# A report whose content is R code (`content_code`) or whose `post` is `free`
+# gets none of T01, T02, T04, T09, T10.
 .review_have <- function(a) {
   names <- .ard_read_vars(a)
   txt <- unlist(lapply(c("args", "code", "post"), function(cn) a[[cn]]))
@@ -549,7 +562,9 @@ summary.tfl_review <- function(object, ...) {
 }
 
 # The column and row keys of a table's plan as the program writes it; the
-# plan could not be read (`unreadable`) when the sheets do not make one
+# plan could not be read (`unreadable`) when the sheets do not make one.  A
+# plan in `content_more` counts as the table's own: the roles it gives are
+# what T01, T04, T09 and T10 look at (see .review_have() for the rules).
 .review_plan_roles <- function(sp, o, tb) {
   its <- if (inherits(sp, "tfl_table_spec")) {
     tryCatch(.plan_content_from_sheets(sp, o), error = function(e) NULL)
