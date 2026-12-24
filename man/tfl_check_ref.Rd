@@ -4,7 +4,7 @@
 \alias{tfl_check_ref}
 \title{Stop when a reference group is not one of the data's groups}
 \usage{
-tfl_check_ref(data, by, ref, arg = "ref", what = "reference group")
+tfl_check_ref(data, by, ref, arg = "ref", what = "reference group", one_other = FALSE)
 }
 \arguments{
 \item{data}{A data frame.}
@@ -18,9 +18,13 @@ text names it.}
 
 \item{what}{What the group is, as the stop's text says it ("reference
 group", "comparison group").}
+
+\item{one_other}{\code{TRUE}: the data are cut to \code{ref} and the one other group; with
+more than one other group a stop names them (the groups compared go in
+\code{compare}).  \code{FALSE}: the data are not cut.}
 }
 \value{
-\code{data}, unchanged.
+\code{data}, unchanged (cut with \code{one_other}).
 }
 \description{
 A step of a data row's pipe (\verb{then:}) before an analysis that compares

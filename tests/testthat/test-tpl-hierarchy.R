@@ -299,6 +299,19 @@ test_that("SR1464 t_hierarchy: a difference column for each group compared, each
   expect_match(e, "Drug X, Drug Y", fixed = TRUE)
 })
 
+test_that("SR1003 t_hierarchy: the risk difference's heading names the level of its limits (conf_level)", {
+  head_of <- function(...) {
+    r <- tfl_template_resolve(list(id = "X", kind = "table", template = list(
+      name = "tflspec_v1/t_hierarchy", from = "ADAE", by = "TRT01A", hierarchy = c("AEBODSYS", "AEDECOD"),
+      ref_group = "Control", compare = "Drug X", ...)))
+    h <- r$content[[which(vapply(r$content, function(it) identical(it$id, "header"), NA))]]$args$header
+    h[[which(vapply(h, function(x) identical(x$cols, "risk_diff"), NA))]]$text
+  }
+  expect_identical(head_of(), "Risk difference (%)\n(95% CI)")
+  expect_identical(head_of(conf_level = 0.95), "Risk difference (%)\n(95% CI)")
+  expect_identical(head_of(conf_level = 0.9), "Risk difference (%)\n(90% CI)")
+})
+
 # a code list of AESEV, in `ord`'s order
 hier_sev_cl <- function(ord) c("  AESEV:", paste0("    - value: ", ord))
 
