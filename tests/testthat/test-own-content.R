@@ -297,21 +297,32 @@ test_that("own content code in a study with adam_levels: define_xml, rtfreporter
   expect_identical(levels(env$adsl_f$SEX), c("F", "U"))
 })
 
-test_that("a figure of its own content code calls survfit2() and ggsurvfit() bare, as its program does: the session need not have attached them", {
+test_that("a figure of its own content code calls survfit2() and ggsurvfit() bare, as its program does: a fresh R process need not have attached them", {
   skip_on_cran()
   skip_if_not_installed("ggsurvfit")
   skip_if_not_installed("survival")
-  skip_if("package:ggsurvfit" %in% search())
   d <- oc_study()
   on.exit(unlink(d, recursive = TRUE), add = TRUE)
   oc_write(d, spec_output("figure", "F-2", content = tfl_r(paste(
     "fit <- survfit2(survival::Surv(AGE, rep(1, length(AGE))) ~ SEX, data = adsl)",
     "content <- ggsurvfit(fit)", sep = "\n"))))
-  before <- search()
-  rtf <- suppressWarnings(suppressMessages(tfl_run_output("F-2", d)))
-  expect_match(paste(readLines(rtf, warn = FALSE), collapse = " "), "\\pict", fixed = TRUE)
+  # (a process of its own: other tests of the run may have attached ggsurvfit)
+  script <- tempfile(fileext = ".R")
+  on.exit(unlink(script), add = TRUE)
+  writeLines(c(
+    "suppressMessages(library(tflspec))",
+    "stopifnot(!\"package:ggsurvfit\" %in% search())",
+    sprintf("setwd(%s)", deparse(d)),
+    "before <- search()",
+    "rtf <- suppressWarnings(suppressMessages(tfl_run_output(\"F-2\", \".\")))",
+    "cat(\"PICT\", any(grepl(\"\\\\pict\", readLines(rtf, warn = FALSE), fixed = TRUE)), \"\\n\")",
+    "cat(\"SEARCH\", identical(search(), before), \"\\n\")"), script)
+  out <- suppressWarnings(system2(file.path(R.home("bin"), "Rscript"), c("--vanilla", shQuote(script)),
+                                  stdout = TRUE, stderr = TRUE,
+                                  env = paste0("R_LIBS=", paste(.libPaths(), collapse = .Platform$path.sep))))
+  expect_true("PICT TRUE " %in% out, info = paste(out, collapse = "\n"))
   # nothing is attached to the user's session
-  expect_identical(search(), before)
+  expect_true("SEARCH TRUE " %in% out, info = paste(out, collapse = "\n"))
 })
 
 test_that("a figure's own code that needs a package that is not installed stops as it did", {
