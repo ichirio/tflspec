@@ -138,9 +138,9 @@ tfl_write_ard <- function(ard, path, format = NULL, shape = c("rows", "nested"),
     obj <- list(
       meta = list(format = "tflspec ARD", version = 1L,
                   written = format(Sys.time(), "%Y-%m-%dT%H:%M:%S"),
-                  tflspec = as.character(utils::packageVersion("tflspec")),
+                  tflspec = as.character(.pkg_version("tflspec")),
                   cards = if (requireNamespace("cards", quietly = TRUE))
-                    as.character(utils::packageVersion("cards")) else NA),
+                    as.character(.pkg_version("cards")) else NA),
       columns = as.list(.ard_column_types(d[cols])),
       levels = .ard_levels(d),
       rows = rows)

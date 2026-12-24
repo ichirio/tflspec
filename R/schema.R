@@ -710,11 +710,11 @@ tfl_schema_check <- function(item) {
     if (is.null(since)) next
     pv <- strsplit(trimws(since), "[[:space:]]+")[[1L]]
     if (length(pv) != 2L || !requireNamespace(pv[1L], quietly = TRUE)) next
-    if (utils::packageVersion(pv[1L]) < pv[2L]) {
+    if (.pkg_version(pv[1L]) < pv[2L]) {
       warning(sprintf(paste0(
         "%s(%s = ) is in %s >= %s; this one is %s, so the code may not run ",
         "until it is updated."), item$fn, a, pv[1L], pv[2L],
-        as.character(utils::packageVersion(pv[1L]))), call. = FALSE)
+        as.character(.pkg_version(pv[1L]))), call. = FALSE)
     }
   }
   invisible(NULL)

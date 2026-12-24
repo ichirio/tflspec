@@ -134,6 +134,12 @@ itself.}
 (the report's \code{col_header}, else the template's default) when they have a line or a cell for every
 column variable \code{k} and column \code{m}, else the automatic cells \code{a}; a header the report itself
 writes is used as it is (its misfit stops, the check of \code{col_header}).}
+\item{\verb{codelabel: x, of: v, rows: r}}{the labels of the codes \code{x} in the code
+list of the variable \code{v} (the report's, else the study's) (a code with no label is its own); \code{rows: true}: a row
+\code{item} (the code), \code{item_label} each, for \verb{each:}.}
+\item{\verb{codelist: x, without: w}}{the values of the code list of the
+variable \code{x} (the report's, else the study's), in its order, without those of \code{w};
+nothing when neither has a code list of \code{x}.}
 \item{\code{percent: x}}{the number \code{x} as percent, without the sign: \code{"95"}
 for 0.95 (a confidence level in a title).}
 }
