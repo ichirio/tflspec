@@ -406,6 +406,108 @@ tfl_check_ref <- function(data, by, ref, arg = "ref", what = "reference group", 
   data
 }
 
+# ---- subjects in more than one group (a pooled group: the subjects of two
+# doses once more, as the group "Drug A 10 + 20 mg") ----
+
+# The subjects' data as they are when each subject stands once in each of
+# its groups (the columns `by` the data have), else a stop.
+#   adsl_sub |> one_row_a_group("USUBJID", "TRT01A")
+one_row_a_group <- function(data, id, by = character()) {
+  k <- as.data.frame(data)[c(id, intersect(by, names(data)))]
+  twice <- duplicated(k)
+  if (any(twice)) {
+    stop(sprintf("The subjects' data have %d subject(s) twice in the same group%s, the first %s %s: a subject stands once in each group.",
+                 length(unique(k[[id]][twice])), if (ncol(k) > 1L) paste0(" (", paste(names(k)[-1L], collapse = ", "), ")") else "",
+                 id, as.character(k[[id]][twice][1L])), call. = FALSE)
+  }
+  data
+}
+
+# TRUE for the rows of a subject's first group, FALSE for those of its later
+# ones, the groups as `subjects` has them: a condition, for what counts all
+# the groups together (the Total), each subject once.  The first argument
+# after `subjects` is the subject's column, then the groups'.
+#   dplyr::filter(rec_sub, first_group(adsl_sub, USUBJID, TRT01A))
+first_group <- function(subjects, ...) {
+  nm <- vapply(as.list(substitute(list(...)))[-1L], as.character, "")
+  v <- lapply(list(...), as.character)
+  s <- as.data.frame(subjects)
+  if (!all(nm %in% names(s))) return(rep(TRUE, length(v[[1L]])))
+  s <- lapply(s[nm], as.character)
+  has <- Reduce(`&`, lapply(s[-1L], function(x) !is.na(x) & nzchar(x)), !is.na(s[[1L]]))
+  s <- unique(as.data.frame(s, stringsAsFactors = FALSE)[has, , drop = FALSE])
+  key <- function(x) do.call(paste, c(unname(as.list(x)), sep = "\r"))
+  !key(v) %in% key(s[duplicated(s[[1L]]), , drop = FALSE])
+}
+
+# The records as they are when each subject of several groups has its records
+# in all of them, else a stop: a step that keeps one record a subject
+# (dplyr::distinct(USUBJID, PARAMCD)) keeps the first group's, and the
+# others would count 0.
+#   rec_sub |> dplyr::distinct(...) |> groups_left(adsl_sub, "USUBJID", "TRT01A")
+groups_left <- function(data, subjects, id, by) {
+  by <- intersect(by, intersect(names(data), names(subjects)))
+  if (!length(by) || !nrow(data)) return(data)
+  one <- function(x) unique(as.data.frame(lapply(as.data.frame(x)[c(id, by)], as.character), stringsAsFactors = FALSE))
+  s <- one(subjects)
+  d <- one(data)
+  n <- function(x) table(factor(x[[id]], levels = unique(s[[id]])))
+  short <- n(d) > 0 & n(d) < n(s)
+  if (any(short)) {
+    stop(sprintf("The records of %d subject(s) are left in one of their groups only: a step that keeps one record a subject (distinct(), slice()) names the group too, e.g. dplyr::distinct(%s, %s, PARAMCD, .keep_all = TRUE).",
+                 sum(short), id, paste(by, collapse = ", ")), call. = FALSE)
+  }
+  data
+}
+
+# Stops when a subject stands in more than one group of `data`: one test of
+# all the groups takes them as different subjects.
+#   one_group_each(adtte_cmp, "USUBJID", "TRT01P", "LOGRANK")
+one_group_each <- function(data, id, by, what = "The test") {
+  by <- intersect(by, names(data))
+  if (!length(by) || !id %in% names(data)) return(invisible(data))
+  g <- unique(as.data.frame(lapply(as.data.frame(data)[c(id, by)], as.character), stringsAsFactors = FALSE))
+  g <- g[!is.na(g[[2L]]), , drop = FALSE]
+  if (anyDuplicated(g[[1L]])) {
+    stop(sprintf("%s: one test of all the groups of %s, and %d subject(s) stand in more than one of them (a pooled group): its p-value would count them as different subjects. Leave the p-value out (f_km: summary_stats without pvalue; the hazard ratios against ref_group compare two groups at a time), or keep groups that share no subject.",
+                 what, paste(by, collapse = ", "), length(unique(g[[1L]][duplicated(g[[1L]])]))), call. = FALSE)
+  }
+  invisible(data)
+}
+
+# BIGN with the number of the subjects of all its groups together, each
+# counted once, as the statistic N_once (a page's own with `page`), when a
+# subject stands in more than one group; else BIGN as it is.
+total_n_once <- function(ard, data, id, by, page = NULL) {
+  d <- as.data.frame(data)
+  ok <- Reduce(`&`, lapply(d[by], function(x) !is.na(x) & nzchar(as.character(x))), rep(TRUE, nrow(d)))
+  d <- d[ok, , drop = FALSE]
+  if (!anyDuplicated(d[[id]])) return(ard)
+  gk <- grep("^group[0-9]+$", names(ard), value = TRUE)
+  pg <- rep(NA_character_, nrow(ard))
+  for (g in if (!is.null(page)) gk) {
+    on <- as.character(ard[[g]]) %in% page
+    pg[on] <- vapply(ard[[paste0(g, "_level")]][on], function(x) as.character(x[[1L]]), "")
+  }
+  add <- ard[ard$stat_name %in% "n", , drop = FALSE]
+  at <- pg[ard$stat_name %in% "n"]
+  add$stat_name <- "N_once"
+  add$stat_label <- "Subjects of all the groups, each once"
+  add$stat <- lapply(at, function(p) length(unique(if (is.na(p)) d[[id]] else d[[id]][as.character(d[[page]]) %in% p])))
+  out <- dplyr::bind_rows(ard, add)
+  class(out) <- class(ard)
+  out
+}
+
+# Stops when a table's rows are in the order of all the columns' total and a
+# subject stands in more than one column (BIGN's N_once).
+stop_sorted_twice <- function(ard) {
+  if (any(ard$analysis_id %in% "BIGN" & ard$stat_name %in% "N_once")) {
+    stop("The rows are in the order of the total of all the columns, and a pooled group's subjects are in two of them: name the column the order is of (t_hierarchy: sort_column), or show the Total column (total: true), whose order is used.", call. = FALSE)
+  }
+  invisible(ard)
+}
+
 # The data without the rows that have no group: a missing value in any of the
 # columns `by`, as the tables count none of them in a group.  One message
 # says how many subjects (USUBJID, else records) are left out.  A step of a
@@ -450,8 +552,9 @@ post_missing_level <- function(x, label = "Missing", group = NULL) {
 
 # The subject data of a table paged by a subject variable (`page_by`): the
 # variable is one row a subject, else the table stops and names it; the
-# subjects with no value get the last level, `label`.
-page_subjects <- function(data, var, label = "Missing") {
+# subjects with no value get the last level, `label`.  `groups`: a subject may
+# have a row for each of its groups (one_row_a_group() checks them).
+page_subjects <- function(data, var, label = "Missing", groups = FALSE) {
   if (!var %in% names(data)) {
     stop(sprintf("page_by: %s is not a variable of the subject data", var), call. = FALSE)
   }
@@ -460,7 +563,7 @@ page_subjects <- function(data, var, label = "Missing") {
     v <- as.character(data[[var]])
     n <- tapply(v, data[[id]], function(x) length(unique(x)))
     rows <- tabulate(match(data[[id]], unique(data[[id]])))
-    if (any(n > 1L) || any(rows > 1L)) {
+    if (any(n > 1L) || (!groups && any(rows > 1L))) {
       stop(sprintf(paste0("page_by: %s is not one row a subject in the subject data (a subject has ",
                           "more than one row or value); a page variable is one value a subject"), var),
            call. = FALSE)
@@ -1306,7 +1409,9 @@ ard_hierarchical_or_none <- function(data, ..., events = NULL) {
 # Total's subjects).  A row of the subjects (`from` "adsl_sub") has no events
 # of its own: it gets no `events` row, so its events cells stay empty.
 #   ard |> ard_event_count(data, from = "rec_sub", label = "Events")
-ard_event_count <- function(ard, data, from = "rec_sub", label = "Events") {
+# `once`: which records the Total (a row of none of the `groups`) counts
+# (first_group(): a subject in two groups has its records in both).
+ard_event_count <- function(ard, data, from = "rec_sub", label = "Events", once = TRUE, groups = character()) {
   one <- function(x) vapply(x, function(v)
     if (length(v) && !is.na(v[[1L]])) as.character(v[[1L]]) else NA_character_, "")
   gk <- grep("^group[0-9]+$", names(ard), value = TRUE)
@@ -1330,6 +1435,7 @@ ard_event_count <- function(ard, data, from = "rec_sub", label = "Events") {
       for (j in seq_along(gk)) {
         if (!is.na(ard[[gk[j]]][i]) && by[j] %in% names(data)) on <- on & as.character(data[[by[j]]]) %in% lev[[j]][i]
       }
+      if (length(groups) && !any(vapply(gk, function(k) as.character(ard[[k]][i]) %in% groups, NA))) on <- on & once
       sum(on, na.rm = TRUE)
     }, 0)
     ev <- ard[at, , drop = FALSE]
@@ -1768,6 +1874,10 @@ bign_values <- function(ard, labels = NULL, total = NULL, page = NULL) {
   has <- "analysis_id" %in% names(ard) && any(as.character(ard[["analysis_id"]]) %in% "BIGN")
   if (!has && is.data.frame(kept)) ard <- kept
   if (!all(c("analysis_id", "stat_name", "stat") %in% names(ard))) return(NULL)
+  # (subjects in more than one group: the Total's N counts each once,
+  # total_n_once())
+  once <- ard[as.character(ard$analysis_id) %in% "BIGN" &
+                as.character(ard$stat_name) %in% "N_once", , drop = FALSE]
   b <- ard[as.character(ard$analysis_id) %in% "BIGN" &
              as.character(ard$stat_name) %in% "n", , drop = FALSE]
   if (!nrow(b)) return(NULL)
@@ -1860,7 +1970,13 @@ bign_values <- function(ard, labels = NULL, total = NULL, page = NULL) {
   # (the Total's N: of the subjects its column counts.  With several column variables a
   # subject with no value of one is in no column and not in the Total, so it is the sum
   # of the deepest cells, the denominator of the Total's %; one variable: the groups' sum)
-  tot_n <- function(arms, cl) {
+  tot_n <- function(arms, cl, pg = NULL) {
+    if (nrow(once)) {
+      on <- if (is.null(pg)) rep(TRUE, nrow(once)) else Reduce(`|`, lapply(
+        grep("^group[0-9]+$", names(once), value = TRUE), function(g) as.character(once[[g]]) %in% page &
+          vapply(once[[paste0(g, "_level")]], function(x) if (length(x)) as.character(x[[1L]]) else "", "") %in% pg))
+      return(as.numeric(unlist(once$stat))[on][1L])
+    }
     deep <- if (k > 1L && length(cl)) cl[lengths(strsplit(names(cl), "____", fixed = TRUE)) == k] else NULL
     if (length(deep)) sum(deep) else sum(arms)
   }
@@ -1902,7 +2018,7 @@ bign_values <- function(ard, labels = NULL, total = NULL, page = NULL) {
       pv <- unique(pl[keep][i])
       cl <- if (!is.null(cells) && length(pv) == 1L) cells[!is.na(cpage) & cpage == pv]
       if (is.character(total) && length(total) == 1L && !is.na(total) && nzchar(total) && !total %in% names(v)) {
-        v <- c(v, stats::setNames(tot_n(v, cl), total))
+        v <- c(v, stats::setNames(tot_n(v, cl, pv), total))
         if (k > 1L) v <- c(v, stats::setNames(v[[total]], paste(rep(total, k), collapse = "____")))
       }
       if (!is.null(cl)) {
