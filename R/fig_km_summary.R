@@ -258,16 +258,28 @@ tfl_km_summary <- function(ard, stats = c("n", "events", "median_ci"), labels = 
   out
 }
 
-# Rows of text cells as a frame: the first column left, the others right
+# Rows of text cells as a frame: the first column left, the others right;
+# every row 1.25 times the font size high (a row as high as its own text
+# let a descender touch the row below)
 .kms_frame <- function(rows, gp) {
-  fr <- grid::frameGrob()
-  pad <- grid::unit(c(0.1, 0.4, 0.1, 0.4), "char")
-  for (i in seq_along(rows)) {
-    for (j in seq_along(rows[[i]])) {
-      x <- rows[[i]][[j]]
+  fs <- gp$fontsize
+  nr <- length(rows)
+  nc <- max(lengths(rows))
+  cell <- function(i, j) if (j <= length(rows[[i]])) rows[[i]][[j]] else ""
+  w <- lapply(seq_len(nc), function(j) {
+    do.call(grid::unit.pmax, lapply(seq_len(nr), function(i) {
+      grid::grobWidth(grid::textGrob(cell(i, j), gp = gp))
+    })) + grid::unit(0.8 * fs, "points")
+  })
+  fr <- grid::frameGrob(layout = grid::grid.layout(
+    nr, nc, widths = do.call(grid::unit.c, w), heights = grid::unit(rep(1.25 * fs, nr), "points")))
+  for (i in seq_len(nr)) {
+    for (j in seq_len(nc)) {
       left <- j == 1L
-      tg <- grid::textGrob(x, x = if (left) 0 else 1, hjust = if (left) 0 else 1, gp = gp)
-      fr <- grid::packGrob(fr, tg, row = i, col = j, border = pad)
+      tg <- grid::textGrob(cell(i, j), x = grid::unit(if (left) 0.4 * fs else -0.4 * fs, "points") +
+                             grid::unit(if (left) 0 else 1, "npc"),
+                           hjust = if (left) 0 else 1, gp = gp)
+      fr <- grid::placeGrob(fr, tg, row = i, col = j)
     }
   }
   fr
