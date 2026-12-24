@@ -172,7 +172,7 @@ test_that("SR0042 the check rows of a report's template: kind, dangling ids, dep
   expect_identical(nrow(tflspec:::.tpl_chain_check_rows(rep("d5"), list(), "T-1")), 0L)
 })
 
-test_that("a card's analysis_id that names no analysis row (not when the rows make their ids)", {
+test_that("SR0053 a card's analysis_id that names no analysis row (not when the rows make their ids)", {
   out <- list(ard = list(analysis_data = list(list(id = "adsl_sub")),
                          analyses = list(list(id = "BIGN", data = "adsl_sub"), list(id = "HR", data = "adsl_sub"))),
               content = list(tfl_item("my_note", list(analysis_id = "HR, KM")),
