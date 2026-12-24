@@ -516,6 +516,11 @@ test_that("SR1090 SR1091 rate_plot: several comparisons are drawn a row each und
   tx <- rp_part(g, 4L)
   expect_setequal(unique(tx$layers[[2L]]$data$label),
                   c("Control n/N", "Drug X vs Control", "Drug Y vs Control"))
+  # a heading over the two difference columns says what the numbers are; one comparison has none
+  lab <- unlist(lapply(tx$layers, function(l) l$aes_params$label))
+  expect_true("Risk difference (%) (95% CI)" %in% lab)
+  g1 <- rate_plot(rp_fake3(), list(row_var = "AEDECOD", ref_group = "Control", compare = "Drug X", n_by_arm = "Control"))
+  expect_false("Risk difference (%) (95% CI)" %in% unlist(lapply(rp_part(g1, 4L)$layers, function(l) l$aes_params$label)))
 })
 
 test_that("SR1090 rate_plot: the axis holds the intervals of every comparison; one comparison is drawn as before, in one colour", {

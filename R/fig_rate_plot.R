@@ -133,7 +133,11 @@
 #'   - `risk_diff_text`, `risk_diff_cell`, `risk_diff_header`: the
 #'     difference as a text column.
 #'   - `rate_label`, `risk_diff_label`: the axes' titles.
-#'   - `favours`: two labels under the right axis, left and right of 0.
+#'   - `favours`: two labels under the right axis, left and right of 0.  A
+#'     difference is the compared group minus the control group: right of 0 the
+#'     compared group has more subjects, left of 0 fewer.  For adverse events
+#'     the control group's name is the right one (`c("Favours Drug A",
+#'     "Favours Placebo")`).
 #'   - `rate_max`, `rate_breaks`, `risk_diff_min`, `risk_diff_max`,
 #'     `risk_diff_breaks`: the axes (percentages).
 #'   - `widths`: the widths of the row labels, the left and the right figure as
@@ -212,8 +216,7 @@ rate_plot <- function(ard, params = list(), codelists = NULL) {
       txt[is.na(est) | is.na(lo) | is.na(hi)] <- "NE"
       # (one comparison: the heading as always; several: each names its two groups)
       head <- if (K == 1L) p$risk_diff_header %||% paste("Risk difference (%)", ci) else {
-        paste0(arm_text(cmps[[k]]), " vs ", arm_text(dat$ref),
-               if (!is.null(p$risk_diff_header)) paste0(": ", p$risk_diff_header))
+        paste0(arm_text(cmps[[k]]), " vs ", arm_text(dat$ref))
       }
       cols[[head]] <- txt
     }
@@ -225,6 +228,15 @@ rate_plot <- function(ard, params = list(), codelists = NULL) {
                                               .fig_text_width_in(k, text_pt, "bold")), 0) * 1.05
     tc <- list(names = names(cols), width = cw, at = cumsum(c(0, cw + gap))[seq_along(cw)],
                total = sum(cw) + gap * (length(cw) - 1L) + 0.1)
+    # (several comparisons: a heading over the difference columns, what the numbers are)
+    if (isTRUE(p$risk_diff_text) && K > 1L) {
+      tc$span <- list(label = p$risk_diff_header %||% paste("Risk difference (%)", ci),
+                      at = tc$at[length(p$n_by_arm) + 1L])
+      # (its width counts: it can be wider than the columns under it)
+      need <- .fig_text_width_in(tc$span$label, text_pt, "bold") * 1.05
+      have <- tc$total - tc$span$at
+      if (need > have) tc$total <- tc$total + (need - have)
+    }
     for (i in seq_along(cols)) rows[[paste0("tx", i)]] <- cols[[i]]
   }
   name_in <- max(.fig_text_width_in(rows$label, text_pt), .fig_text_width_in(p$heading, text_pt, "bold")) * 1.05 + 0.1
@@ -392,7 +404,10 @@ rate_plot <- function(ard, params = list(), codelists = NULL) {
   short <- !is.null(slots) && n < slots
   y <- fig_page_y(n, if (!short) slots)
   page$y <- as.numeric(y)
-  top <- max(c(n, if (!short) slots)) + 1
+  # (a heading over the difference columns: a line more above the headings)
+  extra <- if (!is.null(tc$span)) 1 else 0
+  top <- max(c(n, if (!short) slots)) + 1 + extra
+  htop <- top - extra
   ylim <- c(0.5, top + 0.3)
   ybrk <- c(page$y, top)
   text_size <- base_size * 0.8 / ggplot2::.pt
@@ -415,7 +430,7 @@ rate_plot <- function(ard, params = list(), codelists = NULL) {
   # the row labels
   lab <- ggplot2::ggplot(page, ggplot2::aes(x = 0, y = .data$y, label = .data$label)) +
     ggplot2::geom_text(hjust = 0, size = text_size) +
-    ggplot2::annotate("text", x = 0, y = top, label = p$heading %||% "", hjust = 0,
+    ggplot2::annotate("text", x = 0, y = htop, label = p$heading %||% "", hjust = 0,
                       size = text_size, fontface = "bold") +
     ggplot2::scale_x_continuous(limits = c(0, 1), expand = ggplot2::expansion(0)) +
     yscale() + ggplot2::labs(x = NULL, y = NULL) + theme_all + bare
@@ -488,17 +503,19 @@ rate_plot <- function(ard, params = list(), codelists = NULL) {
   if (!is.null(tc)) {
     cells <- do.call(rbind, lapply(seq_along(tc$names), function(i)
       data.frame(x = unname(tc$at[i]), y = unname(page$y), label = unname(page[[paste0("tx", i)]]))))
-    heads <- data.frame(x = tc$at, y = top, label = tc$names)
+    heads <- data.frame(x = tc$at, y = htop, label = tc$names)
     parts[[4L]] <- ggplot2::ggplot(cells, ggplot2::aes(x = .data$x, y = .data$y, label = .data$label)) +
       ggplot2::geom_text(hjust = 0, size = text_size) +
       ggplot2::geom_text(data = heads, hjust = 0, size = text_size, fontface = "bold") +
+      (if (extra) ggplot2::annotate("text", x = tc$span$at, y = top, label = tc$span$label, hjust = 0,
+                                    size = text_size, fontface = "bold")) +
       ggplot2::scale_x_continuous(limits = c(0, tc$total), expand = ggplot2::expansion(0)) +
       yscale() + ggplot2::labs(x = NULL, y = NULL) + theme_all + bare
   }
   g <- patchwork::wrap_plots(parts, nrow = 1L, widths = widths[seq_along(parts)], guides = "collect")
   if (short) {
     # (the panels' heights go as the y ranges: n + 0.8 rows, and the rest of the page's slots + 0.8)
-    g <- patchwork::wrap_plots(g, patchwork::plot_spacer(), ncol = 1L, heights = c(n + 0.8, slots - n),
+    g <- patchwork::wrap_plots(g, patchwork::plot_spacer(), ncol = 1L, heights = c(n + 0.8 + extra, slots - n),
                                guides = "collect")
   }
   g & ggplot2::theme(legend.position = p$legend_position)
