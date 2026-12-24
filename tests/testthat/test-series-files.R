@@ -202,12 +202,12 @@ test_that("the percentages' denominator is BIGN's or its own row and the items s
   expect_null(pk$style)
   expect_identical(pk$extends, "page_small")
   expect_identical(pk$analysis[[1]]$analyses$per, "{param_var}")
-  cmp <- ts[["f_forest_hr.yml"]]$params$comparison
-  expect_identical(cmp$type, "string")
+  cmp <- ts[["f_forest_hr.yml"]]$params$compare
+  expect_identical(cmp$type, "list<level>")
   expect_identical(cmp$input, "pick")
   expect_identical(cmp$step, "analysis")
   expect_identical(cmp$tier, "usual")
-  expect_match(cmp$description, "compared with the reference", fixed = TRUE)
+  expect_match(cmp$description, "compared with the control group", fixed = TRUE)
   # the time's unit is the study helper's, not a division written in the template
   expect_identical(as.character(ts[["f_km_fn.yml"]]$data[[2]]$then), "tte_time(\"{time_unit}\")")
   expect_null(ts[["f_km_fn.yml"]]$data[[2]]$derive)
