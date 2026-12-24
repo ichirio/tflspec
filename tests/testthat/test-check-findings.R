@@ -188,14 +188,14 @@ test_that("SR1411 a finding on a data row names the data rows' sheet and the row
   skip_if_not_installed("haven")
   d <- cf_study()
   f <- file.path(d, "spec", "outputs", "X-ROW.yml")
-  # (a column the data has not, in the data row's condition)
-  writeLines(sub("^    population: SAF$", "    population: SAF\n    where: !r NOCOL == \"Y\"", cf_report("X-ROW")), f)
-  e <- tfl_check_findings(d, "X-ROW", data = TRUE)
-  e <- e[grepl("NOCOL", e$message, fixed = TRUE), ]
+  # (a dataset the study has not)
+  writeLines(sub("from: ADSL", "from: ADXX", cf_report("X-ROW"), fixed = TRUE), f)
+  e <- tfl_check_findings(d, "X-ROW")
+  e <- e[e$level == "error", ]
   expect_gt(nrow(e), 0L)
   expect_identical(unique(e$area), "ard")
   expect_identical(unique(e$sheet), "analysis_data")
-  expect_identical(unique(e$row), "adsl_saf")
+  expect_identical(c(unique(e$row), unique(e$field)), c("adsl_saf", "from"))
   # (a data row the report adds to its template's that nothing reads, K32)
   writeLines(c("id: X-ADD", "kind: table", "label: Added", "template:", "  name: tflspec_v1/t_summary",
                "  population: SAF", "  by: TRT01A", "  categorical: [SEX]",
