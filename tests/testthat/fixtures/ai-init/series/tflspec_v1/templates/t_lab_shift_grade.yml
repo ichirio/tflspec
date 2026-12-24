@@ -115,6 +115,7 @@ params:
     input: pick
     choices: fixed
     required: true
+    sample: high
     step: data
     tier: required
     description: The direction of the abnormality the grades are of, high or low; no default. A test that is abnormal both ways is a table for each direction.
@@ -284,8 +285,6 @@ page:
   titles: ~
   footnotes:
     '1':
-      left: 'Source: ADLB; Data cut-off: {DATACUT}'
-    '2':
       left: '[a] The highest grade in the {direction} direction among the post-baseline records of a subject and test.  {gs_not}: grade 0 and the grades of the other direction.'
-    '3':
+    '2':
       left: Percentages are based on the subjects of the group with a post-baseline record for the test.
