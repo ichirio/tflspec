@@ -1,36 +1,103 @@
-# tflspec_v1/templates/t_lab_shift_grade.yml -- a report template: the shift of
-# the laboratory toxicity grade (BTOXGR at baseline, ATOXGR after it) as t_shift
-# (spec 3-34-3-10, 3-34-4).  The grades are one direction of a test, high or
-# low (`direction`, the report's: a test can be abnormal both ways): each
-# subject counts once for a test, with the highest grade in that direction
-# after baseline (lab_grade_shift(), a step of the records' row).  The rows are
-# the grade at baseline, "Not High" (or "Not Low": grade 0 and the other
-# direction's grades), 1 to 4 and Missing (no grade at baseline); the columns
-# are the same after baseline, each group; a grade with no subject is shown.
-# Where the direction of a grade comes from: see lab_grade_shift().  The tests
-# (`param`) and the records kept (`where`: the post-baseline records) are the
-# report's; the default `where` keeps the on-treatment records that are not the
-# baseline record, and is the one place the visits are named.
+# tflspec_v1/templates/t_lab_shift_grade.yml -- a report template of its own
+# (spec 3-34-3-10, 3-34-4 to 3-34-4-5): the shift of the laboratory toxicity
+# grade, the grade at baseline (BTOXGR) by the highest grade after it
+# (ATOXGR).  It does not extend t_shift: its shape is another one, the groups
+# down the table, a block of rows each, and the grades across.
+#   Placebo (N=78)
+#     Not High   n (%) of each grade after baseline ... Total
+#     1 .. 4     ...
+#     Total
+# The grades are one direction of a test, high or low (`direction`, the
+# report's: a test can be abnormal both ways).  Each subject counts once for
+# a test, with the highest grade in that direction among its post-baseline
+# records (the records of `where`); lab_grade_shift(), the one step of the
+# records' row, makes the two grade columns: Not High (or Not Low: grade 0
+# and the other direction's grades) and 1 to 4, a grade nobody has too.  Where
+# the direction of a grade is read from, and what stops the table: see
+# lab_grade_shift().  The tests (`param`) and the records kept (`where`) are
+# the report's.  The group's N is in its heading row (group_n_labels(): the
+# column header's N is not there; the label is the code list's).  A group's block is not cut at a page end
+# (plan_paginate_rows, max_rows); a page a test.
+# Fixed by its purpose (not arguments): the cells, the Total row and column,
+# a page a test, the header.  Its derive: names are worked out from the
+# arguments when the template is resolved.
 name: t_lab_shift_grade
 label: Shift of laboratory toxicity grade
-extends: t_shift
+extends: [page_standard, style_table]
 params:
-  from:
-    default: ADLB
-    required: false
+  population:
+    role: population
+    free: false
+    type: string
+    input: pick
+    choices: populations
+    default: !series population_safety
+    step: data
     tier: key
+    description: The analysis set adsl_sub keeps (data.yml's populations); the safety set by default.
+    help:
+      en: "The analysis set adsl_sub keeps (data.yml's populations); the safety set by default."
+      ja: "adsl_sub に残す解析対象集団（data.yml の populations）。デフォルトは安全性解析対象集団です。"
+  where:
+    type: r
+    input: condition
+    choices: vars(rec_sub)
+    default: !r 'ONTRTFL == "Y" & !ABLFL %in% "Y"'
+    step: data
+    tier: key
+    label: {en: "Records kept", ja: "残すレコードの条件"}
+    description: "A condition on the records used, as R; the post-baseline on-treatment records by default (ONTRTFL == \"Y\" and not the baseline record)."
+    help:
+      en: "A condition on the records used, as R.  By default the on-treatment records that are not the baseline record: ONTRTFL == \"Y\" & !ABLFL %in% \"Y\".  Each subject counts once for a test, with the highest grade of these records."
+      ja: "使うレコードの条件（R の式）。デフォルトは、ベースラインの記録でない治療中のレコード（ONTRTFL == \"Y\" & !ABLFL %in% \"Y\"）です。被験者は、検査項目ごとに、これらのレコードの最高グレードで 1 回数えます。"
+  subject_where:
+    type: r
+    input: condition
+    choices: vars(adsl_sub)
+    step: data
+    tier: key
+    label: {en: "Subjects kept", ja: "残す被験者の条件"}
+    description: "A condition on the subjects adsl_sub keeps besides the analysis set, as R (AGE >= 65); none - every subject of the set."
+    help:
+      ja: "解析対象集団に加えて、adsl_sub に残す被験者の条件（R の式。例 AGE >= 65）。指定しない時は、解析対象集団の全員。"
+  from:
+    role: records
+    free: false
+    type: string
+    input: pick
+    choices: study_data
+    default: ADLB
+    unset: stop
+    step: data
+    tier: usual
     description: The BDS dataset of the records (the data row rec_sub's from); ADLB by default.
     help:
       en: "The BDS dataset of the records (the data row rec_sub's from).  ADLB by default."
       ja: "レコードの BDS データセット（data の行 rec_sub の from）。デフォルトは ADLB です。"
-  by:
-    default: [TRT01A]
-    required: false
-    tier: key
+  subject_from:
+    label: {en: "Dataset of the subjects", ja: "被験者のデータセット"}
+    type: string
+    input: pick
+    choices: study_data
+    default: ADSL
     unset: stop
+    step: data
+    tier: usual
+    description: The dataset of the subjects (the data row adsl_sub's from), one row a subject. Default ADSL.
+  by:
+    role: group
+    free: false
+    type: column
+    input: pick
+    choices: vars(adsl_sub)
+    default: TRT01A
+    unset: stop
+    step: analysis
+    tier: key
+    description: The group variable, a block of rows a group; one variable. TRT01A (the actual treatment) by default.
     help:
-      en: "The column variable(s); the groups across.  TRT01A (the actual treatment) by default."
-      ja: "列に並べる群の変数。既定は TRT01A（実際に投与された群）。"
+      en: "The group variable: a block of rows a group, its N in the heading row.  One variable.  TRT01A (the actual treatment) by default."
+      ja: "群の変数。群ごとに行のまとまりができ、見出しの行に N が付きます。変数は 1 つ。デフォルトは TRT01A（実際に投与された群）です。"
   param:
     type: list<string>
     input: pick
@@ -76,66 +143,149 @@ params:
     help:
       en: "The grade at baseline (BTOXGRH or BTOXGRL with grade ATOXGRH or ATOXGRL).  See grade."
       ja: "ベースラインのグレード（grade が ATOXGRH または ATOXGRL なら BTOXGRH または BTOXGRL）。grade を参照。"
-  where:
-    default: !r 'ONTRTFL == "Y" & !ABLFL %in% "Y"'
-    tier: key
-    description: "A condition on the records used, as R; the post-baseline on-treatment records by default (ONTRTFL == \"Y\" and not the baseline record)."
-    help:
-      en: "A condition on the records used, as R.  By default the on-treatment records that are not the baseline record: ONTRTFL == \"Y\" & !ABLFL %in% \"Y\".  The grade table counts each subject once for a test, with the highest grade of these records."
-      ja: "使うレコードの条件（R の式）。デフォルトは、ベースラインの記録でない治療中のレコード（ONTRTFL == \"Y\" & !ABLFL %in% \"Y\"）です。被験者は、検査項目ごとに、これらのレコードの最高グレードで 1 回数えます。"
-  count_cell:
-    default: "{n} ({p:.0f%})"
-    tier: key
-    description: The cell template of a count; n (percent, no decimal) by default, five grades under each group being many columns.
-  baseline:
-    default: BTOXGR_GP
+  param_var:
+    type: column
+    input: pick
+    choices: vars(rec_sub)
+    default: PARAMCD
+    step: analysis
     tier: other
-    description: The grade at baseline as the table groups it (made by lab_grade_shift()), the rows.
-  post:
-    default: ATOXGR_GP
+    description: The test variable, a page and an analysis each.
+  missing_label:
+    type: string
+    input: text
+    default: !series missing_label
+    step: analysis
     tier: other
-    description: The grade after baseline as the table groups it (made by lab_grade_shift()), the columns.
-  value_labels:
-    default:
-      PARAMCD: !r study$codelists$PARAMCD
+    description: The label of the row of the subjects with no grade at baseline (shown only when there is one).
+  formats:
+    type: map<string,number|string>
+    input: table
+    columns: {key: {label: {en: "Statistic", ja: "統計量"}}, value: {label: {en: "Format", ja: "書式"}}}
+    choices: stats
+    free: true
+    default: !series formats
+    step: analysis
     tier: other
-    description: The printed text of the codes; the test's name from the study's code list.
-  denominator:
-    default: lb_den
+    description: The decimals (or the format) of each statistic.
+      A report's names go over the series' formats; `!unset` removes one.
+  total_label:
+    type: string
+    input: text
+    default: !series total_label
+    step: content
+    tier: other
+    description: The label of the Total row and the Total column.
+  max_rows:
+    type: number
+    input: text
+    default: 36
+    step: content
+    tier: other
+    description: The most rows a page holds (a group's block is not cut); 36 by default, a group of 8 rows.
+  page_heading:
+    type: string
+    input: text
+    default: "Parameter: {value}"
+    step: content
     tier: usual
-    description: The data row the percentages divide by; by default the subjects with a record for the test (lb_den).
-  col_header:
-    default:
-      - {line: "1", cols: row_label}
-      - {line: "1", cols: .values, span: TRT01A, text: "{col1} (N={n})"}
-      - {line: "2", cols: row_label}
-      - {line: "2", cols: .values, span: TRT01A, text: "Highest post-baseline grade [a]"}
-      - {line: "3", cols: row_label, text: Baseline grade}
-      - {line: "3", cols: .values, span: each, text: "{col}"}
+    description: The heading of a test's page ({value} the test).
+  empty_text:
+    type: string
+    input: text
+    default: !series empty_text
+    step: content
+    tier: other
+    description: The sentence shown when no record is left (plan_empty); empty for none.
 derive:
   # (the tests as R text: a raw string takes any character, a quote too)
   gs_params: {join: "{param}", sep: ')---", r"---('}
   gs_not: {if: "{direction}", is: high, then: Not High, else: Not Low}
   gs_where: {if: "{where}", then: "{where}", else: "TRUE"}
+  # (the labels' maps, a key a variable of the report: the group's heading with its N,
+  # the test's name from the study's code list; each row has `name` its variable and `labs` its text)
+  gs_group_rows: {each: ["{by}"], to: {name: "{item}", labs: !r 'group_n_labels(ard, "{item}")'}}
+  gs_group_labels: {pairs: "{gs_group_rows}", key: name, value: labs}
+  gs_param_rows: {each: ["{param_var}"], to: {name: "{item}", labs: !r 'study$codelists[["{item}"]]'}}
+  gs_param_labels: {pairs: "{gs_param_rows}", key: name, value: labs}
+  gs_empty: {if: "{empty_text}", then: {text: "{empty_text}", position: replace}}
 data:
+  - id: adsl_sub
+    from: "{subject_from}"
+    population: "{population}"
+    where: "{subject_where}"
+  # (one record a subject and test, the highest grade of the direction; the
+  # group's N is in the heading: group_n_labels())
   - id: rec_sub
-    where: !r TRUE
+    from: "{from}"
+    subjects_in: adsl_sub
+    add: ["{by}"]
     then: !r 'lab_grade_shift("{direction}", param = c(r"---({gs_params})---"), param_var = "{param_var}", grade = "{grade}", base_grade = "{base_grade}", keep = {gs_where})'
+  # (the percentages' denominator: the subjects with a record for the test; only
+  # the columns the denominator counts by, so the grades do not split it)
   - id: lb_den
     from: rec_sub
-    distinct: [USUBJID, PARAMCD]
+    then: !r 'dplyr::select(USUBJID, "{param_var}", "{by}") |> dplyr::distinct()'
+analysis:
+  # (no column of the table is a group of the subjects: by: [])
+  - id: BIGN
+    label: Subjects per group
+    method: categorical
+    data: adsl_sub
+    variables: ["{by}"]
+    by: []
+    formats: "{formats}"
+  - id: SHIFT
+    analyses: {per: ["{param_var}"]}
+    label: Grade at baseline by highest grade after baseline
+    method: categorical
+    data: rec_sub
+    by: ["{by}"]
+    variables: [BTOXGR_GP]
+    statistics: [n, N, p]
+    denominator: lb_den
+    missing_row: true
+    missing_label: "{missing_label}"
+    # (a record with no grade after baseline: a column of its own, Missing, only when there is one)
+    derive: 'ATOXGR_GP = post_missing_level(ATOXGR_GP, "{missing_label}", in_group({by}))'
+    formats: "{formats}"
+    ards:
+      - {by: ["{by}", "{param_var}", ATOXGR_GP], variables: [BTOXGR_GP]}   # cells
+      - {by: ["{by}", "{param_var}"], variables: [ATOXGR_GP]}               # Total row
+      - {by: ["{by}", "{param_var}"], variables: [BTOXGR_GP]}               # Total column
+      - {by: ["{by}"], variables: ["{param_var}"]}                          # corner
 content:
-  # (15 value columns, three groups of five grades: a narrow stub and value
-  # columns, the percent with no decimal (count_cell) and the page's font a
-  # size smaller, so that a cell does not wrap on a Letter page)
+  # (a narrow stub: the heading rows and the grades; six value columns)
   - id: columns
-    plan_columns: {widths: {row_label: 12, .values: 10}}
+    plan_columns: {widths: {row_label: 24, .values: 14}}
+  - table_plan: {cols: [ATOXGR_GP], rows: {param: "{param_var}", arm: "{by}"}}
+  # (the test's name from the study's code list; each group's label from its code
+  # list, with its N from BIGN: made here, at the end, the data and the ARD keep the codes)
+  - plan_labels: "{gs_group_labels}"
+    id: labels
+  - plan_labels: "{gs_param_labels}"
+    id: labels_param
+  - plan_total: {direction: both, label: "{total_label}", position: last}
+    id: total
+  - id: header
+    plan_col_header:
+      header:
+        - {line: "1", cols: row_label}
+        - {line: "1", cols: .values, text: "Highest post-baseline grade [a]"}
+        - {line: "2", cols: row_label, text: Baseline grade}
+        - {line: "2", cols: .values, span: each, text: "{col}"}
+  - plan_empty: "{gs_empty}"
+    id: empty
+  - plan_hide: {cols: [param]}
+    id: page_hide
+  - plan_paginate_rows: {page_by: param, max_rows: "{max_rows}", heading: "{page_heading}", heading_at: title}
+    id: paginate
 page:
-  rtf_style: {font: Courier New, font_size_half_points: 14}
+  titles: ~
   footnotes:
     '1':
       left: 'Source: ADLB; Data cut-off: {DATACUT}'
     '2':
-      left: '[a] The highest grade in the {direction} direction among the post-baseline records of a subject and test.  {gs_not}: grade 0 and the grades of the other direction.  Missing: no grade at baseline.'
+      left: '[a] The highest grade in the {direction} direction among the post-baseline records of a subject and test.  {gs_not}: grade 0 and the grades of the other direction.'
     '3':
-      left: Percentages are of the subjects of the group with a post-baseline record for the test (the sum of the Total row), not of the subjects of the baseline grade's row.  A subject with no such record is not in the table; the number is N in the heading less the sum of the Total row.
+      left: Percentages are based on the subjects of the group with a post-baseline record for the test.

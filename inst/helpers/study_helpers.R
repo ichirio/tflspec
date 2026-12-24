@@ -211,21 +211,38 @@ lab_grade_shift <- function(data, direction, param = NULL, param_var = "PARAMCD"
   d
 }
 
-# The groups' values with their number of subjects, "Placebo (N=78)", for a
+# The groups' headings with their number of subjects, "Drug X (N=80)", for a
 # table that prints a group as a row heading (the column header's N is not
-# there): the column `by` of `data`, the levels (the order) kept, the N from
-# `subjects`, the data the N counts (one row a subject, the analysis set).
-#   rec |> group_with_n("TRT01A", adsl_sub)
-group_with_n <- function(data, by, subjects) {
-  if (!by %in% names(data) || !by %in% names(subjects)) {
-    stop(sprintf("group_with_n(): `%s` is a column of the records and of the subjects.", by), call. = FALSE)
+# there): each code of the variable `var` in the ARD's BIGN rows with its
+# label and its N, as a plan_labels() entry.  The data and the ARD keep the
+# codes; this is made at the end.  `labels`: the code list (a label named by
+# its code), else the program's `cl_<var>`, else the codes; the order is the
+# list's, then the codes it has not got, in the order of the ARD.  A code with
+# no label is its own.
+#   plan_labels(TRT01A = group_n_labels(ard, "TRT01A"))
+group_n_labels <- function(ard, var, labels = NULL, id = "BIGN") {
+  if (is.null(labels)) {
+    labels <- get0(paste0("cl_", gsub("[^a-z0-9]+", "_", tolower(var))), envir = parent.frame())
   }
-  x <- data[[by]]
-  lv <- if (is.factor(x)) levels(x) else sort(unique(as.character(x[!is.na(x)])))
-  n <- table(factor(as.character(subjects[[by]]), levels = lv))
-  lab <- paste0(lv, " (N=", as.integer(n), ")")
-  data[[by]] <- factor(lab[match(as.character(x), lv)], levels = lab)
-  data
+  # (a table's ARD has BIGN's rows set aside, bign_drop())
+  kept <- attr(ard, "tfl_bign", exact = TRUE)
+  if (!any(as.character(ard$analysis_id) %in% id) && is.data.frame(kept)) ard <- kept
+  b <- ard[as.character(ard$analysis_id) %in% id & as.character(ard$variable) %in% var &
+             as.character(ard$stat_name) %in% "n", , drop = FALSE]
+  if (!nrow(b)) {
+    stop(sprintf("group_n_labels(): the ARD has no %s rows of `%s` (the groups' numbers of subjects).", id, var), call. = FALSE)
+  }
+  code <- vapply(b$variable_level, function(x) as.character(x[[1L]]), "")
+  n <- vapply(b$stat, function(x) as.numeric(x[[1L]]), 0)
+  names(n) <- code
+  n <- n[!duplicated(code)]
+  if (is.character(labels) && !is.null(names(labels))) {
+    n <- n[order(match(names(n), names(labels), nomatch = length(labels) + 1L))]
+    lab <- ifelse(names(n) %in% names(labels), unname(labels[names(n)]), names(n))
+  } else {
+    lab <- names(n)
+  }
+  stats::setNames(sprintf("%s (N=%s)", lab, format(n, trim = TRUE, scientific = FALSE)), names(n))
 }
 
 # The rows that have a group: no missing value (or blank) in any of the
