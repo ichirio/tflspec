@@ -77,7 +77,7 @@ forest plot of the ARD's \code{HR} -- \code{cardx::ard_regression()} of a Cox
 model, exponentiated, one per condition row (the rows tagged
 \code{group1 = "subgroup"}, \verb{group1_level = <subgroup>}, \code{group2 = "subgroup_lvl"}, \verb{group2_level = <level>}; the first, ALL/ALL, the
 overall).  A row a condition, in the ARD's order: the hazard ratio of
-the comparison arm and its interval, a dashed line at 1; a heading row
+the compared arm and its interval, a dashed line at 1; a heading row
 above each subgroup's levels.  At the right: N (the model's subjects)
 and the hazard ratio with its interval; an interval that cannot be estimated is
 \code{NE}, a row with fewer events than \code{min_events} \code{NC}.  The point, the

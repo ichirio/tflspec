@@ -121,6 +121,10 @@
 #'   \item{`label: x`}{the label of the variable named `x`: the study's code
 #'     list `variable` (its codes the variables' names), else the name
 #'     itself.}
+#'   \item{`header: x, auto: a, fit_keys: k, fit_must: m`}{a table's column header: the cells `x`
+#'     (the report's `col_header`, else the template's default) when they have a line or a cell for every
+#'     column variable `k` and column `m`, else the automatic cells `a`; a header the report itself
+#'     writes is used as it is (its misfit stops, the check of `col_header`).}
 #'   \item{`percent: x`}{the number `x` as percent, without the sign: `"95"`
 #'     for 0.95 (a confidence level in a title).}
 #' }
@@ -272,6 +276,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   given <- rs$given
   env <- list()
   origins <- character()
+  removed <- character()
   missing <- character()
   # the arguments the report changes: given, and not the default written out
   # (SR1297) -- a default a report writes acts as one left out
@@ -315,7 +320,10 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
       val <- .tr_typed_value(.tpl_follow_rename(def, follow), defs$type[[i]], p,
                              if (identical(o, "report")) "the report" else o, template, who)
     }
-    if (inherits(val, "tfl_unset")) val <- NULL
+    if (inherits(val, "tfl_unset")) {
+      val <- NULL
+      removed <- c(removed, p)
+    }
     if (!is.null(val)) attr(val, "fixed") <- attr(val, "origin") <- attr(val, "origins") <- NULL
     .tr_one_value(val, defs$type[[i]], defs$values[[i]], p, o, template, who)
     # (a number outside min: / max: of the definition, 1-8-18)
@@ -368,9 +376,11 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   .tr_header_cells(env, defs, given, template, who)
   args_env <- env
   labels <- attr(study, "variable_labels")
+  attr(env, "removed") <- removed
   env <- .tr_derive(tpl$derive, env, defs$name, template, asked, labels)
   .tr_check(tpl$check, env, defs$name, asked, template, who, labels,
             unset = attr(chain_def, "removed"))
+  .tr_check_header_fit(env, given, template, who, dflt[["col_header"]])
   # `when:` on the template's data rows, analysis items and content cards
   # and on the report's own cards: read once the params and derive: are set,
   # before anything is filled; an item whose condition fails is not placed
@@ -517,6 +527,10 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   # (the data rows the report renamed, old id by new id: the check says it)
   if (length(renamed)) attr(out, "renamed") <- stats::setNames(names(renamed), unname(renamed))
   attr(out, "args") <- args_env
+  # (the header's facts, R/col_header.R: the column variables it must name,
+  # the columns it must have a cell on, the columns that are not on the page)
+  ch <- .tr_col_header_info(env, "col_header" %in% names(given))
+  if (!is.null(ch)) attr(out, "col_header") <- ch
   # (a figure's chain's figure style, the tables that differ from tflspec's
   # catalog: its program sets them for its content call, R/fig_series_code.R)
   fs <- .tpl_fig_style_diff(tpl$figure_style)
@@ -642,7 +656,8 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
                        join = "sep", keys = "prefix", each = c("to", "from"),
                        pairs = c("key", "value", "indent"), given = character(), tokens = character(),
                        unique = character(), wrap = "width",
-                       pick = c("from", "else"), label = character(), percent = character())
+                       pick = c("from", "else"), label = character(), percent = character(),
+                       header = c("auto", "fit_keys", "fit_must"))
 
 # (`labels`: the study's variable labels, .tr_study()'s, that `label:` reads)
 .tr_derive <- function(derive, env, params, template, origins = character(), labels = NULL) {
@@ -793,7 +808,9 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
     wrap = if (n) .fig_wrap_title(x, .tr_fill(d$width, env)),
     pick = if (n) .tr_derive_pick(x, .tr_fill(d$from, env), .tr_fill(d[["else"]], env)),
     label = if (n) .tr_derive_pick(x, as.list(labels), NULL),
-    percent = if (n) .tr_derive_percent(x, where))
+    percent = if (n) .tr_derive_percent(x, where),
+    header = .ch_use(if ("col_header" %in% attr(env, "removed")) tfl_unset() else x, .tr_fill(d$auto, env), .tr_fill(d$fit_keys, env), .tr_fill(d$fit_must, env),
+                     "report" %in% origins[["col_header"]])$cells)
 }
 
 # `pick:` -- the text of each name of the list x in the map `from`, else in
@@ -1425,6 +1442,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
 .tr_given <- function(t, names_ok, template, who) {
   out <- .tpl_args_placed(t, own = names_ok, name = template)$args
   bad <- setdiff(names(out), names_ok)
+  .tpl_compare_names_stop(out, bad, names_ok, template, who)
   if (length(bad)) {
     near <- vapply(bad, function(b) .near_name(b, names_ok), "")
     say <- ifelse(is.na(near), "", sprintf(" (did you mean `%s`?)", near))

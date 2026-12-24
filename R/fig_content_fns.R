@@ -48,7 +48,7 @@
     forest_hr = list(
       fn = "forest_hr",
       model = NULL,
-      params = c("comparison", "subgroup_labels", "overall_label", "heading", "favours",
+      params = c("compare", "subgroup_labels", "overall_label", "heading", "favours",
                  "x_label", "x_breaks", "x_min", "x_max", "ref_x", "size_by_n", "bold_headings",
                  "n_text", "n_by_arm", "hr_header", "hr_cell", "min_events", "conf_level",
                  "axis_title_width"),
@@ -477,7 +477,7 @@ tfl_legend_n <- function(ard, by, id = "BIGN", codelist = NULL, env = parent.fra
 #' `group1 = "subgroup"`, `group1_level = <subgroup>`, `group2 =
 #' "subgroup_lvl"`, `group2_level = <level>`; the first, ALL/ALL, the
 #' overall).  A row a condition, in the ARD's order: the hazard ratio of
-#' the comparison arm and its interval, a dashed line at 1; a heading row
+#' the compared arm and its interval, a dashed line at 1; a heading row
 #' above each subgroup's levels.  At the right: N (the model's subjects)
 #' and the hazard ratio with its interval; an interval that cannot be estimated is
 #' `NE`, a row with fewer events than `min_events` `NC`.  The point, the
@@ -552,10 +552,6 @@ tfl_legend_n <- function(ard, by, id = "BIGN", codelist = NULL, env = parent.fra
 #' @importFrom rlang .data
 #' @export
 forest_hr <- function(ard, params = list(), codelists = NULL) {
-  # (the template still passes the old name `comparison`, until it is connected)
-  if (is.list(params) && "comparison" %in% names(params) && !"compare" %in% names(params)) {
-    names(params)[names(params) == "comparison"] <- "compare"
-  }
   p <- .fig_fn_params(params, list(compare = NULL, compare_layout = "colours", subgroup_labels = NULL,
                                    overall_label = "All subjects", heading = NULL, favours = NULL, x_label = NULL, x_breaks = NULL,
                                    x_min = NULL, x_max = NULL, ref_x = NULL, size_by_n = FALSE, bold_headings = FALSE,
@@ -820,7 +816,7 @@ forest_hr <- function(ard, params = list(), codelists = NULL) {
 # estimate, interval, the model's N, and each n_by_arm arm's events/subjects;
 # `txt` the hazard ratio's text (`cell`): NE for a row that cannot be
 # estimated, NC for one whose two arms have fewer than `min_events` events
-.forest_hr_rows <- function(ard, comparison = NULL, n_by_arm = NULL, cell = .forest_hr_cell_default,
+.forest_hr_rows <- function(ard, compare = NULL, n_by_arm = NULL, cell = .forest_hr_cell_default,
                             min_events = NULL) {
   a <- .fig_fn_rows(ard, "HR")
   need <- c("variable_level", "stat_name", "stat")
@@ -844,13 +840,14 @@ forest_hr <- function(ard, params = list(), codelists = NULL) {
   # reference: the arm with none (an ARD of three groups or more holds each
   # pair's model, the reference's rows once)
   arms <- unique(arm[!is.na(arm) & sn == "conf.low" & !is.na(val)])
-  if (is.null(comparison)) {
+  if (is.null(compare)) {
     if (!length(arms)) stop("forest_hr(): the HR rows have no arm with an interval.", call. = FALSE)
-    comparison <- arms
-  } else if (!all(comparison %in% arms)) {
-    stop(sprintf("forest_hr(): `comparison` (%s) is the reference arm or not an arm of the HR rows; one of %s.",
-                 paste(setdiff(comparison, arms), collapse = ", "), paste(arms, collapse = ", ")), call. = FALSE)
+    compare <- arms
+  } else if (!all(compare %in% arms)) {
+    stop(sprintf("forest_hr(): `compare` (%s) is the reference arm or not an arm of the HR rows; one of %s.",
+                 paste(setdiff(compare, arms), collapse = ", "), paste(arms, collapse = ", ")), call. = FALSE)
   }
+  comparison <- compare
   refs <- setdiff(unique(arm[!is.na(arm)]), arms)
   key <- data.frame(subgroup = sub[match(conds, cond)], level = lvl[match(conds, cond)], stringsAsFactors = FALSE)
   one <- function(cmp) {

@@ -70,6 +70,12 @@ plan <- ard |>
       Median = "{median}",
       "Min, Max" = "{min}, {max}"
     ),
+    col_header = data.frame(
+      line = c("1", "1"),
+      cols = c("row_label", ".values"),
+      span = c(NA, "each"),
+      text = c(NA, "{col}")
+    ),
     max_rows = 26
   ) |>
   # (study default)

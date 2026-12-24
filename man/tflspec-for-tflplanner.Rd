@@ -48,6 +48,8 @@
 \alias{.call_once_close}
 \alias{.call_once_open}
 \alias{.calls_helper}
+\alias{.ch_frame}
+\alias{.ch_lines}
 \alias{.check_rel_path}
 \alias{.codelists_norm}
 \alias{.content_to_check}
@@ -181,6 +183,25 @@ functions (and read these objects).  They are internal: their names and
 arguments may change at any time, and no one else should use them.  The
 list will get shorter.
 }
+\section{.ch_frame() and .ch_lines()}{
+
+A column header's cells, and the line each cell stands on, for a header card
+that locks lines by the rule of \code{col_header}'s check.
+\code{.ch_frame(cells)}: \code{cells} is a list of cell maps (\code{line}, \code{cols}, \code{span},
+\code{text}, and \code{align}, \code{bold}, \code{border_top}, \code{border_bottom} when set), as a
+template or a report writes them (a plan_col_header()'s \code{header}), or such
+a data frame; the value is a data frame of those eight text columns, \code{NA}
+where a cell sets none.
+\code{.ch_lines(frame, keys, must = character())}: \code{frame} is that data frame;
+\code{keys} the table's column variables as a character vector, the outermost
+first (a plan's column variables, \code{table_plan(cols = )} in order); \code{must}
+the columns a cell has to sit on (the risk difference's, \code{"risk_diff"}),
+none by default.  The value is a data frame (\code{line}, \code{variable}): a row for
+each key (or \code{must} column) a cell of the line names, by a span of its
+name or \code{{col}} / \code{{col1}} in the text; one row with \code{NA} for a line that
+names none.
+}
+
 \section{tfl_report_printed_titles()}{
 
 One report's printed titles, for tflplanner: its AI check of the printed
