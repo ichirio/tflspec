@@ -1046,6 +1046,12 @@ test_that("SR1461 t_hierarchy sort_by: a word for every variable or by variable;
                "(`sort_by: {<variable>: levels}`); the report gives a list of 3.", fixed = TRUE)
   expect_error(keys(hierarchy = h3, sort_by = list(AEDECOD = "often")),
                "sort_by (AEDECOD) is one of frequency, levels; the report gives \"often\"", fixed = TRUE)
+  # (a list of one word in a report's file is that word)
+  f <- withr::local_tempfile(fileext = ".yml")
+  writeLines(c("id: X", "kind: table", "template:", "  name: tflspec_v1/t_hierarchy", "  from: ADAE", "  by: TRT01A",
+               "  hierarchy: [AEBODSYS, AEDECOD, AETOXGR]", "  sort_by: [levels]"), f)
+  r <- Filter(function(i) identical(i$fn, "plan_sort"), tfl_template_resolve(f)$content)[[1L]]$args$keys
+  expect_identical(as.character(unlist(r)), keys(hierarchy = h3, sort_by = "levels"))
   # (sort_column counts for a level by frequency: with none, an error)
   expect_error(keys(hierarchy = h3, sort_by = all_of("levels"), sort_column = "Control"), "sort_column")
 })
