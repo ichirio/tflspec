@@ -123,7 +123,8 @@
   }
   keys <- chr("col_header_keys")
   must <- chr("col_header_must")
-  use <- .ch_use(env[["col_header"]], env[["col_header_auto"]], keys, must, report)
+  use <- .ch_use(if ("col_header" %in% attr(env, "removed")) tfl_unset() else env[["col_header"]],
+                 env[["col_header_auto"]], keys, must, report)
   list(keys = keys, must = must, off = chr("col_header_off"),
        automatic = env[["col_header_auto"]], source = use$source, used = use$cells,
        # (the template's own default header gave way: what it lacks)
@@ -141,7 +142,9 @@
     v <- if (is.null(v) || inherits(v, "tfl_unset")) character() else as.character(unlist(v))
     v[!is.na(v) & nzchar(v)]
   }
-  if (is.null(cells) || !length(cells) || inherits(cells, "tfl_unset")) {
+  # `!unset`: the argument is taken away, so the header goes (no cells), as any argument's
+  if (inherits(cells, "tfl_unset")) return(list(cells = NULL, source = "removed", missing = character()))
+  if (is.null(cells) || !length(cells)) {
     return(list(cells = auto, source = "automatic", missing = character()))
   }
   keys <- chr(keys)
@@ -228,6 +231,8 @@ tfl_col_header_auto <- function(report, template = NULL, study = NULL) {
 tfl_col_header_unedited <- function(report, template = NULL, study = NULL) {
   r <- .ch_resolved(report, template, study)
   if (is.null(r$info)) .ch_no_info("tfl_col_header_unedited", r)
+  # (`!unset`: the header is taken away, so it is not the automatic one)
+  if (inherits(r$given, "tfl_unset")) return(FALSE)
   if (is.null(r$given) || length(r$given) == 0L) return(TRUE)
   .ch_same(.ch_frame(r$given), .ch_frame(r$info$auto))
 }
@@ -272,6 +277,10 @@ tfl_col_header_unedited <- function(report, template = NULL, study = NULL) {
 tfl_col_header_fit <- function(report, template = NULL, study = NULL, was = NULL) {
   r <- .ch_resolved(report, template, study)
   if (is.null(r$info)) .ch_no_info("tfl_col_header_fit", r)
+  # (`!unset`: the header is taken away, no cells)
+  if (inherits(r$given, "tfl_unset")) {
+    return(list(header = .ch_frame(list()), added = character(), removed = character()))
+  }
   auto <- .ch_frame(r$info$automatic %||% r$info$auto)
   if (is.null(r$given) || length(r$given) == 0L) {
     return(list(header = .ch_auto(r$output, r$info), added = character(), removed = character()))
@@ -426,7 +435,8 @@ tfl_col_header_fit <- function(report, template = NULL, study = NULL, was = NULL
 # More lines than needed are not an error.  The one place the stop sits.
 .tr_check_header_fit <- function(env, given, template, who, default = NULL) {
   # (only a header the report writes stops; a template's own gives way to the automatic one)
-  if (!"col_header" %in% names(given) || is.null(env[["col_header"]]) || !length(env[["col_header"]])) {
+  if (!"col_header" %in% names(given) || is.null(env[["col_header"]]) || !length(env[["col_header"]]) ||
+      inherits(env[["col_header"]], "tfl_unset")) {
     return(invisible())
   }
   keys <- as.character(unlist(env[["col_header_keys"]]))
