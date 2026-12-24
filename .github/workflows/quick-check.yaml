@@ -105,11 +105,7 @@ jobs:
       - name: Install the package
         run: R CMD INSTALL --no-docs --no-multiarch .
 
+      # The test files run in 4 R processes side by side (the runner has 4
+      # cores), each file in one of them: .github/run-tests.R
       - name: Tests
-        shell: Rscript {0}
-        run: |
-          pkg <- read.dcf("DESCRIPTION", fields = "Package")[1L, 1L]
-          library(pkg, character.only = TRUE)
-          testthat::test_dir("tests/testthat", package = pkg, load_package = "installed",
-                             reporter = testthat::ProgressReporter$new(show_praise = FALSE),
-                             stop_on_failure = TRUE)
+        run: Rscript .github/run-tests.R
