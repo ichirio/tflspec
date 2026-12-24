@@ -60,3 +60,13 @@ test_that("SR1410 km_curves(): linetypes keyed by the groups' labels go to the g
   expect_identical(unname(sc$map(c("A", "B"))), c("dashed", "dotted"))
   expect_error(fgk_km(linetypes = list(`Drug Q` = "dashed")), "`linetypes` names \"Drug Q\"", fixed = TRUE)
 })
+
+test_that("SR1410 tfl_group_keys(): values with no names go by the order of the groups as they are; of a partly named set only the names there are checked", {
+  g <- c("A", "B")
+  expect_identical(tfl_group_keys(c("black", "black"), g, "TRT01A"), c("black", "black"))
+  expect_identical(tfl_group_keys(list("dashed", "dotdash"), g, "TRT01A", "linetypes"), list("dashed", "dotdash"))
+  expect_identical(tfl_group_keys(c("red"), g, "TRT01A"), "red")
+  x <- tfl_group_keys(c(A = "red", "blue"), g, "TRT01A")
+  expect_identical(names(x), c("A", ""))
+  expect_error(tfl_group_keys(c(Q = "red", "blue"), g, "TRT01A"), "names \"Q\"", fixed = FALSE)
+})

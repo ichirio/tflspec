@@ -315,6 +315,8 @@ as_special <- list(
   `tflspec_v1/t_hierarchy.risk_diff_arms` = function() list(c("Drug X", "Control")),
   `tflspec_v1/t_hierarchy.risk_diff_method` = function() list("newcombe"),
   `tflspec_v1/t_hierarchy.conf_level` = function() list(0.9),
+  # (an argument with a range, min: and max:: values inside it)
+  `tflspec_v1/f_scatter_ref.point_alpha` = function() list(0.5, 0.25),
   `tflspec_v1/t_hierarchy.worst_var` = function() list("AESEV"),
   `tflspec_v1/t_hierarchy.worst_levels` = function() list(c("MILD", "MODERATE", "SEVERE")),
   # (statistics of the catalog the default cells do not name: the ARD has more)
