@@ -126,6 +126,9 @@
 #'     (the report's `col_header`, else the template's default) when they have a line or a cell for every
 #'     column variable `k` and column `m`, else the automatic cells `a`; a header the report itself
 #'     writes is used as it is (its misfit stops, the check of `col_header`).}
+#'   \item{`codelabel: x, of: v, rows: r`}{the labels of the codes `x` in the report's code
+#'     list of the variable `v` (a code with no label is its own); `rows: true`: a row
+#'     `item` (the code), `item_label` each, for `each:`.}
 #'   \item{`codelist: x, without: w`}{the values of the report's code list of the
 #'     variable `x`, in its order, without those of `w`; nothing when the report has no
 #'     code list of `x`.}
@@ -662,7 +665,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
                        pairs = c("key", "value", "indent"), given = character(), tokens = character(),
                        unique = character(), wrap = "width",
                        pick = c("from", "else"), label = character(), percent = character(),
-                       codelist = "without", header = c("auto", "fit_keys", "fit_must"))
+                       codelist = "without", codelabel = c("of", "rows"), header = c("auto", "fit_keys", "fit_must"))
 
 # (`labels`: the study's variable labels, .tr_study()'s, that `label:` reads)
 .tr_derive <- function(derive, env, params, template, origins = character(), labels = NULL) {
@@ -815,6 +818,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
     label = if (n) .tr_derive_pick(x, as.list(labels), NULL),
     percent = if (n) .tr_derive_percent(x, where),
     codelist = if (n) .tr_derive_codelist(x, .tr_fill(d$without, env), attr(env, "codelists")),
+    codelabel = if (n) .tr_derive_codelabel(x, .tr_fill(d$of, env), .tr_fill(d$rows, env), attr(env, "codelists")),
     header = .ch_use(if ("col_header" %in% attr(env, "removed")) tfl_unset() else x, .tr_fill(d$auto, env), .tr_fill(d$fit_keys, env), .tr_fill(d$fit_must, env),
                      "report" %in% origins[["col_header"]])$cells)
 }
@@ -834,6 +838,19 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   v <- as.character(unlist(lapply(cl, function(e) if (is.list(e)) e$value else e), use.names = FALSE))
   v <- setdiff(v[!is.na(v) & nzchar(v)], as.character(unlist(without)))
   if (length(v)) v
+}
+
+# `codelabel:` -- the labels of the codes `x` in the report's code list of the
+# variable `of` (a code with no label is its own); with `rows`, one row
+# `item` (the code), `item_label` each, for `each:`
+.tr_derive_codelabel <- function(x, of, rows, codelists) {
+  v <- as.character(unlist(x, use.names = FALSE))
+  d <- .tpl_cl_dict(codelists[[as.character(unlist(of))[1L]]])
+  lab <- vapply(v, function(k) if (!is.null(d) && !is.na(d[k])) unname(d[k]) else k, "", USE.NAMES = FALSE)
+  if (isTRUE(as.logical(unlist(rows))[1L])) {
+    return(lapply(seq_along(v), function(i) list(item = v[i], item_label = lab[i])))
+  }
+  lab
 }
 
 # `percent:` -- a number as percent, "95" for 0.95

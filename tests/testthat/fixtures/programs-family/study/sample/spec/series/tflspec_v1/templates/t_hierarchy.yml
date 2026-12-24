@@ -439,16 +439,21 @@ derive:
   hierarchy_rd_one_other: {if: "{hierarchy_rd_butlast_on}", then: "", else: "{hierarchy_rd_one_other_arg}"}
   hierarchy_rd_compare_arg: {if: "{hierarchy_rd_butlast_on}", then: "{hierarchy_rd_compare_many}", else: "{hierarchy_rd_compare_one}"}
   # several groups compared (compare of two or more): a column each, named by
-  # its pair ("Drug A - Placebo", the ARD's COMPARISON), its heading the
+  # its pair ("Drug A vs Placebo", the ARD's COMPARISON), its heading the
   # pair's names over the same two lines, its width 24.  One comparison (or
   # compare not written): the one column risk_diff, as ever.
   hierarchy_rd_multi: {if: "{hierarchy_rd_butlast_on}", then: true}
   hierarchy_rd_single: {if: "{hierarchy_rd_multi}", then: false, else: "{hierarchy_rd_on}"}
-  hierarchy_rd_pair_head: {each: "{hierarchy_rd_groups}", to: {line: "1", cols: "{item} - {ref_group}", text: "{item} - {ref_group}\nRisk difference (%)\n({hierarchy_rd_pct}% CI)"}}
-  hierarchy_rd_head_one: {value: {line: "1", cols: risk_diff, text: "Risk difference (%)\n({hierarchy_rd_pct}% CI)"}}
+  # the heading's first line names the pair, "Drug X vs Placebo" (a code list's labels), also with one comparison
+  hierarchy_rd_group_rows: {codelabel: "{hierarchy_rd_groups}", of: "{hierarchy_rd_by1}", rows: true}
+  hierarchy_rd_ref_label: {codelabel: "{ref_group}", of: "{hierarchy_rd_by1}"}
+  hierarchy_rd_pair_head: {each: "{hierarchy_rd_group_rows}", to: {line: "1", cols: "{item} vs {ref_group}", text: "{item_label} vs {hierarchy_rd_ref_label}\nRisk difference (%)\n({hierarchy_rd_pct}% CI)"}}
+  hierarchy_rd_head_one_pair: {each: "{hierarchy_rd_group_rows}", to: {line: "1", cols: risk_diff, text: "{item_label} vs {hierarchy_rd_ref_label}\nRisk difference (%)\n({hierarchy_rd_pct}% CI)"}}
+  hierarchy_rd_head_one_plain: {value: {line: "1", cols: risk_diff, text: "Risk difference (%)\n({hierarchy_rd_pct}% CI)"}}
+  hierarchy_rd_head_one: {if: "{hierarchy_rd_groups}", then: "{hierarchy_rd_head_one_pair}", else: "{hierarchy_rd_head_one_plain}"}
   hierarchy_rd_head_pairs: {if: "{hierarchy_rd_multi}", then: "{hierarchy_rd_pair_head}"}
   hierarchy_rd_head: {if: "{hierarchy_rd_single}", then: "{hierarchy_rd_head_one}"}
-  hierarchy_rd_pair_rows: {each: "{hierarchy_rd_groups}", to: {name: "{item} - {ref_group}", width: 24}}
+  hierarchy_rd_pair_rows: {each: "{hierarchy_rd_groups}", to: {name: "{item} vs {ref_group}", width: 24}}
   hierarchy_rd_rows: {value: [{name: row_label, width: 40}, {name: .values, width: 18}, "{hierarchy_rd_pair_rows}"]}
   hierarchy_rd_widths_many: {pairs: "{hierarchy_rd_rows}", key: name, value: width}
   # the worst level (worst_var): the column keys the groups and the level;

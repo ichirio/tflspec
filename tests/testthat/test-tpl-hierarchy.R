@@ -258,45 +258,50 @@ test_that("SR1464 t_hierarchy: a difference column for each group compared, each
   two <- hier_run(d, "H-12", rep3("H-12", c(hier_tpl, "  ref_group: Control", "  compare: [Drug X, Drug Y]")))
   x <- as.data.frame(two$ard)
   rd <- x[x$analysis_id == "RD_ANY", ]
-  expect_setequal(unique(rd$COMPARISON), c("Drug X - Control", "Drug Y - Control"))
+  expect_setequal(unique(rd$COMPARISON), c("Drug X vs Control", "Drug Y vs Control"))
   # (each pair: the numbers of the group's and the control group's counts, as ratesci gives them)
   s <- x[x$analysis_id == "ANY" & x$variable == "..ard_hierarchical_overall..", ]
   val <- function(arm, nm) as.numeric(unlist(s$stat[hier_chr(s$group1_level) %in% arm & s$stat_name == nm]))
   for (g in c("Drug X", "Drug Y")) {
-    est <- as.numeric(unlist(rd$stat[rd$COMPARISON == paste(g, "- Control") & rd$stat_name == "estimate"]))
+    est <- as.numeric(unlist(rd$stat[rd$COMPARISON == paste(g, "vs Control") & rd$stat_name == "estimate"]))
     expect_equal(est, val(g, "n") / val(g, "N") - val("Control", "n") / val("Control", "N"))
     ci <- ratesci::moverci(val(g, "n"), val(g, "N"), val("Control", "n"), val("Control", "N"),
                            contrast = "RD", type = "wilson")$estimates
-    expect_equal(as.numeric(unlist(rd$stat[rd$COMPARISON == paste(g, "- Control") & rd$stat_name == "conf.low"])),
+    expect_equal(as.numeric(unlist(rd$stat[rd$COMPARISON == paste(g, "vs Control") & rd$stat_name == "conf.low"])),
                  unname(ci[1, "lower"]))
   }
   # (the heading: each pair's names over the same two lines; one column's width each)
   txt <- paste(readLines(two$rtf, warn = FALSE), collapse = "\n")
-  expect_match(txt, "Drug X - Control", fixed = TRUE)
-  expect_match(txt, "Drug Y - Control", fixed = TRUE)
+  expect_match(txt, "Drug X vs Control", fixed = TRUE)
+  expect_match(txt, "Drug Y vs Control", fixed = TRUE)
   # (one comparison, in a study of three groups: no pair's column, the table as with two groups)
   one <- hier_run(d, "H-13", rep3("H-13", c(hier_tpl, "  ref_group: Control", "  compare: [Drug Y]")))
   expect_false("COMPARISON" %in% names(as.data.frame(one$ard)))
-  expect_false(grepl("Drug Y - Control", paste(readLines(one$rtf, warn = FALSE), collapse = ""), fixed = TRUE))
+  # (the one comparison's heading names its pair, as the group columns' names)
+  expect_match(paste(readLines(one$rtf, warn = FALSE), collapse = ""), "Drug Y vs Control", fixed = TRUE)
   y <- as.data.frame(one$ard); y <- y[y$analysis_id == "RD_ANY", ]
-  expect_identical(y$stat, rd$stat[rd$COMPARISON == "Drug Y - Control"])
+  expect_identical(y$stat, rd$stat[rd$COMPARISON == "Drug Y vs Control"])
   # (with a Total column, a page_by and min_pct the pairs are the same numbers)
   tot <- hier_run(d, "H-14", rep3("H-14", c(hier_tpl, "  ref_group: Control", "  compare: [Drug X, Drug Y]",
                                              "  total: true", "  min_pct: 5")), rtf = FALSE)
   tx <- as.data.frame(tot$ard)
-  expect_setequal(unique(tx$COMPARISON[tx$analysis_id == "RD_ANY"]), c("Drug X - Control", "Drug Y - Control"))
-  expect_identical(tx$stat[tx$analysis_id == "RD_ANY" & tx$COMPARISON == "Drug Y - Control"],
-                   rd$stat[rd$COMPARISON == "Drug Y - Control"])
+  expect_setequal(unique(tx$COMPARISON[tx$analysis_id == "RD_ANY"]), c("Drug X vs Control", "Drug Y vs Control"))
+  expect_identical(tx$stat[tx$analysis_id == "RD_ANY" & tx$COMPARISON == "Drug Y vs Control"],
+                   rd$stat[rd$COMPARISON == "Drug Y vs Control"])
   # (compare not written: the groups of the report's code list but the control group, as written)
   all3 <- hier_run(d, "H-15", rep3("H-15", c(hier_tpl, "  ref_group: Control")), rtf = FALSE)
   ax <- as.data.frame(all3$ard)
   expect_identical(ax$stat[ax$analysis_id == "RD_ANY"], rd$stat)
-  expect_setequal(unique(ax$COMPARISON[ax$analysis_id == "RD_ANY"]), c("Drug X - Control", "Drug Y - Control"))
-  # (no code list of the by variable, three groups in the data: the stop names them)
-  nolist <- function(id, tpl) { r <- hier_report(id, tpl, hier_teae); i <- grep("^codelists:", r); r[-(i + 0:3)] }
-  e <- tryCatch(hier_run(d, "H-16", nolist("H-16", c(hier_tpl, "  ref_group: Control")), rtf = FALSE), error = conditionMessage)
-  expect_match(e, "write the groups compared with the control group (Control) in `compare`", fixed = TRUE)
-  expect_match(e, "Drug X, Drug Y", fixed = TRUE)
+  expect_setequal(unique(ax$COMPARISON[ax$analysis_id == "RD_ANY"]), c("Drug X vs Control", "Drug Y vs Control"))
+  # (no code list of the by variable and compare not written: the program says one_other, so that
+  # three groups in the data stop and name themselves)
+  post_of <- function(id) {
+    r <- tfl_template_resolve(list(id = id, kind = "table", template = list(
+      name = "tflspec_v1/t_hierarchy", from = "ADAE", by = "TRT01A", hierarchy = c("AEBODSYS", "AEDECOD"),
+      ref_group = "Control")))
+    paste(unlist(r), collapse = " ")
+  }
+  expect_match(post_of("H-16"), "one_other = TRUE", fixed = TRUE)
 })
 
 test_that("SR1003 t_hierarchy: the risk difference's heading names the level of its limits (conf_level)", {
@@ -307,9 +312,9 @@ test_that("SR1003 t_hierarchy: the risk difference's heading names the level of 
     h <- r$content[[which(vapply(r$content, function(it) identical(it$id, "header"), NA))]]$args$header
     h[[which(vapply(h, function(x) identical(x$cols, "risk_diff"), NA))]]$text
   }
-  expect_identical(head_of(), "Risk difference (%)\n(95% CI)")
-  expect_identical(head_of(conf_level = 0.95), "Risk difference (%)\n(95% CI)")
-  expect_identical(head_of(conf_level = 0.9), "Risk difference (%)\n(90% CI)")
+  expect_identical(head_of(), "Drug X vs Control\nRisk difference (%)\n(95% CI)")
+  expect_identical(head_of(conf_level = 0.95), "Drug X vs Control\nRisk difference (%)\n(95% CI)")
+  expect_identical(head_of(conf_level = 0.9), "Drug X vs Control\nRisk difference (%)\n(90% CI)")
 })
 
 # a code list of AESEV, in `ord`'s order

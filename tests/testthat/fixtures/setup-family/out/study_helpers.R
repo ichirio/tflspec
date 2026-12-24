@@ -1658,7 +1658,7 @@ ard_risk_diff <- function(ard, ref_group, compare = NULL, method = "newcombe", c
   }
   outs <- lapply(compare, pair)
   # (several comparisons: a column names each one's pair)
-  if (length(compare) > 1L) for (i in seq_along(compare)) outs[[i]]$COMPARISON <- paste(compare[i], ref_group, sep = " - ")
+  if (length(compare) > 1L) for (i in seq_along(compare)) outs[[i]]$COMPARISON <- paste(compare[i], ref_group, sep = " vs ")
   out <- if (length(outs) == 1L) outs[[1L]] else as.data.frame(dplyr::bind_rows(outs))
   structure(out, class = c("card", "tbl_df", "tbl", "data.frame"))
 }
