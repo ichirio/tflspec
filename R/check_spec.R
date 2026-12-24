@@ -454,6 +454,8 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
           level = "error", message = one(ro))
       next
     }
+    # (a package its program needs and this PC lacks, R/needs_package.R)
+    rows[[length(rows) + 1L]] <- .needs_check_rows(ro, id)
     # (a token its page says that has no value: the code cannot be written)
     miss <- .page_missing_tokens(ro$page %||% list(), ro$tokens, .report_page_value_cols(ro))
     if (nrow(miss)) {
@@ -865,7 +867,7 @@ tfl_check_fix_text <- function(problems, language = "en", output_id = NULL) {
 .check_versions <- function() {
   pk <- c("tflspec", "rtfreporter", "cards", "cardx", "ggplot2")
   v <- vapply(pk, function(p) {
-    if (requireNamespace(p, quietly = TRUE)) as.character(utils::packageVersion(p)) else NA_character_
+    if (requireNamespace(p, quietly = TRUE)) as.character(.pkg_version(p)) else NA_character_
   }, "")
   data.frame(package = pk, installed = unname(v), stringsAsFactors = FALSE)
 }

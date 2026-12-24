@@ -63,7 +63,7 @@ lsb_chr <- function(v) {
     as.character(x[[1L]]), "")
 }
 
-test_that("SR1130 t_listing_summary: resolves to a listing, its summary part and the ARD item", {
+test_that("SR1100 SR1102 SR1104 SR1106 SR1107 SR1108 SR1111 SR1130 t_listing_summary: resolves to a listing, its summary part and the ARD item", {
   res <- function(...) {
     tfl_template_resolve(list(id = "X", kind = "table", template = list(
       name = "tflspec_v1/t_listing_summary", population = "SAF", from = "ADPP",
@@ -81,6 +81,7 @@ test_that("SR1130 t_listing_summary: resolves to a listing, its summary part and
   expect_true("dataset" %in% c(r$data$source, r$ard$data$source))
   expect_identical(fns[1:3], c("table_plan", "plan_levels", "plan_cells"))
   expect_true("plan_append" %in% fns)
+  expect_true("summary" %in% vapply(r$content, function(i) i$id %||% "", ""))
   expect_true(all(c("plan_stub", "plan_blanks", "plan_col_header", "plan_paginate_rows",
                     "plan_columns") %in% fns))
   # no param_var: one analysis, SUMM; the pages by the groups alone
@@ -113,7 +114,7 @@ test_that("SR1130 t_listing_summary: resolves to a listing, its summary part and
   }
 })
 
-test_that("t_listing_summary: the ARD by analyte, a parameter's own formats, the RTF's two parts", {
+test_that("SR1119 SR1122 t_listing_summary: the ARD by analyte, a parameter's own formats, the RTF's two parts", {
   lsb_skip()
   d <- lsb_study(file.path(tempdir(), "lsb-main"))
   on.exit(unlink(d, recursive = TRUE))
@@ -151,7 +152,7 @@ test_that("t_listing_summary: the ARD by analyte, a parameter's own formats, the
   expect_match(txt, "AUCLST", fixed = TRUE)
 })
 
-test_that("t_listing_summary: the ARD computes the statistics the cells name, then statistics", {
+test_that("SR1109 t_listing_summary: the ARD computes the statistics the cells name, then statistics", {
   res <- function(...) {
     tfl_template_resolve(list(id = "X", kind = "table", template = list(
       name = "tflspec_v1/t_listing_summary", population = "SAF", from = "ADPP",

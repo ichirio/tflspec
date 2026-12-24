@@ -100,3 +100,12 @@ test_that("a pattern's problems: unknown, misnamed, on the wrong sheet or row", 
   sp$tables <- data.frame(output_id = "@Compact", cols = "TRT01A", rows = "group = variable")
   expect_error(tfl_table_spec(sp), "a pattern has rows of report, page")
 })
+
+test_that("SR0627 a header row with no text is printed as an empty line", {
+  sp <- pattern_spec()
+  sp$header <- rbind(sp$header, data.frame(output_id = NA, line = "3", left = NA))
+  code <- tfl_report_code(tfl_table_spec(sp), "T2")
+  hdr <- grep("header = rtf_header", code, value = TRUE)
+  # the two lines with text, then the empty one
+  expect_identical(hdr, "    header = rtf_header(list(c(l = \"ACME\"), c(l = \"{STUDY}\"), c(c = \"\")))")
+})

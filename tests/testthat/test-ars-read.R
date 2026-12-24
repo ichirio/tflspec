@@ -69,7 +69,7 @@ test_that("a WhereClause comes back as the R it was written from", {
   expect_identical(.ars_r_cond(.ars_where("AGE >= 65", "ADSL")), "AGE >= 65")
 })
 
-test_that("tfl_ars()'s own JSON comes back as the spec it was written from", {
+test_that("SR0664 SR0667 tfl_ars()'s own JSON comes back as the spec it was written from", {
   sp <- read_spec()
   rs <- list(
     report = read_df(list(output_id = "DM", file = "t14_1_1.rtf")),

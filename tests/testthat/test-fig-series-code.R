@@ -190,7 +190,7 @@ sfc_line <- function(name, value, last = FALSE) {
   paste0("    ", name, " = ", v, if (!last) ",")
 }
 
-test_that("km_simple writes a long axis title wrapped at axis_title_width, the study's figure style's by default", {
+test_that("SR0157 km_simple writes a long axis title wrapped at axis_title_width, the study's figure style's by default", {
   o <- tfl_template_resolve(sfc_km_with(sprintf("y_label: \"%s\"", sfc_t90)), study = sfc_study)
   expect_identical(attr(o, "args")$axis_title_width, 50)
   code <- tfl_content_code(o)

@@ -59,7 +59,7 @@ test_that("options.yml `options:` is read; the setup writes it, after the font a
   expect_identical(tfl_read_study_spec(os_dir())$options$options, list())
 })
 
-test_that("options.yml `options:` stops on a look option, a rounding option and another package's option", {
+test_that("SR0361 options.yml `options:` stops on a look option, a rounding option and another package's option", {
   one <- function(k) {
     d <- os_dir(options = c("options:", paste0("  ", k, ": 1")))
     tryCatch(tfl_read_study_spec(d), tflspec_spec_keys = function(e) e)
@@ -107,7 +107,7 @@ test_that("a series figure template reads its chain's figure_style:", {
   withr::local_options(tflspec.series_dir = normalizePath(root, winslash = "/"))
   rep <- function(nm) {
     f <- tempfile(fileext = ".yml")
-    on.exit(unlink(f))
+    on.exit(unlink(f), add = TRUE)
     writeLines(c("id: F-1", "kind: figure", "label: KM", "template:", paste0("  name: tflspec_v1/", nm),
                  "  population: FAS", "  param: OS", "  by: TRT01A"), f)
     tflspec:::.series_read_yaml(f)
