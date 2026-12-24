@@ -65,15 +65,26 @@ run_worker <- function(work, id, pkg, tdir, one_line) {
     nf <- 0L
     ne <- 0L
     ns <- 0L
+    # (what the worker holds when the file is done: the folder it is in, the
+    # open files and connections -- for an error that names no file)
+    state <- function() {
+      fds <- if (dir.exists("/proc/self/fd")) length(list.files("/proc/self/fd")) else NA_integer_
+      sprintf(" [wd=%s, open files=%s, connections=%d]", getwd(), fds, nrow(showConnections(all = TRUE)))
+    }
     for (t in res) {
+      # (the warnings that came before a failure often name the file or
+      # the cause: the first three, 300 characters each)
+      warned <- character()
       for (x in t$results) {
         n <- n + 1L
+        if (inherits(x, "expectation_warning")) warned <- c(warned, substr(one_line(conditionMessage(x)), 1L, 300L))
+        pre <- if (length(warned)) paste0(" [warnings before: ", paste(utils::head(warned, 3L), collapse = " // "), "]") else ""
         if (inherits(x, "expectation_failure")) {
           nf <- nf + 1L
-          say("FAILED", f, t$test, if (length(x$srcref)) x$srcref[1L] else "", one_line(conditionMessage(x)))
+          say("FAILED", f, t$test, if (length(x$srcref)) x$srcref[1L] else "", paste0(one_line(conditionMessage(x)), pre))
         } else if (inherits(x, "expectation_error")) {
           ne <- ne + 1L
-          say("ERROR", f, t$test, if (length(x$srcref)) x$srcref[1L] else "", one_line(conditionMessage(x)))
+          say("ERROR", f, t$test, if (length(x$srcref)) x$srcref[1L] else "", paste0(one_line(conditionMessage(x)), pre, state()))
         } else if (inherits(x, "expectation_skip")) {
           ns <- ns + 1L
         } else if (identical(Sys.getenv("TEST_ERROR_WARNINGS"), "true") && inherits(x, "expectation_warning") &&
