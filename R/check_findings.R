@@ -127,7 +127,7 @@ tfl_check_key <- function(study, output_id = NULL, reports = NULL) {
   common <- rlang::hash(list(
     study[setdiff(names(study), c("dir", "toc"))],
     .check_versions_text(),
-    as.character(utils::packageVersion("tflspec"))))
+    as.character(.pkg_version("tflspec"))))
   toc <- study$toc
   series_hash <- list()
   one <- function(id) {
@@ -250,12 +250,11 @@ tfl_check_key <- function(study, output_id = NULL, reports = NULL) {
         m <- regmatches(message, regexec("analysis ([A-Za-z0-9_.-]+):", message))[[1L]]
         if (length(m)) a$row <- m[2L]
       }
-      ad <- report$ard$analysis_data
-      sheet <- if (length(a$row) && nzchar(a$row) &&
-                   a$row %in% as.character(unlist(lapply(ad, function(e) e$data_id)))) {
-        "analysis_data"
-      } else "analyses"
-      place("ard", sheet, a$row, a$field)
+      # (a data row's: item `analysis_data adsl_sub`, or a row the report has)
+      m <- regmatches(item, regexec("^analysis_data (.+)$", item))[[1L]]
+      if (length(m)) a <- list(row = m[2L], field = "")
+      ids <- as.character(unlist(lapply(report$ard$analysis_data, function(e) e[["id"]])))
+      place("ard", if (length(m) || a$row %in% ids) "analysis_data" else "analyses", a$row, a$field)
     },
     content = {
       fn <- sub("[(].*$", "", item)
@@ -280,11 +279,16 @@ tfl_check_key <- function(study, output_id = NULL, reports = NULL) {
         k <- regmatches(item, regexec("^(population|record|dataset)s? ?(.*)$", item))[[1L]]
         place("data", if (length(k) && identical(k[2L], "population")) "populations" else "datasets",
               if (length(k)) k[3L] else "", "")
-      } else place("data", "analysis_data", sub("^data: ?", "", item), "")
+      } else place("ard", "analysis_data", "", sub("^(data|toc)([$]|$)", "", item))
     },
     codelists = place("codelists", "codelists", sub("^codelists: ?", "", item), ""),
     report = place("spec", "report", "", item),
-    template = place("spec", "report", "", item),
+    template = {
+      # (a template report's own data row or analysis: `data: x`, `analysis: A, B: data`)
+      m <- regmatches(item, regexec("^(data|analysis): ([^:,]+)(?:.*: ([A-Za-z_]+))?$", item, perl = TRUE))[[1L]]
+      if (length(m)) place("ard", if (identical(m[2L], "data")) "analysis_data" else "analyses", m[3L], m[4L])
+      else place("spec", "report", "", item)
+    },
     file = place("spec", "", "", item),
     study = place("spec", "study", "", item),
     build = place("spec", "", "", item),

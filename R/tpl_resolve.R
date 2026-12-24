@@ -127,12 +127,12 @@
 #'     (the report's `col_header`, else the template's default) when they have a line or a cell for every
 #'     column variable `k` and column `m`, else the automatic cells `a`; a header the report itself
 #'     writes is used as it is (its misfit stops, the check of `col_header`).}
-#'   \item{`codelabel: x, of: v, rows: r`}{the labels of the codes `x` in the report's code
-#'     list of the variable `v` (a code with no label is its own); `rows: true`: a row
+#'   \item{`codelabel: x, of: v, rows: r`}{the labels of the codes `x` in the code
+#'     list of the variable `v` (the report's, else the study's) (a code with no label is its own); `rows: true`: a row
 #'     `item` (the code), `item_label` each, for `each:`.}
-#'   \item{`codelist: x, without: w`}{the values of the report's code list of the
-#'     variable `x`, in its order, without those of `w`; nothing when the report has no
-#'     code list of `x`.}
+#'   \item{`codelist: x, without: w`}{the values of the code list of the
+#'     variable `x` (the report's, else the study's), in its order, without those of `w`;
+#'     nothing when neither has a code list of `x`.}
 #'   \item{`percent: x`}{the number `x` as percent, without the sign: `"95"`
 #'     for 0.95 (a confidence level in a title).}
 #' }
@@ -386,7 +386,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   args_env <- env
   labels <- attr(study, "variable_labels")
   attr(env, "removed") <- removed
-  attr(env, "codelists") <- report$codelists
+  attr(env, "codelists") <- .tr_codelists_over(report$codelists, attr(study, "codelists"))
   env <- .tr_derive(tpl$derive, env, defs$name, template, asked, labels)
   .tr_check(tpl$check, env, defs$name, asked, template, who, labels,
             unset = attr(chain_def, "removed"))
@@ -839,6 +839,22 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   }, "", USE.NAMES = FALSE)
 }
 
+# The code lists a derive reads: the report's, over the study's (a list the
+# report writes as its codes, `value:` rows, is its own; one it does not, or
+# writes as a reference, is the study's), as rows `value`, `label`
+.tr_codelists_over <- function(report_cl, study_cl) {
+  out <- report_cl %||% list()
+  own <- vapply(out, function(cl) is.list(cl) && any(vapply(cl, function(e) is.list(e) && !is.null(e$value), NA)), NA)
+  out <- out[own]
+  for (nm in setdiff(names(study_cl), names(out))) {
+    x <- study_cl[[nm]]
+    codes <- .study_list_codes(x)
+    labs <- if (!is.null(names(x))) as.character(unname(x)) else codes
+    out[[nm]] <- lapply(seq_along(codes), function(i) list(value = codes[i], label = labs[i]))
+  }
+  out
+}
+
 # `codelist:` -- the values of the report's code list of the variable `x`, in
 # its order, `without:` some of them; nothing when the report gives no such list
 .tr_derive_codelist <- function(x, without, codelists) {
@@ -1020,7 +1036,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
     # (a list with its folder and no figure style or labels given: the folder's)
     sd <- attr(study, "study_dir")
     if (!is.null(sd)) {
-      for (k in c("figure_style", "variable_labels")) if (is.null(attr(study, k))) {
+      for (k in c("figure_style", "variable_labels", "codelists")) if (is.null(attr(study, k))) {
         attr(study, k) <- .tr_study_defaults(sd)[[k]]
       }
     }
@@ -1036,7 +1052,8 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   out <- .series_read_yaml(f) %||% list()
   .study_yml_form_check(out, sd, f)
   d <- .tr_study_defaults(sd)
-  structure(out, study_dir = sd, figure_style = d$figure_style, variable_labels = d$variable_labels)
+  structure(out, study_dir = sd, figure_style = d$figure_style, variable_labels = d$variable_labels,
+            codelists = d$codelists)
 }
 
 # A study folder's figure style standard (its spec/defaults.yml
@@ -1053,10 +1070,13 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   spec <- .spec_dir(dir)
   f <- file.path(spec, "defaults.yml")
   d <- if (file.exists(f)) .series_read_yaml(f)
-  own <- .study_codelists_read(d$codelists[names(d$codelists) %in% "variable"])
+  # (all the study's lists: the groups of a comparison are read from the by variable's;
+  # only the variable labels' when they do not read)
+  own <- tryCatch(suppressWarnings(.study_codelists_read(d$codelists)),
+                  error = function(e) .study_codelists_read(d$codelists[names(d$codelists) %in% "variable"]))
   # (two series' lists that differ: said when the study is read)
   cl <- suppressWarnings(.study_codelists_with_series(own, spec))
-  list(figure_style = d$figure_style, variable_labels = cl[["variable"]])
+  list(figure_style = d$figure_style, variable_labels = cl[["variable"]], codelists = cl)
 }
 
 # A study spec's study.yml as .tr_study() gives it: with its folder, so
@@ -1064,7 +1084,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
 # variables' labels
 .tr_study_of <- function(study) {
   structure(study$study %||% list(), study_dir = study$dir, figure_style = study$figure_style,
-            variable_labels = study$codelists[["variable"]])
+            variable_labels = study$codelists[["variable"]], codelists = study$codelists)
 }
 
 # A report (a tfl_output) on a series template folded by .tr_resolve(), its
