@@ -299,7 +299,7 @@ test_that("SR0154 a figure of cards with plot: stops as an old form, and says wh
   write_study_yml(d, c("study_id: KMC-2"))
   copy_series_templates(d, series = "tflspec_v1")
   f <- tempfile(fileext = ".yml")
-  on.exit(unlink(f))
+  on.exit(unlink(f), add = TRUE)
   writeLines(c("id: F-9", "kind: figure", "template:", "  name: tflspec_v1/f_km", "  population: FAS",
                "  by: TRT01P", "  param: OS", "plot: {x_min: 0, x_max: 24}"), f)
   expect_error(tfl_read_output(f), "`plot`: a figure report's `plot:`, `plots:` and `compose:`", fixed = TRUE)

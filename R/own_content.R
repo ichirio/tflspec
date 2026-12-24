@@ -160,7 +160,7 @@
 # What a report's own code finds by name, as in its program: the packages
 # the program has attached -- the study setup's library() lines (cards,
 # dplyr, rtfreporter: the core series' setup_code.yml) and, for a
-# figure, fig_setup.R's (ggplot2, patchwork) -- whether or not the session
+# figure, fig_setup.R's (ggplot2, patchwork) and ggsurvfit -- whether or not the session
 # has attached them (#1057: plan_style() was not found without
 # library(rtfreporter)).  Each package's exports in an environment of its
 # own, the last attached nearest the code, as on a program's search path;
@@ -168,7 +168,10 @@
 .own_code_parent <- function(fig = FALSE) {
   code <- .series_part("setup_code")$code
   pkgs <- sub("^library\\((\\w+)\\)$", "\\1", grep("^library\\(\\w+\\)$", code, value = TRUE))
-  if (fig) pkgs <- c(pkgs, setdiff(c("ggplot2", "patchwork"), pkgs))
+  # (a figure's: those of fig_setup.R, and ggsurvfit, which its program attaches
+  # when its code calls survfit2() or ggsurvfit(); a package not installed is
+  # left out below, the code's call then stops as it does)
+  if (fig) pkgs <- c(pkgs, setdiff(c(.fig_setup_libs, "ggsurvfit"), pkgs))
   key <- paste(pkgs, collapse = ",")
   if (!is.null(.own_parent_memo[[key]])) return(.own_parent_memo[[key]])
   parent <- globalenv()
