@@ -79,7 +79,9 @@ ep_allow <- c(
   l_records.formats = "a listing counts nothing: formats is kept as every template has it",
   "f_box.x_angle=\"0\"" = "the default, level",
   "f_trend.x_angle=\"0\"" = "the default, level",
-  t_hierarchy.risk_diff_method = "newcombe is the one method: its only value is the default"
+  t_hierarchy.risk_diff_method = "newcombe is the one method: its only value is the default",
+  t_disposition.analysis_ids = "a disposition counts categories: the ids are of t_summary's continuous variables",
+  t_disposition.statistics = "a disposition counts categories: the statistics are of t_summary's continuous variables"
 )
 
 # Values that stop with a message of their own, as they should
