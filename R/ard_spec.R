@@ -1563,8 +1563,8 @@ tfl_ard_spec_hash <- function(spec, output_id, dir = ".", codelists = NULL) {
 #' @inheritParams tfl_ard_code
 #' @param dir The study folder (the code's working directory).
 #' @return The ARD (with `output_id`, `analysis_id`, `population_id`),
-#'   invisibly; with `save`, also written where the study key `output`
-#'   says.
+#'   invisibly; with `save`, also written to the study's `output/ard/` folder
+#'   (`output/ard/report/<report id>.rds`, as the program saves it).
 #' @export
 tfl_build_ard <- function(spec, dir = ".", output_id = NULL, save = TRUE,
                       statistics = NULL, methods = NULL, codelists = NULL) {
