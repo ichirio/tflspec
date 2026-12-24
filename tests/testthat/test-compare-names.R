@@ -9,7 +9,7 @@ cn_resolve <- function(name, ...) {
 }
 cn_stop <- function(name, ...) tryCatch({ cn_resolve(name, ...); NULL }, error = function(e) e)
 
-test_that("SR1323 SR1003 an old name of the control group or of the groups compared stops, with the lines to write", {
+test_that("SR1465 SR1323 SR1003 an old name of the control group or of the groups compared stops, with the lines to write", {
   hi <- list(from = "ADAE", by = "TRT01A")
   fo <- list(param = "OS", by = "TRT01A")
   # (t_hierarchy: risk_diff_arms [A, B] is A minus B: ref_group B, compare [A])
