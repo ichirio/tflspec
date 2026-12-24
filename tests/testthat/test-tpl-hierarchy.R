@@ -842,7 +842,7 @@ test_that("SR0753 SR0754 SR1308 t_hierarchy of three levels: every row under its
   }
 })
 
-test_that("t_hierarchy sort_by: one value is one for every level; another number of values than the levels stops", {
+test_that("SR1461 t_hierarchy sort_by: one value is one for every level; another number of values than the levels stops", {
   keys <- function(...) {
     r <- tfl_template_resolve(list(id = "X", kind = "table", template = list(
       name = "tflspec_v1/t_hierarchy", from = "ADAE", by = "TRT01A", ...)))
