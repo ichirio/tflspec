@@ -111,3 +111,15 @@ test_that("SR1483 SR1485: without a code list one comparison keeps the plain hea
   r2 <- ed_run(c("  ref_group: P", "  compare: [A, B]"), by_codes = character())
   expect_equal(nrow(ed_diff_rows(r2$ard)), 8L)
 })
+
+test_that("SR1484: a group with no subject on a page has a dash in the difference column, in t_event and in t_hierarchy alike", {
+  ed_skip()
+  dash <- "\\qc\\li0\\ri0 -\\cell"
+  for (tpl in c("t_event", "t_hierarchy")) {
+    r <- ed_run(c("  ref_group: P", "  compare: [B]", "  page_by: SEX"), template = tpl)
+    at <- regexpr("SEX: M", r$rtf, fixed = TRUE)
+    # (the page of the men: B has no subject, a dash; the page of the women: a difference)
+    expect_true(grepl(dash, substring(r$rtf, at), fixed = TRUE), info = tpl)
+    expect_false(grepl(dash, substring(r$rtf, 1L, at), fixed = TRUE), info = tpl)
+  }
+})

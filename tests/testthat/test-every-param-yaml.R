@@ -67,7 +67,15 @@ ep_with <- list(
                                       list("analysis", "compare", "Drug X")),
   t_hierarchy.risk_diff_cell = list(list("analysis", "ref_group", "Control"),
                                           list("analysis", "compare", "Drug X")),
-  t_hierarchy.worst_levels = list(list("analysis", "worst_var", "AESEV"))
+  t_hierarchy.worst_levels = list(list("analysis", "worst_var", "AESEV")),
+  t_event.ref_group = list(list("analysis", "compare", "Drug X")),
+  t_event.compare = list(list("analysis", "ref_group", "Control")),
+  t_event.risk_diff_method = list(list("analysis", "ref_group", "Control"),
+                                  list("analysis", "compare", "Drug X")),
+  t_event.conf_level = list(list("analysis", "ref_group", "Control"),
+                            list("analysis", "compare", "Drug X")),
+  t_event.risk_diff_cell = list(list("analysis", "ref_group", "Control"),
+                                list("analysis", "compare", "Drug X"))
 )
 
 # A param whose value changes nothing in the code, and why (one a line;
@@ -76,7 +84,8 @@ ep_allow <- c(
   l_records.formats = "a listing counts nothing: formats is kept as every template has it",
   "f_box.x_angle=\"0\"" = "the default, level",
   "f_trend.x_angle=\"0\"" = "the default, level",
-  t_hierarchy.risk_diff_method = "newcombe is the one method: its only value is the default"
+  t_hierarchy.risk_diff_method = "newcombe is the one method: its only value is the default",
+  t_event.risk_diff_method = "newcombe is the one method: its only value is the default"
 )
 
 # Values that stop with a message of their own, as they should
