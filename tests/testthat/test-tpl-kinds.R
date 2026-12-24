@@ -127,7 +127,7 @@ test_that("SR0719 SR0728 the shipped styles: a table with style_figure, and styl
   expect_match(r$message, "makes a figure: ", fixed = TRUE)
 })
 
-test_that("SR0065 SR0066 the kind stop: a report outside its template's kinds, or no kind in common", {
+test_that("SR0065 SR0066 SR0428 the kind stop: a report outside its template's kinds, or no kind in common", {
   local_kd_copy(list(
     mixed = c("name: mixed", "extends: base", "content:", "  - plan_listing: {type: multiline}")))
   b <- tflspec:::.tpl_def("tflspec_chain/base")
@@ -151,7 +151,7 @@ test_that("SR0065 SR0066 the kind stop: a report outside its template's kinds, o
                fixed = TRUE)
 })
 
-test_that("SR0042 SR0428 the check rows of a report's template: kind, dangling ids, depth", {
+test_that("SR0042 the check rows of a report's template: kind, dangling ids, depth", {
   local_kd_copy(c(
     list(dang = c("name: dang", "extends: base", "analysis:", "  - id: CAT", "    data: nosuch")),
     stats::setNames(lapply(1:6, function(i) c(paste0("name: d", i), paste0("extends: ", c("base", paste0("d", 1:5))[i]))),

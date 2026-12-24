@@ -139,3 +139,24 @@ test_that("a study with no settings: output_path puts its RTFs in output/tfl; it
   s$study$settings$output_path <- "out/rtf"
   expect_identical(tfl_report_path(o, study = s), file.path("out/rtf", "T-14-1-1.rtf"))
 })
+
+test_that("SR1330 a report's RTF file is made from its pattern: the fields fill it, [ ] goes when a field in it is empty", {
+  y <- system.file("extdata", "spec-yaml", package = "tflspec")
+  s <- tfl_read_study_spec(y)
+  o <- tfl_read_outputs(y)[["T-14-1-1"]]
+  s$study$settings$output_path <- "out"
+  path <- function(p) {
+    o$file <- p
+    tfl_report_path(o, study = s)
+  }
+  expect_identical(path("{output_id}.rtf"), file.path("out", "T-14-1-1.rtf"))
+  expect_identical(path("{type}_{num}.rtf"), file.path("out", "t_14.1.1.rtf"))
+  expect_identical(path("{type}{num:2}.rtf"), file.path("out", "t141.rtf"))
+  # a report with no part: the part's field is empty, so [ ] goes
+  expect_identical(path("[m{part_no}_]{output_id}.rtf"), file.path("out", "T-14-1-1.rtf"))
+  expect_identical(path("[{part}-]{output_id}.rtf"), file.path("out", "T-14-1-1.rtf"))
+  # no file of its own: the study's `settings: file`
+  o$file <- NULL
+  s$study$settings$file <- "{type}-{output_id}.rtf"
+  expect_identical(tfl_report_path(o, study = s), file.path("out", "t-T-14-1-1.rtf"))
+})
