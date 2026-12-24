@@ -11,8 +11,8 @@ fca_common <- c("x_label", "y_label", "x_breaks", "y_breaks", "x_min", "x_max", 
 
 # the arguments a figure does not have, and why (chapter 3, the template's section)
 fca_left_out <- list(
-  f_km = character(),
-  f_km_fn = c(conf_level = "draws no interval (f_km has conf_band)"),
+  f_km = c(x_min = "the time axis starts at 0"),
+  f_km_fn = c(x_min = "the time axis starts at 0", conf_level = "draws no interval (f_km has conf_band)"),
   f_trend = character(),
   f_box = c(linetypes = "a box has no group lines", conf_level = "no interval: the whiskers are 1.5 IQR"),
   f_forest_hr = c(y_label = "the y axis is the rows", y_breaks = "the y axis is the rows",
@@ -103,14 +103,14 @@ fca_code <- function(tpl, args, fig = TRUE) {
 
 test_that("SR1224: f_km_fn passes the common arguments to km_curves(); the old legend stops", {
   base <- c("  population: ITT", "  param: OS", "  by: TRT01A")
-  code <- fca_code("f_km_fn", c(base, "  x_min: 2", "  x_max: 24", "  x_breaks: [2, 12, 24]", "  y_max: 0.9",
+  code <- fca_code("f_km_fn", c(base, "  x_max: 24", "  x_breaks: [2, 12, 24]", "  y_max: 0.9",
                                 "  legend_position: right", "  legend_title: Arm", "  legend_n: false",
                                 "  ref_x: [12]", "  ref_y: [0.5]"))
   expect_match(code, "legend_position = \"right\"", fixed = TRUE)
   expect_match(code, "legend_title = \"Arm\"", fixed = TRUE)
   expect_match(code, "legend_n = FALSE", fixed = TRUE)
   expect_match(code, "ref_x = 12", fixed = TRUE)
-  expect_match(code, "x_min = 2", fixed = TRUE)
+  expect_match(code, "x_max = 24", fixed = TRUE)
   # nothing set: the call has none of them (the figure as before)
   plain <- fca_code("f_km_fn", base)
   expect_false(grepl("x_min|x_max|y_min|y_max|x_breaks|y_breaks|ref_x|ref_y|legend_title|colours|shapes|linetypes", plain))

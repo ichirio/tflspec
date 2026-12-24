@@ -102,14 +102,11 @@ test_that("f_km: the axis and the number at risk stand at the same ticks, by the
   }
 })
 
-test_that("f_km: x_max and x_min give the shown range; x_breaks given are as written", {
+test_that("f_km: x_max gives the shown range (the axis starts at 0); x_breaks given are as written", {
   skip_km()
   p <- km_plot("f_km", 24, "  x_max: 36")
   expect_equal(axis_ticks(p), seq(0, 36, 3))
   expect_equal(risk_times(p), seq(0, 36, 3))
-  p <- km_plot("f_km", 24, "  x_min: 6")
-  expect_equal(axis_ticks(p), seq(6, 24, 3))
-  expect_equal(risk_times(p), seq(6, 24, 3))
   p <- km_plot("f_km", 24, "  x_breaks: [0, 5, 10, 15, 20, 25]")
   expect_equal(axis_ticks(p), seq(0, 25, 5))
   expect_equal(risk_times(p), seq(0, 25, 5))
@@ -153,4 +150,14 @@ test_that("a program written new never calls time_breaks() without fig_setup.R d
     y <- yaml::read_yaml(system.file("series", "tflspec_v1", "templates", paste0(t, ".yml"), package = "tflspec"))
     expect_false("page_by" %in% names(y$args), info = t)
   }
+})
+
+test_that("SR1259 f_km has no x_min (the time axis starts at 0): a report that writes it stops, naming it", {
+  skip_km()
+  e <- tryCatch(km_plot("f_km", 24, "  x_min: 6"), error = conditionMessage)
+  expect_type(e, "character")
+  expect_match(e, "x_min", fixed = TRUE)
+  expect_match(e, "f_km", fixed = TRUE)
+  # without it the axis starts at 0
+  expect_equal(axis_ticks(km_plot("f_km", 24)), seq(0, 24, 3))
 })

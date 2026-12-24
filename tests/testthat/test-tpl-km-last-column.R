@@ -32,13 +32,7 @@ test_that("f_km's time axis reaches the last shown break, no further", {
   # x_max given: the plot ends there, the scale's reach changes nothing shown
   p <- plot_of(c("  x_breaks: [0, 5, 10, 15, 20, 25]", "  x_max: 20"))
   expect_equal(p$coordinates$limits$x, c(0, 20))
-  # x_min given too: it is what the plot starts at, and the scale still reaches
-  # the last shown break (SR of the time axis with x_min and x_max both)
-  p <- plot_of(c("  x_breaks: [0, 5, 10, 15, 20, 25]", "  x_min: 5"))
-  expect_equal(p$coordinates$limits$x[1L], 5)
-  expect_equal(xr(p)[2L], 25)
-  p <- plot_of(c("  x_breaks: [0, 5, 10, 15, 20, 25]", "  x_min: 5", "  x_max: 20"))
-  expect_equal(p$coordinates$limits$x, c(5, 20))
+  # the scale still reaches the last shown break
   expect_equal(xr(p)[2L], 25)
 })
 
