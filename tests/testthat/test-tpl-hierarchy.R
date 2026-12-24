@@ -160,13 +160,14 @@ test_that("t_hierarchy: empty_text prints when no record is left; none when unse
   expect_false("plan_empty" %in% vapply(y$content, function(i) i$fn, ""))
 })
 
-test_that("SR0755 t_hierarchy: min_pct filters the rows; total needs the Total column", {
+test_that("t_hierarchy: min_pct filters the rows; total needs the Total column", {
   hier_skip()
   d <- hier_study(file.path(tempdir(), "hier-pct"))
   on.exit(unlink(d, recursive = TRUE))
   all <- hier_run(d, "H-6", hier_report("H-6", hier_tpl, hier_teae), rtf = FALSE)
   few <- hier_run(d, "H-7", hier_report("H-7", c(hier_tpl, "  min_pct: 20"), hier_teae), rtf = FALSE)
   rows <- function(a) length(unique(as.character(unlist(as.data.frame(a)$variable_level))))
+  # SR0755: only rows at or above min_pct stay
   expect_lt(rows(few$ard), rows(all$ard))
   p <- as.data.frame(few$ard)
   p <- p[p$analysis_id == "L2" & p$stat_name == "p", ]
