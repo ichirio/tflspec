@@ -59,7 +59,7 @@
                "code", "purpose", "reason",
                # a template's item: its type, the params its condition rows
                # give, its own columns and how its analyses are named
-               "type", "params", "derive", "levels", "missing_row", "missing_label",
+               "type", "params", "derive", "levels", "missing_row", "missing_label", "missing_under",
                "analysis_per",
                # the item's R name (blank: .ard_<id>) and its input object
                # (the pipe: `name <- from |> method(...)`; blank: its data)
@@ -1012,6 +1012,33 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
 .codelist_codes_only <- function(levels) {
   if (!length(levels)) return(levels)
   lapply(levels, function(cl) if (is.null(names(cl))) cl else names(cl))
+}
+
+# An analysis row's `missing_under` with each level as its code: the level of
+# the parent's code list by its label (the label of a code), else the text as it
+# is (it is the code).  `lists`: the study's code lists by name, a code the
+# name and its label the value (.study_codelists()).  The ARD program has the
+# codes only, so the label is turned into the code here, once, for the
+# preview and the program alike.
+.missing_under_codes <- function(a, lists) {
+  out <- a$missing_under
+  for (i in which(!is.na(out) & nzchar(trimws(out)))) {
+    pieces <- .split_bar(out[i])
+    pieces <- vapply(pieces, function(piece) {
+      at <- regexpr("=", piece, fixed = TRUE)
+      rest <- trimws(substring(piece, at + 1L))
+      on <- regexpr(":", rest, fixed = TRUE)
+      if (at < 0L || on < 0L) return(piece)
+      parent <- trimws(substr(rest, 1L, on - 1L))
+      level <- trimws(substring(rest, on + 1L))
+      cl <- lists[[parent]]
+      code <- if (!is.null(names(cl))) names(cl)[cl %in% level]
+      if (length(code)) level <- code[1L]
+      sprintf("%s = %s: %s", trimws(substr(piece, 1L, at - 1L)), parent, level)
+    }, "")
+    out[i] <- paste(pieces, collapse = " | ")
+  }
+  out
 }
 
 # Each report's code lists for its ARD (NULL when none has any)

@@ -851,3 +851,8 @@
 "","","","SR1394","R/check_spec_data_rows.R: .tpl_data_row_rows(); R/tpl_chain.R: .tpl_chain_check_rows(); R/check_spec.R: tfl_check_spec() / man/tfl_check_spec.Rd"
 "","","","SR1395","R/tpl_chain.R: .tpl_dangling_rows(); R/check_spec.R: tfl_check_spec() / man/tfl_check_spec.Rd"
 "","","","SR1396","R/check_spec_data_rows.R: .tpl_data_row_rows(); R/check_spec.R: tfl_check_spec() / man/tfl_check_spec.Rd"
+"test-nested-missing.R","SR1462: the ARD counts the subjects of the parent's level with no value, and only them","ST0964","SR1462",""
+"test-nested-missing.R","SR1462: a report with `nest` and no missing value gives the ARD it gave without it","ST0965","SR1462",""
+"test-nested-missing.R","SR1463: tfl_check_spec(adam = ): a value outside the parent's level is a note, nothing else changes","ST0966","SR1463",""
+"","","","SR1462","R/ard_code.R: .item_missing(); R/spec_ard.R: .ard_spec_of_study(); R/ard_spec.R: .missing_under_codes(); R/ard_spec.R: tfl_ard_code() / man/tfl_ard_code.Rd"
+"","","","SR1463","R/check_spec_nest.R: .check_nest_rows(); R/check_spec.R: tfl_check_spec() / man/tfl_check_spec.Rd"
