@@ -1212,7 +1212,7 @@
     }
   }
   if (!length(item)) return(.check_rows())
-  .check_rows(output_id = id, part = "template", item = paste0(template, ": ", item), level = "error",
+  .check_rows(rule = "K34", output_id = id, part = "template", item = paste0(template, ": ", item), level = "error",
               message = msg)
 }
 

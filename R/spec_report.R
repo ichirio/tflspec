@@ -446,7 +446,7 @@
     v <- as.character(unlist(have[[tk]]))[1L]
     d <- as.character(unlist(dflt[[tk]]))[1L]
     if (is.na(v) || is.na(d) || !identical(v, d)) next
-    out <- rbind(out, .check_rows(
+    out <- rbind(out, .check_rows(rule = "K29",
       output_id = id, part = "page", item = paste0("{", tk, "}"), level = "warning",
       message = sprintf(paste0("{%s} prints \"%s\", the series' sample value. Give the real one in the ",
                                "study's spec/options.yml (`tokens:`), or in the report's `tokens:`."),

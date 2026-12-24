@@ -61,6 +61,7 @@ tfl_check_study_refs <- function(study, outputs) {
   have <- names(lists)[lengths(lists) > 0L]
   row <- function(..., list = character(), code = character()) {
     d <- .check_rows(...)
+    d$rule <- NULL
     d$list <- as.character(list)
     d$code <- as.character(code)
     d
