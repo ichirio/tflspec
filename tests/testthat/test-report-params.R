@@ -186,8 +186,8 @@ test_that("SR1284 default: and sample: of one argument stop; a child's default r
 })
 
 # (the arguments a report always chooses itself: no sample, SR1299)
-# ("ref": the reference group is one of the study's groups, no default and no sample, SR0833)
-rp_per_report <- c("by", "population", "param", "columns", "ref")
+# ("ref_group": the reference group is one of the study's groups, no default and no sample, SR0833)
+rp_per_report <- c("by", "population", "param", "columns", "ref_group")
 
 test_that("SR1282 SR1299 every required argument of a series template has a default, a sample, or is chosen per report", {
   skip_if(!nzchar(system.file("series", package = "tflspec")), "no series")

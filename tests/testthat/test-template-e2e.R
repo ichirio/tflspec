@@ -54,7 +54,7 @@ e2e_reports <- function() {
     forest = e2e_rd(c(
       "id: F-2", "kind: figure", "label: Forest",
       "data:", "  - id: adsl_sub", "    population: ITT",
-      "template:", "  name: tflspec_v1/f_forest_hr", "  ref: Control", "  param: TTSKIN", "  subgroup_vars: [SEX]",
+      "template:", "  name: tflspec_v1/f_forest_hr", "  ref_group: Control", "  param: TTSKIN", "  subgroup_vars: [SEX]",
       "  by: TRT01A",
       "  conditions:", "    - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}"))
   )
@@ -290,8 +290,8 @@ e2e_planner_reports <- function() {
            "template:", "  name: tflspec_test/f_km_fn", "  population: ITT", "  param: OS", "  time_unit: days",
            "  by: TRT01A"),
     forest = c("id: F-12", "kind: figure", "label: Forest", "data:", "  - id: adsl_sub", "    population: ITT",
-               "template:", "  name: tflspec_test/f_forest_hr", "  param: OS", "  subgroup_vars: [SEX]", "  ref: Control",
-               "  by: TRT01A", "  comparison: Drug X",
+               "template:", "  name: tflspec_test/f_forest_hr", "  param: OS", "  subgroup_vars: [SEX]", "  ref_group: Control",
+               "  by: TRT01A", "  compare: [Drug X]",
                "  conditions:", "    - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}"))
 }
 

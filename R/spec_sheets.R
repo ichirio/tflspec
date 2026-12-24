@@ -902,6 +902,14 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
   for (k in intersect(names(a), setdiff(known, "ref"))) {
     v <- a[[k]]
     if (!is.list(v) || is.object(v) || is.null(names(v)) || !length(v)) next
+    # (`missing_under`: {variable: {parent: level}}, plan_nest()'s form; its text
+    # `variable = parent: level`, `|` between them)
+    if (identical(k, "missing_under") && all(vapply(v, function(e) is.list(e) && length(e) == 1L &&
+          !is.null(names(e)) && is.atomic(e[[1L]]) && length(e[[1L]]) == 1L, NA))) {
+      a[[k]] <- paste(sprintf("%s = %s: %s", names(v), vapply(v, function(e) names(e), ""),
+                              vapply(v, function(e) as.character(e[[1L]]), "")), collapse = " | ")
+      next
+    }
     one <- vapply(v, function(e) (is.atomic(e) && length(e) == 1L) || inherits(e, "tfl_r"), NA)
     if (!all(one)) {
       .ard_stop(sprintf("%s: `%s` is a map of single values (name: value); %s is not one.",
