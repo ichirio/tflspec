@@ -33,7 +33,7 @@ test_that("SR0439 every rule tflspec runs has a case, and every case gives its r
   }
 })
 
-test_that("the catalog is whole: levels, areas, a message for each rule", {
+test_that("SR1328 the catalog is whole: levels, areas, a message for each rule", {
   cat <- tfl_review_rules()
   expect_named(cat, c("rule", "level", "area", "needs", "checked_by", "message", "hint"))
   expect_false(anyDuplicated(cat$rule) > 0L)
@@ -45,7 +45,7 @@ test_that("the catalog is whole: levels, areas, a message for each rule", {
   expect_true(all(nzchar(cat$message)))
 })
 
-test_that("each row's message is its template filled with its values", {
+test_that("SR1329 SR0436 each row's message is its template filled with its values", {
   cat <- tfl_review_rules()
   tp <- tfl_review_templates()
   expect_named(tp, c("rule", "name", "template"))
@@ -77,7 +77,7 @@ test_that("each row's message is its template filled with its values", {
   expect_identical(r$args[r$rule == "L01"], list(c("L-1", "2")))
 })
 
-test_that("the shape: columns, sort, summary, print, narrowing", {
+test_that("SR0440 the shape: columns, sort, summary, print, narrowing", {
   s <- .rv_study()
   s$spec$tables$cols[2] <- NA                   # T09, hand
   s$spec$tables$stats <- c("bogus", NA)         # S01, error

@@ -374,9 +374,11 @@ test_that("SR0860 the layouts' required arguments are the ones that must be give
   lay <- setdiff(v1_names(), grep("^(page|style)_", v1_names(), value = TRUE))
   defs <- stats::setNames(lapply(lay, function(n) tfl_arg_defs(template = paste0("tflspec_v1/", n))), lay)
   req <- unique(unlist(lapply(defs, function(d) d$name[d$required %in% TRUE])))
-  # the group variable, the dataset, the analysis variable, the columns
-  expect_true(all(req %in% c("population", "from", "param", "by", "value", "across", "columns",
-                             "conditions", "hierarchy", "ref_group", "continuous", "categorical", "events")), info = paste(req, collapse = " "))
+  # the group variable, the dataset, the analysis variables, the columns, and
+  # what nobody can choose for the report (a toxicity grade's direction)
+  known <- c("population", "from", "param", "by", "value", "x", "y", "across", "columns", "conditions",
+             "hierarchy", "ref_group", "continuous", "categorical", "events", "direction")
+  expect_identical(setdiff(req, known), character())
 })
 
 test_that("SR1101 SR1132 SR1123 SR1158 SR1138 SR1151 the two listing-and-summary tables: page_small, a page a pair, max_rows, no Total, a blank between", {
