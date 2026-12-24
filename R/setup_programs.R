@@ -225,7 +225,7 @@ tfl_setup_program <- function(file, meta = list(), study = NULL, ard = NULL,
                               attached = character(), study_code = TRUE,
                               fig_libs = character(), layout = tfl_study_layout(),
                               date = Sys.Date(),
-                              generator = paste("tflspec", utils::packageVersion("tflspec")),
+                              generator = paste("tflspec", .pkg_version("tflspec")),
                               series_fns = NULL) {
   fn <- "tfl_setup_program()"
   # (the values as the caller has them: worked out before the context is set)
