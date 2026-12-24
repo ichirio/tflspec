@@ -38,8 +38,7 @@ adtte_sub <- adtte |>
     relationship = "many-to-one"
   ) |>
   filter(PARAMCD == "TTSKIN") |>
-  tfl_check_ref("TRT01A", "Control", arg = "ref_group") |>
-  (function(d, g = setdiff(levels(droplevels(as.factor(d[["TRT01A"]]))), "Control")) if (length(g) > 1L) stop("Write the group compared with the control group in `compare`: the groups of TRT01A in the data are ", paste(c("Control", g), collapse = ", "), ".", call. = FALSE) else d[d[["TRT01A"]] %in% c("Control", g), , drop = FALSE])() |>
+  tfl_check_ref("TRT01A", "Control", arg = "ref_group", one_other = TRUE) |>
   mutate(
     TRT01A = if (length(TRT01A)) relevel(droplevels(as.factor(TRT01A)), ref = "Control") else droplevels(as.factor(TRT01A))
   )
@@ -111,7 +110,7 @@ adtte_sub <- adtte |>
 ard <- bind_items(.ard_bign, .ard_hr)
 # the report's ARD into its own file, with the fingerprint of its
 # definition (tfl_ard_spec_hash())
-save_ard(ard, report_id, definition = "bc0c3b55acd98afa3f0ebdabef97780f")
+save_ard(ard, report_id, definition = "544b6dc284cecc48f0b9a0d47a443bb7")
 
 # the end of this run
 options(tflplanner.run = NULL)
