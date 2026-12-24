@@ -42,6 +42,13 @@ test_that("a template's list of fixed words: the check names the argument and th
   expect_identical(p$item, c("template(summary_stats)", "template(risktable_stats)"))
   expect_match(p$message[1L], "f_km's summary_stats is one of n, events, median, median_ci, hr, hr_ci, pvalue; the report gives \"mean\".", fixed = TRUE)
   expect_match(p$message[2L], "f_km's risktable_stats is one of n.risk, cum.event, cum.censor, n.event, n.censor; the report gives \"atrisk\".", fixed = TRUE)
+  # (one word outside its words: the same sentence)
+  put("F-4", "  y_type: nonsense")
+  one <- tfl_check_spec(d, output_id = "F-4", adam = FALSE)
+  one <- one$message[one$level %in% "error"]
+  expect_identical(one, "tfl_template_resolve(): tflspec_v1/f_km's y_type is one of survival, risk; the report gives \"nonsense\".")
+  expect_identical(p$message[1L], sub("y_type is one of survival, risk; the report gives \"nonsense\"",
+                                      "summary_stats is one of n, events, median, median_ci, hr, hr_ci, pvalue; the report gives \"mean\"", one, fixed = TRUE))
   st <- tfl_read_study_spec(d)
   expect_no_error(suppressMessages(tfl_resolve_output(tfl_read_output(file.path(d, "outputs", "F-1.yml")), st)))
 })
