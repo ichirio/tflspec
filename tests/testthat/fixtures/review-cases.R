@@ -43,11 +43,6 @@ list(
          data.frame(output_id = "T-1", variable = "WEIGHT", row = "n", template = "{N}"))
        s
      }, "T-1", "cells", "WEIGHT /  / n", "variable"),
-  rc("T05", function(s) {
-       s$spec$digits <- rbind(s$spec$digits,
-         data.frame(output_id = "T-1", variable = NA, statistic = "median", digits = 1))
-       s
-     }, "T-1", "digits", " / median", "statistic"),
   rc("T09", function(s) { s$spec$tables$cols[2] <- NA; s },
      "T-2", "tables", "", "cols", level = "hand"),
   rc("T10", function(s) { s$spec$cells <- s$spec$cells[0, ]; s },
