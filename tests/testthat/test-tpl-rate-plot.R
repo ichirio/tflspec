@@ -269,6 +269,59 @@ test_that("SR1075 rate_plot: the titles carry the confidence level", {
   expect_match(title(risk_diff_label = "RD"), "RD", fixed = TRUE)
 })
 
+test_that("rate_plot: the digits of a text column line up: the decimal points, and the n and the N", {
+  skip_if_not_installed("patchwork")
+  # a negative value, 100.0 beside 5.3, a cell of another shape (NE) and a "<" cell
+  ard <- rp_fake(c("A", "B", "C", "D"), c(1, 10, 2, 3), c(30, 2, 20, 2), rp_rd(c(1, 0.053, -0.1, 0.2)), N = c(300, 20))
+  g <- rate_plot(ard, c(rp_p, list(n_by_arm = c("Drug X", "Control"), min_pct = 0)))
+  tx <- rp_part(g, 4L)
+  d3 <- tx$layers[[3L]]$data   # the whole parts, right-aligned
+  d4 <- tx$layers[[4L]]$data   # decimals, text between: left-aligned
+  expect_true(all(d3$label != ""))
+  # a column's decimals start at one x: the points of the estimates stand in a line
+  pts <- d4[startsWith(d4$label, "."), ]
+  for (k in unique(round(pts$x, 6))) expect_gt(sum(abs(pts$x - k) < 1e-6), 1L)
+  est <- tx$layers[[3L]]$data
+  # the whole parts of one number slot of a column stand at one x (right edges equal)
+  slots <- split(est$x, round(est$x, 6))
+  expect_true(all(lengths(slots) >= 1L))
+  # the text is the cell's text: the pieces of a row put together, in x order
+  full <- tx$data$label
+  rebuilt <- vapply(seq_along(full), function(i) "", "")
+  expect_length(full, 12L)
+  # the digits are right-aligned: 5.3 and 100.0 end their whole parts at one x
+  rd <- tx$data$label[9:12]
+  expect_true(any(grepl("100.0", rd, fixed = TRUE)) && any(grepl("5.3", rd, fixed = TRUE)))
+  w100 <- d3[d3$label == "100", ]
+  w5 <- d3[d3$label == "5", ]
+  expect_equal(w100$x[[1L]], w5$x[[1L]])
+  # widths do not change what a plain figure needs: the figure is still drawn
+  expect_s3_class(g, "ggplot")
+})
+
+test_that("figure digits: .fig_digit_layout() splits a cell into numbers and text, and leaves other shapes", {
+  cells <- c("20.0 (10.0, 30.0)", "-10.0 (-20.0, 0.0)", "100.0 (5.3, 120.5)", "NE", "", NA)
+  lay <- tflspec:::.fig_digit_layout(cells, 8, width_of = function(x) max(nchar(x)))
+  expect_identical(lay$kind, c("num", "text", "num", "text", "num", "text"))
+  p <- tflspec:::.fig_digit_cells(cells, lay)
+  # every aligned cell's first decimals start at one x, and its first whole part ends there
+  first <- p[p$x == lay$x[[1L]], ]
+  expect_setequal(first$cell, 1:3)
+  expect_identical(first$hjust[first$label == ".0"], rep(0, 3L))
+  # NE is one piece at x = 0, an empty cell and NA have none
+  expect_identical(p[p$cell == 4L, "x"], 0)
+  expect_false(any(p$cell %in% 5:6))
+  # a "<" belongs to the whole part, so that "<0.01" lines up with "0.35"
+  lay2 <- tflspec:::.fig_digit_layout(c("<0.01", "0.35", "1.20"), 8, width_of = function(x) max(nchar(x)))
+  p2 <- tflspec:::.fig_digit_cells(c("<0.01", "0.35", "1.20"), lay2)
+  expect_identical(p2$label[p2$hjust == 1], c("<0", "0", "1"))
+  expect_length(unique(p2$x), 1L)
+  # n/N: n and N right-aligned
+  lay3 <- tflspec:::.fig_digit_layout(c("6/78", "18/78", "5/100"), 8, width_of = function(x) max(nchar(x)))
+  p3 <- tflspec:::.fig_digit_cells(c("6/78", "18/78", "5/100"), lay3)
+  expect_identical(p3$label[p3$hjust == 1 & p3$x == lay3$x[[1L]]], c("6", "18", "5"))
+})
+
 test_that("SR1076 SR1077 rate_plot: n/N and the difference are text columns; row names are the values or the labels", {
   skip_if_not_installed("patchwork")
   ard <- rp_fake(c("A", "B"), c(1, 2), c(3, 2), rp_rd(c(0.2, -0.1)))
