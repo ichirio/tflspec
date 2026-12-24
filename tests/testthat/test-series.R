@@ -76,7 +76,7 @@ test_that("a series name is checked", {
   expect_error(tfl_series_read("a/b"), "series \"a/b\"")
 })
 
-test_that("tfl_series_read() reads series.yml", {
+test_that("SR0461 tfl_series_read() reads series.yml", {
   root <- series_test_root()
   on.exit(unlink(root, recursive = TRUE), add = TRUE)
   series_test_make(root)

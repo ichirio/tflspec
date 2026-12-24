@@ -109,7 +109,7 @@ test_that("a table with no table_data template gets a TODO that stops", {
                           standards = rpc_without_template(x, "table_data")))
 })
 
-test_that("a report's ARD of its own name replaces `ard` in the table_data template", {
+test_that("SR0450 a report's ARD of its own name replaces `ard` in the table_data template", {
   x <- rpc_inputs("sample")
   r <- x$reports[["T-14-1-1"]]
   r$ard_object <- "ard_t1"
@@ -331,7 +331,7 @@ test_that("`shared` that is not a list stops", {
                "`shared` is a list of the study's values")
 })
 
-test_that("an ARD program's banner names the report's own ARD file; the study key `output` stops", {
+test_that("SR0452 an ARD program's banner names the report's own ARD file; the study key `output` stops", {
   x <- list(
     datasets = data.frame(dataset = "ADSL", path = "data/adam/adsl.rds"),
     populations = data.frame(population_id = "SAF", dataset = "ADSL", where = "SAFFL == \"Y\""),

@@ -47,7 +47,7 @@ cx_lab <- function(a, v) a[[v]] %||% a$variable[[v]]
 cx_study <- list(settings = list(output_path = "output/tfl"))
 cx_head <- function(id, template) c(paste0("id: ", id), "kind: table", "label: x", "template:", paste0("  name: ", template))
 
-test_that("a report's analysis row by id with a method's argument only reads, and the fold gives it the template's method", {
+test_that("SR0869 a report's analysis row by id with a method's argument only reads, and the fold gives it the template's method", {
   root <- withr::local_tempdir()
   cx_series(root, templates = list(two = cx_two))
   withr::local_options(tflspec.series_dir = root)
@@ -84,7 +84,7 @@ test_that("a report's card by id replaces or takes away one of the template's pl
   expect_identical(cx_lab(l[[1L]], "SEX"), "Sex A")
 })
 
-test_that("a template's `content: !r` stays when the report has no content, also through a tfl_output", {
+test_that("SR0872 a template's `content: !r` stays when the report has no content, also through a tfl_output", {
   root <- withr::local_tempdir()
   cx_series(root, templates = list(rscript = c("name: rscript", "label: R content", "extends: [page_standard, style_table]",
                                                cx_base, "content: !r list(tflspec::table_plan(cols = 'TRT01A'))")))

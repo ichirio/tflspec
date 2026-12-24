@@ -12,7 +12,7 @@ req_resolve <- function(name, ..., kind = "table") {
   tfl_template_resolve(.series_read_yaml(f), study = list(settings = list()))
 }
 
-test_that("t_summary, f_km and km_simple stop without population: it is required", {
+test_that("SR0199 SR0867 t_summary, f_km and km_simple stop without population: it is required", {
   expect_error(req_resolve("t_summary", "by: TRT01A", "continuous: [AGE]"),
                "tflspec_v1/t_summary needs population", fixed = TRUE)
   expect_error(req_resolve("f_km", "by: TRT01A", "param: OS", kind = "figure"),

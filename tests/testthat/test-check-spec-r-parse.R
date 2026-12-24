@@ -1,7 +1,7 @@
 # The walker itself (.r_walk(), tflspec#986): in-memory reports, the parser
 # by the kind of slot the schema says, each `!r` once
 
-test_that(".r_walk() reads each `!r` by its slot: expression, guard, formula, call", {
+test_that("SR0419 .r_walk() reads each `!r` by its slot: expression, guard, formula, call", {
   walk <- function(...) {
     outs <- list(`T-1` = tfl_output("T-1", "table", content = list(...), template = list(name = "tflspec_v1/page_standard+style_table")))
     .r_walk(NULL, outs, "T-1")

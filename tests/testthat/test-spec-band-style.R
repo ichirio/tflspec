@@ -52,7 +52,7 @@ test_that("the program runs in rtfreporter", {
   expect_s3_class(doc, "rtf_document")
 })
 
-test_that("the study setup: its bands' look in header_<name> / footer_<name>", {
+test_that("SR0445 the study setup: its bands' look in header_<name> / footer_<name>", {
   # (the object is named after the definition that sets the band: `page_standard`)
   # (a definition's own bands are its first / last lines, as the series' standard writes them)
   st <- series_study(list(

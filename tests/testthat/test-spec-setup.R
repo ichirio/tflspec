@@ -59,7 +59,7 @@ su_pkg <- function(nm) c(
 )
 su_others <- su_pkg("page_small")
 
-test_that("a study's setup code from its configuration is what its sheets write: the options; the bands per configuration", {
+test_that("SR0446 a study's setup code from its configuration is what its sheets write: the options; the bands per configuration", {
   yaml <- tfl_report_setup_code(su_study())
   sheets <- tfl_report_setup_code(su_sheets())
   # (the sheets' default rows are the configuration "page_standard": both

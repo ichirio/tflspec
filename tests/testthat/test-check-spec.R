@@ -11,7 +11,7 @@ cs_study <- function() {
   d
 }
 
-test_that("an argument cards does not have, a function it does not have, an item rtfreporter does not take", {
+test_that("SR0409 SR0410 SR0411 an argument cards does not have, a function it does not have, an item rtfreporter does not take", {
   skip_if_not_installed("haven")
   skip_if_not_installed("cards")
   d <- cs_study()
@@ -33,6 +33,13 @@ test_that("an argument cards does not have, a function it does not have, an item
   p2 <- tfl_check_spec(d, "T-AGE")
   expect_true(any(p2$part == "ard" & p2$level == "error" & grepl("has no ard_nonexistent", p2$message)))
   expect_error(tfl_check_spec(d, "T-NONE"), "no report")
+  # SR0410: one row a problem, in the table's columns; SR0411: the packages' versions
+  expect_identical(names(p), c("output_id", "part", "item", "level", "message", "settled_by"))
+  expect_true(all(p$level %in% c("error", "warning", "note", "check")))
+  v <- attr(p, "versions")
+  expect_identical(names(v), c("package", "installed"))
+  expect_true(all(c("tflspec", "cards") %in% v$package))
+  expect_identical(v$installed[v$package == "tflspec"], as.character(utils::packageVersion("tflspec")))
 })
 
 test_that("an analysis item that is not a map: one error row for the report, not a silent drop (#1000)", {
@@ -54,7 +61,7 @@ test_that("an analysis item that is not a map: one error row for the report, not
   expect_false(any(grepl("$ operator", p$message, fixed = TRUE)))
 })
 
-test_that("build = TRUE lays the report out as tfl_run_output() does: a plan item that stops its RTF is an error (#1052)", {
+test_that("SR0412 build = TRUE lays the report out as tfl_run_output() does: a plan item that stops its RTF is an error (#1052)", {
   skip_on_cran()
   skip_if_not_installed("haven")
   skip_if_not_installed("cards")
@@ -87,7 +94,7 @@ test_that("build = TRUE lays the report out as tfl_run_output() does: a plan ite
   expect_true(file.exists(suppressWarnings(tfl_run_output("T-AGE", dir = d))))
 })
 
-test_that("a report with no template, a report with old keys (extends, style, last_step): a row each, the others checked (plan 23 P1)", {
+test_that("SR0420 a report with no template, a report with old keys (extends, style, last_step): a row each, the others checked (plan 23 P1)", {
   skip_if_not_installed("haven")
   d <- cs_study()
   out <- file.path(d, "spec", "outputs")

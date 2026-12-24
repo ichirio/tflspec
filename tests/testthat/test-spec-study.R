@@ -23,7 +23,7 @@ test_that("an id in two files stops the read", {
   expect_error(tfl_read_outputs(d), "two files")
 })
 
-test_that("study.yml's spec_version: 3 is read; none, an older or a newer one stops", {
+test_that("SR0327 study.yml's spec_version: 3 is read; none, an older or a newer one stops", {
   d <- withr::local_tempdir()
   writeLines(c("study_id: V-1", "spec_version: 3"), file.path(d, "study.yml"))
   expect_identical(tfl_read_study_spec(d)$study$spec_version, 3L)

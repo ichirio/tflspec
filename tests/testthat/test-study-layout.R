@@ -2,7 +2,7 @@
 # the study's layout, the files of its programs and their names, what its
 # setup files say, and one context of options while a program is made.
 
-test_that("the study's layout: its folders, in order", {
+test_that("SR1347 the study's layout: its folders, in order", {
   lay <- tfl_study_layout()
   expect_identical(lay, c(
     adam = "data/adam", sdtm = "data/sdtm", other = "data/other",
@@ -12,7 +12,7 @@ test_that("the study's layout: its folders, in order", {
     logs_preview = "logs/preview", docs = "docs"))
 })
 
-test_that("the files of the programs: a report's program, RTF and ARD program", {
+test_that("SR1348 the files of the programs: a report's program, RTF and ARD program", {
   f <- tfl_study_program_files(c(T1 = "t_1.R", `T 2/a` = NA),
                                rtf = c(`T 2/a` = "output/tfl/t2.rtf"))
   expect_identical(f$output_id, c("T1", "T 2/a"))
@@ -33,7 +33,7 @@ test_that("the files of the programs: a report's program, RTF and ARD program", 
   expect_identical(attr(z, "problems"), list())
 })
 
-test_that("the names of the programs: reserved and shared, in lower case, in order", {
+test_that("SR1349 the names of the programs: reserved and shared, in lower case, in order", {
   f <- tfl_study_program_files(
     c(T1 = "Report_Setup.R", T2 = "t2.R", T3 = "T2.R", T4 = NA, ard_setup = "own.R",
       Autoexec_ARD = "own2.R", `T.1` = "t5.R", `T 1` = "t6.R", `T_1` = "t7.R"),

@@ -68,7 +68,7 @@ test_that("an R condition becomes a WhereClause, or NULL when it has none", {
   expect_identical(.ars_where(NA, "ADSL"), list())
 })
 
-test_that("the specs become the CDISC model, laid out as CDISC's example", {
+test_that("SR0660 the specs become the CDISC model, laid out as CDISC's example", {
   tspec <- list(variables = ars_df(list(
     variable = "TRT01A", label = "Treatment",
     levels = "Placebo | Xanomeline Low Dose | Xanomeline High Dose")))
@@ -127,7 +127,7 @@ test_that("the specs become the CDISC model, laid out as CDISC's example", {
   expect_identical(nrow(tfl_check_ars(ars, schema = FALSE)), 0L)
 })
 
-test_that("the ARS JSON is valid against CDISC's schema, and the same each time", {
+test_that("SR0663 the ARS JSON is valid against CDISC's schema, and the same each time", {
   skip_if_not_installed("jsonvalidate")
   ars <- tfl_ars(dm_ae())
   expect_identical(nrow(tfl_check_ars(ars)), 0L)
@@ -142,7 +142,7 @@ test_that("the ARS JSON is valid against CDISC's schema, and the same each time"
   expect_type(j$analysisSets[[1L]]$condition$value, "list")
 })
 
-test_that("CDISC's own example passes the check", {
+test_that("SR0665 CDISC's own example passes the check", {
   f <- test_path("fixtures", "ars-csd-demographics.json")
   expect_identical(nrow(tfl_check_ars(f, schema = FALSE)), 0L)
   skip_if_not_installed("jsonvalidate")
@@ -165,7 +165,7 @@ test_that("a purpose is never guessed: blank, it is named", {
   expect_error(tfl_ars(dm_ae(), purpose = "nonsense"))
 })
 
-test_that("what ARS cannot say is listed with the reason", {
+test_that("SR0661 what ARS cannot say is listed with the reason", {
   sp <- ars_spec(ars_df(
     list(output_id = "T1", analysis_id = "A", method = "continuous",
          population_id = "SAF", by = "TRT01A", variables = "AGE",
@@ -481,4 +481,15 @@ test_that("each variable has its own count; the siera profile keeps the subject 
                                   profile = "siera"))
   expect_false(any(grepl("NONMISS", vapply(sie$analyses, `[[`, "", "id"))))
   expect_true(any(tfl_ars_unmapped(sie)$item == "denominator"))
+})
+
+test_that("SR0662 purpose and reason are columns of a report's analysis rows; no shipped template writes them", {
+  tp <- list.files(system.file("series", "tflspec_v1", "templates", package = "tflspec"),
+                   "[.]yml$", full.names = TRUE)
+  expect_gt(length(tp), 10L)
+  txt <- unlist(lapply(tp, readLines))
+  expect_false(any(grepl("^\\s*(-\\s*)?(purpose|reason)\\s*:", txt)))
+  # a report's row with them reaches the reporting event
+  ars <- tfl_ars(dm_ae())
+  expect_identical(an_of(ars, "An_DM_AGE")$purpose$controlledTerm, "SECONDARY OUTCOME MEASURE")
 })

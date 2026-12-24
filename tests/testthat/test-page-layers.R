@@ -37,7 +37,7 @@ test_that("a report's line changes only that line's cells", {
   expect_identical(pg$footer$`3`, list(center = "C"))
 })
 
-test_that("!unset drops a cell, a line or a band; a sequence replaces the body", {
+test_that("SR0873 !unset drops a cell, a line or a band; a sequence replaces the body", {
   tpl <- list(footnotes = list(`1` = list(left = "N1"), `2` = list(left = "N2", right = "R2")))
   u <- tflspec::tfl_unset()
   # a cell
@@ -69,7 +69,7 @@ test_that("!unset drops a cell, a line or a band; a sequence replaces the body",
   expect_identical(pg$footnotes, tpl$footnotes)
 })
 
-test_that("a band prints style first, the merged body, style last", {
+test_that("SR0626 a band prints style first, the merged body, style last", {
   cfg <- list(titles = list(first = list(`1` = list(left = "Sponsor")),
                             last = list(`1` = list(left = "Last"))))
   pg <- pl_resolve(list(titles = list(`1` = list(center = "T1"), `2` = list(center = "T2"))),
@@ -103,7 +103,7 @@ pl_report <- function(page = NULL) {
   tflspec:::.series_read_yaml(f)
 }
 
-test_that("a template's page: and the report's page: merge in tfl_template_resolve()", {
+test_that("SR0213 a template's page: and the report's page: merge in tfl_template_resolve()", {
   root <- withr::local_tempdir("pl")
   st <- pl_study(root, c("page:", "  rtf_page: {orientation: landscape}",
                          "  footnotes:", "    1: {left: Fictional note 1}",

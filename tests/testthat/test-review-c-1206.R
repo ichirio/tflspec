@@ -17,7 +17,7 @@ rc_summary <- function(...) {
                              args = list(by = "TRT01A", continuous = "AGE")), ...), "SAF")
 }
 
-test_that("a report's first: / last: line overrides and their !unset come back from the sheets (M1)", {
+test_that("SR0624 SR0625 a report's first: / last: line overrides and their !unset come back from the sheets (M1)", {
   s <- rc_study()
   o <- rc_report()
   o$page <- list(header = list(first = list(`2` = list(right = "Draft"), `3` = tfl_unset()),
@@ -118,7 +118,7 @@ test_that("a template report needs no series lookup: series = NULL on a folder w
                    "tflspec_v1/t_summary")
 })
 
-test_that("the @<name> rows stop as an old form before any series lookup (L3)", {
+test_that("SR0635 the @<name> rows stop as an old form before any series lookup (L3)", {
   s <- rc_study()
   sh <- suppressWarnings(suppressMessages(tfl_sheets_from_spec(s, list(`T-14-1-1` = rc_report()))))
   h <- sh$table$header

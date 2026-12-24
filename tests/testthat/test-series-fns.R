@@ -248,7 +248,7 @@ test_that("a copy with no R/ whose source has R/ stops with the recopy hint, not
   expect_true("library(demoseries)" %in% tfl_setup_program("study_setup", study = st))
 })
 
-test_that("tfl_content_run() runs a report's content with its series' functions in scope", {
+test_that("SR0871 tfl_content_run() runs a report's content with its series' functions in scope", {
   skip_if_not_installed("ggplot2")
   d <- fns_study()
   st <- tfl_read_study_spec(d)
