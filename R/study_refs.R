@@ -167,6 +167,7 @@
   assign("study", list(codelists = lists %||% list()), envir = env)
   r <- tryCatch(eval(e, env), error = function(err) NULL)
   if (is.character(r) && length(r) == 1L && !is.na(r)) r
+}
 
 # An !r expression that calls a study helper which works on the table's ARD
 # (group_n_labels(): the group headings with their N), written by a template
