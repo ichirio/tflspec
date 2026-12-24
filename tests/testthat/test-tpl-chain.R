@@ -31,7 +31,7 @@ ch_report <- function(template, ...) {
 
 ch_ids <- function(rows) vapply(rows, function(r) as.character(r$id), "")
 
-test_that("the chain is read root first; its params merge by name, a definition key by key", {
+test_that("SR0041 SR0045 SR0071 SR0072 SR0265 the chain is read root first; its params merge by name, a definition key by key", {
   local_chain_series()
   d <- tflspec:::.tpl_def("tflspec_chain/child")
   expect_identical(attr(d, "chain"), c("base", "child"))
@@ -63,7 +63,7 @@ test_that("the chain is read root first; its params merge by name, a definition 
   expect_identical(a$values[a$name == "heading"][[1L]], c("Characteristic", "Parameter"))
 })
 
-test_that("the nearest default wins; `default: !unset` stays a value", {
+test_that("SR0078 the nearest default wins; `default: !unset` stays a value", {
   local_chain_series()
   g <- tfl_arg_defs(template = "tflspec_chain/grandchild")
   expect_identical(g$default[g$name == "extra"][[1L]], "from grandchild")
@@ -79,7 +79,7 @@ test_that("the nearest default wins; `default: !unset` stays a value", {
   expect_null(attr(tfl_template_resolve(ch_report("off", by = "TRT01A")), "args")$extra)
 })
 
-test_that("data and analysis rows merge by id: a key rewritten, a row appended, `!unset`, `code:` whole", {
+test_that("SR0051 SR0052 SR0048 data and analysis rows merge by id: a key rewritten, a row appended, `!unset`, `code:` whole", {
   local_chain_series()
   o <- tfl_template_resolve(ch_report("child", by = "TRT01A"))
   # adae_sub removed; adsl_sub's `where` added, its other keys kept
@@ -162,7 +162,7 @@ test_that("a study's copy with the old keys or no `name:` says to copy the serie
                "this copy does not: the study's copy of series tflspec_chain is older than this tflspec: copy the series again with")
 })
 
-test_that("a cycle stops, printing the loop; a missing parent stops, naming its file", {
+test_that("SR0043 SR0273 a cycle stops, printing the loop; a missing parent stops, naming its file", {
   local_chain_copy(list(
     cyc_a = c("name: cyc_a", "extends: cyc_b"),
     cyc_b = c("name: cyc_b", "extends: cyc_a"),
@@ -200,7 +200,7 @@ test_that("a definition's old keys stop with the new form; its name is its file'
   expect_true(all(c("template_defaults", "template_template") %in% f$id))
 })
 
-test_that("the empty template (its name only) reads and resolves", {
+test_that("SR0038 the empty template (its name only) reads and resolves", {
   local_chain_series()
   d <- tflspec:::.tpl_def("tflspec_chain/empty")
   expect_identical(attr(d, "chain"), "empty")
@@ -268,7 +268,7 @@ test_that("a page-only child of a layout is a layout; a style's chain is styles 
   expect_identical(l$page$rtf_page$margin_left_in, 0.7)
 })
 
-test_that("`~` is not written: the parent's value stays (label, content, derive, params, a row's key, a card's argument)", {
+test_that("SR0050 `~` is not written: the parent's value stays (label, content, derive, params, a row's key, a card's argument)", {
   local_chain_copy(list(
     t1 = c("name: t1", "extends: base", "derive:", "  lab: {if: \"{total}\", is: true, then: Yes}"),
     t2 = c("name: t2", "extends: t1", "label: ~", "content: ~", "derive: ~",
@@ -343,7 +343,7 @@ test_that("`!unset` of a param that only has a default, and `params: !unset`: no
   expect_identical(b$output_id, "T-G")
 })
 
-test_that("`<key>: !unset` in a row removes the key: a same-id row, a new row, and `!unset {id: x}` the row", {
+test_that("SR0048 `<key>: !unset` in a row removes the key: a same-id row, a new row, and `!unset {id: x}` the row", {
   local_chain_copy(list(
     mid = c("name: mid", "extends: base", "analysis:", "  - id: CAT", "    missing_row: true"),
     leaf = c("name: leaf", "extends: mid", "analysis:", "  - id: CAT", "    missing_row: !unset",
