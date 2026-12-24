@@ -139,7 +139,7 @@ ggplot_add.tfl_km_below <- function(object, plot, object_name) {
   placed <- lapply(seq_along(parts), function(i) {
     grid::gTree(children = grid::gList(parts[[i]]), vp = grid::viewport(
       x = grid::unit(0.5 * gp$fontsize, "points"),
-      y = grid::unit(1, "npc") - grid::unit(if (i == 1L) 0 else line * sum(nl[!compare]), "points"),
+      y = grid::unit(1, "npc") - grid::unit(line + if (i == 1L) 0 else line * sum(nl[!compare]), "points"),
       width = grid::grobWidth(parts[[i]]), height = grid::grobHeight(parts[[i]]), just = c("left", "top")))
   })
   tab <- ggplot2::ggplot() +
@@ -147,15 +147,19 @@ ggplot_add.tfl_km_below <- function(object, plot, object_name) {
                                xmin = -Inf, xmax = Inf, ymin = -Inf, ymax = Inf) +
     ggplot2::theme_void()
   fig <- if (inherits(plot, "ggsurvfit")) ggsurvfit::ggsurvfit_build(plot) else plot
-  # (the numbers at risk keep their lines: a heading and a row a group, at the
-  # table's text size; the figure is built a share of its height, which the
-  # table's part takes from)
+  # The numbers at risk get a height of their own, by the number of groups,
+  # so that their rows look the same with 2, 3 or 4 groups: a title and the
+  # axis line (2 rows) and a row a group, each 0.65 of the table's row
+  # (1.25 x font).  The 0.65 is measured, not derived: with the series'
+  # text size (the table's and the numbers at risk's are the same, 3.5 mm)
+  # the rows of ggsurvfit's risk table stand as close as its own default
+  # (10 pt rows for 3.5 mm text); the font follows `size`, the table's.
+  n_grp <- attr(rows, "n_groups") %||% (sum(!compare) - 1L)
   if (inherits(fig, "patchwork") && length(fig$patches$layout$heights) == 2L) {
-    n_grp <- sum(!compare) - 1L
     fig$patches$layout$heights <- grid::unit(c(1, 0.65 * line * (n_grp + 2L) + 4), c("null", "points"))
   }
   patchwork::wrap_plots(fig, tab, ncol = 1,
-                        heights = grid::unit(c(1, line * sum(nl) + 6), c("null", "points")))
+                        heights = grid::unit(c(1, line * (sum(nl) + 1) + 6), c("null", "points")))
 }
 
 # one column of the ARD as text (its list cells unlisted; NULL is NA)
@@ -259,7 +263,7 @@ ggplot_add.tfl_km_below <- function(object, plot, object_name) {
   out <- list()
   if (length(gstats)) {
     out[[1L]] <- unname(c("", vapply(gstats, function(s) labs[[s]], "")))
-    for (g in groups) {
+    for (g in full) {
       cells <- vapply(gstats, function(s) {
         switch(s,
           n = .kms_fmt(.kms_num(ev[.kms_chr(ev$group1_level) %in% g, ], "N"), 0),
@@ -332,14 +336,14 @@ ggplot_add.tfl_km_below <- function(object, plot, object_name) {
   if (isTRUE(wide) && length(gstats) && length(cols)) {
     # one row a group, a column a comparison; the reference's cells stay empty
     out[[1L]] <- unname(c(out[[1L]], vapply(cols, function(k) k$head, "")))
-    for (i in seq_along(groups)) {
+    for (i in seq_along(full)) {
       out[[i + 1L]] <- unname(c(out[[i + 1L]], vapply(cols, function(k) {
-        if (groups[[i]] %in% names(k$cells)) k$cells[[groups[[i]]]] else ""
+        if (full[[i]] %in% names(k$cells)) k$cells[[full[[i]]]] else ""
       }, "")))
     }
     cmp_rows <- Filter(function(r) !identical(attr(r, "role"), "group"), cmp_rows)
   }
-  c(out, cmp_rows)
+  structure(c(out, cmp_rows), n_groups = length(full))
 }
 
 # the lines of each row of text cells (a heading may be two lines)
