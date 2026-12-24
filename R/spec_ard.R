@@ -151,10 +151,11 @@
   # analysis's formats reads, R/format_sets.R)
   ard$format_sets <- .study_format_sets(study)
   spec <- .tfl_ard_spec(ard, blank_notes = FALSE)
+  codelists <- .report_codelists(study, outs, b$table$codelists, output_id)
   # (a nested variable's missing row: the parent's level as the table prints it,
   # as the code the data hold)
   if ("missing_under" %in% names(spec$analyses)) {
-    spec$analyses$missing_under <- .missing_under_codes(spec$analyses, .study_codelists(study))
+    spec$analyses$missing_under <- .missing_under_codes(spec$analyses, .study_codelists(study), codelists)
   }
   # (the study's ADaM metadata, for the datasets of its catalog: the levels
   # study$adam has, which the program's own reads put on too, and its
@@ -166,8 +167,7 @@
   if (length(no_ard)) spec$no_ard <- no_ard
   # (the figures: their program makes the values and the models it draws)
   spec$figures <- .fig_ids(outs)
-  list(spec = spec, codelists = .report_codelists(study, outs,
-                               b$table$codelists, output_id))
+  list(spec = spec, codelists = codelists)
 }
 
 # The ARD definition and code lists the data part of the report `output` is

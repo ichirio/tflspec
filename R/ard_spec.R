@@ -1017,10 +1017,11 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
 # An analysis row's `missing_under` with each level as its code: the level of
 # the parent's code list by its label (the label of a code), else the text as it
 # is (it is the code).  `lists`: the study's code lists by name, a code the
-# name and its label the value (.study_codelists()).  The ARD program has the
+# name and its label the value (.study_codelists()); `rows`: the reports' own
+# lists (.report_codelists()), a report's before the study's.  The ARD program has the
 # codes only, so the label is turned into the code here, once, for the
 # preview and the program alike.
-.missing_under_codes <- function(a, lists) {
+.missing_under_codes <- function(a, lists, rows = NULL) {
   out <- a$missing_under
   for (i in which(!is.na(out) & nzchar(trimws(out)))) {
     pieces <- .split_bar(out[i])
@@ -1031,7 +1032,8 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
       if (at < 0L || on < 0L) return(piece)
       parent <- trimws(substr(rest, 1L, on - 1L))
       level <- trimws(substring(rest, on + 1L))
-      cl <- lists[[parent]]
+      own <- rows[rows$output_id %in% a$output_id[i] & rows$variable %in% parent, , drop = FALSE]
+      cl <- if (NROW(own)) stats::setNames(own$label, own$value) else lists[[parent]]
       code <- if (!is.null(names(cl))) names(cl)[cl %in% level]
       if (length(code)) level <- code[1L]
       sprintf("%s = %s: %s", trimws(substr(piece, 1L, at - 1L)), parent, level)

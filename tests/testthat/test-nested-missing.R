@@ -72,6 +72,11 @@ test_that("the parent's level as the table prints it becomes the code the data h
   lists <- list(EOSSTT = c(DISCONTINUED = "Discontinued", ONGOING = "Ongoing"))
   got <- .missing_under_codes(a, lists)
   expect_identical(got, c("DCSREAS = EOSSTT: DISCONTINUED", "DCSREAS = EOSSTT: ONGOING", NA))
+  # the report's own list goes before the study's
+  own <- data.frame(output_id = c("T", "U"), variable = "EOSSTT", value = c("DISCONTINUED", "ONGOING"),
+                    label = "Stopped", stringsAsFactors = FALSE)
+  b <- data.frame(output_id = "T", missing_under = "DCSREAS = EOSSTT: Stopped", stringsAsFactors = FALSE)
+  expect_identical(.missing_under_codes(b, lists, own), "DCSREAS = EOSSTT: DISCONTINUED")
   # no list for the parent: the text is the code
   expect_identical(.missing_under_codes(a, list()), a$missing_under)
 })
@@ -115,6 +120,24 @@ nest_study <- function() {
   tfl_write_output(o, file.path(d, "spec", "outputs", "T-NM.yml"))
   d
 }
+
+test_that("SR1462: the parent's level by the label of the report's own code list: the missing row is there", {
+  skip_if_not_installed("haven")
+  skip_if_not_installed("cards")
+  d <- nest_study()
+  f <- file.path(d, "adam", "adsl.xpt")
+  a <- haven::read_xpt(f)
+  a$DCSREAS[which(a$SAFFL == "Y" & a$EOSSTT == "DISCONTINUED")[1L]] <- ""
+  haven::write_xpt(a, f)
+  o <- file.path(d, "spec", "outputs", "T-NM.yml")
+  y <- sub("EOSSTT: DISCONTINUED", "EOSSTT: Stopped", readLines(o), fixed = TRUE)
+  writeLines(c(y, "codelists:", "  EOSSTT:", "    - {value: DISCONTINUED, label: Stopped}",
+               "    - {value: ONGOING, label: Ongoing}"), o)
+  ard <- as.data.frame(suppressMessages(suppressWarnings(
+    tfl_build_ard(tfl_read_study_spec(d), dir = d, output_id = "T-NM", save = FALSE))))
+  level <- vapply(ard$variable_level, function(z) if (length(z)) as.character(z[[1L]]) else NA_character_, "")
+  expect_identical(sum(as.numeric(unlist(ard$stat[level %in% "Missing" & ard$stat_name %in% "n"]))), 1)
+})
 
 nest_df <- function(outside = FALSE) {
   df <- data.frame(USUBJID = paste0("S", 1:4), SAFFL = "Y",
