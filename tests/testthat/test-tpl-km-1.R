@@ -723,7 +723,7 @@ test_that("SR1220 SR1391 f_km: ref_group is required with hr or hr_ci; missing s
                   error = function(e) e)
     expect_s3_class(e, "tflspec_template_args_missing")
     expect_match(conditionMessage(e),
-                 "tflspec_v1/f_km: needs ref_group for hr and hr_ci: give the reference group, one of the values of TRT01P.",
+                 "tflspec_v1/f_km: needs ref_group for hr and hr_ci: give the control group, one of the values of TRT01P.",
                  fixed = TRUE)
   }
   # (no hr, no hr_ci: nothing is asked, ref_group given or not)

@@ -131,27 +131,24 @@ test_that("SR0939 ard_survdiff_pairs(): each group against the reference, labell
                    as.data.frame(cardx::ard_survival_survdiff(two, formula = f)))
 })
 
-test_that("SR1445 tfl_km_summary(position = 'below'): the table is under the panel, so it covers none of it; the corners are as before", {
+test_that("SR1445 tfl_km_summary(position = 'below'): a plot of its own under the figure, its height absolute; the corners are as before", {
+  skip_if_not_installed("patchwork")
   ard <- tibble::tibble(analysis_id = "EVENTS", group1 = "ARM", group1_level = list("A", "A"),
                         variable = "CNSR", variable_level = list(0, 0), stat_name = c("n", "N"),
                         stat = list(5, 10), error = list(NULL, NULL))
   l <- tfl_km_summary(ard, stats = "n", position = "below")
-  expect_type(l, "list")
+  expect_s3_class(l, "tfl_km_below")
   p <- ggplot2::ggplot(data.frame(x = 0:1, y = 1:0), ggplot2::aes(x, y)) + ggplot2::geom_step() + l
-  g <- ggplot2::ggplotGrob(p)
-  panel <- g$grobs[[which(g$layout$name == "panel")]]
-  ann <- grid::getGrob(panel, "tfl_km_summary_table", grep = TRUE, global = TRUE)
-  tbl <- if (inherits(ann, "grob")) ann else ann[[1L]]
-  grDevices::pdf(NULL)
-  on.exit(grDevices::dev.off())
-  y <- grid::convertY(tbl$vp$y, "points", valueOnly = TRUE)
-  expect_lt(y, 0)  # (the top edge of the table is under the panel's bottom edge)
-  # the corners keep the grob that sits in the panel
+  expect_s3_class(p, "patchwork")
+  hs <- p$patches$layout$heights
+  expect_length(hs, 2L)  # (the figure, and the table's part with its own height)
+  expect_equal(unclass(hs)[[2L]][[1L]] > 0, TRUE)
+  # the corners keep the layer that sits in the panel
   lc <- tfl_km_summary(ard, stats = "n", position = "top_right")
   expect_s3_class(lc, "LayerInstance")
 })
 
-test_that("SR1445 f_km: summary_position below is the default and sets the panel's clip off; a corner does not", {
+test_that("SR1445 f_km: summary_position below is the default; a corner is written as given", {
   skip_on_cran()
   one <- function(extra) {
     f <- tempfile(fileext = ".yml")
@@ -160,10 +157,7 @@ test_that("SR1445 f_km: summary_position below is the default and sets the panel
     paste(unlist(tfl_template_resolve(tfl_read_output(f), study = list(settings = list()))$content), collapse = " ")
   }
   expect_match(one(character()), "below", fixed = TRUE)
-  expect_match(one(character()), "off", fixed = TRUE)
-  corner <- one("  summary_position: top_right")
-  expect_match(corner, "top_right", fixed = TRUE)
-  expect_no_match(corner, "clip", fixed = TRUE)
+  expect_match(one("  summary_position: top_right"), "top_right", fixed = TRUE)
 })
 
 test_that("SR1448 SR1449 f_km ties: efron, breslow and exact are each coxph(ties = ) on the two groups' records (tied event times); the default is efron", {
