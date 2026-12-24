@@ -859,10 +859,10 @@ ard_regression_checked <- function(data, formula, ..., .row = NULL, .all = data,
 }
 
 # The log-rank test of the groups, or -- with `.pairs`, a reference level and
-# three groups or more in the group term -- one test of each other group
-# against it, from the records of those two groups only (the strata as in the
-# model), each with its group in `variable_level` and the reference in `ref_level`.  Two groups: the test as it
-# is.  No adjustment for the several tests.
+# one group or more besides it in the group term -- one test of each other
+# group against it, from the records of those two groups only (the strata as
+# in the model), each with its group in `variable_level` and the reference in
+# `ref_level`.  No adjustment for the several tests.
 #   data |> ard_survdiff_pairs(formula = Surv(AVAL, CNSR == 0) ~ TRT01P, .pairs = "Placebo")
 ard_survdiff_pairs <- function(data, formula, ..., .pairs = NULL) {
   fit <- function(d) cardx::ard_survival_survdiff(d, formula = formula, ...)
@@ -871,7 +871,7 @@ ard_survdiff_pairs <- function(data, formula, ..., .pairs = NULL) {
              attr(stats::terms(formula), "term.labels"))
   g <- if (length(by)) as.character(data[[by]])
   others <- if (length(by) && .pairs %in% g) setdiff(unique(g[!is.na(g)]), .pairs)
-  if (length(others) < 2L) return(fit(data))
+  if (length(others) < 1L) return(fit(data))
   if (is.factor(data[[by]])) others <- intersect(levels(data[[by]]), others) else others <- sort(others)
   parts <- lapply(others, function(o) {
     r <- fit(droplevels(data[g %in% c(.pairs, o), , drop = FALSE]))
