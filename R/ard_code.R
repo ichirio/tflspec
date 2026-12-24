@@ -300,9 +300,9 @@
                        "ard_event_count",
                        "order_arms", "order_levels", "bind_items",
                        "blank_as_na", "read_csv_data", "missing_level", "tte_time", "tfl_ard_min_n",
-                       "tfl_min_n", "tfl_check_groups", "tfl_check_ref", "ard_or_none", "ard_regression_checked",
+                       "tfl_min_n", "tfl_check_groups", "tfl_check_ref", "ard_or_none", "ard_regression_checked", "ard_survdiff_pairs",
                        "drop_no_group", "post_missing_level", "listed_levels", "say_no_records",
-                       "drop_unused_levels", "in_group")
+                       "drop_unused_levels", "in_group", "level_rows")
 
 # The event of a time to event, as every writer writes it: CNSR 0 is the
 # event, any other value (1, 2, ... one a censoring reason) a censoring.
@@ -2786,8 +2786,32 @@
   # (only the rows of a group: a subject no group counts is not the table's)
   by <- .split_bar(r$by %||% NA)
   grp <- if (length(by) && !anyNA(by)) sprintf(", in_group(%s)", paste(by, collapse = ", ")) else ""
-  sprintf("%s = missing_level(%s, %s%s)", v, v, q(lab), grp)
+  # (a variable under one level of another, `missing_under`: the missing row
+  # is of the subjects of that level only; the level as the table prints it)
+  only <- vapply(v, function(x) {
+    u <- .item_missing_under(r, x)
+    if (is.null(u)) return("")
+    sprintf(", only = level_rows(%s, %s)", u$parent, q(u$level))
+  }, "")
+  sprintf("%s = missing_level(%s, %s%s%s)", v, v, q(lab), grp, only)
 }
+
+# A variable's parent and level in the item's `missing_under` (text,
+# `variable = parent: level`, `|` between them; plan_nest()'s form), NULL for none
+.item_missing_under <- function(r, var) {
+  mu <- .item_cell(r, "missing_under")
+  if (is.na(mu)) return(NULL)
+  for (piece in .split_bar(mu)) {
+    at <- regexpr("=", piece, fixed = TRUE)
+    if (at < 0L || trimws(substr(piece, 1L, at - 1L)) != var) next
+    rest <- trimws(substring(piece, at + 1L))
+    on <- regexpr(":", rest, fixed = TRUE)
+    if (on < 0L) return(NULL)
+    return(list(parent = trimws(substr(rest, 1L, on - 1L)), level = trimws(substring(rest, on + 1L))))
+  }
+  NULL
+}
+
 
 # analyses: {per: level} (a hierarchical item): each depth an analysis of
 # its own, <id>_ANY, <id>_L1, <id>_L2 ...; the by counts are BIGN's, not

@@ -29,8 +29,8 @@ mr_study <- function(root) {
 # the report's HR rows as the figure reads them
 mr_rows <- function(s, var, lvl = "A", comparison = NULL) {
   writeLines(c("id: F-1", "kind: figure", "label: Forest", "template:",
-               "  name: tflspec_v1/f_forest_hr", "  param: OS", "  by: TRT01A", "  ref: Placebo",
-               if (!is.null(comparison)) paste0("  comparison: ", comparison),
+               "  name: tflspec_v1/f_forest_hr", "  param: OS", "  by: TRT01A", "  ref_group: Placebo",
+               if (!is.null(comparison)) paste0("  compare: [", comparison, "]"),
                paste0("  subgroup_vars: [", var, "]"), "  population: SAF", "  conditions:",
                sprintf("    - {subgroup: %s, subgroup_lvl: %s, where: !r %s == \"%s\"}", var, lvl, var, lvl)),
              file.path(s$dir, "spec", "outputs", "F-1.yml"))

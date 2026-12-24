@@ -94,7 +94,7 @@ pb_cases <- list(
                                           "  hierarchy: [AEBODSYS, AEDECOD]", "  event_count: true",
                                           "  min_pct: 5"), "subject_where"),
   hierarchy_rd = list("t_hierarchy", c("  from: ADAE", "  where: !r TRTEMFL == \"Y\"", "  by: [TRT01A]", "  total: true",
-                                        "  hierarchy: [AEBODSYS, AEDECOD]", "  risk_diff: true", "  risk_diff_arms: [Drug X, Control]",
+                                        "  hierarchy: [AEBODSYS, AEDECOD]", "  ref_group: Control", "  compare: [Drug X]",
                                         "  min_pct: 5"), "subject_where")
 )
 

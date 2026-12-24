@@ -18,8 +18,8 @@ fp_report <- function(text) {
 fp_forest <- function() {
   fp_report(c(
     "id: F-2", "kind: figure", "label: Forest",
-    "template:", "  name: tflspec_v1/f_forest_hr", "  ref: Drug X", "  param: OS", "  subgroup_vars: [SEX]",
-    "  by: TRT01A", "  comparison: Drug X",
+    "template:", "  name: tflspec_v1/f_forest_hr", "  ref_group: Drug X", "  param: OS", "  subgroup_vars: [SEX]",
+    "  by: TRT01A", "  compare: [Drug X]",
     "  conditions:", "    - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}"))
 }
 
