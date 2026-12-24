@@ -23,11 +23,11 @@ params:
       en: "The whole column header, one row a cell.  By default the groups with their N and n (%) over the value columns, and System Organ Class over Preferred Term above the row labels.  With more than one by column, or a risk difference, the table's own header is used (without the row heading); write the whole header to change it.  ~ is this default; !unset is the plain header (group names only); the layout's own header cannot be got back by one word."
       ja: "列見出し全体（1 行が 1 つのセル）。デフォルトは、値の列の上に群と N と n (%)、行ラベルの上に System Organ Class と Preferred Term です。by の列が複数の時や、リスク差を付ける時は、表の見出しになります（行の見出しは無し）。変えるには、見出し全体を書きます。~ はこのデフォルトのことで、!unset は簡単な見出し（群の名前だけ）になります。土台のテンプレート自身の見出しは、1 語では戻せません。"
   where:
-    default: !r 'TRTEMFL == "Y" & AEREL == "RELATED"'
-    description: "A condition on the records rec_sub keeps, as R.  The treatment-related treatment-emergent events (TRTEMFL == \"Y\" and AEREL == \"RELATED\") by default, as t_ae_overview's related row."
+    default: !r 'TRTEMFL == "Y" & AEREL %in% c("Y", "RELATED")'
+    description: "A condition on the records rec_sub keeps, as R.  The treatment-related treatment-emergent events (TRTEMFL == \"Y\" and AEREL \"Y\" or \"RELATED\") by default, as t_ae_overview's related row."
     help:
-      en: "A condition on the records rec_sub keeps, as R.  The treatment-related treatment-emergent events (TRTEMFL == \"Y\" and AEREL == \"RELATED\") by default, as t_ae_overview's related row.  AEREL has no fixed terms in CDISC: a study that writes it otherwise (for example \"Y\" or \"POSSIBLE\") gives its own words in `where`."
-      ja: "rec_sub に残すレコードの条件（R の式）。デフォルトは、治療下で発現した、治療に関連ありの事象（TRTEMFL == \"Y\" かつ AEREL == \"RELATED\"。t_ae_overview の関連ありの行と同じ）です。AEREL の値は CDISC では決まっていないため、試験が別の値（例えば \"Y\"、\"POSSIBLE\"）にしている時は、`where` に試験の値を書きます。"
+      en: "A condition on the records rec_sub keeps, as R.  The treatment-related treatment-emergent events (TRTEMFL == \"Y\" and AEREL \"Y\" or \"RELATED\") by default, as t_ae_overview's related row.  A study with a grade scale (POSSIBLE, PROBABLE and so on) writes its own `where`."
+      ja: "rec_sub に残すレコードの条件（R の式）。デフォルトは、治療下で発現した、治療に関連ありの事象（TRTEMFL == \"Y\" かつ AEREL が \"Y\" または \"RELATED\"。t_ae_overview の関連ありの行と同じ）です。POSSIBLE、PROBABLE などの段階の値の試験は、自分の `where` を書きます。"
   any_row_label:
     default: Subjects with at least one treatment-related TEAE
     help:

@@ -97,7 +97,7 @@ test_that("SR1452-SR1455: the defaults the templates set, and what stays the rep
   }
   # SR1456, SR1457: the related and the discontinuation reports; the conditions are t_ae_overview's own rows
   rel <- d("t_ae_related_soc_pt")
-  expect_identical(rel$v$where$value, "TRTEMFL == \"Y\" & AEREL == \"RELATED\"")
+  expect_identical(rel$v$where$value, "TRTEMFL == \"Y\" & AEREL %in% c(\"Y\", \"RELATED\")")
   expect_identical(rel$v$any_row_label, "Subjects with at least one treatment-related TEAE")
   dis <- d("t_ae_disc_soc_pt")
   expect_identical(dis$v$where$value, "TRTEMFL == \"Y\" & AEACN == \"DRUG WITHDRAWN\"")
@@ -259,4 +259,30 @@ test_that("SR1458: t_vs_by_visit prints the measurements of the report from ADVS
   expect_match(r$text, "CYCLE 2 DAY 1", fixed = TRUE)
   expect_match(r$text, "DIABP", fixed = TRUE)
   expect_false(grepl("SYSBP", r$text, fixed = TRUE))
+})
+
+test_that("SR1456: AEREL written \"Y\"/\"N\" or \"RELATED\"/\"NOT RELATED\" gives the same numbers in the overview's row and in the related table", {
+  t3_skip()
+  flat <- function(v) vapply(v, function(x) paste(unlist(x), collapse = ""), "")
+  nums <- function(word) {
+    d <- withr::local_tempdir()
+    dir.create(file.path(d, "adam"), recursive = TRUE)
+    ae <- tflspec:::.ai_chr(tflspec::adae)
+    if (word == "Y") ae$AEREL <- ifelse(ae$AEREL == "RELATED", "Y", "N")
+    haven::write_xpt(tflspec:::.ai_chr(tflspec::adsl), file.path(d, "adam", "adsl.xpt"))
+    haven::write_xpt(ae, file.path(d, "adam", "adae.xpt"))
+    suppressMessages(.test_study_init(d, adam = "adam", study_id = "T3-4"))
+    copy_series_templates(d, series = "tflspec_v1")
+    dir.create(file.path(d, "spec", "outputs"), showWarnings = FALSE)
+    o <- t3_run(d, "O-4", "  name: tflspec_v1/t_ae_overview", rtf = FALSE)$ard
+    r <- t3_run(d, "R-4", "  name: tflspec_v1/t_ae_related_soc_pt", rtf = FALSE)$ard
+    list(ov = as.integer(unlist(o$stat[o$analysis_id == "REL" & o$stat_name == "n"])),
+         tab = as.integer(unlist(r$stat[r$stat_name == "n" & !is.na(r$stat_name)])))
+  }
+  a <- nums("RELATED")
+  b <- nums("Y")
+  expect_gt(sum(a$ov), 0L)
+  expect_identical(a$ov, b$ov)
+  expect_identical(a$tab, b$tab)
+  expect_gt(length(a$tab), 10L)
 })

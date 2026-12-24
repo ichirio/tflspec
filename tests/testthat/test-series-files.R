@@ -82,7 +82,7 @@ test_that("a definition that extends a layout (the samples of series functions, 
     # (the samples change the processing: their own params for the analysis
     # variables; the report template keeps its layout's)
     # (the third tier: the layout's params, whatever it has -- test-tpl-tier3.R)
-    if (grepl("^t_(ae|lab)_", nm)) next
+    if (grepl("^t_(ae|lab|vs)_", nm)) next
     expect_identical(any(c("analysis_ids", "continuous") %in% a$name), nm == "t_dm_baseline.yml", info = nm)
   }
 })
