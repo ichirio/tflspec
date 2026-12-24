@@ -845,7 +845,8 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
 # `item` (the code), `item_label` each, for `each:`
 .tr_derive_codelabel <- function(x, of, rows, codelists) {
   v <- as.character(unlist(x, use.names = FALSE))
-  d <- .tpl_cl_dict(codelists[[as.character(unlist(of))[1L]]])
+  cl <- codelists[[as.character(unlist(of))[1L]]]
+  d <- if (is.list(cl) && all(vapply(cl, is.list, NA))) .tpl_cl_dict(cl)
   lab <- vapply(v, function(k) if (!is.null(d) && !is.na(d[k])) unname(d[k]) else k, "", USE.NAMES = FALSE)
   if (isTRUE(as.logical(unlist(rows))[1L])) {
     return(lapply(seq_along(v), function(i) list(item = v[i], item_label = lab[i])))

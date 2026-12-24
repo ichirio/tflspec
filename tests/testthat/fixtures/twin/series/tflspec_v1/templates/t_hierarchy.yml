@@ -564,7 +564,7 @@ derive:
   # name (SR1402), the column that must have a cell and the columns not on the page
   col_header_auto: {value: "{hierarchy_header_auto}"}
   col_header_keys: {value: "{hierarchy_cols}"}
-  hierarchy_rd_pair_names: {each: "{hierarchy_rd_groups}", to: "{item} - {ref_group}"}
+  hierarchy_rd_pair_names: {each: "{hierarchy_rd_groups}", to: "{item} vs {ref_group}"}
   hierarchy_rd_must_one: {if: "{hierarchy_rd_single}", then: risk_diff}
   col_header_must: {if: "{hierarchy_rd_multi}", then: "{hierarchy_rd_pair_names}", else: "{hierarchy_rd_must_one}"}
   hierarchy_off_total: {if: "{total}", then: "", else: "{total_label}"}

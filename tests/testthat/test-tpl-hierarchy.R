@@ -304,6 +304,25 @@ test_that("SR1464 t_hierarchy: a difference column for each group compared, each
   expect_match(post_of("H-16"), "one_other = TRUE", fixed = TRUE)
 })
 
+test_that("SR1483 t_hierarchy: the difference column's heading names the pair, a code list's labels, also a whole col_header of the report", {
+  rs <- function(..., cl = list(TRT01A = list(list(value = "C", label = "Placebo"), list(value = "X", label = "Drug X")))) {
+    tfl_template_resolve(list(id = "X", kind = "table", codelists = cl, template = list(
+      name = "tflspec_v1/t_hierarchy", from = "ADAE", by = "TRT01A", hierarchy = c("AEBODSYS", "AEDECOD"), ...)))
+  }
+  hd <- function(r) r$content[[which(vapply(r$content, function(it) identical(it$id, "header"), NA))]]$args$header
+  h <- hd(rs(ref_group = "C"))
+  # (compare not written, two groups: the labels of the code list, the codes the column)
+  expect_identical(h[[length(h)]]$text, "Drug X vs Placebo\nRisk difference (%)\n(95% CI)")
+  expect_identical(h[[length(h)]]$cols, "risk_diff")
+  # (several: each column named by its pair's codes)
+  h2 <- hd(rs(ref_group = "C", compare = c("X", "Y"), cl = list(TRT01A = list("C", "X", "Y"))))
+  expect_identical(vapply(tail(h2, 2L), function(c) c$cols, ""), c("X vs C", "Y vs C"))
+  # (a whole col_header of the report names the pairs by the same words)
+  cells <- list(list(line = "1", cols = "row_label"), list(line = "1", cols = ".values", span = "each", text = "{col}"),
+                list(line = "1", cols = "X vs C", text = "RD"), list(line = "1", cols = "Y vs C", text = "RD"))
+  expect_no_error(rs(ref_group = "C", compare = c("X", "Y"), col_header = cells, cl = list(TRT01A = list("C", "X", "Y"))))
+})
+
 test_that("SR1003 t_hierarchy: the risk difference's heading names the level of its limits (conf_level)", {
   head_of <- function(...) {
     r <- tfl_template_resolve(list(id = "X", kind = "table", template = list(
