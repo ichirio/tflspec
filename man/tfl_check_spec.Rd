@@ -26,8 +26,7 @@ row can be made; one that cannot has an \code{error} row, \code{part}
 \code{"build"}.  A data row whose conditions (the template's and the
 report's, added together) leave no record is a \code{warning} row, item
 \code{"data.where"}, with the conditions and whose each is.  A few seconds a
-report.  \code{FALSE} (default): the checks
-above only.}
+report.  \code{FALSE} (default): the checks above only.}
 
 \item{adam}{Where the data for the data check come from.  \code{TRUE}
 (default): the study's own datasets, from the paths of \code{spec/data.yml}
@@ -160,10 +159,14 @@ every report is checked; \code{output_id} \code{NA}, \code{part} \code{"study"},
 first label and still opens), a code that is a number in the YAML (an
 unquoted \code{01}) a \code{warning} to quote it.  With \code{adam}, a report that uses
 text variables the study has no code list of (an analysis's \code{by}, a
-categorical analysis's \code{variables}) gets one \code{note}, \code{part} \code{"codelists"},
-\code{item} the variables: their order is not set by a code list and a value with
-0 subjects does not appear (no note for a number, a factor, or a variable
-with a list of the study, the series, the report or the define).  The packages' installed versions come with
+categorical analysis's \code{variables}) and no number variable for (\code{SEXN} for
+\code{SEX}) gets one \code{note}, \code{part} \code{"codelists"}, \code{item} the variables: their
+order is not set by a code list.  One more \code{note} for the study (\code{output_id}
+\code{NA}, \code{part} \code{"study"}, \code{item} \code{"codelists: <variables>"}) names all the
+variables the checked reports use with no list, those with a number
+variable too: a value nobody has does not appear.  No note for a number, a
+factor, or a variable with a list of the study, the series, the report or
+the define.  The packages' installed versions come with
 it, as an attribute.  A GUI's check button and the AI's run call it.
 
 A table's column header N: a header text with \code{{n}} (and no \code{values} of

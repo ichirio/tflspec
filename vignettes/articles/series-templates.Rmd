@@ -221,7 +221,7 @@ cat(dm$table_code, sep = "\n")
 
 The analysis set is `SAF`, so `{OUTPUT_POPULATION}` is its label in
 `spec/data.yml`. It prints where the page has the token: the series
-style `standard` puts it in the header, on its own line.
+style `page_standard` puts it in the header, on its own line.
 
 The report program:
 
