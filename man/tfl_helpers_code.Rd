@@ -44,8 +44,9 @@ nested count's code-list values no subject has, counted 0),
 \code{drop_empty_groups()} (the rows of a group no record fell in -- the
 baseline visit in a change's records, whose level a code list put back
 -- so its cells stay empty), \code{keep_min_pct()} (a nested count's terms that
-a percentage of subjects or more have, in any, every or the Total column;
-the other terms' rows dropped), \code{ard_hierarchical_worst()} (a nested count
+a percentage of subjects or more have, in any, every or the Total column or one
+group's; the other terms' rows dropped), \code{keep_min_diff()} (the terms whose risk
+difference from the control group reaches a number of percentage points), \code{ard_hierarchical_worst()} (a nested count
 split by the subject's worst level of a graded column, AESEV: a
 program calls it in place of \code{ard_hierarchical_or_none()} when it gives
 \code{worst}), \code{ard_event_count()} (the number of events, the records, beside

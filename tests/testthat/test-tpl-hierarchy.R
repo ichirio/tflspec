@@ -1066,3 +1066,137 @@ test_that("SR0753 SR0754 SR1308 t_hierarchy of three levels: every row under its
     }
   }
 })
+
+# A hand-made table for min_pct_in (a group) and min_diff: 100 subjects in each
+# of three groups; n of subjects (of 100) with each term, so the percentages
+# and the differences are known by heart.
+#   term (SOC)   Control  Drug X  Drug Y   Drug X - Control   Drug Y - Control
+#   a  (S1)         5       20       8         +15                 +3
+#   b  (S1)        10       10      10           0                  0
+#   c  (S1)        12        2       5         -10                 -7
+#   d  (S2)         5        6      16          +1                +11
+#   e  (S2)         3        3       3           0                  0
+#   f  (S3)         4        0       0          -4                 -4
+#   g, h (S4)       0     6 and 6 (different subjects: S4 itself 12)  0     +6, +6 (S4: +12)
+hier_diff_ard <- function() {
+  arms <- c("Control", "Drug X", "Drug Y")
+  adsl <- data.frame(USUBJID = sprintf("S%03d", 1:300), TRT = rep(arms, each = 100))
+  who <- function(arm, from, n) adsl$USUBJID[adsl$TRT == arm][from - 1L + seq_len(n)]
+  term <- function(soc, pt, n, from = 1L) do.call(rbind, lapply(names(n), function(arm) {
+    if (n[[arm]] == 0L) return(NULL)
+    data.frame(USUBJID = who(arm, from, n[[arm]]), SOC = soc, PT = pt)
+  }))
+  n3 <- function(c, x, y) c(Control = c, `Drug X` = x, `Drug Y` = y)
+  ae <- rbind(term("S1", "a", n3(5L, 20L, 8L)), term("S1", "b", n3(10L, 10L, 10L)),
+              term("S1", "c", n3(12L, 2L, 5L)), term("S2", "d", n3(5L, 6L, 16L)),
+              term("S2", "e", n3(3L, 3L, 3L)), term("S3", "f", n3(4L, 0L, 0L)),
+              term("S4", "g", n3(0L, 6L, 0L)), term("S4", "h", n3(0L, 6L, 0L), from = 7L))
+  ae <- merge(ae, adsl, by = "USUBJID")
+  cards::ard_stack_hierarchical(ae, variables = c(SOC, PT), by = TRT,
+                                denominator = adsl, id = USUBJID, over_variables = TRUE)
+}
+
+test_that("SR1478 keep_min_pct: met_in can be one group's name; a name that is no group stops", {
+  skip_if_not_installed("cards")
+  f <- hier_helpers()$keep_min_pct
+  ard <- hier_diff_ard()
+  pts <- function(x) {
+    x <- as.data.frame(x)
+    sort(unique(hier_chr(x$variable_level[x$variable == "PT"])))
+  }
+  expect_equal(pts(f(ard, 10, "Control")), c("b", "c"))
+  expect_equal(pts(f(ard, 10, "Drug X")), c("a", "b"))
+  expect_equal(pts(f(ard, 6, "Drug X")), c("a", "b", "d", "g", "h"))
+  expect_equal(pts(f(ard, 10, "Drug Y")), c("b", "d"))
+  # (any and all stay what they were)
+  expect_equal(pts(f(ard, 10)), c("a", "b", "c", "d"))
+  expect_equal(pts(f(ard, 10, "all")), "b")
+  expect_error(f(ard, 10, "Placebo"), "Placebo.*not a group.*Control, Drug X, Drug Y")
+  # (a SOC stays when a term under it stays in that group)
+  soc <- function(x) { x <- as.data.frame(x); sort(unique(hier_chr(x$variable_level[x$variable == "SOC"]))) }
+  expect_equal(soc(f(ard, 10, "Control")), "S1")
+  expect_equal(soc(f(ard, 6, "Drug X")), c("S1", "S2", "S4"))
+})
+
+test_that("SR1479 SR1480 keep_min_diff: the terms whose difference from the control group reaches min_diff, in any comparison", {
+  skip_if_not_installed("cards")
+  skip_if_not_installed("ratesci")
+  h <- hier_helpers()
+  f <- h$keep_min_diff
+  ard <- hier_diff_ard()
+  lv <- function(x, v) { x <- as.data.frame(x); sort(unique(hier_chr(x$variable_level[x$variable == v]))) }
+  pt <- function(x) lv(x, "PT")
+  # (Drug X - Control: a +15, b 0, c -10, d +1, e 0, f -4, g +6, h +6)
+  expect_equal(pt(f(ard, 10, "Control", "Drug X")), "a")
+  expect_equal(lv(f(ard, 10, "Control", "Drug X"), "SOC"), "S1")
+  # (any comparison: Drug Y - Control is d +11)
+  expect_equal(pt(f(ard, 10, "Control", c("Drug X", "Drug Y"))), c("a", "d"))
+  expect_equal(lv(f(ard, 10, "Control", c("Drug X", "Drug Y")), "SOC"), c("S1", "S2"))
+  # (compare not written: every other group)
+  expect_equal(pt(f(ard, 10, "Control")), c("a", "d"))
+  # (the group compared alone: Drug Y)
+  expect_equal(pt(f(ard, 10, "Control", "Drug Y")), "d")
+  # (signed: 0 keeps the ties and the rises; a negative number keeps what falls less)
+  expect_equal(pt(f(ard, 0, "Control", "Drug X")), c("a", "b", "d", "e", "g", "h"))
+  expect_equal(pt(f(ard, -4, "Control", "Drug X")), c("a", "b", "d", "e", "f", "g", "h"))
+  expect_equal(pt(f(ard, -10, "Control", "Drug X")), c("a", "b", "c", "d", "e", "f", "g", "h"))
+  # (a SOC's own difference does not count: S4 is +12 and its terms +6 each)
+  expect_equal(lv(f(ard, 10, "Control", "Drug X"), "SOC"), "S1")
+  expect_equal(lv(f(ard, 6, "Control", "Drug X"), "SOC"), c("S1", "S4"))
+  # (a SOC whose terms are all cut goes)
+  expect_false("S3" %in% lv(f(ard, 1, "Control", "Drug X"), "SOC"))
+  # (the overall row and the by variable's counts stay)
+  o <- as.data.frame(f(ard, 10, "Control", "Drug X"))
+  expect_equal(sum(o$variable %in% "..ard_hierarchical_overall.."), sum(as.data.frame(ard)$variable %in% "..ard_hierarchical_overall.."))
+  expect_equal(sum(o$variable %in% "TRT"), sum(as.data.frame(ard)$variable %in% "TRT"))
+  # (both: after keep_min_pct, a term must hold both)
+  both <- f(f(ard, 0, "Control", "Drug X") |> (\(x) h$keep_min_pct(x, 10, "Drug X"))(), 10, "Control", "Drug X")
+  expect_equal(pt(both), "a")
+  expect_equal(pt(f(h$keep_min_pct(ard, 6, "Drug X"), 6, "Control", "Drug X")), c("a", "g", "h"))
+  # (as computed, not as printed: 15 - 5 is 9.99999... in floating point)
+  expect_lt(0.15 - 0.05, 0.1)
+  adsl <- data.frame(USUBJID = sprintf("S%02d", 1:200), TRT = rep(c("Control", "Drug X"), each = 100))
+  ae <- merge(data.frame(USUBJID = c(adsl$USUBJID[101:115], adsl$USUBJID[1:5]), SOC = "S", PT = "p"), adsl, by = "USUBJID")
+  ard2 <- cards::ard_stack_hierarchical(ae, variables = c(SOC, PT), by = TRT, denominator = adsl, id = USUBJID, over_variables = TRUE)
+  expect_equal(pt(f(ard2, 10, "Control")), "p")
+  expect_equal(pt(f(ard2, 10.1, "Control")), character())
+  # (the control group is needed)
+  expect_error(f(ard, 10), "ref_group")
+  expect_error(f(ard, "x", "Control"), "number")
+  expect_error(f(ard, 10, "Placebo"), "Placebo")
+})
+
+test_that("SR1478 SR1479 SR1480 t_hierarchy: min_pct_in a group's name, min_diff; the counts and the difference keep the same rows", {
+  hier_skip()
+  skip_if_not_installed("ratesci")
+  d <- hier_study3(file.path(tempdir(), "hier-mindiff"))
+  on.exit(unlink(d, recursive = TRUE), add = TRUE)
+  cl <- c("  TRT01A:", "    - value: Control", "    - value: Drug X", "    - value: Drug Y")
+  rep3 <- function(id, tpl) { r <- hier_report(id, tpl, hier_teae); i <- grep("^codelists:", r); c(r[seq_len(i)], cl, r[-seq_len(i + 3L)]) }
+  rd <- c("  ref_group: Control", "  compare: [Drug X, Drug Y]")
+  all <- hier_run(d, "H-40", rep3("H-40", c(hier_tpl, rd)), rtf = FALSE)
+  cut <- hier_run(d, "H-41", rep3("H-41", c(hier_tpl, rd, "  min_diff: 5")), rtf = FALSE)
+  x <- as.data.frame(cut$ard)
+  # (the same terms in the counts and in the difference; fewer than without)
+  l2 <- function(a, ids) { a <- as.data.frame(a); a <- a[a$analysis_id %in% ids & a$stat_name %in% c("n", "estimate"), ]
+    sort(unique(hier_chr(a$variable_level))) }
+  expect_equal(l2(cut$ard, "L2"), l2(cut$ard, "RD_L2"))
+  expect_lt(length(l2(cut$ard, "L2")), length(l2(all$ard, "L2")))
+  # (each kept term has a difference of 5 points or more in a comparison)
+  e <- x[x$analysis_id == "RD_L2" & x$stat_name == "estimate", ]
+  est <- vapply(e$stat, function(s) as.numeric(unlist(s))[1L], 0)
+  best <- tapply(est, hier_chr(e$variable_level), max, na.rm = TRUE)
+  expect_true(all(best >= 0.05 - 1e-9))
+  # (min_pct_in a group's name)
+  g <- hier_run(d, "H-42", rep3("H-42", c(hier_tpl, "  min_pct: 25", "  min_pct_in: Drug Y")), rtf = FALSE)
+  p <- as.data.frame(g$ard)
+  p <- p[p$analysis_id == "L2" & p$stat_name == "p" & hier_chr(p$group1_level) == "Drug Y", ]
+  expect_true(all(vapply(p$stat, function(s) as.numeric(unlist(s))[1L], 0) >= 0.25))
+  expect_error(hier_run(d, "H-43", rep3("H-43", c(hier_tpl, "  min_pct: 25", "  min_pct_in: Placebo")), rtf = FALSE), "Placebo")
+  # (min_diff without ref_group)
+  expect_error(hier_run(d, "H-44", rep3("H-44", c(hier_tpl, "  min_diff: 5")), rtf = FALSE), "ref_group")
+  # (min_diff 0 is a number: it asks for rises and ties)
+  z <- hier_run(d, "H-45", rep3("H-45", c(hier_tpl, rd, "  min_diff: 0")), rtf = FALSE)
+  expect_lte(length(l2(z$ard, "L2")), length(l2(all$ard, "L2")))
+  expect_equal(l2(z$ard, "L2"), l2(z$ard, "RD_L2"))
+})

@@ -332,7 +332,10 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
       removed <- c(removed, p)
     }
     if (!is.null(val)) attr(val, "fixed") <- attr(val, "origin") <- attr(val, "origins") <- NULL
-    .tr_one_value(val, defs$type[[i]], defs$values[[i]], p, o, template, who)
+    # (a pick that takes a value of its own beside its listed words -- free, not an enum -- is not
+    # held to the list: min_pct_in's group name)
+    own_ok <- isTRUE(defs$free[[i]]) && !startsWith(defs$type[[i]] %||% "", "enum[")
+    .tr_one_value(val, defs$type[[i]], if (!own_ok) defs$values[[i]], p, o, template, who)
     # (a number outside min: / max: of the definition, 1-8-18)
     .tr_range_value(val, defs$min[i], defs$max[i], p, o, template, who)
     .tr_rows_enum(val, tpl$params[[p]][["columns"]], p, o, template, who,
