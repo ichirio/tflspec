@@ -86,7 +86,8 @@ ep_stops <- c(
 
 # (the third tier changes only a layout's defaults: its params go with the layout's partners, allowances and stops)
 ep_kids <- c(t_ae_overview = "t_event", t_ae_soc_pt = "t_hierarchy", t_ae_ser_soc_pt = "t_hierarchy",
-              t_lab_by_visit = "t_by_visit")
+              t_lab_by_visit = "t_by_visit", t_ae_related_soc_pt = "t_hierarchy", t_ae_disc_soc_pt = "t_hierarchy",
+              t_vs_by_visit = "t_by_visit")
 for (ep_kid in names(ep_kids)) {
   ep_child <- ep_kids[[ep_kid]]
   for (ep_nm in c("ep_with", "ep_allow", "ep_stops")) {

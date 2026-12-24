@@ -21,6 +21,9 @@ gf_reports <- list(
   t_ae_soc_pt = list("table", list()),
   t_ae_ser_soc_pt = list("table", list()),
   t_lab_by_visit = list("table", list(param = list("ALT"))),
+  t_ae_related_soc_pt = list("table", list()),
+  t_ae_disc_soc_pt = list("table", list()),
+  t_vs_by_visit = list("table", list(param = list("DIABP"))),
   f_forest_hr = list("figure", list(param = "OS", ref_group = "Control", subgroup_vars = list("SEX"), by = "TRT01A", conditions = list(
     list(subgroup = "SEX", subgroup_lvl = "F", where = tfl_r("SEX == \"F\""))))),
   f_km = list("figure", list(population = "ITT", param = "OS", by = "TRT01A")),

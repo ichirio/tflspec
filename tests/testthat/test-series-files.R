@@ -74,7 +74,8 @@ test_that("a definition that extends a layout (the samples of series functions, 
   skip_if(!nzchar(series_dir()), "the series folder is not installed")
   lay <- series_templates(layered = TRUE)
   expect_setequal(names(lay), c("sample_dm_rows.yml", "sample_shift_fn.yml", "t_dm_baseline.yml", "t_ae_overview.yml",
-                                "t_ae_soc_pt.yml", "t_ae_ser_soc_pt.yml", "t_lab_by_visit.yml"))
+                                "t_ae_soc_pt.yml", "t_ae_ser_soc_pt.yml", "t_lab_by_visit.yml",
+                                "t_ae_related_soc_pt.yml", "t_ae_disc_soc_pt.yml", "t_vs_by_visit.yml"))
   for (nm in names(lay)) {
     a <- tfl_arg_defs(template = paste0("tflspec_v1/", sub("[.]yml$", "", nm)))
     expect_true(nrow(a) > 0L, info = nm)

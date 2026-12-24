@@ -10,9 +10,11 @@ t3_skip <- function() {
   skip_if_not_installed("rtfreporter")
 }
 
-# the four, each with its layout
+# each with its layout
 t3_parent <- c(t_ae_overview = "t_event", t_ae_soc_pt = "t_hierarchy",
-               t_ae_ser_soc_pt = "t_hierarchy", t_lab_by_visit = "t_by_visit")
+               t_ae_ser_soc_pt = "t_hierarchy", t_lab_by_visit = "t_by_visit",
+               t_ae_related_soc_pt = "t_hierarchy", t_ae_disc_soc_pt = "t_hierarchy",
+               t_vs_by_visit = "t_by_visit")
 
 t3_read <- function(n) {
   f <- file.path(tfl_series_dir("tflspec_v1"), "templates", paste0(n, ".yml"))
@@ -53,7 +55,7 @@ test_that("SR1452-SR1455: each template extends its layout and only sets default
   for (n in names(t3_parent)) {
     y <- t3_read(n)
     expect_identical(y$extends, t3_parent[[n]], info = n)
-    expect_true(all(names(y) %in% c("name", "label", "extends", "params", if (n == "t_lab_by_visit") "content")), info = n)
+    expect_true(all(names(y) %in% c("name", "label", "extends", "params", if (n %in% c("t_lab_by_visit", "t_vs_by_visit")) "content")), info = n)
     expect_identical(y$name, n)
     # (a param it names is the layout's: the same name, only a default and its text change)
     kid <- tfl_arg_defs(template = paste0("tflspec_v1/", n))
@@ -93,6 +95,17 @@ test_that("SR1452-SR1455: the defaults the templates set, and what stays the rep
     h <- x$v$col_header
     expect_true(any(vapply(h, function(c) identical(c$text, "System Organ Class\n  Preferred Term"), NA)))
   }
+  # SR1456, SR1457: the related and the discontinuation reports; the conditions are t_ae_overview's own rows
+  rel <- d("t_ae_related_soc_pt")
+  expect_identical(rel$v$where$value, "TRTEMFL == \"Y\" & AEREL == \"RELATED\"")
+  expect_identical(rel$v$any_row_label, "Subjects with at least one treatment-related TEAE")
+  dis <- d("t_ae_disc_soc_pt")
+  expect_identical(dis$v$where$value, "TRTEMFL == \"Y\" & AEACN == \"DRUG WITHDRAWN\"")
+  expect_identical(dis$v$any_row_label, "Subjects with at least one TEAE leading to discontinuation")
+  ev <- stats::setNames(lapply(o$v$events, function(e) e$where$value), vapply(o$v$events, function(e) e$id, ""))
+  expect_identical(rel$v$where$value, ev$REL)
+  expect_identical(dis$v$where$value, ev$DISC)
+  for (x in list(rel, dis)) expect_false(any(x$a$required))
   # the lab report: ADLB, the safety set, TRT01A; the tests stay the report's
   l <- d("t_lab_by_visit")
   expect_identical(l$v$from, "ADLB")
@@ -115,7 +128,7 @@ test_that("SR1452-SR1455: a report with the name alone resolves; a default chang
   expect_no_error(one("t_ae_overview"))
   # (rows of its own replace the list: the run test below)
   expect_no_error(one("t_ae_overview", "  events:", "    - {id: A, label: Any, where: !r TRTEMFL == \"Y\"}"))
-  for (n in c("t_ae_soc_pt", "t_ae_ser_soc_pt")) {
+  for (n in c("t_ae_soc_pt", "t_ae_ser_soc_pt", "t_ae_related_soc_pt", "t_ae_disc_soc_pt")) {
     expect_no_error(one(n))
     # (one default changed: the condition; the others stay)
     o3 <- one(n, "  where: !r AESER == \"N\"", "  by: [TRT01P]")
@@ -126,6 +139,9 @@ test_that("SR1452-SR1455: a report with the name alone resolves; a default chang
   expect_identical(rows(l, "rec_sub"), "PARAMCD %in% c(\"ALT\")")
   l2 <- one("t_lab_by_visit", "  param: [ALT]", "  from: ADVS", "  where: !r AVISIT != \"WORST POST-BASELINE\"")
   expect_identical(rows(l2, "rec_sub"), "PARAMCD %in% c(\"ALT\") & AVISIT != \"WORST POST-BASELINE\"")
+  v <- one("t_vs_by_visit", "  param: [DIABP]")
+  expect_identical(rows(v, "rec_sub"), "PARAMCD %in% c(\"DIABP\")")
+  expect_error(one("t_vs_by_visit"), "param")
   # (a lab report with no test is still an error: the tests are the report's)
   expect_error(one("t_lab_by_visit"), "param")
 })
@@ -200,4 +216,47 @@ test_that("SR1455: t_lab_by_visit prints the tests of the report; a visit left o
   nn <- as.integer(unlist(r$ard$stat[r$ard$stat_name %in% "N" & r$ard$analysis_id %in% "VALUE" &
                                        vapply(r$ard$variable_level, function(v) identical(as.character(unlist(v))[1L], "BASELINE"), NA)]))
   expect_true(length(nn) == 0L || all(nn %in% nb))
+})
+
+test_that("SR1456, SR1457: the first row of the related and the discontinuation reports equals the overview's row on the same data", {
+  t3_skip()
+  d <- t3_study(withr::local_tempdir())
+  o <- t3_run(d, "O-3", "  name: tflspec_v1/t_ae_overview")
+  flat <- function(v) vapply(v, function(x) paste(unlist(x), collapse = ""), "")
+  ov <- function(id) {
+    a <- o$ard
+    k <- a$analysis_id == id & a$stat_name == "n"
+    stats::setNames(as.integer(unlist(a$stat[k])), flat(a$group1_level[k]))
+  }
+  saf <- tflspec::adsl[tflspec::adsl$SAFFL == "Y", ]
+  for (x in list(list("t_ae_related_soc_pt", "REL", "Subjects with at least one treatment-related TEAE"),
+                 list("t_ae_disc_soc_pt", "DISC", "Subjects with at least one TEAE leading to discontinuation"))) {
+    r <- t3_run(d, paste0("R-", x[[1L]]), paste0("  name: tflspec_v1/", x[[1L]]))
+    expect_match(r$text, "System Organ Class", fixed = TRUE)
+    expect_match(r$text, x[[3L]], fixed = TRUE)
+    # (the subjects counted in the first row of each group are the overview's row of the same name)
+    a <- r$ard
+    k <- a$analysis_id == "ANY" & a$stat_name == "n"
+    got <- stats::setNames(as.integer(unlist(a$stat[k])), flat(a$group1_level[k]))
+    want <- ov(x[[2L]])
+    expect_gt(length(want), 1L)
+    expect_identical(got[names(want)], want, info = x[[1L]])
+  }
+})
+
+test_that("SR1458: t_vs_by_visit prints the measurements of the report from ADVS, the value and the change from baseline", {
+  t3_skip()
+  d <- withr::local_tempdir()
+  dir.create(file.path(d, "adam"), recursive = TRUE)
+  for (x in c("adsl", "advs")) {
+    haven::write_xpt(tflspec:::.ai_chr(getExportedValue("tflspec", x)), file.path(d, "adam", paste0(x, ".xpt")))
+  }
+  suppressMessages(.test_study_init(d, adam = "adam", study_id = "T3-2"))
+  copy_series_templates(d, series = "tflspec_v1")
+  dir.create(file.path(d, "spec", "outputs"), showWarnings = FALSE)
+  r <- t3_run(d, "V-1", c("  name: tflspec_v1/t_vs_by_visit", "  param: [DIABP]"))
+  expect_match(r$text, "BASELINE", fixed = TRUE)
+  expect_match(r$text, "CYCLE 2 DAY 1", fixed = TRUE)
+  expect_match(r$text, "DIABP", fixed = TRUE)
+  expect_false(grepl("SYSBP", r$text, fixed = TRUE))
 })

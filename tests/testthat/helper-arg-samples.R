@@ -324,7 +324,8 @@ as_special <- list(
 
 # (the third tier changes only a layout's defaults: its params are the layout's, so are their samples)
 as_kids <- c(t_ae_overview = "t_event", t_ae_soc_pt = "t_hierarchy", t_ae_ser_soc_pt = "t_hierarchy",
-              t_lab_by_visit = "t_by_visit")
+              t_lab_by_visit = "t_by_visit", t_ae_related_soc_pt = "t_hierarchy", t_ae_disc_soc_pt = "t_hierarchy",
+              t_vs_by_visit = "t_by_visit")
 for (as_kid in names(as_kids)) {
   as_child <- as_kids[[as_kid]]
   as_from <- grep(paste0("^tflspec_v1/", as_child, "[.]"), names(as_special), value = TRUE)
