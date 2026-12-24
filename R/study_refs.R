@@ -125,12 +125,18 @@
   one <- function(v) {
     if (.has_study_ref(v)) {
       e <- if (!is.null(lists)) tryCatch(str2lang(as.character(unclass(v))), error = function(err) NULL)
-      if (is.null(e) || !.study_ref_plain(e)) return(NULL)
+      if (is.null(e)) return(NULL)
+      # (a template's own expression of the list's label, with a fall-back to the
+      # code: worked out with the few pure functions it uses, nothing else runs)
+      if (!.study_ref_plain(e)) return(.check_pure_eval(e, lists))
       return(tryCatch(eval(e, env), error = function(err) v))
     }
     if (is.list(v) && !is.object(v)) {
       out <- lapply(v, one)
-      return(out[!vapply(out, is.null, NA)])
+      out <- out[!vapply(out, is.null, NA)]
+      # (every entry left out, nothing being known of them: the map is left out too)
+      if (length(v) && !length(out)) return(NULL)
+      return(out)
     }
     v
   }
@@ -139,6 +145,24 @@
     it$args <- one(it$args)
     it
   })
+}
+
+# An expression worked out with a handful of pure functions and the study's
+# lists, one text as its value; NULL when it needs any other function or gives
+# no one text.  tflspec's templates write the level of a nest this way.
+.check_pure_eval <- function(e, lists) {
+  pure <- c("{", "(", "<-", "if", "function", "local", "tryCatch", "Filter", "nzchar", "unname", "names",
+            "c", "%in%", "[", "[[", "$", "length", "is.na", "!", "&&", "||", "==")
+  ok <- function(x) {
+    if (is.pairlist(x)) return(TRUE)
+    if (!is.call(x)) return(TRUE)
+    is.name(x[[1L]]) && as.character(x[[1L]]) %in% pure && all(vapply(as.list(x)[-1L], ok, NA))
+  }
+  if (!ok(e)) return(NULL)
+  env <- new.env(parent = baseenv())
+  assign("study", list(codelists = lists %||% list()), envir = env)
+  r <- tryCatch(eval(e, env), error = function(err) NULL)
+  if (is.character(r) && length(r) == 1L && !is.na(r)) r
 }
 
 # An expression of references to the study's lists and constants only

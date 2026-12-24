@@ -50,6 +50,10 @@ test_that("a check reads a code-list reference as its value, and runs no other R
     AGE = tfl_r("{stop(\"run\"); study$codelists$SEX}")))))
   a <- .content_to_check(o, list(SEX = c(F = "Female")))[[1L]]$args
   expect_identical(a, list(SEX = c(F = "Female"), RACE = c(RACE = "Race", F = "Female")))
+  # (a map all of whose entries are references that cannot be worked out is left out whole, not kept empty)
+  n <- tfl_output("T-1", "table", template = NULL, content = list(tfl_item("plan_nest", list(
+    DCSREAS = list(EOSSTT = tfl_r("local({ cl <- study$codelists$EOSSTT; cl[1] })"))))))
+  expect_identical(.content_to_check(n, list(EOSSTT = c(A = "a")))[[1L]]$args, list(DCSREAS = list(EOSSTT = "a")))
   # (a list where one text is due is refused, as the value it is)
   o$content <- list(tfl_item("plan_total", list(label = tfl_r("study$codelists$SEX"))))
   bad <- .content_to_check(o, list(SEX = c(F = "Female", M = "Male")))[[1L]]
