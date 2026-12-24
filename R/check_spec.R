@@ -867,7 +867,7 @@ tfl_check_fix_text <- function(problems, language = "en", output_id = NULL) {
 .check_versions <- function() {
   pk <- c("tflspec", "rtfreporter", "cards", "cardx", "ggplot2")
   v <- vapply(pk, function(p) {
-    if (requireNamespace(p, quietly = TRUE)) as.character(utils::packageVersion(p)) else NA_character_
+    if (requireNamespace(p, quietly = TRUE)) as.character(.pkg_version(p)) else NA_character_
   }, "")
   data.frame(package = pk, installed = unname(v), stringsAsFactors = FALSE)
 }

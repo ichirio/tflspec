@@ -73,7 +73,11 @@ ep_with <- list(
   t_response.risk_diff_method = list(list("analysis", "ref_group", "Control")),
   t_response.test = list(list("analysis", "ref_group", "Control"), list("content", "stats", c("rate", "pvalue"))),
   t_response.strata = list(list("analysis", "ref_group", "Control"), list("content", "stats", c("rate", "pvalue")),
-                           list("analysis", "test", "cmh"))
+                           list("analysis", "test", "cmh")),
+  # (the comparisons' params: with a control group)
+  t_survival.compare = list(list("analysis", "ref_group", "Control")),
+  t_survival.ties = list(list("analysis", "ref_group", "Control")),
+  t_survival.strata = list(list("analysis", "ref_group", "Control"))
 )
 
 # A param whose value changes nothing in the code, and why (one a line;

@@ -1,0 +1,103 @@
+# Helpers of the t_survival tests: a fictional study (the package's adsl and
+# adtte), reports of the template built in process as a study's programs
+# build them, the numbers survival's own functions give for the same records.
+
+ts_study <- function(env = parent.frame()) {
+  as_study(withr::local_tempdir(.local_envir = env))
+}
+
+ts_report <- function(d, id, lines = character(), name = "t_survival", kind = "table", more = character()) {
+  writeLines(c(paste0("id: ", id), paste0("kind: ", kind), paste0("label: ", id), "template:",
+               paste0("  name: tflspec_v1/", name), paste0("  ", lines), more),
+             file.path(d, "spec", "outputs", paste0(id, ".yml")))
+}
+
+# each report's ARD (a data frame) and, for a table, its RTF lines
+ts_build <- function(d, ids) {
+  out <- file.path(d, "rtf")
+  dir.create(out, showWarnings = FALSE)
+  before <- ls(globalenv(), all.names = TRUE)
+  withr::defer(rm(list = setdiff(ls(globalenv(), all.names = TRUE), before), envir = globalenv()))
+  tflspec:::.study_setup_eval(globalenv())
+  for (f in list.files(file.path(d, "spec", "series", "tflspec_v1", "R"), "[.]R$", full.names = TRUE)) {
+    sys.source(f, globalenv())
+  }
+  withr::local_dir(d)
+  st <- tfl_read_study_spec(".")
+  res <- list()
+  for (id in ids) {
+    o <- tfl_resolve_output(tfl_read_output(file.path("spec", "outputs", paste0(id, ".yml"))), st)
+    a <- suppressWarnings(suppressMessages(tfl_build_ard(st, dir = ".", output_id = id, save = FALSE)))
+    a <- as.data.frame(a[a$output_id %in% id, , drop = FALSE])
+    rtf <- NULL
+    if (identical(o$kind, "table")) {
+      p <- suppressWarnings(suppressMessages(tfl_content_run(o, a, study = st)))
+      doc <- tfl_report(o, content = p, study = st)
+      f <- file.path(out, paste0(id, ".rtf"))
+      suppressMessages(rtfreporter::generate_rtfreport(doc, f, overwrite = TRUE))
+      rtf <- paste(readLines(f, warn = FALSE), collapse = "\n")
+    }
+    res[[id]] <- list(ard = a, rtf = rtf)
+  }
+  res
+}
+
+# a statistic of an ARD as a number: the analysis, the group (group1_level),
+# the statistic's name, and the variable level when the analysis has several
+# (f_km's comparison rows hold the group in `variable_level`: `by_level`)
+ts_stat <- function(ard, analysis, group, name, level = NULL, by_level = FALSE) {
+  lv <- function(x) vapply(x, function(z) if (length(z)) as.character(z[[1L]]) else "", "")
+  k <- ard$analysis_id %in% analysis & ard$stat_name %in% name
+  k <- k & if (by_level) lv(ard$variable_level) %in% group else lv(ard$group1_level) %in% group
+  if (!is.null(level)) k <- k & lv(ard$variable_level) %in% level
+  as.numeric(unlist(ard$stat[k]))
+}
+
+# the records of the PFS (or another endpoint) of the intention-to-treat set
+ts_records <- function(param = "PFS") {
+  s <- tflspec::adsl[tflspec::adsl$ITTFL %in% "Y", c("USUBJID", "TRT01P")]
+  d <- merge(tflspec::adtte[tflspec::adtte$PARAMCD == param, setdiff(names(tflspec::adtte), "TRT01P")],
+             s, by = "USUBJID")
+  d$ev <- as.integer(d$CNSR == 0)
+  d$TRT01P <- factor(d$TRT01P, levels = c("Control", "Drug X"))
+  d
+}
+
+# four records a group, the times 1 to 4, all of them events (a median of 2.5
+# in each group, no censored subject): the study's ADaM files written anew
+ts_events_only <- function(d) {
+  adsl <- tflspec::adsl
+  adtte <- tflspec::adtte
+  adsl$TRT01P <- as.character(adsl$TRT01P)
+  adtte$TRT01P <- as.character(adtte$TRT01P)
+  pick <- c(sort(adsl$USUBJID[adsl$TRT01P == "Control" & adsl$ITTFL == "Y"])[1:4],
+            sort(adsl$USUBJID[adsl$TRT01P == "Drug X" & adsl$ITTFL == "Y"])[1:4])
+  adsl <- adsl[adsl$USUBJID %in% pick, ]
+  adtte <- adtte[adtte$USUBJID %in% pick, ]
+  k <- adtte$PARAMCD == "PFS"
+  adtte$AVAL[k] <- stats::ave(seq_len(sum(k)), adtte$TRT01P[k], FUN = seq_along)
+  adtte$CNSR[k] <- 0L
+  haven::write_xpt(tflspec:::.ai_chr(adsl), file.path(d, "adam", "adsl.xpt"))
+  haven::write_xpt(tflspec:::.ai_chr(adtte), file.path(d, "adam", "adtte.xpt"))
+  invisible(d)
+}
+
+# hand-made times: Control 1 (event), 1 (censored), 3, 5 (event), 5 (censored);
+# Drug X 2 (censored), 3, 4, 6 (events): the ADaM files written anew, the times in days
+ts_range_records <- function(d) {
+  adsl <- tflspec::adsl
+  adtte <- tflspec::adtte
+  adsl$TRT01P <- as.character(adsl$TRT01P)
+  adtte$TRT01P <- as.character(adtte$TRT01P)
+  id <- function(g, n) sort(adsl$USUBJID[adsl$TRT01P == g & adsl$ITTFL == "Y"])[seq_len(n)]
+  pick <- c(id("Control", 5), id("Drug X", 4))
+  adsl <- adsl[adsl$USUBJID %in% pick, ]
+  adtte <- adtte[adtte$USUBJID %in% pick & adtte$PARAMCD == "PFS", ]
+  adtte <- adtte[match(pick, adtte$USUBJID), ]
+  adtte$AVAL <- c(1, 1, 3, 5, 5, 2, 3, 4, 6)
+  adtte$CNSR <- c(0L, 1L, 0L, 0L, 1L, 1L, 0L, 0L, 0L)
+  adtte$AVALU <- "DAYS"
+  haven::write_xpt(tflspec:::.ai_chr(adsl), file.path(d, "adam", "adsl.xpt"))
+  haven::write_xpt(tflspec:::.ai_chr(adtte), file.path(d, "adam", "adtte.xpt"))
+  invisible(d)
+}

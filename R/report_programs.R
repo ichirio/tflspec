@@ -1226,7 +1226,7 @@ tfl_report_program <- function(report, study = NULL, shared = list(), standards 
                                attached = character(), study_code = TRUE,
                                series_dir = NULL, layout = tfl_study_layout(),
                                date = Sys.Date(),
-                               generator = paste("tflspec", utils::packageVersion("tflspec")),
+                               generator = paste("tflspec", .pkg_version("tflspec")),
                                part = c("program", "data"), todo = TRUE,
                                tokens = NULL) {
   fn <- "tfl_report_program()"
@@ -1313,7 +1313,7 @@ tfl_report_program <- function(report, study = NULL, shared = list(), standards 
 tfl_ard_program <- function(spec, output_id, standards = list(), dir = ".",
                             codelists = NULL, attached = character(), study_code = TRUE,
                             layout = tfl_study_layout(), date = Sys.Date(),
-                            generator = paste("tflspec", utils::packageVersion("tflspec"))) {
+                            generator = paste("tflspec", .pkg_version("tflspec"))) {
   fn <- "tfl_ard_program()"
   force(spec)
   force(standards)

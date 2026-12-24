@@ -81,8 +81,9 @@
   }
   pk <- regmatches(txt, regexec("(?m)^packages:\\s*\\n(?:[ ]+[A-Za-z0-9_.]+:[^\\n]*\\n)*?[ ]+tflspec:\\s*['\"]?([0-9][0-9.]*)",
                                 txt, perl = TRUE))[[1L]]
-  have <- tryCatch(utils::packageVersion("tflspec"), error = function(e) NULL)
-  if (length(pk) && !is.null(have) &&
+  if (!length(pk)) return("")
+  have <- tryCatch(.pkg_version("tflspec"), error = function(e) NULL)
+  if (!is.null(have) &&
       tryCatch(package_version(pk[2L]) > have, error = function(e) FALSE)) {
     return(sprintf("This file was written with tflspec %s; you have %s. Update tflspec.", pk[2L], have))
   }

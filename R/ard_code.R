@@ -303,7 +303,7 @@
                        "tfl_min_n", "tfl_check_groups", "tfl_check_ref", "ard_or_none", "ard_regression_checked", "ard_survdiff_pairs",
                        "drop_no_group", "post_missing_level", "listed_levels", "say_no_records",
                        "drop_unused_levels", "in_group", "level_rows", "in_group_column", "ard_by_pair",
-                       "tfl_check_one_record", "tfl_check_values", "ard_odds_ratio")
+                       "tfl_check_one_record", "tfl_check_values", "ard_odds_ratio", "range_marks")
 
 # The event of a time to event, as every writer writes it: CNSR 0 is the
 # event, any other value (1, 2, ... one a censoring reason) a censoring.
@@ -778,7 +778,9 @@
 # `relationship` asserts `pop` has one row a subject.  With no column to take
 # the join is by the subject alone.  `by`: the columns it joins by (a data
 # row's `subjects_by`, spec 1-10-3-2), the subject key when not given.
-.subjects_join <- function(pop, subj, take = character(), soft = character(), by = subj) {
+# `many`: the subjects' data may have several rows a subject, one a group
+# (.own_groups(); checked where it is made, one_row_a_group()).
+.subjects_join <- function(pop, subj, take = character(), soft = character(), by = subj, many = FALSE) {
   subj <- by
   take <- setdiff(unique(take), subj)
   soft <- setdiff(unique(soft), c(subj, take))
@@ -791,8 +793,9 @@
   } else if (length(take)) sprintf("dplyr::select(-dplyr::any_of(%s))", .lay(.c_str(take), width = Inf))
   keep <- c(subj, take, if (length(soft)) sprintf("dplyr::any_of(%s)", .lay(.c_str(soft), width = Inf)))
   c(drop,
-    sprintf("dplyr::inner_join(dplyr::select(%s, %s), by = %s, relationship = \"many-to-one\")",
-            pop, paste(keep, collapse = ", "), .lay(.c_str(subj), width = Inf)))
+    sprintf("dplyr::inner_join(dplyr::select(%s, %s), by = %s, relationship = \"%s\")",
+            pop, paste(keep, collapse = ", "), .lay(.c_str(subj), width = Inf),
+            if (many) "many-to-many" else "many-to-one"))
 }
 
 # The statistics an analysis asks for, as the `statistic` argument of its
@@ -1231,6 +1234,7 @@
       on <- which(!is.na(dcol) & dcol == d)
       unique(unlist(lapply(on, function(i) .den_needs(rd[i, ], keys))))
     }),
+    groups = unique(unlist(lapply(rd$by, .split_bar))),
     dens = rd$denominator)
 }
 
@@ -1385,7 +1389,8 @@
   use <- if (length(ob$report)) .adata_uses(ids, ob$report$items, tfl_ard_methods(), levels)
   made <- .adata_lines(xo, ids, subj, levels, reads = use$reads %||% list(),
                        order = use$order %||% list(),
-                       needs = use$needs %||% list(), dens = use$dens %||% character())
+                       needs = use$needs %||% list(), dens = use$dens %||% character(),
+                       groups = use$groups)
   # the named values (the study's, the report's) its objects read by name
   vals <- .data_part_values(x, o, c(dl$pops, made, ob$lines), length(ob$lines) > 0L)
   # one section, `# ---- data ----`: the datasets as the setup (or the
@@ -1743,7 +1748,7 @@
     rd <- a[rows, , drop = FALSE]
     use <- .adata_uses(named[[o]], rd, keys, lv)
     made <- .adata_lines(xo, named[[o]], subj, lv, reads = use$reads, order = use$order,
-                         needs = use$needs, dens = use$dens)
+                         needs = use$needs, dens = use$dens, groups = use$groups)
     # the analyses reading the same records (dataset, analysis set, where)
     # share one data: it takes the union of the ADSL columns they need
     grp <- paste(a$dataset[rows], a$population_id[rows], a$where[rows], sep = "\r")
@@ -2072,7 +2077,8 @@
 .by_shown_step <- function(by) {
   b <- .split_bar(by)
   .cl("dplyr::filter", c(as.list(sprintf("!is.na(%s)", b)),
-                         as.list(sprintf("!%s %%in%% \"\"", b))))
+                         as.list(sprintf("!%s %%in%% \"\"", b)),
+                         as.list(.once_cond(by))))
 }
 
 # ... and the call's `denominator`, when it is a data frame, narrowed to
@@ -2178,6 +2184,13 @@
           .any_record_whole_set(x$analysis_data, x$populations, .data_col(r))) base <- .data_col(r)
     }
     mark <- sprintf("dplyr::mutate(%s = %s %%in%% %s$%s)", flag, subj, data, subj)
+    # (an item's Total call, of a report whose subjects may stand in several
+    # groups: each subject once, R/ard_own_groups.R)
+    shown <- r[["shown_by"]]
+    if (!is.null(.ctx("once")) && !is.null(shown) && !is.na(shown)) {
+      return(c(comment, .pipe_code(name, base, c(list(mark, .by_shown_step(shown)),
+                                                 list(.den_by_shown(node, shown)), steps))))
+    }
     if (!total) return(c(comment, .pipe_code(name, base, c(list(mark), list(node), steps))))
     # with the Total column: the subjects flagged first, then counted by
     # the groups and without them, bound
@@ -2670,6 +2683,16 @@
     avoid <- c(avoid, given)
   }
   pre <- character()
+  # (subjects in several groups, a pooled one: what is of all the groups
+  # counts each subject once, R/ard_own_groups.R)
+  s <- .own_groups(x$analysis_data, .data_col(r))
+  once <- NULL
+  if (!is.null(s)) {
+    old <- .ctx_set(list(once = list(subjects = s, id = subj)))
+    on.exit(.ctx_set(old), add = TRUE)
+    once <- .once_item(r, dname, name, s, subj, unique(unlist(lapply(a$by[a$output_id == r$output_id], .split_bar))), keys)
+    r <- once$r
+  }
   # an item's own columns (derive, levels): its data made under a name of
   # its own (in each condition's function, there)
   if (is.null(cond) && length(.item_steps(r))) {
@@ -2702,7 +2725,7 @@
   } else {
     .ard_item_calls(x, r, keys, subj, dname, name, per_cols = TRUE)
   }
-  list(lines = c(pre, lines, .item_per_level_lines(r, name)), name = name, avoid = avoid)
+  list(lines = c(once$pre, pre, lines, .item_per_level_lines(r, name), once$post), name = name, avoid = avoid)
 }
 
 # An item's type, what it makes: "ard" (the default), "model" or "value".
