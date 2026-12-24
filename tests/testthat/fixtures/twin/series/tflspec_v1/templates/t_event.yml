@@ -523,10 +523,10 @@ content:
   - plan_total: {label: "{total_label}", over: ["{by}"], position: last}
     id: total
     when: "{total}"
-  - plan_compare: {risk_diff: "{risk_diff_cell}"}
+  - plan_compare: {risk_diff: [!r "is.na(estimate) ~ '-'", "{risk_diff_cell}"]}
     id: risk_diff
     when: "{event_rd_single}"
-  - plan_compare: {risk_diff: "{risk_diff_cell}", by: COMPARISON}
+  - plan_compare: {risk_diff: [!r "is.na(estimate) ~ '-'", "{risk_diff_cell}"], by: COMPARISON}
     id: risk_diff_pairs
     when: "{event_rd_multi}"
   # (the widths with the difference's column; a later plan_columns() replaces
