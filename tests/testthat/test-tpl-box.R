@@ -21,7 +21,7 @@ bx_resolve <- function(tpl) {
 
 bx_code <- function(tpl) paste(tfl_content_code(bx_resolve(tpl)), collapse = "\n")
 
-test_that("SR0989 SR0991 SR0992 SR0997 SR0998 f_box's boxes read the ARD; its whiskers and outliers the records", {
+test_that("SR0989 SR0991 SR0992 SR0993 SR0994 SR0997 SR0998 f_box's boxes read the ARD; its whiskers and outliers the records", {
   o <- bx_resolve(bx_tpl)
   r <- stats::setNames(o$ard$analysis_data, vapply(o$ard$analysis_data, `[[`, "", "id"))
   expect_identical(as.character(r$rec_sub$where), "PARAMCD == \"SYSBP\"")
@@ -48,7 +48,7 @@ test_that("SR0989 SR0991 SR0992 SR0997 SR0998 f_box's boxes read the ARD; its wh
   expect_false(grepl("scale_y_log10", code, fixed = TRUE))
 })
 
-test_that("SR0998 f_box's options: log y, no N table, a continuous x, whiskers to the range, no points", {
+test_that("SR0994 SR0995 SR0998 f_box's options: log y, no N table, a continuous x, whiskers to the range, no points", {
   code <- bx_code(c(bx_tpl, "  log_y: true", "  n_table: false", "  x: ATPTN", "  x_type: continuous",
                     "  whiskers: range", "  mean_point: false", "  y_label: Systolic BP"))
   expect_match(code, "scale_y_log10()", fixed = TRUE)

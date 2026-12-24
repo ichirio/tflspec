@@ -161,7 +161,7 @@ test_that("SR1133 SR1136 SR1141 SR1146 SR1153 SR1154 SR1155 SR1156 SR1157 SR1159
   expect_match(as.character(r$ard$analysis_data[[1L]]$where), "AGE >= 65", fixed = TRUE)
 })
 
-test_that("SR1160 SR1162 t_pk_conc: by is required; from not !unset; blq_label needs blq", {
+test_that("SR1150 SR1160 SR1162 t_pk_conc: by is required; from not !unset; blq_label needs blq", {
   expect_error(tfl_template_resolve(list(id = "X", kind = "table",
                                          template = list(name = "tflspec_v1/t_pk_conc"))),
                "tflspec_v1/t_pk_conc needs by", fixed = TRUE)
