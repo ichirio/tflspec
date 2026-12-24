@@ -183,7 +183,7 @@
 #' The automatic column header of a table report
 #'
 #' The cells of the header the template makes for the report's own arguments
-#' (the columns it is split by, `worst_var`, `event_count`, `risk_diff`, `total`):
+#' (the columns it is split by, `worst_var`, `event_count`, `ref_group`, `total`):
 #' what `col_header` is when it is absent or `~`.  A template's own default
 #' header (a child template's) is that header while it has a line for each
 #' column of the report; one that has not gives way to the automatic header.

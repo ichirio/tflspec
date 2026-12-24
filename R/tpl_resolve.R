@@ -83,7 +83,8 @@
 #'   \item{`if: x, then: a, else: b`}{`a` when `x` is something (not
 #'     nothing, `FALSE`, `""` or empty), else `b` (default nothing).  With
 #'     `is: v`, when `x` is the value `v`; with `has: v`, when the list
-#'     `x` holds the value `v` (text, after `as.character()`).  An
+#'     `x` holds the value `v` (text, after `as.character()`; `v` is filled
+#'     in, as `{name}`).  An
 #'     `if:` takes `is:` or `has:`, not both.}
 #'   \item{`last: x`}{the last element of the list `x`.}
 #'   \item{`but_last: x`}{all but the last (nothing for fewer than two).}
@@ -790,7 +791,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   n <- length(x)
   switch(op,
     value = x,
-    "if" = .tr_fill(if (.tr_derive_test(x, d)) d$then else d[["else"]], env),
+    "if" = .tr_fill(if (.tr_derive_test(x, if (!is.null(d$has)) { d$has <- .tr_fill(d$has, env); d } else d)) d$then else d[["else"]], env),
     last = if (n) x[[n]],
     but_last = if (n > 1L) x[-n],
     first = if (n) x[[1L]],
@@ -1442,6 +1443,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
 .tr_given <- function(t, names_ok, template, who) {
   out <- .tpl_args_placed(t, own = names_ok, name = template)$args
   bad <- setdiff(names(out), names_ok)
+  .tpl_compare_names_stop(out, bad, names_ok, template, who)
   if (length(bad)) {
     near <- vapply(bad, function(b) .near_name(b, names_ok), "")
     say <- ifelse(is.na(near), "", sprintf(" (did you mean `%s`?)", near))

@@ -32,6 +32,10 @@ ep_with <- list(
   f_km.summary_labels = list(list("content", "summary_stats", list("n", "pvalue"))),
   # (the comparison's and the summary's params: only with what they change)
   f_km.ref_group = list(list("content", "summary_stats", list("hr"))),
+  # (the groups compared with the control group: the control group is needed, SR0939)
+  # (tied event times only change the code with a hazard ratio, SR1448)
+  f_km.ties = list(list("content", "ref_group", "Control"), list("content", "summary_stats", list("hr"))),
+  f_km.compare = list(list("content", "ref_group", "Control"), list("content", "summary_stats", list("hr", "pvalue"))),
   # (a hazard ratio asks for its reference group, SR1220)
   f_km.strata = list(list("content", "summary_stats", list("hr")), list("content", "ref_group", "Control")),
   f_km.formats = list(list("content", "summary_stats", list("median", "hr")), list("content", "ref_group", "Control")),
@@ -52,17 +56,17 @@ ep_with <- list(
   t_event.total_label = list(list("analysis", "total", TRUE)),
   sample_shift_fn.total_label = list(list("analysis", "total", TRUE)),
   t_by_visit.total_label = list(list("analysis", "total", TRUE)),
-  # (the risk difference's params: with it on, its two arms given; the
-  # worst level's order: with its column)
+  # (the risk difference's params: with it on (ref_group), the group
+  # compared given; the worst level's order: with its column)
   t_hierarchy.total_label = list(list("analysis", "total", TRUE)),
-  t_hierarchy.risk_diff = list(list("analysis", "risk_diff_arms", c("Drug X", "Control"))),
-  t_hierarchy.risk_diff_arms = list(list("analysis", "risk_diff", TRUE)),
-  t_hierarchy.risk_diff_method = list(list("analysis", "risk_diff", TRUE),
-                                            list("analysis", "risk_diff_arms", c("Drug X", "Control"))),
-  t_hierarchy.conf_level = list(list("analysis", "risk_diff", TRUE),
-                                      list("analysis", "risk_diff_arms", c("Drug X", "Control"))),
-  t_hierarchy.risk_diff_cell = list(list("analysis", "risk_diff", TRUE),
-                                          list("analysis", "risk_diff_arms", c("Drug X", "Control"))),
+  t_hierarchy.ref_group = list(list("analysis", "compare", "Drug X")),
+  t_hierarchy.compare = list(list("analysis", "ref_group", "Control")),
+  t_hierarchy.risk_diff_method = list(list("analysis", "ref_group", "Control"),
+                                            list("analysis", "compare", "Drug X")),
+  t_hierarchy.conf_level = list(list("analysis", "ref_group", "Control"),
+                                      list("analysis", "compare", "Drug X")),
+  t_hierarchy.risk_diff_cell = list(list("analysis", "ref_group", "Control"),
+                                          list("analysis", "compare", "Drug X")),
   t_hierarchy.worst_levels = list(list("analysis", "worst_var", "AESEV"))
 )
 
