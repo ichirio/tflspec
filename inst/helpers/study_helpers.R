@@ -880,6 +880,92 @@ in_group_column <- function(ard, by, ref_group, name) {
   ard
 }
 
+# A comparison of each group with the reference, one after the other: `fn` on the
+# subjects of the two groups alone (`by` a factor, the reference first), the
+# compared group in `variable_level` as in_group_column() reads it.  `compare`: the
+# groups compared; not written, every other group the data have.  A group that is
+# not in the data, or the reference itself, stops, naming the groups.
+#   resp_sub |> ard_by_pair("TRT01P", "Placebo", fn = \(d)
+#     cardx::ard_stats_fisher_test(d, by = TRT01P, variables = tfl_resp))
+ard_by_pair <- function(data, by, ref_group, compare = NULL, fn) {
+  g <- as.character(data[[by]])
+  have <- if (is.factor(data[[by]])) intersect(levels(data[[by]]), g) else sort(unique(g[!is.na(g)]))
+  if (!ref_group %in% have) {
+    stop(sprintf("Give the control group in `ref_group`: the groups of %s in the data are %s.",
+                 by, paste(have, collapse = ", ")), call. = FALSE)
+  }
+  others <- if (length(compare)) as.character(compare) else setdiff(have, ref_group)
+  bad <- setdiff(others, setdiff(have, ref_group))
+  if (length(bad)) {
+    stop(sprintf("`compare` (%s) is not a group to compare with %s: the other groups of %s in the data are %s.",
+                 paste(bad, collapse = ", "), ref_group, by, paste(setdiff(have, ref_group), collapse = ", ")),
+         call. = FALSE)
+  }
+  parts <- lapply(others, function(o) {
+    d <- data[g %in% c(ref_group, o), , drop = FALSE]
+    d[[by]] <- factor(as.character(d[[by]]), levels = c(ref_group, o))
+    r <- fn(d)
+    r$variable <- rep(by, nrow(r))
+    r$variable_level <- rep(list(o), nrow(r))
+    r[, !grepl("^group", names(r)), drop = FALSE]
+  })
+  dplyr::bind_rows(parts)
+}
+
+# The records as they are when each subject has one, else a stop that says how many
+# subjects have more and the first of them: a step of a data row whose record is the
+# subject's one value (a best overall response).
+#   adrs_sub |> tfl_check_one_record("BOR")
+tfl_check_one_record <- function(data, what = "the parameter", id = "USUBJID") {
+  k <- as.character(data[[id]])
+  more <- unique(k[duplicated(k)])
+  if (length(more)) {
+    stop(sprintf(paste0("%d subject%s more than one record of %s (the first: %s); one record a subject is needed: ",
+                        "give a condition in `where`."), length(more), if (length(more) == 1L) " has" else "s have",
+                 what, more[1L]), call. = FALSE)
+  }
+  data
+}
+
+# The subjects with their response category: `value` with a last level `missing_label`
+# when a subject has no record (it is in the denominator and is no responder, canon 11-16).
+# A value of `responders` that neither the code list (the levels) nor the data have stops:
+# a typing mistake would count no responder without a word.
+#   resp_sub |> response_of("AVALC", c("CR", "PR"))
+response_of <- function(data, value, responders, missing_label = "Missing") {
+  x <- data[[value]]
+  known <- if (is.factor(x)) levels(x) else sort(unique(x[!is.na(x) & nzchar(x)]))
+  bad <- setdiff(responders, known)
+  if (length(bad)) {
+    stop(sprintf(paste0("`responders`: %s is not a value of %s; its values are %s. A value no subject has is named ",
+                        "in the report's code list (codelists: %s)."),
+                 paste(bad, collapse = ", "), value, paste(known, collapse = ", "), value), call. = FALSE)
+  }
+  v <- as.character(x)
+  none <- is.na(v) | !nzchar(v)
+  v[none] <- missing_label
+  data[[value]] <- factor(v, levels = c(setdiff(known, ""), if (any(none)) missing_label))
+  data
+}
+
+# The odds ratio of a response between two groups (`by`, the reference its first level):
+# a logistic model (stats::glm()) with its Wald limits (stats::confint.default(), as SAS
+# PROC LOGISTIC's odds ratio table, SR1475; cardx's regression gives profile likelihood
+# limits).  A group with no responder, or responders only: no estimate (NA).  The
+# statistics are `or`, `or.low` and `or.high`.
+#   d |> ard_odds_ratio(by = "TRT01P", response = "tfl_resp")
+ard_odds_ratio <- function(data, by, response, conf_level = 0.95) {
+  est <- rep(NA_real_, 3L)
+  if (all(table(data[[by]], factor(data[[response]], levels = c(FALSE, TRUE))) > 0L)) {
+    fit <- stats::glm(stats::reformulate(by, response), family = stats::binomial(), data = data)
+    est <- unname(exp(c(stats::coef(fit)[2L], stats::confint.default(fit, parm = 2L, level = conf_level))))
+  }
+  dplyr::tibble(variable = by, variable_level = list(NULL), context = "odds_ratio",
+                stat_name = c("or", "or.low", "or.high"),
+                stat_label = c("Odds ratio", "CI lower limit", "CI upper limit"),
+                stat = as.list(est), fmt_fun = list(2L), warning = list(NULL), error = list(NULL))
+}
+
 # The rows of a group no record fell in dropped: a group a code list
 # names that the data does not have (the baseline visit in the change's
 # records, whose level the code list put back) has N = 0 and nothing else;

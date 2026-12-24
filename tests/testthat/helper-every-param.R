@@ -36,6 +36,8 @@ ep_reports <- list(
                     "  from: ADAE", "  by: [TRT01A]", "  events:",
                     "    - {id: ANY, label: Any TEAE}",
                     "    - {id: SER, label: Any serious TEAE, where: !r AESER == \"Y\"}"),
+  t_response = c("kind: table", "template:", "  name: tflspec_v1/t_response",
+                 "  population: ITT", "  param: BOR", "  by: TRT01A"),
   t_hierarchy = c("kind: table", "template:", "  name: tflspec_v1/t_hierarchy",
                         "  from: ADAE",
                         "  by: [TRT01A]", "  hierarchy: [AEBODSYS, AEDECOD]"),
