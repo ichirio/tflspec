@@ -43,6 +43,5 @@ test_that("SR1003 SR1323 compare is one group for now, and needs ref_group (t_hi
   expect_match(conditionMessage(e), "one group for now", fixed = TRUE)
   e <- cn_stop("t_hierarchy", from = "ADAE", by = "TRT01A", compare = "Drug X")
   expect_match(conditionMessage(e), "compare needs ref_group", fixed = TRUE)
-  e <- cn_stop("f_forest_hr", param = "OS", by = "TRT01A", ref_group = "Control", compare = c("Drug X", "Other"))
-  expect_match(conditionMessage(e), "one group for now", fixed = TRUE)
+  # (f_forest_hr takes several groups in `compare`: SR1413)
 })

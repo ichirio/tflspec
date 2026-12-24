@@ -99,14 +99,66 @@ test_that("SR1398 f_forest_hr with compare: HR, interval and N are the two arms'
   expect_equal(r2$estimate[r2$subgroup == "ALL"], unname(f2_cox(a2, c("P", "A"))[["estimate"]]), tolerance = 1e-6)
 })
 
-test_that("SR1398 f_forest_hr without compare: three groups stop, naming the control group and the others", {
+test_that("SR1413 f_forest_hr without compare: three groups, every group against the control group, each pair from its two groups' records", {
   skip_on_cran()
   for (p in c("haven", "cards", "cardx", "survival", "broom.helpers")) skip_if_not_installed(p)
-  d <- f2_study(list(`F-ALL` = f2_base))
-  e <- tryCatch(f2_ard(d, "F-ALL"), error = function(e) conditionMessage(e))
-  expect_match(e, "Write the group compared with the control group in `compare`: the groups of TRT01A in the data are",
-               fixed = TRUE)
-  for (g in c("P", "A", "B")) expect_match(e, g, fixed = TRUE)
+  d <- f2_study(list(`F-ALL` = f2_base, `F-BOTH` = c(f2_base, "  compare: [A, B]")))
+  adtte <- as.data.frame(haven::read_xpt(file.path(d, "adam", "adtte.xpt")))
+  r <- tflspec:::.forest_hr_rows(f2_ard(d, "F-ALL"))
+  expect_setequal(attr(r, "comparison"), c("A", "B"))
+  for (arm in c("A", "B")) {
+    x <- r[r$comparison == arm & r$subgroup == "ALL", ]
+    w <- f2_cox(adtte, c("P", arm))
+    expect_equal(x$estimate, unname(w[["estimate"]]), tolerance = 1e-6)
+    expect_equal(x$n_obs, unname(w[["n"]]))
+  }
+  # (compare naming both groups: the same rows)
+  both <- tflspec:::.forest_hr_rows(f2_ard(d, "F-BOTH"))
+  expect_equal(both[, c("comparison", "subgroup", "level", "estimate", "n_obs")],
+               r[, c("comparison", "subgroup", "level", "estimate", "n_obs")], ignore_attr = TRUE)
+})
+
+test_that("SR1413 f_forest_hr ties (SR1449 of f_km): with two comparisons, every pair's Cox model has the ties method (exact is coxph's exact for each pair)", {
+  skip_on_cran()
+  for (p in c("haven", "cards", "cardx", "survival", "broom.helpers")) skip_if_not_installed(p)
+  d <- f2_study(list(`F-EX` = c(f2_base, "  ties: exact"), `F-EF` = f2_base))
+  f <- file.path(d, "adam", "adtte.xpt")
+  adtte <- as.data.frame(haven::read_xpt(f))
+  adtte$AVAL <- round(adtte$AVAL / 60) * 60 + 1   # (many tied times)
+  haven::write_xpt(adtte, f)
+  pair <- function(arm, ties) {
+    x <- adtte[adtte$PARAMCD == "OS" & adtte$ITTFL == "Y" & adtte$TRT01A %in% c("P", arm), , drop = FALSE]
+    x$g <- stats::relevel(factor(x$TRT01A, levels = c("P", arm)), ref = "P")
+    unname(exp(stats::coef(survival::coxph(survival::Surv(AVAL, CNSR == 0) ~ g, data = x, ties = ties))))
+  }
+  ex <- tflspec:::.forest_hr_rows(f2_ard(d, "F-EX"))
+  ef <- tflspec:::.forest_hr_rows(f2_ard(d, "F-EF"))
+  for (arm in c("A", "B")) {
+    expect_equal(ex$estimate[ex$comparison == arm & ex$subgroup == "ALL"], pair(arm, "exact"), tolerance = 1e-6)
+    expect_equal(ef$estimate[ef$comparison == arm & ef$subgroup == "ALL"], pair(arm, "efron"), tolerance = 1e-6)
+  }
+  expect_false(isTRUE(all.equal(pair("A", "exact"), pair("A", "efron"), tolerance = 1e-9)))
+})
+
+test_that("SR1414 f_forest_hr through the template: compare_layout colours is one figure, pages one for each comparison (three groups)", {
+  skip_on_cran()
+  for (p in c("haven", "cards", "cardx", "survival", "broom.helpers", "patchwork")) skip_if_not_installed(p)
+  d <- f2_study(list(`F-COL` = f2_base, `F-PG` = c(f2_base, "  compare_layout: pages"),
+                     `F-PN` = c(f2_base, "  compare_layout: panels")))
+  st <- tfl_read_study_spec(d)
+  fig <- function(id) {
+    ro <- tfl_resolve_output(tfl_read_output(file.path(d, "spec", "outputs", paste0(id, ".yml"))), st)
+    withr::with_dir(d, {
+      ard <- suppressWarnings(suppressMessages(tfl_build_ard(st, output_id = id)))
+      suppressWarnings(suppressMessages(tfl_content_run(ro, list(adsl = as.data.frame(haven::read_xpt("adam/adsl.xpt")),
+        adtte = as.data.frame(haven::read_xpt("adam/adtte.xpt")), ard = ard), study = st)))
+    })
+  }
+  expect_s3_class(fig("F-COL"), "ggplot")
+  pages <- fig("F-PG")
+  expect_length(pages, 2L)
+  expect_true(all(vapply(pages, inherits, NA, "ggplot")))
+  expect_s3_class(fig("F-PN"), "patchwork")
 })
 
 test_that("SR1398 f_forest_hr in a study of two arms: with compare the ARD is the one without it", {
