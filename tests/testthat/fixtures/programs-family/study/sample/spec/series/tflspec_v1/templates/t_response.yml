@@ -24,6 +24,7 @@ params:
     step: data
     tier: usual
     description: The dataset of the response (the data row adrs_sub's from). Default ADRS.
+    help: {ja: "効果のデータセット（データ行 adrs_sub の from）。デフォルトは ADRS。"}
   subject_from:
     label: {en: "Dataset of the subjects", ja: "被験者のデータセット"}
     type: string
