@@ -446,7 +446,7 @@
 # the data an analysis divides by (the denominators)
 .adata_lines <- function(x, ids, subj, levels = NULL,
                          reads = list(), needs = list(), dens = character(),
-                         order = list()) {
+                         order = list(), groups = character()) {
   ad <- .adata_sheet(x)
   out <- character()
   lv <- if (length(levels)) .levels_step
@@ -480,8 +480,17 @@
     add <- .split_bar(r$add)
     keep <- .split_bar(r$keep)
     dis <- .split_bar(r$distinct)
+    # (a pooled group: a subject's records stand once in each of its groups,
+    # so what keeps one record a subject keeps it in each)
+    own_grp <- if (!is.na(r$subjects_in)) .own_groups(ad, id)
+    grp_by <- if (!is.null(own_grp)) .own_groups_by(ad, own_grp, groups)
+    if (length(dis) && length(grp_by)) dis <- unique(c(dis, intersect(grp_by, .split_bar(r$add))))
     arr <- .split_bar(r$arrange %||% NA)
     thn <- .then_steps(r$then %||% NA)
+    # (a page variable is one value a subject, in each of its groups too)
+    if (length(thn) && is.na(r$subjects_in) && !is.null(.own_groups(ad, id))) {
+      thn <- sub("(page_subjects\\(\"[^\"]*\", \"[^\"]*\")\\)$", "\\1, groups = TRUE)", thn)
+    }
     joins <- .join_parts(r$join %||% NA, subj)
     # the subject-level columns it takes: those asked for (`add`), and the
     # groups the analyses' denominators count by (their by, strata)
@@ -515,7 +524,7 @@
       base <- src
       nd <- setdiff(take, add)
       steps0 <- c(.subjects_join(pop, subj, c(add, utils::head(nd, 1L)), utils::tail(nd, -1L),
-                                 by = sby), flt)
+                                 by = sby, many = !is.null(own_grp)), flt)
       kind <- "records"
     }
     # what it is, above it
@@ -584,6 +593,15 @@
                if (length(thn) && length(arrv)) .order_levels_step(arrv, back_to_text = TRUE),
                # the R the row adds after its keys, as written (a step each)
                thn,
+               # (a subject stands once in each of its groups, never twice in one)
+               if (is.na(r$subjects_in) && !is.na(r$population_id) && !is.null(.own_groups(ad, id)))
+                 sprintf("one_row_a_group(%s)", paste(c(q(subj), if (length(g <- .own_groups_by(ad, id, groups)))
+                   .lay(.c_str(g), width = Inf)), collapse = ", ")),
+               # (the row's own R that keeps one record a subject, of its
+               # first group: the other groups would have none)
+               if (length(thn) && length(grp_by) &&
+                   grepl("\\b(distinct|duplicated|slice(_[a-z]+)?|top_n)\\s*\\(", paste(thn, collapse = " ")))
+                 sprintf("groups_left(%s, %s, %s)", own_grp, q(subj), .lay(.c_str(grp_by), width = Inf)),
                if (length(thn) && length(ord)) .order_levels_step(ord, one_to_one = TRUE))
     out <- c(out, .make_code(id, base, steps))
   }

@@ -1160,9 +1160,8 @@
 #'   `template_listing`: a listing made from a template;
 #' * `listing`: `NULL`, or `list(own = )` when the listing sheets define it
 #'   (`own`: it starts from its analysis data or analysis set);
-#' * a figure's: `design` (`NULL`, or `list(figure = TRUE)` for a figure
-#'   with the content key `figure:`; a figure designer's design is an old
-#'   form and stops), `ard_source`
+#' * a figure's: `design` (`NULL`, or `list(figure = TRUE)` for a figure;
+#'   a figure designer's design is an old form and stops), `ard_source`
 #'   (`list(kind = , id = , file = , step = )`: none, own, table or
 #'   import), `adata` (`list(ids = , reads = )`: its analysis data and the
 #'   datasets they read), `fig_codelists` and `size` (its size on the page:
@@ -1227,7 +1226,7 @@ tfl_report_program <- function(report, study = NULL, shared = list(), standards 
                                attached = character(), study_code = TRUE,
                                series_dir = NULL, layout = tfl_study_layout(),
                                date = Sys.Date(),
-                               generator = paste("tflspec", utils::packageVersion("tflspec")),
+                               generator = paste("tflspec", .pkg_version("tflspec")),
                                part = c("program", "data"), todo = TRUE,
                                tokens = NULL) {
   fn <- "tfl_report_program()"
@@ -1314,7 +1313,7 @@ tfl_report_program <- function(report, study = NULL, shared = list(), standards 
 tfl_ard_program <- function(spec, output_id, standards = list(), dir = ".",
                             codelists = NULL, attached = character(), study_code = TRUE,
                             layout = tfl_study_layout(), date = Sys.Date(),
-                            generator = paste("tflspec", utils::packageVersion("tflspec"))) {
+                            generator = paste("tflspec", .pkg_version("tflspec"))) {
   fn <- "tfl_ard_program()"
   force(spec)
   force(standards)

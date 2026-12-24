@@ -33,10 +33,10 @@ code its \verb{codes:} picks, a \code{study$codelists$X} in its own R text) in t
 study's lists (\code{spec/defaults.yml} \verb{codelists:}), on a study and reports
 held in memory: what a writer has before it writes.
 \code{\link[=tfl_check_spec]{tfl_check_spec()}} reads the study folder and gives the same rows; the
-xlsx import (\code{tfl_import_spec_xlsx()}) runs it before it writes, on the
-files as read and as it would write them, and stops on a row the new
-text has and the old has not (the same report, \code{part}, \code{item}, \code{list}
-and \code{code}; the message is not compared, as it names the study's lists).
+writer runs it before it writes, on the files as read and as it
+would write them, and stops on a row the new text has and the old has not
+(the same report, \code{part}, \code{item}, \code{list} and \code{code}; the message is not
+compared, as it names the study's lists).
 A template's default reference is not the report's and is not checked.
 }
 \examples{

@@ -125,6 +125,9 @@ with \code{subjects_in}) or \code{"all"}.}
 \code{\link[=tfl_report_params]{tfl_report_params()}} writes in a new report; it is no default and
 is never used in resolving.  \code{NULL} when none.  An argument with a
 \verb{default:} value takes none.}
+\item{min,max}{(numeric columns) the range a number or integer
+argument takes, both ends inside (\verb{min:}, \verb{max:}); \code{NA} for an end
+not written.}
 \item{instead_of}{(a list column) the arguments this one takes the
 place of (\verb{instead_of:}):
 a report gives this one or those.  Empty for none.}

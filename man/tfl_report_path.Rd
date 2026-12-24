@@ -24,7 +24,9 @@ the path \code{\link[rtfreporter:generate_rtfreport]{rtfreporter::generate_rtfre
 the YAML spec (\code{\link[=tfl_output]{tfl_output()}}): its own \code{file} (its TOC entry's), else
 \code{study.yml}'s \code{settings: file}
 (\code{"{output_id}.rtf"} when none says it), in \code{settings: output_path} as
-it is written (a relative one from the working directory).
+it is written (a relative one from the working directory), else in
+\code{output/tfl} (the study layout's folder for RTF files, \code{\link[=tfl_study_layout]{tfl_study_layout()}}).
+The program that writes the file makes the folder when it is missing.
 }
 \details{
 The file is a pattern.  Beside \code{{output_id}}, the parts of the report's

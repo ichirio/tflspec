@@ -55,7 +55,8 @@ test_that("SR0155 tfl_template_to_spec() writes the content function's card for 
   expect_identical(k$args$legend_position, "bottom")
   fo <- fk_spec(fk_lines()$forest, d)
   # (axis_title_width: the study's figure style's, 50, as resolved)
-  expect_identical(.fig_content_key(fo), list(name = "forest_hr", args = list(compare = "Drug X", overall_label = "All subjects",
+  expect_identical(.fig_content_key(fo), list(name = "forest_hr", args = list(compare = "Drug X", compare_layout = "colours",
+                                                                    overall_label = "All subjects",
                                                                     size_by_n = FALSE, bold_headings = FALSE, n_text = TRUE,
                                                                     hr_cell = "{estimate:.2f} ({conf.low:.2f}, {conf.high:.2f})",
                                                                     conf_level = 0.95,
