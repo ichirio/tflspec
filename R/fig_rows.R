@@ -165,6 +165,22 @@
     }
     paste(c(out, cur), collapse = "\n")
   }
-  list(wrap(favours[[1L]], max(at * panel_in - gap, 0.3)),
-       wrap(favours[[2L]], max((1 - at) * panel_in - gap, 0.3)))
+  out <- list(wrap(favours[[1L]], max(at * panel_in - gap, 0.3)),
+              wrap(favours[[2L]], max((1 - at) * panel_in - gap, 0.3)))
+  # one text broken and the other not looks uneven: break both, at the space
+  # that leaves the two lines the most alike in width
+  if (any(grepl("\n", out, fixed = TRUE))) {
+    out <- lapply(seq_along(out), function(i) {
+      x <- out[[i]]
+      words <- strsplit(favours[[i]], " ", fixed = TRUE)[[1L]]
+      if (lengths(strsplit(x, "\n", fixed = TRUE)) > 2L || length(words) < 2L) return(x)
+      cuts <- seq_len(length(words) - 1L)
+      worst <- vapply(cuts, function(k) max(
+        .fig_text_width_in(paste(words[seq_len(k)], collapse = " "), size),
+        .fig_text_width_in(paste(words[-seq_len(k)], collapse = " "), size)), numeric(1))
+      k <- cuts[which.min(worst)]
+      paste(paste(words[seq_len(k)], collapse = " "), paste(words[-seq_len(k)], collapse = " "), sep = "\n")
+    })
+  }
+  out
 }

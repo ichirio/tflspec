@@ -127,7 +127,7 @@
 #'     comparisons the ARD has, a column `compare` of its difference rows).
 #'   - `sort`: `"risk_diff"` (the largest difference first; a row with no
 #'     estimable difference last) or `"none"` (the order given).
-#'   - `max_rows`: the most rows a page holds (`25`).
+#'   - `max_rows`: the most rows a page holds (`16`).
 #'   - `heading`: the heading of the row labels.
 #'   - `n_by_arm`: the groups whose n/N is a text column.
 #'   - `risk_diff_text`, `risk_diff_cell`, `risk_diff_header`: the
@@ -156,7 +156,7 @@
 #' @export
 rate_plot <- function(ard, params = list(), codelists = NULL) {
   p <- .fig_fn_params(params, list(row_var = NULL, row_ids = NULL, row_labels = NULL,
-                                   ref_group = NULL, compare = NULL, sort = "risk_diff", max_rows = 25,
+                                   ref_group = NULL, compare = NULL, sort = "risk_diff", max_rows = 16,
                                    heading = NULL, n_by_arm = NULL, risk_diff_text = TRUE,
                                    risk_diff_cell = .rate_plot_cell_default, risk_diff_header = NULL,
                                    rate_label = "Percentage of subjects", risk_diff_label = NULL,
