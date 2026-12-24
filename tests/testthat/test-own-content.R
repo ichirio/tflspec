@@ -296,3 +296,37 @@ test_that("own content code in a study with adam_levels: define_xml, rtfreporter
   expect_s3_class(env$content, "table_plan")
   expect_identical(levels(env$adsl_f$SEX), c("F", "U"))
 })
+
+test_that("a figure of its own content code calls survfit2() and ggsurvfit() bare, as its program does: the session need not have attached them", {
+  skip_on_cran()
+  skip_if_not_installed("ggsurvfit")
+  skip_if_not_installed("survival")
+  skip_if("package:ggsurvfit" %in% search())
+  d <- oc_study()
+  on.exit(unlink(d, recursive = TRUE), add = TRUE)
+  oc_write(d, spec_output("figure", "F-2", content = tfl_r(paste(
+    "fit <- survfit2(survival::Surv(AGE, rep(1, length(AGE))) ~ SEX, data = adsl)",
+    "content <- ggsurvfit(fit)", sep = "\n"))))
+  before <- search()
+  rtf <- suppressWarnings(suppressMessages(tfl_run_output("F-2", d)))
+  expect_match(paste(readLines(rtf, warn = FALSE), collapse = " "), "\\pict", fixed = TRUE)
+  # nothing is attached to the user's session
+  expect_identical(search(), before)
+})
+
+test_that("a figure's own code that needs a package that is not installed stops as it did", {
+  skip_on_cran()
+  d <- oc_study()
+  on.exit(unlink(d, recursive = TRUE), add = TRUE)
+  oc_write(d, spec_output("figure", "F-3", content = tfl_r(paste(
+    "fit <- survfit2(survival::Surv(AGE, rep(1, length(AGE))) ~ SEX, data = adsl)",
+    "content <- ggsurvfit(fit)", sep = "\n"))))
+  memo <- tflspec:::.own_parent_memo
+  old <- as.list(memo)
+  rm(list = ls(memo), envir = memo)
+  on.exit({ rm(list = ls(memo), envir = memo); list2env(old, envir = memo) }, add = TRUE, after = FALSE)
+  real <- base::requireNamespace
+  testthat::local_mocked_bindings(requireNamespace = function(package, ...) !identical(package, "ggsurvfit") && real(package, ...),
+                                  .package = "base")
+  expect_error(suppressWarnings(suppressMessages(tfl_run_output("F-3", d))), "survfit2")
+})
