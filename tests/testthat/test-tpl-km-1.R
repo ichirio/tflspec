@@ -418,8 +418,8 @@ test_that("SR0937 f_km's summary is off by default: no card, no analysis rows", 
   expect_false("tfl_km_summary" %in% kmc_fns(o))
   expect_length(kms_analyses(o), 0L)
   expect_identical(as.character(kmc_rows(o)$adtte_sub$then), "tte_time(\"months\")")
-  # (not the legend's corner, inside: top_right)
-  expect_identical(attr(o, "args")$summary_position, "bottom_left")
+  # (below the figure, not in the legend's corner)
+  expect_identical(attr(o, "args")$summary_position, "below")
   expect_false(identical(attr(o, "args")$summary_position, attr(o, "args")$legend_inside))
   expect_identical(tfl_series_read("tflspec_v1")$values$summary_labels$median, "Median")
 })
@@ -428,8 +428,8 @@ test_that("SR0938 SR0162 summary_stats places the card and its rows: COX for hr,
   o <- tfl_template_resolve(kmc_report("  summary_stats: [n, events, median_ci]"), study = kmc_study)
   expect_identical(kms_analyses(o), c("KM", "EVENTS"))
   expect_true("tfl_km_summary" %in% kmc_fns(o))
-  # the card comes before the number at risk; every card passes the schema
-  expect_lt(match("tfl_km_summary", kmc_fns(o)), match("add_risktable", kmc_fns(o)))
+  # the card comes after the number at risk (its part is stacked under it); every card passes the schema
+  expect_gt(match("tfl_km_summary", kmc_fns(o)), match("add_risktable", kmc_fns(o)))
   for (it in o$content) expect_identical(nrow(tfl_schema_check(it)), 0L, info = it$fn)
   # (no comparison: the records' steps are the time only)
   expect_identical(as.character(kmc_rows(o)$adtte_sub$then), "tte_time(\"months\")")
@@ -635,7 +635,7 @@ test_that("SR1220 SR1221 SR1222 SR1223 f_km's summary: its reference group, stra
   data <- c(stats::setNames(b$adam, tolower(names(b$adam))), list(ard = b$ard))
   fig <- suppressWarnings(suppressMessages(tfl_content_run(ro, data, study = b$study)))
   n <- table(b$adam$ADSL$TRT01P[b$adam$ADSL$FASFL == "Y"])
-  expect_identical(fig$scales$get_scales("colour")$labels(c("Drug A", "Drug B")),
+  expect_identical((if (inherits(fig, "patchwork")) fig[[1L]] else fig)$scales$get_scales("colour")$labels(c("Drug A", "Drug B")),
                    sprintf("%s (N=%d)", names(n), as.integer(n)))
   expect_match(kmc_model(ro), "~ TRT01P,", fixed = TRUE)
   # nothing given: the first group with subjects, no strata, no N
@@ -697,14 +697,14 @@ test_that("SR0939 a level of the ARD with no subjects is not the reference, and 
   d1 <- d[d$ARM != "P", ]
   r <- tflspec:::.kms_rows(kms_synth(d1), c("n", "hr", "pvalue"), kms_ids, tflspec:::.kms_labels)
   nm <- vapply(r, `[[`, "", 1L)
-  expect_identical(nm, c("", "P", "L", "H", "HR, H vs L", "p-value"))
-  expect_identical(r[[2L]][2L], "0")
+  # (the group with no subjects is no row: it is not in the curves either)
+  expect_identical(nm, c("", "L", "H", "HR, H vs L", "p-value"))
   cx <- survival::coxph(survival::Surv(AVAL, CNSR == 0) ~ ARM, data = droplevels(d1))
-  expect_identical(r[[5L]][2L], tflspec:::.kms_fmt(exp(stats::coef(cx))[[1L]], 2))
+  expect_identical(r[[4L]][2L], tflspec:::.kms_fmt(exp(stats::coef(cx))[[1L]], 2))
   # an empty level that is not the first: no row for it, no NE
   d2 <- d[d$ARM != "L", ]
   r <- tflspec:::.kms_rows(kms_synth(d2), c("n", "hr"), kms_ids, tflspec:::.kms_labels)
-  expect_identical(vapply(r, `[[`, "", 1L)[-1L], c("P", "L", "H", "HR, H vs P"))
+  expect_identical(vapply(r, `[[`, "", 1L)[-1L], c("P", "H", "HR, H vs P"))
   expect_false(any(unlist(r) %in% "NE"))
   # one group with subjects: the stop of a single group
   ard <- kms_synth(d)
@@ -754,8 +754,7 @@ test_that("SR0939 the real program, first code-list arm with no subjects: the HR
                                     "  summary_stats: [n, hr_ci, pvalue]", "  ref_group: Drug B"), adam = adam))
   r <- tflspec:::.kms_rows(b$ard, c("n", "hr_ci", "pvalue"), kms_ids, tflspec:::.kms_labels)
   expect_identical(vapply(r, `[[`, "", 1L)[-1L],
-                   c("Drug A", "Drug B", "Drug C", "HR (95% CI), Drug C vs Drug B", "p-value"))
-  expect_identical(r[[2L]][2L], "0")
+                   c("Drug B", "Drug C", "HR (95% CI), Drug C vs Drug B", "p-value"))
   expect_false(any(unlist(r) %in% "NE (NE, NE)"))
   # the number is coxph's, on the two arms with subjects
   adtte <- merge(adam$ADTTE[adam$ADTTE$PARAMCD == "OS", setdiff(names(adam$ADTTE), "TRT01P")],
@@ -764,7 +763,7 @@ test_that("SR0939 the real program, first code-list arm with no subjects: the HR
   adtte$AVAL <- adtte$AVAL / 30.4375
   cx <- summary(survival::coxph(survival::Surv(AVAL, CNSR == 0) ~ factor(TRT01P), data = adtte),
                 conf.int = 0.95)$conf.int
-  expect_identical(r[[5L]][2L], tflspec:::.kms_ci(cx[1L, 1L], cx[1L, 3L], cx[1L, 4L], 2))
+  expect_identical(r[[4L]][2L], tflspec:::.kms_ci(cx[1L, 1L], cx[1L, 3L], cx[1L, 4L], 2))
 })
 
 test_that("SR0939 the real program with a text by (no code list, no factor): the HR rows build", {

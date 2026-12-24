@@ -216,9 +216,10 @@ test_that("SR1445 tfl_km_summary: a group with no subjects is no row of the tabl
 # the legend's keys have the curves' colours (read from the built figure, not
 # from text): the table below must not change the scales, also with a group
 # dropped by the report's rows (two of three) or a study of two groups
-kc_legend <- function(three, extra = character()) {
+kc_legend <- function(three, extra = character(), table = TRUE) {
   d <- kc_study(list(`F-K` = c("template:", "  name: tflspec_v1/f_km", "  param: OS", "  by: TRT01A",
-                               "  population: SAF", "  ref_group: P", "  summary_stats: [n, hr, pvalue]", extra)),
+                               "  population: SAF", "  ref_group: P",
+                               if (table) "  summary_stats: [n, hr, pvalue]", extra)),
                 three = three, tpl = "tflspec_v1/f_km")
   st <- tfl_read_study_spec(d)
   ard <- kc_ard(d, "F-K")
@@ -234,6 +235,21 @@ kc_legend <- function(three, extra = character()) {
   b <- suppressWarnings(suppressMessages(ggplot2::ggplot_build(p1)))
   curves <- unique(unlist(lapply(b$data, function(x) if ("colour" %in% names(x)) x$colour)))
   list(p = p, keys = keys$colour, curves = curves)
+}
+
+# the panel's height, as a share of the figure's: the figure drawn on a
+# device of a fixed size, the first panel's viewport read back
+kc_panel_share <- function(p, w = 7, h = 5) {
+  grDevices::pdf(NULL, width = w, height = h)
+  on.exit(grDevices::dev.off())
+  grid::grid.newpage()
+  g <- if (inherits(p, "patchwork")) patchwork::patchworkGrob(p) else ggplot2::ggplotGrob(p)
+  grid::grid.draw(g)
+  vps <- grid::grid.ls(viewports = TRUE, grobs = FALSE, print = FALSE)$name
+  vp <- vps[grepl("^panel", vps)][1L]
+  grid::upViewport(0)
+  grid::downViewport(vp)
+  as.numeric(grid::convertHeight(grid::unit(1, "npc"), "in")) / h
 }
 
 test_that("SR1445 f_km with the table below: the legend's keys have the curves' colours (3 groups, 2 of 3, a study of 2)", {
@@ -267,4 +283,28 @@ test_that("SR1445 f_km with the table below: the y title wraps at the smaller of
   expect_equal(ytitle(c(with_table, "  summary_position: top_right", "  axis_title_width: 50")),
                "Probability of progression-free survival")
   expect_equal(ytitle("  axis_title_width: 50"), "Probability of progression-free survival")
+})
+
+test_that("SR1445 f_km: the summary table and the numbers at risk each come and go; the panel takes the room of a part that is left out", {
+  skip_on_cran()
+  for (p in c("ggsurvfit", "patchwork", "haven", "cards", "cardx", "survival", "broom.helpers")) skip_if_not_installed(p)
+  fig <- function(table, risk) kc_legend(TRUE, if (!risk) "  risktable: false", table = table)
+  both <- fig(TRUE, TRUE)
+  no_table <- fig(FALSE, TRUE)
+  no_risk <- fig(TRUE, FALSE)
+  neither <- fig(FALSE, FALSE)
+  for (r in list(both, no_table, no_risk, neither)) {
+    expect_length(r$keys, 3L)  # the legend has its three keys, with the curves' colours
+    expect_setequal(r$keys, intersect(r$curves, r$keys))
+    expect_equal(length(unique(r$keys)), 3L)
+  }
+  # the table is a part of its own: a patchwork part more
+  parts <- function(r) if (inherits(r$p, "patchwork")) length(r$p$patches$plots) + 1L else 1L
+  expect_equal(c(parts(both), parts(no_table), parts(no_risk), parts(neither)), c(3L, 2L, 2L, 1L))
+  s <- vapply(list(both, no_table, no_risk, neither), function(r) kc_panel_share(r$p), 0)
+  expect_gt(s[2L], s[1L])
+  expect_gt(s[3L], s[1L])
+  expect_gt(s[4L], max(s[2L], s[3L]))
+  # without both parts: the figure as a plain ggsurvfit, its panel the usual share
+  expect_false(inherits(neither$p, "patchwork"))
 })
