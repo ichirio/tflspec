@@ -417,7 +417,6 @@
 "test-fig-common-args.R","SR1224: each figure template has the common arguments, or says why not","ST0938","SR1224",""
 "test-fig-common-args.R","SR1224: a common argument is defined alike in the figures that draw alike","ST0939","SR1224",""
 "test-fig-common-args.R","SR1224: f_km_fn passes the common arguments to km_curves(); the old legend stops","ST0940","SR1224",""
-"test-fig-common-args.R","SR1224: x_min and x_max of the by-x figures say what the values are on an axis of visits","ST0943","SR1224",""
 "test-fig-content-fns.R","SR1224: km_curves() takes the common arguments, each once","ST0941","SR1224",""
 "test-fig-content-fns.R","SR1224: forest_hr() draws more reference lines besides the one at 1","ST0942","SR1224",""
 "test-forest-ref.R","SR0833 SR1390 f_forest_hr: ref is required; a ref the data lack stops, naming the arms","ST0949","SR0833 SR1390",""
