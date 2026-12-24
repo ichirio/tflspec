@@ -1,0 +1,46 @@
+name: par-proof
+on:
+  push:
+    branches: ['linux/ci-spec-par']
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [plain, broken, killed]
+    name: par (${{ matrix.case }})
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      NOT_CRAN: true
+      TFLSPEC_TRACE_SOURCE: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: r-lib/actions/setup-pandoc@v2
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          extra-packages: any::testthat
+          needs: check
+      - name: Install the package
+        run: R CMD INSTALL --no-docs --no-multiarch .
+      - name: Tests
+        run: |
+          nproc
+          if [ "${{ matrix.case }}" = broken ]; then
+            printf 'test_that("broken on purpose", { expect_equal(1, 2) })\n' > tests/testthat/test-zz-broken.R
+          fi
+          if [ "${{ matrix.case }}" = killed ]; then
+            ( sleep 240; pid=$(pgrep -f "run-tests.R worker" | tail -1); echo "KILLING worker pid $pid"; kill -9 "$pid" ) &
+          fi
+          start=$(date +%s)
+          set +e
+          Rscript .github/run-tests.R
+          st=$?
+          echo "RUN-TESTS EXIT $st after $(( $(date +%s) - start )) s"
+          exit $st
