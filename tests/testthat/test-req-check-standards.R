@@ -106,14 +106,55 @@ test_that("SR0390 a method only the study's copied ard_methods.yml defines is th
                class = "tflspec_part_missing")
 })
 
-test_that("SR1266 a method read as an own function that nothing defines is a warning row", {
+# the rows of the check for a method named `m` in the report X-1 of `d`
+cs_method_rows <- function(d, m) {
+  p <- tfl_check_spec(d, output_id = "X-1", adam = FALSE)
+  p[p$item == paste0("method: ", m), , drop = FALSE]
+}
+
+test_that("SR1266 a method that is read as an own function and defined nowhere is an error row with the nearest name", {
   skip_on_cran()
   skip_if_not_installed("haven")
   d <- cs_study(withr::local_tempdir("ownfntypo"))
   f <- file.path(d, "spec", "outputs", "X-1.yml")
+  # a mistyped function of a package
   writeLines(sub("my_summary", "ard_tabulat", readLines(f), fixed = TRUE), f)
-  p <- tfl_check_spec(d, output_id = "X-1", adam = FALSE)
-  r <- p[p$item == "method: ard_tabulat", , drop = FALSE]
-  expect_identical(r$level, "warning")
+  r <- cs_method_rows(d, "ard_tabulat")
+  expect_identical(r$level, "error")
   expect_match(r$message, "Did you mean `cards::ard_tabulate`?", fixed = TRUE)
+  # a mistyped method of the catalog
+  writeLines(sub("ard_tabulat", "continous", readLines(f), fixed = TRUE), f)
+  r <- cs_method_rows(d, "continous")
+  expect_identical(r$level, "error")
+  expect_match(r$message, "Did you mean `continuous`?", fixed = TRUE)
+  expect_match(r$message, "the ARD program will stop", fixed = TRUE)
+})
+
+test_that("SR1266 a method that a function of the study or the series defines, or a package's, gives no row", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  d <- cs_study(withr::local_tempdir("ownfnok"))
+  f <- file.path(d, "spec", "outputs", "X-1.yml")
+  method <- function(m) writeLines(sub("my_summary", m, readLines(file.path(d, "spec", "outputs", "X-1.yml")),
+                                       fixed = TRUE), f)
+  # a function of the study: a file of its key `source`
+  dir.create(file.path(d, "R"))
+  writeLines("my_own <- function(data, ...) NULL", file.path(d, "R", "own.R"))
+  sy <- readLines(file.path(d, "study.yml"))
+  i <- grep("^keys:", sy)
+  skip_if(length(i) != 1L, "study.yml has no keys: block")
+  writeLines(append(sy, "  source: R/own.R", after = i), file.path(d, "study.yml"))
+  method("my_own")
+  expect_identical(nrow(cs_method_rows(d, "my_own")), 0L)
+  # a function of the report's series (its R files) and one of the study helpers
+  method("sample_dm_ard_rows")
+  expect_identical(nrow(cs_method_rows(d, "sample_dm_ard_rows")), 0L)
+  method("ard_event_count")
+  expect_identical(nrow(cs_method_rows(d, "ard_event_count")), 0L)
+  # a function of a package, written pkg::fun
+  method("cards::ard_summary")
+  expect_identical(nrow(cs_method_rows(d, "cards::ard_summary")), 0L)
+  # a method of the catalog
+  method("continuous")
+  expect_identical(nrow(cs_method_rows(d, "continuous")), 0L)
 })
