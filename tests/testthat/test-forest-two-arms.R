@@ -1,8 +1,8 @@
-# With `comparison`, f_forest_hr's hazard ratio, interval and N come from the
-# records of the two arms compared (`ref` and `comparison`), in a study of
+# With `compare`, f_forest_hr's hazard ratio, interval and N come from the
+# records of the two arms compared (`ref_group` and `compare`), in a study of
 # three arms as well as two.  Fictional data: Drug X's subjects split into
 # Drug X and Drug Y, Control as it is; the study's values are the codes P, A, B
-# with a code list (`ref` and `comparison` are the data's values).
+# with a code list (`ref_group` and `compare` are the data's values).
 
 # the values are codes; the code list shows them as the arms' names
 f2_labels <- c("codelists:", "  TRT01A: [{value: P, label: Control}, {value: A, label: Drug X}, {value: B, label: Drug Y}]")
@@ -48,7 +48,7 @@ f2_ard <- function(d, id) {
 }
 
 f2_base <- c("template:", "  name: tflspec_v1/f_forest_hr", "  population: ITT", "  param: OS",
-             "  by: TRT01A", "  subgroup_vars: [SEX]", "  ref: P",
+             "  by: TRT01A", "  subgroup_vars: [SEX]", "  ref_group: P",
              "  conditions:", "    - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}")
 
 # plain coxph on the records of the arms: HR, interval, N of the model
@@ -65,10 +65,10 @@ f2_rows <- function(ard, comparison) {
   r[, c("subgroup", "level", "estimate", "conf.low", "conf.high", "n_obs")]
 }
 
-test_that("SR1398 f_forest_hr with comparison: HR, interval and N are the two arms' records, as plain coxph, overall and in a subgroup (three arms)", {
+test_that("SR1398 f_forest_hr with compare: HR, interval and N are the two arms' records, as plain coxph, overall and in a subgroup (three arms)", {
   skip_on_cran()
   for (p in c("haven", "cards", "cardx", "survival", "broom.helpers")) skip_if_not_installed(p)
-  d <- f2_study(list(`F-PAIR` = c(f2_base, "  comparison: B"), `F-ALL` = f2_base))
+  d <- f2_study(list(`F-PAIR` = c(f2_base, "  compare: [B]"), `F-ALL` = f2_base))
   adtte <- as.data.frame(haven::read_xpt(file.path(d, "adam", "adtte.xpt")))
   expect_true(all(c("A", "B", "P") %in% adtte$TRT01A))
   r <- f2_rows(f2_ard(d, "F-PAIR"), "B")
@@ -94,26 +94,25 @@ test_that("SR1398 f_forest_hr with comparison: HR, interval and N are the two ar
   })
   expect_s3_class(p, "ggplot")
   # (the arms of the other pair: Drug X against Control, as its own pair)
-  r2 <- f2_rows(f2_ard(f2_study(list(`F-PAIR` = c(f2_base, "  comparison: A")), TRUE) -> d2, "F-PAIR"), "A")
+  r2 <- f2_rows(f2_ard(f2_study(list(`F-PAIR` = c(f2_base, "  compare: [A]")), TRUE) -> d2, "F-PAIR"), "A")
   a2 <- as.data.frame(haven::read_xpt(file.path(d2, "adam", "adtte.xpt")))
   expect_equal(r2$estimate[r2$subgroup == "ALL"], unname(f2_cox(a2, c("P", "A"))[["estimate"]]), tolerance = 1e-6)
 })
 
-test_that("SR1398 f_forest_hr without comparison: the first group that is not the reference, from the two groups' records (three arms)", {
+test_that("SR1398 f_forest_hr without compare: three groups stop, naming the control group and the others", {
   skip_on_cran()
   for (p in c("haven", "cards", "cardx", "survival", "broom.helpers")) skip_if_not_installed(p)
   d <- f2_study(list(`F-ALL` = f2_base))
-  adtte <- as.data.frame(haven::read_xpt(file.path(d, "adam", "adtte.xpt")))
-  r <- f2_rows(f2_ard(d, "F-ALL"), "A")
-  w <- f2_cox(adtte, c("P", "A"))
-  expect_equal(r$estimate[r$subgroup == "ALL"], unname(w[["estimate"]]), tolerance = 1e-6)
-  expect_equal(r$n_obs[r$subgroup == "ALL"], unname(w[["n"]]))
+  e <- tryCatch(f2_ard(d, "F-ALL"), error = function(e) conditionMessage(e))
+  expect_match(e, "Write the group compared with the control group in `compare`: the groups of TRT01A in the data are",
+               fixed = TRUE)
+  for (g in c("P", "A", "B")) expect_match(e, g, fixed = TRUE)
 })
 
-test_that("SR1398 f_forest_hr in a study of two arms: with comparison the ARD is the one without it", {
+test_that("SR1398 f_forest_hr in a study of two arms: with compare the ARD is the one without it", {
   skip_on_cran()
   for (p in c("haven", "cards", "cardx", "survival", "broom.helpers")) skip_if_not_installed(p)
-  d <- f2_study(list(`F-A` = f2_base, `F-B` = c(f2_base, "  comparison: A")), three = FALSE)
+  d <- f2_study(list(`F-A` = f2_base, `F-B` = c(f2_base, "  compare: [A]")), three = FALSE)
   a <- f2_ard(d, "F-A")
   b <- f2_ard(d, "F-B")
   # (the report's own id apart)
@@ -122,25 +121,25 @@ test_that("SR1398 f_forest_hr in a study of two arms: with comparison the ARD is
   expect_identical(drop(a), drop(b))
 })
 
-test_that("SR1398 SR1390 a comparison no record has stops, naming every group of the data (before the cut)", {
+test_that("SR1398 SR1390 a compare group no record has stops, naming every group of the data (before the cut)", {
   skip_on_cran()
   for (p in c("haven", "cards", "cardx", "survival", "broom.helpers")) skip_if_not_installed(p)
-  d <- f2_study(list(`F-BAD` = c(f2_base, "  comparison: Placebo"),
-                     `F-BADREF` = c(sub("ref: P", "ref: Placebo", f2_base, fixed = TRUE), "  comparison: B")))
+  d <- f2_study(list(`F-BAD` = c(f2_base, "  compare: [Placebo]"),
+                     `F-BADREF` = c(sub("ref_group: P", "ref_group: Placebo", f2_base, fixed = TRUE), "  compare: [B]")))
   first <- function(id) {
     e <- tryCatch(f2_ard(d, id), error = function(e) conditionMessage(e))
     strsplit(e, "\n")[[1L]][[1L]]
   }
   expect_identical(first("F-BAD"),
-                   "Give the comparison group in `comparison`: the groups of TRT01A in the data are A, P, B.")
-  expect_match(first("F-BADREF"), "Give the reference group in `ref`: the groups of TRT01A in the data are", fixed = TRUE)
+                   "Give the comparison group in `compare`: the groups of TRT01A in the data are A, P, B.")
+  expect_match(first("F-BADREF"), "Give the reference group in `ref_group`: the groups of TRT01A in the data are", fixed = TRUE)
   expect_match(first("F-BADREF"), "B", fixed = TRUE)
 })
 
-test_that("SR1398 f_forest_hr with comparison: n_by_arm of a third arm is empty, min_events counts the two arms", {
+test_that("SR1398 f_forest_hr with compare: n_by_arm of a third arm is empty, min_events counts the two arms", {
   skip_on_cran()
   for (p in c("haven", "cards", "cardx", "survival", "broom.helpers")) skip_if_not_installed(p)
-  d <- f2_study(list(`F-PAIR` = c(f2_base, "  comparison: B")))
+  d <- f2_study(list(`F-PAIR` = c(f2_base, "  compare: [B]")))
   ard <- f2_ard(d, "F-PAIR")
   r <- tflspec:::.forest_hr_rows(ard, "B", n_by_arm = c("P", "B", "A"))
   # (the arms of the pair have events / subjects, the arm cut away none)

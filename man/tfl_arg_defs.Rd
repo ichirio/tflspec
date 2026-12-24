@@ -126,13 +126,13 @@ with \code{subjects_in}) or \code{"all"}.}
 is never used in resolving.  \code{NULL} when none.  An argument with a
 \verb{default:} value takes none.}
 \item{instead_of}{(a list column) the arguments this one takes the
-place of (\verb{instead_of:}; \code{col_header}: \code{heading}, \code{value_header}):
+place of (\verb{instead_of:}):
 a report gives this one or those.  Empty for none.}
 \item{only_with}{(a list column) the arguments this one needs
 (\verb{only_with:}; \code{by_heading}: \code{by}): a report that gives this one
 gives those too.  Empty for none.}
 \item{placeholders}{(a list column) a text's placeholders
-(\verb{placeholders:}; t_shift's \code{post_header}: \code{col}): the names of the
+(\verb{placeholders:}): the names of the
 placeholders it takes for each column's own value (\code{col}: \code{{col}},
 \code{{col1}} ...).  A text with none of them prints the same over every
 column.  Empty for none.}

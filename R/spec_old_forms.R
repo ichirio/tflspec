@@ -306,6 +306,14 @@
       paste0("a style is a definition of the series, templates/<name>.yml with its `page:`, which a ",
              "template extends (`extends: <name>`)"),
       "a series is closed: its styles are its definitions"),
+    c("template_compare_args",
+      paste0("a template's `risk_diff` and `risk_diff_arms` (t_hierarchy), `ref` and `comparison` ",
+             "(f_forest_hr)"),
+      paste0("the control group is `ref_group` and the group compared with it `compare` (a list; one ",
+             "group for now), the same in every template: `ref_group: Placebo` and `compare: [Drug X]` ",
+             "(for t_hierarchy the difference is taken as `compare` minus `ref_group`, and `ref_group` ",
+             "switches the risk difference on)"),
+      "one name for the control group and the groups compared, in every template"),
     c("figure_key", "a report's or a template's `figure:` (a figure content function, `figure: km_curves`, `figure: {name, args}`)",
       paste0("write the function as the one card of `content:`, its arguments in it ",
              "(`content: [{km_curves: {by: TRT01A, time_unit: months}}]`, `- forest_hr: {...}`)"),
@@ -508,4 +516,48 @@
   own <- basename(dirname(dir)) != .tpl_renamed_series
   if (own && file.exists(file.path(dir, paste0(p, ".yml")))) return(invisible())
   .tpl_old_name_stop(p, where)
+}
+
+# A template's arguments before the control group and the groups compared had
+# one name in every template (`risk_diff`, `risk_diff_arms`; `ref`,
+# `comparison`): stops when the report writes one of them to a template that
+# has the new ones, naming `ref_group` and `compare` with the report's own
+# values (`risk_diff_arms: [A, B]`, A minus B: `ref_group: B`, `compare: [A]`).
+# `given`: the report's arguments; `bad`: those that are no argument.
+.tpl_compare_names_old <- c("risk_diff_arms", "risk_diff", "ref", "comparison")
+.tpl_compare_names_stop <- function(given, bad, names_ok, template, who) {
+  if (!all(c("ref_group", "compare") %in% names_ok)) return(invisible())
+  # (a child template, a company's, with a param of the old name: the series' template has the new ones)
+  own <- intersect(.tpl_compare_names_old, names_ok)
+  if (length(own)) {
+    .old_form_stop("template_compare_args", paste0(who, ": ", template),
+                   was = paste0("the template's param ", paste0("`", own, "`", collapse = ", ")),
+                   instead = paste0("the control group is `ref_group` and the group compared with it `compare` ",
+                                    "(a list), the same in every template: rename it in the template ",
+                                    "(its default, its description) and where the template reads it"))
+  }
+  old <- intersect(.tpl_compare_names_old, bad)
+  if (!length(old)) return(invisible())
+  chr <- function(v) {
+    v <- as.character(unlist(v))
+    v[!is.na(v) & nzchar(v)]
+  }
+  arms <- chr(given[["risk_diff_arms"]])
+  ref <- chr(given[["ref"]])
+  if (!length(ref) && length(arms) == 2L) ref <- arms[[2L]]
+  cmp <- chr(given[["comparison"]])
+  if (!length(cmp) && length(arms) == 2L) cmp <- arms[[1L]]
+  atom <- function(v) if (grepl("^[^][,{}#:'\"[:space:]]([^][,{}#:'\"]*[^][,{}#:'\"[:space:]])?$", v)) v else
+    paste0("'", gsub("'", "''", v, fixed = TRUE), "'")
+  lines <- c(
+    if (length(ref)) sprintf("`ref_group: %s`", atom(ref[[1L]])) else if (!identical(old, "comparison")) "`ref_group: <the control group>`",
+    if (length(cmp)) sprintf("`compare: [%s]`", paste(vapply(cmp, atom, ""), collapse = ", ")) else
+      if ("risk_diff" %in% old || "risk_diff_arms" %in% old) "`compare: [<the group compared>]`")
+  rd <- if (any(c("risk_diff", "risk_diff_arms") %in% old)) {
+    "; `ref_group` switches the risk difference on, the difference is `compare` minus `ref_group`" } else ""
+  off <- identical(old, "risk_diff") && isFALSE(as.logical(given[["risk_diff"]])[1L])
+  .old_form_stop("template_compare_args", paste0(who, ": ", template),
+                 was = paste0("`", old, "`", collapse = ", "),
+                 instead = if (off) "leave it out (`ref_group` not written: no risk difference)" else
+                   paste0("write ", paste(lines, collapse = " and "), rd))
 }

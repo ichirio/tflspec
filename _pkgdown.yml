@@ -321,7 +321,6 @@ reference:
       - tfl_review_spec
       - tfl_review_rules
       - tfl_review_templates
-      - tfl_data_facts
   - title: Helpers
     contents:
       - tflspec_code_options

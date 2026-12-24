@@ -392,7 +392,7 @@ test_that("SR1319: t_event by two variables: the cells, the percentages' N and t
   }
 })
 
-test_that("SR1319: t_hierarchy by two variables, with the events' column, and risk_diff stops naming both arguments", {
+test_that("SR1319: t_hierarchy by two variables, with the events' column, and ref_group stops naming it", {
   skip_on_cran()
   skip_if_not_installed("haven")
   d <- tc_study(withr::local_tempdir())
@@ -413,9 +413,9 @@ test_that("SR1319: t_hierarchy by two variables, with the events' column, and ri
   expect_match(x, "Female(N=3)Male(N=2)", fixed = TRUE)
   expect_match(x, "Events", fixed = TRUE)
   writeLines(c("id: T-B6", "kind: table", "label: x", "template:", "  name: tflspec_v1/t_hierarchy", "  population: SAF",
-               "  from: ADLB", "  by: [TRT01A, SEX]", "  hierarchy: [PARAMCD, ANRIND]", "  risk_diff: true",
-               "  risk_diff_arms: [Placebo, Drug 10]"), file.path(d, "spec", "outputs", "T-B6.yml"))
-  expect_error(suppressMessages(tfl_run_output("T-B6", dir = d)), "risk_diff takes one by variable")
+               "  from: ADLB", "  by: [TRT01A, SEX]", "  hierarchy: [PARAMCD, ANRIND]", "  ref_group: Drug 10",
+               "  compare: [Placebo]"), file.path(d, "spec", "outputs", "T-B6.yml"))
+  expect_error(suppressMessages(tfl_run_output("T-B6", dir = d)), "ref_group takes one by variable")
 })
 
 test_that("SR1319: one by variable keeps its header (a list of one too)", {

@@ -55,23 +55,21 @@ ep_with <- list(
   t_event.total_label = list(list("analysis", "total", TRUE)),
   sample_shift_fn.total_label = list(list("analysis", "total", TRUE)),
   t_by_visit.total_label = list(list("analysis", "total", TRUE)),
-  # (the risk difference's params: with it on, its two arms given; the
-  # worst level's order: with its column)
+  # (the risk difference's params: with it on (ref_group), the group
+  # compared given; the worst level's order: with its column)
   t_hierarchy.total_label = list(list("analysis", "total", TRUE)),
   t_event.event_count_header = list(list("analysis", "event_count", TRUE)),
   t_hierarchy.event_count_header = list(list("analysis", "event_count", TRUE)),
-  t_hierarchy.risk_diff = list(list("analysis", "risk_diff_arms", c("Drug X", "Control"))),
-  t_hierarchy.risk_diff_arms = list(list("analysis", "risk_diff", TRUE)),
-  t_hierarchy.risk_diff_method = list(list("analysis", "risk_diff", TRUE),
-                                            list("analysis", "risk_diff_arms", c("Drug X", "Control"))),
-  t_hierarchy.conf_level = list(list("analysis", "risk_diff", TRUE),
-                                      list("analysis", "risk_diff_arms", c("Drug X", "Control"))),
-  t_hierarchy.risk_diff_cell = list(list("analysis", "risk_diff", TRUE),
-                                          list("analysis", "risk_diff_arms", c("Drug X", "Control"))),
-  t_hierarchy.risk_diff_header = list(list("analysis", "risk_diff", TRUE),
-                                            list("analysis", "risk_diff_arms", c("Drug X", "Control"))),
   # (conditions or a variable's values are the rows, not both)
   f_rate_plot.events = list(list("analysis", "row_var", NULL)),
+  t_hierarchy.ref_group = list(list("analysis", "compare", "Drug X")),
+  t_hierarchy.compare = list(list("analysis", "ref_group", "Control")),
+  t_hierarchy.risk_diff_method = list(list("analysis", "ref_group", "Control"),
+                                            list("analysis", "compare", "Drug X")),
+  t_hierarchy.conf_level = list(list("analysis", "ref_group", "Control"),
+                                      list("analysis", "compare", "Drug X")),
+  t_hierarchy.risk_diff_cell = list(list("analysis", "ref_group", "Control"),
+                                          list("analysis", "compare", "Drug X")),
   t_hierarchy.worst_levels = list(list("analysis", "worst_var", "AESEV"))
 )
 

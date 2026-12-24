@@ -434,7 +434,7 @@ the one card of the report's `content:`, written like any other card,
   `time` and `censor`, then the function's params (`time_unit`,
   `x_label`, `y_label`, `legend_position`).
 - `forest_hr`: a forest plot of hazard ratios. It reads the ARD's `HR`
-  analysis. Its arguments are its params (`comparison`, `favours` ...).
+  analysis. Its arguments are its params (`compare`, `favours` ...).
 
 The card is the content alone. An argument the function does not take, or
 a missing model argument, stops with a message. The old key `figure:`
@@ -478,7 +478,7 @@ A forest plot needs only its params:
 ```yaml
 content:
   - forest_hr:
-      comparison: Drug X
+      compare: Drug X
 ```
 
 `tfl_template_to_spec()` writes this card for the series templates

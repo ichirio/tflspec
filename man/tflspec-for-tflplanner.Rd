@@ -3,6 +3,10 @@
 \name{tflspec-for-tflplanner}
 \alias{tflspec-for-tflplanner}
 \alias{.adam_meta_used}
+\alias{.adata_chain}
+\alias{.adata_dataset}
+\alias{.adata_of}
+\alias{.adata_pop}
 \alias{.ai_adam_files}
 \alias{.ai_asm_write}
 \alias{.ai_assumption_value}
@@ -33,10 +37,19 @@
 \alias{.ai_widths_unset}
 \alias{.ai_write_text}
 \alias{.ard_need}
+\alias{.ard_read_problems}
+\alias{.ard_read_vars}
+\alias{.ard_spec_shaped}
+\alias{.ard_spec_split}
 \alias{.ard_stop}
+\alias{.arg_type_problem}
+\alias{.arrange_re}
+\alias{.bar_names}
 \alias{.call_once_close}
 \alias{.call_once_open}
 \alias{.calls_helper}
+\alias{.ch_frame}
+\alias{.ch_lines}
 \alias{.check_rel_path}
 \alias{.codelists_norm}
 \alias{.content_to_check}
@@ -47,13 +60,18 @@
 \alias{.data_both_text}
 \alias{.data_file_must_exist}
 \alias{.define_vl_empty}
+\alias{.derive_names}
 \alias{.fig_pkg_env}
 \alias{.fig_strip_library}
 \alias{.file_safe}
 \alias{.is_map}
 \alias{.is_part}
 \alias{.is_r}
+\alias{.items_by_row}
+\alias{.join_names}
+\alias{.levels_reads}
 \alias{.listing_data_of}
+\alias{.method_kind}
 \alias{.method_variables}
 \alias{.na_or}
 \alias{.na_scalar}
@@ -69,10 +87,17 @@
 \alias{.population_flags}
 \alias{.report_fold_series}
 \alias{.report_set}
+\alias{.review_ard_sheets}
 \alias{.review_empty}
+\alias{.review_finish}
+\alias{.review_flat}
 \alias{.review_levels}
+\alias{.review_rows}
+\alias{.review_source}
+\alias{.review_templates}
 \alias{.rounding_default}
 \alias{.rounding_lines}
+\alias{.row_note}
 \alias{.rv}
 \alias{.schema_formals}
 \alias{.schema_split}
@@ -88,6 +113,7 @@
 \alias{.spec_dir}
 \alias{.spec_kind_sheets}
 \alias{.spec_version}
+\alias{.split_bar}
 \alias{.study_file}
 \alias{.study_files}
 \alias{.study_part_file}
@@ -100,15 +126,16 @@
 \alias{.style_series_default}
 \alias{.subject_data}
 \alias{.subject_key}
+\alias{.table_spec_problems}
 \alias{.toc_fields}
 \alias{.tpl_args_placed}
+\alias{.tpl_changed_args}
 \alias{.tpl_is_file_name}
 \alias{.tpl_is_style_name}
 \alias{.tpl_set_arg}
 \alias{.tpl_set_fill}
 \alias{.tpl_set_param}
 \alias{.tpl_shown}
-\alias{.tpl_changed_args}
 \alias{.tpl_source_in}
 \alias{.tpl_spec_in}
 \alias{.tpl_spec_of}
@@ -150,11 +177,31 @@ every report of the study.}
 \code{spec/series/tflspec_v1}).}
 }
 \description{
-The AI kit, which moves to tflplanner, calls these tflspec functions (and
-reads these objects).  They are internal: their names and arguments may
-change at any time, and no one else should use them.  The list will get
-shorter.
+The AI kit, which moves to tflplanner, and tflplanner's study review (the
+rules against the study's data and its ARD run) call these tflspec
+functions (and read these objects).  They are internal: their names and
+arguments may change at any time, and no one else should use them.  The
+list will get shorter.
 }
+\section{.ch_frame() and .ch_lines()}{
+
+A column header's cells, and the line each cell stands on, for a header card
+that locks lines by the rule of \code{col_header}'s check.
+\code{.ch_frame(cells)}: \code{cells} is a list of cell maps (\code{line}, \code{cols}, \code{span},
+\code{text}, and \code{align}, \code{bold}, \code{border_top}, \code{border_bottom} when set), as a
+template or a report writes them (a plan_col_header()'s \code{header}), or such
+a data frame; the value is a data frame of those eight text columns, \code{NA}
+where a cell sets none.
+\code{.ch_lines(frame, keys, must = character())}: \code{frame} is that data frame;
+\code{keys} the table's column variables as a character vector, the outermost
+first (a plan's column variables, \code{table_plan(cols = )} in order); \code{must}
+the columns a cell has to sit on (the risk difference's, \code{"risk_diff"}),
+none by default.  The value is a data frame (\code{line}, \code{variable}): a row for
+each key (or \code{must} column) a cell of the line names, by a span of its
+name or \code{{col}} / \code{{col1}} in the text; one row with \code{NA} for a line that
+names none.
+}
+
 \section{tfl_report_printed_titles()}{
 
 One report's printed titles, for tflplanner: its AI check of the printed
