@@ -116,3 +116,14 @@ test_that("T03: a continuous analysis asking `mean` does not excuse it in a cate
   s$spec$cells$template[nrow(s$spec$cells)] <- "{n} ({p})"
   expect_identical(nrow(tfl_review_spec(s$spec, s$ard, s$listings, rules = "T03")), 0L)
 })
+
+test_that("T09 and T10 say nothing for a table whose content is the report's own R code", {
+  s <- .rv_study()
+  s$spec$tables$cols[2] <- NA
+  s$spec$cells <- s$spec$cells[!s$spec$cells$output_id %in% "T-2" & !is.na(s$spec$cells$output_id), ]
+  expect_true(all(c("T09", "T10") %in% tfl_review_spec(s$spec, s$ard, s$listings)$rule))
+  s$spec$report <- data.frame(output_id = "T-2", content_code = "table_plan(cols = TRT01A)",
+                              stringsAsFactors = FALSE)
+  r <- tfl_review_spec(s$spec, s$ard, s$listings, rules = c("T09", "T10"))
+  expect_false(any(r$output_id %in% "T-2"))
+})

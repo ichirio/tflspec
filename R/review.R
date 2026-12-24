@@ -623,14 +623,20 @@ summary.tfl_review <- function(object, ...) {
       plan_kept
     }
     more <- nrow(tb) > 0L && "content_more" %in% names(tb) && !is.na(tb$content_more[1L])
+    # a table whose content is the report's own R code (the report sheet's
+    # `content_code`): the sheets hold no plan, and a rule that cannot see
+    # says nothing (T09, T10)
+    own_code <- is.data.frame(sp$report) && "content_code" %in% names(sp$report) &&
+      any(!is.na(sp$report$content_code[sp$report$output_id %in% o]) &
+            nzchar(trimws(sp$report$content_code[sp$report$output_id %in% o])))
     # T09: no column key
-    if (!nrow(tb) || is.na(tb$cols[1L])) {
+    if (!own_code && (!nrow(tb) || is.na(tb$cols[1L]))) {
       if (!nrow(tb) || !(length(plan_of()$cols) || isTRUE(plan_of()$unreadable))) {
         add(.rv("T09", o, "tables", "", "cols", args = o))
       }
     }
     # T10: analyses but no cells row that applies
-    if (has_a && !nrow(cells_own) && !nrow(cells_def) && !plan_of()$cells) {
+    if (has_a && !own_code && !nrow(cells_own) && !nrow(cells_def) && !plan_of()$cells) {
       add(.rv("T10", o, "cells", "", "", args = o))
     }
     if (!has_a) next
