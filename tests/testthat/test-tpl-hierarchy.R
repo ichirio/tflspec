@@ -102,7 +102,7 @@ test_that("SR0761 SR0764 t_hierarchy: from and hierarchy default to ADAE's SOC a
   expect_identical(as.character(r$ard$analysis_data[[1L]]$where), "AGE >= 65")
 })
 
-test_that("t_hierarchy: sort_column orders the rows by one arm's count", {
+test_that("SR0754 t_hierarchy: sort_column orders the rows by one arm's count", {
   hier_skip()
   d <- hier_study(file.path(tempdir(), "hier-sort"))
   on.exit(unlink(d, recursive = TRUE))
@@ -160,7 +160,7 @@ test_that("t_hierarchy: empty_text prints when no record is left; none when unse
   expect_false("plan_empty" %in% vapply(y$content, function(i) i$fn, ""))
 })
 
-test_that("t_hierarchy: min_pct filters the rows; total needs the Total column", {
+test_that("SR0755 t_hierarchy: min_pct filters the rows; total needs the Total column", {
   hier_skip()
   d <- hier_study(file.path(tempdir(), "hier-pct"))
   on.exit(unlink(d, recursive = TRUE))

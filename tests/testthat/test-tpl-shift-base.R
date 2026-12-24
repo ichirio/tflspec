@@ -126,7 +126,7 @@ test_that("t_shift: the worst record by then, counts as dplyr's, a page a parame
   expect_true(any(grepl("Total", txt, fixed = TRUE)))
 })
 
-test_that("t_shift: the Total row and column, on and off, and their calls", {
+test_that("SR0774 t_shift: the Total row and column, on and off, and their calls", {
   res <- function(...) {
     tfl_template_resolve(list(id = "X", kind = "table", template = list(
       name = "tflspec_v1/t_shift", by = "TRT01A", ...)))

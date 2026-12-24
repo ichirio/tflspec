@@ -411,3 +411,21 @@ test_that("SR1129 SR1161 the argument tables: the names in the file's order, the
     expect_setequal(d$name[d$required %in% TRUE], want[[n]][[2L]])
   }
 })
+
+test_that("SR0796 SR0798 l_records: by_break block with two by variables, and by_break or by_heading without by, stop", {
+  cols <- "columns: [{vars: [USUBJID]}]"
+  res <- function(...) v1_resolve("tflspec_v1/l_records", c("from: ADAE", cols, ...), kind = "listing")
+  expect_error(res("by: [AESEV, AESER]", "by_break: block"), "AESEV")
+  expect_error(res("by_break: block"), "by")
+  expect_error(res("by_heading: Severity {value}"), "by")
+  expect_s3_class(res("by: [AESEV]", "by_break: block"), "tfl_output")
+})
+
+test_that("SR0560 the default figure style is style_figure's figure_style: its typed settings are the built-in values", {
+  rows <- v1_tpl("style_figure")$figure_style$settings
+  typed <- Filter(function(r) !is.null(r$type), rows)
+  expect_gt(length(typed), 0L)
+  for (r in typed) {
+    expect_equal(.fs_get(r$key, r$type), as.character(r$value), info = paste(r$type, r$key))
+  }
+})
