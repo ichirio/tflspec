@@ -109,6 +109,17 @@ test_that("SR0936 derive: if with has asks whether a list holds a value", {
                "takes is: or has:, not both")
 })
 
+test_that("SR0936 derive: the value of has is filled in, as {name}", {
+  env <- list(st = list("a", "b", "15"), w = "b", n = 15)
+  e <- derive_run(list(
+    y = list("if" = "{st}", has = "{w}", then = "yes", "else" = "no"),
+    k = list("if" = "{st}", has = "{n}", then = "num"),
+    z = list("if" = "{st}", has = "c", then = "yes", "else" = "no")), env)
+  expect_identical(e$y, "yes")
+  expect_identical(e$k, "num")
+  expect_identical(e$z, "no")
+})
+
 test_that("derive: each fills to once an element; a table's column before an argument, item may not shadow one", {
   env <- list(columns = list(list(vars = "USUBJID", width = 14), list(vars = c("AEBODSYS", "AEDECOD"),
                                                                     label = "SOC/PT")),

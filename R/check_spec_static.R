@@ -328,7 +328,7 @@
     split <- carried(d, own, unique(extra))
     if (!length(split)) next
     keys <- paste(c("USUBJID", per), collapse = ", ")
-    out[[length(out) + 1L]] <- .check_rows(
+    out[[length(out) + 1L]] <- .check_rows(rule = "K27",
       output_id = id, part = "analysis", item = sprintf("%s$denominator", a[["id"]] %||% "?"),
       level = "warning", message = sprintf(paste0(
         "analysis %s: its denominator %s has %s, a column its calls count by besides the groups (%s), ",

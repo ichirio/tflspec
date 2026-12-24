@@ -74,6 +74,7 @@
                                                                           sprintf(" of `%s`", tpl_from))),
                     collapse = " and the ")
     out[[i]] <- .check_rows(
+        rule = "K30",
       output_id = id, part = "build", item = "plan_cells.default", level = "warning",
       message = sprintf(paste0("%d value%s of %s (context %s) %s printed nowhere: %s the %s, which goes ",
                                "before your `default`, and it has no place for %s. Name your template ",
