@@ -69,6 +69,10 @@ test_that("SR1414 forest_hr: one comparison is the figure it was, whatever `comp
   expect_equal(strip(one), strip(two))
   expect_equal(strip(lay), strip(two))
   expect_identical(one$labels, two$labels)
+  # the "Favours" texts have space under them, in every form
+  txt <- ggplot2::ggplot_build(one)$data[[which(vapply(ggplot2::ggplot_build(one)$data, function(d) "label" %in% names(d), TRUE))[1L]]]
+  expect_equal(unique(txt$y), -0.3)
+  expect_equal(ggplot2::ggplot_build(one)$layout$panel_scales_y[[1L]]$limits[1L], -0.9)
   d4 <- fc_data(300L, c("P", "A", "B", "C", "D"))
   expect_error(tflspec::forest_hr(fc_ard(d4), list(compare_layout = "panels")), "compare_layout = \"pages\"", fixed = TRUE)
   expect_length(tflspec::forest_hr(fc_ard(d4), list(compare_layout = "pages")), 4L)

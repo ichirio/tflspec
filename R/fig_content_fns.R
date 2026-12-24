@@ -580,8 +580,7 @@ forest_hr <- function(ard, params = list(), codelists = NULL) {
 # The figure of one comparison; `lim` the x axis's limits when they are set
 # by the other comparisons' figures too, `title` its heading, `left` FALSE:
 # no row names at the left (the panels after the first)
-.forest_hr_one <- function(est, p, arms, hdr, ci, w, lim_all = NULL, title = NULL, left = TRUE,
-                           favours_gap = FALSE) {
+.forest_hr_one <- function(est, p, arms, hdr, ci, w, lim_all = NULL, title = NULL, left = TRUE) {
   rows <- .forest_hr_layout(est, p$subgroup_labels, arms, hdr,
                             n_text = isTRUE(p$n_text), overall_label = p$overall_label)
   pts <- rows[!rows$head, , drop = FALSE]
@@ -619,7 +618,7 @@ forest_hr <- function(ard, params = list(), codelists = NULL) {
   }
   if (isTRUE(p$size_by_n)) g <- g + ggplot2::scale_size_area(max_size = 4, guide = "none")
   if (!is.null(p$favours)) {
-    g <- g + ggplot2::annotate("text", x = c(1, 1), y = if (favours_gap) -0.3 else 0,
+    g <- g + ggplot2::annotate("text", x = c(1, 1), y = -0.3,
                                label = paste0(c("", "  "), p$favours, c("  ", "")),
                                hjust = c(1, 0), size = base_size / ggplot2::.pt * 0.8)
   }
@@ -640,7 +639,7 @@ forest_hr <- function(ard, params = list(), codelists = NULL) {
                            oob = function(x, ...) x,
                            expand = if (length(given)) ggplot2::expansion() else ggplot2::waiver()) +
     ggplot2::scale_y_continuous(breaks = c(rows$y, top), labels = y_labels,
-                                limits = c(if (is.null(p$favours)) 0.5 else if (favours_gap) -0.9 else -0.2, top + 0.3),
+                                limits = c(if (is.null(p$favours)) 0.5 else -0.9, top + 0.3),
                                 expand = ggplot2::expansion(add = 0.1),
                                 sec.axis = ggplot2::dup_axis(breaks = c(rows$y, top),
                                                              labels = c(rows$txt, attr(rows, "heading")),
@@ -683,7 +682,7 @@ forest_hr <- function(ard, params = list(), codelists = NULL) {
                    length(cmps)), call. = FALSE)
     }
     one <- function(k) .forest_hr_one(est_k[[k]], p, arms, hdr, ci, w, lim_all = lim, title = names_k[[k]],
-                                      left = lay == "pages" || k == 1L, favours_gap = TRUE)
+                                      left = lay == "pages" || k == 1L)
     plots <- lapply(seq_along(cmps), one)
     if (lay == "pages") return(plots)
     .fig_fn_need("patchwork", "forest_hr")
