@@ -52,7 +52,7 @@
     # (a function of no arguments, element_blank(): one row, `arg` empty,
     # so that it is seen to exist)
     if (!length(fm)) {
-      return(data.frame(package = package, version = format(utils::packageVersion(package)), fn = name,
+      return(data.frame(package = package, version = format(.pkg_version(package)), fn = name,
                         arg = "", pos = 0L, default = "", required = FALSE, has_dots = FALSE,
                         stringsAsFactors = FALSE))
     }
@@ -63,7 +63,7 @@
     req <- vapply(fm, function(v) is.symbol(v) && !nzchar(as.character(v)), NA, USE.NAMES = FALSE) &
       nms != "..."
     data.frame(package = rep(package, length(nms)),
-               version = rep(format(utils::packageVersion(package)), length(nms)),
+               version = rep(format(.pkg_version(package)), length(nms)),
                fn = rep(name, length(nms)), arg = nms, pos = seq_along(nms),
                default = dflt, required = req, has_dots = rep("..." %in% nms, length(nms)),
                stringsAsFactors = FALSE)

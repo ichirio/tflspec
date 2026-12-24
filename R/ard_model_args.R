@@ -420,7 +420,7 @@ tfl_ard_model_args <- function(method, package = "base") {
       out <- c(out, sprintf(
         "%s: %s gives %s, which %s %s's %s() does not have (it has: %s); %s",
         tag, where, paste0("`", bad, "`", collapse = ", "), pkg,
-        utils::packageVersion(pkg), fn,
+        .pkg_version(pkg), fn,
         paste(setdiff(unique(unlist(has)), c("...", "formula", "data", "x", "y")),
               collapse = ", "),
         if (ignored) "it would be ignored" else "the program would stop on it"))
@@ -531,7 +531,7 @@ tfl_ard_model_args <- function(method, package = "base") {
     if (!ok_shape) return(sprintf("%s; got %s", want, shown))
     if (!is.null(types) && !f %in% types) {
       return(sprintf("%s: %s is not one of mmrm %s's cov_types() (%s); got %s",
-                     want, f, utils::packageVersion("mmrm"),
+                     want, f, .pkg_version("mmrm"),
                      paste(mmrm::cov_types("abbr"), collapse = ", "), shown))
     }
     return(NULL)
@@ -552,7 +552,7 @@ tfl_ard_model_args <- function(method, package = "base") {
     out <- c(out, "its type (\"us\", \"toep\", \"ar1\", \"cs\" ...) is not given")
   } else if (is.character(ty) && !is.null(types) && !all(ty %in% types)) {
     out <- c(out, sprintf("type \"%s\" is not one of mmrm %s's cov_types() (%s)",
-                          ty[1L], utils::packageVersion("mmrm"),
+                          ty[1L], .pkg_version("mmrm"),
                           paste(mmrm::cov_types("abbr"), collapse = ", ")))
   }
   for (k in c("visits", "subject", "group")) {
