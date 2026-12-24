@@ -2,8 +2,8 @@
 # (`dplyr::filter(!is.na(USUBJID))`) on a data row its template has too let every
 # record through, so the finished RTF must be the same as without them
 # (SR1379, SR1380).  Every template of the series (ep_reports), every data row of
-# its resolved report.  By default a short form of five templates (about 90
-# seconds); every template with TFLSPEC_HEAVY=true (about 6 minutes).  Run the
+# its resolved report.  By default a short form of five templates (about 4
+# minutes); every template with TFLSPEC_HEAVY=true (about 14 minutes).  Run the
 # full form when a template, the merge of a report's data rows with its
 # template's (where, then) or the data step of the program changes, and before
 # a release.
@@ -67,12 +67,28 @@ test_that("SR1379/SR1380: an own where and an own then that let every record thr
     f <- withr::local_tempfile(fileext = ".yml")
     writeLines(c("id: X-1", L), f)
     o <- tfl_template_resolve(tfl_read_output(f), study = NULL)
-    ids <- unique(unlist(lapply(o$data, function(r) if (is.list(r)) as.character(unlist(r$id))[1L])))
+    # (the resolved rows are the ARD's analysis data; a listing's stay in `data`)
+    ids <- unique(unlist(lapply(c(o$ard$analysis_data, o$data), function(r) if (is.list(r)) as.character(unlist(r$id))[1L])))
+    expect_true(length(ids) > 0L, info = paste(tp, "has no data row to sweep"))
     for (row in ids) for (k in names(own)) {
       x <- sw_run(d, c(L[1L], "data:", paste0("  - id: ", row), paste0("    ", k, ": !r '", own[[k]], "'"), L[-1L]))
       info <- paste(tp, row, k)
       expect_null(x$stop, info = paste(info, x$stop))
       if (is.null(x$stop)) expect_identical(x$text, base$text, info = info)
     }
+  }
+})
+
+test_that("SR1380: a report's own then on the subjects' row, with no page_by, builds (a template step that fills to nothing is left out)", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  d <- withr::local_tempdir("own-then-nopage")
+  suppressMessages(tplfig_study(file.path(d, "s"), c("adsl", "adae"), id = "SW-2"))
+  d <- file.path(d, "s")
+  suppressMessages(copy_series_templates(d, paste0("tflspec_v1/", c("t_summary", "t_event", "t_hierarchy"))))
+  for (tp in c("t_summary", "t_event", "t_hierarchy")) {
+    L <- sw_lines(tp)
+    x <- sw_run(d, c(L[1L], "data:", "  - id: adsl_sub", "    then: !r dplyr::mutate(AGE = AGE + 1)", L[-1L]))
+    expect_null(x$stop, info = paste(tp, x$stop))
   }
 })

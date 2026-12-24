@@ -384,7 +384,6 @@ test_that("SR1003 SR1007 SR1008 SR1009 t_hierarchy: the risk difference and the 
   expect_error(tfl_template_resolve(rep(risk_diff = TRUE)), "risk_diff_arms")
   expect_error(tfl_template_resolve(rep(risk_diff = TRUE, risk_diff_arms = c("Drug X", "Control"),
                                         worst_var = "AESEV")), "worst_var")
-  expect_error(tfl_template_resolve(rep(worst_var = "AESEV", value_header = "n (%)")), "worst_var")
   # (the two groups: checked when the template is resolved, naming the argument)
   expect_error(tfl_template_resolve(rep(risk_diff = TRUE, risk_diff_arms = "Drug X")), "risk_diff_arms")
   expect_error(tfl_template_resolve(rep(risk_diff = TRUE, risk_diff_arms = c("Drug X", "Control", "Other"))),
@@ -529,7 +528,7 @@ test_that("SR1000 SR1001 t_hierarchy: RD_L1 and RD_L2 values, a row with an arm 
   expect_gt(zero, 0L)
 })
 
-test_that("SR1002 t_hierarchy: risk_diff_cell and risk_diff_header set the cell and the heading", {
+test_that("SR1002 t_hierarchy: risk_diff_cell and the risk difference's cell of col_header set the cell and the heading", {
   hier_skip()
   skip_if_not_installed("ratesci")
   d <- hier_study(file.path(tempdir(), "hier-rd-cell"))
@@ -537,7 +536,9 @@ test_that("SR1002 t_hierarchy: risk_diff_cell and risk_diff_header set the cell 
   h <- hier_run(d, "H-33", hier_report("H-33", c(
     hier_tpl, "  risk_diff: true", "  risk_diff_arms: [Drug X, Control]",
     "  risk_diff_cell: \"{estimate:.2f%} [{conf.low:.2f%}; {conf.high:.2f%}]\"",
-    "  risk_diff_header: RD vs Control"), hier_teae))
+    "  col_header:", "    - {line: '1', cols: row_label}",
+    "    - {line: '1', cols: .values, span: each, text: \"{col}\\n(N={n})\\nn (%)\"}",
+    "    - {line: '1', cols: risk_diff, text: RD vs Control}"), hier_teae))
   txt <- paste(readLines(h$rtf, warn = FALSE), collapse = "\n")
   expect_true(grepl("RD vs Control", txt, fixed = TRUE))
   expect_false(grepl("Risk difference (%)", txt, fixed = TRUE))
@@ -708,15 +709,14 @@ test_that("SR1306 t_hierarchy event_count: each row's records beside its subject
     expect_identical(subj(h$ard), subj(off$ard), label = id)
   }
   # the table: the heading, the events' column per group (and the Total's), as the series writes it
-  h <- hier_run(d, "H-Ee", hier_report("H-Ee", c(hier_tpl, "  event_count: true", "  event_count_header: Records",
+  h <- hier_run(d, "H-Ee", hier_report("H-Ee", c(hier_tpl, "  event_count: true",
                                                   "  total: true", "  total_label: All"), hier_teae))
   txt <- paste(readLines(h$rtf, warn = FALSE), collapse = "\n")
-  expect_true(grepl("Records", txt, fixed = TRUE))
+  expect_true(grepl("Events", txt, fixed = TRUE))
   expect_true(grepl("All", txt, fixed = TRUE))
-  expect_false(grepl("Events", txt, fixed = TRUE))
 })
 
-test_that("SR1315 SR1317 t_hierarchy event_count is not with worst_var, risk_diff or value_header", {
+test_that("SR1315 SR1317 t_hierarchy event_count is not with worst_var or risk_diff", {
   hier_skip()
   d <- hier_study(file.path(tempdir(), "hier-ev2"))
   on.exit(unlink(d, recursive = TRUE))
@@ -727,9 +727,6 @@ test_that("SR1315 SR1317 t_hierarchy event_count is not with worst_var, risk_dif
     expect_error(hier_run(d, id, hier_report(id, c(hier_tpl, "  event_count: true", bad[[i]]), hier_teae),
                           rtf = FALSE), "event_count")
   }
-  expect_error(hier_run(d, "H-Ef3", hier_report("H-Ef3", c(hier_tpl, "  event_count: true",
-                                                           "  value_header: n"), hier_teae), rtf = FALSE),
-               "value_header")
 })
 
 test_that("SR1308 t_hierarchy sort_by: frequency is the default, levels is the letters' order; sort_column only with frequency", {

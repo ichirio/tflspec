@@ -17,6 +17,7 @@
   line <- integer()
   tag <- character()
   block <- -1L
+  open <- -1L
   tag_re <- "!([A-Za-z][A-Za-z0-9_.#-]*)"
   for (i in seq_along(lines)) {
     ln <- sub("\r$", "", lines[[i]])
@@ -24,6 +25,22 @@
     if (block >= 0L) {
       if (!nzchar(trimws(ln)) || ind > block) next
       block <- -1L
+    }
+    # (a line deeper than the key of a text that began on a line above is
+    # that text's continuation -- yaml folds a long condition at about 80
+    # columns -- and no tag, whatever its first characters are)
+    if (open >= 0L && nzchar(trimws(ln))) {
+      if (ind > open) next
+      open <- -1L
+    }
+    if (nzchar(trimws(ln)) && !grepl("^\\s*#", ln)) {
+      head <- sub("^\\s*(-\\s+)*", "", ln)
+      key <- regmatches(head, regexpr("^[^\\s\\[\\]{},#!'\"|>-][^#]*?:(\\s+|$)", head, perl = TRUE))
+      val <- if (length(key)) substring(head, nchar(key) + 1L) else head
+      if (nzchar(trimws(val)) && !grepl("^\\s*[\\[{|>#]", val) &&
+          (length(key) || grepl("^\\s*-\\s", ln))) {
+        open <- if (length(key)) nchar(ln) - nchar(head) else ind
+      }
     }
     if (!grepl("!", ln, fixed = TRUE)) {
       if (grepl("[|>][-+0-9]*\\s*$", ln)) block <- ind

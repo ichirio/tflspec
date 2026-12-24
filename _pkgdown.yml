@@ -169,6 +169,7 @@ reference:
       - tfl_args_to_r
       - tfl_schema_check
       - tfl_check_spec
+      - tfl_check_findings
       - tfl_spec_r_exprs
       - tfl_study_refs
       - tfl_check_study_refs

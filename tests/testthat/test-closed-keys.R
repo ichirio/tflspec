@@ -182,6 +182,27 @@ test_that("a YAML tag tflspec does not read stops, naming the line; known tags, 
   expect_no_match(conditionMessage(keys_err(tfl_read_study_spec(d))), "Update tflspec")
 })
 
+test_that("a long condition the writer folded reads back; a line that continues a text is no tag, a real unknown tag still stops (SR1362)", {
+  cnd <- 'TRTEMFL == "Y" & AESER == "Y" & AEOUT == "FATAL" & !is.na(AEDECOD) & !is.na(ASTDT)'
+  f <- withr::local_tempfile(fileext = ".yml")
+  g <- withr::local_tempfile(fileext = ".yml")
+  writeLines(c("spec_version: 3", "id: X-F", "kind: table", "label: Events", "template:",
+               "  name: tflspec_v1/t_event", "  population: SAF", "  from: ADAE", "  by: [TRT01A]",
+               "  events:", "    - {id: ANY, label: Any TEAE}", "data:", "  - id: rec_sub",
+               paste0("    where: !r '", cnd, "'")), f)
+  o <- tfl_read_output(f)
+  tfl_write_output(o, g)
+  expect_true(any(grepl("^\\s+!is.na", readLines(g))))  # (the writer did fold it)
+  o2 <- tfl_read_output(g)
+  g2 <- withr::local_tempfile(fileext = ".yml")
+  tfl_write_output(o2, g2)
+  expect_identical(readLines(g2), readLines(g))
+  unk <- function(...) tflspec:::.yaml_tags_unknown(paste(c(...), collapse = "\n"))
+  expect_identical(nrow(unk("a:", "  w: !r 'x &", "    !is.na(y)'", "  - plain text", "    !is.na(z)", "b: 1")), 0L)
+  u <- unk("a:", "  w: !r 'x &", "    !is.na(y)'", "b: !nope 1", "c:", "  - !bad 2")
+  expect_identical(u$line, c(4L, 6L))
+})
+
 test_that("tfl_check_spec() warns while COMPANY prints the series' sample value, never for a STATUS DRAFT (SR1369, K29)", {
   d <- withr::local_tempdir("sample-tok")
   file.copy(list.files(system.file("extdata", "spec-yaml", package = "tflspec"), full.names = TRUE),

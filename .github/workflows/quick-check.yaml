@@ -10,7 +10,9 @@
 on:
   pull_request:
     branches: [next]
-    types: [opened, synchronize, reopened, labeled]
+    # (not `opened`: a pull request opened with its label sends `labeled` too,
+    # and its tests ran twice)
+    types: [synchronize, reopened, labeled]
 
 name: quick-check
 
@@ -55,6 +57,9 @@ jobs:
        (contains(github.event.pull_request.labels.*.name, 'automerge') ||
         contains(github.event.pull_request.labels.*.name, 'tflplanner-check')))
     runs-on: ubuntu-latest
+    # (a test process that hangs must not hold the job: .github/run-tests.R ends a file over
+    # 15 minutes; this is the job's own limit)
+    timeout-minutes: 60
     # (the release job keeps its name: tests (ubuntu-latest, R release))
     name: tests (ubuntu-latest, R ${{ matrix.r == 'oldest' && needs.r-oldest.outputs.r || 'release' }})
     # a newer push to the same pull request cancels the run still going (in
@@ -103,11 +108,7 @@ jobs:
       - name: Install the package
         run: R CMD INSTALL --no-docs --no-multiarch .
 
+      # The test files run in 4 R processes side by side (the runner has 4
+      # cores), each file in one of them: .github/run-tests.R
       - name: Tests
-        shell: Rscript {0}
-        run: |
-          pkg <- read.dcf("DESCRIPTION", fields = "Package")[1L, 1L]
-          library(pkg, character.only = TRUE)
-          testthat::test_dir("tests/testthat", package = pkg, load_package = "installed",
-                             reporter = testthat::ProgressReporter$new(show_praise = FALSE),
-                             stop_on_failure = TRUE)
+        run: Rscript .github/run-tests.R
