@@ -69,3 +69,25 @@ test_that("SR0857 sample_km_hybrid is f_km with the legend's derive and theme ca
   expect_identical(ch[k], ca[k])
   expect_identical(h$data, a$data)
 })
+
+test_that("SR0156 the figure's groups are in the order the table's rule gives: the study's list, else the number variable's", {
+  skip_on_cran()
+  for (p in c("ggsurvfit", "survival", "haven", "patchwork")) skip_if_not_installed(p)
+  legend <- function(setup = NULL) {
+    d <- withr::local_tempdir(.local_envir = parent.frame())
+    data <- tplfig_study(d, c("adsl", "adtte"), "KM-1")
+    if (!is.null(setup)) setup(d)
+    f <- file.path(d, "spec", "outputs", "F-KM.yml")
+    writeLines(c("id: F-KM", "kind: figure", "label: Overall survival", "template:",
+                 "  name: tflspec_v1/f_km", "  population: ITT", "  param: OS", "  by: TRT01A"), f)
+    st <- tfl_read_study_spec(d)
+    p <- tfl_content_run(tfl_resolve_output(tfl_read_output(f), st), data, study = st)
+    sub("\\s*\\(N=.*$", "", kc_drawn_colours(p)$labels)
+  }
+  arms <- c("Drug X", "Control")
+  base <- legend()
+  expect_setequal(base, arms)
+  rev_arms <- rev(base)
+  got <- legend(function(d) define_levels_set(d, list(list(dataset = "ADSL", variable = "TRT01A", values = rev_arms))))
+  expect_identical(got, rev_arms)
+})

@@ -83,3 +83,18 @@ test_that("SR0975 t_by_visit's rows of a visit follow the order of cells", {
   expect_lt(at("Median"), at("n"))
   expect_true(is.na(at("Mean")))
 })
+
+test_that("SR0971 the visits come in the order of the study's code list, the list's order when it is set, else the number variable's", {
+  bds_skip()
+  at <- function(txt, v) regexpr(v, txt, ignore.case = TRUE)[[1L]]
+  order_of <- function(d) {
+    txt <- paste(readLines(bds_run(d, "T-1", rv_report())$rtf, warn = FALSE), collapse = "\n")
+    names(sort(c(`CYCLE 2` = at(txt, "Cycle 2"), `CYCLE 3` = at(txt, "Cycle 3"))))
+  }
+  # no list for AVISIT: AVISITN's order
+  expect_identical(order_of(bds_study(withr::local_tempdir())), c("CYCLE 2", "CYCLE 3"))
+  # the study's list reversed: its order leads
+  d <- bds_study(withr::local_tempdir())
+  define_levels_set(d, list(list(dataset = "ADVS", variable = "AVISIT", values = rev(bds_visits))))
+  expect_identical(order_of(d), c("CYCLE 3", "CYCLE 2"))
+})

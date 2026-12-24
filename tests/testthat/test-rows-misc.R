@@ -73,3 +73,10 @@ test_that("SR0699 page_small does not inherit page_standard: a study's line is i
   set_series_page(st$dir, rm_page("Source: SAMPLE-01 data"), template = "page_small")
   expect_true(any(grepl("Source: SAMPLE-01 data", rm_footer(tfl_read_study_spec(st$dir), "page_small"), fixed = TRUE)))
 })
+
+test_that("SR0693 the setup's header and footer lines come from the copied page_standard", {
+  st <- series_study(page = rm_page("Source: SAMPLE-01 data"))
+  code <- paste(tfl_report_setup_code(st), collapse = "\n")
+  expect_match(code, "Source: SAMPLE-01 data", fixed = TRUE)
+  expect_match(code, "PROTOCOL: ", fixed = TRUE)
+})
