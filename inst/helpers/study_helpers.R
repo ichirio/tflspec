@@ -857,6 +857,29 @@ ard_regression_checked <- function(data, formula, ..., .row = NULL, .all = data,
   out
 }
 
+# The rows of a comparison of each group with the reference (the ARD of
+# ard_regression_checked(.pairs =) or ard_survdiff_pairs(), the compared group
+# in `variable_level`) put under the compared group's own column: the rows of
+# `ref_group` dropped, and -- where the model has rows of the group variable
+# `by` -- the rows of other terms (strata, covariates).  Each row is the
+# group (group1 = by, group1_level = the group) and its `variable` is `name`;
+# the reference has no row, so its cell stays blank.  An ARD with no row goes
+# through as it is.
+#   ard |> in_group_column("TRT01P", "Placebo", "HR")
+in_group_column <- function(ard, by, ref_group, name) {
+  if (!is.data.frame(ard) || !nrow(ard)) return(ard)
+  lv <- vapply(ard$variable_level, function(x) if (length(x)) as.character(x[[1L]]) else NA_character_, "")
+  keep <- !lv %in% ref_group
+  if (any(ard$variable %in% by)) keep <- keep & ard$variable %in% by
+  ard <- ard[keep & !is.na(lv), , drop = FALSE]
+  ard <- ard[, !startsWith(names(ard), "group_"), drop = FALSE]
+  ard$group1 <- rep(by, nrow(ard))
+  ard$group1_level <- ard$variable_level
+  ard$variable <- rep(name, nrow(ard))
+  ard$variable_level <- rep(list(NULL), nrow(ard))
+  ard
+}
+
 # The rows of a group no record fell in dropped: a group a code list
 # names that the data does not have (the baseline visit in the change's
 # records, whose level the code list put back) has N = 0 and nothing else;
