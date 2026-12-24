@@ -82,6 +82,7 @@
 "R/review.R",".review_ard_sheets"
 "R/review.R",".review_finish"
 "R/review.R",".review_flat"
+"R/review.R",".review_kind_names"
 "R/review.R",".review_rows"
 "R/review.R",".review_source"
 "R/review.R",".row_note"
