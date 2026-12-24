@@ -182,7 +182,7 @@
 # it; the data are read only for the pairs above, each dataset once
 .check_n_rows <- function(study, adam, ids, get_df = NULL) {
   if (is.null(adam) || isFALSE(adam) || is.null(study$dir)) return(.check_rows())
-  x <- tryCatch(suppressMessages(suppressWarnings(.ard_spec_of_study(study, any_record = FALSE)$spec)),
+  x <- tryCatch(suppressMessages(suppressWarnings(.check_ard_spec(study))),
                 error = function(e) NULL)
   if (is.null(x)) return(.check_rows())
   pairs <- .n_count_pairs(x, ids)

@@ -60,14 +60,14 @@ lstb_resolve <- function(...) {
 lstb_fns <- function(r) vapply(r$content, function(i) i$fn, "")
 lstb_item <- function(r, fn) r$content[[match(fn, lstb_fns(r))]]$args
 
-test_that("l_records: from and columns are required", {
+test_that("SR0799 l_records: from and columns are required", {
   rep <- function(tpl) list(id = "X", kind = "listing",
                             template = c(list(name = "tflspec_v1/l_records"), tpl))
-  expect_error(tfl_template_resolve(rep(list(columns = list(list(vars = "USUBJID"))))), "needs from")
-  expect_error(tfl_template_resolve(rep(list(from = "ADAE"))), "needs columns")
+  expect_error(tfl_template_resolve(rep(list(columns = list(list(vars = "USUBJID"))))), "tflspec_v1/l_records needs from", fixed = TRUE)
+  expect_error(tfl_template_resolve(rep(list(from = "ADAE"))), "tflspec_v1/l_records needs columns", fixed = TRUE)
 })
 
-test_that("l_records resolves: no analysis, the rows' add and arrange, one listing_col a column", {
+test_that("SR0782 SR0784 SR0786 SR0877 l_records resolves: no analysis, the rows' add and arrange, one listing_col a column", {
   r <- lstb_resolve(subject_vars = c("AGE", "SEX"), sort = c("USUBJID", "-ASTDT"))
   expect_null(r$ard$analyses)
   # (its style: the one its chain extends, canon 12-01 :524)
@@ -92,7 +92,7 @@ test_that("l_records resolves: no analysis, the rows' add and arrange, one listi
   expect_false("plan_empty" %in% lstb_fns(lstb_resolve(empty_text = tfl_unset())))
 })
 
-test_that("l_records: by divides the listing, by page or by block", {
+test_that("SR0790 SR0791 SR0792 l_records: by divides the listing, by page or by block", {
   r <- lstb_resolve(by = "TRT01A", sort = "USUBJID")
   expect_identical(as.character(unlist(r$ard$analysis_data[[2L]]$arrange)), c("TRT01A", "USUBJID"))
   expect_identical(lstb_fns(r), c("plan_listing", "plan_hide", "plan_empty", "plan_paginate_rows"))
@@ -224,7 +224,7 @@ lstb_folder <- function(root, name) {
   st
 }
 
-test_that("the listing template extends page_small; the series names no style", {
+test_that("SR0783 the listing template extends page_small; the series names no style", {
   f <- system.file("series", "tflspec_v1", "templates", "l_records.yml", package = "tflspec")
   y <- readLines(f, warn = FALSE)
   expect_true("extends: page_small" %in% y)

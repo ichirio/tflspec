@@ -151,6 +151,12 @@
   # analysis's formats reads, R/format_sets.R)
   ard$format_sets <- .study_format_sets(study)
   spec <- .tfl_ard_spec(ard, blank_notes = FALSE)
+  codelists <- .report_codelists(study, outs, b$table$codelists, output_id)
+  # (a nested variable's missing row: the parent's level as the table prints it,
+  # as the code the data hold)
+  if ("missing_under" %in% names(spec$analyses)) {
+    spec$analyses$missing_under <- .missing_under_codes(spec$analyses, .study_codelists(study), codelists)
+  }
   # (the study's ADaM metadata, for the datasets of its catalog: the levels
   # study$adam has, which the program's own reads put on too, and its
   # fingerprint counts)
@@ -161,8 +167,7 @@
   if (length(no_ard)) spec$no_ard <- no_ard
   # (the figures: their program makes the values and the models it draws)
   spec$figures <- .fig_ids(outs)
-  list(spec = spec, codelists = .report_codelists(study, outs,
-                               b$table$codelists, output_id))
+  list(spec = spec, codelists = codelists)
 }
 
 # The ARD definition and code lists the data part of the report `output` is
@@ -271,7 +276,8 @@
     # (BIGN's own groups, a page variable (`page_by`), come first: each
     # page has its subjects with a record)
     bg <- if (nrow(big)) trimws(strsplit(col(big, "by")[1L], "[,|]")[[1L]]) else character()
-    bg <- bg[!is.na(bg) & nzchar(bg)]
+    # (`by: []` -- no columns, said so -- is stored as "(none)": no group of BIGN's)
+    bg <- bg[!is.na(bg) & nzchar(bg) & !tolower(bg) %in% c("none", "(none)")]
     if (length(bg)) by <- paste(c(bg, by[!is.na(by)]), collapse = " | ")
     # (the analysis's row: its data, set and condition as they are)
     new <- first

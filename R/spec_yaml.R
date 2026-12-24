@@ -43,7 +43,7 @@
 #' @param from Where an item came from: `"own"`, `"defaults"`,
 #'   `"pattern:<name>"`, `"style:<name>"`, `"template:<name>"`, `"force"`
 #'   (the study's rounding, `spec/options.yml` `rounding:`).
-#' @param when A template report's own card only: the card's `when:` (plan 18),
+#' @param when A template report's own card only: the card's `when:`,
 #'   placed when the template's param holds.  `"{x}"` or a named list of one
 #'   (`list(x = value)`), as written; `tfl_template_resolve()` checks it.
 #' @param id The report's id (letters, digits, `.`, `_`, `-`); the file is
@@ -85,7 +85,7 @@
 #'   (`"tflspec_v1/t_summary"`, `<series>/<name>`: a layout or a
 #'   style; several definitions of one series as a vector, a page style
 #'   and a look: `c("tflspec_v1/page_standard",
-#'   "tflspec_v1/style_table")`) or a registered template's, its arguments beside the name (or
+#'   "tflspec_v1/style_table")`) or another template's, its arguments beside the name (or
 #'   as `args = list(...)`).  The report is the
 #'   template's chain folded with the report's own `data`, `analysis`,
 #'   `content` and `page` over it ([tfl_resolve_output()],
@@ -492,10 +492,27 @@ tfl_read_output <- function(path) {
 # yaml::read_yaml() with `.yaml_flow_tags()` applied to the file's text
 .yaml_read_file <- function(path, handlers = list()) {
   txt <- paste(.read_utf8(path), collapse = "\n")
+  # (in a pass over reports one at a time -- tfl_check_findings() -- a file
+  # whose text is the same is not read again: R/check_findings.R)
+  key <- if (isTRUE(.yaml_kept$on) && !length(handlers)) paste(path, rlang::hash(txt), .yaml_kept$opts)
+  if (!is.null(key) && !is.null(.yaml_kept$values[[key]])) return(.yaml_kept$values[[key]][[1L]])
   .yaml_tags_check(txt, path)
-  .yaml_load(.yaml_flow_tags(txt), handlers, label = path,
-             template_text = function(p, top) .yaml_template_text(p, top, path))
+  v <- .yaml_load(.yaml_flow_tags(txt), handlers, label = path,
+                  template_text = function(p, top) .yaml_template_text(p, top, path))
+  if (!is.null(key)) {
+    if (length(.yaml_kept$values) > 3000L) .yaml_kept$values <- list()
+    .yaml_kept$values[[key]] <- list(v)
+  }
+  v
 }
+
+# The files read in such a pass, by path, text and the `tflspec.*` options (a
+# read depends on nothing else); it lives as long as the session, and is
+# bounded
+.yaml_kept <- new.env(parent = emptyenv())
+.yaml_kept$on <- FALSE
+.yaml_kept$opts <- ""
+.yaml_kept$values <- list()
 
 # -- numbers written without quotes -------------------------------------------
 # YAML reads 14.10 as 14.1, 0123 as the octal 83 and 1.0 as 1.  A number

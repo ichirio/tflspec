@@ -64,7 +64,7 @@ tr_reports <- function() {
       "    where: !r PARAMCD == \"TTSKIN\"", "    add: [TRT01A, SEX]",
       "template:", "  name: tflspec_v1/f_forest_hr", "  param: OS", "  by: TRT01A",
       "  conditions:", "    - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}",
-      "  ref: Control", "  comparison: Drug X"))
+      "  ref_group: Control", "  compare: [Drug X]"))
   )
 }
 
@@ -185,7 +185,7 @@ test_that("the fill: braces, splicing, NULL drops a key", {
   expect_identical(f("{p} {n}", env, shadow = "n"), "{p} {n}")
 })
 
-test_that("tfl_series_list() lists the sources", {
+test_that("SR0276 tfl_series_list() lists the sources", {
   sl <- tfl_series_list()
   expect_true("tflspec_v1" %in% sl$name)
   expect_identical(names(sl), c("name", "label", "released", "path", "source"))

@@ -106,14 +106,28 @@ adam_codes <- function(codelist, meta = study$adam_meta) {
 # value is missing in the table (over the whole table, not by group): `x` as
 # it is when none is (SR1378).  `group`: the rows that are in a group
 # (in_group()); a missing value of a subject no group counts is not the
-# table's.
+# table's.  `only`: the rows the missing row is of (level_rows()): a
+# variable that sits under one level of another is missing only for the
+# subjects of that level; a missing value elsewhere stays missing, not counted.
 #   missing_level(SEX, "Missing", in_group(TRT01A))
-missing_level <- function(x, label = "Missing", group = NULL) {
-  if (!anyNA(if (is.null(group)) x else x[group %in% TRUE])) return(x)
+missing_level <- function(x, label = "Missing", group = NULL, only = NULL) {
+  miss <- is.na(x)
+  if (!is.null(only)) miss <- miss & only %in% TRUE
+  if (!any(if (is.null(group)) miss else miss & group %in% TRUE)) return(x)
   lv <- if (is.factor(x)) levels(x) else sort(unique(as.character(x[!is.na(x)])))
   x <- as.character(x)
-  x[is.na(x)] <- label
+  x[miss] <- label
   factor(x, levels = unique(c(lv, label)))
+}
+
+# The rows of a parent variable that are at one level, the level given as
+# the table prints it (its label in the code list) or as the data hold it
+# (the code): TRUE where `x` is that level.  `codelist`: the study's list of
+# the variable, codes as names and labels as values (NULL: none).
+#   level_rows(EOSSTT, "Discontinued", study$codelists[["EOSSTT"]])
+level_rows <- function(x, level, codelist = NULL) {
+  codes <- c(level, if (!is.null(names(codelist))) names(codelist)[codelist %in% level])
+  as.character(x) %in% codes
 }
 
 # The rows that have a group: no missing value (or blank) in any of the
@@ -361,7 +375,7 @@ tfl_check_groups <- function(data, by, min = 2, why = NULL) {
 # step of a data row's pipe before an analysis against a reference group
 # (f_forest_hr's hazard ratios).
 #   adtte |> tfl_check_ref("TRT01A", "Control")
-tfl_check_ref <- function(data, by, ref, arg = "ref", what = "reference group") {
+tfl_check_ref <- function(data, by, ref, arg = "ref", what = "reference group", compare = NULL, one_other = FALSE) {
   if (!is.data.frame(data)) stop("tfl_check_ref(): `data` is a data frame.", call. = FALSE)
   if (!is.character(by) || length(by) != 1L || !by %in% names(data)) {
     stop("tfl_check_ref(): `by` is the name of a column of `data`.", call. = FALSE)
@@ -375,7 +389,130 @@ tfl_check_ref <- function(data, by, ref, arg = "ref", what = "reference group") 
     stop(sprintf("Give the %s in `%s`: the groups of %s in the data are %s.",
                  what, arg, by, if (length(g)) paste(g, collapse = ", ") else "none"), call. = FALSE)
   }
+  # (the groups compared with it: groups of the data, and not the reference itself)
+  if (length(compare)) {
+    cmp <- as.character(unlist(compare))
+    miss <- cmp[!cmp %in% g]
+    if (length(miss) || r %in% cmp) {
+      stop(sprintf("Give the comparison groups in `compare`: %s. The groups of %s in the data are %s; the control group is %s.",
+                   if (length(miss)) sprintf("%s %s not a group of the data", paste(miss, collapse = ", "), if (length(miss) == 1L) "is" else "are")
+                   else sprintf("%s is the control group itself", r),
+                   by, paste(g, collapse = ", "), r), call. = FALSE)
+    }
+  }
+  if (isTRUE(one_other)) {
+    # (the reference group and the one other group; with more, a stop that
+    # names them -- the groups compared are written in `compare`)
+    other <- setdiff(levels(droplevels(as.factor(data[[by]]))), r)
+    if (length(other) > 1L) {
+      stop(sprintf("Write the group compared with the control group in `compare`: the groups of %s in the data are %s.",
+                   by, paste(c(r, other), collapse = ", ")), call. = FALSE)
+    }
+    return(data[data[[by]] %in% c(r, other), , drop = FALSE])
+  }
   data
+}
+
+# ---- subjects in more than one group (a pooled group: the subjects of two
+# doses once more, as the group "Drug A 10 + 20 mg") ----
+
+# The subjects' data as they are when each subject stands once in each of
+# its groups (the columns `by` the data have), else a stop.
+#   adsl_sub |> one_row_a_group("USUBJID", "TRT01A")
+one_row_a_group <- function(data, id, by = character()) {
+  k <- as.data.frame(data)[c(id, intersect(by, names(data)))]
+  twice <- duplicated(k)
+  if (any(twice)) {
+    stop(sprintf("The subjects' data have %d subject(s) twice in the same group%s, the first %s %s: a subject stands once in each group.",
+                 length(unique(k[[id]][twice])), if (ncol(k) > 1L) paste0(" (", paste(names(k)[-1L], collapse = ", "), ")") else "",
+                 id, as.character(k[[id]][twice][1L])), call. = FALSE)
+  }
+  data
+}
+
+# TRUE for the rows of a subject's first group, FALSE for those of its later
+# ones, the groups as `subjects` has them: a condition, for what counts all
+# the groups together (the Total), each subject once.  The first argument
+# after `subjects` is the subject's column, then the groups'.
+#   dplyr::filter(rec_sub, first_group(adsl_sub, USUBJID, TRT01A))
+first_group <- function(subjects, ...) {
+  nm <- vapply(as.list(substitute(list(...)))[-1L], as.character, "")
+  v <- lapply(list(...), as.character)
+  s <- as.data.frame(subjects)
+  if (!all(nm %in% names(s))) return(rep(TRUE, length(v[[1L]])))
+  s <- lapply(s[nm], as.character)
+  has <- Reduce(`&`, lapply(s[-1L], function(x) !is.na(x) & nzchar(x)), !is.na(s[[1L]]))
+  s <- unique(as.data.frame(s, stringsAsFactors = FALSE)[has, , drop = FALSE])
+  key <- function(x) do.call(paste, c(unname(as.list(x)), sep = "\r"))
+  !key(v) %in% key(s[duplicated(s[[1L]]), , drop = FALSE])
+}
+
+# The records as they are when each subject of several groups has its records
+# in all of them, else a stop: a step that keeps one record a subject
+# (dplyr::distinct(USUBJID, PARAMCD)) keeps the first group's, and the
+# others would count 0.
+#   rec_sub |> dplyr::distinct(...) |> groups_left(adsl_sub, "USUBJID", "TRT01A")
+groups_left <- function(data, subjects, id, by) {
+  by <- intersect(by, intersect(names(data), names(subjects)))
+  if (!length(by) || !nrow(data)) return(data)
+  one <- function(x) unique(as.data.frame(lapply(as.data.frame(x)[c(id, by)], as.character), stringsAsFactors = FALSE))
+  s <- one(subjects)
+  d <- one(data)
+  n <- function(x) table(factor(x[[id]], levels = unique(s[[id]])))
+  short <- n(d) > 0 & n(d) < n(s)
+  if (any(short)) {
+    stop(sprintf("The records of %d subject(s) are left in one of their groups only: a step that keeps one record a subject (distinct(), slice()) names the group too, e.g. dplyr::distinct(%s, %s, PARAMCD, .keep_all = TRUE).",
+                 sum(short), id, paste(by, collapse = ", ")), call. = FALSE)
+  }
+  data
+}
+
+# Stops when a subject stands in more than one group of `data`: one test of
+# all the groups takes them as different subjects.
+#   one_group_each(adtte_cmp, "USUBJID", "TRT01P", "LOGRANK")
+one_group_each <- function(data, id, by, what = "The test") {
+  by <- intersect(by, names(data))
+  if (!length(by) || !id %in% names(data)) return(invisible(data))
+  g <- unique(as.data.frame(lapply(as.data.frame(data)[c(id, by)], as.character), stringsAsFactors = FALSE))
+  g <- g[!is.na(g[[2L]]), , drop = FALSE]
+  if (anyDuplicated(g[[1L]])) {
+    stop(sprintf("%s: one test of all the groups of %s, and %d subject(s) stand in more than one of them (a pooled group): its p-value would count them as different subjects. Leave the p-value out (f_km: summary_stats without pvalue; the hazard ratios against ref_group compare two groups at a time), or keep groups that share no subject.",
+                 what, paste(by, collapse = ", "), length(unique(g[[1L]][duplicated(g[[1L]])]))), call. = FALSE)
+  }
+  invisible(data)
+}
+
+# BIGN with the number of the subjects of all its groups together, each
+# counted once, as the statistic N_once (a page's own with `page`), when a
+# subject stands in more than one group; else BIGN as it is.
+total_n_once <- function(ard, data, id, by, page = NULL) {
+  d <- as.data.frame(data)
+  ok <- Reduce(`&`, lapply(d[by], function(x) !is.na(x) & nzchar(as.character(x))), rep(TRUE, nrow(d)))
+  d <- d[ok, , drop = FALSE]
+  if (!anyDuplicated(d[[id]])) return(ard)
+  gk <- grep("^group[0-9]+$", names(ard), value = TRUE)
+  pg <- rep(NA_character_, nrow(ard))
+  for (g in if (!is.null(page)) gk) {
+    on <- as.character(ard[[g]]) %in% page
+    pg[on] <- vapply(ard[[paste0(g, "_level")]][on], function(x) as.character(x[[1L]]), "")
+  }
+  add <- ard[ard$stat_name %in% "n", , drop = FALSE]
+  at <- pg[ard$stat_name %in% "n"]
+  add$stat_name <- "N_once"
+  add$stat_label <- "Subjects of all the groups, each once"
+  add$stat <- lapply(at, function(p) length(unique(if (is.na(p)) d[[id]] else d[[id]][as.character(d[[page]]) %in% p])))
+  out <- dplyr::bind_rows(ard, add)
+  class(out) <- class(ard)
+  out
+}
+
+# Stops when a table's rows are in the order of all the columns' total and a
+# subject stands in more than one column (BIGN's N_once).
+stop_sorted_twice <- function(ard) {
+  if (any(ard$analysis_id %in% "BIGN" & ard$stat_name %in% "N_once")) {
+    stop("The rows are in the order of the total of all the columns, and a pooled group's subjects are in two of them: name the column the order is of (t_hierarchy: sort_column), or show the Total column (total: true), whose order is used.", call. = FALSE)
+  }
+  invisible(ard)
 }
 
 # The data without the rows that have no group: a missing value in any of the
@@ -422,8 +559,9 @@ post_missing_level <- function(x, label = "Missing", group = NULL) {
 
 # The subject data of a table paged by a subject variable (`page_by`): the
 # variable is one row a subject, else the table stops and names it; the
-# subjects with no value get the last level, `label`.
-page_subjects <- function(data, var, label = "Missing") {
+# subjects with no value get the last level, `label`.  `groups`: a subject may
+# have a row for each of its groups (one_row_a_group() checks them).
+page_subjects <- function(data, var, label = "Missing", groups = FALSE) {
   if (!var %in% names(data)) {
     stop(sprintf("page_by: %s is not a variable of the subject data", var), call. = FALSE)
   }
@@ -432,7 +570,7 @@ page_subjects <- function(data, var, label = "Missing") {
     v <- as.character(data[[var]])
     n <- tapply(v, data[[id]], function(x) length(unique(x)))
     rows <- tabulate(match(data[[id]], unique(data[[id]])))
-    if (any(n > 1L) || any(rows > 1L)) {
+    if (any(n > 1L) || (!groups && any(rows > 1L))) {
       stop(sprintf(paste0("page_by: %s is not one row a subject in the subject data (a subject has ",
                           "more than one row or value); a page variable is one value a subject"), var),
            call. = FALSE)
@@ -854,6 +992,31 @@ ard_regression_checked <- function(data, formula, ..., .row = NULL, .all = data,
   out
 }
 
+# The log-rank test of the groups, or -- with `.pairs`, a reference level and
+# three groups or more in the group term -- one test of each other group
+# against it, from the records of those two groups only (the strata as in the
+# model), each with its group in `variable_level` and the reference in `ref_level`.  Two groups: the test as it
+# is.  No adjustment for the several tests.
+#   data |> ard_survdiff_pairs(formula = Surv(AVAL, CNSR == 0) ~ TRT01P, .pairs = "Placebo")
+ard_survdiff_pairs <- function(data, formula, ..., .pairs = NULL) {
+  fit <- function(d) cardx::ard_survival_survdiff(d, formula = formula, ...)
+  if (!length(.pairs)) return(fit(data))
+  by <- Find(function(v) v %in% names(data) && (is.factor(data[[v]]) || is.character(data[[v]])),
+             attr(stats::terms(formula), "term.labels"))
+  g <- if (length(by)) as.character(data[[by]])
+  others <- if (length(by) && .pairs %in% g) setdiff(unique(g[!is.na(g)]), .pairs)
+  # (one group or more besides the reference: the groups are named in the ARD)
+  if (length(others) < 1L) return(fit(data))
+  if (is.factor(data[[by]])) others <- intersect(levels(data[[by]]), others) else others <- sort(others)
+  parts <- lapply(others, function(o) {
+    r <- fit(droplevels(data[g %in% c(.pairs, o), , drop = FALSE]))
+    r$variable_level <- rep(list(o), nrow(r))
+    r$ref_level <- rep(list(.pairs), nrow(r))
+    r
+  })
+  do.call(cards::bind_ard, c(parts, list(.distinct = FALSE, .quiet = TRUE)))
+}
+
 # The rows of a group no record fell in dropped: a group a code list
 # names that the data does not have (the baseline visit in the change's
 # records, whose level the code list put back) has N = 0 and nothing else;
@@ -1253,7 +1416,9 @@ ard_hierarchical_or_none <- function(data, ..., events = NULL) {
 # Total's subjects).  A row of the subjects (`from` "adsl_sub") has no events
 # of its own: it gets no `events` row, so its events cells stay empty.
 #   ard |> ard_event_count(data, from = "rec_sub", label = "Events")
-ard_event_count <- function(ard, data, from = "rec_sub", label = "Events") {
+# `once`: which records the Total (a row of none of the `groups`) counts
+# (first_group(): a subject in two groups has its records in both).
+ard_event_count <- function(ard, data, from = "rec_sub", label = "Events", once = TRUE, groups = character()) {
   one <- function(x) vapply(x, function(v)
     if (length(v) && !is.na(v[[1L]])) as.character(v[[1L]]) else NA_character_, "")
   gk <- grep("^group[0-9]+$", names(ard), value = TRUE)
@@ -1277,6 +1442,7 @@ ard_event_count <- function(ard, data, from = "rec_sub", label = "Events") {
       for (j in seq_along(gk)) {
         if (!is.na(ard[[gk[j]]][i]) && by[j] %in% names(data)) on <- on & as.character(data[[by[j]]]) %in% lev[[j]][i]
       }
+      if (length(groups) && !any(vapply(gk, function(k) as.character(ard[[k]][i]) %in% groups, NA))) on <- on & once
       sum(on, na.rm = TRUE)
     }, 0)
     ev <- ard[at, , drop = FALSE]
@@ -1454,20 +1620,31 @@ ard_hierarchical_worst <- function(data, variables, worst, denominator, id, by =
 # row) or of the `subjects` method (a condition): the difference's rows,
 # the counts' rows dropped (a subjects' difference is context
 # "diff_subjects").  A row an arm has no n for counts 0 there; an arm whose
-# N is 0 or missing gives NA, no error.  `arms`: two
-# levels of the by column, the first minus the second.  method "newcombe":
+# N is 0 or missing gives NA, no error.  `ref_group`: the control group, a
+# level of the by column; `compare`: the group compared with it (one for
+# now): the difference is `compare` minus `ref_group`.  Not written: with two
+# groups the other one; with three or more groups a stop that names them.
+# method "newcombe":
 # Newcombe's hybrid score interval (ratesci::moverci(type = "wilson"), the
 # MOVER-Wilson interval).  The rows are cards::diff_ard_hierarchical()'s
 # (the by column taken off, the groups after it one number down; context
 # "diff_hierarchical", stat_name estimate) and its interval, conf.low and
 # conf.high -- proportions, as p is.  A table reads them as a comparison
 # column (rtfreporter's plan_compare()).
-#   ard |> ard_risk_diff(c("Drug X", "Placebo"))
-ard_risk_diff <- function(ard, arms, method = "newcombe", conf_level = 0.95, page = NULL) {
+#   ard |> ard_risk_diff("Placebo", "Drug X")
+ard_risk_diff <- function(ard, ref_group, compare = NULL, method = "newcombe", conf_level = 0.95, page = NULL) {
   method <- match.arg(method, "newcombe")
-  arms <- as.character(arms)
-  if (length(arms) != 2L) {
-    stop("ard_risk_diff(): `arms` is two levels of the by column, the first minus the second.",
+  ref_group <- as.character(ref_group)
+  compare <- if (length(compare)) as.character(compare)
+  if (length(ref_group) != 1L || is.na(ref_group)) {
+    stop("ard_risk_diff(): `ref_group` is the control group, one level of the by column.", call. = FALSE)
+  }
+  if (length(compare) > 1L) {
+    stop("ard_risk_diff(): `compare` is one group for now (one comparison); ", length(compare), " are given.",
+         call. = FALSE)
+  }
+  if (length(compare) && identical(compare, ref_group)) {
+    stop("ard_risk_diff(): `compare` (", compare, ") is the control group itself; name another group.",
          call. = FALSE)
   }
   if (!requireNamespace("ratesci", quietly = TRUE)) {
@@ -1487,7 +1664,9 @@ ard_risk_diff <- function(ard, arms, method = "newcombe", conf_level = 0.95, pag
   # (one input for both kinds of rows: a row's key, its groups, its n and
   # its N -- the nested counts' rows and the subjects' rows, SR1012)
   on <- (ard$context %in% "hierarchical" | kinds$subjects) & ard$stat_name %in% c("n", "N", "p")
-  has <- vapply(gk, function(k) all(arms %in% one(ard[[paste0(k, "_level")]][on])), NA)
+  # (the groups asked for: the control group and, if written, the one compared)
+  need <- c(compare, ref_group)
+  has <- vapply(gk, function(k) all(need %in% one(ard[[paste0(k, "_level")]][on])), NA)
   if (!any(on)) {
     # (no hierarchical row left -- no record, or min_pct dropped all: no
     # difference's row; the table shows its empty_text)
@@ -1502,11 +1681,23 @@ ard_risk_diff <- function(ard, arms, method = "newcombe", conf_level = 0.95, pag
   }
   if (!any(has)) {
     lv <- unique(stats::na.omit(one(ard[[paste0(gk[1L], "_level")]][on])))
-    stop("ard_risk_diff(): ", paste(arms, collapse = " and "), " are not both levels of the ",
-         "by column (", paste(lv, collapse = ", "), ").", call. = FALSE)
+    stop("ard_risk_diff(): ", paste(need, collapse = " and "), if (length(need) > 1L) " are not both" else " is not",
+         if (length(need) > 1L) " levels" else " a level", " of the by column (", paste(lv, collapse = ", "), ").", call. = FALSE)
   }
   byk <- gk[has][1L]
   byl <- paste0(byk, "_level")
+  if (!length(compare)) {
+    # (not written: the other group of two; three or more are named)
+    lv <- unique(stats::na.omit(one(ard[[byl]][on & !is.na(ard[[byk]])])))
+    other <- setdiff(lv, ref_group)
+    if (length(other) != 1L) {
+      stop("ard_risk_diff(): write the group compared with the control group (", ref_group, ") in `compare`: ",
+           if (length(other)) paste0("the groups of the by column are ", paste(c(ref_group, other), collapse = ", "))
+           else "the by column has no other group", ".", call. = FALSE)
+    }
+    compare <- other
+  }
+  arms <- c(compare, ref_group)
   d <- ard[on & !is.na(ard[[byk]]), , drop = FALSE]
   arm <- one(d[[byl]])
   d <- d[arm %in% arms, , drop = FALSE]
@@ -1677,6 +1868,10 @@ bign_values <- function(ard, labels = NULL, total = NULL, page = NULL) {
   has <- "analysis_id" %in% names(ard) && any(as.character(ard[["analysis_id"]]) %in% "BIGN")
   if (!has && is.data.frame(kept)) ard <- kept
   if (!all(c("analysis_id", "stat_name", "stat") %in% names(ard))) return(NULL)
+  # (subjects in more than one group: the Total's N counts each once,
+  # total_n_once())
+  once <- ard[as.character(ard$analysis_id) %in% "BIGN" &
+                as.character(ard$stat_name) %in% "N_once", , drop = FALSE]
   b <- ard[as.character(ard$analysis_id) %in% "BIGN" &
              as.character(ard$stat_name) %in% "n", , drop = FALSE]
   if (!nrow(b)) return(NULL)
@@ -1769,7 +1964,13 @@ bign_values <- function(ard, labels = NULL, total = NULL, page = NULL) {
   # (the Total's N: of the subjects its column counts.  With several column variables a
   # subject with no value of one is in no column and not in the Total, so it is the sum
   # of the deepest cells, the denominator of the Total's %; one variable: the groups' sum)
-  tot_n <- function(arms, cl) {
+  tot_n <- function(arms, cl, pg = NULL) {
+    if (nrow(once)) {
+      on <- if (is.null(pg)) rep(TRUE, nrow(once)) else Reduce(`|`, lapply(
+        grep("^group[0-9]+$", names(once), value = TRUE), function(g) as.character(once[[g]]) %in% page &
+          vapply(once[[paste0(g, "_level")]], function(x) if (length(x)) as.character(x[[1L]]) else "", "") %in% pg))
+      return(as.numeric(unlist(once$stat))[on][1L])
+    }
     deep <- if (k > 1L && length(cl)) cl[lengths(strsplit(names(cl), "____", fixed = TRUE)) == k] else NULL
     if (length(deep)) sum(deep) else sum(arms)
   }
@@ -1811,7 +2012,7 @@ bign_values <- function(ard, labels = NULL, total = NULL, page = NULL) {
       pv <- unique(pl[keep][i])
       cl <- if (!is.null(cells) && length(pv) == 1L) cells[!is.na(cpage) & cpage == pv]
       if (is.character(total) && length(total) == 1L && !is.na(total) && nzchar(total) && !total %in% names(v)) {
-        v <- c(v, stats::setNames(tot_n(v, cl), total))
+        v <- c(v, stats::setNames(tot_n(v, cl, pv), total))
         if (k > 1L) v <- c(v, stats::setNames(v[[total]], paste(rep(total, k), collapse = "____")))
       }
       if (!is.null(cl)) {

@@ -17,8 +17,9 @@
 #' * `note`: the program is written all the same -- an argument the
 #'   installed cards / cardx does not know, a version to look at.
 #'
-#' A report with no `error` and no `warning` row is OK: its code is
-#' written (whether the report is right is another matter).  What the AI
+#' A report with no `error` and no `warning` row has its program written
+#' (with `build = FALSE` the check does not run it, and does not read the
+#' data: a wrong variable or value shows only in a build, `build = TRUE`).  What the AI
 #' marked to confirm (`ai: confirm`, `tflplanner::tfl_ai_confirm()`) is a row of level
 #' `check`, apart from the three: it does not keep a report from being
 #' adopted.  [tfl_check_reports()] gives the three levels a report at a
@@ -139,7 +140,7 @@
 #'   row naming the data row.
 #'
 #'   A key a file does not take (`study.yml`, a report file, `defaults.yml`'s
-#'   `options.yml`: the closed list, spec-keys-v2) is an `error` row of part
+#'   `options.yml`: the closed list) is an `error` row of part
 #'   `"file"`, its item the file and the key's path (`study.yml: settings:
 #'   rouding`), its message what to write instead; the study is checked as
 #'   read without it, and a report with one is not checked further.
@@ -201,6 +202,10 @@
 #' @export
 tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, tokens = NULL,
                            standards = NULL) {
+  # (tfl_check_findings() asks for the study's own rows for the reports it is
+  # given, once, and takes the rows with their rule and the reports read:
+  # R/check_findings.R)
+  study_wide <- .check_run$study_wide %||% is.null(output_id)
   # (the study's reports read once for the whole check, not again for each
   # report: R/outputs_once.R)
   if (.outputs_once_open()) on.exit(.outputs_once_close(), add = TRUE)
@@ -238,7 +243,7 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
   ck_cat <- list(statistics = std$standards$ard_statistics %||% .series_part("statistics"),
                  methods = std$standards$ard_methods %||% .series_part("methods"))
   rows <- list(.check_rows(), key_rows, std$rows)
-  if (is.null(output_id)) rows[[length(rows) + 1L]] <- .spec_key_type_study_rows(study$dir)
+  if (study_wide) rows[[length(rows) + 1L]] <- .spec_key_type_study_rows(study$dir)
   add <- function(...) rows[[length(rows) + 1L]] <<- .check_rows(...)
   one <- function(x) .ai_one_line(conditionMessage(x))
 
@@ -249,9 +254,10 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
   out_dir <- if (!is.null(study$dir)) .outputs_dir(study$dir)
   if (!is.null(out_dir) && dir.exists(out_dir)) {
     for (f in list.files(out_dir, "\\.ya?ml$", recursive = TRUE, full.names = TRUE)) {
-      r <- tryCatch(tfl_read_output(f), error = function(e) e)
+      fr <- .check_file_read(f)
+      r <- fr$output
       # (a value that is not of its key's type: a row, R/spec_key_types.R)
-      rows[[length(rows) + 1L]] <- .spec_key_type_rows(f, "report", sub("\\.ya?ml$", "", basename(f)))
+      rows[[length(rows) + 1L]] <- fr$type_rows
       if (inherits(r, "error")) {
         id <- sub("\\.ya?ml$", "", basename(f))
         bad <- c(bad, id)
@@ -274,7 +280,7 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
       if (inherits(r, "tfl_output")) r <- list(r)
       # (a table's `data:` written as a map: the check's error, spec
       # 1-12-7-2 SR1339 -- its reader keeps it until #1394 moves it)
-      if (.file_data_is_map(f)) {
+      if (fr$data_is_map) {
         add(output_id = sub("\\.ya?ml$", "", basename(f)), part = "data", item = "data",
             level = "error", message = .data_map_check_text)
       }
@@ -298,6 +304,12 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
       }
     }
   }
+  # (reports the caller holds, not saved: in place of the files' of their ids)
+  ov <- .outputs_once$override
+  if (length(ov)) {
+    outs[names(ov)] <- ov
+    bad <- setdiff(bad, names(ov))
+  }
   ids <- output_id %||% c(names(outs), bad)
   miss <- setdiff(ids, c(names(outs), bad))
   if (length(miss)) {
@@ -312,7 +324,8 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
   # lists name one cannot be resolved, and its other checks would stop on it
   refs <- tfl_check_study_refs(study, outs[setdiff(ids, bad)])
   unresolved <- attr(refs, "unresolved")
-  rows[[length(rows) + 1L]] <- refs[c("output_id", "part", "item", "level", "message")]
+  rows[[length(rows) + 1L]] <- cbind(refs[c("output_id", "part", "item", "level", "message")],
+                                           rule = rep(NA_character_, nrow(refs)))
   # (the reports whose header shows BIGN's N, .bign_shown())
   n_shown <- character()
 
@@ -326,7 +339,7 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
   # the study's own `!r` values that do not read (study.yml, defaults.yml,
   # data.yml), on a full check only (R/check_spec_r_parse.R)
   wks <- .check_rows()
-  if (is.null(output_id)) {
+  if (study_wide) {
     rows[[length(rows) + 1L]] <- wks <- .r_walk_study(study)
     dd <- study$data %||% list()
     for (m in c(.blank_entry_notes(dd$populations, c("where", "derive")),
@@ -344,8 +357,9 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
           level = sp$level[i], message = sp$message[i])
     }
     # a study code list named like an ADaM column adam_meta does not map:
-    # study$adam has no levels of it (the name is not a mapping)
-    for (w in .study_list_unmapped(study)) {
+    # study$adam has no levels of it (the name is not a mapping).  It reads the
+    # datasets' columns: not with `adam = FALSE`, which reads no data
+    for (w in if (is.null(adam) || isFALSE(adam)) list() else .study_list_unmapped(study)) {
       add(output_id = NA_character_, part = "study", item = paste0("codelists: ", w$list),
           level = "warning", message = w$message)
     }
@@ -441,6 +455,8 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
           level = "error", message = one(ro))
       next
     }
+    # (a package its program needs and this PC lacks, R/needs_package.R)
+    rows[[length(rows) + 1L]] <- .needs_check_rows(ro, id)
     # (a token its page says that has no value: the code cannot be written)
     miss <- .page_missing_tokens(ro$page %||% list(), ro$tokens, .report_page_value_cols(ro))
     if (nrow(miss)) {
@@ -520,6 +536,8 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
     # template's default, t_dm_baseline's value_labels -- is checked as its
     # value, the study's list, as the program's setup and tfl_content_run()
     # have it: R the check would refuse in a slot of texts)
+    # (the schema's names once for the report, not for each card)
+    schema_names <- names(tfl_schema())
     for (it in .content_to_check(ro)) {
       p <- tfl_schema_check(it)
       if (nrow(p) && identical(it$fn, "plan_cells") && length(groups)) {
@@ -542,7 +560,7 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
       # The schema's `tflspec` functions, theme_tfl() and scale_*_tfl(), are
       # the study's figure setup's, no package's: not looked up)
       fn <- it$fn %||% ""
-      pkg <- if (fn %in% names(tfl_schema())) tfl_schema(fn)$package %||% "rtfreporter" else ""
+      pkg <- if (fn %in% schema_names) tfl_schema(fn)$package %||% "rtfreporter" else ""
       if (!grepl("::", fn, fixed = TRUE) && nzchar(pkg) && !identical(pkg, "tflspec") &&
           !nrow(p[p$level == "error", , drop = FALSE])) {
         m <- .pkg_fn_missing(paste0(pkg, "::", fn))
@@ -564,8 +582,12 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
   .series_fns_scope(sf_was)
   # (with the study's data, each dataset read once for the data checks: a
   # `!=` that drops the rows where the variable is NA)
+  # (the data checks' ARD definition: of these reports, built once)
+  .check_ard$ids <- setdiff(ids, bad)
+  .check_ard$value <- NULL
+  on.exit({ .check_ard$ids <- NULL; .check_ard$value <- NULL }, add = TRUE)
   get_df <- if (!is.null(adam) && !isFALSE(adam) && !is.null(study$dir)) .ne_na_reader(study, adam)
-  rows[[length(rows) + 1L]] <- .check_ne_na_rows(study, adam, setdiff(ids, bad), is.null(output_id),
+  rows[[length(rows) + 1L]] <- .check_ne_na_rows(study, adam, setdiff(ids, bad), study_wide,
                                                  get_df = get_df)
   # (and a table's header N and its counts: a column variable of two data that
   # differs for a subject, R/check_spec_n.R)
@@ -574,6 +596,8 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
   # (and an n of subjects that counts a subject more than once in a group,
   # R/check_spec_n_subjects.R)
   rows[[length(rows) + 1L]] <- .check_n_subject_rows(study, adam, setdiff(ids, bad), get_df = get_df)
+  # (and a nested variable that has a value outside the parent's level, R/check_spec_nest.R)
+  rows[[length(rows) + 1L]] <- .check_nest_rows(study, adam, setdiff(ids, bad), get_df = get_df)
   # (and a data row's subjects_by, a column of both data, R/check_spec_subjects_by.R)
   rows[[length(rows) + 1L]] <- .check_subjects_by_rows(study, adam, setdiff(ids, bad), get_df = get_df)
   # (and a column whose numeric partner is not one to one with it, which
@@ -600,10 +624,53 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
   attr(out, "versions") <- .check_versions()
   attr(out, "ids") <- ids
   attr(out, "kinds") <- kinds[intersect(ids, names(kinds))]
+  # (the rows' own rule, a K-number the check knows, and the reports as read
+  # are tfl_check_findings()'s, not the result's)
+  .check_run$last <- list(rows = out, reports = outs[intersect(ids, names(outs))])
+  out$rule <- NULL
   attr(out, "outputs_dir") <- if (!is.null(study$dir) && !is.null(out_dir)) {
     .check_rel_path(out_dir, study$dir)
   } else NA_character_
   out
+}
+
+# The ARD definition the data checks read: of the reports the run checks (and
+# the study's own rows), built once for the run -- not once for each data
+# check, and not of every report of the study.  Outside a run, the study's
+# whole as before.  An error is raised for each caller to take as it did.
+.check_ard <- new.env(parent = emptyenv())
+.check_ard$ids <- NULL
+.check_ard$value <- NULL
+.check_ard_spec <- function(study) {
+  if (is.null(.check_ard$ids)) return(.ard_spec_of_study(study, any_record = FALSE)$spec)
+  if (is.null(.check_ard$value)) {
+    .check_ard$value <- list(v = tryCatch(
+      .ard_spec_of_study(study, output_id = .check_ard$ids, any_record = FALSE)$spec,
+      error = function(e) e))
+  }
+  v <- .check_ard$value$v
+  if (inherits(v, "error")) stop(v)
+  v
+}
+
+# One report file as the check takes it: the report read (or the error), the
+# rows of its keys' types, and whether its `data:` is written as a map.  In a
+# pass over reports one at a time (tfl_check_findings()) a file whose text is
+# the same is not read again.
+.check_file_read <- function(f) {
+  one <- function() {
+    list(output = tryCatch(tfl_read_output(f), error = function(e) e),
+         type_rows = .spec_key_type_rows(f, "report", sub("\\.ya?ml$", "", basename(f))),
+         data_is_map = .file_data_is_map(f))
+  }
+  if (!isTRUE(.yaml_kept$on)) return(one())
+  key <- paste("file", f, rlang::hash(paste(.read_utf8(f), collapse = "\n")), .yaml_kept$opts)
+  v <- .yaml_kept$values[[key]]
+  if (!is.null(v)) return(v[[1L]])
+  v <- one()
+  if (length(.yaml_kept$values) > 3000L) .yaml_kept$values <- list()
+  .yaml_kept$values[[key]] <- list(v)
+  v
 }
 
 # A path from the study folder (as written, forward slashes), when under it
@@ -787,20 +854,21 @@ tfl_check_fix_text <- function(problems, language = "en", output_id = NULL) {
 }
 
 .check_rows <- function(output_id = character(), part = character(), item = character(),
-                        level = character(), message = character()) {
+                        level = character(), message = character(), rule = NA_character_) {
   n <- max(length(output_id), length(part), length(item), length(level), length(message))
   r <- function(x) if (length(x) == n) as.character(x) else rep(as.character(x), length.out = n)
   if (n == 0L) return(data.frame(output_id = character(), part = character(), item = character(),
-                            level = character(), message = character(), stringsAsFactors = FALSE))
+                            level = character(), message = character(), rule = character(),
+                            stringsAsFactors = FALSE))
   data.frame(output_id = r(output_id), part = r(part), item = r(item), level = r(level),
-             message = r(message), stringsAsFactors = FALSE)
+             message = r(message), rule = r(rule), stringsAsFactors = FALSE)
 }
 
 # The key packages' installed versions
 .check_versions <- function() {
   pk <- c("tflspec", "rtfreporter", "cards", "cardx", "ggplot2")
   v <- vapply(pk, function(p) {
-    if (requireNamespace(p, quietly = TRUE)) as.character(utils::packageVersion(p)) else NA_character_
+    if (requireNamespace(p, quietly = TRUE)) as.character(.pkg_version(p)) else NA_character_
   }, "")
   data.frame(package = pk, installed = unname(v), stringsAsFactors = FALSE)
 }

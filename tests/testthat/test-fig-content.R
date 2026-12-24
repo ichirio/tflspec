@@ -69,7 +69,7 @@ test_that("an item and its call, both ways", {
   expect_warning(.fig_value_lang(tfl_unset(), "colour"), "!r NULL")
 })
 
-test_that("an item's arguments as R text and back (the builder's R form)", {
+test_that("SR0511 an item's arguments as R text and back (the builder's R form)", {
   expect_identical(tfl_args_to_r("table_plan", list(cols = "TRT", rows = list(group = "variable"))),
                    'cols = "TRT", rows = c(group = "variable")')
   a <- tfl_args_from_r("table_plan", 'cols = "TRT", rows = c(group = "variable")')

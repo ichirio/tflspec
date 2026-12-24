@@ -10,7 +10,7 @@ tfl_km_summary(
   labels = NULL,
   conf_level = 0.95,
   formats = NULL,
-  position = c("bottom_left", "bottom_right", "top_left", "top_right"),
+  position = c("bottom_left", "bottom_right", "top_left", "top_right", "below"),
   size = 3,
   ids = c(km = "KM", events = "EVENTS", cox = "COX", logrank = "LOGRANK"),
   group_labels = NULL
@@ -21,7 +21,8 @@ tfl_km_summary(
 
 \item{stats}{The statistics shown, in this order: any of \code{"n"},
 \code{"events"}, \code{"median"}, \code{"median_ci"} (a column each, a row a group),
-\code{"hr"}, \code{"hr_ci"}, \code{"pvalue"} (rows under the groups).}
+\code{"hr"}, \code{"hr_ci"}, \code{"pvalue"} (rows under the groups; with
+\code{position = "below"} a column each, as the groups').}
 
 \item{labels}{The heading of each statistic, by its name; one not given
 keeps its default (\code{N}, \code{Events}, \code{Median}, \verb{Median (95\% CI)}, \code{HR},
@@ -35,7 +36,9 @@ keeps its default (\code{N}, \code{Events}, \code{Median}, \verb{Median (95\% CI
 \code{median_ci}, \code{hr}, \code{hr_ci}, \code{pvalue}); one not given keeps its default.}
 
 \item{position}{The corner of the panel the table takes: \code{"bottom_left"}
-(the first), \code{"bottom_right"}, \code{"top_left"} or \code{"top_right"}.}
+(the first), \code{"bottom_right"}, \code{"top_left"} or \code{"top_right"}; or
+\code{"below"}, a part of its own under the figure and its numbers at risk
+(hides no curve; the comparisons are a column each, a row a group).}
 
 \item{size}{The text size, in ggplot2's units (mm), as \code{geom_text()}'s.}
 

@@ -8,14 +8,13 @@ Authors@R: c(
            role   = c("aut", "cre", "cph")),
     person("CDISC", role = "cph",
            comment = "JSON Schema of the ARS model, inst/ars/ars_ldm.json (MIT)"))
-Description: Reads study specifications written in 'Excel' and produces what
-    a clinical report of tables, listings and figures (TFL) is made of. Tables: 'cards'/'cardx' analysis results
-    data (ARD) are normalized and laid out through a declarative plan or a
-    table specification, then rendered by 'rtfreporter'. Figures: skeleton
-    'ggplot2' code is generated from a plot specification; that code depends
-    only on 'ggplot2' and the relevant extension packages, not on 'tflspec'
-    (treatment-sequence Sankey diagrams and sunbursts, drawn by 'tflspec'
-    functions built on 'ggplot2', are the exception).
+Description: Reads a study's specification, a folder of YAML files (the study,
+    its data, and one file per report), and writes the R programs that
+    produce its tables, listings and figures. For tables, analysis results
+    data (ARD) are made with 'cards' and 'cardx', laid out through a table
+    plan and rendered as RTF by 'rtfreporter'. Listings are rendered by
+    'rtfreporter' from the analysis data. Figures are drawn with 'ggplot2'
+    and its extension packages. The programs run without 'tflspec'.
 URL: https://github.com/ichirio/tflspec, https://ichirio.github.io/tflspec/
 BugReports: https://github.com/ichirio/tflspec/issues
 License: Apache License (>= 2)

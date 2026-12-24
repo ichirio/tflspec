@@ -1088,6 +1088,7 @@
   c(head,
     "",
     .rp_study_guard,
+    .needs_lines(c(data_part, report_part)),
     "# the study's setup: its packages, data, helpers and rounding, the reports' page",
     .setup_source_line(lay),
     .rp_adam_lines(c(data_part, report_part),
@@ -1225,7 +1226,7 @@ tfl_report_program <- function(report, study = NULL, shared = list(), standards 
                                attached = character(), study_code = TRUE,
                                series_dir = NULL, layout = tfl_study_layout(),
                                date = Sys.Date(),
-                               generator = paste("tflspec", utils::packageVersion("tflspec")),
+                               generator = paste("tflspec", .pkg_version("tflspec")),
                                part = c("program", "data"), todo = TRUE,
                                tokens = NULL) {
   fn <- "tfl_report_program()"
@@ -1312,7 +1313,7 @@ tfl_report_program <- function(report, study = NULL, shared = list(), standards 
 tfl_ard_program <- function(spec, output_id, standards = list(), dir = ".",
                             codelists = NULL, attached = character(), study_code = TRUE,
                             layout = tfl_study_layout(), date = Sys.Date(),
-                            generator = paste("tflspec", utils::packageVersion("tflspec"))) {
+                            generator = paste("tflspec", .pkg_version("tflspec"))) {
   fn <- "tfl_ard_program()"
   force(spec)
   force(standards)
@@ -1375,6 +1376,7 @@ tfl_ard_program <- function(spec, output_id, standards = list(), dir = ".",
       .setup_generated(generator, date)),
     "",
     .rp_study_guard,
+    .needs_lines(body),
     .setup_source_line(lay),
     .rp_adam_lines(body, spec$datasets),
     "",

@@ -43,7 +43,7 @@
 # attaches -- is no option: a session cannot set it.  It is kept here,
 # set by .ctx_set() and read by .ctx() like the options, and unset in a
 # code context.
-.code_internal <- c("plain_ns", "user_attached")
+.code_internal <- c("plain_ns", "user_attached", "once")
 .code_internal_state <- new.env(parent = emptyenv())
 
 # Every option a maker reads, by its name: the context's and the ones read

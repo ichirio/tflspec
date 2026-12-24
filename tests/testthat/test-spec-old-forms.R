@@ -75,6 +75,9 @@ of_sheets <- function(edit) {
 
 # one trigger a form: the table's ids and these are the same list
 old_form_triggers <- list(
+  template_compare_args = function() tryCatch(
+    tflspec:::.tr_given(list(risk_diff_arms = c("Drug X", "Control")), c("by", "ref_group", "compare"),
+                        "tflspec_v1/t_hierarchy", "report R-1"), error = identity),
   spec_version = function() of_study("spec_version: 1"),
   patterns_dir = function() of_study(more = function(d) {
     dir.create(file.path(d, "spec", "patterns"))
@@ -183,7 +186,7 @@ test_that("every old form of the table has its one trigger here, and no trigger 
   expect_setequal(names(old_form_triggers), tflspec:::.old_forms()$id)
 })
 
-test_that("each old form stops where it is read, naming its form (or saying its line)", {
+test_that("SR0635 each old form stops where it is read, naming its form (or saying its line)", {
   skip_on_cran()
   f <- tflspec:::.old_forms()
   for (id in names(old_form_triggers)) {

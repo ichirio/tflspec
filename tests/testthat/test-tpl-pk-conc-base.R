@@ -56,7 +56,7 @@ pkb_run <- function(d, id, lines) {
 # A value with n significant digits, as the RTF prints it
 pkb_sig <- function(x, n) formatC(signif(x, n), digits = n, format = "fg", flag = "#")
 
-test_that("t_pk_conc: the listing with BLQ, the summary's significant digits, a page a group", {
+test_that("SR1131 SR1135 SR1137 SR1151 SR1152 t_pk_conc: the listing with BLQ, the summary's significant digits, a page a group", {
   pkb_skip()
   d <- pkb_study(file.path(tempdir(), "pkb-main"))
   on.exit(unlink(d, recursive = TRUE))
@@ -89,7 +89,7 @@ test_that("t_pk_conc: the listing with BLQ, the summary's significant digits, a 
   expect_true(grepl("Time Relative to Dose", r$txt, fixed = TRUE))
 })
 
-test_that("t_pk_conc: a report's summary card replaces the template's summary part", {
+test_that("SR1142 t_pk_conc: a report's summary card replaces the template's summary part", {
   pkb_skip()
   d <- pkb_study(file.path(tempdir(), "pkb-part"))
   on.exit(unlink(d, recursive = TRUE))
@@ -104,7 +104,7 @@ test_that("t_pk_conc: a report's summary card replaces the template's summary pa
   expect_false(grepl("Median", r$txt, fixed = TRUE))
 })
 
-test_that("t_pk_conc: the arguments' steps when resolved", {
+test_that("SR1133 SR1136 SR1141 SR1146 SR1153 SR1154 SR1155 SR1156 SR1157 SR1159 t_pk_conc: the arguments' steps when resolved", {
   res <- function(...) {
     tfl_template_resolve(list(id = "X", kind = "table", template = list(
       name = "tflspec_v1/t_pk_conc", by = "TRT01A", ...)))
@@ -126,14 +126,14 @@ test_that("t_pk_conc: the arguments' steps when resolved", {
   expect_identical(pg$heading, "{PARAMCD}\n{TRT01A}")
   expect_false(is.null(item(r, "plan_columns")))
   expect_null(item(r, "plan_paginate_cols"))
-  expect_length(item(r, "plan_col_header")$lines, 2L)
+  expect_false(is.null(item(r, "plan_col_header")$header))
   # the summary's digits: formats_pk by the content path
   sm <- item(r, "plan_append")$content
   dg <- Filter(function(i) identical(i$fn, "plan_digits"), sm)[[1L]]$args$continuous
   expect_identical(dg$mean, "4s")
   expect_null(r$ard$analyses[[1L]]$formats)
   r <- res(blq = tfl_r("BLQFL == \"Y\""), page_heading = "Analyte: {PARAMCD}",
-           across_heading = tfl_unset(), decimal_align = FALSE, split_at = "4 hr",
+           decimal_align = FALSE, split_at = "4 hr",
            analysis_ids = list(DRUGX = "CONC_X"))
   # (the listing's own records: pc_sub is the report's to derive on)
   expect_identical(r$ard$analysis_data[[3L]]$id, "pc_list")
@@ -141,30 +141,34 @@ test_that("t_pk_conc: the arguments' steps when resolved", {
   expect_identical(item(r, "table_plan")$value, "pk_value")
   expect_length(item(r, "plan_cells")$default, 2L)
   expect_identical(item(r, "plan_paginate_rows")$heading, "Analyte: {PARAMCD}")
-  expect_length(item(r, "plan_col_header")$lines, 1L)
+  expect_false(is.null(item(r, "plan_col_header")$header))
   expect_null(item(r, "plan_columns"))
   expect_identical(item(r, "plan_paginate_cols")$at, "4 hr")
   expect_match(r$ard$analyses[[1L]]$analysis_per, "DRUGX=CONC_X", fixed = TRUE)
-  # the renamed arguments (SR1161): across, value_cell, na, heading,
-  # across_heading; where and subject_where on the data rows (SR1134)
-  r <- res(across = "VISIT", value_cell = "{value:.2s}", na = "-", heading = "Subject",
-           across_heading = "Visit", where = tfl_r('ANL01FL == "Y"'),
+  # the renamed arguments (SR1161): across, value_cell, na, col_header;
+  # where and subject_where on the data rows (SR1134)
+  r <- res(across = "VISIT", value_cell = "{value:.2s}", na = "-",
+           col_header = list(list(line = "1", cols = "row_label", text = ""),
+                             list(line = "1", cols = ".values", text = "Visit"),
+                             list(line = "2", cols = "row_label", text = "Subject"),
+                             list(line = "2", cols = ".values", span = "each", text = "{col}")),
+           where = tfl_r('ANL01FL == "Y"'),
            subject_where = tfl_r("AGE >= 65"))
   expect_identical(as.character(unlist(r$ard$analyses[[1L]]$by)), c("TRT01A", "PARAMCD", "VISIT"))
   expect_identical(item(r, "table_plan")$cols, "VISIT")
   expect_identical(item(r, "plan_cells")$default, "{value:.2s}")
   expect_identical(item(r, "plan_cells")$na, "-")
-  hd <- paste(unlist(item(r, "plan_col_header")$lines), collapse = " ")
+  hd <- paste(unlist(item(r, "plan_col_header")$header), collapse = " ")
   expect_match(hd, "Subject", fixed = TRUE)
   expect_match(hd, "Visit", fixed = TRUE)
   expect_match(as.character(r$ard$analysis_data[[2L]]$where), 'ANL01FL == "Y"', fixed = TRUE)
   expect_match(as.character(r$ard$analysis_data[[1L]]$where), "AGE >= 65", fixed = TRUE)
 })
 
-test_that("t_pk_conc: by is required; from not !unset; blq_label needs blq", {
+test_that("SR1150 SR1160 SR1162 t_pk_conc: by is required; from not !unset; blq_label needs blq", {
   expect_error(tfl_template_resolve(list(id = "X", kind = "table",
                                          template = list(name = "tflspec_v1/t_pk_conc"))),
-               "needs by")
+               "tflspec_v1/t_pk_conc needs by", fixed = TRUE)
   expect_error(tfl_template_resolve(list(id = "X", kind = "table", template = list(
     name = "tflspec_v1/t_pk_conc", by = "TRT01A", from = tfl_unset()))), "from")
   expect_error(tfl_template_resolve(list(id = "X", kind = "table", template = list(
@@ -172,7 +176,7 @@ test_that("t_pk_conc: by is required; from not !unset; blq_label needs blq", {
     "blq_label needs blq")
 })
 
-test_that("t_pk_conc: the ARD computes the statistics the cells name, then statistics", {
+test_that("SR1139 t_pk_conc: the ARD computes the statistics the cells name, then statistics", {
   res <- function(...) {
     tfl_template_resolve(list(id = "X", kind = "table", template = list(
       name = "tflspec_v1/t_pk_conc", by = "TRT01A", ...)))
@@ -230,7 +234,7 @@ test_that("t_pk_conc: the code list's time order, else the data's; the row's hea
   expect_false(is.unsorted(at(r$txt)))
 })
 
-test_that("t_pk_conc: a code list's time point no record has is a column, empty; a narrowed list is not (SR1144)", {
+test_that("SR1140 t_pk_conc: a code list's time point no record has is a column, empty; a narrowed list is not (SR1144)", {
   pkb_skip()
   d <- pkb_study(file.path(tempdir(), "pkb-cl"))
   on.exit(unlink(d, recursive = TRUE))
@@ -240,6 +244,8 @@ test_that("t_pk_conc: a code list's time point no record has is a column, empty;
   r <- pkb_run(d, "PK-5", more(pkb_report("PK-5", character())))
   expect_true(all(at(r$txt) > 0L))
   expect_false(is.unsorted(at(r$txt)))
+  # (the ARD has no row of it)
+  expect_false("48 hr" %in% unlist(lapply(r$ard$group3_level, as.character)))
   # a list narrowed by the report's `where` does not bring back 24 hr
   r <- pkb_run(d, "PK-6", more(pkb_report("PK-6", "  where: !r ATPT != \"24 hr\"")))
   expect_identical(unname(at(r$txt) > 0L), c(FALSE, TRUE))

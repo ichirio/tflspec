@@ -16,8 +16,8 @@ sp_report <- function(text) {
 
 sp_forest_lines <- c(
   "id: F-2", "kind: figure", "label: Forest",
-  "template:", "  name: tflspec_v1/f_forest_hr", "  ref: Drug X", "  param: OS", "  subgroup_vars: [SEX]",
-  "  by: TRT01A", "  comparison: Drug X",
+  "template:", "  name: tflspec_v1/f_forest_hr", "  ref_group: Drug X", "  param: OS", "  subgroup_vars: [SEX]",
+  "  by: TRT01A", "  compare: [Drug X]",
   "  conditions:", "    - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}")
 
 sp_km_lines <- c(
@@ -67,7 +67,8 @@ test_that("a forest_hr report sets each look param and the call carries it", {
   code <- tfl_content_code(o)
   expect_identical(code[-1L], c(
     "content <- forest_hr(", "  ard = ard,", "  params = list(",
-    "    comparison = \"Drug X\",",
+    "    compare = \"Drug X\",",
+    "    compare_layout = \"colours\",",
     "    subgroup_labels = c(SEX = \"Sex at birth\"),",
     "    overall_label = \"All subjects\",",
     "    favours = c(\"Favours Drug X\", \"Favours Control\"),",
@@ -192,7 +193,7 @@ test_that("km_simple and forest_hr: the report's where reaches the program", {
   }
 })
 
-test_that("f_km: param is required (no default); a report's param, or none stops", {
+test_that("SR0089: f_km: param is required (no default); a report's param, or none stops", {
   rep <- function(...) {
     sp_report(c("id: F-9", "kind: figure", "template:", "  name: tflspec_v1/f_km", "  population: FAS",
                 "  by: TRT01P", ...))
@@ -215,7 +216,7 @@ test_that("f_km: param is required (no default); a report's param, or none stops
   expect_identical(as.character(o$data[[2L]]$where), "PARAMCD == \"EFS\"")
 })
 
-test_that("a required argument's !unset keeps the required message (not the unset: stop one)", {
+test_that("SR0089: a required argument's !unset keeps the required message (not the unset: stop one)", {
   # (a required argument's `unset` is "stop" by default, tfl_arg_defs(); it
   # has no default to leave it out for)
   d <- tfl_arg_defs(template = "tflspec_v1/f_km_fn")
