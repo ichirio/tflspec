@@ -300,7 +300,7 @@ e2e_planner_reports <- function() {
 e2e_planner <- function(lines, d, run = TRUE) {
   f <- file.path(d, "spec", "outputs", paste0(sub("^id: ", "", lines[1L]), ".yml"))
   writeLines(lines, f)
-  on.exit(unlink(f))
+  on.exit(unlink(f), add = TRUE)
   invisible(copy_series_templates(d))
   st <- tfl_read_study_spec(d)
   spec <- tfl_template_to_spec(tfl_read_output(f), st)
