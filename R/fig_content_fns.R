@@ -584,7 +584,8 @@ forest_hr <- function(ard, params = list(), codelists = NULL) {
 # The figure of one comparison; `lim` the x axis's limits when they are set
 # by the other comparisons' figures too, `title` its heading, `left` FALSE:
 # no row names at the left (the panels after the first)
-.forest_hr_one <- function(est, p, arms, hdr, ci, w, lim_all = NULL, title = NULL, left = TRUE) {
+.forest_hr_one <- function(est, p, arms, hdr, ci, w, lim_all = NULL, title = NULL, left = TRUE,
+                           favours_gap = FALSE) {
   rows <- .forest_hr_layout(est, p$subgroup_labels, arms, hdr,
                             n_text = isTRUE(p$n_text), overall_label = p$overall_label)
   pts <- rows[!rows$head, , drop = FALSE]
@@ -622,7 +623,8 @@ forest_hr <- function(ard, params = list(), codelists = NULL) {
   }
   if (isTRUE(p$size_by_n)) g <- g + ggplot2::scale_size_area(max_size = 4, guide = "none")
   if (!is.null(p$favours)) {
-    g <- g + ggplot2::annotate("text", x = c(1, 1), y = 0, label = paste0(c("", "  "), p$favours, c("  ", "")),
+    g <- g + ggplot2::annotate("text", x = c(1, 1), y = if (favours_gap) -0.3 else 0,
+                               label = paste0(c("", "  "), p$favours, c("  ", "")),
                                hjust = c(1, 0), size = base_size / ggplot2::.pt * 0.8)
   }
   # the x axis even about 1 (log): the favours' labels a half each; an end
@@ -642,7 +644,7 @@ forest_hr <- function(ard, params = list(), codelists = NULL) {
                            oob = function(x, ...) x,
                            expand = if (length(given)) ggplot2::expansion() else ggplot2::waiver()) +
     ggplot2::scale_y_continuous(breaks = c(rows$y, top), labels = y_labels,
-                                limits = c(if (is.null(p$favours)) 0.5 else -0.2, top + 0.3),
+                                limits = c(if (is.null(p$favours)) 0.5 else if (favours_gap) -0.9 else -0.2, top + 0.3),
                                 expand = ggplot2::expansion(add = 0.1),
                                 sec.axis = ggplot2::dup_axis(breaks = c(rows$y, top),
                                                              labels = c(rows$txt, attr(rows, "heading")),
@@ -685,7 +687,7 @@ forest_hr <- function(ard, params = list(), codelists = NULL) {
                    length(cmps)), call. = FALSE)
     }
     one <- function(k) .forest_hr_one(est_k[[k]], p, arms, hdr, ci, w, lim_all = lim, title = names_k[[k]],
-                                      left = lay == "pages" || k == 1L)
+                                      left = lay == "pages" || k == 1L, favours_gap = TRUE)
     plots <- lapply(seq_along(cmps), one)
     if (lay == "pages") return(plots)
     .fig_fn_need("patchwork", "forest_hr")
@@ -702,16 +704,23 @@ forest_hr <- function(ard, params = list(), codelists = NULL) {
   r1 <- lays[[1L]]
   K <- length(cmps)
   h <- ifelse(r1$head, 1L, K)
-  if (sum(h) > 30L) {
-    stop(sprintf("forest_hr(): %d comparisons of %d rows are %d lines, more than a page holds (30); use compare_layout = \"pages\".",
-                 K, nrow(r1), sum(h)), call. = FALSE)
+  # (a row's lines 0.75 of a line apart, so that they are seen as a pair, and
+  # a quarter line more under the pair; a text line is 0.75 of the line's
+  # height at least, 8 pt of 10.7 pt, so the texts do not touch.  The
+  # figure's height in lines: the page holds 30 of them at that size)
+  step <- 0.75
+  e <- ifelse(r1$head, 1, step * (K - 1) + 1.25)
+  height <- sum(e) - 0.25
+  if (height > 30) {
+    stop(sprintf("forest_hr(): %d comparisons of %d rows are %.0f lines high, more than a page holds (30); use compare_layout = \"pages\".",
+                 K, nrow(r1), height), call. = FALSE)
   }
-  y0 <- rev(cumsum(rev(h)))
-  top <- sum(h) + 1
+  y0 <- height - c(0, cumsum(e))[seq_along(e)]
+  top <- height + 1
   ax <- do.call(rbind, lapply(seq_len(nrow(r1)), function(i) {
     j <- seq_len(h[[i]])
-    data.frame(y = y0[[i]] - (j - 1L), left = ifelse(j == 1L, r1$label[[i]], ""),
-               head = r1$head[[i]],
+    data.frame(y = y0[[i]] - step * (j - 1L), left = ifelse(j == 1L, r1$label[[i]], ""),
+               first = j == 1L, head = r1$head[[i]],
                right = vapply(j, function(jj) if (r1$head[[i]]) "" else lays[[jj]]$txt[[i]], ""),
                stringsAsFactors = FALSE)
   }))
@@ -719,7 +728,7 @@ forest_hr <- function(ard, params = list(), codelists = NULL) {
     if (r1$head[[i]]) return(NULL)
     do.call(rbind, lapply(seq_len(K), function(j) {
       x <- lays[[j]][i, c("estimate", "conf.low", "conf.high", "n_obs"), drop = FALSE]
-      x$y <- y0[[i]] - (j - 1L)
+      x$y <- y0[[i]] - step * (j - 1L)
       x$comparison <- factor(names_k[[j]], levels = names_k)
       x
     }))
@@ -774,7 +783,7 @@ forest_hr <- function(ard, params = list(), codelists = NULL) {
     ggplot2::scale_x_log10(breaks = p$x_breaks %||% ggplot2::waiver(), limits = lim,
                            oob = function(x, ...) x,
                            expand = if (length(given)) ggplot2::expansion() else ggplot2::waiver()) +
-    ggplot2::scale_y_continuous(breaks = c(ax$y, top), labels = c(y_labels, p$heading %||% ""),
+    ggplot2::scale_y_continuous(breaks = c(ax$y[ax$first], top), labels = c(y_labels[ax$first], p$heading %||% ""),
                                 limits = c(if (is.null(p$favours)) 0.5 else -0.9, top + 0.3),
                                 expand = ggplot2::expansion(add = 0.1),
                                 sec.axis = ggplot2::dup_axis(breaks = c(ax$y, top),
