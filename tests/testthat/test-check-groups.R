@@ -106,7 +106,7 @@ test_that("SR1388, K31: no row for a report of any bundled template, minimal and
   d <- ep_study(withr::local_tempdir())
   st <- suppressMessages(tfl_read_study_spec(d))
   old <- setwd(d)
-  on.exit(setwd(old))
+  on.exit(setwd(old), add = TRUE)
   r <- suppressMessages(suppressWarnings(tfl_check_spec(st)))
   expect_identical(r$message[r$item %in% "plan_levels" & r$level %in% "warning"], character())
 })

@@ -24,7 +24,7 @@ ab_notes <- function(...) {
   msg
 }
 
-test_that("== \"\", != \"\" and nzchar() in a where say is.na()", {
+test_that("SR0425 == \"\", != \"\" and nzchar() in a where say is.na()", {
   expect_identical(
     ab_notes(where = "LBTOXL != \"\""),
     "T-1 / adlb_worst / where: LBTOXL != \"\": in study$adam a blank is NA -- write !is.na(LBTOXL)")

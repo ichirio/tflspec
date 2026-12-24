@@ -721,6 +721,25 @@ tfl_resolve_output <- function(output, study, provenance = FALSE, tokens = NULL)
   c(items[!is_img], items[is_img])
 }
 
+# The version of an installed package, as utils::packageVersion() gives it,
+# without reading the package's files again and again: a loaded package's
+# version is in its namespace (getNamespaceVersion() reads no file; the
+# loaded one counts, as a package cannot change its version in a session),
+# the version of one not loaded is read once.  An error as packageVersion()'s
+# when the package is not installed.
+.pkg_versions <- new.env(parent = emptyenv())
+.pkg_version <- function(pkg) {
+  if (isNamespaceLoaded(pkg)) {
+    return(package_version(unname(getNamespaceVersion(pkg))))
+  }
+  v <- get0(pkg, .pkg_versions, inherits = FALSE)
+  if (is.null(v)) {
+    v <- utils::packageVersion(pkg)
+    assign(pkg, v, .pkg_versions)
+  }
+  v
+}
+
 # -- the spec's version --------------------------------------------------------
 
 # The version of the YAML spec's form (study.yml's `spec_version`): this
@@ -737,7 +756,7 @@ tfl_resolve_output <- function(output, study, provenance = FALSE, tokens = NULL)
   pk <- c("tflspec", "rtfreporter", "cards", "cardx", "ggplot2")
   out <- list()
   for (p in pk) {
-    v <- tryCatch(as.character(utils::packageVersion(p)), error = function(e) NULL)
+    v <- tryCatch(as.character(.pkg_version(p)), error = function(e) NULL)
     if (!is.null(v)) out[[p]] <- v
   }
   out

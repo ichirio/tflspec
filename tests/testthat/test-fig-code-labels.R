@@ -9,7 +9,7 @@
 grDevices::pdf(NULL)
 withr::defer(grDevices::dev.off(), testthat::teardown_env())
 
-test_that("tfl_code_labels() gives each code its label, a value with none its code", {
+test_that("SR1324 tfl_code_labels() gives each code its label, a value with none its code", {
   f <- tfl_code_labels("TRT01A", c(P = "Control", A = "Drug X"))
   expect_identical(f(c("A", "P", "X")), c("Drug X", "Control", "X"))
   expect_identical(f(factor(c("P", "A"))), c("Control", "Drug X"))
@@ -22,7 +22,7 @@ test_that("tfl_code_labels() gives each code its label, a value with none its co
   expect_identical(tfl_code_labels("SEX", c("F", "M"))(c("F", "M")), c("F", "M"))
 })
 
-test_that("tfl_legend_n() writes the label with the code's N", {
+test_that("SR1325 tfl_legend_n() writes the label with the code's N", {
   skip_if_not_installed("cards")
   ard <- cards::ard_tabulate(data.frame(TRT01A = c("A", "A", "P")), variables = "TRT01A")
   ard$analysis_id <- "BIGN"

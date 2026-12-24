@@ -186,7 +186,7 @@ test_that("every old form of the table has its one trigger here, and no trigger 
   expect_setequal(names(old_form_triggers), tflspec:::.old_forms()$id)
 })
 
-test_that("each old form stops where it is read, naming its form (or saying its line)", {
+test_that("SR0635 each old form stops where it is read, naming its form (or saying its line)", {
   skip_on_cran()
   f <- tflspec:::.old_forms()
   for (id in names(old_form_triggers)) {

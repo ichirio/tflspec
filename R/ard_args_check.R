@@ -79,7 +79,7 @@
     }
     out <- c(out, sprintf(
       "%s: %s %s's %s() has no argument %s (it has: %s); %s%s",
-      tag, pkg, utils::packageVersion(pkg),
+      tag, pkg, .pkg_version(pkg),
       sub("^.*::", "", call), paste0("`", bad, "`", collapse = ", "),
       paste(has, collapse = ", "), .dots_unknown_effect(call, fm),
       .method_args_hint(call, a$args[i], bad)))
@@ -562,7 +562,7 @@
   sprintf(paste(
     "%s: %s %s's %s() has no argument %s, and passes it on to %s, which has",
     "none either (it has: %s); it would be ignored or stop the program"),
-    tag, pkg, utils::packageVersion(pkg), sub("^.*::", "", call),
+    tag, pkg, .pkg_version(pkg), sub("^.*::", "", call),
     paste0("`", bad, "`", collapse = ", "),
     paste0(to, "()", collapse = " / "),
     paste(setdiff(unique(unlist(has)), c("...", "x", "y", "formula", "data")),
@@ -615,7 +615,7 @@
   sprintf(paste(
     "%s: cardx %s's %s() has no argument %s, and passes it on to car's",
     "Anova.%s(), which has none either (it has: %s); it would be ignored"),
-    tag, utils::packageVersion("cardx"), sub("^.*::", "", call),
+    tag, .pkg_version("cardx"), sub("^.*::", "", call),
     paste0("`", bad, "`", collapse = ", "), fit,
     paste(setdiff(has, c("mod", "x")), collapse = ", "))
 }
@@ -656,7 +656,7 @@
     "%s: cardx %s's %s() has no argument %s, and passes it on to",
     "broom.helpers::tidy_plus_plus() and broom's tidy.%s(), which have none",
     "either (they have: %s); it would be ignored%s"),
-    tag, utils::packageVersion("cardx"), sub("^.*::", "", call),
+    tag, .pkg_version("cardx"), sub("^.*::", "", call),
     paste0("`", bad, "`", collapse = ", "), cls,
     paste(setdiff(has, c("model", "x", "tidy_fun")), collapse = ", "),
     .method_args_hint(call, args, bad))

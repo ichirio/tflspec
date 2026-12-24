@@ -146,7 +146,7 @@ amt_sex <- function(ard) {
   unique(unlist(lapply(x$variable_level, as.character)))
 }
 
-test_that("the ARD program's own read puts adam_meta's levels on, after its study$adam_meta", {
+test_that("SR1389 the ARD program's own read puts adam_meta's levels on, after its study$adam_meta", {
   skip_on_cran()
   d <- amt_run_study()
   st <- tfl_read_study_spec(d)

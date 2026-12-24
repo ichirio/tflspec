@@ -130,7 +130,7 @@ test_that("tfl_setup_program() says what is wrong with its arguments", {
   expect_error(tfl_setup_program("study_setup", layout = c(adam = "a")), "`layout`")
 })
 
-test_that("tflspec looks for series in no home folder; while a program is made, the context's folder first (PRINCIPLES 1.43)", {
+test_that("SR0878 SR0879 tflspec looks for series in no home folder; while a program is made, the context's folder first (PRINCIPLES 1.43)", {
   home <- file.path(tools::R_user_dir("tflplanner", "data"), "standards", "series")
   withr::local_options(tflspec.series_dir = NULL, tflspec.series_packages = NULL)
   expect_identical(.series_search_dirs(), system.file("series", package = "tflspec"))
