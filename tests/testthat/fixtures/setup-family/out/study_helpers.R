@@ -361,7 +361,7 @@ tfl_check_groups <- function(data, by, min = 2, why = NULL) {
 # step of a data row's pipe before an analysis against a reference group
 # (f_forest_hr's hazard ratios).
 #   adtte |> tfl_check_ref("TRT01A", "Control")
-tfl_check_ref <- function(data, by, ref, arg = "ref", what = "reference group") {
+tfl_check_ref <- function(data, by, ref, arg = "ref", what = "reference group", one_other = FALSE) {
   if (!is.data.frame(data)) stop("tfl_check_ref(): `data` is a data frame.", call. = FALSE)
   if (!is.character(by) || length(by) != 1L || !by %in% names(data)) {
     stop("tfl_check_ref(): `by` is the name of a column of `data`.", call. = FALSE)
@@ -374,6 +374,16 @@ tfl_check_ref <- function(data, by, ref, arg = "ref", what = "reference group") 
   if (is.na(r) || !nzchar(r) || !r %in% g) {
     stop(sprintf("Give the %s in `%s`: the groups of %s in the data are %s.",
                  what, arg, by, if (length(g)) paste(g, collapse = ", ") else "none"), call. = FALSE)
+  }
+  if (isTRUE(one_other)) {
+    # (the reference group and the one other group; with more, a stop that
+    # names them -- the groups compared are written in `compare`)
+    other <- setdiff(levels(droplevels(as.factor(data[[by]]))), r)
+    if (length(other) > 1L) {
+      stop(sprintf("Write the group compared with the control group in `compare`: the groups of %s in the data are %s.",
+                   by, paste(c(r, other), collapse = ", ")), call. = FALSE)
+    }
+    return(data[data[[by]] %in% c(r, other), , drop = FALSE])
   }
   data
 }
@@ -1516,7 +1526,7 @@ ard_risk_diff <- function(ard, ref_group, compare = NULL, method = "newcombe", c
   if (!any(has)) {
     lv <- unique(stats::na.omit(one(ard[[paste0(gk[1L], "_level")]][on])))
     stop("ard_risk_diff(): ", paste(need, collapse = " and "), if (length(need) > 1L) " are not both" else " is not",
-         " a level", if (length(need) > 1L) "s", " of the by column (", paste(lv, collapse = ", "), ").", call. = FALSE)
+         if (length(need) > 1L) " levels" else " a level", " of the by column (", paste(lv, collapse = ", "), ").", call. = FALSE)
   }
   byk <- gk[has][1L]
   byl <- paste0(byk, "_level")

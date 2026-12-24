@@ -437,7 +437,7 @@ test_that("SR1323 ard_risk_diff(): compare not written is the other group of two
   e <- helper_env()
   x <- subj_ard()
   two <- x$ard
-  lv <- unique(stats::na.omit(unlist(two$group1_level)))
+  lv <- unique(stats::na.omit(as.character(unlist(lapply(two$group1_level, as.character)))))
   # (the data's groups: one of them the control group)
   if (length(lv) == 2L) {
     same <- function(a, b) expect_identical(as.data.frame(a)$stat, as.data.frame(b)$stat)
@@ -532,7 +532,7 @@ test_that("SR1018 ard_risk_diff(): the nested counts' result is as it was before
   expect_true(all(r$context == "diff_hierarchical"))
   expect_gt(nrow(r), 30L)
   # (and a subjects ARD beside it adds its rows, the nested rows unchanged)
-  both <- as.data.frame(e$ard_risk_diff(dplyr::bind_rows(a, subj_ard()$ard), c("Drug X", "Control")))
+  both <- as.data.frame(e$ard_risk_diff(dplyr::bind_rows(a, subj_ard()$ard), "Control", "Drug X"))
   expect_identical(both[both$context == "diff_hierarchical", ], as.data.frame(r), ignore_attr = TRUE)
 })
 
