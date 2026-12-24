@@ -1062,7 +1062,10 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   spec <- .spec_dir(dir)
   f <- file.path(spec, "defaults.yml")
   d <- if (file.exists(f)) .series_read_yaml(f)
-  own <- .study_codelists_read(d$codelists[names(d$codelists) %in% "variable"])
+  # (all the study's lists: the groups of a comparison are read from the by variable's;
+  # only the variable labels' when they do not read)
+  own <- tryCatch(suppressWarnings(.study_codelists_read(d$codelists)),
+                  error = function(e) .study_codelists_read(d$codelists[names(d$codelists) %in% "variable"]))
   # (two series' lists that differ: said when the study is read)
   cl <- suppressWarnings(.study_codelists_with_series(own, spec))
   list(figure_style = d$figure_style, variable_labels = cl[["variable"]], codelists = cl)

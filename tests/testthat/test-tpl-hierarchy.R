@@ -335,7 +335,7 @@ test_that("SR1464 t_hierarchy: the groups of a report with no code list of its o
   yaml::write_yaml(y, f)
   rep <- list(id = "X", kind = "table", template = list(name = "tflspec_v1/t_hierarchy", from = "ADAE", by = "TRT01A",
                                                          hierarchy = c("AEBODSYS", "AEDECOD"), ref_group = "Control"))
-  hd <- function(r) r$content[[which(vapply(r$content, function(it) identical(it$id, "header"), NA))]]$args$header
+  hd <- function(r) r$content[[which(vapply(r$content, function(it) identical(it$fn, "plan_col_header"), NA))]]$args$header
   h <- tail(hd(tfl_template_resolve(rep, study = d)), 2L)
   # (the study's list, its labels: a column each, the pair by the labels)
   expect_identical(vapply(h, function(c) c$cols, ""), c("Drug X vs Control", "Drug Y vs Control"))
@@ -344,6 +344,35 @@ test_that("SR1464 t_hierarchy: the groups of a report with no code list of its o
   rep$codelists <- list(TRT01A = list(list(value = "Control"), list(value = "Drug X")))
   h1 <- tail(hd(tfl_template_resolve(rep, study = d)), 1L)[[1L]]
   expect_identical(h1$cols, "risk_diff")
+})
+
+test_that("SR1464 t_hierarchy: compare not written, with a Total column: the groups are the by variable's, at one, two and three levels", {
+  hier_skip()
+  skip_if_not_installed("ratesci")
+  rd_of <- function(run) { x <- as.data.frame(run$ard); x <- x[grepl("^RD_", x$analysis_id), ]; x[c("analysis_id", "stat_name", "stat")] }
+  cl3 <- c("  TRT01A:", "    - value: Control", "    - value: Drug X", "    - value: Drug Y")
+  rep_cl <- function(id, tpl, cl) { r <- hier_report(id, tpl, hier_teae); i <- grep("^codelists:", r); c(r[seq_len(i)], cl, r[-seq_len(i + 3L)]) }
+  levels3 <- list(c("AEBODSYS"), c("AEBODSYS", "AEDECOD"), c("AEBODSYS", "AEDECOD", "AETOXGR"))
+  tpl_for <- function(h, ...) c("  from: ADAE", "  by: [TRT01A]", paste0("  hierarchy: [", paste(h, collapse = ", "), "]"),
+                                "  ref_group: Control", "  total: true", ...)
+  # (two groups, no code list: the other one, as written)
+  d2 <- hier_study(file.path(tempdir(), "hier-tot2"))
+  on.exit(unlink(d2, recursive = TRUE), add = TRUE)
+  for (k in seq_along(levels3)) {
+    a <- hier_run(d2, paste0("H-4", k), hier_report(paste0("H-4", k), tpl_for(levels3[[k]]), hier_teae), rtf = FALSE)
+    b <- hier_run(d2, paste0("H-5", k), hier_report(paste0("H-5", k), tpl_for(levels3[[k]], "  compare: [Drug X]"), hier_teae), rtf = FALSE)
+    expect_gt(nrow(rd_of(a)), 0L)
+    expect_identical(rd_of(a), rd_of(b))
+  }
+  # (three groups with a code list of all three: a column each, as written)
+  d3 <- hier_study3(file.path(tempdir(), "hier-tot3"))
+  on.exit(unlink(d3, recursive = TRUE), add = TRUE)
+  for (k in seq_along(levels3)) {
+    a <- hier_run(d3, paste0("H-6", k), rep_cl(paste0("H-6", k), tpl_for(levels3[[k]]), cl3), rtf = FALSE)
+    b <- hier_run(d3, paste0("H-7", k), rep_cl(paste0("H-7", k), tpl_for(levels3[[k]], "  compare: [Drug X, Drug Y]"), cl3), rtf = FALSE)
+    expect_gt(nrow(rd_of(a)), 0L)
+    expect_identical(rd_of(a), rd_of(b))
+  }
 })
 
 test_that("SR1483 t_hierarchy: no way to two difference columns with the same heading (compare not written)", {

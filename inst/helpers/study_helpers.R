@@ -1681,9 +1681,13 @@ ard_risk_diff <- function(ard, ref_group, compare = NULL, method = "newcombe", c
   }
   byk <- gk[has][1L]
   byl <- paste0(byk, "_level")
+  # (the rows whose group column is the by variable: in a Total column's rows
+  # the same column holds the hierarchy's first level, whose values are no groups)
+  byname <- unique(stats::na.omit(as.character(ard[[byk]][on & one(ard[[byl]]) %in% ref_group])))
+  isby <- on & as.character(ard[[byk]]) %in% byname
   if (!length(compare)) {
     # (not written: all the groups but the control group)
-    lv <- unique(stats::na.omit(one(ard[[byl]][on & !is.na(ard[[byk]])])))
+    lv <- unique(stats::na.omit(one(ard[[byl]][isby])))
     compare <- setdiff(lv, ref_group)
     if (!length(compare)) {
       stop("ard_risk_diff(): the by column has no group but the control group (", ref_group, ").", call. = FALSE)
@@ -1698,7 +1702,7 @@ ard_risk_diff <- function(ard, ref_group, compare = NULL, method = "newcombe", c
   # (one comparison: its rows)
   pair <- function(cmp) {
     arms <- c(cmp, ref_group)
-    d <- ard[on & !is.na(ard[[byk]]), , drop = FALSE]
+    d <- ard[isby, , drop = FALSE]
     arm <- one(d[[byl]])
     d <- d[arm %in% arms, , drop = FALSE]
     arm <- arm[arm %in% arms]
