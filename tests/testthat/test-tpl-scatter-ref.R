@@ -211,3 +211,23 @@ test_that("SR1410 f_scatter_ref: shapes keyed by the groups' labels go to the gr
   expect_identical(length(unique(by_label$shape)), 2L)
   expect_error(tsr_labelled("  shapes: {Drug Q: square}"), "`shapes` names \"Drug Q\": the groups of TRT01A are")
 })
+
+test_that("SR1038: facet_ncol is a whole number of 1 or more, point_size 0 or more, point_alpha 0 to 1", {
+  sc <- tfl_arg_defs(template = "tflspec_v1/f_scatter_ref")
+  a <- function(n) sc[sc$name == n, ]
+  expect_identical(a("facet_ncol")$type, "integer")
+  expect_identical(c(a("facet_ncol")$min, a("point_size")$min, a("point_alpha")$min, a("point_alpha")$max), c(1, 0, 0, 1))
+  expect_no_error(sr_resolve(c("  facet: PARAMCD", "  facet_ncol: 2", "  point_size: 3", "  point_alpha: 0.5")))
+  expect_error(sr_resolve(c("  facet: PARAMCD", "  facet_ncol: 0")), "facet_ncol")
+  # (the type check of a value: where an argument's value is judged by its type)
+  expect_match(.arg_type_problem(1.5, "integer", "facet_ncol"), "whole number")
+  expect_null(.arg_type_problem(2, "integer", "facet_ncol"))
+  expect_error(sr_resolve("  point_size: -1"), "point_size")
+  expect_error(sr_resolve("  point_alpha: 1.5"), "point_alpha")
+})
+
+test_that("SR1408: the common arguments of a figure of lines or intervals are not f_scatter_ref's", {
+  sc <- tfl_arg_defs(template = "tflspec_v1/f_scatter_ref")
+  expect_false(any(c("linetypes", "conf_level", "formats") %in% sc$name))
+  expect_false(any(grepl("_cell$", sc$name)))
+})
