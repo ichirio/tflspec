@@ -2,7 +2,7 @@
 # constant on its own.  What is on the user's R session is not part of that:
 # `toupper(x)` with an `x` in the global environment stays the code.
 
-test_that("tfl_args_from_r: a call that names an object or function of the user's session stays R", {
+test_that("SR1477 tfl_args_from_r: a call that names an object or function of the user's session stays R", {
   assign("x", "mine", envir = globalenv())
   assign("n", 5L, envir = globalenv())
   assign("sq", function(v) v^2, envir = globalenv())
@@ -19,7 +19,7 @@ test_that("tfl_args_from_r: a call that names an object or function of the user'
   expect_identical(r("forest_hr", "heading = toupper(x)", "heading"), "toupper(x)")
 })
 
-test_that("tfl_args_from_r: a call is never run to decide how to store it; a constant written out is its value", {
+test_that("SR1477 tfl_args_from_r: a call is never run to decide how to store it; a constant written out is its value", {
   # (code of R's own stays code too: the user wrote code)
   expect_s3_class(tfl_args_from_r("plan_titles", "toupper(\"a\")")$titles, "tfl_r")
   expect_s3_class(tfl_args_from_r("plan_titles", "paste(\"T\", 1:3)")$titles, "tfl_r")
