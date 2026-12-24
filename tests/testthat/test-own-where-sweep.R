@@ -17,7 +17,7 @@ sw_lines <- function(tp) {
   l <- ep_reports[[tp]]
   # (the forest plot: the study's data has SAF and a Control arm)
   if (tp == "f_forest_hr") {
-    l <- sub("  ref: Drug X", "  ref: Control", l, fixed = TRUE)
+    l <- sub("  ref_group: Drug X", "  ref_group: Control", l, fixed = TRUE)
     l <- sub("  param: OS", "  param: OS\n  population: SAF", l, fixed = TRUE)
   }
   unlist(strsplit(l, "\n", fixed = TRUE))

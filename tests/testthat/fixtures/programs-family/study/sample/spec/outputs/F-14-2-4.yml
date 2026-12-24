@@ -5,7 +5,7 @@ template:
   param: TTSKIN
   population: SAF
   by: TRT01A
-  ref: Control
+  ref_group: Control
   subgroup_vars: [SEX, AGEGR1]
   x_label: Hazard Ratio (95% CI), Drug X vs Control
 label: Hazard ratio of the time to first skin disorder by subgroup (forest plot)

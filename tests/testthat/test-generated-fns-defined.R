@@ -53,7 +53,7 @@ gf_reports <- list(
     from = "ADAE", by = list("TRT01A"), hierarchy = list("AEDECOD"), sort_column = "TRT01A")),
   `t_hierarchy#risk_diff` = list("table", list(
     from = "ADAE", by = list("TRT01A"), hierarchy = list("AEBODSYS", "AEDECOD"),
-    risk_diff = TRUE, risk_diff_arms = list("Drug X", "Control"))),
+    ref_group = "Control", compare = list("Drug X"))),
   `t_hierarchy#worst` = list("table", list(
     from = "ADAE", by = list("TRT01A"), hierarchy = list("AEBODSYS", "AEDECOD"),
     worst_var = "AESEV", worst_levels = list("MILD", "MODERATE", "SEVERE"))),

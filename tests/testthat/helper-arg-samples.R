@@ -302,9 +302,10 @@ as_special <- list(
   `tflspec_v1/t_shift.post` = function() list("ATOXGR", tfl_unset()),
   `tflspec_v1/t_shift.param_var` = function() list("PARAM", tfl_unset()),
   `tflspec_v1/t_hierarchy.sort_column` = function() list("AEDECOD", tfl_unset()),
-  # (the risk difference's two arms and the worst level's column: the sample
+  # (the risk difference's two groups and the worst level's column: the sample
   # data's)
-  `tflspec_v1/t_hierarchy.risk_diff_arms` = function() list(c("Drug X", "Control")),
+  `tflspec_v1/t_hierarchy.ref_group` = function() list("Control"),
+  `tflspec_v1/t_hierarchy.compare` = function() list("Drug X"),
   `tflspec_v1/t_hierarchy.risk_diff_method` = function() list("newcombe"),
   `tflspec_v1/t_hierarchy.conf_level` = function() list(0.9),
   `tflspec_v1/t_hierarchy.worst_var` = function() list("AESEV"),
