@@ -155,7 +155,7 @@ test_that("tfl_check_reports(): no report; the ids from the rows; a study row co
   expect_identical(r$notes, c(0L, 1L))
 })
 
-test_that("tfl_check_fix_text(): a figure's instructions; no outputs folder: spec/outputs", {
+test_that("SR0414 tfl_check_fix_text(): a figure's instructions; no outputs folder: spec/outputs", {
   p <- tflspec:::.check_rows(output_id = c("F-1", "T-1"), part = "figure", item = c("x", ""),
                              level = c("error", "note"), message = "m")
   attr(p, "kinds") <- c("F-1" = "figure", "T-1" = "table")

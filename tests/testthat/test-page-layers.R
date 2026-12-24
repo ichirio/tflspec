@@ -20,7 +20,7 @@ test_that("a report's rtf_page argument keeps the template's other arguments", {
                                      margin_left_in = 0.5))
 })
 
-test_that("a report's line changes only that line's cells", {
+test_that("SR0873 a report's line changes only that line's cells", {
   tpl <- list(footer = list(`1` = list(left = "Fictional footer A"),
                             `2` = list(left = "Fictional footer B")))
   rep <- list(footer = list(`2` = list(right = "Page {PAGE}")))
@@ -37,7 +37,7 @@ test_that("a report's line changes only that line's cells", {
   expect_identical(pg$footer$`3`, list(center = "C"))
 })
 
-test_that("!unset drops a cell, a line or a band; a sequence replaces the body", {
+test_that("SR0873 !unset drops a cell, a line or a band; a sequence replaces the body", {
   tpl <- list(footnotes = list(`1` = list(left = "N1"), `2` = list(left = "N2", right = "R2")))
   u <- tflspec::tfl_unset()
   # a cell
@@ -69,7 +69,7 @@ test_that("!unset drops a cell, a line or a band; a sequence replaces the body",
   expect_identical(pg$footnotes, tpl$footnotes)
 })
 
-test_that("a band prints style first, the merged body, style last", {
+test_that("SR0626 a band prints style first, the merged body, style last", {
   cfg <- list(titles = list(first = list(`1` = list(left = "Sponsor")),
                             last = list(`1` = list(left = "Last"))))
   pg <- pl_resolve(list(titles = list(`1` = list(center = "T1"), `2` = list(center = "T2"))),

@@ -220,7 +220,7 @@
 "test-ard-check.R","tfl_check_ard_function() tries a function of one's own","ST0260","SR0505 SR0509",""
 "test-req-basic-d.R","SR0274 two series hold a template of the same name, each named series/template","ST0261","SR0274",""
 "test-req-basic-d.R","SR0281 series.yml takes the keys of the table","ST0262","SR0281",""
-"test-req-basic-d.R","SR0499 SR0502 SR0862 a data row's where: !r, then: !r and code: !r reach the program","ST0263","SR0499 SR0502 SR0862",""
+"test-req-basic-d.R","SR0499 SR0502 SR0862 SR0872 a data row's where: !r, then: !r and code: !r reach the program","ST0263","SR0499 SR0502 SR0862",""
 "test-req-basic-d.R","SR0863 SR0864 an analysis item's where: !r and a custom item's code: !r reach the program","ST0264","SR0863 SR0864",""
 "test-req-basic-d.R","SR0503 !r is not written in when: or derive:","ST0265","SR0503",""
 "test-req-basic-d.R","SR0517 the function dictionary holds rtfreporter's, cards', the figure packages' and tflspec's functions","ST0266","SR0517",""

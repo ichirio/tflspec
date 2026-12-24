@@ -89,7 +89,7 @@ test_that("SR0281 series.yml takes the keys of the table", {
   expect_identical(s$fixes, list())
 })
 
-test_that("SR0499 SR0502 SR0862 a data row's where: !r, then: !r and code: !r reach the program", {
+test_that("SR0499 SR0502 SR0862 SR0872 a data row's where: !r, then: !r and code: !r reach the program", {
   code <- rbd_ard_code(c(rbd_data, "analysis:",
                          "  - id: A1", "    method: categorical", "    data: adae_sub", "    by: [TRT01A]",
                          "    variables: [SEX]",

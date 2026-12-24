@@ -387,7 +387,7 @@ test_that("tfl_read_define_spec() reads the ValueLevel and WhereClauses sheets w
   expect_identical(nrow(tfl_read_define_spec(.p21_xlsx(dir))$value_level), 0L)
 })
 
-test_that("a company's layout: the profile changed through `map`", {
+test_that("SR1327 a company's layout: the profile changed through `map`", {
   skip_if_not_installed("readxl")
   dir <- withr_tempdir()
   path <- .p21_xlsx(dir, codelists_sheet = "CT", label = "Variable Label")

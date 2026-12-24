@@ -2,7 +2,7 @@
 # its analysis set is on its subjects data entry (t_summary's adsl_sub), and the
 # header's {OUTPUT_POPULATION} prints that set's label (data.yml's)
 
-test_that("a template report's {OUTPUT_POPULATION} is its subjects entry's set label", {
+test_that("SR0345 a template report's {OUTPUT_POPULATION} is its subjects entry's set label", {
   skip_if_not_installed("haven")
   d <- tempfile("tpl-outpop")
   dir.create(d)
@@ -28,7 +28,7 @@ test_that("a template report's {OUTPUT_POPULATION} is its subjects entry's set l
                    "Safety set, as the report says")
 })
 
-test_that("the set of the rows that make subjects: one distinct value, else BIGN's (A2-T Q3)", {
+test_that("SR0346 the set of the rows that make subjects: one distinct value, else BIGN's (A2-T Q3)", {
   ent <- function(...) list(id = "adsl_sub", from = "ADSL", ...)
   rs <- function(...) tflspec:::.report_set(list(...))
   expect_identical(rs(data = list(ent(population = "SAF"))), "SAF")

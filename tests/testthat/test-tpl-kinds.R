@@ -151,7 +151,7 @@ test_that("the kind stop: a report outside its template's kinds, or no kind in c
                fixed = TRUE)
 })
 
-test_that("the check rows of a report's template: kind, dangling ids, depth", {
+test_that("SR0428 the check rows of a report's template: kind, dangling ids, depth", {
   local_kd_copy(c(
     list(dang = c("name: dang", "extends: base", "analysis:", "  - id: CAT", "    data: nosuch")),
     stats::setNames(lapply(1:6, function(i) c(paste0("name: d", i), paste0("extends: ", c("base", paste0("d", 1:5))[i]))),
