@@ -124,7 +124,7 @@ test_that("a template's page: and the report's page: merge in tfl_template_resol
   expect_identical(attr(d, "page_template")$rtf_page, list(orientation = "landscape"))
 })
 
-test_that("tfl_page_origins() says which layer gave each resolved field", {
+test_that("SR0169 tfl_page_origins() says which layer gave each resolved field", {
   root <- withr::local_tempdir("pl")
   st <- pl_study(root, c("page:", "  rtf_page: {orientation: landscape}",
                          "  footnotes:", "    1: {left: Fictional note 1}",

@@ -37,7 +37,7 @@ kd_cards2 <- c(
   "  - plan_total: !unset", "    id: total",
   "  - plan_col_header: {header: Group}")
 
-test_that("cards: creators first and merged by argument, modifiers in chain order by `id:`", {
+test_that("SR0049 SR0054 cards: creators first and merged by argument, modifiers in chain order by `id:`", {
   local_kd_copy(list(cards1 = kd_cards1, cards2 = kd_cards2))
   d1 <- tflspec:::.tpl_def("tflspec_chain/cards1")
   expect_identical(kd_fns(d1$content),
@@ -82,7 +82,7 @@ test_that("cards that stop: a creator with `id:` or `!unset`, an `!unset` of no 
   expect_error(tflspec:::.tpl_def("tflspec_chain/u_noid"), "and it has none")
 })
 
-test_that("a definition's kinds: the intersection of its chain's kind-bound blocks and cards", {
+test_that("SR0063 a definition's kinds: the intersection of its chain's kind-bound blocks and cards", {
   local_kd_series()
   b <- tflspec:::.tpl_def("tflspec_chain/base")
   expect_identical(attr(b, "kinds"), "table")
@@ -127,7 +127,7 @@ test_that("SR0719 SR0728 the shipped styles: a table with style_figure, and styl
   expect_match(r$message, "makes a figure: ", fixed = TRUE)
 })
 
-test_that("the kind stop: a report outside its template's kinds, or no kind in common", {
+test_that("SR0065 SR0066 the kind stop: a report outside its template's kinds, or no kind in common", {
   local_kd_copy(list(
     mixed = c("name: mixed", "extends: base", "content:", "  - plan_listing: {type: multiline}")))
   b <- tflspec:::.tpl_def("tflspec_chain/base")
@@ -151,7 +151,7 @@ test_that("the kind stop: a report outside its template's kinds, or no kind in c
                fixed = TRUE)
 })
 
-test_that("the check rows of a report's template: kind, dangling ids, depth", {
+test_that("SR0042 the check rows of a report's template: kind, dangling ids, depth", {
   local_kd_copy(c(
     list(dang = c("name: dang", "extends: base", "analysis:", "  - id: CAT", "    data: nosuch")),
     stats::setNames(lapply(1:6, function(i) c(paste0("name: d", i), paste0("extends: ", c("base", paste0("d", 1:5))[i]))),

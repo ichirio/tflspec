@@ -45,7 +45,7 @@ fns_write <- function(d, rel, lines) {
   f
 }
 
-test_that("tfl_series_read() gives the package and the entry: types from the section, the rest from the formals and @param", {
+test_that("SR0546 SR0547 SR0548 tfl_series_read() gives the package and the entry: types from the section, the rest from the formals and @param", {
   s <- tfl_series_read("demo_v1", dir = fns_series_dir())
   expect_identical(s$package, "demoseries")
   expect_identical(names(s$functions), "demoseries::demo_curves")
@@ -168,7 +168,7 @@ test_that("a function with no tflspec section is no entry, and a card that calls
                "has no function definition")
 })
 
-test_that("its own series' reports see the function; others do not", {
+test_that("SR0285 its own series' reports see the function; others do not", {
   d <- fns_study()
   st <- tfl_read_study_spec(d)
   o <- tfl_read_output(file.path(d, "spec", "outputs", "F-DEMO.yml"))
@@ -185,7 +185,7 @@ test_that("its own series' reports see the function; others do not", {
   expect_true(any(bad$arg == "risktable" & bad$level == "error"))
 })
 
-test_that("tfl_with_series_fns(): a report's series functions in tfl_arg_defs() and tfl_schema()", {
+test_that("SR0504 tfl_with_series_fns(): a report's series functions in tfl_arg_defs() and tfl_schema()", {
   d <- fns_study()
   o <- tfl_read_output(file.path(d, "spec", "outputs", "F-DEMO.yml"))
   a <- tfl_with_series_fns(o, tfl_arg_defs(fn = "demo_curves"), study = d)
@@ -196,7 +196,7 @@ test_that("tfl_with_series_fns(): a report's series functions in tfl_arg_defs() 
   expect_identical(tfl_with_series_fns(o, 1 + 1, study = tfl_read_study_spec(d)), 2)
 })
 
-test_that("tfl_series_read() gives r_dir, the R/ folder read, or NA", {
+test_that("SR0297 tfl_series_read() gives r_dir, the R/ folder read, or NA", {
   s <- tfl_series_read("demo_v1", dir = fns_series_dir())
   expect_identical(basename(s$r_dir), "R")
   expect_true(dir.exists(s$r_dir))
@@ -212,7 +212,7 @@ test_that("a figure function's @param text is not replaced by ggplot2's help", {
   expect_identical(e$args$risktable$description, "Whether the risk table is shown under the curves.")
 })
 
-test_that("the program calls it bare; study_setup.R sources the copy's R/, or attaches the package", {
+test_that("SR0293 SR0294 SR0297 the program calls it bare; study_setup.R sources the copy's R/, or attaches the package", {
   d <- fns_study()
   st <- tfl_read_study_spec(d)
   o <- tfl_read_output(file.path(d, "spec", "outputs", "F-DEMO.yml"))
