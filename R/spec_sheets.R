@@ -910,6 +910,14 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
                               vapply(v, function(e) as.character(e[[1L]]), "")), collapse = " | ")
       next
     }
+    if (identical(k, "missing_under")) {
+      # (written by the template from the report's `nest`: the name the user knows)
+      bad <- names(v)[!vapply(v, function(e) is.list(e) && length(e) == 1L && !is.null(names(e)) &&
+                                is.atomic(e[[1L]]) && length(e[[1L]]) == 1L, NA)]
+      .ard_stop(sprintf(paste0("%s: `nest` puts a variable under one level of one other variable ",
+                               "({nested variable: {parent variable: level}}); %s has more or none."),
+                        who, paste(bad, collapse = ", ")))
+    }
     one <- vapply(v, function(e) (is.atomic(e) && length(e) == 1L) || inherits(e, "tfl_r"), NA)
     if (!all(one)) {
       .ard_stop(sprintf("%s: `%s` is a map of single values (name: value); %s is not one.",
