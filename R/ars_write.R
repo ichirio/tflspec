@@ -99,7 +99,8 @@ tfl_write_ars_json <- function(ars, path, pretty = TRUE) {
 #'   class and id), `field` and `problem`.
 #' @examples
 #' f <- system.file("ars", "ars_ldm.json", package = "tflspec")
-#' file.exists(f)
+#' # the shipped example is not a full reporting event: its problems are listed
+#' tfl_check_ars(f, schema = FALSE)
 #' @export
 tfl_check_ars <- function(ars, schema = TRUE, profile = NULL) {
   profile <- profile %||% attr(ars, "profile") %||% "cdisc"

@@ -61,7 +61,7 @@ ard <- list(
                         dataset = "ADSL", by = "TRT01A",
                         variables = "AGE | TRT01A"))
 r <- tfl_review_spec(ard = ard)
-r[, c("output_id", "level", "rule", "message")]
+as.data.frame(r)[, c("output_id", "level", "rule", "message")]
 summary(r)
 }
 \seealso{
