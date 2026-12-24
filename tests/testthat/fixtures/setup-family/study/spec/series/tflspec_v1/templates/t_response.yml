@@ -42,6 +42,7 @@ params:
     step: data
     tier: required
     description: The parameter (PARAMCD) of the response categories (BOR ...), one record a subject; no default. A `where` on the report's own adrs_sub data row is added to it (both hold); `where` set to `!unset` there takes it away; to work on other records, give a data row of its own (another id) and have the analysis read it.
+    help: {ja: "効果の区分のパラメータ（PARAMCD。BOR など）。1 被験者 1 レコード。デフォルトはない。帳票の adrs_sub のデータ行に書いた `where` は、これに加わる（両方が成り立つ）。そこで `where` を `!unset` にすると外せる。別のレコードを使う時は、別の id のデータ行を作り、解析にそれを読ませる。"}
   by:
     role: group
     free: false
@@ -52,6 +53,7 @@ params:
     step: analysis
     tier: required
     description: The group variable; one column a group (a column of adsl_sub).
+    help: {ja: "群の変数。群ごとに 1 列にする（adsl_sub の変数）。"}
   population:
     role: population
     free: false
@@ -62,6 +64,7 @@ params:
     step: data
     tier: required
     description: The analysis set of the table, whose subjects are the rates' denominator, with a record or not (data.yml's populations); no default, give the one the table is of.
+    help: {ja: "表の解析対象集団（data.yml の populations）。この集団の全被験者が、レコードの有無によらず割合の分母になる。デフォルトはない。"}
   where:
     type: r
     input: condition
@@ -99,7 +102,7 @@ params:
     tier: key
     label: {en: "Responders", ja: "奏効とする区分"}
     description: "The categories that count as a response; the heading of the rate names them. A value neither the code list nor the data have stops the report, naming the ones there are. A subject with no record is no responder."
-    help: {ja: "奏効とする区分。奏効率の見出しに、この値を示す。コードリストにもデータにもない値を書くと、ある値を示して止まる。記録がない被験者は、奏効例に数えない。"}
+    help: {ja: "奏効とする区分。奏効率の見出しに、この値を示す。コードリストにもデータにもない値を書くと、ある値を示して止まる。レコードがない被験者は、奏効例に数えない。"}
   stats:
     type: list<enum[rate|diff|odds_ratio|pvalue|categories]>
     input: pick
@@ -120,7 +123,7 @@ params:
     tier: other
     label: {en: "Interval of the rate", ja: "奏効率の信頼区間の方法"}
     description: "The method of the rate's confidence interval: clopper-pearson (exact, the default), wilson, wald, agresti-coull or jeffreys."
-    help: {ja: "奏効率の信頼区間の求め方。clopper-pearson（正確法、既定）、wilson、wald、agresti-coull、jeffreys。"}
+    help: {ja: "奏効率の信頼区間の求め方。clopper-pearson（正確法、デフォルト）、wilson、wald、agresti-coull、jeffreys。"}
   ref_group:
     type: level
     input: pick
@@ -129,7 +132,7 @@ params:
     tier: usual
     label: {en: "Control group", ja: "対照群"}
     description: "The control group of the comparison rows (diff, odds_ratio, pvalue): each group compared with it, from the subjects of the two groups alone. Written - the comparison rows appear (diff is in the default stats; the generated program needs the package ratesci for its interval); not written - none. Needed for odds_ratio and pvalue; a group no subject has stops the report, naming the groups the data have."
-    help: {ja: "比較の行（diff・odds_ratio・pvalue）の対照群。比べる群ごとに、2 群の被験者だけから求める。書くと比較の行が出る（diff は stats の既定にある。差の信頼区間には、生成プログラムに ratesci パッケージが要る）。書かない時は比較の行は出ない。odds_ratio と pvalue には必須。データにない群を書くと、データにある群を示して止まる。"}
+    help: {ja: "比較の行（diff・odds_ratio・pvalue）の対照群。比べる群ごとに、2 群の被験者だけから求める。書くと比較の行が出る（diff は stats のデフォルトにある。差の信頼区間には、生成プログラムに ratesci パッケージが要る）。書かない時は比較の行は出ない。odds_ratio と pvalue には必須。データにない群を書くと、データにある群を示して止まる。"}
   compare:
     type: list<level>
     input: pick
@@ -185,7 +188,7 @@ params:
     step: analysis
     tier: other
     description: "The label of the last category row, the subjects with no record of the parameter; the row is there only when there is one."
-    help: {ja: "パラメータの記録がない被験者の行（区分の最後）の文字。そのような被験者がいる時だけ、行を出す。"}
+    help: {ja: "パラメータのレコードがない被験者の行（区分の最後）の文字。そのような被験者がいる時だけ、行を出す。"}
   labels:
     type: map<string,string>
     input: table
@@ -195,7 +198,7 @@ params:
     step: content
     tier: other
     description: "The text of a row or heading, by its name: responders, rate_ci, diff, odds_ratio, pvalue; and the headings rate_head, compare_head, categories_head. A name left out keeps its text. The confidence level in the texts follows conf_level."
-    help: {ja: "行や見出しの文字を、名前で書く。行は responders・rate_ci・diff・odds_ratio・pvalue、見出しは rate_head・compare_head・categories_head。書かない名前は既定の文字のまま。文字の中の信頼水準は `conf_level` に従う。"}
+    help: {ja: "行や見出しの文字を、名前で書く。行は responders・rate_ci・diff・odds_ratio・pvalue、見出しは rate_head・compare_head・categories_head。書かない名前はデフォルトの文字のまま。文字の中の信頼水準は `conf_level` に従う。"}
   value_labels:
     type: map<column,r>
     input: table
@@ -215,7 +218,7 @@ params:
     tier: other
     label: {en: "Decimals", ja: "小数の桁"}
     description: "The decimals of the rate and its interval (rate), the difference (diff), the odds ratio (odds_ratio) and the p-value (pvalue); one left out keeps its default. A p-value below the last decimal is shown as <0.0001 (4 decimals)."
-    help: {ja: "奏効率と区間（rate）、差（diff）、オッズ比（odds_ratio）、p 値（pvalue）の小数の桁。書かない統計量は既定の桁。最後の桁より小さい p 値は `<0.0001`（4 桁の時）と示す。"}
+    help: {ja: "奏効率と区間（rate）、差（diff）、オッズ比（odds_ratio）、p 値（pvalue）の小数の桁。書かない統計量はデフォルトの桁。最後の桁より小さい p 値は `<0.0001`（4 桁の時）と示す。"}
   count_cell:
     type: string
     input: text

@@ -166,12 +166,15 @@ test_that("SR1438: with comparison rows alone the control group, which has no va
 
 test_that("SR1432 SR1435 SR1436 SR1439 SR1440: the arguments that must be given, and the defaults", {
   a <- tfl_arg_defs(template = "tflspec_v1/t_response")
-  expect_setequal(a$arg[a$required %in% TRUE], c("param", "by", "population"))
-  df <- function(k) unlist(a$default[[match(k, a$arg)]])
-  expect_identical(df("responders"), c("CR", "PR"))
-  expect_identical(df("stats"), c("rate", "diff", "categories"))
-  expect_identical(c(df("rate_ci_method"), df("risk_diff_method"), df("test")), c("clopper-pearson", "newcombe", "fisher"))
-  expect_identical(unlist(df("formats")), c(rate = 1L, diff = 1L, odds_ratio = 2L, pvalue = 4L))
+  expect_setequal(a$name[a$tier == "required"], c("param", "by", "population"))
+  # (the shipped file itself: the defaults as written)
+  df <- lapply(yaml::read_yaml(file.path(tfl_series_dir("tflspec_v1"), "templates", "t_response.yml"),
+                               handlers = list(series = as.character, r = as.character))$params, `[[`, "default")
+  expect_identical(df$responders, c("CR", "PR"))
+  expect_identical(df$stats, c("rate", "diff", "categories"))
+  expect_identical(c(df$rate_ci_method, df$risk_diff_method, df$test), c("clopper-pearson", "newcombe", "fisher"))
+  expect_identical(unlist(df$formats), c(rate = 1L, diff = 1L, odds_ratio = 2L, pvalue = 4L))
+  expect_null(df$ref_group)
 })
 
 test_that("SR1435 SR1437 SR1439: with ref_group alone the difference is shown, no odds ratio and no p-value; value_labels and labels", {
