@@ -942,17 +942,18 @@ test_that("SR1307 t_hierarchy total_label is the heading of the Total column; th
 
 # A hierarchy's rows (label, depth, a count an arm) as they should stand, from the records
 # alone: each level's terms by `by` (the subjects over the arms, or in the arm `column`), the
-# most frequent first and then the letters', or the letters' order alone ("levels"); a term's
-# own row, then the rows under it
+# most frequent first and then the letters', or the letters' order alone ("levels"), one word or
+# one a level; a term's own row, then the rows under it
 hier_want <- function(rec, levs, by = "frequency", column = NULL) {
   arms <- c("Drug X", "Control")
+  by <- rep(by, length.out = length(levs))
   n_of <- function(r) vapply(arms, function(a) length(unique(r$USUBJID[r$TRT01A %in% a])), 0L)
   walk <- function(r, k) {
     if (k > length(levs)) return(NULL)
     v <- as.character(r[[levs[k]]])
     terms <- sort(unique(v), method = "radix")
     n <- vapply(terms, function(t) if (is.null(column)) sum(n_of(r[v == t, ])) else n_of(r[v == t, ])[[column]], 0L)
-    if (identical(by, "frequency")) terms <- terms[order(-n, terms, method = "radix")]
+    if (identical(by[k], "frequency")) terms <- terms[order(-n, terms, method = "radix")]
     do.call(rbind, lapply(terms, function(t) {
       own <- n_of(r[v == t, ])
       rbind(data.frame(label = t, depth = k, x = own[[1L]], c = own[[2L]]), walk(r[v == t, ], k + 1L))
@@ -997,11 +998,17 @@ test_that("SR0753 SR0754 SR1308 t_hierarchy of three levels: every row under its
              rec = transform(ae, AEHLT = paste("Group", substr(AEDECOD, 1, 1)))))
   for (k in names(kinds)) {
     x <- kinds[[k]]
-    for (how in list(list("frequency", NULL), list("frequency", "Control"), list("levels", NULL))) {
-      id <- paste0("H-", k, substr(how[[1L]], 1L, 1L), substr(paste0(how[[2L]], "A"), 1L, 1L))
+    for (how in list(list("frequency", NULL), list("frequency", "Control"), list("levels", NULL),
+                     list(c("frequency", "frequency", "levels"), NULL),
+                     list(c("levels", "frequency", "frequency"), "Control"))) {
+      id <- paste0("H-", k, paste(substr(how[[1L]], 1L, 1L), collapse = ""), substr(paste0(how[[2L]], "A"), 1L, 1L))
       got <- hier_rows(d, id, hier_report(
         id, c("  from: ADAE", "  by: [TRT01A]", sprintf("  hierarchy: [%s]", paste(x$levs, collapse = ", ")),
-              paste0("  sort_by: ", how[[1L]]), if (length(how[[2L]])) paste0("  sort_column: ", how[[2L]])),
+              if (length(how[[1L]]) == 1L) paste0("  sort_by: ", how[[1L]]) else {
+                # (a variable by frequency is not named)
+                lv <- how[[1L]] == "levels"
+                sprintf("  sort_by: {%s}", paste0(x$levs[lv], ": levels", collapse = ", "))
+              }, if (length(how[[2L]])) paste0("  sort_column: ", how[[2L]])),
         c(hier_teae, sprintf("    then: !r '%s'", x$then))))
       want <- hier_want(x$rec, x$levs, how[[1L]], how[[2L]])
       expect_identical(lapply(got$rows, unname), lapply(want, unname), info = id)
@@ -1013,4 +1020,32 @@ test_that("SR0753 SR0754 SR1308 t_hierarchy of three levels: every row under its
       expect_true(all(empty), info = paste(id, "a second empty heading"))
     }
   }
+})
+
+test_that("SR1461 t_hierarchy sort_by: a word for every variable or by variable; an unnamed one takes frequency, an unknown one stops", {
+  keys <- function(...) {
+    r <- tfl_template_resolve(list(id = "X", kind = "table", template = list(
+      name = "tflspec_v1/t_hierarchy", from = "ADAE", by = "TRT01A", ...)))
+    as.character(unlist(Filter(function(i) identical(i$fn, "plan_sort"), r$content)[[1L]]$args$keys))
+  }
+  h3 <- c("AEBODSYS", "AEDECOD", "AETOXGR")
+  all_of <- function(w) as.list(stats::setNames(rep(w, 3L), h3))
+  # one word is that word for every variable
+  expect_identical(keys(hierarchy = h3, sort_by = "frequency"), keys(hierarchy = h3))
+  expect_identical(keys(hierarchy = h3, sort_by = all_of("frequency")), keys(hierarchy = h3))
+  expect_identical(keys(hierarchy = h3, sort_by = all_of("levels")), keys(hierarchy = h3, sort_by = "levels"))
+  # a variable not named takes frequency
+  expect_identical(keys(hierarchy = h3, sort_by = list(AETOXGR = "levels")),
+                   c(".overall", "-n@group1", "group1", "-n@group2", "group2", ".depth"))
+  expect_identical(keys(hierarchy = h3, sort_by = list(AEBODSYS = "frequency", AETOXGR = "levels")),
+                   keys(hierarchy = h3, sort_by = list(AETOXGR = "levels")))
+  # a variable that is not in hierarchy, a list, another word
+  expect_error(keys(hierarchy = h3, sort_by = list(AESOC = "levels")),
+               "sort_by names AESOC, not a variable of hierarchy (AEBODSYS, AEDECOD, AETOXGR).", fixed = TRUE)
+  expect_error(keys(hierarchy = h3, sort_by = c("frequency", "frequency", "levels")),
+               "(`sort_by: {<variable>: levels}`); the report gives a list of 3.", fixed = TRUE)
+  expect_error(keys(hierarchy = h3, sort_by = list(AEDECOD = "often")),
+               "sort_by (AEDECOD) is one of frequency, levels; the report gives \"often\"", fixed = TRUE)
+  # (sort_column counts for a level by frequency: with none, an error)
+  expect_error(keys(hierarchy = h3, sort_by = all_of("levels"), sort_column = "Control"), "sort_column")
 })

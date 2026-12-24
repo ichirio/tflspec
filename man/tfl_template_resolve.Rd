@@ -126,7 +126,8 @@ each: the statistics a table's cells show.}
 between words, so that a line is no longer than \code{n} characters; a
 \code{width} that is nothing or \code{!unset}: \code{x} as it is.}
 \item{\verb{pick: x, from: m, else: d}}{for each name in the list \code{x}, its
-text in the map \code{m}, else in the map \code{d}, else the name itself.}
+text in the map \code{m}, else in the map \code{d}, else the name itself.  One
+plain text in place of a map holds for every name.}
 \item{\code{label: x}}{the label of the variable named \code{x}: the study's code
 list \code{variable} (its codes the variables' names), else the name
 itself.}
