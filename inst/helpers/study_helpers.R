@@ -354,7 +354,7 @@ tfl_check_groups <- function(data, by, min = 2, why = NULL) {
 # step of a data row's pipe before an analysis against a reference group
 # (f_forest_hr's hazard ratios).
 #   adtte |> tfl_check_ref("TRT01A", "Control")
-tfl_check_ref <- function(data, by, ref, arg = "ref", what = "reference group") {
+tfl_check_ref <- function(data, by, ref, arg = "ref", what = "reference group", compare = NULL) {
   if (!is.data.frame(data)) stop("tfl_check_ref(): `data` is a data frame.", call. = FALSE)
   if (!is.character(by) || length(by) != 1L || !by %in% names(data)) {
     stop("tfl_check_ref(): `by` is the name of a column of `data`.", call. = FALSE)
@@ -367,6 +367,17 @@ tfl_check_ref <- function(data, by, ref, arg = "ref", what = "reference group") 
   if (is.na(r) || !nzchar(r) || !r %in% g) {
     stop(sprintf("Give the %s in `%s`: the groups of %s in the data are %s.",
                  what, arg, by, if (length(g)) paste(g, collapse = ", ") else "none"), call. = FALSE)
+  }
+  # (the groups compared with it: groups of the data, and not the reference itself)
+  if (length(compare)) {
+    cmp <- as.character(unlist(compare))
+    miss <- cmp[!cmp %in% g]
+    if (length(miss) || r %in% cmp) {
+      stop(sprintf("Give the groups to compare in `compare`: %s. The groups of %s in the data are %s; the reference group is %s.",
+                   if (length(miss)) sprintf("%s %s not a group of the data", paste(miss, collapse = ", "), if (length(miss) == 1L) "is" else "are")
+                   else sprintf("%s is the reference group itself", r),
+                   by, paste(g, collapse = ", "), r), call. = FALSE)
+    }
   }
   data
 }
@@ -845,6 +856,30 @@ ard_regression_checked <- function(data, formula, ..., .row = NULL, .all = data,
     out$stat[out$variable %in% t & out$stat_name %in% est & blank] <- list(NA_real_)
   }
   out
+}
+
+# The log-rank test of the groups, or -- with `.pairs`, a reference level and
+# three groups or more in the group term -- one test of each other group
+# against it, from the records of those two groups only (the strata as in the
+# model), each with its group in `variable_level` and the reference in `ref_level`.  Two groups: the test as it
+# is.  No adjustment for the several tests.
+#   data |> ard_survdiff_pairs(formula = Surv(AVAL, CNSR == 0) ~ TRT01P, .pairs = "Placebo")
+ard_survdiff_pairs <- function(data, formula, ..., .pairs = NULL) {
+  fit <- function(d) cardx::ard_survival_survdiff(d, formula = formula, ...)
+  if (!length(.pairs)) return(fit(data))
+  by <- Find(function(v) v %in% names(data) && (is.factor(data[[v]]) || is.character(data[[v]])),
+             attr(stats::terms(formula), "term.labels"))
+  g <- if (length(by)) as.character(data[[by]])
+  others <- if (length(by) && .pairs %in% g) setdiff(unique(g[!is.na(g)]), .pairs)
+  if (length(others) < 2L) return(fit(data))
+  if (is.factor(data[[by]])) others <- intersect(levels(data[[by]]), others) else others <- sort(others)
+  parts <- lapply(others, function(o) {
+    r <- fit(droplevels(data[g %in% c(.pairs, o), , drop = FALSE]))
+    r$variable_level <- rep(list(o), nrow(r))
+    r$ref_level <- rep(list(.pairs), nrow(r))
+    r
+  })
+  do.call(cards::bind_ard, c(parts, list(.distinct = FALSE, .quiet = TRUE)))
 }
 
 # The rows of a group no record fell in dropped: a group a code list

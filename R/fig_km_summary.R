@@ -69,7 +69,9 @@
 #' @param formats The decimals of each statistic, by its name (`median`,
 #'   `median_ci`, `hr`, `hr_ci`, `pvalue`); one not given keeps its default.
 #' @param position The corner of the panel the table takes: `"bottom_left"`
-#'   (the first), `"bottom_right"`, `"top_left"` or `"top_right"`.
+#'   (the first), `"bottom_right"`, `"top_left"` or `"top_right"`; or
+#'   `"below"`, under the panel and its axis (hides no curve; the plot's
+#'   `coord_cartesian(clip = "off")` is needed for it to show).
 #' @param size The text size, in ggplot2's units (mm), as `geom_text()`'s.
 #' @param ids The analysis ids of the four analyses, by role (`km`,
 #'   `events`, `cox`, `logrank`).
@@ -89,7 +91,7 @@
 #' @export
 tfl_km_summary <- function(ard, stats = c("n", "events", "median_ci"), labels = NULL,
                            conf_level = 0.95, formats = NULL,
-                           position = c("bottom_left", "bottom_right", "top_left", "top_right"),
+                           position = c("bottom_left", "bottom_right", "top_left", "top_right", "below"),
                            size = 3,
                            ids = c(km = "KM", events = "EVENTS", cox = "COX", logrank = "LOGRANK"),
                            group_labels = NULL) {
@@ -112,8 +114,36 @@ tfl_km_summary <- function(ard, stats = c("n", "events", "median_ci"), labels = 
   labs <- utils::modifyList(.kms_labels_for(conf_level), as.list(labels %||% list()))
   gl <- if (is.function(group_labels)) group_labels else tfl_code_labels(NULL, group_labels)
   rows <- .kms_rows(ard, stats, ids, labs, .kms_digits_for(formats), gl)
+  if (identical(position, "below")) return(.kms_below(rows, size))
   layer_grob <- .kms_grob(rows, position, size)
   ggplot2::annotation_custom(layer_grob, xmin = -Inf, xmax = Inf, ymin = -Inf, ymax = Inf)
+}
+
+# The table under the panel (SR1445): its left edge the panel's, below the
+# axis' tick labels and title; the plot gives up only the height the table
+# needs (the axis title's bottom margin).  The panel's clip must be off for
+# it to show (the template's coord_cartesian card sets it; a plot of your
+# own: `coord_cartesian(clip = "off")`).  Returns a list of the layer and the theme.
+.kms_below <- function(rows, size) {
+  gp <- grid::gpar(fontsize = size * ggplot2::.pt)
+  compare <- vapply(rows, function(r) isTRUE(attr(r, "compare")), NA)
+  parts <- lapply(Filter(length, list(rows[!compare], rows[compare])), .kms_frame, gp = gp)
+  line <- 1.25 * gp$fontsize
+  h <- line * length(rows)
+  # (the axis' tick labels and title are between the panel and the table)
+  off <- 3.2 * gp$fontsize + 14
+  placed <- lapply(seq_along(parts), function(i) {
+    grid::gTree(children = grid::gList(parts[[i]]), vp = grid::viewport(
+      x = 0, y = grid::unit(1, "npc") - grid::unit(if (i == 1L) 0 else line * sum(!compare), "points"),
+      width = grid::grobWidth(parts[[i]]), height = grid::grobHeight(parts[[i]]), just = c("left", "top")))
+  })
+  tab <- grid::gTree(children = do.call(grid::gList, placed), name = "tfl_km_summary_table",
+                     vp = grid::viewport(x = 0, y = grid::unit(0, "npc") - grid::unit(off, "points"),
+                                         width = grid::unit(1, "npc"), height = grid::unit(h, "points"),
+                                         just = c("left", "top")))
+  list(ggplot2::annotation_custom(grid::gTree(children = grid::gList(tab), name = "tfl_km_summary"),
+                                  xmin = -Inf, xmax = Inf, ymin = -Inf, ymax = Inf),
+       ggplot2::theme(axis.title.x = ggplot2::element_text(margin = ggplot2::margin(t = 4, b = h + 10))))
 }
 
 # one column of the ARD as text (its list cells unlisted; NULL is NA)
@@ -238,7 +268,7 @@ tfl_km_summary <- function(ard, stats = c("n", "events", "median_ci"), labels = 
       cox <- .kms_need(.kms_part(ard, ids$cox), ids$cox, "the hazard ratio")
       lev <- .kms_chr(cox$variable_level)
       ref <- .kms_ref(cox, full)
-      for (g in setdiff(full, ref)) {
+      for (g in intersect(setdiff(full, ref), unique(lev))) {
         d <- cox[lev %in% g, , drop = FALSE]
         txt <- if (s == "hr") .kms_fmt(.kms_num(d, "estimate"), digits$hr) else
           .kms_ci(.kms_num(d, "estimate"), .kms_num(d, "conf.low"), .kms_num(d, "conf.high"),
@@ -252,7 +282,18 @@ tfl_km_summary <- function(ard, stats = c("n", "events", "median_ci"), labels = 
         stop("tfl_km_summary(): the log-rank test of the ARD stopped: ", err[!is.na(err)][1L],
              ".", call. = FALSE)
       }
-      out[[length(out) + 1L]] <- compare(c(labs[[s]], .kms_p(.kms_num(lr, "p.value"), digits$pvalue)))
+      pl <- .kms_chr(lr$variable_level)
+      if (any(!is.na(pl))) {
+        # (with a reference group: one test of each group against it, SR0939)
+        rf <- .kms_chr(lr$ref_level)[!is.na(pl)][1L]
+        for (g in intersect(setdiff(full, rf), unique(pl[!is.na(pl)]))) {
+          d <- lr[pl %in% g, , drop = FALSE]
+          out[[length(out) + 1L]] <- compare(c(sprintf("%s, %s vs %s", labs[[s]], group_labels(g), group_labels(rf)),
+                                               .kms_p(.kms_num(d, "p.value"), digits$pvalue)))
+        }
+      } else {
+        out[[length(out) + 1L]] <- compare(c(labs[[s]], .kms_p(.kms_num(lr, "p.value"), digits$pvalue)))
+      }
     }
   }
   out
@@ -367,13 +408,16 @@ tfl_check_groups <- function(data, by, min = 2, why = NULL) {
 #'   text names it.
 #' @param what What the group is, as the stop's text says it ("reference
 #'   group", "comparison group").
+#' @param compare The groups compared with `ref` (`NULL`: none given); each
+#'   must be a group of the data and none the reference itself, else the stop
+#'   names the groups.
 #' @return `data`, unchanged.
 #' @examples
 #' d <- data.frame(ARM = c("Drug X", "Control"), AVAL = 1:2)
 #' identical(tfl_check_ref(d, "ARM", "Control"), d)
 #' try(tfl_check_ref(d, "ARM", "Placebo"))
 #' @export
-tfl_check_ref <- function(data, by, ref, arg = "ref", what = "reference group") {
+tfl_check_ref <- function(data, by, ref, arg = "ref", what = "reference group", compare = NULL) {
   if (!is.data.frame(data)) stop("tfl_check_ref(): `data` is a data frame.", call. = FALSE)
   if (!is.character(by) || length(by) != 1L || !by %in% names(data)) {
     stop("tfl_check_ref(): `by` is the name of a column of `data`.", call. = FALSE)
@@ -386,6 +430,17 @@ tfl_check_ref <- function(data, by, ref, arg = "ref", what = "reference group") 
   if (is.na(r) || !nzchar(r) || !r %in% g) {
     stop(sprintf("Give the %s in `%s`: the groups of %s in the data are %s.",
                  what, arg, by, if (length(g)) paste(g, collapse = ", ") else "none"), call. = FALSE)
+  }
+  # (the groups compared with it: groups of the data, and not the reference itself)
+  if (length(compare)) {
+    cmp <- as.character(unlist(compare))
+    miss <- cmp[!cmp %in% g]
+    if (length(miss) || r %in% cmp) {
+      stop(sprintf("Give the groups to compare in `compare`: %s. The groups of %s in the data are %s; the reference group is %s.",
+                   if (length(miss)) sprintf("%s %s not a group of the data", paste(miss, collapse = ", "), if (length(miss) == 1L) "is" else "are")
+                   else sprintf("%s is the reference group itself", r),
+                   by, paste(g, collapse = ", "), r), call. = FALSE)
+    }
   }
   data
 }
