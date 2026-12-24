@@ -420,6 +420,11 @@ tfl_content_run <- function(output, data, study = NULL) {
   if (identical(output$kind, "table")) output$content <- .levels_prune(output$content, output)
   # BIGN's rows: the headings' N, not the table's (.bign_applies())
   if (.bign_applies(output)) {
+    if (.output_own_groups(output)) {
+      so <- .sort_once(output$content, .bign_total(output$content))
+      output$content[] <- so$content
+      if (so$check) .helpers_env()$stop_sorted_twice(data)
+    }
     v <- tfl_bign_values(data, labels = .bign_labels(output$content, .bign_vars(output$content)),
                          total = .bign_total(output$content), page = .bign_page(output$content, output))
     data <- tfl_bign_drop(data)
@@ -655,15 +660,21 @@ tfl_content_code <- function(output, data = NULL, plan = "plan", pipe = NULL,
   # reads (after the data's steps: normalize_ard() keeps BIGN's rows), as
   # tfl_table_code() writes them, so a program's data part never has them
   bign <- .bign_applies(output)
+  sorted <- FALSE
   if (bign) {
+    if (.output_own_groups(output)) {
+      so <- .sort_once(output$content, .bign_total(output$content))
+      output$content[] <- so$content
+      sorted <- so$check
+    }
     output$content <- .bign_header_items(output$content, tfl_r("bign"))
     bign_n <- isTRUE(attr(output$content, "used"))
     attr(output$content, "used") <- NULL
   }
-  bign_pre <- function(obj) if (bign) .bign_code(obj, n = bign_n,
+  bign_pre <- function(obj) if (bign) c(if (sorted) sprintf("stop_sorted_twice(%s)", obj), .bign_code(obj, n = bign_n,
                                                    labels = .bign_labels(output$content, .bign_vars(output$content)),
                                                    total = .bign_total(output$content),
-                                                   page = .bign_page(output$content, output))
+                                                   page = .bign_page(output$content, output)))
   # the object the pipe starts from: the output's own name for it, else
   # the ARD when the content normalizes it, else the normalized data
   # the data's steps (`data.steps`, the Rework, the old process_code): R
