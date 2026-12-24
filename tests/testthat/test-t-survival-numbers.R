@@ -55,16 +55,7 @@ test_that("the hazard ratio, its interval and the log-rank p-value are survival'
 
 test_that("a median of 2.5 prints as 3: half rounds up, as in every table (not R's round(), which gives 2)", {
   d <- ts_study()
-  adsl <- tflspec::adsl
-  adtte <- tflspec::adtte
-  pick <- c(sort(adsl$USUBJID[adsl$TRT01P == "Control" & adsl$ITTFL == "Y"])[1:4],
-            sort(adsl$USUBJID[adsl$TRT01P == "Drug X" & adsl$ITTFL == "Y"])[1:4])
-  adsl <- adsl[adsl$USUBJID %in% pick, ]
-  adtte <- adtte[adtte$USUBJID %in% pick, ]
-  adtte$AVAL[adtte$PARAMCD == "PFS"] <- ave(seq_len(sum(adtte$PARAMCD == "PFS")), adtte$TRT01P[adtte$PARAMCD == "PFS"], FUN = seq_along)
-  adtte$CNSR[adtte$PARAMCD == "PFS"] <- 0L
-  haven::write_xpt(tflspec:::.ai_chr(adsl), file.path(d, "adam", "adsl.xpt"))
-  haven::write_xpt(tflspec:::.ai_chr(adtte), file.path(d, "adam", "adtte.xpt"))
+  ts_events_only(d)
   ts_report(d, "T-N3", c("param: PFS", "by: TRT01P", "population: ITT", "stats: [median]", "formats: {median: 0}"))
   r <- ts_build(d, "T-N3")[[1]]
   expect_equal(ts_stat(r$ard, "KM", "Control", "estimate", "0.5"), 2.5)

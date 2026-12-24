@@ -62,3 +62,22 @@ ts_records <- function(param = "PFS") {
   d$TRT01P <- factor(d$TRT01P, levels = c("Control", "Drug X"))
   d
 }
+
+# four records a group, the times 1 to 4, all of them events (a median of 2.5
+# in each group, no censored subject): the study's ADaM files written anew
+ts_events_only <- function(d) {
+  adsl <- tflspec::adsl
+  adtte <- tflspec::adtte
+  adsl$TRT01P <- as.character(adsl$TRT01P)
+  adtte$TRT01P <- as.character(adtte$TRT01P)
+  pick <- c(sort(adsl$USUBJID[adsl$TRT01P == "Control" & adsl$ITTFL == "Y"])[1:4],
+            sort(adsl$USUBJID[adsl$TRT01P == "Drug X" & adsl$ITTFL == "Y"])[1:4])
+  adsl <- adsl[adsl$USUBJID %in% pick, ]
+  adtte <- adtte[adtte$USUBJID %in% pick, ]
+  k <- adtte$PARAMCD == "PFS"
+  adtte$AVAL[k] <- stats::ave(seq_len(sum(k)), adtte$TRT01P[k], FUN = seq_along)
+  adtte$CNSR[k] <- 0L
+  haven::write_xpt(tflspec:::.ai_chr(adsl), file.path(d, "adam", "adsl.xpt"))
+  haven::write_xpt(tflspec:::.ai_chr(adtte), file.path(d, "adam", "adtte.xpt"))
+  invisible(d)
+}

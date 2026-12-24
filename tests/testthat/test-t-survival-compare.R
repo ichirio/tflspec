@@ -61,3 +61,13 @@ test_that("SR1427: ties changes the Cox model's method", {
     expect_equal(ts_stat(r$ard, "COX", "Drug X", "estimate"), unname(exp(stats::coef(cx))), tolerance = 1e-6, info = ties)
   }
 })
+
+test_that("stats of the comparisons only leave out the control group's column", {
+  d <- ts_study()
+  cols <- function(x) lengths(regmatches(x, gregexpr("(N=", x, fixed = TRUE)))
+  ts_report(d, "T-S17", c(ts_args, "ref_group: Control", "stats: [hr, pvalue]"))
+  ts_report(d, "T-S18", c(ts_args, "ref_group: Control", "stats: [events, hr]"))
+  r <- ts_build(d, c("T-S17", "T-S18"))
+  expect_identical(cols(r[["T-S17"]]$rtf), 1L)
+  expect_identical(cols(r[["T-S18"]]$rtf), 2L)
+})

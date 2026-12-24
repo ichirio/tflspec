@@ -171,8 +171,8 @@ params:
     step: content
     tier: key
     label: {en: "Statistics", ja: "出す統計量"}
-    description: "The blocks of rows and their order: events and censored (n and % of the column's N), median (with its CI), quartiles (the 25th and 75th percentiles, with CI), rate (the event-free % at each of times, with CI), hr (hazard ratio with CI against ref_group), pvalue (the log-rank test against ref_group; needs ref_group). A block with nothing to show - rate without times, hr without ref_group - gives no rows. range is not there yet."
-    help: {ja: "出す行のまとまりとその順。events・censored（例数と、列の N に対する %）、median（信頼区間つき）、quartiles（25 と 75 パーセンタイル、信頼区間つき）、rate（`times` の各時点のイベントなしの %、信頼区間つき）、hr（`ref_group` に対するハザード比と信頼区間）、pvalue（`ref_group` に対する log-rank 検定。`ref_group` が要る）。出すものが無いまとまり（`times` の無い rate、`ref_group` の無い hr）は行を出さない。range はまだ使えない。"}
+    description: "The blocks of rows and their order: events and censored (n and % of the column's N), median (with its CI), quartiles (the 25th and 75th percentiles, with CI), rate (the event-free % at each of times, with CI), hr (hazard ratio with CI against ref_group), pvalue (the log-rank test against ref_group; needs ref_group). A block with nothing to show - rate without times, hr without ref_group - gives no rows. range is not there yet. With comparisons only (hr, pvalue), the control group has no column."
+    help: {ja: "出す行のまとまりとその順。events・censored（例数と、列の N に対する %）、median（信頼区間つき）、quartiles（25 と 75 パーセンタイル、信頼区間つき）、rate（`times` の各時点のイベントなしの %、信頼区間つき）、hr（`ref_group` に対するハザード比と信頼区間）、pvalue（`ref_group` に対する log-rank 検定。`ref_group` が要る）。出すものが無いまとまり（`times` の無い rate、`ref_group` の無い hr）は行を出さない。range はまだ使えない。比較（hr・pvalue）だけを出す時は、対照群の列は出さない。"}
   times:
     type: list<number>
     input: text
@@ -291,6 +291,11 @@ derive:
   use_pvalue: {if: "{ref_group}", then: "{use_pvalue_stat}"}
   use_compare: {first: ["{use_hr}", "{use_pvalue}"]}
   use_range: {if: "{stats}", has: range, then: true}
+  # stats of the comparisons only (hr, pvalue): no column for the control group, which would be empty
+  use_group_stats: {first: ["{use_status}", "{use_time}", "{use_rate}"]}
+  cmp_only: {if: "{use_group_stats}", then: "", else: "{use_compare}"}
+  bign_keep: {if: "{compare}", then: 'dplyr::filter(variable_level %in% c("{compare_text}"))', else: 'dplyr::filter(!variable_level %in% "{ref_group}")'}
+  bign_post: {if: "{cmp_only}", then: "{bign_keep}", else: "dplyr::filter(TRUE)"}
   # adtte_sub's steps: the time in the unit, the status text, and, for a comparison, the checks of the groups
   compare_text: {join: "{compare}", sep: "\", \""}
   compare_arg: {if: "{compare}", then: ', compare = c("{compare_text}")', else: ""}
@@ -369,12 +374,15 @@ derive:
   # one row a time of the rates: its text, "6 months"
   rate_rows: {each: "{times}", to: {t: "{item}", text: "{item} {lab_rate}"}}
   rate_map: {pairs: "{rate_rows}", key: t, value: text}
-  v_status: {if: "{use_status}", then: tfl_status}
-  v_time: {if: "{use_time}", then: prob}
-  v_rate: {if: "{use_rate}", then: time}
-  v_hr: {if: "{use_hr}", then: HR}
-  v_pvalue: {if: "{use_pvalue}", then: PVALUE}
-  sv_variables: {value: ["{v_status}", "{v_time}", "{v_rate}", "{v_hr}", "{v_pvalue}"]}
+  v_status: {if: "{use_status}", then: tfl_status, else: ""}
+  v_time: {if: "{use_time}", then: prob, else: ""}
+  v_rate: {if: "{use_rate}", then: time, else: ""}
+  v_hr: {if: "{use_hr}", then: HR, else: ""}
+  v_pvalue: {if: "{use_pvalue}", then: PVALUE, else: ""}
+  # the variables of the rows in the order of `stats` (a variable once; one the table does not make is "")
+  sv_var_map: {value: {events: "{v_status}", censored: "{v_status}", median: "{v_time}", quartiles: "{v_time}", rate: "{v_rate}", hr: "{v_hr}", pvalue: "{v_pvalue}", range: ""}}
+  sv_var_each: {pick: "{stats}", from: "{sv_var_map}"}
+  sv_variables: {unique: "{sv_var_each}"}
   sv_labels:
     value:
       variable:
@@ -468,6 +476,7 @@ analysis:
     method: categorical
     data: adsl_sub
     variables: ["{by}"]
+    post: !r "{bign_post}"
   - id: STATUS
     label: Events and censored subjects of each group
     method: categorical
