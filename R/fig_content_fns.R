@@ -318,13 +318,18 @@ km_curves <- function(km_fit, ard = NULL, params = list(), codelists = NULL) {
   # the curves: one a level of the by variable (strata "TRT01A=Drug X")
   lv <- if (is.null(km_fit$strata)) "All" else sub("^[^=]*=", "", names(km_fit$strata))
   pal <- stats::setNames(rep_len(unname(tfl_fig_palettes()[["treatment"]]), length(lv)), lv)
-  given <- function(x) {
-    x <- unlist(x)
-    if (length(x)) x[intersect(lv, names(x))]  # (a group not named gets none)
-  }
-  col <- given(p$colours)
-  pal[names(col)] <- col
   by <- if (is.null(km_fit$strata)) NULL else sub("=.*$", "", names(km_fit$strata)[[1L]])
+  # (a key is a group's value or its label: tfl_group_keys())
+  penv <- parent.frame()
+  given <- function(x, arg) {
+    x <- unlist(x)
+    if (length(x)) {
+      x <- tfl_group_keys(x, lv, by, arg, codelists[[by %||% ""]], penv)
+      x[intersect(lv, names(x))]  # (a group not named gets none)
+    }
+  }
+  col <- given(p$colours, "colours")
+  pal[names(col)] <- col
   # (each group's label in the report's code list, as the program has it)
   txt <- if (is.null(by)) lv else tfl_code_labels(by, codelists[[by]], parent.frame())(lv)
   lab <- stats::setNames(if (isFALSE(p$legend_n)) txt else .km_legend_labels(lv, ard, by, text = txt), lv)
@@ -332,8 +337,8 @@ km_curves <- function(km_fit, ard = NULL, params = list(), codelists = NULL) {
   shape <- if (shape %in% names(pp_shape_names)) pp_shape_names[[shape]] else shape
   x_label <- gsub("{time_unit}", tools::toTitleCase(as.character(p$time_unit)), p$x_label, fixed = TRUE)
   x_label <- .fig_wrap_title(x_label, w)
-  shp <- given(p$shapes)
-  lty <- given(p$linetypes)
+  shp <- given(p$shapes, "shapes")
+  lty <- given(p$linetypes, "linetypes")
   stroke <- as.numeric(opt("censor_stroke", 0.6))
   size <- as.numeric(opt("censor_size", 3))
   g <- ggsurvfit::ggsurvfit(km_fit, linewidth = as.numeric(opt("line_width", 0.3)),
@@ -413,9 +418,10 @@ km_curves <- function(km_fit, ard = NULL, params = list(), codelists = NULL) {
 #' as `cl_<variable>` (`cl_trt01a <- c(A = "Drug X", P = "Control")`).  A
 #' value the list does not have, and every value of a variable with no
 #' list, is shown as it is.  The data, the models and the ARD keep the
-#' codes (their order is the list's, set_levels()), and the values a
-#' report gives by group (colours, line types) stay keyed by the code: only
-#' the drawing shows the labels, as a table's plan_labels() does.  The
+#' codes (their order is the list's, set_levels()); the values a report gives
+#' by group (colours, shapes, line types) are keyed by the code or by the label
+#' (tfl_group_keys()): only the drawing shows the labels, as a table's
+#' plan_labels() does.  The
 #' series templates' figures give it to their scales' `labels`.
 #'
 #' @param var The variable's name.
@@ -435,6 +441,66 @@ tfl_code_labels <- function(var, codelist = NULL, env = parent.frame()) {
     lab <- unname(codelist)[match(x, names(codelist))]
     ifelse(is.na(lab), x, lab)
   }
+}
+
+#' The groups a figure's `colours`, `shapes` or `linetypes` name, by their values
+#'
+#' A figure's `colours`, `shapes` and `linetypes` give a value for each of the
+#' groups; the key of a group is its value in the data or its label in the
+#' report's code list (`cl_<variable>`), as the legend shows it.  This gives
+#' the values keyed by the groups' values, for a ggplot2 manual scale.  Where a
+#' text is one group's value and another's label, the value wins.  A key of a
+#' group the code list has but this report's data has not is let through (a
+#' study writes its colours once for all its reports).  A key that is neither
+#' stops, naming the groups.  A group with no key has none (the palette's).
+#' Values with no names at all are let through as they are (they go by the
+#' order of the groups, as ever); of a partly named `x` only the names there
+#' are translated and checked.
+#'
+#' @param x The values, each named by a key (a named vector or list); `NULL`
+#'   for none.
+#' @param groups The groups' values in the data (a vector, a factor's levels
+#'   are its values).
+#' @param var The group variable's name.
+#' @param arg The argument's name, for the message.
+#' @param codelist,env The groups' code list, as tfl_code_labels() takes it.
+#' @return `x` with its names made the groups' values.
+#' @examples
+#' tfl_group_keys(c(`Drug X` = "red"), c("A", "B"), "TRT01A",
+#'                codelist = c(A = "Drug X", B = "Control"))
+#' @export
+tfl_group_keys <- function(x, groups, var = NULL, arg = "colours", codelist = NULL, env = parent.frame()) {
+  if (!length(x)) return(x)
+  key <- names(x)
+  # (values without names go by the order of the groups, as ever; only the names
+  # there are get translated and checked)
+  if (is.null(key)) return(x)
+  if (anyNA(key)) key[is.na(key)] <- ""
+  named <- nzchar(key)
+  if (!any(named)) return(x)
+  cl <- .fig_codelist(var, codelist, env)
+  lv <- if (is.factor(groups)) levels(droplevels(groups)) else unique(as.character(groups))
+  lv <- lv[!is.na(lv)]
+  lab <- if (length(cl)) ifelse(is.na(m <- unname(cl)[match(lv, names(cl))]), lv, m) else lv
+  to <- vapply(key[named], function(k) {
+    if (k %in% lv) return(k)
+    if (k %in% lab) return(lv[match(k, lab)])
+    if (length(cl) && k %in% names(cl)) return(k)
+    if (length(cl) && k %in% unname(cl)) return(names(cl)[match(k, unname(cl))])
+    NA_character_
+  }, "")
+  if (anyNA(to)) {
+    shown <- ifelse(lab == lv, lv, paste0(lv, " (", lab, ")"))
+    stop("`", arg, "` names ", paste0("\"", key[named][is.na(to)], "\"", collapse = ", "), ": the groups",
+         if (length(var) == 1L && !is.na(var)) paste0(" of ", var), " are ", paste(shown, collapse = ", "), ".",
+         call. = FALSE)
+  }
+  if (anyDuplicated(to)) {
+    stop("`", arg, "` names the group ", paste0("\"", to[anyDuplicated(to)], "\""), " twice (by its value and by its label).",
+         call. = FALSE)
+  }
+  names(x)[named] <- unname(to)
+  x
 }
 
 #' Each group's name with its N, for a figure's legend
@@ -465,6 +531,71 @@ tfl_legend_n <- function(ard, by, id = "BIGN", codelist = NULL, env = parent.fra
   }
   lab <- tfl_code_labels(by, codelist, env)
   function(x) unname(.km_legend_labels(as.character(x), ard, by, id, text = lab(x)))
+}
+
+# ---- scatter points -----------------------------------------------------------------
+
+#' The points of a scatter plot, a subject each
+#'
+#' The data of the template `f_scatter_ref`: the records (one a subject, or
+#' one a subject in each panel when `facet` is given) checked and made ready
+#' to draw.  It stops, naming the first subject, when a subject has more than
+#' one record.  A record with no `x` or no `y` value is left out, and on a log
+#' axis a record whose value is 0 or less; each is counted in a message that
+#' gives the number of subjects (with `facet`, of subjects in a panel).  The group variable `by` is made a factor in
+#' the order of the report's code list (`cl_<by>`), else the order it has in
+#' the data.
+#'
+#' @param data The records, a data frame with the subject variable.
+#' @param x,y The names of the variables on the x and the y axis.
+#' @param by The name of the group variable; `NULL` for none.
+#' @param facet The name of the panels' variable; `NULL` for none.
+#' @param log_x,log_y Whether the axis is a log axis.
+#' @param id The name of the subject variable.
+#' @param env Where the program's code lists are: the caller's.
+#' @return A data frame: the records that are drawn, with `by` a factor.
+#' @examples
+#' d <- data.frame(USUBJID = c("S1", "S2", "S3"), ARM = c("A", "B", "A"),
+#'                 BASE = c(1, 2, NA), AVAL = c(2, 3, 4))
+#' tfl_scatter_points(d, "BASE", "AVAL", by = "ARM")
+#' @export
+tfl_scatter_points <- function(data, x, y, by = NULL, facet = NULL, log_x = FALSE, log_y = FALSE,
+                               id = "USUBJID", env = parent.frame()) {
+  keys <- c(id, facet)
+  key <- do.call(paste, c(unname(as.list(data[keys])), sep = "\r"))
+  dup <- duplicated(key)
+  if (any(dup)) {
+    bad <- unique(data[[id]][key %in% key[dup]])
+    stop("Each subject must have one record", if (length(facet)) paste0(" in each ", facet),
+         " to draw: ", length(bad), " subject", if (length(bad) > 1L) "s have" else " has",
+         " more than one; the first is ", bad[1L], ". Write a `where` that leaves one record a ",
+         "subject, or make one record a subject in the report's data step.", call. = FALSE)
+  }
+  num <- function(v) suppressWarnings(as.numeric(v))
+  left_out <- function(n, why) {
+    if (n > 0L) message(n, " subject", if (n > 1L) "s", " left out of the figure: ", why, ".")
+  }
+  xv <- num(data[[x]])
+  yv <- num(data[[y]])
+  na <- is.na(xv) | is.na(yv)
+  left_out(length(unique(key[na])), paste0("no value of ", x, " or ", y))
+  bad <- !na & ((log_x & xv <= 0) | (log_y & yv <= 0))
+  left_out(length(unique(key[bad])),
+           paste0("a value of 0 or less on a log axis (", paste(c(if (log_x) x, if (log_y) y), collapse = ", "), ")"))
+  out <- data[!na & !bad, , drop = FALSE]
+  out[[x]] <- xv[!na & !bad]
+  out[[y]] <- yv[!na & !bad]
+  if (length(by)) {
+    g <- out[[by]]
+    cl <- .fig_codelist(by, NULL, env)
+    # (a factor the code list does not order, as the data's own, stays as it is)
+    if (!is.factor(g) || length(cl)) {
+      lv <- if (is.factor(g)) levels(droplevels(g)) else unique(as.character(g))
+      g <- factor(as.character(g), levels = c(intersect(names(cl), lv), setdiff(lv, names(cl))))
+    }
+    out[[by]] <- g
+  }
+  out
 }
 
 # ---- forest_hr ----------------------------------------------------------------------
