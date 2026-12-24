@@ -10,11 +10,13 @@ params:
   from:
     default: ADVS
     required: false
-    tier: key
+    tier: usual
     description: The BDS dataset of the records (the data row rec_sub's from); ADVS by default.
     help:
       en: "The BDS dataset of the records (the data row rec_sub's from).  ADVS by default."
       ja: "レコードの BDS データセット（data の行 rec_sub の from）。デフォルトは ADVS です。"
+  subject_from:
+    default: ADSL
   population:
     default: !series population_safety
     required: false

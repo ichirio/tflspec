@@ -10,11 +10,13 @@ extends: t_event
 params:
   from:
     default: ADAE
-    tier: key
+    tier: usual
     description: The dataset of the records (the data row rec_sub's from); ADAE by default.
     help:
       en: "The dataset of the records (the data row rec_sub's from).  ADAE by default."
       ja: "レコードのデータセット（data の行 rec_sub の from）。デフォルトは ADAE です。"
+  subject_from:
+    default: ADSL
   by:
     default: [TRT01A]
     required: false

@@ -5,6 +5,10 @@ name: t_ae_ser_soc_pt
 label: Serious adverse events by SOC and PT
 extends: t_hierarchy
 params:
+  from:
+    default: ADAE
+  subject_from:
+    default: ADSL
   by:
     default: [TRT01A]
     required: false
