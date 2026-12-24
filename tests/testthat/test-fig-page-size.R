@@ -54,14 +54,14 @@ fk_page <- function(extra = character()) {
   tfl_template_resolve(tfl_read_output(f), study = list(settings = list()))$page$rtf_figures
 }
 
-test_that("f_km: summary below fills the page; inside or no summary keeps the figure style's size", {
+test_that("ST1310 SR1496 f_km: summary below fills the page; inside or no summary keeps the figure style's size", {
   skip_on_cran()
   expect_identical(fk_page("  summary_stats: [n]"), list(width_twips = "fit", height_twips = "fit"))
   expect_null(fk_page(c("  summary_stats: [n]", "  summary_position: top_right")))
   expect_null(fk_page())
 })
 
-test_that("f_km: the fitted size is the body wide and as high as titles, footnotes, header and footer leave; long lines shorten it; a size written wins", {
+test_that("ST1311 SR1496 f_km: the fitted size is the body wide and as high as titles, footnotes, header and footer leave; long lines shorten it; a size written wins", {
   pg <- list(rtf_figures = list(width_twips = "fit", height_twips = "fit"),
              rtf_page = list(paper_size = "letter", orientation = "landscape"))
   size <- function(bands, img = NULL, page = pg) {
