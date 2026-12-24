@@ -1,0 +1,114 @@
+# t_event's risk difference column (SR1484-SR1487): ref_group, compare, the pair
+# in the heading, a value in every row.  Fictional data (helper-event-diff.R):
+# arms P (control, 20), A (20), B (16, women only); the expected numbers are made
+# by hand in base R from the formulas (Wilson limits, Newcombe's MOVER).
+
+ed_skip <- function() {
+  skip_on_cran()
+  for (p in c("haven", "cards", "ratesci", "rtfreporter", "yaml")) skip_if_not_installed(p)
+}
+
+test_that("SR1484 SR1485: with two groups the column holds the difference, its limits and the pair in the heading, every row", {
+  ed_skip()
+  r <- ed_run("  ref_group: P", by_codes = c("P", "A"), where = "TRT01A != \"B\"")
+  h <- ed_hand(ed_data(), "P", "A")
+  # hand values: 15/20 - 12/20 = 15.0 (-13.4, 40.4); 0 against 0 of 20: +-16.1
+  expect_identical(sprintf("%.1f", h$estimate[h$id == "ANY"]), "15.0")
+  d <- ed_diff_rows(r$ard)
+  expect_identical(d$id, c("ANY", "SER", "NONE", "DEATH"))
+  expect_equal(d[c("estimate", "conf.low", "conf.high")], h[c("estimate", "conf.low", "conf.high")],
+               ignore_attr = TRUE, tolerance = 1e-8)
+  for (cell in ed_cell(h)) expect_true(grepl(cell, r$rtf, fixed = TRUE), info = cell)
+  expect_true(grepl("Drug X vs Placebo\\line Risk difference (%)\\line (95% CI)", r$rtf, fixed = TRUE))
+  expect_match(ed_cell(h)[h$id == "NONE"], "0.0 (-16.1, 16.1)", fixed = TRUE)
+})
+
+test_that("SR1484 SR1485: with three groups a column for each group compared, its pair in the heading; compare picks the groups", {
+  ed_skip()
+  r <- ed_run("  ref_group: P")
+  h <- ed_hand(ed_data(), "P", c("A", "B"))
+  d <- ed_diff_rows(r$ard)
+  d <- d[order(match(d$id, h$id), match(d$cmp, h$pair)), ]
+  expect_identical(d$cmp, h$pair)
+  expect_equal(d[c("estimate", "conf.low", "conf.high")], h[c("estimate", "conf.low", "conf.high")],
+               ignore_attr = TRUE, tolerance = 1e-8)
+  for (cell in ed_cell(h)) expect_true(grepl(cell, r$rtf, fixed = TRUE), info = cell)
+  for (p in c("Drug X vs Placebo", "Drug Y vs Placebo")) {
+    expect_true(grepl(paste0(p, "\\line Risk difference (%)\\line (95% CI)"), r$rtf, fixed = TRUE), info = p)
+  }
+  # (compare writes one: a single column, as with two groups)
+  r1 <- ed_run(c("  ref_group: P", "  compare: [B]"))
+  h1 <- ed_hand(ed_data(), "P", "B")
+  expect_identical(sort(unique(ed_diff_rows(r1$ard)$id)), sort(h1$id))
+  expect_true(grepl("Drug Y vs Placebo\\line Risk difference (%)", r1$rtf, fixed = TRUE))
+  expect_false(grepl("Drug X vs Placebo", r1$rtf, fixed = TRUE))
+})
+
+test_that("SR1484: a page of page_by has its own difference; a group with no subject on the page has a dash", {
+  ed_skip()
+  r <- ed_run(c("  ref_group: P", "  page_by: SEX"))
+  for (s in c("F", "M")) {
+    h <- ed_hand(ed_data(), "P", c("A", "B"), sex = s)
+    for (cell in ed_cell(h)) expect_true(grepl(cell, r$rtf, fixed = TRUE), info = paste(s, cell))
+  }
+  # (page M: arm B has N = 0, its difference is not made)
+  hm <- ed_hand(ed_data(), "P", "B", sex = "M")
+  expect_true(all(is.na(hm$estimate)))
+  expect_match(r$rtf, "Drug Y\\line (N=0)", fixed = TRUE)
+})
+
+test_that("SR1484: the difference of every row comes from its own two groups' subjects, a row on the subjects too", {
+  ed_skip()
+  r <- ed_run("  ref_group: P")
+  d <- ed_diff_rows(r$ard)
+  # DEATH is a row on adsl_sub: 1 of 20 against 0 of 20 = 5.0 (-11.6, 23.6)
+  x <- d[d$id == "DEATH" & grepl("^A", d$cmp), ]
+  expect_equal(c(x$estimate, x$conf.low, x$conf.high), c(5, -11.63, 23.61), tolerance = 1e-3)
+})
+
+test_that("SR1486: ref_group with event_count and compare without ref_group stop with their words", {
+  ed_skip()
+  err <- function(extra) tryCatch({ ed_run(extra); NA_character_ }, error = conditionMessage)
+  expect_match(err(c("  ref_group: P", "  event_count: true")), "event_count and ref_group", fixed = TRUE)
+  expect_match(err("  compare: [A]"), "compare needs ref_group", fixed = TRUE)
+})
+
+test_that("SR1487: without ref_group the resolved report is as it was: no difference analysis, card or column", {
+  ed_skip()
+  r <- ed_run()
+  expect_identical(unique(as.character(r$ard$analysis_id)), c("BIGN", "ANY", "SER", "NONE", "DEATH", "ANY_RECORD"))
+  ids <- vapply(r$spec$content, function(z) as.character(z$id %||% NA_character_), "")
+  expect_false(any(grepl("risk_diff", ids)))
+  expect_false(grepl("Risk difference", r$rtf, fixed = TRUE))
+  expect_false(grepl(" vs ", r$rtf, fixed = TRUE))
+})
+
+test_that("SR1483 SR1485: t_event and t_hierarchy give the same heading for the same groups (one, two and three comparisons, with and without a code list)", {
+  ed_skip()
+  cases <- list(
+    list(c("  ref_group: P", "  compare: [A]"), c("P", "A", "B")),
+    list(c("  ref_group: P"), c("P", "A")),
+    list(c("  ref_group: P", "  compare: [A, B]"), c("P", "A", "B")),
+    list(c("  ref_group: P"), c("P", "A", "B")))
+  for (k in seq_along(cases)) {
+    e <- ed_head(ed_run(cases[[k]][[1L]], by_codes = cases[[k]][[2L]], where = if (length(cases[[k]][[2L]]) == 2L) "TRT01A != \"B\"")$spec)
+    h <- ed_head(ed_run(cases[[k]][[1L]], by_codes = cases[[k]][[2L]], template = "t_hierarchy",
+                        where = if (length(cases[[k]][[2L]]) == 2L) "TRT01A != \"B\"")$spec)
+    expect_gt(length(e), 0L)
+    expect_identical(e, h, info = paste("case", k))
+  }
+})
+
+test_that("SR1483 SR1485: without a code list one comparison keeps the plain heading; two or more groups not named stop and say to write compare", {
+  ed_skip()
+  r <- ed_run("  ref_group: P", by_codes = character(), where = "TRT01A != \"B\"")
+  expect_true(grepl("Risk difference (%)\\line (95% CI)", r$rtf, fixed = TRUE))
+  expect_false(grepl(" vs ", r$rtf, fixed = TRUE))
+  expect_equal(ed_diff_rows(r$ard)$estimate, ed_hand(ed_data(), "P", "A")$estimate, tolerance = 1e-8)
+  e <- tryCatch({ ed_run("  ref_group: P", by_codes = character()); NA_character_ }, error = conditionMessage)
+  expect_match(e, "compare", fixed = TRUE)
+  expect_match(e, "ref_group", fixed = TRUE)
+  # (named: the groups of the pair are in the heading)
+  r2 <- ed_run(c("  ref_group: P", "  compare: [A, B]"), by_codes = character())
+  expect_equal(nrow(ed_diff_rows(r2$ard)), 8L)
+})

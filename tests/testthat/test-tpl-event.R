@@ -409,13 +409,14 @@ test_that("SR0959: max_rows pages the rows; col_header makes the column headings
   expect_gte(lengths(regmatches(txt, gregexpr("\\\\sect(?![a-z])", txt, perl = TRUE))), 2L)
 })
 
-test_that("SR0960: no record counts, severity breakdowns or risk differences in this version", {
+test_that("SR0960: no record counts or severity breakdowns in this version; a risk difference only for a ref_group (SR1484)", {
   evt_skip()
   d <- evt_study(withr::local_tempdir())
   r <- evt_run(d, "E-13", evt_ae, rtf = FALSE)
   expect_true(all(r$ard$stat_name %in% c("n", "N", "p")))
   a <- tfl_arg_defs(template = "tflspec_v1/t_event")
-  expect_false(any(grepl("severity|risk|diff|grade|records|n_events", a$name)))
+  expect_false(any(grepl("severity|grade|records|n_events", a$name)))
+  expect_setequal(grep("risk|diff", a$name, value = TRUE), c("risk_diff_method", "risk_diff_cell"))
 })
 
 # ---- the number of events (SR1309, SR1318) and the indent (SR1310) ----------
