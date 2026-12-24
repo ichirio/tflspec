@@ -36,7 +36,7 @@ jobs:
             printf 'test_that("broken on purpose", { expect_equal(1, 2) })\n' > tests/testthat/test-zz-broken.R
           fi
           if [ "${{ matrix.case }}" = killed ]; then
-            ( sleep 240; ps -eo pid,ppid,args | grep "[r]un-tests.R" | cut -c1-160; pid=$(ps -eo pid,args | grep "[r]un-tests.R worker" | tail -1 | awk '{print $1}'); echo "KILLING worker pid $pid"; kill -9 "$pid" ) &
+            ( sleep 240; ps -eo pid,ppid,args | grep "[r]un-tests.R" | cut -c1-160; pid=$(ps -eo pid,args | grep "[-]-args worker" | tail -1 | awk '{print $1}'); echo "KILLING worker pid $pid"; kill -9 "$pid" ) &
           fi
           start=$(date +%s)
           set +e
