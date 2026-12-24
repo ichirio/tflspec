@@ -81,7 +81,7 @@ test_that("T04: the kinds of cells are no variables, a variable no analysis has 
   s <- .rv_study()
   df <- function(...) data.frame(..., stringsAsFactors = FALSE)
   s$spec$cells <- rbind(s$spec$cells,
-                        df(output_id = "T-2", variable = c("hierarchical_count", "dichotomous", "mean_ci", "tabulate"),
+                        df(output_id = "T-2", variable = c("hierarchical_count", "dichotomous", "mean_ci", "tabulate", "risk_diff"),
                            context = NA, row = NA, when = NA, template = "{n}", digits = NA, signif = NA, note = NA)[
                              , intersect(names(s$spec$cells), c("output_id", "variable", "context", "row", "when", "template", "digits", "signif", "note"))])
   expect_identical(nrow(.frr_rules(s, rules = "T04")), 0L)
@@ -104,4 +104,15 @@ test_that(".review_kind_names() lists plan_cells' kinds and the methods", {
   k <- .review_kind_names()
   expect_true(all(c("continuous", "categorical", "hierarchical", "dichotomous", "missing",
                     "hierarchical_count", "mean_ci") %in% k))
+})
+
+test_that("T03: a continuous analysis asking `mean` does not excuse it in a categorical template", {
+  s <- .rv_study()
+  s$spec$cells <- rbind(.rv_study()$spec$cells, {
+    z <- .rv_study()$spec$cells[1, ]; z[1, ] <- NA
+    z$output_id <- "T-1"; z$variable <- "categorical"; z$row <- "Sex"; z$template <- "{n} ({mean})"; z })
+  r <- tfl_review_spec(s$spec, s$ard, s$listings, rules = "T03")
+  expect_true(any(grepl("mean", r$message[r$rule == "T03"])))
+  s$spec$cells$template[nrow(s$spec$cells)] <- "{n} ({p})"
+  expect_identical(nrow(tfl_review_spec(s$spec, s$ard, s$listings, rules = "T03")), 0L)
 })

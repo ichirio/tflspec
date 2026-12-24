@@ -569,7 +569,10 @@ summary.tfl_review <- function(object, ...) {
 # (`hierarchical_count`, `mean_ci`, `tabulate` ...).  The one list the table
 # rules and the ARD-read rules leave out.
 .review_kind_names <- function() {
-  unique(c(.cells_kinds, as.character(tfl_ard_methods()$method)))
+  # (and the cards functions' short names a cells row may stand for, and
+  # plan_compare()'s comparison)
+  unique(c(.cells_kinds, as.character(tfl_ard_methods()$method),
+           "tabulate", "summary", "risk_diff"))
 }
 
 # the keys a `cols` / `rows` role list names (`group1 = AEBODSYS`)
@@ -603,13 +606,22 @@ summary.tfl_review <- function(object, ...) {
     # the table's plan as the program writes it (its sheets' rows, the
     # defaults and the content_more a sheet cell cannot hold): the column
     # and row keys the review reads are its, not the `cols` cell's alone
-    plan <- .review_plan_roles(sp, o, tb)
+    # (read when a rule needs it: a table whose sheets say it all is not
+    # made into a plan)
+    plan_kept <- NULL
+    plan_of <- function() {
+      if (is.null(plan_kept)) plan_kept <<- .review_plan_roles(sp, o, tb)
+      plan_kept
+    }
+    more <- nrow(tb) > 0L && "content_more" %in% names(tb) && !is.na(tb$content_more[1L])
     # T09: no column key
-    if (!nrow(tb) || (is.na(tb$cols[1L]) && !length(plan$cols))) {
-      if (!isTRUE(plan$unreadable)) add(.rv("T09", o, "tables", "", "cols", args = o))
+    if (!nrow(tb) || is.na(tb$cols[1L])) {
+      if (!nrow(tb) || !(length(plan_of()$cols) || isTRUE(plan_of()$unreadable))) {
+        add(.rv("T09", o, "tables", "", "cols", args = o))
+      }
     }
     # T10: analyses but no cells row that applies
-    if (has_a && !nrow(cells_own) && !nrow(cells_def) && !plan$cells) {
+    if (has_a && !nrow(cells_own) && !nrow(cells_def) && !plan_of()$cells) {
       add(.rv("T10", o, "cells", "", "", args = o))
     }
     if (!has_a) next
@@ -625,7 +637,8 @@ summary.tfl_review <- function(object, ...) {
     # T01: a column / row key no analysis groups by or analyses
     if (!opaque && nrow(tb)) {
       for (role in c("cols", "rows")) {
-        for (k in setdiff(plan[[role]], seen_names)) {
+        role_keys <- if (more) plan_of()[[role]] else .role_keys(tb[[role]][1L])
+        for (k in setdiff(role_keys, seen_names)) {
           add(.rv("T01", o, "tables", "", role, args = c(role, k, o)))
         }
       }
@@ -661,8 +674,12 @@ summary.tfl_review <- function(object, ...) {
       if (length(vk) != 1L) next
       own <- kind_stats(vk)
       # what the variable's analyses ask for by name is theirs
-      mine <- if (is.na(v) || v %in% c("continuous", "categorical", "missing")) asked else
-        unlist(lapply(a$statistics[analyses_of(v)], .split_bar))
+      # (a kind's cells: what the analyses of that kind ask for, not every
+      # analysis's: a continuous analysis asking `mean` does not excuse it
+      # in a categorical template)
+      mine <- if (is.na(v)) asked else if (v %in% c("continuous", "categorical", "missing")) {
+        unlist(lapply(a$statistics[kinds %in% v], .split_bar))
+      } else unlist(lapply(a$statistics[analyses_of(v)], .split_bar))
       other <- setdiff(unlist(lapply(setdiff(c("continuous", "categorical",
                                                "missing"), vk), kind_stats)),
                        c(own, result_stats, mine))
