@@ -13,7 +13,8 @@ ts_report <- function(d, id, lines = character(), name = "t_survival", kind = "t
 }
 
 # each report's ARD (a data frame) and, for a table, its RTF lines
-ts_build <- function(d, ids) {
+# (warnings = TRUE: each report's `warnings` holds the messages of the ARD build's warnings, not hidden)
+ts_build <- function(d, ids, warnings = FALSE) {
   out <- file.path(d, "rtf")
   dir.create(out, showWarnings = FALSE)
   before <- ls(globalenv(), all.names = TRUE)
@@ -27,7 +28,10 @@ ts_build <- function(d, ids) {
   res <- list()
   for (id in ids) {
     o <- tfl_resolve_output(tfl_read_output(file.path("spec", "outputs", paste0(id, ".yml"))), st)
-    a <- suppressWarnings(suppressMessages(tfl_build_ard(st, dir = ".", output_id = id, save = FALSE)))
+    seen <- character()
+    a <- suppressMessages(withCallingHandlers(
+      tfl_build_ard(st, dir = ".", output_id = id, save = FALSE),
+      warning = function(w) { seen <<- c(seen, conditionMessage(w)); invokeRestart("muffleWarning") }))
     a <- as.data.frame(a[a$output_id %in% id, , drop = FALSE])
     rtf <- NULL
     if (identical(o$kind, "table")) {
@@ -37,7 +41,7 @@ ts_build <- function(d, ids) {
       suppressMessages(rtfreporter::generate_rtfreport(doc, f, overwrite = TRUE))
       rtf <- paste(readLines(f, warn = FALSE), collapse = "\n")
     }
-    res[[id]] <- list(ard = a, rtf = rtf)
+    res[[id]] <- list(ard = a, rtf = rtf, warnings = if (warnings) seen else character())
   }
   res
 }
