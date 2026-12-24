@@ -21,7 +21,7 @@ bx_resolve <- function(tpl) {
 
 bx_code <- function(tpl) paste(tfl_content_code(bx_resolve(tpl)), collapse = "\n")
 
-test_that("f_box's boxes read the ARD; its whiskers and outliers the records", {
+test_that("SR0989 SR0991 SR0992 SR0997 SR0998 f_box's boxes read the ARD; its whiskers and outliers the records", {
   o <- bx_resolve(bx_tpl)
   r <- stats::setNames(o$ard$analysis_data, vapply(o$ard$analysis_data, `[[`, "", "id"))
   expect_identical(as.character(r$rec_sub$where), "PARAMCD == \"SYSBP\"")
@@ -42,12 +42,13 @@ test_that("f_box's boxes read the ARD; its whiskers and outliers the records", {
   expect_match(code, "aes(y = mean)", fixed = TRUE)
   expect_match(code, "factor(AVISIT, levels = unique(AVISIT))", fixed = TRUE)
   expect_match(code, "position_dodge(width = 0.75)", fixed = TRUE)
+  expect_match(code, "width = 0.6", fixed = TRUE)
   expect_match(code, "y = \"AVAL\"", fixed = TRUE)
   expect_match(code, "wrap_plots(p_box, p_n", fixed = TRUE)
   expect_false(grepl("scale_y_log10", code, fixed = TRUE))
 })
 
-test_that("f_box's options: log y, no N table, a continuous x, whiskers to the range, no points", {
+test_that("SR0998 f_box's options: log y, no N table, a continuous x, whiskers to the range, no points", {
   code <- bx_code(c(bx_tpl, "  log_y: true", "  n_table: false", "  x: ATPTN", "  x_type: continuous",
                     "  whiskers: range", "  mean_point: false", "  y_label: Systolic BP"))
   expect_match(code, "scale_y_log10()", fixed = TRUE)
@@ -62,14 +63,14 @@ test_that("f_box's options: log y, no N table, a continuous x, whiskers to the r
   expect_match(code, "aes(y = mean)", fixed = TRUE)
 })
 
-test_that("f_box: population, from, param, by and value are required (canon 12-11)", {
+test_that("SR0990 f_box: population, from, param, by and value are required (canon 12-11)", {
   for (p in c("population", "from", "param", "by", "value")) {
     tpl <- bx_tpl[!startsWith(bx_tpl, paste0("  ", p, ":"))]
     expect_error(bx_resolve(tpl), p, info = p)
   }
 })
 
-test_that("f_box's params it shares with f_trend are defined alike (canon 12-11)", {
+test_that("SR0996 f_box's params it shares with f_trend are defined alike (canon 12-11)", {
   tr <- tfl_arg_defs(template = "tflspec_v1/f_trend")
   bx <- tfl_arg_defs(template = "tflspec_v1/f_box")
   shared <- c("population", "where", "subject_where", "from", "param", "by", "x", "param_var",

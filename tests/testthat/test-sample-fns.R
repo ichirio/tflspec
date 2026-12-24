@@ -115,7 +115,7 @@ test_that("the study copy gets R/, and study_setup.R sources it", {
   expect_false("library(tflspecv1)" %in% setup)
 })
 
-test_that("DM: the three forms give one table, and each analysis keeps its id", {
+test_that("SR0838 SR0841 SR0843 DM: the three forms give one table, and each analysis keeps its id", {
   d <- sf_study()
   ex <- system.file("examples", "dm-three-forms", "spec", package = "tflspec")
   ids <- c("T-DM-1", "T-DM-2", "T-DM-3")
@@ -129,7 +129,7 @@ test_that("DM: the three forms give one table, and each analysis keeps its id", 
   }
 })
 
-test_that("Lab shift: sample_shift_fn gives t_shift's table and ids; two conditions on one parameter, two ids", {
+test_that("SR0848 Lab shift: sample_shift_fn gives t_shift's table and ids; two conditions on one parameter, two ids", {
   d <- sf_study()
   rec <- c("data:", "  - id: rec_sub", "    where: !r PARAMCD %in% c(\"ALT\", \"HGB\") & !ABLFL %in% \"Y\"",
            paste0("    then: !r 'dplyr::arrange(match(ANRIND, c(\"HIGH\", \"LOW\", \"NORMAL\"))) |> ",
@@ -161,7 +161,7 @@ test_that("Lab shift: sample_shift_fn gives t_shift's table and ids; two conditi
   expect_gt(n[["ALT_C2"]], 0L)
 })
 
-test_that("KM: sample_km_fn and sample_km_hybrid draw f_km's figure", {
+test_that("SR0852 SR0856 KM: sample_km_fn and sample_km_hybrid draw f_km's figure", {
   skip_if_not_installed("ggsurvfit")
   d <- sf_study()
   for (x in list(c("F-KM1", "f_km"), c("F-KM2", "sample_km_fn"), c("F-KM3", "sample_km_hybrid"))) {

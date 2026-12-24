@@ -85,7 +85,7 @@ test_that("t_hierarchy: analysis_ids rename the depths", {
   expect_identical(unique(as.character(h$ard$analysis_id)), c("BIGN", "AEANY", "L1", "AEPT"))
 })
 
-test_that("t_hierarchy: from and hierarchy default to ADAE's SOC and PT (D4); by stays required", {
+test_that("SR0761 SR0764 t_hierarchy: from and hierarchy default to ADAE's SOC and PT (D4); by stays required", {
   rep <- function(tpl) list(id = "X", kind = "table",
                             template = c(list(name = "tflspec_v1/t_hierarchy"), tpl))
   r <- tfl_template_resolve(rep(list(by = "TRT01A")))
@@ -93,7 +93,7 @@ test_that("t_hierarchy: from and hierarchy default to ADAE's SOC and PT (D4); by
   a <- tfl_arg_defs(template = "tflspec_v1/t_hierarchy")
   expect_false(any(a$required[a$name %in% c("from", "hierarchy")]))
   expect_identical(unlist(a$default[[which(a$name == "hierarchy")]]), c("AEBODSYS", "AEDECOD"))
-  expect_error(tfl_template_resolve(rep(list(from = "ADAE"))), "needs by")
+  expect_error(tfl_template_resolve(rep(list(from = "ADAE"))), "tflspec_v1/t_hierarchy needs by", fixed = TRUE)
   # the filters: none by default, the rows' where when given (canon 12-07)
   expect_null(r$ard$analysis_data[[2L]]$where)
   r <- tfl_template_resolve(rep(list(by = "TRT01A", where = tfl_r("AESER == \"Y\""),
