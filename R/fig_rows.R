@@ -83,11 +83,24 @@
   g
 }
 
+# The colour of the text that carries a result a reader takes from a figure
+# (the row names, the headings, the text columns, the "favours" texts): black,
+# not the theme's grey that the axes' tick numbers keep.  One place for the
+# forest plot and the rate plot
+.fig_result_colour <- "black"
+
+# The theme terms of a figure whose row names stand at the left axis and whose
+# text columns at the right axis (a mono font)
+.fig_result_text_theme <- function() {
+  ggplot2::theme(axis.text.y.left = ggplot2::element_text(colour = .fig_result_colour, hjust = 0),
+                 axis.text.y.right = ggplot2::element_text(colour = .fig_result_colour, hjust = 0, family = "mono"))
+}
+
 # The "favours" labels under an axis: `favours` (two texts) left and right of
 # `ref`, at the row place `y`
 .fig_favours_layer <- function(favours, ref, y, base_size) {
   ggplot2::annotate("text", x = c(ref, ref), y = y, label = paste0(c("", "  "), favours, c("  ", "")),
-                    hjust = c(1, 0), size = base_size / ggplot2::.pt * 0.8)
+                    hjust = c(1, 0), size = base_size / ggplot2::.pt * 0.8, colour = .fig_result_colour)
 }
 
 # The arrows past the axis, drawn as `.fig_interval_arrows()` gives them

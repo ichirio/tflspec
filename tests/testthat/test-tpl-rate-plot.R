@@ -639,3 +639,14 @@ test_that("SR1090 f_rate_plot: several groups compared give a difference row eac
   b <- rp_ard_of(d, "RP-3H", c("  ref_group: Control", "  compare: [Drug Y]", "  row_var: AEDECOD"))
   expect_identical(unique(as.character(b$compare[b$analysis_id == "RD_RATE"])), "Drug Y")
 })
+
+test_that("rate_plot: the row names, headings and text columns are drawn black", {
+  skip_if_not_installed("patchwork")
+  ard <- rp_fake(c("A", "B"), c(1, 2), c(3, 2), rp_rd(c(0.2, -0.1)))
+  g <- rate_plot(ard, c(rp_p, list(n_by_arm = c("Drug X", "Control"), favours = c("Favours Drug X", "Favours Control"))))
+  for (k in c(1L, 4L)) {
+    txt <- Filter(function(l) inherits(l$geom, "GeomText"), rp_part(g, k)$layers)
+    expect_true(length(txt) > 0L)
+    for (l in txt) expect_identical(l$aes_params$colour, "black")
+  }
+})

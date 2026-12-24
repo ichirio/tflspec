@@ -436,9 +436,9 @@ rate_plot <- function(ard, params = list(), codelists = NULL) {
     size = base_size * 0.85, margin = ggplot2::margin(t = 4 + below)))
   # the row labels
   lab <- ggplot2::ggplot(page, ggplot2::aes(x = 0, y = .data$y, label = .data$label)) +
-    ggplot2::geom_text(hjust = 0, size = text_size) +
+    ggplot2::geom_text(hjust = 0, size = text_size, colour = .fig_result_colour) +
     ggplot2::annotate("text", x = 0, y = htop, label = p$heading %||% "", hjust = 0,
-                      size = text_size, fontface = "bold") +
+                      size = text_size, fontface = "bold", colour = .fig_result_colour) +
     ggplot2::scale_x_continuous(limits = c(0, 1), expand = ggplot2::expansion(0)) +
     yscale() + ggplot2::labs(x = NULL, y = NULL) + theme_all + bare
   # the groups' percentages
@@ -513,12 +513,12 @@ rate_plot <- function(ard, params = list(), codelists = NULL) {
       data.frame(x = tc$at[[i]] + d$x, y = unname(page$y)[d$cell], label = d$label, hjust = d$hjust)
     }))
     parts[[4L]] <- ggplot2::ggplot(cells, ggplot2::aes(x = .data$x, y = .data$y, label = .data$label)) +
-      ggplot2::geom_text(data = cells[0L, ], hjust = 0, size = text_size) +  # (kept: the heads are the 2nd layer)
-      ggplot2::geom_text(data = heads, hjust = 0, size = text_size, fontface = "bold") +
-      ggplot2::geom_text(data = pieces[pieces$hjust == 1, ], hjust = 1, size = text_size) +
-      ggplot2::geom_text(data = pieces[pieces$hjust == 0, ], hjust = 0, size = text_size) +
+      ggplot2::geom_text(data = cells[0L, ], hjust = 0, size = text_size, colour = .fig_result_colour) +  # (kept: the heads are the 2nd layer)
+      ggplot2::geom_text(data = heads, hjust = 0, size = text_size, fontface = "bold", colour = .fig_result_colour) +
+      ggplot2::geom_text(data = pieces[pieces$hjust == 1, ], hjust = 1, size = text_size, colour = .fig_result_colour) +
+      ggplot2::geom_text(data = pieces[pieces$hjust == 0, ], hjust = 0, size = text_size, colour = .fig_result_colour) +
       (if (extra) ggplot2::annotate("text", x = tc$span$at, y = top, label = tc$span$label, hjust = 0,
-                                    size = text_size, fontface = "bold")) +
+                                    size = text_size, fontface = "bold", colour = .fig_result_colour)) +
       ggplot2::scale_x_continuous(limits = c(0, tc$total), expand = ggplot2::expansion(0)) +
       yscale() + ggplot2::labs(x = NULL, y = NULL) + theme_all + bare
   }
