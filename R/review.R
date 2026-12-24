@@ -551,7 +551,9 @@ summary.tfl_review <- function(object, ...) {
 # The column and row keys of a table's plan as the program writes it; the
 # plan could not be read (`unreadable`) when the sheets do not make one
 .review_plan_roles <- function(sp, o, tb) {
-  its <- tryCatch(.plan_content_from_sheets(sp, o), error = function(e) NULL)
+  its <- if (inherits(sp, "tfl_table_spec")) {
+    tryCatch(.plan_content_from_sheets(sp, o), error = function(e) NULL)
+  }
   keys <- function(role) {
     v <- NULL
     for (it in its) if (identical(it$fn, "table_plan") && !is.null(it$args[[role]])) v <- it$args[[role]]
@@ -594,6 +596,13 @@ summary.tfl_review <- function(object, ...) {
   result_stats <- kind_stats("result")
   out <- list()
   add <- function(r) out[[length(out) + 1L]] <<- r
+  # (the table spec as its object, made once for every report's plan)
+  sp_obj <- NULL
+  sp_of <- function() {
+    if (is.null(sp_obj)) sp_obj <<- if (inherits(sp, "tfl_table_spec")) sp else
+      tryCatch(tfl_table_spec(sp), error = function(e) NA)
+    sp_obj
+  }
   for (o in ids) {
     a <- if (is.null(a_all)) NULL else a_all[a_all$output_id == o, , drop = FALSE]
     has_a <- !is.null(a) && nrow(a) > 0L
@@ -610,7 +619,7 @@ summary.tfl_review <- function(object, ...) {
     # made into a plan)
     plan_kept <- NULL
     plan_of <- function() {
-      if (is.null(plan_kept)) plan_kept <<- .review_plan_roles(sp, o, tb)
+      if (is.null(plan_kept)) plan_kept <<- .review_plan_roles(sp_of(), o, tb)
       plan_kept
     }
     more <- nrow(tb) > 0L && "content_more" %in% names(tb) && !is.na(tb$content_more[1L])
