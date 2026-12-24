@@ -6,8 +6,8 @@
 # ratio and the p-value, each from the subjects of the two groups alone
 # (SR1431 to SR1444, SR1472 to SR1475).
 # resp_sub is the analyses' data: every subject of the set, with its response
-# where it has a record (response_of(): a last category for a subject with no
-# record), so the rate's denominator is the column's N.  The comparisons stand in the column of the group compared
+# where it has a record (one without is no responder and in a last category row),
+# so the rate's denominator is the column's N.  The comparisons stand in the column of the group compared
 # (in_group_column()), the control group's cells empty, as t_survival's.
 name: t_response
 label: Response rate
@@ -451,7 +451,7 @@ data:
   - id: resp_sub
     from: adsl_sub
     join: {data: adrs_sub, vars: ["{value}"]}
-    then: !r 'response_of("{value}", c("{responders_text}"), "{missing_label}")'
+    then: !r 'tfl_check_values("{value}", c("{responders_text}"), arg = "responders")'
 analysis:
   - id: BIGN
     label: Subjects per group
@@ -473,6 +473,9 @@ analysis:
     by: ["{by}"]
     variables: ["{value}"]
     denominator: adsl_sub
+    # (a subject with no record: the last row, only when there is one)
+    missing_row: true
+    missing_label: "{missing_label}"
     when: "{st_categories}"
   - id: DIFF
     label: Difference of the response rates against the control group

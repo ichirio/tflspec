@@ -106,14 +106,28 @@ adam_codes <- function(codelist, meta = study$adam_meta) {
 # value is missing in the table (over the whole table, not by group): `x` as
 # it is when none is (SR1378).  `group`: the rows that are in a group
 # (in_group()); a missing value of a subject no group counts is not the
-# table's.
+# table's.  `only`: the rows the missing row is of (level_rows()): a
+# variable that sits under one level of another is missing only for the
+# subjects of that level; a missing value elsewhere stays missing, not counted.
 #   missing_level(SEX, "Missing", in_group(TRT01A))
-missing_level <- function(x, label = "Missing", group = NULL) {
-  if (!anyNA(if (is.null(group)) x else x[group %in% TRUE])) return(x)
+missing_level <- function(x, label = "Missing", group = NULL, only = NULL) {
+  miss <- is.na(x)
+  if (!is.null(only)) miss <- miss & only %in% TRUE
+  if (!any(if (is.null(group)) miss else miss & group %in% TRUE)) return(x)
   lv <- if (is.factor(x)) levels(x) else sort(unique(as.character(x[!is.na(x)])))
   x <- as.character(x)
-  x[is.na(x)] <- label
+  x[miss] <- label
   factor(x, levels = unique(c(lv, label)))
+}
+
+# The rows of a parent variable that are at one level, the level given as
+# the table prints it (its label in the code list) or as the data hold it
+# (the code): TRUE where `x` is that level.  `codelist`: the study's list of
+# the variable, codes as names and labels as values (NULL: none).
+#   level_rows(EOSSTT, "Discontinued", study$codelists[["EOSSTT"]])
+level_rows <- function(x, level, codelist = NULL) {
+  codes <- c(level, if (!is.null(names(codelist))) names(codelist)[codelist %in% level])
+  as.character(x) %in% codes
 }
 
 # The rows that have a group: no missing value (or blank) in any of the
@@ -361,7 +375,7 @@ tfl_check_groups <- function(data, by, min = 2, why = NULL) {
 # step of a data row's pipe before an analysis against a reference group
 # (f_forest_hr's hazard ratios).
 #   adtte |> tfl_check_ref("TRT01A", "Control")
-tfl_check_ref <- function(data, by, ref, arg = "ref", what = "reference group", one_other = FALSE) {
+tfl_check_ref <- function(data, by, ref, arg = "ref", what = "reference group", compare = NULL, one_other = FALSE) {
   if (!is.data.frame(data)) stop("tfl_check_ref(): `data` is a data frame.", call. = FALSE)
   if (!is.character(by) || length(by) != 1L || !by %in% names(data)) {
     stop("tfl_check_ref(): `by` is the name of a column of `data`.", call. = FALSE)
@@ -374,6 +388,17 @@ tfl_check_ref <- function(data, by, ref, arg = "ref", what = "reference group", 
   if (is.na(r) || !nzchar(r) || !r %in% g) {
     stop(sprintf("Give the %s in `%s`: the groups of %s in the data are %s.",
                  what, arg, by, if (length(g)) paste(g, collapse = ", ") else "none"), call. = FALSE)
+  }
+  # (the groups compared with it: groups of the data, and not the reference itself)
+  if (length(compare)) {
+    cmp <- as.character(unlist(compare))
+    miss <- cmp[!cmp %in% g]
+    if (length(miss) || r %in% cmp) {
+      stop(sprintf("Give the comparison groups in `compare`: %s. The groups of %s in the data are %s; the control group is %s.",
+                   if (length(miss)) sprintf("%s %s not a group of the data", paste(miss, collapse = ", "), if (length(miss) == 1L) "is" else "are")
+                   else sprintf("%s is the control group itself", r),
+                   by, paste(g, collapse = ", "), r), call. = FALSE)
+    }
   }
   if (isTRUE(one_other)) {
     # (the reference group and the one other group; with more, a stop that
@@ -864,6 +889,31 @@ ard_regression_checked <- function(data, formula, ..., .row = NULL, .all = data,
   out
 }
 
+# The log-rank test of the groups, or -- with `.pairs`, a reference level and
+# three groups or more in the group term -- one test of each other group
+# against it, from the records of those two groups only (the strata as in the
+# model), each with its group in `variable_level` and the reference in `ref_level`.  Two groups: the test as it
+# is.  No adjustment for the several tests.
+#   data |> ard_survdiff_pairs(formula = Surv(AVAL, CNSR == 0) ~ TRT01P, .pairs = "Placebo")
+ard_survdiff_pairs <- function(data, formula, ..., .pairs = NULL) {
+  fit <- function(d) cardx::ard_survival_survdiff(d, formula = formula, ...)
+  if (!length(.pairs)) return(fit(data))
+  by <- Find(function(v) v %in% names(data) && (is.factor(data[[v]]) || is.character(data[[v]])),
+             attr(stats::terms(formula), "term.labels"))
+  g <- if (length(by)) as.character(data[[by]])
+  others <- if (length(by) && .pairs %in% g) setdiff(unique(g[!is.na(g)]), .pairs)
+  # (one group or more besides the reference: the groups are named in the ARD)
+  if (length(others) < 1L) return(fit(data))
+  if (is.factor(data[[by]])) others <- intersect(levels(data[[by]]), others) else others <- sort(others)
+  parts <- lapply(others, function(o) {
+    r <- fit(droplevels(data[g %in% c(.pairs, o), , drop = FALSE]))
+    r$variable_level <- rep(list(o), nrow(r))
+    r$ref_level <- rep(list(.pairs), nrow(r))
+    r
+  })
+  do.call(cards::bind_ard, c(parts, list(.distinct = FALSE, .quiet = TRUE)))
+}
+
 # The rows of a comparison of each group with the reference (the ARD of
 # ard_regression_checked(.pairs =) or ard_survdiff_pairs(), the compared group
 # in `variable_level`) put under the compared group's own column: the rows of
@@ -934,24 +984,20 @@ tfl_check_one_record <- function(data, what = "the parameter", id = "USUBJID") {
   data
 }
 
-# The subjects with their response category: `value` with a last level `missing_label`
-# when a subject has no record (it is in the denominator and is no responder, canon 11-16).
-# A value of `responders` that neither the code list (the levels) nor the data have stops:
-# a typing mistake would count no responder without a word.
-#   resp_sub |> response_of("AVALC", c("CR", "PR"))
-response_of <- function(data, value, responders, missing_label = "Missing") {
-  x <- data[[value]]
+# The data as they are when every one of `values` is a value of the variable `var` (a
+# level of its code list, or in the data), else a stop that names the ones there are: a
+# typing mistake (`responders: [CR, Pr]`) would count nobody without a word.  `arg`: the
+# report's argument the values come from.
+#   resp_sub |> tfl_check_values("AVALC", c("CR", "PR"), arg = "responders")
+tfl_check_values <- function(data, var, values, arg = "values") {
+  x <- data[[var]]
   known <- if (is.factor(x)) levels(x) else sort(unique(x[!is.na(x) & nzchar(x)]))
-  bad <- setdiff(responders, known)
+  bad <- setdiff(values, known)
   if (length(bad)) {
-    stop(sprintf(paste0("`responders`: %s is not a value of %s; its values are %s. A value no subject has is named ",
+    stop(sprintf(paste0("`%s`: %s is not a value of %s; its values are %s. A value no subject has is named ",
                         "in the report's code list (codelists: %s)."),
-                 paste(bad, collapse = ", "), value, paste(known, collapse = ", "), value), call. = FALSE)
+                 arg, paste(bad, collapse = ", "), var, paste(known, collapse = ", "), var), call. = FALSE)
   }
-  v <- as.character(x)
-  none <- is.na(v) | !nzchar(v)
-  v[none] <- missing_label
-  data[[value]] <- factor(v, levels = c(setdiff(known, ""), if (any(none)) missing_label))
   data
 }
 

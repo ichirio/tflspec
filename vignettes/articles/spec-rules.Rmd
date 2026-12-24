@@ -141,8 +141,10 @@ A report on a template may write a data line with the id of one of the
 template's lines. The two are then put together:
 
 - A report line **without** `code:` is merged key by key. The report's
-  keys replace the template's keys of the same name. The template's
-  other keys stay.
+  keys replace the template's keys of the same name, except two: a
+  `where:` is added to the template's conditions (both hold), and a
+  `then:` runs before the template's step. `!unset` on either takes the
+  template's away. The template's other keys stay.
 - A report line **with** `code:` replaces the template's line whole.
   None of the template's keys stay. Give the line its `from` too.
 
@@ -185,7 +187,8 @@ record a subject and test.
 
 Here the worst record is the first of High, Low and Normal. The report
 line has no `code:`, so it is merged key by key: the template's `from`,
-`subjects_in` and `add` stay.
+`subjects_in` and `add` stay, and the report's `where:` is added to the
+template's conditions.
 
 ```{cat, engine.opts = list(file = file.path(tempdir(), "T-4.yml"), lang = "yaml")}
 id: T-4
@@ -330,8 +333,7 @@ data:
     distinct: [USUBJID, PARAMCD]
 template:
   name: tflspec_v1/t_shift
-  analysis:
-    denominator: rec_den
+  denominator: rec_den
 ```
 
 ## 3. Study data: `study$adam` and `study$adam_org`

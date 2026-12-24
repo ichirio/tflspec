@@ -95,7 +95,7 @@ test_that("SR1435 SR1437 SR1438 SR1440 SR1475: each group against the control, i
   }
 })
 
-test_that("SR1440: fisher and chisq (no continuity correction); a group left out of compare has no value", {
+test_that("SR1437 SR1440: fisher and chisq (no continuity correction); a group left out of compare has no value", {
   skip_if_not_installed("cardx")
   skip_if_not_installed("haven")
   d <- rs_study()
@@ -111,7 +111,7 @@ test_that("SR1440: fisher and chisq (no continuity correction); a group left out
   }
 })
 
-test_that("SR1434 SR1473: a subject with no record is in the denominator and in a last Missing row", {
+test_that("SR1434 SR1443 SR1473: a subject with no record is in the denominator and in a last Missing row", {
   skip_if_not_installed("cardx")
   skip_if_not_installed("haven")
   s <- rs_data(rs_study())
@@ -124,7 +124,7 @@ test_that("SR1434 SR1473: a subject with no record is in the denominator and in 
   expect_identical(gsub(" +", " ", t$Control[nrow(t)]), sprintf("2 (%.1f)", 100 * 2 / n))
 })
 
-test_that("an odds ratio with no responder in a group is NE; the limits follow conf_level, the texts too", {
+test_that("SR1444 SR1475: an odds ratio with no responder in a group is NE; the limits follow conf_level, the texts too", {
   skip_if_not_installed("cardx")
   skip_if_not_installed("haven")
   d <- rs_study()
@@ -162,4 +162,24 @@ test_that("SR1438: with comparison rows alone the control group, which has no va
   arms <- function(...) intersect(rs_groups, names(rs_table(d, "ref_group: Control", ...)$table))
   expect_identical(arms("stats: [pvalue]"), rs_groups[-1L])
   expect_identical(arms("stats: [rate, pvalue]"), rs_groups)
+})
+
+test_that("SR1432 SR1435 SR1436 SR1439 SR1440: the arguments that must be given, and the defaults", {
+  a <- tfl_arg_defs(template = "tflspec_v1/t_response")
+  expect_setequal(a$arg[a$required %in% TRUE], c("param", "by", "population"))
+  df <- function(k) unlist(a$default[[match(k, a$arg)]])
+  expect_identical(df("responders"), c("CR", "PR"))
+  expect_identical(df("stats"), c("rate", "diff", "categories"))
+  expect_identical(c(df("rate_ci_method"), df("risk_diff_method"), df("test")), c("clopper-pearson", "newcombe", "fisher"))
+  expect_identical(unlist(df("formats")), c(rate = 1L, diff = 1L, odds_ratio = 2L, pvalue = 4L))
+})
+
+test_that("SR1435 SR1437 SR1439: with ref_group alone the difference is shown, no odds ratio and no p-value; value_labels and labels", {
+  skip_if_not_installed("cardx")
+  skip_if_not_installed("ratesci")
+  skip_if_not_installed("haven")
+  d <- rs_study()
+  t <- rs_table(d, "ref_group: Control", "value_labels: {AVALC: {CR: Complete response}}", "labels: {rate_ci: Exact limits}")$table
+  expect_identical(as.character(t$label), c("Responders, n (%)", "Exact limits", "Difference, % (95% CI)", "Complete response",
+                                            "PR", "SD", "PD", "NE"))
 })

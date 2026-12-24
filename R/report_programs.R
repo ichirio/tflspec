@@ -1159,9 +1159,8 @@
 #'   `template_listing`: a listing made from a template;
 #' * `listing`: `NULL`, or `list(own = )` when the listing sheets define it
 #'   (`own`: it starts from its analysis data or analysis set);
-#' * a figure's: `design` (`NULL`, or `list(figure = TRUE)` for a figure
-#'   with the content key `figure:`; a figure designer's design is an old
-#'   form and stops), `ard_source`
+#' * a figure's: `design` (`NULL`, or `list(figure = TRUE)` for a figure;
+#'   a figure designer's design is an old form and stops), `ard_source`
 #'   (`list(kind = , id = , file = , step = )`: none, own, table or
 #'   import), `adata` (`list(ids = , reads = )`: its analysis data and the
 #'   datasets they read), `fig_codelists` and `size` (its size on the page:

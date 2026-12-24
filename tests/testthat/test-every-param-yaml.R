@@ -32,6 +32,10 @@ ep_with <- list(
   f_km.summary_labels = list(list("content", "summary_stats", list("n", "pvalue"))),
   # (the comparison's and the summary's params: only with what they change)
   f_km.ref_group = list(list("content", "summary_stats", list("hr"))),
+  # (the groups compared with the control group: the control group is needed, SR0939)
+  # (tied event times only change the code with a hazard ratio, SR1448)
+  f_km.ties = list(list("content", "ref_group", "Control"), list("content", "summary_stats", list("hr"))),
+  f_km.compare = list(list("content", "ref_group", "Control"), list("content", "summary_stats", list("hr", "pvalue"))),
   # (a hazard ratio asks for its reference group, SR1220)
   f_km.strata = list(list("content", "summary_stats", list("hr")), list("content", "ref_group", "Control")),
   f_km.formats = list(list("content", "summary_stats", list("median", "hr")), list("content", "ref_group", "Control")),
