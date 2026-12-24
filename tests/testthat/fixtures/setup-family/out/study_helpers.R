@@ -866,10 +866,10 @@ ard_regression_checked <- function(data, formula, ..., .row = NULL, .all = data,
 }
 
 # The log-rank test of the groups, or -- with `.pairs`, a reference level and
-# three groups or more in the group term -- one test of each other group
-# against it, from the records of those two groups only (the strata as in the
-# model), each with its group in `variable_level` and the reference in `ref_level`.  Two groups: the test as it
-# is.  No adjustment for the several tests.
+# one group or more besides it in the group term -- one test of each other
+# group against it, from the records of those two groups only (the strata as
+# in the model), each with its group in `variable_level` and the reference in
+# `ref_level`.  No adjustment for the several tests.
 #   data |> ard_survdiff_pairs(formula = Surv(AVAL, CNSR == 0) ~ TRT01P, .pairs = "Placebo")
 ard_survdiff_pairs <- function(data, formula, ..., .pairs = NULL) {
   fit <- function(d) cardx::ard_survival_survdiff(d, formula = formula, ...)
@@ -878,7 +878,7 @@ ard_survdiff_pairs <- function(data, formula, ..., .pairs = NULL) {
              attr(stats::terms(formula), "term.labels"))
   g <- if (length(by)) as.character(data[[by]])
   others <- if (length(by) && .pairs %in% g) setdiff(unique(g[!is.na(g)]), .pairs)
-  if (length(others) < 2L) return(fit(data))
+  if (length(others) < 1L) return(fit(data))
   if (is.factor(data[[by]])) others <- intersect(levels(data[[by]]), others) else others <- sort(others)
   parts <- lapply(others, function(o) {
     r <- fit(droplevels(data[g %in% c(.pairs, o), , drop = FALSE]))
@@ -887,6 +887,29 @@ ard_survdiff_pairs <- function(data, formula, ..., .pairs = NULL) {
     r
   })
   do.call(cards::bind_ard, c(parts, list(.distinct = FALSE, .quiet = TRUE)))
+}
+
+# The rows of a comparison of each group with the reference (the ARD of
+# ard_regression_checked(.pairs =) or ard_survdiff_pairs(), the compared group
+# in `variable_level`) put under the compared group's own column: the rows of
+# `ref_group` dropped, and -- where the model has rows of the group variable
+# `by` -- the rows of other terms (strata, covariates).  Each row is the
+# group (group1 = by, group1_level = the group) and its `variable` is `name`;
+# the reference has no row, so its cell stays blank.  An ARD with no row goes
+# through as it is.
+#   ard |> in_group_column("TRT01P", "Placebo", "HR")
+in_group_column <- function(ard, by, ref_group, name) {
+  if (!is.data.frame(ard) || !nrow(ard)) return(ard)
+  lv <- vapply(ard$variable_level, function(x) if (length(x)) as.character(x[[1L]]) else NA_character_, "")
+  keep <- !lv %in% ref_group
+  if (any(ard$variable %in% by)) keep <- keep & ard$variable %in% by
+  ard <- ard[keep & !is.na(lv), , drop = FALSE]
+  ard <- ard[, !startsWith(names(ard), "group_"), drop = FALSE]
+  ard$group1 <- rep(by, nrow(ard))
+  ard$group1_level <- ard$variable_level
+  ard$variable <- rep(name, nrow(ard))
+  ard$variable_level <- rep(list(NULL), nrow(ard))
+  ard
 }
 
 # The rows of a group no record fell in dropped: a group a code list
