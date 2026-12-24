@@ -4,7 +4,8 @@
 # the records kept (`where`: a visit, the ADaM flags) are the report's.  It
 # adds one step: a subject with two or more records for a test is an error
 # (spec 3-34-5), so the table never counts a subject twice; `where` narrows
-# the records to one.
+# the records to one.  And the categories: LOW, NORMAL, HIGH, in this order,
+# always shown (range_levels()); the study's code list for them goes first.
 name: t_lab_shift
 label: Shift of laboratory reference range category
 extends: t_shift
@@ -57,7 +58,8 @@ derive:
   ls_param_cond: {value: '{param_var} %in% c(r"---({ls_params})---")'}
   ls_where: {if: "{where}", then: "{ls_param_cond} & ({where})", else: "{ls_param_cond}"}
 data:
-  # (the tests, and the report's condition; one record a subject and test, or an error)
+  # (the tests, and the report's condition; one record a subject and test, or an error;
+  # Low, Normal and High always, then any other value the records have)
   - id: rec_sub
     where: !r '{ls_where}'
-    then: !r 'one_record_each("{param_var}")'
+    then: !r 'one_record_each("{param_var}") |> range_levels(c("{baseline}", "{post}"))'

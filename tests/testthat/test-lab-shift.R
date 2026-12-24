@@ -8,35 +8,78 @@ test_that("SR1468: one_record_each(): the data as it is with one record a subjec
   f <- e$one_record_each
   d <- data.frame(USUBJID = c("S1", "S1", "S2", "S2"), PARAMCD = c("ALT", "HGB", "ALT", "ALT"), ANRIND = "NORMAL")
   expect_identical(f(d[1:3, ]), d[1:3, ])
-  expect_error(f(d), "1 subject has more than one record for a test \\(1 subject and test pairs\\).*subject S2, test ALT.*narrow `where`")
+  expect_error(f(d), "^1 subject has more than one record for a test\\. The first: subject S2, test ALT\\..*narrow `where`")
+  d2 <- rbind(d, data.frame(USUBJID = c("S3", "S3"), PARAMCD = "HGB", ANRIND = "LOW"))
+  expect_error(f(d2), "^2 subjects have more than one record for a test\\. The first: subject S2, test ALT\\.")
 })
 
-lsl_run <- function(d, where) {
+lsl_run <- function(d, where = "  where: AVISIT == \"WORST POST-BASELINE\"", edit = identity, extra = NULL) {
   skip_on_cran()
   skip_if_not_installed("haven")
   skip_if_not_installed("cards")
   skip_if_not_installed("rtfreporter")
   dir.create(file.path(d, "adam"), recursive = TRUE)
+  adlb <- edit(tflspec::adlb)
   for (x in c("adsl", "adlb")) {
-    haven::write_xpt(tflspec:::.ai_chr(get(x, asNamespace("tflspec"))), file.path(d, "adam", paste0(x, ".xpt")))
+    haven::write_xpt(tflspec:::.ai_chr(get(x)), file.path(d, "adam", paste0(x, ".xpt")))
   }
   suppressMessages(.test_study_init(d, adam = "adam", study_id = "T3-2"))
   copy_series_templates(d, series = "tflspec_v1")
   dir.create(file.path(d, "spec", "outputs"), showWarnings = FALSE)
-  writeLines(c("id: S-1", "kind: table", "label: A report", "template:", "  name: tflspec_v1/t_lab_shift",
-               "  param: [ALT]", where),
+  writeLines(c("id: S-1", "kind: table", "label: A report", "tokens:", "  DATACUT: 30JUN2026", extra, "template:",
+               "  name: tflspec_v1/t_lab_shift", "  param: [ALT]", where),
              file.path(d, "spec", "outputs", "S-1.yml"))
-  suppressWarnings(suppressMessages(tfl_run_output("S-1", dir = d)))
+  rtf <- suppressWarnings(suppressMessages(tfl_run_output("S-1", dir = d)))
+  paste(readLines(rtf, warn = FALSE), collapse = "\n")
 }
 
-test_that("SR1459: t_lab_shift with a where that leaves one record: Normal and High (the categories ALT has) after baseline, a page a test", {
+# the place of a cell's text in the RTF (the first), -1 for none
+lsl_pos <- function(txt, w) regexpr(paste0(w, "\\cell"), txt, fixed = TRUE)[[1L]]
+
+test_that("SR1459: t_lab_shift: LOW, NORMAL and HIGH always, in this order, also with nobody in LOW (ALT has no LOW subject here)", {
   d <- withr::local_tempdir()
-  rtf <- lsl_run(d, "  where: AVISIT == \"WORST POST-BASELINE\"")
-  txt <- paste(readLines(rtf, warn = FALSE), collapse = "\n")
-  for (w in c("NORMAL", "HIGH", "Baseline")) expect_match(txt, w, fixed = TRUE)
+  txt <- lsl_run(d)
+  expect_true(all(c(lsl_pos(txt, "LOW"), lsl_pos(txt, "NORMAL"), lsl_pos(txt, "HIGH")) > 0L))
+  expect_lt(lsl_pos(txt, "LOW"), lsl_pos(txt, "NORMAL"))
+  expect_lt(lsl_pos(txt, "NORMAL"), lsl_pos(txt, "HIGH"))
+})
+
+test_that("SR1459: t_lab_shift: the study's code list for BNRIND and ANRIND goes first, its labels and its order", {
+  d <- withr::local_tempdir()
+  lists <- c("codelists:", "  BNRIND:", "    - {value: HIGH, label: Above}", "    - {value: NORMAL, label: Within}",
+             "  ANRIND:", "    - {value: HIGH, label: Above}", "    - {value: NORMAL, label: Within}")
+  txt <- lsl_run(d, extra = lists)
+  expect_lt(lsl_pos(txt, "Above"), lsl_pos(txt, "Within"))
+  # (a code the list has not got: after the list's, as the default says: LOW last)
+  expect_lt(lsl_pos(txt, "Within"), lsl_pos(txt, "LOW"))
+})
+
+test_that("SR1459: t_lab_shift: a value outside the three is a column of its own after them; with a code list that lacks it, an error", {
+  d <- withr::local_tempdir()
+  edit <- function(a) {
+    i <- which(a$PARAMCD == "ALT" & a$AVISIT == "WORST POST-BASELINE" & a$ANRIND == "NORMAL")[1:3]
+    a$ANRIND[i] <- "LOW LOW"
+    a
+  }
+  txt <- lsl_run(d, edit = edit)
+  expect_gt(lsl_pos(txt, "LOW LOW"), lsl_pos(txt, "HIGH"))
+  d2 <- withr::local_tempdir()
+  expect_error(lsl_run(d2, edit = edit, extra = c("codelists:", "  ANRIND:", "    - {value: LOW}", "    - {value: NORMAL}", "    - {value: HIGH}")),
+               "ANRIND has values its code list does not")
+})
+
+test_that("SR1459: t_lab_shift: a subject with no baseline category is in the Missing row", {
+  d <- withr::local_tempdir()
+  edit <- function(a) {
+    i <- which(a$PARAMCD == "ALT" & a$AVISIT == "WORST POST-BASELINE")[1:4]
+    a$BNRIND[i] <- NA
+    a
+  }
+  txt <- lsl_run(d, edit = edit)
+  expect_gt(lsl_pos(txt, "Missing"), 0L)
 })
 
 test_that("SR1468: t_lab_shift with two or more records for a subject and test stops and says to narrow where", {
   d <- withr::local_tempdir()
-  expect_error(lsl_run(d, "  where: ~"), "more than one record for a test.*narrow `where`")
+  expect_error(lsl_run(d, where = "  where: ~"), "more than one record for a test.*narrow `where`")
 })

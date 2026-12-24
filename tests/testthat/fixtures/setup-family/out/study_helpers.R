@@ -228,11 +228,35 @@ one_record_each <- function(data, param_var = "PARAMCD", key = "USUBJID") {
   if (!any(more)) return(data)
   pairs <- unique(d[more, , drop = FALSE])
   who <- unique(as.character(pairs[[key]]))
-  stop(sprintf(paste0("%d subject%s more than one record for a test (%d subject and test pairs). The first: subject %s, test %s. ",
-                      "The table counts one record a subject and test: narrow `where` to one, for example one visit ",
+  stop(sprintf(paste0("%d subject%s more than one record for a test. The first: subject %s, test %s. ",
+                      "The table counts one record for each subject and test: narrow `where` to one, for example one visit ",
                       "(AVISIT == \"WORST POST-BASELINE\") or the flag of the records you want (ONTRTFL == \"Y\")."),
-               length(who), if (length(who) == 1L) " has" else "s have", nrow(pairs),
+               length(who), if (length(who) == 1L) " has" else "s have",
                as.character(pairs[[key]][1L]), as.character(pairs[[param_var]][1L])), call. = FALSE)
+}
+
+# The reference range categories of a shift table: Low, Normal and High, in
+# this order, also with nobody in them.  A column with the study's code list
+# (set_levels()) has its codes first, in its order, then those of the three
+# it has not got; any other column has the three, then the other values it
+# has (LOW LOW, ABNORMAL) in the alphabet's order, so that none is lost.
+# The levels are kept whole (drop_unused_levels()); a missing value stays
+# missing (the Missing row of the table).
+#   rec |> range_levels(c("BNRIND", "ANRIND"))
+range_levels <- function(data, vars, levels = c("LOW", "NORMAL", "HIGH")) {
+  for (v in intersect(vars, names(data))) {
+    x <- data[[v]]
+    chr <- as.character(x)
+    chr[!is.na(chr) & !nzchar(trimws(chr))] <- NA
+    lv <- if (is.factor(x) && isTRUE(attr(x, "codelist"))) {
+      c(levels(x), setdiff(levels, levels(x)))
+    } else {
+      c(levels, setdiff(sort(unique(chr[!is.na(chr)])), levels))
+    }
+    data[[v]] <- structure(factor(chr, levels = lv), keep_levels = TRUE,
+                           codelist = if (isTRUE(attr(x, "codelist"))) TRUE)
+  }
+  data
 }
 
 # The groups' headings with their number of subjects, "Drug X (N=80)", for a
