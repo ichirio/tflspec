@@ -9,7 +9,7 @@ cn_resolve <- function(name, ...) {
 }
 cn_stop <- function(name, ...) tryCatch({ cn_resolve(name, ...); NULL }, error = function(e) e)
 
-test_that("SR1323 SR1003 an old name of the control group or of the groups compared stops, with the lines to write", {
+test_that("SR1465 SR1323 SR1003 an old name of the control group or of the groups compared stops, with the lines to write", {
   hi <- list(from = "ADAE", by = "TRT01A")
   fo <- list(param = "OS", by = "TRT01A")
   # (t_hierarchy: risk_diff_arms [A, B] is A minus B: ref_group B, compare [A])
@@ -38,11 +38,10 @@ test_that("SR1323 SR1003 an old name of the control group or of the groups compa
   expect_no_error(do.call(cn_resolve, c(list("t_hierarchy"), hi, list(ref_group = "Control", compare = "Drug X"))))
 })
 
-test_that("SR1003 SR1323 compare is one group for now, and needs ref_group (t_hierarchy and f_forest_hr)", {
+test_that("SR1003 SR1323 compare is one group for now, and needs ref_group (t_hierarchy)", {
   e <- cn_stop("t_hierarchy", from = "ADAE", by = "TRT01A", ref_group = "Control", compare = c("Drug X", "Other"))
   expect_match(conditionMessage(e), "one group for now", fixed = TRUE)
   e <- cn_stop("t_hierarchy", from = "ADAE", by = "TRT01A", compare = "Drug X")
   expect_match(conditionMessage(e), "compare needs ref_group", fixed = TRUE)
-  e <- cn_stop("f_forest_hr", param = "OS", by = "TRT01A", ref_group = "Control", compare = c("Drug X", "Other"))
-  expect_match(conditionMessage(e), "one group for now", fixed = TRUE)
+  # (f_forest_hr takes several groups in `compare`: SR1413)
 })

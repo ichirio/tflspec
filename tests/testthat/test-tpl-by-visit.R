@@ -194,7 +194,10 @@ test_that("SR1412: t_by_visit has a blank row under the column header, between t
   body <- p[seq(grep("Visit\\cell", p, fixed = TRUE)[1L] + 1L, length(p))]
   body <- body[grepl("\\row", body, fixed = TRUE)]
   what <- ifelse(grepl("(BASELINE|DAY 1)[\\]cell", body), "visit",
-                 ifelse(grepl("(n|SD[)]|Median|Max)[\\]cell", body), "stat", "blank"))
+                 ifelse(grepl("(n|SD[)]|Median|Max)[\\]cell", body), "stat",
+                        # (one empty cell of the table's whole width)
+                        ifelse(grepl("cellx13680 \\cell\\row", body, fixed = TRUE), "blank", "page")))
+  what <- what[what != "page"]
   # three visits, four statistics each
   expect_identical(what, c("blank", rep(c("visit", rep("stat", 4L), "blank"), 3L)))
 })
