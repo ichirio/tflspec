@@ -35,7 +35,7 @@
     }
     if (nzchar(trimws(ln)) && !grepl("^\\s*#", ln)) {
       head <- sub("^\\s*(-\\s+)*", "", ln)
-      key <- regmatches(head, regexec("^[^\\s\\[\\]{},#!'\"|>-][^#]*?:(\\s+|$)", head, perl = TRUE))[[1L]]
+      key <- regmatches(head, regexpr("^[^\\s\\[\\]{},#!'\"|>-][^#]*?:(\\s+|$)", head, perl = TRUE))
       val <- if (length(key)) substring(head, nchar(key) + 1L) else head
       if (nzchar(trimws(val)) && !grepl("^\\s*[\\[{|>#]", val) &&
           (length(key) || grepl("^\\s*-\\s", ln))) {
