@@ -935,3 +935,28 @@ test_that("SR0424 SR0988 f_km's conf_level against its analyses' conf.level (ard
   expect_identical(w$level, "warning")
   expect_match(w$message, "ard_regression()'s default", fixed = TRUE)
 })
+
+test_that("the KM summary table rounds by the study's rule, as a table cell does", {
+  withr::local_options(rtfreporter.rounding = "sas")
+  expect_identical(tflspec:::.kms_fmt(17.45, 1), "17.5")
+  expect_identical(tflspec:::.kms_fmt(0.125, 2), "0.13")
+  expect_identical(tflspec:::.kms_fmt(NA_real_, 1), "NE")
+  withr::local_options(rtfreporter.rounding = "r")
+  expect_identical(tflspec:::.kms_fmt(0.125, 2), "0.12")
+  expect_identical(tflspec:::.kms_fmt(17.5, 0), "18")
+})
+
+test_that("the KM summary frame: every row is as high as the others and the height follows the font size", {
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off())
+  rows <- list(c("", "N"), c("Drug A 20 mg", "10"), c("Placebo", "9"))
+  h <- function(fs) {
+    fr <- tflspec:::.kms_frame(rows, grid::gpar(fontsize = fs))
+    hs <- grid::convertHeight(fr$framevp$layout$heights, "points", valueOnly = TRUE)
+    c(hs, grid::convertHeight(grid::grobHeight(fr), "points", valueOnly = TRUE))
+  }
+  a <- h(8)
+  expect_equal(a[1:3], rep(10, 3))
+  expect_equal(a[4], 30)
+  expect_equal(h(12)[1:3], rep(15, 3))
+})

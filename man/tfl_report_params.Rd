@@ -39,18 +39,18 @@ never convert it.
 }
 \details{
 In full, an argument's value is the report's, else the template's default (a
-\verb{!series} or \verb{!study} default as the value it has now), else \verb{~} (no
+\code{!series} or \code{!study} default as the value it has now), else \code{~} (no
 value).  The values are the report's from then on: a later change of the
 template's, the series' or the study's default does not reach them.
 Arguments that cannot be given together are written so that the report is
 valid: one that takes the place of others (\verb{instead_of:}, a \code{col_header}
 that replaces \code{heading}) is written only when the report gives it, and the
 others then not; one that needs another (\verb{only_with:}, \code{by_heading} with
-\code{by}) only when that one has a value.  A \verb{!fixed} argument is not written.
+\code{by}) only when that one has a value.  A \code{!fixed} argument is not written.
 
 In minimal, a value equal to the template's default is taken out, but for
 the source datasets (\code{from}, \code{subject_from}).  A required argument with no value is written
-\verb{~}, for the user to fill in.
+\code{~}, for the user to fill in.
 
 Only a report of a series' template is changed; another is returned as it is.
 }

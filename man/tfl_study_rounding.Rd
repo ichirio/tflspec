@@ -23,7 +23,7 @@ The one public reader and writer of the study's rounding: \code{spec/options.yml
 \verb{rounding:}, which every report and ARD program of the study uses
 (\code{options(rtfreporter.rounding = , cards.round_type = )} in their setup),
 whatever a layer, a template or the report itself says.  A study with no
-\verb{rounding:} uses \code{r}; \verb{rounding: sas} is the choice for numbers that are
+\verb{rounding:} uses \code{r}; \code{rounding: sas} is the choice for numbers that are
 compared with SAS output.
 \code{\link[=tfl_write_study_part]{tfl_write_study_part()}} writes it (\code{part = "options"}), in its one form:
 }
