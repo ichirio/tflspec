@@ -44,14 +44,25 @@ test_that("SR1459: t_lab_shift: LOW, NORMAL and HIGH always, in this order, also
   expect_lt(lsl_pos(txt, "NORMAL"), lsl_pos(txt, "HIGH"))
 })
 
-test_that("SR1459: t_lab_shift: the study's code list for BNRIND and ANRIND goes first, its labels and its order", {
+test_that("SR1459: t_lab_shift: the code list for BNRIND and ANRIND decides alone: its labels and order; a list of L, N, H gives no LOW, NORMAL, HIGH columns", {
   d <- withr::local_tempdir()
   lists <- c("codelists:", "  BNRIND:", "    - {value: HIGH, label: Above}", "    - {value: NORMAL, label: Within}",
              "  ANRIND:", "    - {value: HIGH, label: Above}", "    - {value: NORMAL, label: Within}")
   txt <- lsl_run(d, extra = lists)
   expect_lt(lsl_pos(txt, "Above"), lsl_pos(txt, "Within"))
-  # (a code the list has not got: after the list's, as the default says: LOW last)
-  expect_lt(lsl_pos(txt, "Within"), lsl_pos(txt, "LOW"))
+  # (the list has no LOW: no LOW column, nobody has one)
+  expect_equal(lsl_pos(txt, "LOW"), -1L)
+  # (a study that codes the categories L, N, H: its list's, labelled, and no empty LOW, NORMAL, HIGH behind)
+  d2 <- withr::local_tempdir()
+  code <- function(a) {
+    for (v in c("ANRIND", "BNRIND")) a[[v]] <- unname(c(LOW = "L", NORMAL = "N", HIGH = "H")[a[[v]]])
+    a
+  }
+  one <- c("    - {value: L, label: Below}", "    - {value: N, label: Within}", "    - {value: H, label: Above}")
+  txt2 <- lsl_run(d2, edit = code, extra = c("codelists:", "  BNRIND:", one, "  ANRIND:", one))
+  expect_false(any(grepl("NORMAL", txt2, fixed = TRUE)))
+  expect_lt(lsl_pos(txt2, "Below"), lsl_pos(txt2, "Within"))
+  expect_lt(lsl_pos(txt2, "Within"), lsl_pos(txt2, "Above"))
 })
 
 test_that("SR1459: t_lab_shift: a value outside the three is a column of its own after them; with a code list that lacks it, an error", {

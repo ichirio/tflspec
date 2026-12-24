@@ -229,10 +229,11 @@ one_record_each <- function(data, param_var = "PARAMCD", key = "USUBJID") {
 }
 
 # The reference range categories of a shift table: Low, Normal and High, in
-# this order, also with nobody in them.  A column with the study's code list
-# (set_levels()) has its codes first, in its order, then those of the three
-# it has not got; any other column has the three, then the other values it
-# has (LOW LOW, ABNORMAL) in the alphabet's order, so that none is lost.
+# this order, also with nobody in them.  A column with the study's or the
+# report's code list (set_levels()) has that list alone, its codes in its
+# order (a value outside it stopped set_levels()); any other column has the
+# three, then the other values it has (LOW LOW, ABNORMAL) in the alphabet's
+# order, so that none is lost.
 # The levels are kept whole (drop_unused_levels()); a missing value stays
 # missing (the Missing row of the table).
 #   rec |> range_levels(c("BNRIND", "ANRIND"))
@@ -242,7 +243,7 @@ range_levels <- function(data, vars, levels = c("LOW", "NORMAL", "HIGH")) {
     chr <- as.character(x)
     chr[!is.na(chr) & !nzchar(trimws(chr))] <- NA
     lv <- if (is.factor(x) && isTRUE(attr(x, "codelist"))) {
-      c(levels(x), setdiff(levels, levels(x)))
+      levels(x)
     } else {
       c(levels, setdiff(sort(unique(chr[!is.na(chr)])), levels))
     }
