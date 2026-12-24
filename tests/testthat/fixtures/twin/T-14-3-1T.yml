@@ -23,7 +23,11 @@ template:
   hierarchy: [AEBODSYS, AEDECOD]
   analysis_ids: {ANY: AE_ANY, L1: AE_L1, L2: AE_L2}
   any_row_label: Any TEAE
-  heading: [System Organ Class, "   Preferred Term"]
+  col_header:
+    - {line: '1', cols: row_label}
+    - {line: '1', cols: .values, span: each, text: "{col}\n(N={n})\nn (%)"}
+    - {line: '2', cols: row_label, text: "System Organ Class\n   Preferred Term"}
+    - {line: '2', cols: .values}
   max_rows: 22
 content:
   - plan_sort: {keys: [.overall, group1, .depth, -n, label]}
