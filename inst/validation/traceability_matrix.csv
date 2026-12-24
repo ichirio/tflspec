@@ -113,7 +113,7 @@
 "test-spec-yaml.R","a report written and read again is the same","ST0147","SR0181 SR0183",""
 "test-spec-study.R","an id in two files stops the read","ST0148","SR0184 SR0197",""
 "test-spec-yaml.R","a file of several reports (outputs:, base:) is an old form: one report a file","ST0149","SR0184",""
-"test-codelist-ref.R","a reference is read as one, not as a value; a list in place is as it was","ST0150","SR0194 SR0195",""
+"test-codelist-ref.R","SR0034 a reference is read as one, not as a value; a list in place is as it was","ST0150","SR0194 SR0195",""
 "test-codelist-ref.R","a list or a code the study has not got stops, naming the report, the variable and the list","ST0151","SR0194 SR0195",""
 "test-study-rounding.R","the study's rounding is the setup's: a report's code does not carry it","ST0153","SR0356",""
 "test-template-resolve.R","the 7 SAMPLE-01 reports resolve to code SPECs","ST0154","SR0210 SR0211",""

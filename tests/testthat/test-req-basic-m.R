@@ -247,3 +247,22 @@ test_that("SR0549 a series function is one file with one function and its roxyge
     expect_true(any(grepl("^#'", readLines(f, warn = FALSE))), info = basename(f))
   }
 })
+
+test_that("SR1205 SR1206 SR1257 a figure SPEC: a model item in analysis, the card reads its object by name (x: !r fit), content only draws", {
+  f <- withr::local_tempfile(fileext = ".yml")
+  writeLines(c("id: F-1", "kind: figure", "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_figure]}",
+               "label: KM", "data: [{id: adtte_sub, from: ADTTE}]", "analysis:",
+               "  - {id: fit, type: model, data: adtte_sub, code: !r 'survfit2(Surv(AVAL, CNSR == 0) ~ 1, data = data)'}",
+               "content:", "  - ggsurvfit: {x: !r fit, linewidth: 0.3}", "  - rtfplot: {render_dpi: 300}"), f)
+  o <- tfl_read_output(f)
+  expect_identical(o$ard$analyses[[1L]]$type, "model")
+  expect_identical(vapply(o$content, function(i) i$fn, ""), c("ggsurvfit", "rtfplot"))
+  expect_match(paste(tfl_content_code(o), collapse = "\n"), "content <- ggsurvfit(x = fit, linewidth = 0.3)", fixed = TRUE)
+})
+
+test_that("SR0158 a rate step's label is its label_cell template, one line by default", {
+  v <- function(k) switch(k, label_cell = "{rate:.0f}% ({x})", name = "s", NULL)
+  expect_match(paste(tflspec:::.fig_label_code(v, "rate"), collapse = ""), "rate", fixed = TRUE)
+  expect_error(tflspec:::.fig_label_code(function(k) switch(k, label_cell = "{nosuch}", name = "s", NULL), "rate"),
+               "nosuch")
+})
