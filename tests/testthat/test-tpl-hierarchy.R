@@ -240,10 +240,10 @@ test_that("SR0999 SR1000 SR1002 t_hierarchy: risk_diff adds the RD analyses, a d
 hier_study3 <- function(d) {
   hier_study(d)
   for (x in c("adsl", "adae")) {
-    a <- getExportedValue("tflspec", x)
+    a <- tflspec:::.ai_chr(getExportedValue("tflspec", x))
     drugy <- a$USUBJID %in% unique(tflspec::adsl$USUBJID[tflspec::adsl$TRT01A == "Drug X"])[c(TRUE, FALSE, FALSE)]
     a$TRT01A[drugy] <- "Drug Y"
-    haven::write_xpt(tflspec:::.ai_chr(a), file.path(d, "adam", paste0(x, ".xpt")))
+    haven::write_xpt(a, file.path(d, "adam", paste0(x, ".xpt")))
   }
   d
 }
