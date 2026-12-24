@@ -429,6 +429,7 @@
 "test-check-groups.R","SR1388, K31: a group in the data that the report's plan_levels does not list is one warning naming both sides","ST0945","SR1388",""
 "test-forest-two-arms.R","SR1398 f_forest_hr with compare: HR, interval and N are the two arms' records, as plain coxph, overall and in a subgroup (three arms)","ST0956","SR1398",""
 "test-forest-two-arms.R","SR1413 f_forest_hr without compare: three groups, every group against the control group, each pair from its two groups' records","ST0957","SR1413",""
+"test-forest-two-arms.R","SR1413 f_forest_hr ties (SR1449 of f_km): with two comparisons, every pair's Cox model has the ties method (exact is coxph's exact for each pair)","ST0972","SR1413",""
 "test-forest-two-arms.R","SR1414 f_forest_hr through the template: compare_layout colours is one figure, pages one for each comparison (three groups)","ST0967","SR1414",""
 "test-forest-two-arms.R","SR1398 f_forest_hr in a study of two arms: with compare the ARD is the one without it","ST0958","SR1398",""
 "test-forest-two-arms.R","SR1398 SR1390 a compare group no record has stops, naming every group of the data (before the cut)","ST0959","SR1390 SR1398",""

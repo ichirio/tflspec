@@ -118,6 +118,28 @@ test_that("SR1413 f_forest_hr without compare: three groups, every group against
                r[, c("comparison", "subgroup", "level", "estimate", "n_obs")], ignore_attr = TRUE)
 })
 
+test_that("SR1413 f_forest_hr ties (SR1449 of f_km): with two comparisons, every pair's Cox model has the ties method (exact is coxph's exact for each pair)", {
+  skip_on_cran()
+  for (p in c("haven", "cards", "cardx", "survival", "broom.helpers")) skip_if_not_installed(p)
+  d <- f2_study(list(`F-EX` = c(f2_base, "  ties: exact"), `F-EF` = f2_base))
+  f <- file.path(d, "adam", "adtte.xpt")
+  adtte <- as.data.frame(haven::read_xpt(f))
+  adtte$AVAL <- round(adtte$AVAL / 60) * 60 + 1   # (many tied times)
+  haven::write_xpt(adtte, f)
+  pair <- function(arm, ties) {
+    x <- adtte[adtte$PARAMCD == "OS" & adtte$ITTFL == "Y" & adtte$TRT01A %in% c("P", arm), , drop = FALSE]
+    x$g <- stats::relevel(factor(x$TRT01A, levels = c("P", arm)), ref = "P")
+    unname(exp(stats::coef(survival::coxph(survival::Surv(AVAL, CNSR == 0) ~ g, data = x, ties = ties))))
+  }
+  ex <- tflspec:::.forest_hr_rows(f2_ard(d, "F-EX"))
+  ef <- tflspec:::.forest_hr_rows(f2_ard(d, "F-EF"))
+  for (arm in c("A", "B")) {
+    expect_equal(ex$estimate[ex$comparison == arm & ex$subgroup == "ALL"], pair(arm, "exact"), tolerance = 1e-6)
+    expect_equal(ef$estimate[ef$comparison == arm & ef$subgroup == "ALL"], pair(arm, "efron"), tolerance = 1e-6)
+  }
+  expect_false(isTRUE(all.equal(pair("A", "exact"), pair("A", "efron"), tolerance = 1e-9)))
+})
+
 test_that("SR1414 f_forest_hr through the template: compare_layout colours is one figure, pages one for each comparison (three groups)", {
   skip_on_cran()
   for (p in c("haven", "cards", "cardx", "survival", "broom.helpers", "patchwork")) skip_if_not_installed(p)
