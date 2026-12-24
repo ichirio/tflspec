@@ -117,7 +117,7 @@
 
 .check_groups_rows <- function(study, adam, ids, outs, get_df = NULL) {
   if (is.null(adam) || isFALSE(adam) || is.null(study$dir) || !length(ids)) return(.check_rows())
-  x <- tryCatch(suppressMessages(suppressWarnings(.ard_spec_of_study(study, any_record = FALSE)$spec)),
+  x <- tryCatch(suppressMessages(suppressWarnings(.check_ard_spec(study))),
                 error = function(e) NULL)
   if (is.null(x) || !nrow(x$analyses %||% data.frame())) return(.check_rows())
   # (the data as the files hold them: a define's levels on them would stop at the very value looked for)
@@ -143,7 +143,7 @@
                                    .adata_of(ads, id), get_df, cl, subj, study),
                     error = function(e) character())
     if (!length(msg)) next
-    rows[[length(rows) + 1L]] <- .check_rows(output_id = id, part = "content", item = "plan_levels",
+    rows[[length(rows) + 1L]] <- .check_rows(rule = "K31", output_id = id, part = "content", item = "plan_levels",
                                              level = "warning", message = paste(msg, collapse = " "))
   }
   do.call(rbind, rows)

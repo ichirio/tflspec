@@ -19,7 +19,7 @@
 #' its YAML key: a line number, or `first 4` / `last 1` for an entry of the
 #' `first:` / `last:` block (`first` with `(none)` for the block's own
 #' `!unset`); a line key of any other form stops.  The workbook is a
-#' view for Excel; an import back changes only these rows, by their keys.
+#' view for Excel.
 #'
 #' @param dir The study folder (or its `spec/`).
 #' @param path The workbook to write.

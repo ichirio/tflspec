@@ -15,7 +15,7 @@
 
 .check_subjects_by_rows <- function(study, adam, ids, get_df = NULL) {
   if (is.null(adam) || isFALSE(adam) || is.null(study$dir) || !length(ids)) return(.check_rows())
-  x <- tryCatch(suppressMessages(suppressWarnings(.ard_spec_of_study(study, any_record = FALSE)$spec)),
+  x <- tryCatch(suppressMessages(suppressWarnings(.check_ard_spec(study))),
                 error = function(e) NULL)
   if (is.null(x)) return(.check_rows())
   ad <- .adata_sheet(x)
