@@ -20,7 +20,7 @@ tr_resolve <- function(tpl) {
 
 tr_code <- function(tpl) paste(tfl_content_code(tr_resolve(tpl)), collapse = "\n")
 
-test_that("f_trend's figure reads the ARD: ard_stats() of the parameter's value by group and x", {
+test_that("SR0978 f_trend's figure reads the ARD: ard_stats() of the parameter's value by group and x", {
   o <- tr_resolve(tr_tpl)
   r <- stats::setNames(o$ard$analysis_data, vapply(o$ard$analysis_data, `[[`, "", "id"))
   expect_identical(as.character(r$rec_sub$where), "PARAMCD == \"SYSBP\"")
@@ -40,7 +40,7 @@ test_that("f_trend's figure reads the ARD: ard_stats() of the parameter's value 
   expect_false(grepl("scale_y_log10", code, fixed = TRUE))
 })
 
-test_that("f_trend's options: log y, no N table, a continuous x, other statistics", {
+test_that("SR0981 SR0982 SR0983 f_trend's options: log y, no N table, a continuous x, other statistics", {
   code <- tr_code(c(tr_tpl, "  log_y: true", "  n_table: false", "  x: ATPTN", "  x_type: continuous",
                     "  estimate: geo_mean", "  lower: geo_lcl", "  upper: geo_ucl"))
   expect_match(code, "scale_y_log10()", fixed = TRUE)
@@ -62,7 +62,7 @@ test_that("SR0986: the y title says the 95% CI for the default statistics only, 
   expect_identical(title("  lower: min", "  upper: max", "  y_label: Mean (range)"), "Mean (range)")
 })
 
-test_that("f_trend: population, from, param, by and value are required (canon 12-11)", {
+test_that("SR0985 f_trend: population, from, param, by and value are required (canon 12-11)", {
   for (p in c("population", "from", "param", "by", "value")) {
     tpl <- tr_tpl[!startsWith(tr_tpl, paste0("  ", p, ":"))]
     expect_error(tr_resolve(tpl), p, info = p)
@@ -88,7 +88,7 @@ test_that("f_trend on two arms and on one: its ARD as dplyr's, its RTF", {
   }
 })
 
-test_that("f_trend draws t_by_visit's ARD: the same analyses (a parameter each)", {
+test_that("SR0979 f_trend draws t_by_visit's ARD: the same analyses (a parameter each)", {
   bds_skip()
   skip_if_not_installed("patchwork")
   d <- bds_study(withr::local_tempdir())

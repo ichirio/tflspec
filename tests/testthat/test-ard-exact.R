@@ -182,7 +182,7 @@ test_that("the fingerprint follows the study's own function files", {
   expect_identical(tfl_ard_spec_hash(sp2, "T"), h)
 })
 
-test_that("an argument or a function the installed package does not have is said, with the version", {
+test_that("SR0259 an argument or a function the installed package does not have is said, with the version", {
   skip_if_not_installed("cards")
   ok <- list(method = "continuous", population_id = "SAF", variables = "AGE")
   # an argument the function has not: a warning now (the program would stop)
