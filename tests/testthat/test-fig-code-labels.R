@@ -4,6 +4,11 @@
 # models and the ARD keep the codes.  Fictional data, the arms coded A
 # (Drug X) and P (Control), P first in the list.
 
+# (the figures are drawn with no device open: a null one keeps them off
+# Rplots.pdf)
+grDevices::pdf(NULL)
+withr::defer(grDevices::dev.off(), testthat::teardown_env())
+
 test_that("tfl_code_labels() gives each code its label, a value with none its code", {
   f <- tfl_code_labels("TRT01A", c(P = "Control", A = "Drug X"))
   expect_identical(f(c("A", "P", "X")), c("Drug X", "Control", "X"))

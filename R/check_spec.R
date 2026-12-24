@@ -17,8 +17,9 @@
 #' * `note`: the program is written all the same -- an argument the
 #'   installed cards / cardx does not know, a version to look at.
 #'
-#' A report with no `error` and no `warning` row is OK: its code is
-#' written (whether the report is right is another matter).  What the AI
+#' A report with no `error` and no `warning` row has its program written
+#' (with `build = FALSE` the check does not run it, and does not read the
+#' data: a wrong variable or value shows only in a build, `build = TRUE`).  What the AI
 #' marked to confirm (`ai: confirm`, `tflplanner::tfl_ai_confirm()`) is a row of level
 #' `check`, apart from the three: it does not keep a report from being
 #' adopted.  [tfl_check_reports()] gives the three levels a report at a
@@ -139,7 +140,7 @@
 #'   row naming the data row.
 #'
 #'   A key a file does not take (`study.yml`, a report file, `defaults.yml`'s
-#'   `options.yml`: the closed list, spec-keys-v2) is an `error` row of part
+#'   `options.yml`: the closed list) is an `error` row of part
 #'   `"file"`, its item the file and the key's path (`study.yml: settings:
 #'   rouding`), its message what to write instead; the study is checked as
 #'   read without it, and a report with one is not checked further.
