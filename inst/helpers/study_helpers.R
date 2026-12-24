@@ -912,9 +912,10 @@ ard_survdiff_pairs <- function(data, formula, ..., .pairs = NULL) {
 # in `variable_level`) put under the compared group's own column: the rows of
 # `ref_group` dropped, and -- where the model has rows of the group variable
 # `by` -- the rows of other terms (strata, covariates).  Each row is the
-# group (group1 = by, group1_level = the group) and its `variable` is `name`;
-# the reference has no row, so its cell stays blank.  An ARD with no row goes
-# through as it is.
+# group (group1 = by, group1_level = the group) and its `variable` is `name`.
+# The reference has one record with no value (stat_name "none"): its cell stays
+# blank and its column stays, also in a table of comparisons alone.  An ARD with
+# no row goes through as it is.
 #   ard |> in_group_column("TRT01P", "Placebo", "HR")
 in_group_column <- function(ard, by, ref_group, name) {
   if (!is.data.frame(ard) || !nrow(ard)) return(ard)
@@ -927,7 +928,12 @@ in_group_column <- function(ard, by, ref_group, name) {
   ard$group1_level <- ard$variable_level
   ard$variable <- rep(name, nrow(ard))
   ard$variable_level <- rep(list(NULL), nrow(ard))
-  ard
+  if (!nrow(ard)) return(ard)
+  none <- ard[1L, , drop = FALSE]
+  none$group1_level <- list(ref_group)
+  none$stat_name <- "none"
+  none$stat <- list(NA)
+  dplyr::bind_rows(none, ard)
 }
 
 # A comparison of each group with the reference, one after the other: `fn` on the

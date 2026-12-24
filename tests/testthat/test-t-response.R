@@ -155,13 +155,14 @@ test_that("SR1441 SR1442 SR1472 SR1474: what cannot be stops, saying what to wri
   expect_match(stops(study = rs_study(twice = TRUE)), "1 subject has more than one record of BOR (the first: ", fixed = TRUE)
 })
 
-test_that("SR1438: with comparison rows alone the control group, which has no value, has no column", {
+test_that("SR1438: the control group keeps its column, empty, with comparison rows alone too", {
   skip_if_not_installed("cardx")
   skip_if_not_installed("haven")
   d <- rs_study()
-  arms <- function(...) intersect(rs_groups, names(rs_table(d, "ref_group: Control", ...)$table))
-  expect_identical(arms("stats: [pvalue]"), rs_groups[-1L])
-  expect_identical(arms("stats: [rate, pvalue]"), rs_groups)
+  r <- rs_table(d, "ref_group: Control", "stats: [pvalue, odds_ratio]")
+  expect_identical(intersect(names(r$table), rs_groups), rs_groups)
+  expect_identical(trimws(r$table$Control), c("", ""))
+  expect_true(all(nzchar(trimws(r$table[["Drug X high"]]))))
 })
 
 test_that("SR1432 SR1435 SR1436 SR1439 SR1440: the arguments that must be given, and the defaults", {
