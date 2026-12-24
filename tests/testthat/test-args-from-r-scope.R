@@ -2,7 +2,7 @@
 # constant on its own.  What is on the user's R session is not part of that:
 # `toupper(x)` with an `x` in the global environment stays the code.
 
-test_that("SR1477 tfl_args_from_r: a call that names an object or function of the user's session stays R", {
+test_that("SR0512 SR1477 tfl_args_from_r: a call that names an object or function of the user's session stays R", {
   assign("x", "mine", envir = globalenv())
   assign("n", 5L, envir = globalenv())
   assign("sq", function(v) v^2, envir = globalenv())

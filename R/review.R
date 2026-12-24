@@ -705,17 +705,6 @@ summary.tfl_review <- function(object, ...) {
                          st$kind[match(s, st$statistic)], vk)))
       }
     }
-    # T05: digits for a statistic no template reads
-    read <- unique(.template_stats(c(cells_own$template, cells_def$template)))
-    dg <- sp$digits[sp$digits$output_id %in% o, , drop = FALSE]
-    rows_table <- nrow(tb) && identical(tb$stats[1L], "rows")
-    if (!rows_table && length(read)) {
-      for (i in which(!is.na(dg$statistic) & !dg$statistic %in% read)) {
-        add(.rv("T05", o, "digits",
-                paste(.na_or(dg$variable[i], ""), dg$statistic[i], sep = " / "),
-                "statistic", args = c(o, dg$statistic[i], o)))
-      }
-    }
   }
   out
 }
