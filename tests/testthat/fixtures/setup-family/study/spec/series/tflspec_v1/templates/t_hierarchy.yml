@@ -562,17 +562,17 @@ derive:
   hierarchy_header_plain: {if: "{event_count}", then: "{hierarchy_header_events}", else: "{hierarchy_header_made_k}"}
   hierarchy_header_auto: {if: "{worst_var}", then: "{hierarchy_header_worst}", else: "{hierarchy_header_plain}"}
   hierarchy_header: {if: "{hierarchy_header_given}", then: "{col_header}", else: "{hierarchy_header_auto}"}
-  # plan_sort's keys, level by level: the overall row; a pair of keys for
-  # every outer level, outer first -- the first its order (frequency: its own
-  # count; levels: its name, the code list's order, else the letters'), the
-  # second its name, so that a level's rows stay under it however many levels
-  # there are; the levels' own rows before those under them; then the
-  # innermost level's order (frequency: the most frequent first, the label
-  # last; levels: the rows as the ARD has them).  The count is the column
+  # plan_sort's keys: the overall row, the outer level by its own count (not
+  # for one level), the levels' own rows before those under them, then the
+  # most frequent first, the label last; the count is the column
   # sort_column's, or all columns' total
   hierarchy_count: {if: "{sort_column}", then: "[{sort_column}]", else: ""}
-  # (sort_by: one value for every level, or one a level: the value of each
-  # level s1, s2, ... from the values given, else the first one)
+  # (level by level: a pair of keys for every outer level, outer first -- its
+  # order, frequency its count, levels its name (the code list's order, else
+  # the letters'), then its name, so that a level's rows stay under it; the
+  # innermost level's order last.  sort_by is one value for every level, or
+  # one a level: the value of each level s1, s2, ... from the values given,
+  # else the first one)
   hierarchy_sort_first: {first: "{sort_by}"}
   hierarchy_sort_given: {keys: "{sort_by}", prefix: s}
   hierarchy_sort_one: {each: "{hierarchy}", to: {name: "s{index}", value: "{hierarchy_sort_first}"}}
