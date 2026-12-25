@@ -114,12 +114,16 @@ test_that("SR0861 an argument of one name has one meaning in every template: its
   defs <- lapply(tpls, function(t) tfl_arg_defs(template = paste0("tflspec_v1/", t))[, c("name", "type")])
   all <- do.call(rbind, defs)
   all <- all[all$name != "...", ]
-  # (the kind of value: one or a list of them is one meaning -- `by` is a column or a list of
-  # columns; a map, a list or a choice word may be of narrower values in one template)
-  kind <- function(x) {
+  # (the kind of value, by name: one or a list of them is one meaning -- `by` is a column or a
+  # list of columns; an `enum[...]` is a choice word whatever its words, and `enum[...]|map<column,
+  # enum[...]>` (one for all, or one by variable) is the same kind; a list of columns, a number, `r`
+  # and a map are other kinds)
+  kind1 <- function(x) {
     x <- sub("^list<(.*)>$", "\\1", x)
-    sub("[<[].*$", "", x)
+    while (grepl("[[<][^][<>]*[]>]", x, perl = TRUE)) x <- gsub("[[<][^][<>]*[]>]", "", x, perl = TRUE)
+    if (x %in% c("enum", "enum|map")) "enum" else x
   }
+  kind <- function(x) vapply(x, kind1, "", USE.NAMES = FALSE)
   kinds <- tapply(all$type, all$name, function(x) length(unique(kind(x))))
   expect_identical(names(kinds)[kinds > 1L], character())
 })
