@@ -2059,7 +2059,9 @@
   first <- if (length(a)) names(a)[1L] %||% ""
   # (`pre`: a step on the data before the call, a blank value made missing
   # first when the call does that: `data |> pre |> mutate(blank) |> call`)
-  pre <- if (!is.null(pre)) paste0(gsub("\n", "\n  ", .lay(pre, lead = 2L), fixed = TRUE), " |>\n  ")
+  pre <- if (inherits(pre, "tfl_cl") || !is.list(pre)) pre else Filter(Negate(is.null), pre)
+  pre <- if (length(pre)) paste0(gsub("\n", "\n  ", vapply(if (inherits(pre, "tfl_cl")) list(pre) else pre, .lay, "", lead = 2L),
+                                      fixed = TRUE), " |>\n  ", collapse = "")
   if (identical(first, "") && .is_blank_head(a[[1L]], data)) {
     node$args <- a[-1L]
     return(paste0(data, " |>\n  ", pre,
@@ -2076,11 +2078,11 @@
 # with a value of every `by` column (not NA, not blank), as the columns' N
 # (BIGN, bign_values()) counts them, so that its header and its percentages'
 # denominator agree.  The step on the data ...
-.by_shown_step <- function(by) {
+.by_shown_step <- function(by, den = FALSE) {
   b <- .split_bar(by)
   .cl("dplyr::filter", c(as.list(sprintf("!is.na(%s)", b)),
                          as.list(sprintf("!%s %%in%% \"\"", b)),
-                         as.list(.once_cond(by))))
+                         as.list(.once_cond(by, den))))
 }
 
 # ... and the call's `denominator`, when it is a data frame, narrowed to
@@ -2088,7 +2090,7 @@
 .den_shown <- function(den, by) {
   if (is.null(den) || !is.character(den) || length(den) != 1L ||
       grepl("^(\"|[0-9]|NULL$)", den)) return(den)
-  .cl("dplyr::filter", c(list(den), .by_shown_step(by)$args))
+  .cl("dplyr::filter", c(list(den), .by_shown_step(by, den = TRUE)$args))
 }
 
 # (the `denominator` argument as a named one, or as the unnamed text
@@ -2190,7 +2192,7 @@
     # groups: each subject once, R/ard_own_groups.R)
     shown <- r[["shown_by"]]
     if (!is.null(.ctx("once")) && !is.null(shown) && !is.na(shown)) {
-      return(c(comment, .pipe_code(name, base, c(list(mark, .by_shown_step(shown)),
+      return(c(comment, .pipe_code(name, base, c(list(mark, .by_shown_step(shown, den = TRUE)),
                                                  list(.den_by_shown(node, shown)), steps))))
     }
     if (!total) return(c(comment, .pipe_code(name, base, c(list(mark), list(node), steps))))
@@ -2203,7 +2205,7 @@
     }
     return(c(comment, .pipe_code(flagged, base, list(mark)),
              .pipe_code(name, .cl("dplyr::bind_rows", list(
-               on(node), on(.den_by_shown(node0, r$by), .by_shown_step(r$by)))), steps)))
+               on(node), on(.den_by_shown(node0, r$by), .by_shown_step(r$by, den = TRUE)))), steps)))
   }
   if (identical(form, "code")) {
     # the SPEC's code, its `data` and `population` the program's
@@ -2694,6 +2696,18 @@
     on.exit(.ctx_set(old), add = TRUE)
     once <- .once_item(r, dname, name, s, subj, unique(unlist(lapply(a$by[a$output_id == r$output_id], .split_bar))), keys)
     r <- once$r
+  } else {
+    # (a subject under several treatments, a report with a Total column)
+    s <- if (any(vapply(a$overall[a$output_id == r$output_id], function(v) isTRUE(.ard_yes(v)), NA))) {
+      .period_groups(x, a, r, subj)
+    }
+    if (!is.null(s)) {
+      kind <- keys$kind[.method_key(r$method, keys)]
+      old <- .ctx_set(list(once = list(subjects = s, id = subj, records = !identical(s, .data_col(r)),
+                                       categories = identical(kind, "categorical"), values = identical(kind, "continuous"))))
+      on.exit(.ctx_set(old), add = TRUE)
+      once <- list(post = .once_bign(r, name, s, subj))
+    }
   }
   # an item's own columns (derive, levels): its data made under a name of
   # its own (in each condition's function, there)

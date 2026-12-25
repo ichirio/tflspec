@@ -36,10 +36,12 @@
     # (the Total counts the subjects of the groups only: a value of `by`)
     node0 <- .den_by_shown(.call_as_cl(.ard_call_no_by(res$call)), res$by)
     node <- .cl("dplyr::bind_rows", list(.piped(node, data),
-                                         .piped(node0, data, pre = .by_shown_step(res$by))))
+                                         .piped(node0, data, pre = list(
+                                           .once_values(r, res$by), .by_shown_step(res$by),
+                                           .once_records(utils::modifyList(r, list(by = NA)))))))
   }
   steps <- lapply(.ard_call_steps(res), .ard_step_cl)
-  pre <- if (!is.null(res$shown_by)) list(.by_shown_step(res$shown_by))
+  pre <- c(if (!is.null(res$shown_by)) list(.once_values(r, res$shown_by), .by_shown_step(res$shown_by), .once_records(r)))
   c(comment, .data_pipe(name, node, data, steps, pre = pre))
 }
 

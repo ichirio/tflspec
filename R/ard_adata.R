@@ -523,7 +523,10 @@
     } else {
       base <- src
       nd <- setdiff(take, add)
-      steps0 <- c(.subjects_join(pop, subj, c(add, utils::head(nd, 1L)), utils::tail(nd, -1L),
+      # (a denominator of another dataset than the set's has its own groups,
+      # when the set's subjects have none: a crossover's row for each treatment)
+      first <- if (id %in% dens && !from_data && !is.na(pid)) 0L else 1L
+      steps0 <- c(.subjects_join(pop, subj, c(add, utils::head(nd, first)), utils::tail(nd, length(nd) - first),
                                  by = sby, many = !is.null(own_grp)), flt)
       kind <- "records"
     }

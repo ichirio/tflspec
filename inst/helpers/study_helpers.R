@@ -213,7 +213,8 @@ one_record_each <- function(data, param_var = "PARAMCD", key = "USUBJID") {
   who <- unique(as.character(pairs[[key]]))
   stop(sprintf(paste0("%d subject%s more than one record for a test. The first: subject %s, test %s. ",
                       "The table counts one record for each subject and test: narrow `where` to one, for example one visit ",
-                      "(AVISIT == \"WORST POST-BASELINE\") or the flag of the records you want (ONTRTFL == \"Y\")."),
+                      "(AVISIT == \"WORST POST-BASELINE\") or the flag of the records you want (ONTRTFL == \"Y\").  Where a subject ",
+                      "has several treatments, keep the records of one period too (APERIOD == 1)."),
                length(who), if (length(who) == 1L) " has" else "s have",
                as.character(pairs[[key]][1L]), as.character(pairs[[param_var]][1L])), call. = FALSE)
 }
@@ -661,6 +662,22 @@ total_n_once <- function(ard, data, id, by, page = NULL) {
   out <- dplyr::bind_rows(ard, add)
   class(out) <- class(ard)
   out
+}
+
+# The data of a Total's summary of values, as they are: a stop when a subject
+# has values under more than one group (a crossover): the Total could count it
+# once only by leaving values out.
+values_one_group <- function(data, id, by, what = "The Total") {
+  k <- unique(as.data.frame(lapply(as.data.frame(data)[c(id, by)], as.character), stringsAsFactors = FALSE))
+  k <- k[stats::complete.cases(k) & rowSums(k == "", na.rm = TRUE) == 0L, , drop = FALSE]
+  twice <- unique(k[[id]][duplicated(k[[id]])])
+  if (length(twice)) {
+    stop(sprintf(paste0("%s: a Total column of values isn't possible here: %d subject%s values under several groups of %s ",
+                        "(the first: %s), and the Total would count %s more than once.  Leave the Total out (`total: true`)."),
+                 what, length(twice), if (length(twice) == 1L) " has" else "s have", paste(by, collapse = ", "), twice[1L],
+                 if (length(twice) == 1L) "it" else "them"), call. = FALSE)
+  }
+  data
 }
 
 # Stops when a table's rows are in the order of all the columns' total and a
@@ -1244,7 +1261,7 @@ tfl_check_one_record <- function(data, what = "the parameter", id = "USUBJID") {
   more <- unique(k[duplicated(k)])
   if (length(more)) {
     stop(sprintf(paste0("%d subject%s more than one record of %s (the first: %s); one record a subject is needed: ",
-                        "give a condition in `where`."), length(more), if (length(more) == 1L) " has" else "s have",
+                        "give a condition in `where` (where a subject has several treatments, one period, APERIOD == 1)."), length(more), if (length(more) == 1L) " has" else "s have",
                  what, more[1L]), call. = FALSE)
   }
   data

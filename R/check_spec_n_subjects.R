@@ -45,6 +45,8 @@
     df <- tryCatch(.nsub_rows(x, r, subj, get_df), error = function(e) NULL)
     if (is.null(df)) next
     g <- .nsub_groups(r, ards)
+    # (BIGN's groups are its variables: a subject of two treatments is one in each)
+    if (r$analysis_id %in% .bign_id) g <- unique(c(g, .split_bar(r$variables)))
     if (!all(g %in% names(df))) next
     vars <- .split_bar(r$variables)
     vars <- vars[!is.na(vars) & vars %in% names(df)]
