@@ -6,7 +6,19 @@ test_that("SR1495 figure digits: .fig_digit_pad() lines up digits, decimal point
   expect_identical(x, c("25.6 (10.6, 41.9)", "24.0  (9.4, 39.8)", " 5.8 (-4.6, 19.6)"))
   # NE takes the form of the cells it fits; the closing bracket stays in its column
   y <- tflspec:::.fig_digit_pad(c("18.2 (15.2, 19.6)", "NE (21.3, NE)", "8.4 (6.1, 10.0)"))
-  expect_identical(y, c("18.2 (15.2, 19.6)", "NE   (21.3, NE  )", " 8.4  (6.1, 10.0)"))
+  expect_identical(y, c("18.2 (15.2, 19.6)", "NE   (21.3, NE)", " 8.4  (6.1, 10.0)"))
+  # an NE that a closing bracket follows at once takes no padding: "(11.9, NE)"; the numbers' rows line up
+  expect_identical(tflspec:::.fig_digit_pad(c("18.2 (15.2, 19.6)", "NE (NE, NE)", "8.4 (6.1, 10.0)")),
+                   c("18.2 (15.2, 19.6)", "NE   (NE  , NE)", " 8.4  (6.1, 10.0)"))
+  expect_identical(tflspec:::.fig_digit_pad(c("18.2 (15.2, 19.6)", "18.2 (NE, 19.6)", "8.4 (6.1, 10.0)")),
+                   c("18.2 (15.2, 19.6)", "18.2 (NE  , 19.6)", " 8.4  (6.1, 10.0)"))
+  # such an NE is no part of the slot's width: the numbers' rows stand as without it
+  a <- c("1.0 (2.0, 3.0)", "25.0 (14.5, 9.0)")
+  expect_identical(tflspec:::.fig_digit_pad(c(a, "5.0 (4.0, NE)"))[1:2], tflspec:::.fig_digit_pad(a))
+  lay <- tflspec:::.fig_digit_layout(c(a, "5.0 (4.0, NE)"), 8, width_of = function(x) max(nchar(x)))
+  expect_identical(lay$forms[[1L]]$ww, tflspec:::.fig_digit_layout(a, 8, width_of = function(x) max(nchar(x)))$forms[[1L]]$ww)
+  # "NR" and "-" are no number: the cell stays as it is
+  expect_identical(tflspec:::.fig_digit_pad(c("18.2 (15.2, 19.6)", "NR", "-")), c("18.2 (15.2, 19.6)", "NR", "-"))
   # "<0.01", a bare number, n/N, a percent sign: the minus sign and "<" belong to their number
   expect_identical(tflspec:::.fig_digit_pad(c("<0.01", "0.35", "1.20")), c("<0.01", " 0.35", " 1.20"))
   expect_identical(tflspec:::.fig_digit_pad(c("6/78", "18/78", "5/100")), c(" 6/ 78", "18/ 78", " 5/100"))
