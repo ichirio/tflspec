@@ -170,12 +170,25 @@ test_that("the requirements: unique ids, a parent that is there, a kind and a st
   expect(!length(bad), paste("functions that are not tflspec's exports:", paste(bad, collapse = " ")))
 })
 
+test_that("the requirements the package leaves out: each with its reason, none of them active in requirements.csv", {
+  # (a row of the spec that no function of the package does, e.g. a tool of the development)
+  lo <- .tr_read("requirements_left_out.csv")
+  expect_named(lo, c("id", "reason"))
+  expect_true(all(grepl("^SR[0-9]{4}$", lo$id)))
+  expect_false(anyDuplicated(lo$id) > 0L)
+  no_reason <- lo$id[is.na(lo$reason) | !nzchar(trimws(lo$reason))]
+  expect(!length(no_reason), paste("Left-out requirements with no reason:", paste(no_reason, collapse = " ")))
+  fr <- .tr_read("requirements.csv")
+  both <- intersect(lo$id, fr$id)
+  expect(!length(both), paste("On the left-out list and in requirements.csv:", paste(both, collapse = " ")))
+})
+
 test_that("the kit's CSV files are strict CSV, every record whole", {
   skip_on_cran()
   # (RFC 4180, as rtfreporter's test-validation-kit.R)
   field <- "(\"(?:[^\"]|\"\")*+\"|[^,\"]*+)"
   record <- paste0("^", field, "(?:,", field, ")*+$")
-  for (f in c("requirements.csv", "traceability_matrix.csv", "deviations.csv",
+  for (f in c("requirements.csv", "requirements_left_out.csv", "traceability_matrix.csv", "deviations.csv",
               "exports_not_traced.csv", "traceability_review.csv")) {
     lines <- readLines(.tr_path(f), encoding = "UTF-8", warn = FALSE)
     expect_identical(which(!grepl(record, lines, perl = TRUE)), integer(0),

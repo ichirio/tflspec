@@ -67,3 +67,5 @@
 "R/review.R",".row_note"
 "R/table_spec.R",".ard_spec_split"
 "R/table_spec.R",".table_spec_problems"
+"R/spec_figure.R",".fig_pkg_env"
+"R/spec_figure.R",".fig_strip_library"
