@@ -396,18 +396,52 @@ summary.tfl_review <- function(object, ...) {
 # `transmute`, a join, a block) is unknown: the analyses on the data are then
 # left out of the check against the data, as with `code:`, never reported
 # for a column the R may make.
+# dplyr's own verbs that keep every column, and the arguments of mutate() that
+# are no new column (not names of the series' functions)
+.then_keep_verbs <- c("filter", "arrange", "distinct", "slice", "slice_head", "slice_tail",
+                      "slice_min", "slice_max", "slice_sample", "group_by", "ungroup")
+.then_mutate_options <- c(".by", ".keep", ".before", ".after")
+
+# The helpers a data row may call that add no column: those whose comment
+# beside the definition has the line `# adds-no-column` -- the study helpers
+# of the package and the `R/` of the series folders (a company's own series
+# says it of its own helpers; a helper without the line is a step the review
+# cannot read).  Read again only when a file changed.
+.helpers_no_column_memo <- new.env(parent = emptyenv())
+.helpers_add_no_column <- function() {
+  files <- system.file("helpers", "study_helpers.R", package = "tflspec")
+  dirs <- tryCatch(.series_search_dirs(), error = function(e) character())
+  for (d in dirs) {
+    files <- c(files, Sys.glob(file.path(d, "*", "R", "*.R")), Sys.glob(file.path(d, "R", "*.R")))
+  }
+  files <- unique(files[nzchar(files) & file.exists(files)])
+  info <- file.info(files)
+  key <- paste(files, info$mtime, info$size)
+  if (identical(.helpers_no_column_memo$key, key)) return(.helpers_no_column_memo$names)
+  out <- character()
+  for (f in files) {
+    ln <- tryCatch(readLines(f, warn = FALSE, encoding = "UTF-8"), error = function(e) character())
+    mark <- grep("^#\\s*adds-no-column\\b", ln)
+    for (i in mark) {
+      j <- i + 1L
+      while (j <= length(ln) && grepl("^#", ln[j])) j <- j + 1L
+      m <- regmatches(ln[j], regexec("^([A-Za-z.][A-Za-z0-9._]*)\\s*<-\\s*function", ln[j]))[[1L]]
+      if (length(m) == 2L) out <- c(out, m[2L])
+    }
+  }
+  .helpers_no_column_memo$key <- key
+  .helpers_no_column_memo$names <- unique(out)
+  .helpers_no_column_memo$names
+}
+
 .then_made <- function(txt) {
   txt <- as.character(txt)[1L]
   if (is.na(txt) || !nzchar(trimws(txt))) return(list(made = character(), unknown = FALSE))
   e <- tryCatch(parse(text = txt, keep.source = FALSE), error = function(err) NULL)
   if (is.null(e) || length(e) != 1L) return(list(made = character(), unknown = TRUE))
-  # (and the series' own helpers that check or reorder and add no column:
-  # tfl_check_*(), drop_no_group(), one_record_each(), range_levels(),
-  # status_levels())
-  keep <- c("filter", "arrange", "distinct", "slice", "slice_head", "slice_tail", "slice_min",
-            "slice_max", "slice_sample", "group_by", "ungroup",
-            "tfl_check_ref", "tfl_check_one_record", "tfl_check_values", "drop_no_group",
-            "one_record_each", "range_levels", "status_levels")
+  # (and the helpers that say `adds-no-column` beside their definition)
+  keep <- c(.then_keep_verbs, .helpers_add_no_column())
+  keep_all <- c("mutate", keep)
   made <- character()
   unknown <- FALSE
   x <- e[[1L]]
@@ -419,11 +453,11 @@ summary.tfl_review <- function(object, ...) {
               as.character(f[[1L]]) %in% c("::", ":::")) paste0(as.character(f[[2L]]), "::", as.character(f[[3L]]))
     else NA_character_
     fn <- sub("^dplyr::", "", fn)
-    if (is.na(fn) || length(x) < 2L || !(fn %in% c("mutate", keep))) { unknown <- TRUE; break }
+    if (is.na(fn) || length(x) < 2L || !(fn %in% keep_all)) { unknown <- TRUE; break }
     if (fn == "mutate") {
       nm <- names(x)[-1L]
       nm <- if (is.null(nm)) character() else nm[nzchar(nm)]
-      if (any(nm %in% c(".by", ".keep", ".before", ".after"))) { unknown <- TRUE; break }
+      if (any(nm %in% .then_mutate_options)) { unknown <- TRUE; break }
       made <- c(made, nm)
     }
     # (the data the step takes: its first argument, when that has no name and
@@ -626,18 +660,48 @@ summary.tfl_review <- function(object, ...) {
 # calls' (`ards`)
 .review_made_names <- function(a, txt) {
   m <- tryCatch(tfl_ard_methods(), error = function(e) NULL)
-  if (is.null(m) || !"makes" %in% names(m)) return(character())
+  if (is.null(m)) return(character())
   calls <- if (is.list(a$ards)) unlist(a$ards, recursive = FALSE)
   meths <- c(as.character(a$method), vapply(calls, function(e) as.character(e$method %||% NA), ""))
   all_txt <- c(txt, unlist(lapply(calls, function(e) e$args)))
   out <- character()
   for (k in unique(meths[!is.na(meths)])) {
-    mk <- .makes_parse(m$makes[match(k, m$method)])
+    mk <- .makes_parse(.method_makes(m, k))
     for (arg in names(mk)) {
       if (any(grepl(paste0("(^|[^A-Za-z0-9_.])", arg, "\\s*="), all_txt))) out <- c(out, mk[[arg]])
     }
   }
   out
+}
+
+# A method's `makes` (SR1511): the catalog in use has it, or else the series'
+# shipped file does, for a method the catalog (a study's own copy made before
+# the column) still has as shipped, the same call
+.method_makes <- function(m, k) {
+  i <- match(k, m$method)
+  if (is.na(i)) return("")
+  own <- if ("makes" %in% names(m)) m$makes[i] else ""
+  if (!is.na(own) && nzchar(own)) return(own)
+  shipped <- .shipped_methods()
+  j <- match(k, shipped$method)
+  if (!is.na(j) && "makes" %in% names(shipped) && identical(shipped$call[j], m$call[i])) {
+    return(shipped$makes[j] %||% "")
+  }
+  ""
+}
+
+# The ARD methods the installed series ships, read once a session; NULL-like
+# empty table when they cannot be read
+.shipped_methods_memo <- new.env(parent = emptyenv())
+.shipped_methods <- function() {
+  if (is.null(.shipped_methods_memo$m)) {
+    .shipped_methods_memo$m <- tryCatch({
+      d <- tfl_read_ard_methods(file.path(tfl_series_dir("tflspec_v1"), "ard_methods.yml"))
+      d[] <- lapply(d, function(v) ifelse(is.na(v), "", v))
+      d
+    }, error = function(e) data.frame(method = character(), call = character(), makes = character()))
+  }
+  .shipped_methods_memo$m
 }
 
 # The names a report's template writes in its own text (SR1510): every key
