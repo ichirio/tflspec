@@ -295,7 +295,10 @@ test_that("SR1458: t_vs_by_visit prints the mean one decimal and the SD two deci
                list(N = 0, mean = 1, sd = 2, median = 1, min = 0, max = 0), ignore_attr = TRUE)
   # (the series' formats: t_lab_by_visit keeps them)
   b <- tfl_arg_defs(template = "tflspec_v1/t_lab_by_visit")
-  expect_equal(as.numeric(b$default[[match("formats", b$name)]]$mean), 2)
+  bf <- b$default[[match("formats", b$name)]]
+  expect_identical(c(attr(bf, "tag"), unclass(bf)$value), c("series", "formats"))
+  # (the series' mean: two decimals)
+  expect_equal(as.numeric(yaml::read_yaml(file.path(tfl_series_dir("tflspec_v1"), "series.yml"))$values$formats$mean), 2)
   d <- withr::local_tempdir()
   dir.create(file.path(d, "adam"), recursive = TRUE)
   vs <- tflspec:::.ai_chr(tflspec::advs)
