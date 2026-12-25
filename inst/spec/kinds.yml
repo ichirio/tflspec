@@ -44,4 +44,4 @@ cards:
             plan_titles, plan_footnotes, plan_after]
   # (the figure content functions, R/fig_content_fns.R: a figure is that
   # one card, `- km_curves: {...}`)
-  figure: [km_curves, forest_hr]
+  figure: [km_curves, forest_hr, rate_plot]

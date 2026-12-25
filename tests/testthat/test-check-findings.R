@@ -52,6 +52,28 @@ test_that("SR1411 a wrong argument name is found without data, with its report a
   expect_false(any(f$output_id %in% c("X-OK", "X-COL")))
 })
 
+test_that("SR1461 SR1411 a wrong word or variable in t_hierarchy's sort_by is a row of the check, and the other reports are checked", {
+  skip_if_not_installed("haven")
+  d <- cf_study()
+  hier <- function(id, sort_by) {
+    writeLines(c(paste0("id: ", id), "kind: table", "label: Events", "template:", "  name: tflspec_v1/t_hierarchy",
+                 "  population: SAF", "  by: TRT01A", "  hierarchy: [AEBODSYS, AEDECOD]", paste0("  sort_by: ", sort_by)),
+               file.path(d, "spec", "outputs", paste0(id, ".yml")))
+  }
+  hier("X-WORD", "{AEDECOD: often}")
+  hier("X-NAME", "{AESOC: levels}")
+  p <- tfl_check_spec(d, adam = FALSE)
+  one <- function(id, words) {
+    e <- p[p$output_id %in% id & p$level == "error", ]
+    expect_identical(sum(grepl(words, e$message, fixed = TRUE)), 1L, info = paste(e$message, collapse = "\n"))
+  }
+  one("X-WORD", "sort_by (AEDECOD) is one of frequency, levels; the report gives \"often\"")
+  one("X-NAME", "sort_by names AESOC, not a variable of hierarchy (AEBODSYS, AEDECOD)")
+  one("X-ARG", "no argument `colz`")
+  f <- tfl_check_findings(d, "X-WORD", data = FALSE)
+  expect_true(any(f$level == "error" & grepl("sort_by (AEDECOD)", f$message, fixed = TRUE)))
+})
+
 test_that("SR1411 a variable the data has not is found only with data = TRUE, and data = FALSE reads no data", {
   skip_if_not_installed("haven")
   d <- cf_study()

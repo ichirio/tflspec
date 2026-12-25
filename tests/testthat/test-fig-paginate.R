@@ -139,6 +139,13 @@ test_that("SR1093 a generated program runs the part the package runs: the same p
   expect_identical(lapply(there, function(p) p$data), lapply(here, function(p) p$data))
 })
 
+test_that("SR1093 only a plot function that gives pages is drawn by fig_rtfplots(): the other figures' programs stay as they were", {
+  expect_true(.fig_paged_content(list(list(rate_plot = list(by = "TRT01A")))))
+  expect_false(.fig_paged_content(list(list(forest_hr = list()))))
+  expect_false(.fig_paged_content(list(list(km_curves = list()), list(ggplot = list()))))
+  expect_false(.fig_paged_content(NULL))
+})
+
 test_that("SR1094 the split changes no row and takes no ARD, so any max_rows has the same rows", {
   rows <- pg_rows()
   expect_false(any(grepl("ard", names(formals(fig_paginate)), ignore.case = TRUE)))
