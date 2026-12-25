@@ -12,8 +12,9 @@
 #   form the whole parts are right-justified and the decimals padded on the
 #   right, so the decimal points, the commas, the slashes and the closing
 #   brackets line up.
-# * An NE or NC that a closing bracket follows at once is not padded: the bracket
-#   stands right after it, `(11.9, NE)`; the numbers' rows line up among themselves.
+# * An NE or NC that a closing bracket follows at once is not padded and is no part
+#   of its slot's width: it starts where the slot starts, the bracket stands right
+#   after it, `(11.9, NE)`; the numbers' rows line up among themselves.
 # * Across forms the whole part of every cell's first number is right-justified
 #   to one place, what is written before it hanging to its left.
 # * Empty cells, NA and a text with no number stay as they are.
@@ -105,24 +106,28 @@
   sp <- lapply(cells, .fig_digit_split)
   if (all(vapply(sp, is.null, NA))) return(NULL)
   key <- .fig_digit_forms(sp)
-  wide <- function(x) max(0, width_of(x))
+  wide <- function(x) if (!length(x)) 0 else max(0, width_of(x))
   forms <- lapply(unique(stats::na.omit(key)), function(k) {
     use <- sp[which(key == k)]
     first <- use[[1L]]
     n <- length(first$txt)
-    ww <- dw <- numeric(n)
+    ww <- dw <- cw <- numeric(n)
     for (j in seq_len(n)) {
       if (first$num[[j]]) {
-        p <- lapply(use, function(s) .fig_digit_parts(s$txt[[j]]))
+        # (an NE that a bracket closes at once is no part of the slot's width: it starts
+        # where the slot starts and ends where it ends, `cw` its width)
+        shut <- vapply(use, function(s) .fig_digit_closes(s, j), NA)
+        p <- lapply(use[!shut], function(s) .fig_digit_parts(s$txt[[j]]))
         ww[[j]] <- wide(vapply(p, function(q) q$whole, ""))
         dw[[j]] <- wide(vapply(p, function(q) q$dec, ""))
+        cw[[j]] <- wide(vapply(use[shut], function(s) s$txt[[j]], ""))
       } else {
         ww[[j]] <- wide(first$txt[[j]])
       }
     }
     j1 <- which(first$num)[[1L]]
-    list(key = k, num = first$num, ww = ww, dw = dw,
-         unit = sum(ww[seq_len(j1 - 1L)]) + ww[[j1]], width = sum(ww) + sum(dw))
+    list(key = k, num = first$num, ww = ww, dw = dw, cw = cw,
+         unit = sum(ww[seq_len(j1 - 1L)]) + ww[[j1]], width = sum(ww) + sum(dw) + sum(pmax(0, cw - ww - dw)))
   })
   names(forms) <- vapply(forms, function(f) f$key, "")
   top <- max(vapply(forms, function(f) f$unit, 0))
@@ -151,10 +156,18 @@
     for (j in seq_along(s$txt)) {
       if (s$num[[j]]) {
         p <- .fig_digit_parts(s$txt[[j]])
-        lab <- c(lab, p$whole, p$dec)
-        px <- c(px, at + f$ww[[j]], at + f$ww[[j]])
-        hj <- c(hj, 1, 0)
-        at <- at + f$ww[[j]] + if (.fig_digit_closes(s, j)) 0 else f$dw[[j]]
+        if (.fig_digit_closes(s, j)) {
+          # an NE a bracket closes at once: from the slot's start, the bracket right after it
+          lab <- c(lab, p$whole)
+          px <- c(px, at)
+          hj <- c(hj, 0)
+          at <- at + f$cw[[j]]
+        } else {
+          lab <- c(lab, p$whole, p$dec)
+          px <- c(px, at + f$ww[[j]], at + f$ww[[j]])
+          hj <- c(hj, 1, 0)
+          at <- at + f$ww[[j]] + f$dw[[j]]
+        }
       } else {
         lab <- c(lab, s$txt[[j]])
         px <- c(px, at)
@@ -183,8 +196,8 @@
     out[[i]] <- paste0(strrep(" ", f$shift), paste(vapply(seq_along(s$txt), function(j) {
       if (!s$num[[j]]) return(s$txt[[j]])
       p <- .fig_digit_parts(s$txt[[j]])
-      paste0(formatC(p$whole, width = f$ww[[j]]),
-             if (.fig_digit_closes(s, j)) "" else formatC(p$dec, width = -f$dw[[j]]))
+      if (.fig_digit_closes(s, j)) return(p$whole)
+      paste0(formatC(p$whole, width = f$ww[[j]]), formatC(p$dec, width = -f$dw[[j]]))
     }, ""), collapse = ""))
   }
   out
