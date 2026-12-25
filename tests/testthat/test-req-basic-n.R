@@ -1,5 +1,5 @@
 # Basic normal-path tests of chapter 1 requirements that had no test named
-# by their IDs (functional spec 01-template-spec.md): SR1332, SR1334, SR1498.
+# by their IDs (functional spec 01-template-spec.md): SR0034, SR0069, SR1332, SR1334, SR1498.
 # One check of each requirement; the edges and errors come after the spec
 # settles.  Fictional data only.
 
@@ -60,4 +60,22 @@ test_that("SR1498 a figure page's width_twips and height_twips take fit (the bod
   expect_lt(fit("fit", "fit 80%")$height_in, fit("fit", "fit")$height_in)
   # a number is still a number of twips
   expect_equal(fit(7200, 5400)$width_in, 5)
+})
+
+test_that("SR0034 a code list a report picks is written {list: X, codes: [...]}: the study's list, those codes in the order written", {
+  f <- withr::local_tempfile(fileext = ".yml")
+  writeLines(c("id: T-1", "kind: table", "label: A table", "codelists:",
+               "  SEX: {list: SEX, codes: [M, F]}", "template:", "  name: tflspec_v1/t_summary"), f)
+  cl <- tfl_read_output(f)$codelists
+  expect_identical(cl$SEX$list, "SEX")
+  expect_identical(unlist(cl$SEX$codes), c("M", "F"))
+})
+
+test_that("SR0069 a layout template extends its styles (page and kind); a report on it that names another page style stops", {
+  d <- tflspec:::.tpl_def("tflspec_v1/t_summary")
+  expect_identical(attr(d, "chain"), c("page_standard", "style_table", "t_summary"))
+  r <- list(id = "T-1", kind = "table", label = "A table",
+            template = list(name = c("tflspec_v1/t_summary", "tflspec_v1/page_small"), by = "TRT01A",
+                            population = "SAF", continuous = "AGE"))
+  expect_error(tfl_template_resolve(r), "both set the page step")
 })
