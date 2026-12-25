@@ -286,3 +286,37 @@ test_that("SR1456: AEREL written \"Y\"/\"N\" or \"RELATED\"/\"NOT RELATED\" give
   expect_identical(a$tab, b$tab)
   expect_gt(length(a$tab), 10L)
 })
+
+test_that("SR1458: t_vs_by_visit prints the mean one decimal and the SD two decimals; a parameter of its own decimals is the report's", {
+  t3_skip()
+  a <- tfl_arg_defs(template = "tflspec_v1/t_vs_by_visit")
+  f <- a$default[[match("formats", a$name)]]
+  expect_equal(lapply(f, as.numeric)[c("N", "mean", "sd", "median", "min", "max")],
+               list(N = 0, mean = 1, sd = 2, median = 1, min = 0, max = 0), ignore_attr = TRUE)
+  # (the series' formats: t_lab_by_visit keeps them)
+  b <- tfl_arg_defs(template = "tflspec_v1/t_lab_by_visit")
+  expect_equal(as.numeric(b$default[[match("formats", b$name)]]$mean), 2)
+  d <- withr::local_tempdir()
+  dir.create(file.path(d, "adam"), recursive = TRUE)
+  vs <- tflspec:::.ai_chr(tflspec::advs)
+  w <- vs$PARAMCD == "WEIGHT"
+  vs$AVAL[w] <- vs$AVAL[w] + 0.25
+  vs$BASE[w] <- vs$BASE[w] + 0.25
+  haven::write_xpt(tflspec:::.ai_chr(tflspec::adsl), file.path(d, "adam", "adsl.xpt"))
+  haven::write_xpt(vs, file.path(d, "adam", "advs.xpt"))
+  suppressMessages(.test_study_init(d, adam = "adam", study_id = "T3-5"))
+  copy_series_templates(d, series = "tflspec_v1")
+  dir.create(file.path(d, "spec", "outputs"), showWarnings = FALSE)
+  r <- t3_run(d, "V-2", c("  name: tflspec_v1/t_vs_by_visit", "  param: [DIABP, WEIGHT]",
+                          "  formats: {WEIGHT: {mean: 2, sd: 3}}"))
+  tx <- strsplit(r$text, "\\\\row", fixed = FALSE)[[1L]]
+  at <- regexpr("DIABP", r$text, fixed = TRUE)[1L]
+  wt <- regexpr("WEIGHT", r$text, fixed = TRUE)[1L]
+  expect_true(at > 0L && wt > at)
+  dia <- substr(r$text, at, wt - 1L)
+  wgt <- substr(r$text, wt, nchar(r$text))
+  # (DIABP: mean 1 decimal, SD 2; WEIGHT: its own 2 and 3)
+  expect_match(dia, "[0-9]+[.][0-9] \\([0-9]+[.][0-9]{2}\\)")
+  expect_false(grepl("[0-9]+[.][0-9]{2} \\([0-9]+[.][0-9]{3}\\)", dia))
+  expect_match(wgt, "[0-9]+[.][0-9]{2} \\([0-9]+[.][0-9]{3}\\)")
+})
