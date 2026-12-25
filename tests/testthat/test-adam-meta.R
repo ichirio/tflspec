@@ -343,11 +343,13 @@ test_that("demog's value_labels: the study's lists by name, for the columns the 
   expect_identical(a$variable, list(SEX = "Sex, n (%)"))
   expect_identical(as.character(unclass(a$SEX)), "study$codelists$SEX")
   expect_identical(as.character(unclass(a$AGEGR1)), "study$codelists$AGEGR1")
-  # a report's own map wins; an empty one: no value labels
+  # a report's map is laid over the default (SR0086): an empty one adds nothing, the template's own
+  # labels (the study's lists by name) stay
   r$template$value_labels <- list()
   o <- tfl_template_resolve(r)
   lab <- Filter(function(it) identical(it$fn, "plan_labels"), o$content)
-  expect_identical(lab[[1L]]$args, list(variable = list(SEX = "Sex, n (%)")))
+  expect_identical(names(lab[[1L]]$args), c("variable", "SEX", "AGEGR1"))
+  expect_identical(lab[[1L]]$args$variable, list(SEX = "Sex, n (%)"))
 })
 
 test_that("SR1316: a study code list of codes alone labels nothing: the column keeps its codes", {
