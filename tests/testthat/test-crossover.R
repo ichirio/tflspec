@@ -21,7 +21,7 @@ xo_reports <- list(
                            cells = list("Not High" = c("1 (25.0)", "2 (50.0)", "0", "0", "0", "3 (75.0)",
                                                        "1 (33.3)", "2 (66.7)", "0", "0", "0", "3 (100)"))),
   t_survival = list(row = "adtte_sub", args = c("  population: SAF", "  param: OS"),
-                    cells = list("Median (95% CI)" = c("7.0 (5.0, NE)", "NE (NE, NE)"), Events = c("2 (50.0)", "1 (33.3)"), Censored = c("2 (50.0)", "2 (66.7)"))),
+                    cells = list("Median (95% CI)" = c("7.0 (5.0, NE)", "NE (4.0, NE)"), Events = c("2 (50.0)", "1 (33.3)"), Censored = c("2 (50.0)", "2 (66.7)"))),
   t_pk_conc = list(row = "pc_sub", args = c("  population: SAF", "  across: ATPT"), cells = list(N = c("4", "3"))),
   t_listing_summary = list(row = "rec_sub", args = c("  population: SAF", "  from: ADLB", "  across: PARAMCD"),
                            cells = list(n = c("4", "3"), "Mean (SD)" = c("32.50 (12.583)", "40.00 (26.458)")))
@@ -58,6 +58,29 @@ test_that("SR1499 SR1502: a subject under two treatments, in every table templat
     a <- if (t == "t_response") c("  population: SAF", "  param: BOR") else "  param: [ALT]"
     expect_match(pg_run(d, xo_lines(t, a, if (t == "t_response") "adrs_sub" else "rec_sub"), "XO")$stop,
                  xo_not[[t]], info = t)
+  }
+})
+
+test_that("SR1502 SR1484: the differences from a control group are of each group's own subjects (t_event, f_rate_plot)", {
+  skip_on_cran()
+  for (p in c("haven", "ratesci")) skip_if_not_installed(p)
+  d <- xo_study(withr::local_tempdir())
+  # (B minus A by hand, Newcombe's interval: 2/3 - 2/4, 0/3 - 1/4)
+  x <- pg_run(d, xo_lines("t_event", c(xo_reports$t_event$args[-2L], "  ref_group: Drug A"), "rec_sub"), "XO")
+  expect_identical(pg_row(x, "Any"), c("2 (50.0)", "2 (66.7)", "16.7 (-41.1, 61.0)"))
+  expect_identical(pg_row(x, "Serious"), c("1 (25.0)", "0", "-25.0 (-69.9, 34.8)"))
+  # the figure's numbers, from its ARD: rows by a variable, and rows by conditions
+  for (rows in list("  row_var: AEDECOD", xo_reports$t_event$args[-(1:2)])) {
+    l <- sub("^kind: table", "kind: figure", xo_lines("f_rate_plot", c("  from: ADAE", "  population: SAF", rows, "  ref_group: Drug A"), "rec_sub"))
+    f <- file.path(d, "spec", "outputs", "XO.yml")
+    writeLines(c("id: XO", l[l != "content: []"]), f)
+    a <- as.data.frame(suppressMessages(suppressWarnings(tfl_build_ard(tfl_read_study_spec(d), dir = d, output_id = "XO", save = FALSE))))
+    n <- a[a$stat_name %in% "n" & a$analysis_id %in% c("RATE", "ANY", "SER") & !vapply(a$group1_level, is.null, NA), ]
+    got <- tapply(unlist(n$stat), paste(unlist(n$group1_level), vapply(seq_len(nrow(n)), function(i)
+      if (n$analysis_id[i] == "RATE") as.character(unlist(n$variable_level[i])) else n$analysis_id[i], "")), sum)
+    want <- if (length(rows) == 1L) c("Drug A Headache" = 1, "Drug A Nausea" = 1, "Drug B Headache" = 1, "Drug B Nausea" = 1) else
+      c("Drug A ANY" = 2, "Drug A SER" = 1, "Drug B ANY" = 2, "Drug B SER" = 0)
+    expect_equal(c(got)[names(want)], want)
   }
 })
 
