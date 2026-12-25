@@ -34,6 +34,7 @@ ts_build <- function(d, ids, warnings = FALSE) {
       warning = function(w) { seen <<- c(seen, conditionMessage(w)); invokeRestart("muffleWarning") }))
     a <- as.data.frame(a[a$output_id %in% id, , drop = FALSE])
     rtf <- NULL
+    p <- NULL
     if (identical(o$kind, "table")) {
       p <- suppressWarnings(suppressMessages(tfl_content_run(o, a, study = st)))
       doc <- tfl_report(o, content = p, study = st)
@@ -41,7 +42,7 @@ ts_build <- function(d, ids, warnings = FALSE) {
       suppressMessages(rtfreporter::generate_rtfreport(doc, f, overwrite = TRUE))
       rtf <- paste(readLines(f, warn = FALSE), collapse = "\n")
     }
-    res[[id]] <- list(ard = a, rtf = rtf, warnings = if (warnings) seen else character())
+    res[[id]] <- list(ard = a, rtf = rtf, plan = p, warnings = if (warnings) seen else character())
   }
   res
 }
@@ -125,5 +126,30 @@ ts_ne_records <- function(d) {
   adtte$AVALU <- "DAYS"
   haven::write_xpt(tflspec:::.ai_chr(adsl), file.path(d, "adam", "adsl.xpt"))
   haven::write_xpt(tflspec:::.ai_chr(adtte), file.path(d, "adam", "adtte.xpt"))
+  invisible(d)
+}
+
+# many small groups: `n_groups` groups G001, G002, ... of 2 to 25 subjects each, random times and events (a
+# seed), the ADaM files written anew, the times in days
+ts_many_groups <- function(d, n_groups = 120L, seed = 11L) {
+  set.seed(seed)
+  adsl <- tflspec::adsl[tflspec::adsl$ITTFL %in% "Y", ][1L, ]
+  adtte <- tflspec::adtte[tflspec::adtte$USUBJID %in% adsl$USUBJID & tflspec::adtte$PARAMCD == "PFS", ][1L, ]
+  size <- sample(2:25, n_groups, replace = TRUE)
+  g <- rep(sprintf("G%03d", seq_len(n_groups)), size)
+  n <- length(g)
+  sl <- adsl[rep(1L, n), ]
+  sl$USUBJID <- sprintf("S%05d", seq_len(n))
+  sl$TRT01P <- g
+  tt <- adtte[rep(1L, n), ]
+  tt$USUBJID <- sl$USUBJID
+  tt$TRT01P <- g
+  tt$AVAL <- sample(1:30, n, replace = TRUE)
+  prob <- rep(stats::runif(n_groups, 0.1, 1), size)
+  tt$CNSR <- as.integer(stats::runif(n) > prob)
+  tt$CNSR[!stats::ave(tt$CNSR == 0, g, FUN = any)] <- 0L
+  tt$AVALU <- "DAYS"
+  haven::write_xpt(tflspec:::.ai_chr(sl), file.path(d, "adam", "adsl.xpt"))
+  haven::write_xpt(tflspec:::.ai_chr(tt), file.path(d, "adam", "adtte.xpt"))
   invisible(d)
 }
