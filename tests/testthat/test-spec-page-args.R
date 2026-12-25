@@ -43,6 +43,11 @@ test_that("SR1270: a page's name prints where the plan says, not at the page sty
   expect_match(code("section", auto_section = TRUE), "auto_section = TRUE", fixed = TRUE)
   expect_match(code(NULL, auto_section = TRUE), "auto_section = TRUE", fixed = TRUE)
   expect_match(code("section", auto_section = FALSE), "auto_section = FALSE", fixed = TRUE)
+  # (the other half, SR1270: the plan prints it in the section, so the page style's auto_title is dropped;
+  # at the title it stays, and auto_title = FALSE is a value, kept)
+  expect_false(grepl("auto_title", code("section", auto_title = TRUE), fixed = TRUE))
+  expect_match(code("title", auto_title = TRUE), "auto_title = TRUE", fixed = TRUE)
+  expect_match(code("section", auto_title = FALSE), "auto_title = FALSE", fixed = TRUE)
 })
 
 test_that("rtf_tables: the arguments rtfreporter 0.9.0 removed are errors naming where they went", {

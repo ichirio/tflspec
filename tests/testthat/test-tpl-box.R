@@ -46,6 +46,12 @@ test_that("SR0989 SR0991 SR0992 SR0993 SR0994 SR0997 SR0998 f_box's boxes read t
   expect_match(code, "y = \"AVAL\"", fixed = TRUE)
   expect_match(code, "wrap_plots(p_box, p_n", fixed = TRUE)
   expect_false(grepl("scale_y_log10", code, fixed = TRUE))
+  # SR0998: the N table is the ARD's N of each group at each x, written as the text under the axis
+  flat <- gsub("\\s+", " ", gsub("\\(\\s+", "(", code))
+  expect_match(flat, paste0("p_n_plot <- ggplot(data = ard_stats(ard, \"SYSBP\", variable = \"AVAL\", ",
+                            "stats = \"N\", by = c(\"TRT01A\", \"AVISIT\")), mapping = aes(x = factor(AVISIT, ",
+                            "levels = unique(AVISIT)), y = factor(TRT01A, levels = rev(unique(TRT01A))), label = N"), fixed = TRUE)
+  expect_match(flat, "geom_text(size = tfl_num(\"text_size\"))", fixed = TRUE)
 })
 
 test_that("SR0994 SR0995 SR0998 f_box's options: log y, no N table, a continuous x, whiskers to the range, no points", {

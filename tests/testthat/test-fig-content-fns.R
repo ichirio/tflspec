@@ -247,6 +247,10 @@ test_that("SR1229, SR1230: the axis title, the columns' headings and texts", {
   # (the room of "1.2" against "12.0" stands before the bracket: SR1495)
   expect_identical(trimws(p$data$txt), c("0.8  [0.50-1.2]", "0.6 [0.05-12.0]"))
   expect_match(.fcf_heading(forest_hr(hr))[2L], "^N ")
+  # the defaults: no heading over the names, the N column, the overall row "All subjects" (SR1230)
+  p0 <- forest_hr(hr)
+  expect_identical(trimws(.fcf_heading(p0)[1L]), "")
+  expect_identical(p0$data$label[1L], "All subjects")
   expect_error(forest_hr(hr, list(hr_cell = "{hr:.2f}")), "hr_cell of the forest plot: {hr} is not", fixed = TRUE)
 })
 
@@ -279,6 +283,22 @@ test_that("SR1232: the point, the interval's line and the line at 1 are the figu
   old <- options(tflspec.fig_style = st)
   on.exit(options(old), add = TRUE)
   expect_equal(look(forest_hr(hr)), list(23, 2.5, "dashed", "red"))
+  # the interval's line and the frame are the style's too (SR1232): the line's width and the ends' width,
+  # the panel's border of the theme "boxed", gone with another theme
+  options(old)
+  box <- function(p) .fcf_layer(p, "GeomErrorbar")[[1L]]
+  expect_equal(box(forest_hr(hr))$aes_params$linewidth, 0.5)
+  expect_equal(box(forest_hr(hr))$geom_params$width, 0.25)
+  expect_s3_class(forest_hr(hr)$theme$panel.border, "element_rect")
+  st <- tfl_fig_style()
+  st$settings$value[st$settings$type %in% "forest" & st$settings$key == "line_width"] <- "1.2"
+  st$settings$value[st$settings$type %in% "forest" & st$settings$key == "errorbar_width"] <- "0.4"
+  st$settings$value[st$settings$type %in% NA & st$settings$key == "theme"] <- "minimal"
+  options(tflspec.fig_style = st)
+  p <- forest_hr(hr)
+  expect_equal(box(p)$aes_params$linewidth, 1.2)
+  expect_equal(box(p)$geom_params$width, 0.4)
+  expect_false(inherits(p$theme$panel.border, "element_rect"))
 })
 
 test_that("SR1227 SR1226: strata stratify the overall row's model only; the numbers are coxph's", {
