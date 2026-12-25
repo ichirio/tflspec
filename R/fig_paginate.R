@@ -186,3 +186,14 @@ fig_save_pages <- function(file, content, ...) {
   writeLines(basename(files), man)
   invisible(files)
 }
+
+# Does a figure's content hold a plot function that gives pages (a card of
+# one of `.fig_paged_fns`)?
+.fig_paged_fns <- "rate_plot"
+.fig_paged_content <- function(content) {
+  if (!is.list(content)) return(FALSE)
+  any(vapply(content, function(x) {
+    if (!is.list(x) || is.null(names(x))) return(FALSE)
+    any(names(x) %in% .fig_paged_fns)
+  }, NA))
+}
