@@ -70,6 +70,8 @@ ep_with <- list(
                                       list("analysis", "compare", "Drug X")),
   t_hierarchy.risk_diff_cell = list(list("analysis", "ref_group", "Control"),
                                           list("analysis", "compare", "Drug X")),
+  # (the cut by risk difference: it needs the control group)
+  t_hierarchy.min_diff = list(list("analysis", "ref_group", "Control")),
   t_hierarchy.worst_levels = list(list("analysis", "worst_var", "AESEV")),
   t_event.ref_group = list(list("analysis", "compare", "Drug X")),
   t_event.compare = list(list("analysis", "ref_group", "Control")),
