@@ -310,11 +310,11 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
           !isTRUE(defs$required[[i]])) {
         .tr_unset_stop(p, .tr_raw_given(raw_t, p), def, template, who)
       }
-      # a map whose default is the series' (!series K) or the study's
-      # (!study K, with or without a fallback): the report's names
-      # over that map, the rest as the series has them (canon e023312)
-      if (defs$default_kind[[i]] %in% c("series", "study") && startsWith(defs$type[[i]], "map<") &&
-          .tr_is_map(val)) {
+      # a map argument's default, the series' (!series K), the study's
+      # (!study K, with or without a fallback) or the template's own map:
+      # the report's names over that map, the rest as the default has them
+      # (canon e023312; SR0086)
+      if (.tr_map_over_default(defs, i) && .tr_is_map(val)) {
         # (formats: a set the report names takes the place of the
         # standard's keys it covers, R/format_sets.R)
         if (identical(p, "formats")) def <- .fmtset_over(def, val)
@@ -1436,6 +1436,17 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
 # A map as read (a named list, not a tagged value); an empty list is one too
 .tr_is_map <- function(x) {
   is.list(x) && !is.object(x) && (!length(x) || .series_is_map(x))
+}
+
+# Whether a report's map for an argument is laid over its default (SR0086:
+# only the names the report writes): a map argument with a default of the
+# series, the study or the template's own map; not an ordered one (`cells`,
+# the rows of a statistics block), which a report that writes some means as
+# those alone.  `defs` is the template's argument definitions, `i` the row.
+.tr_map_over_default <- function(defs, i) {
+  kind <- defs$default_kind[[i]]
+  startsWith(defs$type[[i]], "map<") && !is.na(kind) &&
+    (kind %in% c("series", "study") || (identical(kind, "value") && !isTRUE(defs$ordered[[i]])))
 }
 
 # `over` put over `base` name by name (canon e023312): a name `over` writes
