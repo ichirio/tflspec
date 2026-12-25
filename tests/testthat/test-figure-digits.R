@@ -12,6 +12,11 @@ test_that("SR1495 figure digits: .fig_digit_pad() lines up digits, decimal point
                    c("18.2 (15.2, 19.6)", "NE   (NE  , NE)", " 8.4  (6.1, 10.0)"))
   expect_identical(tflspec:::.fig_digit_pad(c("18.2 (15.2, 19.6)", "18.2 (NE, 19.6)", "8.4 (6.1, 10.0)")),
                    c("18.2 (15.2, 19.6)", "18.2 (NE  , 19.6)", " 8.4  (6.1, 10.0)"))
+  # such an NE is no part of the slot's width: the numbers' rows stand as without it
+  a <- c("1.0 (2.0, 3.0)", "25.0 (14.5, 9.0)")
+  expect_identical(tflspec:::.fig_digit_pad(c(a, "5.0 (4.0, NE)"))[1:2], tflspec:::.fig_digit_pad(a))
+  lay <- tflspec:::.fig_digit_layout(c(a, "5.0 (4.0, NE)"), 8, width_of = function(x) max(nchar(x)))
+  expect_identical(lay$forms[[1L]]$ww, tflspec:::.fig_digit_layout(a, 8, width_of = function(x) max(nchar(x)))$forms[[1L]]$ww)
   # "NR" and "-" are no number: the cell stays as it is
   expect_identical(tflspec:::.fig_digit_pad(c("18.2 (15.2, 19.6)", "NR", "-")), c("18.2 (15.2, 19.6)", "NR", "-"))
   # "<0.01", a bare number, n/N, a percent sign: the minus sign and "<" belong to their number
