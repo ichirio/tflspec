@@ -74,7 +74,17 @@ ep_with <- list(
                                       list("analysis", "compare", "Drug X")),
   t_hierarchy.risk_diff_cell = list(list("analysis", "ref_group", "Control"),
                                           list("analysis", "compare", "Drug X")),
+  # (the cut by risk difference: it needs the control group)
+  t_hierarchy.min_diff = list(list("analysis", "ref_group", "Control")),
   t_hierarchy.worst_levels = list(list("analysis", "worst_var", "AESEV")),
+  t_event.ref_group = list(list("analysis", "compare", "Drug X")),
+  t_event.compare = list(list("analysis", "ref_group", "Control")),
+  t_event.risk_diff_method = list(list("analysis", "ref_group", "Control"),
+                                  list("analysis", "compare", "Drug X")),
+  t_event.conf_level = list(list("analysis", "ref_group", "Control"),
+                            list("analysis", "compare", "Drug X")),
+  t_event.risk_diff_cell = list(list("analysis", "ref_group", "Control"),
+                                list("analysis", "compare", "Drug X")),
   # (the response table's comparison: with its control group; the test with its p-value)
   t_response.compare = list(list("analysis", "ref_group", "Control")),
   t_response.risk_diff_method = list(list("analysis", "ref_group", "Control")),
@@ -98,7 +108,8 @@ ep_allow <- c(
   t_disposition.statistics = "a disposition counts categories: the statistics are of t_summary's continuous variables",
   "f_rate_plot.sort=\"risk_diff\"" = "the default for a variable's values",
   f_rate_plot.risk_diff_method = "newcombe is the one method: its only value is the default",
-  t_response.risk_diff_method = "newcombe is the one method: its only value is the default"
+  t_response.risk_diff_method = "newcombe is the one method: its only value is the default",
+  t_event.risk_diff_method = "newcombe is the one method: its only value is the default"
 )
 
 # Values that stop with a message of their own, as they should
