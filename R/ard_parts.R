@@ -100,6 +100,15 @@ tfl_write_ard_statistics <- function(x, file) .spec_part_write(x, file, "statist
     .ard_stop(sprintf("%s: row %d, `%s` %s: `kind` %s is not a kind of the ARD %s: %s.", where, i,
                       p$key, d[[p$key]][[i]], d$kind[[i]], part, paste(kinds, collapse = ", ")))
   }
+  if ("makes" %in% names(d)) {
+    for (i in which(!blank(d$makes))) {
+      if (is.null(.makes_parse(d$makes[[i]]))) {
+        .ard_stop(sprintf(paste0("%s: row %d, `%s` %s: `makes` %s is not of the form ",
+                                 "`argument=variable | argument=variable` (e.g. `probs=prob | times=time`)."),
+                          where, i, p$key, d[[p$key]][[i]], d$makes[[i]]))
+      }
+    }
+  }
   if ("min_n" %in% names(d)) {
     for (i in which(!blank(d$min_n))) {
       n <- suppressWarnings(as.numeric(d$min_n[[i]]))
@@ -154,4 +163,17 @@ tfl_write_ard_statistics <- function(x, file) .spec_part_write(x, file, "statist
     return(sprintf("names %s, not a base R function: write it as pkg::name.", as.character(x)))
   }
   "is not a function: write `function(x) ...` or a function's name (pkg::name)."
+}
+
+# A method's `makes` column (SR1511) as a named character vector, argument =
+# variable the call makes by itself (`probs=prob | times=time`); empty when
+# blank, NULL when it is not of that form
+.makes_parse <- function(x) {
+  if (is.null(x) || is.na(x) || !nzchar(trimws(x))) return(character())
+  parts <- trimws(strsplit(x, "|", fixed = TRUE)[[1L]])
+  kv <- strsplit(parts, "=", fixed = TRUE)
+  ok <- length(parts) > 0L && all(nzchar(parts)) &&
+    all(vapply(kv, function(z) length(z) == 2L && all(grepl("^[A-Za-z_.][A-Za-z0-9_.]*$", trimws(z))), NA))
+  if (!ok) return(NULL)
+  stats::setNames(trimws(vapply(kv, `[`, "", 2L)), trimws(vapply(kv, `[`, "", 1L)))
 }
