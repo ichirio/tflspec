@@ -696,6 +696,7 @@ total_n_once <- function(ard, data, id, by, page = NULL) {
 #               the records the model takes.  SAS's OM option also counts records
 #               without a response, by its documentation: with responses missing the
 #               two give different means.
+#   conf_level  0.95 when not written, whatever the series' own level is.
 # Covariates are taken at their mean.  The differences are not adjusted for several
 # comparisons (PROC GLM's PDIFF=CONTROL adjusts by default, PROC MIXED does not).
 # The defaults follow SAS's documentation.  Unstructured covariance with
