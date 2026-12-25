@@ -216,3 +216,17 @@ test_that("SR0015 a part file and a report file of a newer spec_version than tfl
   e <- expect_error(tfl_read_output(g), "reads up to")
   expect_match(conditionMessage(e), "Update tflspec", fixed = TRUE)
 })
+
+test_that("SR1191 an old bundled template name in template: stops, naming the new name and the place to write it", {
+  d <- withr::local_tempdir()
+  f <- file.path(d, "T-1.yml")
+  writeLines(c("id: T-1", "kind: table", "label: x", "template:", "  name: tflspec_v1/tflspec_summary"), f)
+  e <- expect_error(tfl_read_output(f), "tflspec_v1/tflspec_summary")
+  expect_s3_class(e, "tflspec_old_form")
+  expect_match(conditionMessage(e), "`tflspec_v1/t_summary`", fixed = TRUE)
+  expect_match(conditionMessage(e), "write it in", fixed = TRUE)
+  g <- file.path(d, "T-2.yml")
+  writeLines(c("id: T-2", "kind: table", "label: x", "template:", "  name: [tflspec_v1/standard_letter, tflspec_v1/standard_table_style]"), g)
+  e <- expect_error(tfl_read_output(g), "standard_letter")
+  expect_match(conditionMessage(e), "tflspec_v1/page_standard", fixed = TRUE)
+})
