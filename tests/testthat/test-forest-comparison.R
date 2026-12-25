@@ -78,7 +78,7 @@ test_that("SR1414 forest_hr: one comparison is the figure it was, whatever `comp
   expect_length(tflspec::forest_hr(fc_ard(d4), list(compare_layout = "pages")), 4L)
 })
 
-test_that("forest_hr: no tick marks beside the rows, left or right, in every form; the HR axis keeps its ticks", {
+test_that("SR1471 forest_hr: no tick marks beside the rows, left or right, in every form; the HR axis keeps its ticks", {
   fc_skip()
   forms <- list(one = tflspec::forest_hr(fc_ard(), list(compare = "A"), codelists = fc_labels),
                 colours = tflspec::forest_hr(fc_ard(fc_data(), c("P", "A")), list(), codelists = fc_labels),

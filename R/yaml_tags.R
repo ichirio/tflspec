@@ -13,39 +13,45 @@
 # The tags of `txt` (the file's lines joined) tflspec does not read:
 # a data frame (line, tag)
 .yaml_tags_unknown <- function(txt) {
-  lines <- strsplit(txt, "\n", fixed = TRUE)[[1L]]
   line <- integer()
   tag <- character()
+  tag_re <- "!([A-Za-z][A-Za-z0-9_.#-]*)"
+  # (no `!word` but the known ones anywhere, quoted texts and comments
+  # included: none to find, and the lines are not gone through -- nearly
+  # every file, and the most of a series file's reading time)
+  any_tag <- unique(regmatches(txt, gregexpr(tag_re, txt))[[1L]])
+  if (all(substring(any_tag, 2L) %in% .yaml_known_tags)) {
+    return(data.frame(line = line, tag = tag, stringsAsFactors = FALSE))
+  }
+  lines <- sub("\r$", "", strsplit(txt, "\n", fixed = TRUE)[[1L]])
+  # (what is asked of every line, of all of them at once: a study's opening
+  # goes through some hundred files)
+  inds <- attr(regexpr("^ *", lines), "match.length")
+  full <- nzchar(trimws(lines))
+  bang <- grepl("!", lines, fixed = TRUE)
+  bar <- grepl("[|>][-+0-9]*\\s*$", lines)
+  opens <- .yaml_text_opens(lines, inds, full)
   block <- -1L
   open <- -1L
-  tag_re <- "!([A-Za-z][A-Za-z0-9_.#-]*)"
   for (i in seq_along(lines)) {
-    ln <- sub("\r$", "", lines[[i]])
-    ind <- nchar(sub("^( *).*$", "\\1", ln))
+    ind <- inds[[i]]
     if (block >= 0L) {
-      if (!nzchar(trimws(ln)) || ind > block) next
+      if (!full[[i]] || ind > block) next
       block <- -1L
     }
     # (a line deeper than the key of a text that began on a line above is
     # that text's continuation -- yaml folds a long condition at about 80
     # columns -- and no tag, whatever its first characters are)
-    if (open >= 0L && nzchar(trimws(ln))) {
+    if (open >= 0L && full[[i]]) {
       if (ind > open) next
       open <- -1L
     }
-    if (nzchar(trimws(ln)) && !grepl("^\\s*#", ln)) {
-      head <- sub("^\\s*(-\\s+)*", "", ln)
-      key <- regmatches(head, regexpr("^[^\\s\\[\\]{},#!'\"|>-][^#]*?:(\\s+|$)", head, perl = TRUE))
-      val <- if (length(key)) substring(head, nchar(key) + 1L) else head
-      if (nzchar(trimws(val)) && !grepl("^\\s*[\\[{|>#]", val) &&
-          (length(key) || grepl("^\\s*-\\s", ln))) {
-        open <- if (length(key)) nchar(ln) - nchar(head) else ind
-      }
-    }
-    if (!grepl("!", ln, fixed = TRUE)) {
-      if (grepl("[|>][-+0-9]*\\s*$", ln)) block <- ind
+    if (opens[[i]] >= 0L) open <- opens[[i]]
+    if (!bang[[i]]) {
+      if (bar[[i]]) block <- ind
       next
     }
+    ln <- lines[[i]]
     # (quoted texts and comments are not looked at)
     s <- gsub("\"([^\"\\\\]|\\\\.)*\"|'[^']*'", "\"\"", ln, perl = TRUE)
     s <- sub("(^|\\s)#.*$", "", s, perl = TRUE)
@@ -70,6 +76,22 @@
   data.frame(line = line, tag = tag, stringsAsFactors = FALSE)
 }
 
+# For each line, the column of the key (or the `-`) whose text begins on it
+# and may go on below; -1: none begins.  `inds`, `full`: each line's
+# indentation, and whether it has any text
+.yaml_text_opens <- function(lines, inds, full) {
+  out <- rep(-1L, length(lines))
+  at <- which(full & !grepl("^\\s*#", lines))
+  ln <- lines[at]
+  head <- sub("^\\s*(-\\s+)*", "", ln)
+  key <- attr(regexpr("^[^\\s\\[\\]{},#!'\"|>-][^#]*?:(\\s+|$)", head, perl = TRUE), "match.length")
+  has <- key > 0L
+  val <- ifelse(has, substring(head, key + 1L), head)
+  on <- nzchar(trimws(val)) & !grepl("^\\s*[\\[{|>#]", val) & (has | grepl("^\\s*-\\s", ln))
+  out[at[on]] <- ifelse(has, nchar(ln) - nchar(head), inds[at])[on]
+  out
+}
+
 # The sentence a file written by a newer tflspec gets (SR0015's, with the
 # version that wrote it); "" when the file is not newer than this tflspec.
 # `txt`: the file's text.
@@ -81,8 +103,9 @@
   }
   pk <- regmatches(txt, regexec("(?m)^packages:\\s*\\n(?:[ ]+[A-Za-z0-9_.]+:[^\\n]*\\n)*?[ ]+tflspec:\\s*['\"]?([0-9][0-9.]*)",
                                 txt, perl = TRUE))[[1L]]
-  have <- tryCatch(utils::packageVersion("tflspec"), error = function(e) NULL)
-  if (length(pk) && !is.null(have) &&
+  if (!length(pk)) return("")
+  have <- tryCatch(.pkg_version("tflspec"), error = function(e) NULL)
+  if (!is.null(have) &&
       tryCatch(package_version(pk[2L]) > have, error = function(e) FALSE)) {
     return(sprintf("This file was written with tflspec %s; you have %s. Update tflspec.", pk[2L], have))
   }
@@ -105,7 +128,9 @@
 .yaml_tags_check <- function(txt, path = "") {
   note <- .yaml_newer_note(txt)
   assign(basename(path), note, envir = .yaml_newer_state)
-  bad <- .yaml_tags_unknown(txt)
+  # (the same text again -- a template's file, for each report of it -- is not
+  # gone through again)
+  bad <- .keep_pure("yaml_tags", txt, function() .yaml_tags_unknown(txt))
   if (!nrow(bad)) return(invisible(txt))
   one <- sprintf("line %d: `!%s`", bad$line, bad$tag)
   stop(sprintf(paste0("%s: %s a YAML tag tflspec does not read: %s. The tags are `!r` (R code), ",

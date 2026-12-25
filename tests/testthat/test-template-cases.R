@@ -717,10 +717,11 @@ test_that("SR1378: a subject with no group and another with a group and a missin
   r <- rows(FALSE)
   expect_length(r, 1L)
   # one subject (the one with a group), in its arm only; the subject with no group is not counted
-  expect_match(r, "Missing0.*1.\\(16[.]7\\)$")
+  # (the 0 under the counts, a ? for each blank: rtfreporter#1263)
+  expect_match(r, "Missing[?]{2}0[?]{7}.*1.\\(16[.]7\\)$")
   r <- rows(TRUE)
   expect_length(r, 1L)
-  expect_match(r, "Missing0.*1.+[(]16[.]7[)].*1.+[(]9[.]1[)]$")
+  expect_match(r, "Missing[?]{2}0[?]{7}.*1.+[(]16[.]7[)].*1.+[(]9[.]1[)]$")
 })
 
 test_that("SR1378: a report's own where on the subject row (added to the template's): a missing value only among the subjects it takes out gives no Missing row", {

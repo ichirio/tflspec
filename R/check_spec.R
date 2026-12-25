@@ -17,8 +17,9 @@
 #' * `note`: the program is written all the same -- an argument the
 #'   installed cards / cardx does not know, a version to look at.
 #'
-#' A report with no `error` and no `warning` row is OK: its code is
-#' written (whether the report is right is another matter).  What the AI
+#' A report with no `error` and no `warning` row has its program written
+#' (with `build = FALSE` the check does not run it, and does not read the
+#' data: a wrong variable or value shows only in a build, `build = TRUE`).  What the AI
 #' marked to confirm (`ai: confirm`, `tflplanner::tfl_ai_confirm()`) is a row of level
 #' `check`, apart from the three: it does not keep a report from being
 #' adopted.  [tfl_check_reports()] gives the three levels a report at a
@@ -139,7 +140,7 @@
 #'   row naming the data row.
 #'
 #'   A key a file does not take (`study.yml`, a report file, `defaults.yml`'s
-#'   `options.yml`: the closed list, spec-keys-v2) is an `error` row of part
+#'   `options.yml`: the closed list) is an `error` row of part
 #'   `"file"`, its item the file and the key's path (`study.yml: settings:
 #'   rouding`), its message what to write instead; the study is checked as
 #'   read without it, and a report with one is not checked further.
@@ -454,6 +455,8 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
           level = "error", message = one(ro))
       next
     }
+    # (a package its program needs and this PC lacks, R/needs_package.R)
+    rows[[length(rows) + 1L]] <- .needs_check_rows(ro, id)
     # (a token its page says that has no value: the code cannot be written)
     miss <- .page_missing_tokens(ro$page %||% list(), ro$tokens, .report_page_value_cols(ro))
     if (nrow(miss)) {
@@ -865,7 +868,7 @@ tfl_check_fix_text <- function(problems, language = "en", output_id = NULL) {
 .check_versions <- function() {
   pk <- c("tflspec", "rtfreporter", "cards", "cardx", "ggplot2")
   v <- vapply(pk, function(p) {
-    if (requireNamespace(p, quietly = TRUE)) as.character(utils::packageVersion(p)) else NA_character_
+    if (requireNamespace(p, quietly = TRUE)) as.character(.pkg_version(p)) else NA_character_
   }, "")
   data.frame(package = pk, installed = unname(v), stringsAsFactors = FALSE)
 }

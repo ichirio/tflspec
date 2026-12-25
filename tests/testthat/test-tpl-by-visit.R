@@ -65,7 +65,7 @@ test_that("t_by_visit with the study's code list PARAMCD passes tfl_check_spec a
   expect_identical(r$message[r$output_id %in% "T-1" & r$level == "error"], character())
 })
 
-test_that("t_by_visit: population, from, param and by are required (canon 12-11)", {
+test_that("SR0972 t_by_visit: population, from, param and by are required (canon 12-11)", {
   for (p in c("population", "from", "param", "by")) {
     tpl <- bv_tpl[!startsWith(bv_tpl, paste0("  ", p, ":"))]
     expect_error(bv_resolve(tpl), p, info = p)
@@ -200,6 +200,32 @@ test_that("SR1412: t_by_visit has a blank row under the column header, between t
   what <- what[what != "page"]
   # three visits, four statistics each
   expect_identical(what, c("blank", rep(c("visit", rep("stat", 4L), "blank"), 3L)))
+})
+
+test_that("a report's own where on an analysis item is added to the template's, joined with and (SR1379)", {
+  o <- bv_resolve(c(bv_tpl, "analysis:", "  - {id: CHANGE, where: !r AVISITN > 0}"))
+  it <- stats::setNames(o$ard$analyses, vapply(o$ard$analyses, `[[`, "", "id"))
+  w <- as.character(unclass(it$CHANGE$where))
+  expect_length(w, 1L)
+  expect_identical(lengths(regmatches(w, gregexpr("AVISITN > 0", w, fixed = TRUE))), 1L)
+  expect_match(w, "!is.na(", fixed = TRUE)
+  expect_match(w, " &\n", fixed = TRUE)
+  expect_silent(parse(text = w))
+  # (a row of the report with no where of its own: the template's alone)
+  o0 <- bv_resolve(bv_tpl)
+  it0 <- stats::setNames(o0$ard$analyses, vapply(o0$ard$analyses, `[[`, "", "id"))
+  expect_false(grepl("AVISITN", as.character(unclass(it0$CHANGE$where)), fixed = TRUE))
+})
+
+test_that("a single condition with a comment is written without it; a # inside a quoted text stays", {
+  expect_identical(tflspec:::.tpl_and('AESER == "Y"  # serious only'), 'AESER == "Y"')
+  expect_identical(tflspec:::.tpl_and('AETERM == "a # b"'), 'AETERM == "a # b"')
+  o <- bv_resolve(c(bv_tpl, "data:", "  - id: rec_sub", "    where: !r 'AVISITN > 0  # after baseline'"))
+  r <- stats::setNames(o$ard$analysis_data, vapply(o$ard$analysis_data, `[[`, "", "id"))
+  w <- as.character(unclass(r$rec_sub$where))
+  expect_false(grepl("after baseline", w, fixed = TRUE))
+  expect_match(w, "AVISITN > 0", fixed = TRUE)
+  expect_silent(parse(text = paste0("dplyr::filter(", w, ")")))
 })
 
 test_that("a report's own where on an analysis item is added to the template's, joined with and (SR1379)", {

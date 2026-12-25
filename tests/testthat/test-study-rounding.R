@@ -30,7 +30,7 @@ sr_dir <- function(dflt = character(), study = character(), opts = character()) 
   d
 }
 
-test_that("options.yml `rounding:` holds the study's rounding; the setup writes it", {
+test_that("SR0355, SR0356: options.yml `rounding:` holds the study's rounding; the setup writes it", {
   d <- sr_dir(opts = "rounding: r")
   on.exit(unlink(d, recursive = TRUE), add = TRUE)
   copy_series_templates(d, series = "tflspec_v1")

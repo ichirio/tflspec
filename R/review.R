@@ -180,7 +180,7 @@ tfl_review_templates <- function() {
 #'                         dataset = "ADSL", by = "TRT01A",
 #'                         variables = "AGE | TRT01A"))
 #' r <- tfl_review_spec(ard = ard)
-#' r[, c("output_id", "level", "rule", "message")]
+#' as.data.frame(r)[, c("output_id", "level", "rule", "message")]
 #' summary(r)
 #' @export
 tfl_review_spec <- function(spec = NULL, ard = NULL, listings = NULL,
@@ -703,17 +703,6 @@ summary.tfl_review <- function(object, ...) {
         add(.rv("T03", o, "cells", .cells_key(cells_own, i), "template",
                 args = c(if (is.na(v)) o else v, s,
                          st$kind[match(s, st$statistic)], vk)))
-      }
-    }
-    # T05: digits for a statistic no template reads
-    read <- unique(.template_stats(c(cells_own$template, cells_def$template)))
-    dg <- sp$digits[sp$digits$output_id %in% o, , drop = FALSE]
-    rows_table <- nrow(tb) && identical(tb$stats[1L], "rows")
-    if (!rows_table && length(read)) {
-      for (i in which(!is.na(dg$statistic) & !dg$statistic %in% read)) {
-        add(.rv("T05", o, "digits",
-                paste(.na_or(dg$variable[i], ""), dg$statistic[i], sep = " / "),
-                "statistic", args = c(o, dg$statistic[i], o)))
       }
     }
   }

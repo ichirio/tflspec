@@ -177,7 +177,7 @@ test_that("drop_empty_groups(): a group with N = 0 and nothing else loses its ro
   expect_identical(nrow(e$drop_empty_groups(no_group)), 1L)
 })
 
-test_that("keep_min_pct(): the terms of a percentage of subjects or more, in any / all / the Total column", {
+test_that("SR0130: keep_min_pct(): the terms of a percentage of subjects or more, in any / all / the Total column", {
   skip_if_not_installed("cards")
   e <- helper_env()
   saf <- adsl[adsl$SAFFL == "Y", ]
@@ -431,24 +431,52 @@ test_that("SR1323 ard_risk_diff(): an arm that is no level of the by column stop
   expect_match(msg, "Placebo is not a level of the by column (", fixed = TRUE)
 })
 
-test_that("SR1323 ard_risk_diff(): compare not written is the other group of two; three or more groups stop and are named", {
+test_that("SR1323 ard_risk_diff(): compare not written is the other group of two", {
   skip_if_not_installed("cards")
   skip_if_not_installed("ratesci")
   e <- helper_env()
   x <- subj_ard()
   two <- x$ard
   lv <- unique(stats::na.omit(as.character(unlist(lapply(two$group1_level, as.character)))))
-  # (the data's groups: one of them the control group)
-  if (length(lv) == 2L) {
-    same <- function(a, b) expect_identical(as.data.frame(a)$stat, as.data.frame(b)$stat)
-    same(e$ard_risk_diff(two, lv[[2L]]), e$ard_risk_diff(two, lv[[2L]], lv[[1L]]))
-  } else {
-    msg <- tryCatch(e$ard_risk_diff(two, lv[[length(lv)]]), error = function(er) conditionMessage(er))
-    expect_match(msg, "write the group compared with the control group", fixed = TRUE)
-    for (g in lv) expect_match(msg, g, fixed = TRUE)
-  }
-  expect_error(e$ard_risk_diff(two, "Control", c("Drug X", "Placebo")), "one group for now")
+  # (two groups: the other one, as written; the sample data's groups)
+  expect_length(lv, 2L)
+  same <- function(a, b) expect_identical(as.data.frame(a)$stat, as.data.frame(b)$stat)
+  same(e$ard_risk_diff(two, lv[[2L]]), e$ard_risk_diff(two, lv[[2L]], lv[[1L]]))
   expect_error(e$ard_risk_diff(two, "Control", "Control"), "the control group itself")
+  expect_error(e$ard_risk_diff(two, "Control", c("Drug X", "Drug X")), "twice")
+})
+
+# three groups: a third one of the safety set's subjects
+subj_ard3 <- function() {
+  d <- adsl[adsl$SAFFL == "Y", ]
+  d$TRT01A <- factor(c("Drug X", "Control", "Drug Y")[seq_len(nrow(d)) %% 3L + 1L], levels = c("Control", "Drug X", "Drug Y"))
+  d$FEM <- ifelse(d$SEX == "F", "Y", "N")
+  d$OLD <- ifelse(d$AGE >= 65, "Y", "N")
+  cards::ard_tabulate_value(d, by = TRT01A, variables = c(FEM, OLD), value = list(FEM = "Y", OLD = "Y"))
+}
+
+test_that("SR1464 ard_risk_diff(): several groups compared are a pair each, as one comparison is, named by a column", {
+  skip_if_not_installed("cards")
+  skip_if_not_installed("ratesci")
+  e <- helper_env()
+  a3 <- subj_ard3()
+  one <- e$ard_risk_diff(a3, "Control", "Drug X")
+  y <- e$ard_risk_diff(a3, "Control", "Drug Y")
+  both <- as.data.frame(e$ard_risk_diff(a3, "Control", c("Drug X", "Drug Y")))
+  # (one comparison: no column of the pair, the rows as ever)
+  expect_false("COMPARISON" %in% names(one))
+  expect_identical(unique(both$COMPARISON), c("Drug X vs Control", "Drug Y vs Control"))
+  same <- function(a, b) expect_identical(as.data.frame(a)$stat, as.data.frame(b)$stat)
+  same(both[both$COMPARISON == "Drug X vs Control", ], one)
+  same(both[both$COMPARISON == "Drug Y vs Control", ], y)
+  # (not written: every group but the control group, found from the ARD)
+  all <- as.data.frame(e$ard_risk_diff(a3, "Control"))
+  expect_identical(unique(all$COMPARISON), c("Drug X vs Control", "Drug Y vs Control"))
+  expect_identical(all$stat, both$stat)
+  # (one_other: the table's columns are made for written groups: three groups stop, named)
+  msg <- tryCatch(e$ard_risk_diff(a3, "Control", one_other = TRUE), error = function(er) conditionMessage(er))
+  expect_match(msg, "write the groups compared with the control group (Control) in `compare`", fixed = TRUE)
+  expect_match(msg, "Drug X, Drug Y", fixed = TRUE)
 })
 
 test_that("SR1011 SR1012 SR1016 SR1017 ard_risk_diff(): a subjects ARD gives each condition's difference and interval, as ratesci does, Total unused", {

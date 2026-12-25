@@ -53,7 +53,7 @@ tfl_fig_setup_code <- function(style = tfl_fig_style(), date = Sys.Date()) {
     "# ============================================================================",
     "#  The figure style standard and the helpers of the figure programs",
     "#  (theme_tfl, scale_colour_tfl, tfl_marker, tfl_save, tfl_check).",
-    paste0("#  Generated  : tflspec ", utils::packageVersion("tflspec"), ", ",
+    paste0("#  Generated  : tflspec ", .pkg_version("tflspec"), ", ",
            format(date, "%Y-%m-%d")),
     "# ============================================================================",
     "",
@@ -81,7 +81,8 @@ tfl_fig_setup_code <- function(style = tfl_fig_style(), date = Sys.Date()) {
     "",
     # (the figure functions a report's `figure:` calls, and what they use:
     # tflspec's own, written here; their style is the tables above, 6-2-7)
-    .fn_defs_lines(c("km_curves", "forest_hr", "rate_plot", "tfl_km_summary", "ggplot_add.tfl_km_below", "tfl_legend_n", "tfl_code_labels", "tfl_group_keys", "tfl_scatter_points", .fig_page_fns),
+    .fn_defs_lines(c("km_curves", "forest_hr", "rate_plot", "tfl_km_summary", "ggplot_add.tfl_km_below", "widthDetails.tfl_kms_frame", "heightDetails.tfl_kms_frame",
+                     "makeContent.tfl_kms_frame", "tfl_legend_n", "tfl_code_labels", "tfl_group_keys", "tfl_scatter_points", .fig_page_fns),
                    shims = list(tfl_fig_style = c(
       "function() list(",
       "  settings = tfl_settings,",

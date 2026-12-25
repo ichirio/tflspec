@@ -38,7 +38,7 @@ nsub_rows <- function(s) {
   p[grepl("n counts records", p$message, fixed = TRUE), , drop = FALSE]
 }
 
-test_that("a retest at a visit: the n of subjects counts records, a warning with what to check", {
+test_that("SR1212 SR1213 a retest at a visit: the n of subjects counts records, a warning with what to check", {
   s <- nsub_study()
   w <- nsub_rows(s)
   expect_identical(nrow(w), 1L)

@@ -183,3 +183,57 @@ test_that("SR1411 the same findings come on every call, also the warning given o
   expect_identical(b$message, a$message)
   expect_true(all(a$message %in% tfl_check_findings(d, "X-UNU", data = TRUE)$message))
 })
+
+test_that("SR1411 a finding on a data row names the data rows' sheet and the row, one on an analysis its own", {
+  skip_if_not_installed("haven")
+  d <- cf_study()
+  f <- file.path(d, "spec", "outputs", "X-ROW.yml")
+  # (a dataset the study has not)
+  writeLines(sub("from: ADSL", "from: ADXX", cf_report("X-ROW"), fixed = TRUE), f)
+  e <- tfl_check_findings(d, "X-ROW")
+  e <- e[e$level == "error", ]
+  expect_gt(nrow(e), 0L)
+  expect_identical(unique(e$area), "ard")
+  expect_identical(unique(e$sheet), "analysis_data")
+  expect_identical(c(unique(e$row), unique(e$field)), c("adsl_saf", "from"))
+  # (a data row the report adds to its template's that nothing reads, K32)
+  writeLines(c("id: X-ADD", "kind: table", "label: Added", "template:", "  name: tflspec_v1/t_summary",
+               "  population: SAF", "  by: TRT01A", "  categorical: [SEX]",
+               "data:", "  - id: adsl_old", "    from: ADSL", "    where: !r AGE >= 65"),
+             file.path(d, "spec", "outputs", "X-ADD.yml"))
+  k <- tfl_check_findings(d, "X-ADD")
+  k <- k[k$rule == "K32", ]
+  expect_identical(c(k$area, k$sheet, k$row), c("ard", "analysis_data", "adsl_old"))
+  # (the template's row given again with another analysis set than its argument)
+  f <- file.path(d, "spec", "outputs", "X-ADD.yml")
+  writeLines(sub("where: !r AGE >= 65", "population: ITT", sub("adsl_old", "adsl_sub", readLines(f)), fixed = TRUE), f)
+  k <- tfl_check_findings(d, "X-ADD")
+  k <- k[grepl("the report's own row adsl_sub", k$message, fixed = TRUE), ]
+  expect_identical(c(k$area, k$sheet, k$row, k$field), c("ard", "analysis_data", "adsl_sub", "population"))
+})
+
+test_that("SR1411 the place of every kind of finding on a data row or an analysis", {
+  o <- list(ard = list(analysis_data = list(list(id = "adsl_sub"))))
+  at <- function(part, item, message = "") unlist(.check_place(part, item, o, "table", message))
+  p <- function(sheet, row, field) c(area = "ard", sheet = sheet, row = row, field = field)
+  expect_identical(at("ard", "adsl_sub / where"), p("analysis_data", "adsl_sub", "where"))
+  expect_identical(at("ard", "analysis_data adsl_sub"), p("analysis_data", "adsl_sub", ""))
+  expect_identical(at("ard", "CAT$by"), p("analyses", "CAT", "by"))
+  expect_identical(at("template", "data: adsl_sub"), p("analysis_data", "adsl_sub", ""))
+  expect_identical(at("template", "analysis: A, B: data"), p("analyses", "A", "data"))
+  expect_identical(at("data", "data$population"), p("analysis_data", "", "population"))
+  expect_identical(at("data", "data$adsl_sub"), p("analysis_data", "adsl_sub", "population"))
+})
+
+test_that("SR1411 a report's data checks read the ARD definition of that report once, no other report's", {
+  skip_if_not_installed("haven")
+  d <- cf_study()
+  real <- .ard_spec_of_study
+  asked <- list()
+  local_mocked_bindings(.ard_spec_of_study = function(study, output_id = NULL, ..., any_record = TRUE) {
+    if (!any_record) asked[[length(asked) + 1L]] <<- output_id
+    real(study, output_id = output_id, ..., any_record = any_record)
+  })
+  tfl_check_findings(d, "X-OK", data = TRUE)
+  expect_identical(asked, list("X-OK"))
+})
