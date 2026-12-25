@@ -274,10 +274,10 @@ test_that("SR1069 SR1070 SR1071 SR1072 SR1073 SR1074 rate_plot: sorted by the si
   ard$stat[ard$analysis_id == "RD_RATE" & ard$variable_level == "C"] <- NA
   order_of <- function(...) rp_part(rate_plot(ard, c(rp_p, list(...))), 3L)$data$label
   expect_identical(order_of(), c("D", "A", "B", "E", "C"))
-  expect_identical(order_of(sort = "none"), terms)
-  expect_error(rate_plot(ard, c(rp_p, list(sort = "alpha"))), "sort is risk_diff")
+  expect_identical(order_of(sort_by = "none"), terms)
+  expect_error(rate_plot(ard, c(rp_p, list(sort_by = "alpha"))), "sort_by is risk_diff")
   y <- yaml::read_yaml(file.path(tfl_series_dir("tflspec_v1"), "templates", "f_rate_plot.yml"))
-  expect_identical(y$derive$rp_sort_default, list(`if` = "{row_var}", then = "risk_diff", `else` = "none"))
+  expect_identical(y$derive$rp_sort_by_default, list(`if` = "{row_var}", then = "risk_diff", `else` = "none"))
 })
 
 test_that("SR1075 rate_plot: the titles carry the confidence level", {
@@ -649,4 +649,14 @@ test_that("rate_plot: the row names, headings and text columns are drawn black",
     expect_true(length(txt) > 0L)
     for (l in txt) expect_identical(l$aes_params$colour, "black")
   }
+})
+
+test_that("SR1072 SR0861 f_rate_plot: the order is sort_by, as t_hierarchy's; sort is an unknown argument", {
+  rep <- function(tpl) list(id = "X", kind = "figure", template = c(list(name = "tflspec_v1/f_rate_plot"), tpl))
+  ok <- list(population = "SAF", by = "TRT01A", ref_group = "Control", row_var = "AEDECOD")
+  expect_no_error(tfl_template_resolve(rep(c(ok, list(sort_by = "none")))))
+  expect_error(tfl_template_resolve(rep(c(ok, list(sort = "none")))), "sort")
+  y <- yaml::read_yaml(file.path(tfl_series_dir("tflspec_v1"), "templates", "f_rate_plot.yml"))
+  expect_true("sort_by" %in% names(y$params))
+  expect_false("sort" %in% names(y$params))
 })
