@@ -2193,6 +2193,8 @@ tfl_ard_data_names <- function(spec, output_id = NULL, codelists = NULL) {
 # checks it empty); NA when the function is not known (not installed, R
 # code).
 .method_takes_by <- function(m) {
+  # (a study helper: its groups are its model's, its `by` a name among its args)
+  if (!is.null(.study_helper(.method_call(m)))) return(FALSE)
   f <- .method_fun(m)
   if (is.null(f)) return(NA)
   has <- function(f) any(c("by", ".by") %in% names(formals(f)))
