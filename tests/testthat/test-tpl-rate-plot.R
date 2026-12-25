@@ -218,6 +218,26 @@ test_that("SR1061 SR1062 f_rate_plot: min_pct keeps the rows that reach it, in b
   expect_true(any(is.na(v(t$group1_level)) & t$analysis_id == "RATE" & !is.na(v(t$variable_level)) & t$variable %in% "AEDECOD"))
 })
 
+test_that("SR1478 f_rate_plot: min_pct_in a group's name judges the rows on that group's percentage alone; a name that is no group stops", {
+  rp_skip()
+  d <- rp_runs()$d
+  v <- function(x) vapply(x, function(z) if (length(z)) as.character(z[[1L]]) else NA_character_, "")
+  terms <- function(a) unique(v(a$variable_level[a$analysis_id == "RATE" & !is.na(v(a$group1_level))]))
+  base <- c(rp_arms, "  row_var: AEDECOD", "  min_pct: 25")
+  any_ <- terms(rp_ard_of(d, "RP-8", base))
+  ctl <- rp_ard_of(d, "RP-9", c(base, "  min_pct_in: Control"))
+  drug <- rp_ard_of(d, "RP-10", c(base, "  min_pct_in: Drug X"))
+  # (each kept term reaches 25 % in the group named; rows only the other group reaches are gone)
+  for (k in list(list(ctl, "Control"), list(drug, "Drug X"))) {
+    kept <- terms(k[[1L]])
+    expect_true(length(kept) > 0L, info = k[[2L]])
+    expect_true(all(vapply(kept, function(t) rp_stat(k[[1L]], "RATE", t, k[[2L]], "p"), 0) >= 0.25), info = k[[2L]])
+    expect_true(length(kept) <= length(any_), info = k[[2L]])
+  }
+  expect_false(setequal(terms(ctl), terms(drug)))
+  expect_error(rp_ard_of(d, "RP-11", c(base, "  min_pct_in: Placebo")), "Placebo")
+})
+
 test_that("SR1063 SR1064 SR1065 SR1066 rate_plot: the points and lines are the ARD's values, the difference in percentage points, a line at 0", {
   skip_if_not_installed("patchwork")
   ard <- rp_fake(c("A", "B"), c(1, 2), c(3, 2), rp_rd(c(0.2, -0.1)))
