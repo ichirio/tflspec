@@ -21,7 +21,7 @@ ch_report <- function(template, ...) {
        template = c(list(name = paste0("tflspec_chain/", template)), list(...)))
 }
 
-test_that("1-8-18: a template argument's min: and max: are read, and a value outside is an error that names the argument and the range", {
+test_that("SR1406 1-8-18: a template argument's min: and max: are read, and a value outside is an error that names the argument and the range", {
   local_chain_copy(list(ranged = c(
     "name: ranged", "label: Ranged", "extends: base", "params:",
     "  rows: {type: number, input: text, default: 10, min: 1, max: 100, step: content, tier: other, description: Rows a page.}",
@@ -44,7 +44,7 @@ test_that("1-8-18: a template argument's min: and max: are read, and a value out
   expect_null(.arg_type_problem(5, "number", "rows"))
 })
 
-test_that("1-8-18: min: and max: are numbers, for a number argument, min not above max", {
+test_that("SR1406 1-8-18: min: and max: are numbers, for a number argument, min not above max", {
   d <- function(def) tflspec:::.arg_row("x", def, "content", "tpl: x")
   expect_error(d(list(type = "string", min = 1, input = "text", description = "x")), "min and max are for a number", fixed = TRUE)
   expect_error(d(list(type = "number", min = 5, max = 1, input = "text", description = "x")), "min (5) is above max (1)", fixed = TRUE)
