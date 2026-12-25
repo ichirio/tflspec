@@ -17,7 +17,7 @@ are conditions, named by \code{row_ids}).
 \item \code{row_ids}: the conditions' ids, in the order written.
 \item \code{row_labels}: the rows' text by the value (\code{row_var}) or by the id.
 \item \code{risk_diff_arms}: the two groups of the difference.
-\item \code{sort}: \code{"risk_diff"} (the largest difference first; a row with no
+\item \code{sort_by}: \code{"risk_diff"} (the largest difference first; a row with no
 estimable difference last) or \code{"none"} (the order given).
 \item \code{max_rows}: the most rows a page holds (\code{25}).
 \item \code{heading}: the heading of the row labels.
