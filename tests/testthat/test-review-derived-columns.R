@@ -10,6 +10,10 @@ test_that("4-2-2-2: .then_made reads the steps of a then", {
   expect_equal(.then_made("dplyr::arrange(USUBJID) |> dplyr::distinct()"),
                list(made = character(), unknown = FALSE))
   expect_equal(.then_made(NA), list(made = character(), unknown = FALSE))
+  # (the series' helpers that add no column are steps that keep them)
+  r2 <- .then_made("tfl_check_ref(\"TRT01A\", \"Drug X\", arg = \"ref_group\") |> dplyr::mutate(TRT01A = 1)")
+  expect_equal(r2, list(made = "TRT01A", unknown = FALSE))
+  expect_false(.then_made("one_record_each(\"PARAMCD\") |> range_levels(c(\"BNRIND\"))")$unknown)
   # a helper function, a step that takes columns away, a block, text that is no R
   for (txt in c("tte_time(\"months\") |> dplyr::mutate(a = 1)", "dplyr::select(USUBJID)",
                 "dplyr::rename(b = a)", "dplyr::transmute(b = a)",

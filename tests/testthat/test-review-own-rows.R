@@ -106,3 +106,11 @@ test_that("SR1510: a name the report's own value adds is still warned of; the te
   expect_false(any(grepl("RANGE", r3$message)))
   expect_true(any(grepl("BOGUSVAR", r3$message)))
 })
+
+test_that("SR1510: the table of templates beside the sheets is no unknown sheet for the table spec", {
+  d <- ep_study(tempfile())
+  sh <- suppressWarnings(tfl_sheets_from_yaml(d, templates = "expand"))
+  expect_true("_templates" %in% names(sh$table))
+  expect_s3_class(tfl_table_spec(sh$table), "tfl_table_spec")
+  expect_equal(nrow(.table_spec_problems(sh$table)$problems %||% data.frame()), 0L)
+})

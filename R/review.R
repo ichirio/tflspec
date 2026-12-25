@@ -392,7 +392,7 @@ summary.tfl_review <- function(object, ...) {
 # columns its steps add, and whether a step is one the review cannot read.  A
 # pipe of `mutate()` (the names it gives are columns) and of the steps that
 # keep every column (`filter`, `arrange`, `distinct`, `slice*`, `group_by`,
-# `ungroup`) is read; any other step (a helper function, `select`, `rename`,
+# `ungroup`, and the series' helpers that add none) is read; any other step (a helper function, `select`, `rename`,
 # `transmute`, a join, a block) is unknown: the analyses on the data are then
 # left out of the check against the data, as with `code:`, never reported
 # for a column the R may make.
@@ -401,8 +401,13 @@ summary.tfl_review <- function(object, ...) {
   if (is.na(txt) || !nzchar(trimws(txt))) return(list(made = character(), unknown = FALSE))
   e <- tryCatch(parse(text = txt, keep.source = FALSE), error = function(err) NULL)
   if (is.null(e) || length(e) != 1L) return(list(made = character(), unknown = TRUE))
+  # (and the series' own helpers that check or reorder and add no column:
+  # tfl_check_*(), drop_no_group(), one_record_each(), range_levels(),
+  # status_levels())
   keep <- c("filter", "arrange", "distinct", "slice", "slice_head", "slice_tail", "slice_min",
-            "slice_max", "slice_sample", "group_by", "ungroup")
+            "slice_max", "slice_sample", "group_by", "ungroup",
+            "tfl_check_ref", "tfl_check_one_record", "tfl_check_values", "drop_no_group",
+            "one_record_each", "range_levels", "status_levels")
   made <- character()
   unknown <- FALSE
   x <- e[[1L]]
@@ -426,7 +431,7 @@ summary.tfl_review <- function(object, ...) {
     # the first argument of `filter(AVAL > 0)` is an operator's condition)
     nms <- names(x)
     nxt <- if (is.null(nms) || !nzchar(nms[2L])) x[[2L]]
-    if (is.null(nxt) || is.symbol(nxt)) break
+    if (is.null(nxt) || is.symbol(nxt) || !is.call(nxt)) break
     if (is.call(nxt) && is.symbol(nxt[[1L]]) && !grepl("^[A-Za-z.]", as.character(nxt[[1L]]))) break
     x <- nxt
   }
