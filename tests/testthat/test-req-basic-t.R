@@ -313,3 +313,19 @@ test_that("SR0938 f_km's summary rows: KM (km, probs 0.5), EVENTS (dichotomous, 
   o <- rbt_km_o("summary_stats: [n, median_ci]")
   expect_identical(setdiff(vapply(o$ard$analyses, `[[`, "", "id"), "km_fit"), c("KM", "EVENTS"))
 })
+
+test_that("SR1444 t_response defines subject_from, where, subject_where, conf_level, labels, count_cell, col_header and max_rows as t_survival does", {
+  rs <- tfl_arg_defs(template = "tflspec_v1/t_response")
+  sv <- tfl_arg_defs(template = "tflspec_v1/t_survival")
+  same <- c("subject_from", "where", "subject_where", "conf_level", "labels", "count_cell", "col_header", "max_rows")
+  expect_true(all(same %in% rs$name))
+  expect_true(all(same %in% sv$name))
+  # the words that say what the argument is for may differ with the table; its kind, input, default,
+  # tier, step and the rest may not
+  cols <- setdiff(names(rs), c("description", "help_en", "help_ja", "label_en", "label_ja"))
+  for (p in same) {
+    # (`where` names the columns of its own table's records: adrs_sub, adtte_sub)
+    use <- if (p == "where") setdiff(cols, "choices") else cols
+    expect_identical(rs[rs$name == p, use], sv[sv$name == p, use], info = p, ignore_attr = TRUE)
+  }
+})
