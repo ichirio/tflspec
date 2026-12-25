@@ -1334,11 +1334,12 @@ test_that("SR1461 SR1464 t_hierarchy: ref_group with sort_by by variable -- the 
 })
 
 # The table of a run as a data frame (the overall row first, a level's own row with an empty label)
-hier_table <- function(d, id, lines) {
+hier_table <- function(d, id, lines, edit = identity) {
   h <- hier_run(d, id, lines, rtf = FALSE)
   st <- tfl_read_study_spec(d)
   o <- tfl_template_resolve(tfl_read_output(file.path(d, "spec", "outputs", paste0(id, ".yml"))), study = d)
-  p <- tfl_content_run(o, h$ard[setdiff(names(h$ard), c("output_id", "population_id"))], study = st$study)
+  a <- edit(h$ard)
+  p <- tfl_content_run(o, a[setdiff(names(a), c("output_id", "population_id"))], study = st$study)
   as.data.frame(rtfreporter::plan_apply(p, "table"))
 }
 
@@ -1401,4 +1402,37 @@ test_that("SR1481 SR1482 t_hierarchy sort_by risk_diff: the keys -- the differen
                    c(".overall", "-estimate@group1", "-n@group1", "group1", ".depth", "-n[Control]", "label"))
   expect_error(keys(hierarchy = c("AEBODSYS", "AEDECOD"), sort_by = "risk_diff", ref_group = "Control", sort_column = "Control"), "sort_column")
   expect_error(keys(hierarchy = c("AEBODSYS", "AEDECOD"), sort_by = "risk_diff"), "sort_by risk_diff orders the rows by the risk difference: write ref_group")
+})
+
+test_that("SR1481 t_hierarchy sort_by risk_diff: a row with no estimate goes last in its block, at each level", {
+  hier_skip()
+  skip_if_not_installed("ratesci")
+  d <- hier_study3(file.path(tempdir(), "hier-sort-na"))
+  on.exit(unlink(d, recursive = TRUE), add = TRUE)
+  lst <- c("  TRT01A:", "    - value: Control", "    - value: Drug X", "    - value: Drug Y")
+  lines <- function(id) hier_report3(id, c(hier_tpl, "  ref_group: Control", "  compare: [Drug X, Drug Y]", "  sort_by: risk_diff"), lst)
+  base <- hier_table(d, "H-86", lines("H-86"))
+  own <- is.na(base$label) & seq_len(nrow(base)) > 1L
+  top_soc <- as.character(base$group1[own][1L])
+  top_pt <- as.character(base$label[!own & seq_len(nrow(base)) > 1L][1L])
+  # (the same report; the first comparison's estimate of its best SOC and of the best term of that SOC, taken away)
+  blank <- function(ard) {
+    x <- as.data.frame(ard)
+    first <- x$stat_name %in% "estimate" & x$COMPARISON %in% "Drug X vs Control"
+    lv <- hier_chr(x$variable_level)
+    g1 <- hier_chr(x$group1_level)
+    hit <- first & ((x$analysis_id %in% "RD_L1" & lv %in% top_soc) | (x$analysis_id %in% "RD_L2" & g1 %in% top_soc & lv %in% top_pt))
+    expect_equal(sum(hit), 2L)
+    ard$stat[hit] <- list(NA_real_)
+    ard
+  }
+  t <- hier_table(d, "H-87", lines("H-87"), edit = blank)
+  own2 <- is.na(t$label) & seq_len(nrow(t)) > 1L
+  socs <- as.character(t$group1[own2])
+  # (the best SOC is now the last one; the others keep their order)
+  expect_equal(socs, c(setdiff(as.character(base$group1[own]), top_soc), top_soc))
+  # (and its best term the last of its own block)
+  blk <- t$label[!own2 & t$group1 %in% top_soc & seq_len(nrow(t)) > 1L]
+  expect_equal(as.character(blk[length(blk)]), top_pt)
+  expect_gt(length(blk), 1L)
 })
