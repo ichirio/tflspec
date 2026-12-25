@@ -82,7 +82,15 @@ test_that("SR0682 SR0683 SR0684 SR0686 SR0688 SR0689 SR0690 page_standard: Lette
   expect_null(p$extends)
   expect_true(!any(c("params", "data", "analysis", "content", "figure_style") %in% names(p)))
   expect_identical(p$page$rtf_page$paper_size, "letter")
-  # every value written, rtfreporter's defaults too
+  # every value written, rtfreporter's defaults too (SR0690): the page's
+  # orientation and four margins and the style's font and size, as the function has them
+  pf <- formals(rtfreporter::rtf_page)
+  for (a in c("paper_size", "orientation", "margin_top_in", "margin_bottom_in", "margin_left_in", "margin_right_in")) {
+    expect_true(a %in% names(p$page$rtf_page), info = a)
+  }
+  expect_identical(p$page$rtf_page$orientation, pf$orientation)
+  expect_identical(p$page$rtf_page$margin_bottom_in, pf$margin_bottom_in)
+  expect_identical(p$page$rtf_page$margin_right_in, pf$margin_right_in)
   expect_identical(p$page$rtf_page[c("margin_top_in", "margin_left_in")], list(margin_top_in = 0.75, margin_left_in = 0.75))
   expect_identical(p$page$rtf_style$font, "Courier New")
   expect_identical(p$page$rtf_style$font_size_half_points, 18L)
