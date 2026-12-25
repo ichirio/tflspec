@@ -289,6 +289,32 @@ test_that("SR1075 rate_plot: the titles carry the confidence level", {
   expect_match(title(risk_diff_label = "RD"), "RD", fixed = TRUE)
 })
 
+test_that("SR1495 rate_plot: the digits of a text column line up as the tables' do: decimal points and the n and the N, the bracket with its number", {
+  skip_if_not_installed("patchwork")
+  # a negative value, 100.0 beside 5.3, 5/100 beside 10/20
+  ard <- rp_fake(c("A", "B", "C", "D"), c(1, 10, 2, 3), c(30, 2, 20, 2), rp_rd(c(1, 0.053, -0.1, 0.2)), N = c(300, 20))
+  g <- rate_plot(ard, c(rp_p, list(n_by_arm = c("Drug X", "Control"))))
+  tx <- rp_part(g, 4L)
+  # the cells' text is as it was: the base data are the whole cells
+  expect_true(all(c("20.0 (10.0, 30.0)") %in% tx$data$label))
+  whole <- tx$layers[[3L]]$data   # whole parts, right-aligned at one x per number slot
+  rest <- tx$layers[[4L]]$data    # decimals and the text between, left-aligned
+  expect_true(all(tx$layers[[3L]]$aes_params$hjust == 1, tx$layers[[4L]]$aes_params$hjust == 0))
+  # every decimal part ("." and its digits) of a slot starts at the x its whole parts end at
+  pts <- rest[startsWith(rest$label, "."), ]
+  expect_true(all(round(pts$x, 6) %in% round(whole$x, 6)))
+  # the whole parts of one slot end at one x: one x for several rows
+  expect_true(any(table(round(whole$x, 6)) > 1L))
+  # the opening bracket is the first character of the lower limit's whole part
+  expect_true(any(startsWith(whole$label, "(")))
+  expect_false(any(rest$label %in% c(" (", "(")))
+  # 100.0 and 5.3 end their whole parts at one x
+  x100 <- whole$x[whole$label == "100" & abs(whole$y - whole$y[whole$label == "100"][1L]) < 1e-9]
+  x5 <- whole$x[whole$label == "5"]
+  expect_true(length(x100) > 0L)
+  expect_true(any(abs(x5 - x100[[1L]]) < 1e-6) || length(x5) == 0L)
+})
+
 test_that("SR1076 SR1077 rate_plot: n/N and the difference are text columns; row names are the values or the labels", {
   skip_if_not_installed("patchwork")
   ard <- rp_fake(c("A", "B"), c(1, 2), c(3, 2), rp_rd(c(0.2, -0.1)))
@@ -612,4 +638,15 @@ test_that("SR1090 f_rate_plot: several groups compared give a difference row eac
   # compare written: only those; the control group's own group is an error
   b <- rp_ard_of(d, "RP-3H", c("  ref_group: Control", "  compare: [Drug Y]", "  row_var: AEDECOD"))
   expect_identical(unique(as.character(b$compare[b$analysis_id == "RD_RATE"])), "Drug Y")
+})
+
+test_that("rate_plot: the row names, headings and text columns are drawn black", {
+  skip_if_not_installed("patchwork")
+  ard <- rp_fake(c("A", "B"), c(1, 2), c(3, 2), rp_rd(c(0.2, -0.1)))
+  g <- rate_plot(ard, c(rp_p, list(n_by_arm = c("Drug X", "Control"), favours = c("Favours Drug X", "Favours Control"))))
+  for (k in c(1L, 4L)) {
+    txt <- Filter(function(l) inherits(l$geom, "GeomText"), rp_part(g, k)$layers)
+    expect_true(length(txt) > 0L)
+    for (l in txt) expect_identical(l$aes_params$colour, "black")
+  }
 })
