@@ -432,10 +432,15 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
           NULL
         }),
         warning = function(w) {
+          # (an argument the installed cards / cardx function does not have, or
+          # of the wrong kind, SR0259, K21: a warning -- the program stops, or
+          # the name goes through `...` and a wrong number is made quietly;
+          # the other findings of the read are notes)
+          lv <- if (inherits(w, "tflspec_ard_arg_warning")) "warning" else "note"
           for (m in strsplit(conditionMessage(w), "\n  ", fixed = TRUE)[[1L]]) {
             at <- regmatches(m, regexec("^([^ ]+) / ([^:]+): ", m))[[1L]]
             add(output_id = if (length(at)) at[2L] else id, part = "ard",
-                item = if (length(at)) at[3L] else "", level = "note",
+                item = if (length(at)) at[3L] else "", level = lv,
                 message = if (length(at)) substring(m, nchar(at[1L]) + 1L) else m)
           }
           invokeRestart("muffleWarning")
