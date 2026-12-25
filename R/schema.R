@@ -1089,7 +1089,14 @@ tfl_schema_check <- function(item) {
   }
   if (k == "vec") {
     vt <- ty$args[[2L]]
-    w <- if (is.list(v)) unlist(lapply(v, .schema_value_to_r, ty = vt)) else v
+    parts <- if (is.list(v)) lapply(v, .schema_value_to_r, ty = vt)
+    # (an entry that is R -- a `!r` -- keeps the vector a call, c(a = <R>): a
+    # vector made by unlist() of such objects would name its entries `a.text`
+    # and hold the R as a quoted text)
+    if (is.list(parts) && any(vapply(parts, .bridge_holds_r, NA))) {
+      return(do.call(.spec_call, c(list("c"), parts)))
+    }
+    w <- if (is.list(v)) unlist(parts) else v
     return(.schema_coerce(w, vt))
   }
   if (k == "map") {

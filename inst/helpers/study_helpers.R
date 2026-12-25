@@ -287,6 +287,22 @@ level_rows <- function(x, level, codelist = NULL) {
   as.character(x) %in% codes
 }
 
+# The statuses of a disposition table (EOTSTT, EOSSTT) in the order it reads
+# them: COMPLETED, ONGOING, DISCONTINUED, then any other value (sorted).  A
+# column with a code list keeps its list's order; a status nobody has gets no
+# level.
+#   adsl_sub |> status_levels()
+status_levels <- function(data, vars = c("EOTSTT", "EOSSTT")) {
+  first <- c("COMPLETED", "ONGOING", "DISCONTINUED")
+  for (v in intersect(vars, names(data))) {
+    x <- data[[v]]
+    if (isTRUE(attr(x, "codelist"))) next
+    lv <- sort(unique(as.character(x[!is.na(x)])))
+    data[[v]] <- factor(as.character(x), levels = c(intersect(first, lv), setdiff(lv, first)))
+  }
+  data
+}
+
 # The rows that have a group: no missing value (or blank) in any of the
 # columns given, as the tables count a subject with none in no group.
 #   dplyr::mutate(data, SEX = missing_level(SEX, "Missing", in_group(TRT01A)))
@@ -1378,6 +1394,21 @@ page_levels <- function(ard, var, labels = NULL) {
        contexts = unique(ctx))
 }
 
+# (`met_in`: "any", "all", "total", or the name of a group of the by
+# variable -- then only that group's column is looked at)
+.met_columns <- function(met_in, column) {
+  if (met_in == "total") column == ""
+  else if (met_in %in% c("any", "all")) rep(TRUE, length(column))
+  else column == paste0(met_in, "\r")
+}
+.met_group_check <- function(met_in, column) {
+  if (met_in %in% c("any", "all", "total") || !length(column) ||
+      any(column == paste0(met_in, "\r"))) return(invisible())
+  have <- unique(column[column != ""])
+  stop("keep_min_pct(): met_in = \"", met_in, "\" is not a group of the by variable",
+       if (length(have)) paste0(" (", paste(gsub("\r", " / ", sub("\r$", "", have)), collapse = ", "), ")"),
+       "; use any, all, total or a group's name.", call. = FALSE)
+}
 # The rows of an ARD that keep_min_pct() leaves, as to its `subjects` rows
 # (context "tabulate_value"): a condition (its variable) stays when its
 # percentage reaches `pct` in "any" column, "all" of them, or the "total"
@@ -1399,8 +1430,9 @@ page_levels <- function(ard, var, labels = NULL) {
          "put the Total into the ARD (the template's total: true), or use met_in = \"any\".",
          call. = FALSE)
   }
+  .met_group_check(met_in, column[at])
   pass <- vapply(split(seq_along(p)[at], row[at]), function(i) {
-    v <- if (met_in == "total") p[i][column[i] == ""] else p[i]
+    v <- p[i][.met_columns(met_in, column[i])]
     v <- v[!is.na(v)]
     if (!length(v)) return(FALSE)
     if (met_in == "all") all(v >= pct / 100) else any(v >= pct / 100)
@@ -1408,11 +1440,38 @@ page_levels <- function(ard, var, labels = NULL) {
   !sub | row %in% names(pass)[pass]
 }
 
+# A row's path (the levels it sits under, then its own), its depth (how many
+# of the hierarchy's variables, itself included) and its column (the levels of
+# all its by groups; none: the Total column).  `vars`: the hierarchy's
+# variables; `page`: a page variable's group, which the path says too (each
+# page is a table of its own, a term is judged within it); `split_by`: rows
+# whose last by group is the worst level, not a column.
+.term_paths <- function(ard, gk, vars, page, split_by, one) {
+  g <- lapply(gk, function(k) as.character(ard[[k]]))
+  gl <- lapply(gk, function(k) one(ard[[paste0(k, "_level")]]))
+  path <- rep("", nrow(ard))
+  depth <- integer(nrow(ard))
+  outside <- rep("", nrow(ard))
+  for (k in seq_along(gk)) {
+    above <- g[[k]] %in% vars
+    pg <- g[[k]] %in% page
+    path[above | pg] <- paste0(path[above | pg], gl[[k]][above | pg], "\r")
+    depth <- depth + above
+    by <- !is.na(g[[k]]) & !above & !pg
+    outside[by] <- paste0(outside[by], gl[[k]][by], "\r")
+  }
+  column <- outside
+  column[split_by] <- sub("[^\r]*\r$", "", outside[split_by])
+  list(path = paste0(path, one(ard$variable_level)), depth = depth + 1L, column = column)
+}
+
 # The terms of a nested count (cards::ard_stack_hierarchical()) that `pct`
 # % of subjects or more have, the other terms' rows dropped: in `met_in`
 # "any" column (each arm, and the Total column when the ARD has one),
-# "all" of them, or the "total" column alone (an ARD with no Total column
-# stops).  The last level's rows (the PT) stand on their own percentage;
+# "all" of them, the "total" column alone (an ARD with no Total column
+# stops), or one group's column (`met_in` the group's name; a name that is
+# no group stops; "any", "all" and "total" are the words, not groups).
+# The last level's rows (the PT) stand on their own percentage;
 # a level above it (the SOC) stays when a term below it does.  The overall
 # row and the by variable's counts stay.  (cards::filter_ard_hierarchical()
 # drops the Total column's rows.)  A count split by the worst level
@@ -1422,8 +1481,12 @@ page_levels <- function(ard, var, labels = NULL) {
 # `pct` in "any" column, "all" of them or the "total" column.
 #   ard |> keep_min_pct(5)
 #   ard |> keep_min_pct(10, "all")
-keep_min_pct <- function(ard, pct, met_in = c("any", "all", "total"), page = NULL) {
-  met_in <- match.arg(met_in)
+#   ard |> keep_min_pct(10, "Drug X")
+keep_min_pct <- function(ard, pct, met_in = "any", page = NULL) {
+  # ("any", "all", "total", or a group's name: only that column)
+  if (!is.character(met_in) || length(met_in) != 1L || is.na(met_in)) {
+    stop("keep_min_pct(): met_in is any, all, total or the name of a group of the by variable.", call. = FALSE)
+  }
   # (a page variable's own rows, the group counts a hierarchical stack gives
   # for each by variable: left out, the page's N is the BIGN rows')
   if (length(page)) ard <- ard[!as.character(ard$variable) %in% page, , drop = FALSE]
@@ -1444,29 +1507,10 @@ keep_min_pct <- function(ard, pct, met_in = c("any", "all", "total"), page = NUL
   vars <- unique(as.character(ard$variable[term]))
   if (!any(term)) return(ard)
   gk <- grep("^group[0-9]+$", names(ard), value = TRUE)
-  g <- lapply(gk, function(k) as.character(ard[[k]]))
-  gl <- lapply(gk, function(k) one(ard[[paste0(k, "_level")]]))
-  # a row's path (the levels it sits under, then its own) and its column (the
-  # levels of all its by groups; none: the Total column)
-  path <- rep("", nrow(ard))
-  depth <- integer(nrow(ard))
-  # (a split row's column: the by groups' levels but the last group's, which
-  # is the worst level)
-  outside <- rep("", nrow(ard))
-  for (k in seq_along(gk)) {
-    above <- g[[k]] %in% vars
-    # (a page variable's group: each page is a table of its own, so the
-    # row's path says its page and a term is judged within it)
-    pg <- g[[k]] %in% page
-    path[above | pg] <- paste0(path[above | pg], gl[[k]][above | pg], "\r")
-    depth <- depth + above
-    by <- !is.na(g[[k]]) & !above & !pg
-    outside[by] <- paste0(outside[by], gl[[k]][by], "\r")
-  }
-  column <- outside
-  column[split_by] <- sub("[^\r]*\r$", "", outside[split_by])
-  path <- paste0(path, one(ard$variable_level))
-  depth <- depth + 1L
+  tp <- .term_paths(ard, gk, vars, page, split_by, one)
+  path <- tp$path
+  depth <- tp$depth
+  column <- tp$column
   n <- length(vars)
   p <- vapply(ard$stat, function(s) if (length(s)) suppressWarnings(as.numeric(s[[1L]])) else NA_real_, 0)
   at <- term & ard$stat_name %in% "p" & !is.na(p)
@@ -1482,8 +1526,9 @@ keep_min_pct <- function(ard, pct, met_in = c("any", "all", "total"), page = NUL
   pc <- vapply(split(p[own], cell[own]), function(x) if (length(x) > 1L) round(sum(x), 12L) else x, 0)
   pc_path <- sub("\n[^\n]*$", "", names(pc))
   pc_col <- sub("^[^\n]*\n", "", names(pc))
+  .met_group_check(met_in, pc_col)
   pass <- vapply(split(seq_along(pc), pc_path), function(i) {
-    v <- if (met_in == "total") pc[i][pc_col[i] == ""] else pc[i]
+    v <- pc[i][.met_columns(met_in, pc_col[i])]
     if (!length(v)) return(FALSE)
     if (met_in == "all") all(v >= pct / 100) else any(v >= pct / 100)
   }, NA)
@@ -1492,6 +1537,48 @@ keep_min_pct <- function(ard, pct, met_in = c("any", "all", "total"), page = NUL
   up <- unique(path[term & depth < n])
   kept <- c(kept, up[vapply(up, function(u) any(startsWith(kept, paste0(u, "\r"))), NA)])
   ard[!term | path %in% kept, , drop = FALSE]
+}
+
+# The terms of a nested count whose risk difference reaches `min_diff` (percentage
+# points, signed: the group compared minus `ref_group`) in at least one of the
+# comparisons (`compare`: the groups compared with the control group, as in
+# ard_risk_diff(); not written: every other group), the other terms' rows
+# dropped.  Rows stay by the rules of keep_min_pct(): the last level's rows
+# stand on their own difference, a level above it stays when a term below it
+# does, the overall row and the by variable's counts stay; the Total
+# column's rows follow their term.  A term with no estimate (a group with no
+# subject) is cut.  The difference is compared as computed (proportions, to
+# 1e-9), not as printed.  `ref_group` is needed.  Put it after keep_min_pct()
+# to ask for both.
+#   ard |> keep_min_pct(5) |> keep_min_diff(10, "Placebo")
+keep_min_diff <- function(ard, min_diff, ref_group = NULL, compare = NULL, page = NULL) {
+  if (!length(ref_group) || is.na(ref_group[[1L]]) || !nzchar(ref_group[[1L]])) {
+    stop("keep_min_diff(): the difference is taken from a control group; write it in `ref_group`.", call. = FALSE)
+  }
+  min_diff <- suppressWarnings(as.numeric(min_diff))
+  if (length(min_diff) != 1L || is.na(min_diff)) {
+    stop("keep_min_diff(): `min_diff` is a number, the difference in percentage points.", call. = FALSE)
+  }
+  one <- function(x) vapply(x, function(v)
+    if (length(v) && !is.na(v[[1L]])) as.character(v[[1L]]) else NA_character_, "")
+  term <- ard$context %in% "hierarchical" & !startsWith(as.character(ard$variable), "..")
+  if (!any(term)) return(ard)
+  d <- ard_risk_diff(ard, ref_group, compare, page = page)
+  d <- d[d$stat_name %in% "estimate" & d$context %in% "diff_hierarchical", , drop = FALSE]
+  if (!nrow(d)) return(ard[!term, , drop = FALSE])
+  vars <- unique(as.character(ard$variable[term]))
+  n <- length(vars)
+  gk <- grep("^group[0-9]+$", names(ard), value = TRUE)
+  tp <- .term_paths(ard, gk, vars, page, rep(FALSE, nrow(ard)), one)
+  dk <- grep("^group[0-9]+$", names(d), value = TRUE)
+  dp <- .term_paths(d, dk, vars, page, rep(FALSE, nrow(d)), one)
+  est <- vapply(d$stat, function(s) if (length(s)) suppressWarnings(as.numeric(s[[1L]])) else NA_real_, 0)
+  own <- !startsWith(as.character(d$variable), "..") & dp$depth == n & !is.na(est)
+  hit <- own & est >= min_diff / 100 - 1e-9
+  kept <- unique(dp$path[hit])
+  up <- unique(tp$path[term & tp$depth < n])
+  kept <- c(kept, up[vapply(up, function(u) any(startsWith(kept, paste0(u, "\r"))), NA)])
+  ard[!term | tp$path %in% kept, , drop = FALSE]
 }
 
 # An ARD's columns in their code lists' order: the rows of a listed
