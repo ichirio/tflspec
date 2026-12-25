@@ -1880,30 +1880,15 @@ tfl_ard_as_custom <- function(spec, output_id, analysis_id) {
 # its list and no code of it: a list of list(code =, label =), named by the
 # variable
 .where_labels_not_codes <- function(where, lv) {
-  e <- tryCatch(str2lang(where), error = function(err) NULL)
   out <- list()
-  walk <- function(x) {
-    if (!is.call(x)) return(invisible())
-    op <- as.character(x[[1L]])[1L]
-    if (op %in% c("==", "!=", "%in%") && length(x) == 3L) {
-      for (k in 2:3) {
-        v <- x[[k]]
-        other <- x[[5L - k]]
-        if (!is.name(v)) next
-        cl <- lv[[as.character(v)]]
-        if (is.null(names(cl))) next
-        vals <- tryCatch(eval(other, baseenv()), error = function(err) NULL)
-        if (!is.character(vals)) next
-        for (lab in unique(vals[vals %in% unname(cl) & !vals %in% names(cl)])) {
-          out[[length(out) + 1L]] <<- stats::setNames(
-            list(list(code = names(cl)[match(lab, unname(cl))], label = lab)),
-            as.character(v))
-        }
-      }
+  for (m in .where_compares(where)) {
+    cl <- lv[[m$var]]
+    if (is.null(names(cl))) next
+    for (lab in unique(m$values[m$values %in% unname(cl) & !m$values %in% names(cl)])) {
+      out[[length(out) + 1L]] <- stats::setNames(
+        list(list(code = names(cl)[match(lab, unname(cl))], label = lab)), m$var)
     }
-    for (y in as.list(x)[-1L]) walk(y)
   }
-  walk(e)
   out <- unlist(out, recursive = FALSE)
   out[!duplicated(paste(names(out), vapply(out, `[[`, "", "label")))]
 }
