@@ -2147,8 +2147,8 @@ tfl_ard_data_names <- function(spec, output_id = NULL, codelists = NULL) {
     # (a value or a model: not in the ARD, the table's columns do not read it)
     if (.item_type(a[i, ]) != "ard") next
     if (.item_calls_by(a, ards, i)) next
-    cols <- trimws(strsplit(tables$cols[k], "[,|]")[[1L]])
-    cols <- cols[nzchar(cols)]
+    cols <- .table_group_cols(tables$cols[k])
+    if (!length(cols)) next
     v <- .split_bar(a$variables[i])
     if (length(v) && all(v %in% cols)) next
     # (the study's N: no by)

@@ -202,6 +202,15 @@
 # bign_drop()).  Reserved, as BIGN.
 .any_record_id <- "ANY_RECORD"
 
+# Of a table's columns (`table_plan(cols = )`, as the tables sheet has them) the
+# data's own: the groups an analysis can have.  Not those the ARD has and the
+# data have not: a table with only statistics across, `cols: .stat_group`,
+# has no group
+.table_group_cols <- function(cols) {
+  cols <- trimws(strsplit(as.character(cols), "[,|]")[[1L]])
+  cols[!is.na(cols) & nzchar(cols) & !grepl("^\\.|^variable(_level)?$|^stat_(name|label)$|^context$", cols)]
+}
+
 # The analyses sheet `a` with the row of each table report of `outputs` that
 # needs one (SR1275): a table of the ARD (not one whose rows are a
 # dataset's records, a listing with a summary part -- t_listing_summary,
@@ -272,7 +281,7 @@
     # (its groups: BIGN's, else the table's first column; none: one row,
     # all the subjects)
     cols <- if (is.data.frame(tables) && nrow(tables) && !is.null(tables$cols)) {
-      trimws(strsplit(as.character(tables$cols[match(id, tables$output_id)]), "[,|]")[[1L]][1L])
+      .table_group_cols(tables$cols[match(id, tables$output_id)])[1L]
     } else NA_character_
     by <- c(if (nrow(big)) col(big, "variables")[1L], cols)
     by <- by[!is.na(by) & nzchar(trimws(by))][1L]
