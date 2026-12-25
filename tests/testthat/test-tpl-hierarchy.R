@@ -1146,6 +1146,8 @@ test_that("SR1464 t_hierarchy: three differences or more get narrower row-title 
   expect_equal(widths("  compare: [Drug X, Drug Y, Drug Z]"),
                c(row_label = 26, .values = 16, `Drug X vs Control` = 28, `Drug Y vs Control` = 28, `Drug Z vs Control` = 28))
   expect_equal(widths("  compare: [Drug X]"), c(row_label = 40, .values = 18, risk_diff = 24))
+})
+
 test_that("SR1461 t_hierarchy sort_by: a word for every variable or by variable; an unnamed one takes frequency, an unknown one stops", {
   keys <- function(...) {
     r <- tfl_template_resolve(list(id = "X", kind = "table", template = list(
