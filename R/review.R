@@ -373,6 +373,44 @@ summary.tfl_review <- function(object, ...) {
   trimws(sub("=.*$", "", d))
 }
 
+# What the R of a data row's `then:` makes (SR for the data check, A01): the
+# columns its steps add, and whether a step is one the review cannot read.  A
+# pipe of `mutate()` (the names it gives are columns) and of the steps that
+# keep every column (`filter`, `arrange`, `distinct`, `slice*`, `group_by`,
+# `ungroup`) is read; any other step (a helper function, `select`, `rename`,
+# `transmute`, a join, a block) is unknown: the analyses on the data are then
+# left out of the check against the data, as with `code:`, never reported
+# for a column the R may make.
+.then_made <- function(txt) {
+  txt <- as.character(txt)[1L]
+  if (is.na(txt) || !nzchar(trimws(txt))) return(list(made = character(), unknown = FALSE))
+  e <- tryCatch(parse(text = txt, keep.source = FALSE), error = function(err) NULL)
+  if (is.null(e) || length(e) != 1L) return(list(made = character(), unknown = TRUE))
+  keep <- c("filter", "arrange", "distinct", "slice", "slice_head", "slice_tail", "slice_min",
+            "slice_max", "slice_sample", "group_by", "ungroup")
+  made <- character()
+  unknown <- FALSE
+  x <- e[[1L]]
+  repeat {
+    if (is.symbol(x)) break
+    if (!is.call(x)) { unknown <- TRUE; break }
+    f <- x[[1L]]
+    fn <- if (is.symbol(f)) as.character(f) else if (is.call(f) && length(f) == 3L &&
+              as.character(f[[1L]]) %in% c("::", ":::")) paste0(as.character(f[[2L]]), "::", as.character(f[[3L]]))
+    else NA_character_
+    fn <- sub("^dplyr::", "", fn)
+    if (is.na(fn) || length(x) < 2L || !(fn %in% c("mutate", keep))) { unknown <- TRUE; break }
+    if (fn == "mutate") {
+      nm <- names(x)[-1L]
+      nm <- if (is.null(nm)) character() else nm[nzchar(nm)]
+      if (any(nm %in% c(".by", ".keep", ".before", ".after"))) { unknown <- TRUE; break }
+      made <- c(made, nm)
+    }
+    x <- x[[2L]]
+  }
+  list(made = unique(made), unknown = unknown)
+}
+
 # What analysis `i` of `a` (flat) reads: its dataset, analysis set, every
 # condition on the way (one text) and the columns made on the way (derive,
 # add); NULL when its data is made by code
@@ -386,11 +424,16 @@ summary.tfl_review <- function(object, ...) {
     if (is.null(ch)) return(NULL)
     rows <- ad[match(ch, ad$data_id), , drop = FALSE]
     if (any(!is.na(rows$code %||% NA))) return(NULL)
+    # (the R each row runs after it, `then:`: the columns its mutate() makes;
+    # a step that cannot be read leaves the analysis out)
+    th <- lapply(rows[["then"]] %||% rep(NA_character_, nrow(rows)), .then_made)
+    if (any(vapply(th, function(z) z$unknown, NA))) return(NULL)
     ds <- .adata_dataset(ad, dcol)
     pop <- .adata_pop(ad, dcol)
     wh <- c(rows$where, a$where[i])
     extra <- c(.derive_names(rows$derive), .join_names(rows[["join"]]),
-               unlist(lapply(rows$add, .split_bar)), pop_derive(pop))
+               unlist(lapply(rows$add, .split_bar)), pop_derive(pop),
+               unlist(lapply(th, function(z) z$made)))
   } else {
     ds <- a$dataset[i]
     pop <- a$population_id[i]
