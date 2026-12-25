@@ -388,7 +388,14 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
   }
   # an argument the installed function does not have: said now, with the
   # version, rather than by the program when it runs
-  w <- c(.ard_args_unknown(x), .strat_ci_problems(x), .den_population_warnings(x),
+  # (SR0259: its own warning, of its own class, so that tfl_check_spec() keeps
+  # its level -- a warning -- and the other findings are notes)
+  k <- .ard_args_unknown(x)
+  if (length(k)) {
+    warning(structure(class = c("tflspec_ard_arg_warning", "warning", "condition"),
+                      list(message = paste(k, collapse = "\n  "), call = NULL)))
+  }
+  w <- c(.strat_ci_problems(x), .den_population_warnings(x),
          .arrange_distinct_warnings(x),
          if (blank_notes) .blank_text_notes(x))
   if (length(w)) warning(paste(w, collapse = "\n  "), call. = FALSE)

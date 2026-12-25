@@ -876,6 +876,7 @@
 "test-fig-group-keys.R","SR1410 km_curves(): shapes keyed by the groups' labels go to the groups","ST1027","SR1410",""
 "test-fig-group-keys.R","SR1410 km_curves(): linetypes keyed by the groups' labels go to the groups","ST1028","SR1410",""
 "test-fig-group-keys.R","SR1410 tfl_group_keys(): values with no names go by the order of the groups as they are; of a partly named set only the names there are checked","ST1029","SR1410",""
+"test-check-spec.R","SR0259 the Check says a name a function does not have and a value of the wrong kind at warning, other findings of the read at note","ST1060","SR0259",""
 "","","","SR1022","R/tpl_resolve.R: tfl_template_resolve() / man/tfl_template_resolve.Rd"
 "","","","SR1023","R/tpl_resolve.R: tfl_template_resolve() / man/tfl_template_resolve.Rd"
 "","","","SR1024","R/tpl_resolve.R: tfl_template_resolve() / man/tfl_template_resolve.Rd"

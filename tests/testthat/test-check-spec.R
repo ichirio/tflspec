@@ -11,7 +11,7 @@ cs_study <- function() {
   d
 }
 
-test_that("SR0409 SR0410 SR0411 an argument cards does not have, a function it does not have, an item rtfreporter does not take", {
+test_that("SR0259 SR0409 SR0410 SR0411 an argument cards does not have, a function it does not have, an item rtfreporter does not take", {
   skip_if_not_installed("haven")
   skip_if_not_installed("cards")
   d <- cs_study()
@@ -24,7 +24,8 @@ test_that("SR0409 SR0410 SR0411 an argument cards does not have, a function it d
   tfl_write_output(o, file.path(d, "spec", "outputs", "T-AGE.yml"))
   p <- tfl_check_spec(d, "T-AGE")
   w <- p[p$part == "ard", ]
-  expect_true(any(w$output_id == "T-AGE" & w$item == "AGE" & w$level == "note" &
+  # (SR0259, K21: a warning, not a note)
+  expect_true(any(w$output_id == "T-AGE" & w$item == "AGE" & w$level == "warning" &
                     grepl("has no argument `nope`", w$message)))
   expect_true(any(p$part == "content" & p$item == "table_plan(nope)"))
   # a function cards does not have: an error of the ARD definition
@@ -132,4 +133,29 @@ test_that("function check by package: a figure's ggsurvfit, ggplot2 and tflspec 
   tfl_write_output(o, file.path(d, "spec", "outputs", "F-KM.yml"))
   p <- tfl_check_spec(d, "F-KM")
   expect_false(any(grepl("update rtfreporter", p$message, fixed = TRUE)))
+})
+
+test_that("SR0259 the Check says a name a function does not have and a value of the wrong kind at warning, other findings of the read at note", {
+  skip_if_not_installed("haven")
+  skip_if_not_installed("cardx")
+  d <- cs_study()
+  an <- function(id, method, args) list(id = id, method = method, data = "adsl_sub", by = "TRT01A",
+                                       variables = "AGE", args = args)
+  check <- function(...) {
+    o <- tfl_set_report_set(tfl_output("T-AGE", "table", label = "Age",
+      ard = list(analysis_data = list(list(id = "adsl_sub", from = "ADSL", population = "SAF")),
+                 analyses = list(...)),
+      content = list(tfl_item("table_plan", list(cols = "TRT01A"))),
+      template = list(name = "tflspec_v1/page_standard+style_table")), "SAF")
+    tfl_write_output(o, file.path(d, "spec", "outputs", "T-AGE.yml"))
+    p <- tfl_check_spec(d, "T-AGE")
+    p[p$part == "ard", ]
+  }
+  # a name the function has not (a typo that cardx passes on and drops: a wrong number, quietly)
+  w <- check(an("AGE", "cardx::ard_stats_t_test", "var.eqaul = TRUE"))
+  expect_true(any(w$level == "warning" & grepl("has no argument `var.eqaul`", w$message)))
+  # a value of the wrong kind (the run keeps an error in the ARD and shows no p-value)
+  w <- check(an("AGE", "cardx::ard_stats_t_test", "var.equal = \"yes\""))
+  expect_true(any(w$level == "warning" & grepl("var.equal", w$message)))
+  expect_false(any(w$level == "note" & grepl("var.equal", w$message)))
 })
