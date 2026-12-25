@@ -5,7 +5,7 @@
 
 tb <- function(unit, end, ...) tflspec:::.fig_helpers_env()$time_breaks(unit, end, ...)
 
-test_that("time_breaks(): the usual step by the unit, a longer one past 12 steps, a finer one on a short axis", {
+test_that("SR1392 time_breaks(): the usual step by the unit, a longer one past 12 steps, a finer one on a short axis", {
   expect_equal(tb("months", 24), seq(0, 24, 3))
   # 12 steps drawn are still by 3: 36, and 36.4 (the tick within 5% is 36)
   expect_equal(tb("months", 36), seq(0, 36, 3))

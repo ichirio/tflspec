@@ -325,7 +325,7 @@ test_that("t_summary: nest, value_labels and col_header are optional steps", {
                             "plan_style", "plan_col_header", "plan_empty", "plan_paginate_rows"))
 })
 
-test_that("t_summary: labels and value_labels are one plan_labels, every heading under variable", {
+test_that("SR1386 t_summary: labels and value_labels are one plan_labels, every heading under variable", {
   sm <- tr_reports()$demog
   sm$template$name <- "tflspec_v1/t_summary"
   sm$template$population <- "SAF"

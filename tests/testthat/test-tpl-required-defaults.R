@@ -32,7 +32,7 @@ test_that("SR0744 SR0745 t_summary stops without by, and with neither continuous
   expect_s3_class(req_resolve("t_summary", "population: SAF", "by: TRT01A", "categorical: [SEX]"), "tfl_output")
 })
 
-test_that("SR0804 f_km, km_simple and forest_hr stop without param: it is required", {
+test_that("SR0804 SR0813 SR0830 f_km, km_simple and forest_hr stop without param: it is required", {
   expect_error(req_resolve("f_km_fn", "population: FAS", "by: TRT01A", kind = "figure"),
                "tflspec_v1/f_km_fn needs param", fixed = TRUE)
   expect_error(req_resolve("f_km", "population: FAS", "by: TRT01A", kind = "figure"),

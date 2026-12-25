@@ -15,7 +15,7 @@ db_skip <- function() {
 # codelists:, SAMPLE-01's lists)
 db_lists <- c("SEX", "AGEGR1", "RACE", "ETHNIC")
 
-test_that("SR0927 SR0928 SR0931 SR0932 t_dm_baseline is t_summary with only by, value_labels, missing_row and population's defaults; by on top", {
+test_that("SR0927 SR0928 SR0931 SR0932 SR0323 t_dm_baseline is t_summary with only by, value_labels, missing_row and population's defaults; by on top", {
   f <- file.path(tfl_series_dir("tflspec_v1"), "templates", "t_dm_baseline.yml")
   y <- yaml::read_yaml(f, handlers = list(r = function(x) paste0("!r ", x)))
   # (a report template: a name, a label, its parent and defaults; no

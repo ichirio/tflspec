@@ -104,7 +104,7 @@ test_that("SR1142 t_pk_conc: a report's summary card replaces the template's sum
   expect_false(grepl("Median", r$txt, fixed = TRUE))
 })
 
-test_that("SR1133 SR1136 SR1141 SR1146 SR1153 SR1154 SR1155 SR1156 SR1157 SR1159 t_pk_conc: the arguments' steps when resolved", {
+test_that("SR1133 SR1136 SR1141 SR1146 SR1153 SR1154 SR1155 SR1156 SR1157 SR1159 SR1134 t_pk_conc: the arguments' steps when resolved", {
   res <- function(...) {
     tfl_template_resolve(list(id = "X", kind = "table", template = list(
       name = "tflspec_v1/t_pk_conc", by = "TRT01A", ...)))
