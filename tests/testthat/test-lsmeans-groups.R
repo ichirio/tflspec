@@ -7,7 +7,7 @@ lsg_data <- data.frame(
 
 test_that("SR1500: lsmeans_diff with three groups stops, naming them and the way through regression", {
   h <- .helpers_env()$two_groups
-  expect_error(h(lsg_data, "TRT", "DIFF"), "DIFF: lsmeans_diff gives one difference.*TRT has 3 here: High, Low, Placebo.*method: regression")
+  expect_error(h(lsg_data, "TRT", "DIFF"), "DIFF: lsmeans_diff gives one difference.*TRT has 3 here: High, Low, Placebo.*method: adjusted_means")
   two <- lsg_data[lsg_data$TRT != "Low", ]
   expect_identical(h(two, "TRT", "DIFF"), two)
 })
