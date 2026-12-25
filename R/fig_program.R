@@ -15,7 +15,7 @@
 # the functions whose call is no constant: they read or draw, or depend on
 # the session (a value of these is the data part's)
 .fig_prog_not_const <- c("ggplot", "ggsurvfit", "ggcuminc", "qplot", "ggplot_build",
-                         "ggplot_gtable", "ggsave", "last_plot", "set_last_plot", "layer_data",
+                         "ggplot_gtable", "ggsave", "fig_save_pages", "last_plot", "set_last_plot", "layer_data",
                          "layer_scales", "layer_grob", "get_layer_data", "get_layer_grob",
                          "get_panel_scales", "get_guide_data", "theme_get", "theme_set",
                          "theme_update", "theme_replace", "print", "plot", "summary",
@@ -502,7 +502,7 @@ tfl_fig_content_from_r <- function(code) {
     # (a function that saves or prints its plot last: that line, read as
     # the program's own; the call itself no value)
     v <- r$value
-    if (is.call(v) && sub("^.*::", "", .fig_deparse(v[[1L]])) %in% c("ggsave", "print", "plot")) {
+    if (is.call(v) && sub("^.*::", "", .fig_deparse(v[[1L]])) %in% c("ggsave", "fig_save_pages", "print", "plot")) {
       return(list(lines = c(r$lines, list(v)), name = NULL))
     }
     if (is.name(v)) return(list(lines = r$lines, name = v))
@@ -596,7 +596,10 @@ tfl_fig_content_from_r <- function(code) {
       global_theme <- call("+", global_theme %||% quote(theme_grey()), upd)
       next
     }
-    if (identical(f, "ggsave")) {
+    if (f %in% c("ggsave", "fig_save_pages")) {
+      # (fig_save_pages(file, content, ...) is ggsave(filename, plot, ...)
+      # for the pages of a figure, a file a page: the same image item)
+      e[[1L]] <- as.name("ggsave")
       image <- .fig_prog_image(e)
       pa <- as.list(.fig_name_args(e, .fig_find_fun("ggsave")))$plot
       if (is.name(pa)) shown <- as.character(pa)

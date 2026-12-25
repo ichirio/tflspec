@@ -323,6 +323,12 @@ as_special <- list(
   `tflspec_v1/t_hierarchy.compare` = function() list("Drug X"),
   `tflspec_v1/t_hierarchy.risk_diff_method` = function() list("newcombe"),
   `tflspec_v1/t_hierarchy.conf_level` = function() list(0.9),
+  `tflspec_v1/f_rate_plot.risk_diff_method` = function() list("newcombe"),
+  `tflspec_v1/f_rate_plot.conf_level` = function() list(0.9),
+  `tflspec_v1/f_rate_plot.widths` = function() list(c(2, 1, 1)),
+  `tflspec_v1/f_rate_plot.events` = function() list(data.frame(
+    id = c("A", "B"), label = c("A", "B"), where = c("A", "B"), data = c("rec_sub", "adsl_sub"),
+    stringsAsFactors = FALSE)),
   `tflspec_v1/t_response.ref_group` = function() list("Control"),
   `tflspec_v1/t_response.compare` = function() list("Drug X"),
   `tflspec_v1/t_response.risk_diff_method` = function() list("newcombe"),
