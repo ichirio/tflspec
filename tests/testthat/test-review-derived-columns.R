@@ -53,3 +53,31 @@ test_that("SR1510: T01 says nothing of a row key the template's own text names",
   r2 <- tfl_review_spec(sh$table, sh$ard, sh$listing, rules = "T01")
   expect_true(any(r2$output_id %in% c("X-t_listing_summary", "X-t_pk_conc")))
 })
+
+test_that("4-2-2-2: a helper that says adds-no-column beside its definition is a step that keeps the columns", {
+  h <- .helpers_add_no_column()
+  expect_true(all(c("tfl_check_ref", "drop_no_group", "one_record_each", "range_levels") %in% h))
+  expect_false(any(c("tte_time", "lab_grade_shift") %in% h))
+  # (one that does not say it is a step the review cannot read)
+  expect_true(.then_made("tte_time(\"months\")")$unknown)
+})
+
+test_that("SR1511: a study's own methods file made before makes still gets the shipped one for a method it has as shipped", {
+  m <- tfl_ard_methods()
+  old <- m[setdiff(names(m), "makes")]
+  expect_equal(.method_makes(old, "km"), "probs=prob | times=time")
+  # (a method the study changed -- another call -- has none of its own)
+  old$call[old$method == "km"] <- "mypkg::my_km"
+  expect_equal(.method_makes(old, "km"), "")
+  expect_equal(.method_makes(m, "continuous"), "")
+})
+
+test_that("SR1511: the review with a study's own methods file made before makes has no prob or time warning", {
+  d <- ep_study(tempfile())
+  sh <- suppressWarnings(tfl_sheets_from_yaml(d, templates = "expand"))
+  m <- tfl_ard_methods()
+  old <- m[setdiff(names(m), "makes")]
+  withr::local_options(tflspec.ard_methods = old)
+  r <- tfl_review_spec(sh$table, sh$ard, sh$listing, rules = c("T02", "T04"))
+  expect_equal(nrow(r), 0L, info = paste(r$output_id, r$message, collapse = "\n"))
+})

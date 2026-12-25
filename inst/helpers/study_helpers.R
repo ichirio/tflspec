@@ -205,6 +205,7 @@ lab_grade_shift <- function(data, direction, param = NULL, param_var = "PARAMCD"
 # many subjects have more than one, the first of them, and what to write
 # (t_lab_shift counts a subject once, so it does not choose a record itself).
 #   rec |> one_record_each("PARAMCD")
+# adds-no-column: a step that keeps every column and adds none (the data check reads this)
 one_record_each <- function(data, param_var = "PARAMCD", key = "USUBJID") {
   d <- data[c(key, param_var)]
   more <- duplicated(d) | duplicated(d, fromLast = TRUE)
@@ -227,6 +228,7 @@ one_record_each <- function(data, param_var = "PARAMCD", key = "USUBJID") {
 # The levels are kept whole (drop_unused_levels()); a missing value stays
 # missing (the Missing row of the table).
 #   rec |> range_levels(c("BNRIND", "ANRIND"))
+# adds-no-column: a step that keeps every column and adds none (the data check reads this)
 range_levels <- function(data, vars, levels = c("LOW", "NORMAL", "HIGH")) {
   for (v in intersect(vars, names(data))) {
     x <- data[[v]]
@@ -292,6 +294,7 @@ level_rows <- function(x, level, codelist = NULL) {
 # column with a code list keeps its list's order; a status nobody has gets no
 # level.
 #   adsl_sub |> status_levels()
+# adds-no-column: a step that keeps every column and adds none (the data check reads this)
 status_levels <- function(data, vars = c("EOTSTT", "EOSSTT")) {
   first <- c("COMPLETED", "ONGOING", "DISCONTINUED")
   for (v in intersect(vars, names(data))) {
@@ -548,6 +551,7 @@ tfl_check_groups <- function(data, by, min = 2, why = NULL) {
 # step of a data row's pipe before an analysis against a reference group
 # (f_forest_hr's hazard ratios).
 #   adtte |> tfl_check_ref("TRT01A", "Control")
+# adds-no-column: a step that keeps every column and adds none (the data check reads this)
 tfl_check_ref <- function(data, by, ref, arg = "ref", what = "reference group", compare = NULL, one_other = FALSE) {
   if (!is.data.frame(data)) stop("tfl_check_ref(): `data` is a data frame.", call. = FALSE)
   if (!is.character(by) || length(by) != 1L || !by %in% names(data)) {
@@ -693,6 +697,7 @@ stop_sorted_twice <- function(ard) {
 # says how many subjects (USUBJID, else records) are left out.  A step of a
 # data row's pipe, before a listing that makes a page of each group.
 #   adpc |> drop_no_group(c("TRT01A"))
+# adds-no-column: a step that keeps every column and adds none (the data check reads this)
 drop_no_group <- function(data, by) {
   gone <- Reduce(`|`, lapply(by, function(v) is.na(data[[v]]) | as.character(data[[v]]) %in% ""))
   if (!any(gone)) return(data)
@@ -1255,6 +1260,7 @@ ard_by_pair <- function(data, by, ref_group, compare = NULL, fn) {
 # subjects have more and the first of them: a step of a data row whose record is the
 # subject's one value (a best overall response).
 #   adrs_sub |> tfl_check_one_record("BOR")
+# adds-no-column: a step that keeps every column and adds none (the data check reads this)
 tfl_check_one_record <- function(data, what = "the parameter", id = "USUBJID") {
   k <- as.character(data[[id]])
   more <- unique(k[duplicated(k)])
@@ -1271,6 +1277,7 @@ tfl_check_one_record <- function(data, what = "the parameter", id = "USUBJID") {
 # typing mistake (`responders: [CR, Pr]`) would count nobody without a word.  `arg`: the
 # report's argument the values come from.
 #   resp_sub |> tfl_check_values("AVALC", c("CR", "PR"), arg = "responders")
+# adds-no-column: a step that keeps every column and adds none (the data check reads this)
 tfl_check_values <- function(data, var, values, arg = "values") {
   x <- data[[var]]
   known <- if (is.factor(x)) levels(x) else sort(unique(x[!is.na(x) & nzchar(x)]))
