@@ -610,7 +610,7 @@ test_that("SR1006 t_hierarchy: min_pct sums a split term's levels", {
   expect_gt(length(term(few$ard)), 0L)
 })
 
-test_that("SR1003 SR1007 SR1008 SR1009 t_hierarchy: the risk difference and the worst level need their pieces, and not each other", {
+test_that("SR1003 SR1007 SR1009 t_hierarchy: the risk difference and the worst level need their pieces, and not each other", {
   rep <- function(...) list(id = "X", kind = "table", template = list(
     name = "tflspec_v1/t_hierarchy", from = "ADAE", by = "TRT01A", ...))
   # (ref_group alone is the risk difference: the other group is found in the data, when it is run)
@@ -882,7 +882,7 @@ test_that("SR1006 SR1165 ard_hierarchical_worst: two by variables, min_pct sums 
   expect_setequal(pts(h$keep_min_pct(w, 3)), c("P1", "Rare"))
 })
 
-# SR1306 SR1315 SR1317 event_count: the events (records) of each row beside its
+# SR1306 SR1315 event_count: the events (records) of each row beside its
 # subjects, proved against plain R on the package's ADAE
 hier_events <- function(a) {
   a <- as.data.frame(a)
@@ -948,7 +948,7 @@ test_that("SR1306 t_hierarchy event_count: each row's records beside its subject
   expect_true(grepl("All", txt, fixed = TRUE))
 })
 
-test_that("SR1315 SR1317 t_hierarchy event_count is not with worst_var or risk_diff", {
+test_that("SR1315 t_hierarchy event_count is not with worst_var or risk_diff", {
   hier_skip()
   d <- hier_study(file.path(tempdir(), "hier-ev2"))
   on.exit(unlink(d, recursive = TRUE), add = TRUE)
