@@ -149,7 +149,13 @@ tfl_review_templates <- function() {
 #' review.  The rules are [tfl_review_rules()].
 #'
 #' @param spec The table definition: a [tfl_table_spec()] or a list of its
-#'   sheets (`tables`, `variables`, `cells` ...).
+#'   sheets (`tables`, `variables`, `cells` ...).  A list may have one more
+#'   element, `_templates` (`output_id`, `template`: the template each report
+#'   was expanded from; [tfl_sheets_from_spec()] with `templates = "expand"`
+#'   makes it), a [tfl_table_spec()] the same table as its attribute
+#'   `"templates"`: the rules T02 and T04 then say nothing of a name that
+#'   stands in the report's template itself, whether or not its block is on.
+#'   Without it every row is judged.
 #' @param ard The ARD definition: a [tfl_ard_spec()] or a list of its five
 #'   sheets.
 #' @param listings The listing definition: a [tfl_listing_spec()] or a
@@ -199,6 +205,15 @@ tfl_review_spec <- function(spec = NULL, ard = NULL, listings = NULL,
   }
   # ---- the definitions, as their constructors read them (S01)
   sp <- NULL
+  # the template of each report, beside the sheets (`_templates`: output_id,
+  # template; none: every row is judged, SR1510)
+  # (a spec object carries it as its attribute "templates")
+  tpl_of <- if (inherits(spec, "tfl_table_spec")) attr(spec, "templates") else
+    if (is.list(spec) && !is.data.frame(spec)) spec[["_templates"]]
+  # (no sheet of the grammar: left out before the constructors read the list)
+  if (is.list(spec) && !inherits(spec, "tfl_table_spec") && !is.data.frame(spec)) {
+    spec <- spec[setdiff(names(spec), "_templates")]
+  }
   if (!is.null(spec)) {
     if (inherits(spec, "tfl_table_spec")) {
       sp <- spec
@@ -249,7 +264,7 @@ tfl_review_spec <- function(spec = NULL, ard = NULL, listings = NULL,
     run("A15", .rule_a15(x))
   }
   if (!is.null(sp)) {
-    run("T", .rules_table(sp, x))
+    run("T", .rules_table(sp, x, tpl_of))
     if (!is.null(x)) run("C01", .rule_c01(sp, x))
   }
   r <- do.call(rbind, c(list(.review_empty()), out))
@@ -373,6 +388,90 @@ summary.tfl_review <- function(object, ...) {
   trimws(sub("=.*$", "", d))
 }
 
+# What the R of a data row's `then:` makes (SR for the data check, A01): the
+# columns its steps add, and whether a step is one the review cannot read.  A
+# pipe of `mutate()` (the names it gives are columns) and of the steps that
+# keep every column (`filter`, `arrange`, `distinct`, `slice*`, `group_by`,
+# `ungroup`, and the series' helpers that add none) is read; any other step (a helper function, `select`, `rename`,
+# `transmute`, a join, a block) is unknown: the analyses on the data are then
+# left out of the check against the data, as with `code:`, never reported
+# for a column the R may make.
+# dplyr's own verbs that keep every column, and the arguments of mutate() that
+# are no new column (not names of the series' functions)
+.then_keep_verbs <- c("filter", "arrange", "distinct", "slice", "slice_head", "slice_tail",
+                      "slice_min", "slice_max", "slice_sample", "group_by", "ungroup")
+.then_mutate_options <- c(".by", ".keep", ".before", ".after")
+
+# The helpers a data row may call that add no column: those whose comment
+# beside the definition has the line `# adds-no-column` -- the study helpers
+# of the package and the `R/` of the series folders (a company's own series
+# says it of its own helpers; a helper without the line is a step the review
+# cannot read).  Read again only when a file changed.
+.helpers_no_column_memo <- new.env(parent = emptyenv())
+.helpers_add_no_column <- function() {
+  files <- system.file("helpers", "study_helpers.R", package = "tflspec")
+  dirs <- tryCatch(.series_search_dirs(), error = function(e) character())
+  for (d in dirs) {
+    files <- c(files, Sys.glob(file.path(d, "*", "R", "*.R")), Sys.glob(file.path(d, "R", "*.R")))
+  }
+  files <- unique(files[nzchar(files) & file.exists(files)])
+  info <- file.info(files)
+  key <- paste(files, info$mtime, info$size)
+  if (identical(.helpers_no_column_memo$key, key)) return(.helpers_no_column_memo$names)
+  out <- character()
+  for (f in files) {
+    ln <- tryCatch(readLines(f, warn = FALSE, encoding = "UTF-8"), error = function(e) character())
+    mark <- grep("^#\\s*adds-no-column\\b", ln)
+    for (i in mark) {
+      j <- i + 1L
+      while (j <= length(ln) && grepl("^#", ln[j])) j <- j + 1L
+      m <- regmatches(ln[j], regexec("^([A-Za-z.][A-Za-z0-9._]*)\\s*<-\\s*function", ln[j]))[[1L]]
+      if (length(m) == 2L) out <- c(out, m[2L])
+    }
+  }
+  .helpers_no_column_memo$key <- key
+  .helpers_no_column_memo$names <- unique(out)
+  .helpers_no_column_memo$names
+}
+
+.then_made <- function(txt) {
+  txt <- as.character(txt)[1L]
+  if (is.na(txt) || !nzchar(trimws(txt))) return(list(made = character(), unknown = FALSE))
+  e <- tryCatch(parse(text = txt, keep.source = FALSE), error = function(err) NULL)
+  if (is.null(e) || length(e) != 1L) return(list(made = character(), unknown = TRUE))
+  # (and the helpers that say `adds-no-column` beside their definition)
+  keep <- c(.then_keep_verbs, .helpers_add_no_column())
+  keep_all <- c("mutate", keep)
+  made <- character()
+  unknown <- FALSE
+  x <- e[[1L]]
+  repeat {
+    if (is.symbol(x)) break
+    if (!is.call(x)) { unknown <- TRUE; break }
+    f <- x[[1L]]
+    fn <- if (is.symbol(f)) as.character(f) else if (is.call(f) && length(f) == 3L &&
+              as.character(f[[1L]]) %in% c("::", ":::")) paste0(as.character(f[[2L]]), "::", as.character(f[[3L]]))
+    else NA_character_
+    fn <- sub("^dplyr::", "", fn)
+    if (is.na(fn) || length(x) < 2L || !(fn %in% keep_all)) { unknown <- TRUE; break }
+    if (fn == "mutate") {
+      nm <- names(x)[-1L]
+      nm <- if (is.null(nm)) character() else nm[nzchar(nm)]
+      if (any(nm %in% .then_mutate_options)) { unknown <- TRUE; break }
+      made <- c(made, nm)
+    }
+    # (the data the step takes: its first argument, when that has no name and
+    # is a name or a call of a function; a pipe's continuation has none, and
+    # the first argument of `filter(AVAL > 0)` is an operator's condition)
+    nms <- names(x)
+    nxt <- if (is.null(nms) || !nzchar(nms[2L])) x[[2L]]
+    if (is.null(nxt) || is.symbol(nxt) || !is.call(nxt)) break
+    if (is.call(nxt) && is.symbol(nxt[[1L]]) && !grepl("^[A-Za-z.]", as.character(nxt[[1L]]))) break
+    x <- nxt
+  }
+  list(made = unique(made), unknown = unknown)
+}
+
 # What analysis `i` of `a` (flat) reads: its dataset, analysis set, every
 # condition on the way (one text) and the columns made on the way (derive,
 # add); NULL when its data is made by code
@@ -386,11 +485,16 @@ summary.tfl_review <- function(object, ...) {
     if (is.null(ch)) return(NULL)
     rows <- ad[match(ch, ad$data_id), , drop = FALSE]
     if (any(!is.na(rows$code %||% NA))) return(NULL)
+    # (the R each row runs after it, `then:`: the columns its mutate() makes;
+    # a step that cannot be read leaves the analysis out)
+    th <- lapply(rows[["then"]] %||% rep(NA_character_, nrow(rows)), .then_made)
+    if (any(vapply(th, function(z) z$unknown, NA))) return(NULL)
     ds <- .adata_dataset(ad, dcol)
     pop <- .adata_pop(ad, dcol)
     wh <- c(rows$where, a$where[i])
     extra <- c(.derive_names(rows$derive), .join_names(rows[["join"]]),
-               unlist(lapply(rows$add, .split_bar)), pop_derive(pop))
+               unlist(lapply(rows$add, .split_bar)), pop_derive(pop),
+               unlist(lapply(th, function(z) z$made)))
   } else {
     ds <- a$dataset[i]
     pop <- a$population_id[i]
@@ -534,6 +638,9 @@ summary.tfl_review <- function(object, ...) {
   # (a column the study's helpers add: the number of events beside the
   # groups, ard_event_count() / hierarchical's `events =`, as a column MEASURE)
   if (any(grepl("ard_event_count|\\bevents\\s*=", txt))) names <- c(names, "MEASURE")
+  # (a variable the call makes itself, the methods' `makes` column: km's
+  # `probs =` makes `prob`, `times =` makes `time`, SR1511)
+  names <- c(names, .review_made_names(a, txt))
   ids <- character()
   by_id <- any(grepl("analysis_id", txt, fixed = TRUE))
   if (by_id) {
@@ -546,6 +653,87 @@ summary.tfl_review <- function(object, ...) {
   free <- any(grepl("\\b(mutate|transmute|rename|summari[sz]e|across|pivot_[a-z]+|bind_rows|[a-z]+_join|reframe)\\b|:=",
                     rest))
   list(names = unique(c(names, ids[!is.na(ids)])), free = free)
+}
+
+# The names the methods' `makes` column gives an analysis: the variable of
+# each argument the analysis writes (`probs = `) in its args, or its
+# calls' (`ards`)
+.review_made_names <- function(a, txt) {
+  m <- tryCatch(tfl_ard_methods(), error = function(e) NULL)
+  if (is.null(m)) return(character())
+  calls <- if (is.list(a$ards)) unlist(a$ards, recursive = FALSE)
+  meths <- c(as.character(a$method), vapply(calls, function(e) as.character(e$method %||% NA), ""))
+  all_txt <- c(txt, unlist(lapply(calls, function(e) e$args)))
+  out <- character()
+  for (k in unique(meths[!is.na(meths)])) {
+    mk <- .makes_parse(.method_makes(m, k))
+    for (arg in names(mk)) {
+      if (any(grepl(paste0("(^|[^A-Za-z0-9_.])", arg, "\\s*="), all_txt))) out <- c(out, mk[[arg]])
+    }
+  }
+  out
+}
+
+# A method's `makes` (SR1511): the catalog in use has it, or else the series'
+# shipped file does, for a method the catalog (a study's own copy made before
+# the column) still has as shipped, the same call
+.method_makes <- function(m, k) {
+  i <- match(k, m$method)
+  if (is.na(i)) return("")
+  own <- if ("makes" %in% names(m)) m$makes[i] else ""
+  if (!is.na(own) && nzchar(own)) return(own)
+  shipped <- .shipped_methods()
+  j <- match(k, shipped$method)
+  if (!is.na(j) && "makes" %in% names(shipped) && identical(shipped$call[j], m$call[i])) {
+    return(shipped$makes[j] %||% "")
+  }
+  ""
+}
+
+# The ARD methods the installed series ships, read once a session; NULL-like
+# empty table when they cannot be read
+.shipped_methods_memo <- new.env(parent = emptyenv())
+.shipped_methods <- function() {
+  if (is.null(.shipped_methods_memo$m)) {
+    .shipped_methods_memo$m <- tryCatch({
+      d <- tfl_read_ard_methods(file.path(tfl_series_dir("tflspec_v1"), "ard_methods.yml"))
+      d[] <- lapply(d, function(v) ifelse(is.na(v), "", v))
+      d
+    }, error = function(e) data.frame(method = character(), call = character(), makes = character()))
+  }
+  .shipped_methods_memo$m
+}
+
+# The names a report's template writes in its own text (SR1510): every key
+# and word of the template's definition, its `extends:` chain folded, whether
+# the block that writes it is on or not.  `tpl_of`: the table of the reports'
+# templates (`output_id`, `template`); NULL, or a template that cannot be
+# read: none, every row is judged
+.review_template_names <- function(tpl_of, o) {
+  if (!is.data.frame(tpl_of) || !all(c("output_id", "template") %in% names(tpl_of))) return(character())
+  nm <- tpl_of$template[tpl_of$output_id %in% o]
+  nm <- nm[!is.na(nm) & nzchar(nm)]
+  if (!length(nm)) return(character())
+  dir <- attr(tpl_of, "study_dir")
+  def <- tryCatch(.template_read(nm[1L], dir), error = function(e) NULL)
+  if (is.null(def)) def <- tryCatch(.template_read(nm[1L]), error = function(e) NULL)
+  if (is.null(def)) return(character())
+  # (the parameters' descriptions are prose, not names the template writes:
+  # of a parameter only its default is)
+  def$params <- lapply(def$params, function(p) p[["default"]])
+  out <- character()
+  walk <- function(z) {
+    if (is.list(z)) {
+      out <<- c(out, names(z))
+      for (e in z) walk(e)
+    } else if (is.character(z)) {
+      # (and the `{name}` a text holds: a row's label `{USUBJID}`)
+      out <<- c(out, z, unlist(regmatches(z, gregexpr("(?<=\\{)[A-Za-z.][A-Za-z0-9._]*(?=\\})", z, perl = TRUE))))
+    }
+  }
+  walk(unclass(def))
+  out <- unique(out[!is.na(out) & grepl("^[A-Za-z_.][A-Za-z0-9_.]*$", out)])
+  out
 }
 
 # The column and row keys of a table's plan as the program writes it; the
@@ -585,7 +773,7 @@ summary.tfl_review <- function(object, ...) {
 }
 
 # The table rules, report by report
-.rules_table <- function(sp, x) {
+.rules_table <- function(sp, x, tpl_of = NULL) {
   a_all <- if (!is.null(x)) .review_flat(.items_by_row(x)) else NULL
   ids <- .ard_first_seen(c(sp$tables$output_id, sp$cells$output_id,
                            sp$variables$output_id, sp$digits$output_id,
@@ -649,12 +837,18 @@ summary.tfl_review <- function(object, ...) {
     # (what the report's analyses group by and analyse, as the program has
     # it: the nested calls, the conditions' ids, the names a post names)
     seen_names <- have$names
+    # (the names the report's template writes itself, SR1510)
+    tpl_own <- .review_template_names(tpl_of, o)
     asked <- unique(unlist(lapply(a$statistics, .split_bar)))
     # T01: a column / row key no analysis groups by or analyses
     if (!opaque && nrow(tb)) {
       for (role in c("cols", "rows")) {
         role_keys <- if (more) plan_of()[[role]] else .role_keys(tb[[role]][1L])
         for (k in setdiff(role_keys, seen_names)) {
+          # (a key that is the template's own, or whose `{name}`s are: a
+          # subject's row from a data row, `~ "{USUBJID}"`)
+          kn <- unlist(regmatches(k, gregexpr("(?<=\\{)[A-Za-z.][A-Za-z0-9._]*(?=\\})", k, perl = TRUE)))
+          if (k %in% tpl_own || (length(kn) && all(kn %in% tpl_own))) next
           add(.rv("T01", o, "tables", "", role, args = c(role, k, o)))
         }
       }
@@ -662,13 +856,13 @@ summary.tfl_review <- function(object, ...) {
     if (!opaque) {
       # T02: a variables row for a variable not analysed nor grouped by
       vr <- sp$variables[sp$variables$output_id %in% o, , drop = FALSE]
-      for (v in setdiff(vr$variable, seen_names)) {
+      for (v in setdiff(vr$variable, c(seen_names, tpl_own))) {
         add(.rv("T02", o, "variables", v, "variable", args = c(v, o)))
       }
       # T04: cells rows for a variable the report has no analysis of
       cv <- setdiff(stats::na.omit(unique(cells_own$variable)),
                     .review_kind_names())
-      for (v in setdiff(cv, seen_names)) {
+      for (v in setdiff(cv, c(seen_names, tpl_own))) {
         i <- which(cells_own$variable %in% v)[1L]
         add(.rv("T04", o, "cells", .cells_key(cells_own, i), "variable",
                 args = c(v, o)))

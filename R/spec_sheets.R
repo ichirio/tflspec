@@ -196,12 +196,14 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
   # report is its items on the sheets (the template it still names, the
   # one its items fold on, is no templates row)
   not_expanded <- character()
+  expanded_from <- character()
   if (identical(templates, "expand")) {
     outs <- lapply(outs, function(o) {
       if (is.null(.tpl_spec_of(o)) || !is.null(style_of(o))) return(o)
       tryCatch({
         x <- tfl_template_to_spec(o, s)
         attr(x, "expanded") <- TRUE
+        expanded_from[o$id] <<- .tpl_spec_of(o)$name
         x
       }, error = function(e) {
         # (said here, and kept in the result's "not_expanded": the ARD and
@@ -796,6 +798,15 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
        not_converted = if (length(nc)) do.call(rbind, nc) else
          data.frame(output = character(), part = character(), reason = character(), stringsAsFactors = FALSE))
   attr(out, "not_expanded") <- not_expanded
+  # the template each expanded report came from, an inner sheet of the table
+  # sheets (`_templates`, no part of their grammar, never written to a file):
+  # tfl_review_spec() leaves a template's own variables and cells rows out of
+  # T02 and T04 by it (SR1510)
+  if (length(expanded_from)) {
+    out$table[["_templates"]] <- structure(
+      data.frame(output_id = names(expanded_from), template = unname(expanded_from),
+                 stringsAsFactors = FALSE), study_dir = s$dir)
+  }
   out
 }
 

@@ -84,32 +84,19 @@
   call_args <- unlist(blocks)
   params <- NULL
   # (the figure style its template's style gives, where it differs from
-  # tflspec's catalog: set for the call, then put back)
+  # tflspec's catalog: set before the call, as lines of the program)
   fs <- attr(output, "figure_style", exact = TRUE)
   fs_on <- if (length(fs)) {
-    c("# the figure style of the template's style (its figure_style:)",
-      "fig_style_was <- options(tflspec.fig_style = list(",
-      paste0(unlist(lapply(seq_along(fs), function(i) {
-        x <- .fig_style_df_lines(fs[[i]])
-        x[1L] <- paste0(names(fs)[i], " = ", x[1L])
-        if (i < length(fs)) x[length(x)] <- paste0(x[length(x)], ",")
-        paste0("  ", x)
-      }))), "))")
+    c("# the figure style of the template's style (its figure_style:): what differs from the setup's",
+      .fig_style_set_code(fs))
   }
   code <- c(if (is.character(tp)) sprintf("# template %s: the figure content %s()", tp, e$fn)
             else sprintf("# the figure content %s()", e$fn),
             model, fs_on,
             sprintf("%s <- %s(", name, fn),
             call_args, params,
-            ")",
-            if (length(fs)) "options(fig_style_was)")
+            ")")
   .fig_code_out(code, character(), character(), character(), ard = TRUE)
-}
-
-# A figure style table as the code of its data frame, a line a column
-.fig_style_df_lines <- function(d) {
-  cols <- vapply(names(d), function(k) sprintf("  %s = c(%s),", k, paste(q(d[[k]]), collapse = ", ")), "")
-  c("data.frame(", cols, "  stringsAsFactors = FALSE)")
 }
 
 # `km_fit <- ggsurvfit::survfit2(a, b)` as `km_fit <- f(` one argument a
