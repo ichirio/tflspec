@@ -329,3 +329,55 @@ test_that("SR1444 t_response defines subject_from, where, subject_where, conf_le
     expect_identical(rs[rs$name == p, use], sv[sv$name == p, use], info = p, ignore_attr = TRUE)
   }
 })
+
+test_that("SR0846 sample_dm_fn's program calls two functions, sample_dm_ard_rows() for the analysis and sample_dm_table() for the table, and their bodies are the series' R/ files", {
+  for (fn in c("sample_dm_ard_rows", "sample_dm_table")) {
+    f <- file.path(rbt_dir(), "R", paste0(fn, ".R"))
+    expect_true(file.exists(f), info = fn)
+    expect_true(any(grepl(paste0("^", fn, " <- function"), readLines(f, warn = FALSE))), info = fn)
+  }
+  o <- rbt_resolve("sample_dm_fn", c("population: SAF", "by: TRT01A"))
+  an <- stats::setNames(o$ard$analyses, vapply(o$ard$analyses, `[[`, "", "id"))
+  # the analysis: the headings' N is the package's own method, the rest one function
+  expect_identical(vapply(o$ard$analyses, `[[`, "", "method"), c("categorical", "sample_dm_ard_rows"))
+  # the content: one call of the series' function, none of table_plan()
+  code <- paste(tfl_content_code(o), collapse = "\n")
+  expect_identical(lengths(regmatches(code, gregexpr("sample_dm_table\\(", code))), 1L)
+  expect_false(grepl("table_plan(", code, fixed = TRUE))
+  # the function's name is the only one of the series that the code names
+  called <- unique(sub("\\($", "", unlist(regmatches(code, gregexpr("[A-Za-z_.][A-Za-z0-9_.]*\\(", code)))))
+  expect_identical(intersect(called, sub("[.]R$", "", list.files(file.path(rbt_dir(), "R")))), "sample_dm_table")
+})
+
+test_that("SR0930 t_dm_baseline's value_labels default is the study's code lists SEX, AGEGR1, RACE and ETHNIC, only those of the table's variables", {
+  kid <- tfl_arg_defs(template = "tflspec_v1/t_dm_baseline")
+  vl <- unclass(kid$default[[match("value_labels", kid$name)]])
+  expect_identical(names(vl), c("SEX", "AGEGR1", "RACE", "ETHNIC"))
+  for (n in names(vl)) expect_identical(vl[[n]]$value, paste0("study$codelists$", n), info = n)
+  d <- rbt_study()
+  labelled <- function(id, vars) {
+    writeLines(c(paste0("id: ", id), "kind: table", "label: Demographics", "template:",
+                 "  name: tflspec_v1/t_dm_baseline", "  population: SAF", "  by: TRT01A",
+                 "  continuous: [AGE]", paste0("  categorical: [", paste(vars, collapse = ", "), "]")),
+               file.path(d, "spec", "outputs", paste0(id, ".yml")))
+    st <- tfl_read_study_spec(d)
+    ro <- tfl_resolve_output(tfl_read_outputs(d)[[id]], st)
+    lab <- Filter(function(it) identical(it$fn, "plan_labels"), ro$content)
+    if (length(lab)) names(lab[[1L]]$args) else character()
+  }
+  # the study has the four lists (the series' own): the ones of the table's variables stay
+  expect_setequal(labelled("L-1", c("SEX", "RACE", "AGEGR1", "ETHNIC")), c("SEX", "AGEGR1", "RACE", "ETHNIC"))
+  expect_setequal(labelled("L-2", c("SEX", "RACE")), c("SEX", "RACE"))
+})
+
+test_that("SR0932 t_summary and so t_dm_baseline have no default for the report number, the title, continuous and categorical", {
+  m <- tfl_arg_defs(template = "tflspec_v1/t_summary")
+  for (p in c("continuous", "categorical")) {
+    expect_null(unlist(m$default[[match(p, m$name)]]), info = p)
+    expect_false(m$required[m$name == p], info = p)
+  }
+  expect_false(any(grepl("title|number|report_id|^id$", m$name)))
+  y <- tflspec:::.series_read_yaml(file.path(rbt_dir(), "templates", "t_summary.yml"))
+  expect_false(any(c("id", "title", "number", "titles") %in% names(y)))
+  expect_null(y$page$titles)
+})
