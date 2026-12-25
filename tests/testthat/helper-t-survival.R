@@ -13,7 +13,8 @@ ts_report <- function(d, id, lines = character(), name = "t_survival", kind = "t
 }
 
 # each report's ARD (a data frame) and, for a table, its RTF lines
-ts_build <- function(d, ids) {
+# (warnings = TRUE: each report's `warnings` holds the messages of the ARD build's warnings, not hidden)
+ts_build <- function(d, ids, warnings = FALSE) {
   out <- file.path(d, "rtf")
   dir.create(out, showWarnings = FALSE)
   before <- ls(globalenv(), all.names = TRUE)
@@ -27,9 +28,13 @@ ts_build <- function(d, ids) {
   res <- list()
   for (id in ids) {
     o <- tfl_resolve_output(tfl_read_output(file.path("spec", "outputs", paste0(id, ".yml"))), st)
-    a <- suppressWarnings(suppressMessages(tfl_build_ard(st, dir = ".", output_id = id, save = FALSE)))
+    seen <- character()
+    a <- suppressMessages(withCallingHandlers(
+      tfl_build_ard(st, dir = ".", output_id = id, save = FALSE),
+      warning = function(w) { seen <<- c(seen, conditionMessage(w)); invokeRestart("muffleWarning") }))
     a <- as.data.frame(a[a$output_id %in% id, , drop = FALSE])
     rtf <- NULL
+    p <- NULL
     if (identical(o$kind, "table")) {
       p <- suppressWarnings(suppressMessages(tfl_content_run(o, a, study = st)))
       doc <- tfl_report(o, content = p, study = st)
@@ -37,7 +42,7 @@ ts_build <- function(d, ids) {
       suppressMessages(rtfreporter::generate_rtfreport(doc, f, overwrite = TRUE))
       rtf <- paste(readLines(f, warn = FALSE), collapse = "\n")
     }
-    res[[id]] <- list(ard = a, rtf = rtf)
+    res[[id]] <- list(ard = a, rtf = rtf, plan = p, warnings = if (warnings) seen else character())
   }
   res
 }
@@ -99,5 +104,52 @@ ts_range_records <- function(d) {
   adtte$AVALU <- "DAYS"
   haven::write_xpt(tflspec:::.ai_chr(adsl), file.path(d, "adam", "adsl.xpt"))
   haven::write_xpt(tflspec:::.ai_chr(adtte), file.path(d, "adam", "adtte.xpt"))
+  invisible(d)
+}
+
+# a Control group whose median and quartiles are not reached but have a lower limit
+# (14 subjects, an event at 1, 2 and 3, the rest censored: the median NE with a lower
+# limit of 3, the first quartile NE with 1, the third NE with none), and a Drug X group
+# with an event each (4 subjects): the ADaM files written anew, the times in days
+ts_ne_records <- function(d) {
+  adsl <- tflspec::adsl
+  adtte <- tflspec::adtte
+  adsl$TRT01P <- as.character(adsl$TRT01P)
+  adtte$TRT01P <- as.character(adtte$TRT01P)
+  id <- function(g, n) sort(adsl$USUBJID[adsl$TRT01P == g & adsl$ITTFL == "Y"])[seq_len(n)]
+  pick <- c(id("Control", 14), id("Drug X", 4))
+  adsl <- adsl[adsl$USUBJID %in% pick, ]
+  adtte <- adtte[adtte$USUBJID %in% pick & adtte$PARAMCD == "PFS", ]
+  adtte <- adtte[match(pick, adtte$USUBJID), ]
+  adtte$AVAL <- c(1:14, 1:4)
+  adtte$CNSR <- c(0L, 0L, 0L, rep(1L, 11), rep(0L, 4))
+  adtte$AVALU <- "DAYS"
+  haven::write_xpt(tflspec:::.ai_chr(adsl), file.path(d, "adam", "adsl.xpt"))
+  haven::write_xpt(tflspec:::.ai_chr(adtte), file.path(d, "adam", "adtte.xpt"))
+  invisible(d)
+}
+
+# many small groups: `n_groups` groups G001, G002, ... of 2 to 25 subjects each, random times and events (a
+# seed), the ADaM files written anew, the times in days
+ts_many_groups <- function(d, n_groups = 120L, seed = 11L) {
+  set.seed(seed)
+  adsl <- tflspec::adsl[tflspec::adsl$ITTFL %in% "Y", ][1L, ]
+  adtte <- tflspec::adtte[tflspec::adtte$USUBJID %in% adsl$USUBJID & tflspec::adtte$PARAMCD == "PFS", ][1L, ]
+  size <- sample(2:25, n_groups, replace = TRUE)
+  g <- rep(sprintf("G%03d", seq_len(n_groups)), size)
+  n <- length(g)
+  sl <- adsl[rep(1L, n), ]
+  sl$USUBJID <- sprintf("S%05d", seq_len(n))
+  sl$TRT01P <- g
+  tt <- adtte[rep(1L, n), ]
+  tt$USUBJID <- sl$USUBJID
+  tt$TRT01P <- g
+  tt$AVAL <- sample(1:30, n, replace = TRUE)
+  prob <- rep(stats::runif(n_groups, 0.1, 1), size)
+  tt$CNSR <- as.integer(stats::runif(n) > prob)
+  tt$CNSR[!stats::ave(tt$CNSR == 0, g, FUN = any)] <- 0L
+  tt$AVALU <- "DAYS"
+  haven::write_xpt(tflspec:::.ai_chr(sl), file.path(d, "adam", "adsl.xpt"))
+  haven::write_xpt(tflspec:::.ai_chr(tt), file.path(d, "adam", "adtte.xpt"))
   invisible(d)
 }

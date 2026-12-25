@@ -17,6 +17,17 @@ test_that("SR1415, SR1417, SR1424: the default stats make events, censored, medi
   expect_true(regexpr("Median (95% CI)", r$rtf, fixed = TRUE) < regexpr("HR (95% CI)", r$rtf, fixed = TRUE))
 })
 
+test_that("a default report, with the median and the rate both, builds its ARD without a warning", {
+  d <- ts_study()
+  ts_report(d, "T-S2Q", c(ts_args, "ref_group: Control", "times: [6, 12]"))
+  r <- ts_build(d, "T-S2Q", warnings = TRUE)[[1]]
+  expect_identical(r$warnings, character())
+  # the rows of both are there: the median's and each time's, the same limits
+  expect_true(all(c("KM", "RATE", "COX") %in% r$ard$analysis_id))
+  expect_false(any(r$ard$stat_name[r$ard$analysis_id == "RATE"] %in% c("conf.level", "conf.type")))
+  expect_true(any(r$ard$stat_name[r$ard$analysis_id == "RATE"] == "conf.low"))
+})
+
 test_that("SR1417: stats chooses the blocks and their order", {
   d <- ts_study()
   ts_report(d, "T-S3", c(ts_args, "ref_group: Control", "stats: [median, quartiles, events, pvalue]"))
