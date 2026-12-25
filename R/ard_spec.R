@@ -1489,6 +1489,9 @@ tfl_ard_spec_hash <- function(spec, output_id, dir = ".", codelists = NULL) {
   # report's other rows and is no part of the definition: an ARD built in the R
   # console and the app's, whose definition has none, have one fingerprint)
   a <- a[!a$analysis_id %in% .any_record_id, , drop = FALSE]
+  # (`by` "(none)", no columns said so, is none: tfl_ard_spec() reads it so,
+  # and a definition read by it and one not yet read have one fingerprint)
+  if ("by" %in% names(a)) a$by[trimws(a$by) %in% "(none)"] <- NA_character_
   a <- a[vapply(a, function(v) !all(is.na(v)), NA)]
   # (a path with `/` for `\`, a file with its line ends as \n: R/fingerprint.R)
   src <- .fp_path(.split_bar(.study_value(spec, "source", NA)))

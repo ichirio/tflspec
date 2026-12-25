@@ -21,3 +21,29 @@ test_that("SR1429: t_survival and f_km give the same ARD numbers, also with stra
     expect_equal(ts_stat(a, "STATUS", "Drug X", "n", "Events"), ts_stat(b, "EVENTS", "Drug X", "n"))
   }
 })
+
+test_that("SR1419, SR1429: a median, quartile or rate not reached is NE for each missing value alone, as f_km shows it", {
+  skip_if_not_installed("ggsurvfit")
+  d <- ts_study()
+  ts_ne_records(d)
+  base <- c("param: PFS", "by: TRT01P", "population: ITT", "ref_group: Control", "time_unit: days")
+  ts_report(d, "T-NE", c(base, "stats: [median, quartiles, rate]", "times: [20]"))
+  ts_report(d, "F-NE", c(base, "summary_stats: [median_ci]", "from: ADTTE", "subject_from: ADSL"),
+            name = "f_km", kind = "figure", more = "content: []")
+  r <- ts_build(d, c("T-NE", "F-NE"))
+  rows <- tflspec:::.kms_rows(r[["F-NE"]]$ard, "median_ci", list(km = "KM", events = "EVENTS", cox = "COX", logrank = "LOGRANK"),
+                              tflspec:::.kms_labels)
+  rtf <- r[["T-NE"]]$rtf
+  # the median of Control: no estimate, a lower limit of 3 and no upper one -- the same text in both
+  txt <- vapply(rows[-1L], function(x) x[[2L]], "")
+  names(txt) <- vapply(rows[-1L], function(x) x[[1L]], "")
+  expect_identical(unname(txt[["Control"]]), "NE (3.0, NE)")
+  expect_identical(unname(txt[["Drug X"]]), "2.5 (1.0, NE)")
+  expect_true(grepl("2.5 (1.0, NE)", rtf, fixed = TRUE))
+  expect_true(grepl("NE (3.0, NE)", rtf, fixed = TRUE))
+  # the first quartile: NE with the lower limit 1; the third: no limit at all
+  expect_true(grepl("NE (1.0, NE)", rtf, fixed = TRUE))
+  expect_true(grepl("NE (NE, NE)", rtf, fixed = TRUE))
+  # a rate with an estimate and no limits (Drug X at 20 days: all four had the event): each value alone, not a blank cell
+  expect_true(grepl("0.0 (NE, NE)", rtf, fixed = TRUE))
+})
