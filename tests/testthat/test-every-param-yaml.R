@@ -62,6 +62,10 @@ ep_with <- list(
   # (the risk difference's params: with it on (ref_group), the group
   # compared given; the worst level's order: with its column)
   t_hierarchy.total_label = list(list("analysis", "total", TRUE)),
+  t_event.event_count_header = list(list("analysis", "event_count", TRUE)),
+  t_hierarchy.event_count_header = list(list("analysis", "event_count", TRUE)),
+  # (conditions or a variable's values are the rows, not both)
+  f_rate_plot.events = list(list("analysis", "row_var", NULL)),
   t_hierarchy.ref_group = list(list("analysis", "compare", "Drug X")),
   t_hierarchy.compare = list(list("analysis", "ref_group", "Control")),
   t_hierarchy.risk_diff_method = list(list("analysis", "ref_group", "Control"),
@@ -90,6 +94,8 @@ ep_allow <- c(
   "f_box.x_angle=\"0\"" = "the default, level",
   "f_trend.x_angle=\"0\"" = "the default, level",
   t_hierarchy.risk_diff_method = "newcombe is the one method: its only value is the default",
+  "f_rate_plot.sort=\"risk_diff\"" = "the default for a variable's values",
+  f_rate_plot.risk_diff_method = "newcombe is the one method: its only value is the default",
   t_response.risk_diff_method = "newcombe is the one method: its only value is the default"
 )
 
