@@ -42,7 +42,7 @@ cardx::ard_regression,Models,Regression model,"Coefficients of a regression mode
 cardx::ard_regression_basic,Models,Regression model (basic),A simpler table of a regression model's coefficients.,formula,,TRUE,
 cardx::ard_emmeans_emmeans,Models,Least-squares means,LS means from a model (emmeans).,formula,,TRUE,
 cardx::ard_emmeans_contrast,Models,Least-squares mean differences,Differences of LS means between groups (emmeans).,formula,,TRUE,
-ard_adjusted_means,Models,Adjusted means and differences,"Adjusted means of the groups and their differences from a control group (ANCOVA or MMRM, by visit).",formula,,TRUE,
+ard_adjusted_means,Models,Adjusted means and differences,"Adjusted means of the groups and their differences from a control group (ANCOVA or MMRM, by visit).",formula,,FALSE,
 cardx::ard_car_anova,Models,ANOVA of a model (car),Type II / III ANOVA of a fitted model (car::Anova()).,model,,TRUE,
 cardx::ard_car_vif,Models,Variance inflation factors,VIF of a fitted model (car::vif()).,model,,TRUE,
 cardx::ard_aod_wald_test,Models,Wald test of a model,Wald test of a fitted model's coefficients (aod).,model,,TRUE,
