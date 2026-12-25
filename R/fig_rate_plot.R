@@ -27,8 +27,8 @@
     return(sprintf("compare has the control group, %s; the groups compared are the others.", p$ref_group))
   }
   if (anyDuplicated(p$compare)) return("compare names a group twice.")
-  if (!is.null(p$sort) && !p$sort %in% c("risk_diff", "none")) {
-    return("sort is risk_diff (the largest risk difference first) or none (the order given).")
+  if (!is.null(p$sort_by) && !p$sort_by %in% c("risk_diff", "none")) {
+    return("sort_by is risk_diff (the largest risk difference first) or none (the order given).")
   }
   w <- p$widths
   if (!is.null(w) && (!is.numeric(w) || length(w) != 3L || anyNA(w) || any(w <= 0))) {
@@ -125,7 +125,7 @@
 #'     minus the control group) in the right figure; several are drawn each
 #'     in its group's colour and marker shape, a text column each (`NULL`: the
 #'     comparisons the ARD has, a column `compare` of its difference rows).
-#'   - `sort`: `"risk_diff"` (the largest difference first; a row with no
+#'   - `sort_by`: `"risk_diff"` (the largest difference first; a row with no
 #'     estimable difference last) or `"none"` (the order given).
 #'   - `max_rows`: the most rows a page holds (`16`).
 #'   - `heading`: the heading of the row labels.
@@ -156,7 +156,7 @@
 #' @export
 rate_plot <- function(ard, params = list(), codelists = NULL) {
   p <- .fig_fn_params(params, list(row_var = NULL, row_ids = NULL, row_labels = NULL,
-                                   ref_group = NULL, compare = NULL, sort = "risk_diff", max_rows = 16,
+                                   ref_group = NULL, compare = NULL, sort_by = "risk_diff", max_rows = 16,
                                    heading = NULL, n_by_arm = NULL, risk_diff_text = TRUE,
                                    risk_diff_cell = .rate_plot_cell_default, risk_diff_header = NULL,
                                    rate_label = "Percentage of subjects", risk_diff_label = NULL,
@@ -188,7 +188,7 @@ rate_plot <- function(ard, params = list(), codelists = NULL) {
     tfl_legend_n(as.data.frame(ard), by, codelist = codelists[[by]], env = env)
   } else arm_text
   rows <- dat$rows
-  if (identical(p$sort, "risk_diff")) {
+  if (identical(p$sort_by, "risk_diff")) {
     est <- rows$estimate
     rows <- rows[order(is.na(est), -est, seq_len(nrow(rows))), , drop = FALSE]
   }
