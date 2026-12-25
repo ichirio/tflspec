@@ -2129,17 +2129,18 @@ tfl_read_table_spec <- function(path, output_id = NULL) {
 
 # `{output_id}` -- and the parts of its number (R/file_names.R) -- in a
 # report's file or program name.
-.ard_spec_fill_id <- function(x, id) .file_name_fill(x, id)
+.ard_spec_fill_id <- function(x, id, kind = NULL) .file_name_fill(x, id, list(kind = kind))
 
 .ard_spec_report_row <- function(sp) {
   r <- if (nrow(sp$report)) .ard_spec_typed(sp$report[1L, ], "report") else list()
   id <- attr(sp, "output_id") %||% NA_character_
-  r$file <- .ard_spec_fill_id(r$file %||% "{output_id}.rtf", id)
+  kind <- r[["type"]]
+  r$file <- .ard_spec_fill_id(r$file %||% "{output_id}.rtf", id, kind)
   # the program: said in the sheet, else left to rtfreporter -- the file
   # name of the program that runs, and the report's ID only when no file
   # name is found (program_fallback)
   # (exact names: `r$program` would match `program_fallback` partially)
-  r[["program"]] <- .ard_spec_fill_id(r[["program"]], id)
+  r[["program"]] <- .ard_spec_fill_id(r[["program"]], id, kind)
   if (is.null(r[["program"]]) && !is.na(id)) r[["program_fallback"]] <- id
   r
 }
@@ -2338,6 +2339,8 @@ tfl_report_overwrite <- function(output, study = NULL) {
   set <- study$study$settings
   # (a part's entry is its number's: its shell_code)
   entry <- .file_toc_entry(study, id)
+  # (the report's kind, when its entry does not say it)
+  if (is.null(entry[["kind"]]) && !is.null(output$kind)) entry[["kind"]] <- output$kind
   file <- .file_name_fill(.page_toc_entry(study, id)[["file"]] %||%
                             set$file %||% "{output_id}.rtf", id, entry)
   out <- set$output_path

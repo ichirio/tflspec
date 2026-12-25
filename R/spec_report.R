@@ -62,7 +62,7 @@
   entry <- .page_toc_entry(study, id)
   # (the page's own rtf_document: program / program_fallback first)
   prog <- .ard_spec_fill_id(doc_a[["program"]] %||% entry[["program"]] %||%
-                              study$study$settings[["program"]], id)
+                              study$study$settings[["program"]], id, output$kind)
   dir <- study$study$settings$program_dir %||% NA_character_
   in_dir <- function(p) .program_in_dir(dir, p)
   # the RTF file the document is written to (tfl_report_path()), with a study

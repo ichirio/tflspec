@@ -18,8 +18,12 @@
   key <- tryCatch(.ai_id_key(id), error = function(e) NA_character_)
   f <- list(output_id = id, type = "", num = "", part = "", part_no = "",
             shell_code = as.character(entry[["shell_code"]] %||% ""))
+  # (the report's kind, when it is given, is the `{type}`: the ID is typed as
+  # it is and need not say it; the ID's letter is the fallback)
+  kind <- as.character(entry[["kind"]] %||% "")[1L]
+  if (!is.na(kind) && kind %in% c("table", "figure", "listing")) f$type <- substr(kind, 1L, 1L)
   if (!is.na(key) && nzchar(key)) {
-    if (grepl("^[TFL]", key)) f$type <- tolower(substr(key, 1L, 1L))
+    if (!nzchar(f$type) && grepl("^[TFL]", key)) f$type <- tolower(substr(key, 1L, 1L))
     if (grepl("[A-Z]$", key) && grepl("[0-9]", key)) {
       f$part <- tolower(substr(key, nchar(key), nchar(key)))
       f$part_no <- as.character(match(f$part, letters))
