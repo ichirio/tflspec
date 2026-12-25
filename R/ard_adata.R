@@ -491,6 +491,10 @@
     if (length(thn) && is.na(r$subjects_in) && !is.null(.own_groups(ad, id))) {
       thn <- sub("(page_subjects\\(\"[^\"]*\", \"[^\"]*\")\\)$", "\\1, groups = TRUE)", thn)
     }
+    # (the one record of a subject and test, in each of its treatments)
+    if (length(gk <- .group_keys(ad, id, groups, subj))) {
+      thn <- sub("(?s)^(lab_grade_shift\\(.*)\\)$", paste0("\\1, by = ", .lay(.c_str(gk), width = Inf), ")"), thn, perl = TRUE)
+    }
     joins <- .join_parts(r$join %||% NA, subj)
     # the subject-level columns it takes: those asked for (`add`), and the
     # groups the analyses' denominators count by (their by, strata)

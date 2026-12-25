@@ -135,12 +135,12 @@ missing_level <- function(x, label = "Missing", group = NULL, only = NULL) {
 # parameter, and what to write.
 #   adlb |> lab_grade_shift("high", param = "ALT", keep = ONTRTFL == "Y")
 lab_grade_shift <- function(data, direction, param = NULL, param_var = "PARAMCD", keep = NULL,
-                            grade = "ATOXGR", base_grade = "BTOXGR") {
+                            grade = "ATOXGR", base_grade = "BTOXGR", by = NULL) {
   if (!is.data.frame(data)) stop("lab_grade_shift(): `data` is a data frame.", call. = FALSE)
   if (length(direction) != 1L || !direction %in% c("high", "low")) {
     stop("lab_grade_shift(): `direction` is high or low.", call. = FALSE)
   }
-  need <- c(grade, base_grade, param_var, "USUBJID")
+  need <- c(grade, base_grade, param_var, "USUBJID", by)
   if (any(!need %in% names(data))) {
     stop(sprintf("lab_grade_shift(): the data have no column %s.", paste(setdiff(need, names(data)), collapse = ", ")), call. = FALSE)
   }
@@ -183,11 +183,13 @@ lab_grade_shift <- function(data, direction, param = NULL, param_var = "PARAMCD"
   }
   post <- one(d[[grade]], d[["ANRIND"]], "post-baseline")
   base <- one(d[[base_grade]], d[["BNRIND"]], "baseline")
-  o <- order(d[["USUBJID"]], d[[param_var]], -post, na.last = TRUE)
+  # (`by`: the groups of a subject under several treatments, a record in each)
+  each <- unname(as.list(d[c("USUBJID", param_var, by)]))
+  o <- do.call(order, c(each, list(-post, na.last = TRUE)))
   d <- d[o, , drop = FALSE]
   post <- post[o]
   base <- base[o]
-  top <- !duplicated(data.frame(d[["USUBJID"]], d[[param_var]]))
+  top <- !duplicated(d[c("USUBJID", param_var, by)])
   d <- d[top, , drop = FALSE]
   top_grade <- max(4, post[top], base[top], na.rm = TRUE)
   # (the text the table prints; `keep_levels`: the levels all stay in the
