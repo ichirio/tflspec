@@ -41,7 +41,8 @@
                                            .once_records(utils::modifyList(r, list(by = NA)))))))
   }
   steps <- lapply(.ard_call_steps(res), .ard_step_cl)
-  pre <- c(if (!is.null(res$shown_by)) list(.once_values(r, res$shown_by), .by_shown_step(res$shown_by), .once_records(r)))
+  pre <- c(if (!is.null(res$shown_by)) list(.once_values(r, res$shown_by), .by_shown_step(res$shown_by), .once_records(r)),
+           list(.lsmeans_step(r)))
   c(comment, .data_pipe(name, node, data, steps, pre = pre))
 }
 

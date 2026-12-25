@@ -600,6 +600,8 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
   rows[[length(rows) + 1L]] <- .check_nest_rows(study, adam, setdiff(ids, bad), get_df = get_df)
   # (and a data row's subjects_by, a column of both data, R/check_spec_subjects_by.R)
   rows[[length(rows) + 1L]] <- .check_subjects_by_rows(study, adam, setdiff(ids, bad), get_df = get_df)
+  # (and the groups and the other factors of adjusted means, R/check_spec_lsmeans.R)
+  rows[[length(rows) + 1L]] <- .check_lsmeans_rows(study, adam, setdiff(ids, bad), get_df = get_df)
   # (and a column whose numeric partner is not one to one with it, which
   # order_levels() then leaves in today's order, R/check_spec_partner.R)
   rows[[length(rows) + 1L]] <- .check_partner_rows(study, adam, setdiff(ids, bad), get_df = get_df)

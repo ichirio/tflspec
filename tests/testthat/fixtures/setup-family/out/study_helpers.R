@@ -689,6 +689,39 @@ values_one_group <- function(data, id, by, what = "The Total") {
   data
 }
 
+# The data of a difference of adjusted means (lsmeans_diff), as they are: it is
+# one difference, of two groups; with more of them the function called gives all the
+# pairs in one record, which no cell of a table can take.  Stops then.
+two_groups <- function(data, group, what = "lsmeans_diff") {
+  g <- if (group %in% names(data)) data[[group]] else NULL
+  lv <- if (is.factor(g)) levels(droplevels(g)) else sort(unique(as.character(g[!is.na(g)])))
+  if (length(lv) > 2L) {
+    stop(sprintf(paste0("%s: lsmeans_diff gives one difference, between two groups, and %s has %d here: %s.  For the ",
+                        "difference of each group from a control group use method: regression, with the control ",
+                        "group the first level of %s, and post: in_group_column(\"%s\", \"<control group>\", ",
+                        "\"<the column's variable>\") (a model without an interaction of %s).  Or keep two groups ",
+                        "in the analysis's data."),
+                 what, group, length(lv), paste(lv, collapse = ", "), group, group, group), call. = FALSE)
+  }
+  data
+}
+
+# The data of adjusted means (lsmeans), as they are, with a warning that
+# names the other factors of the model (`others`, those of its variables that
+# are not numbers): the means are averages over their levels.
+means_over <- function(data, group, others, what = "lsmeans") {
+  for (v in intersect(others, names(data))) {
+    x <- data[[v]]
+    lv <- if (is.factor(x)) levels(droplevels(x)) else unique(as.character(x[!is.na(x)]))
+    if (is.numeric(x) || length(lv) < 2L) next
+    warning(sprintf(paste0("%s: the adjusted means of %s are averages over the %d levels of %s (%s), each level with ",
+                           "the same weight: one mean a group, not one for each %s."),
+                    what, group, length(lv), v, paste(c(utils::head(lv, 5L), if (length(lv) > 5L) "..."), collapse = ", "), v),
+            call. = FALSE)
+  }
+  data
+}
+
 # Stops when a table's rows are in the order of all the columns' total and a
 # subject stands in more than one column (BIGN's N_once).
 stop_sorted_twice <- function(ard) {
