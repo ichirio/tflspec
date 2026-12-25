@@ -153,7 +153,7 @@ test_that("table_data: a report whose ARD was never made stops; an empty ARD (no
   b <- tfl_builtin_standards()
   code <- b$code_templates$code[b$code_templates$name == "table_data"]
   d <- withr::local_tempdir()
-  f <- file.path(d, "R-1.rds")
+  f <- file.path(normalizePath(d, "/"), "R-1.rds")
   run <- function() {
     src <- gsub("{ARD_PROGRAM}", "programs/ard/R-1.R", gsub("{ARD}", f, code, fixed = TRUE), fixed = TRUE)
     e <- new.env()

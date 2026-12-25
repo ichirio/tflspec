@@ -317,9 +317,10 @@ test_that("a figure of its own content code calls survfit2() and ggsurvfit() bar
     "rtf <- suppressWarnings(suppressMessages(tfl_run_output(\"F-2\", \".\")))",
     "cat(\"PICT\", any(grepl(\"\\\\pict\", readLines(rtf, warn = FALSE), fixed = TRUE)), \"\\n\")",
     "cat(\"SEARCH\", identical(search(), before), \"\\n\")"), script)
+  # (system2(env = ) is Unix-only)
+  withr::local_envvar(R_LIBS = paste(.libPaths(), collapse = .Platform$path.sep))
   out <- suppressWarnings(system2(file.path(R.home("bin"), "Rscript"), c("--vanilla", shQuote(script)),
-                                  stdout = TRUE, stderr = TRUE,
-                                  env = paste0("R_LIBS=", paste(.libPaths(), collapse = .Platform$path.sep))))
+                                  stdout = TRUE, stderr = TRUE))
   expect_true("PICT TRUE " %in% out, info = paste(out, collapse = "\n"))
   # nothing is attached to the user's session
   expect_true("SEARCH TRUE " %in% out, info = paste(out, collapse = "\n"))

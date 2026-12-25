@@ -27,9 +27,10 @@ test_that("sample_dm_fn's and sample_shift_fn's ARD and content run in a fresh R
     "  p <- suppressWarnings(suppressMessages(tfl_content_run(o, a, study = st)))",
     "  cat(id, if (!is.null(p)) \"RAN\" else \"EMPTY\", \"\\n\")",
     "}"), script)
+  # (system2(env = ) is Unix-only)
+  withr::local_envvar(R_LIBS = paste(.libPaths(), collapse = .Platform$path.sep))
   out <- suppressWarnings(system2(file.path(R.home("bin"), "Rscript"), c("--vanilla", shQuote(script)),
-                                  stdout = TRUE, stderr = TRUE,
-                                  env = paste0("R_LIBS=", paste(.libPaths(), collapse = .Platform$path.sep))))
+                                  stdout = TRUE, stderr = TRUE))
   expect_identical(grep(" (RAN|EMPTY) *$", out, value = TRUE), c("T-DMFN RAN ", "T-SHFN RAN "),
                    info = paste(out, collapse = "\n"))
 })

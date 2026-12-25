@@ -336,6 +336,8 @@ test_that("guard: a file written again in the same second at the same size is re
   skip_if_not_installed("rtfreporter")
   d <- co_study(2L)
   f <- file.path(d, "spec", "outputs", "T-1.yml")
+  # (a whole second: Windows does not put a fraction back exactly)
+  Sys.setFileTime(f, trunc(file.mtime(f)))
   t0 <- file.mtime(f)
   first <- co_programs(d)
   # (one letter changed: the same size; the old modification time put back)
