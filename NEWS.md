@@ -1,5 +1,14 @@
 # tflspec (development version)
 
+* **A template's `figure_style:` reaches its figure's program, a line a
+  setting** (SR0726).  The program of a figure made by a series function
+  (`f_km_fn` and the templates that extend it) wrote the style as an option
+  the figure functions of a program do not read, so a `figure_style:` in such
+  a template changed no picture, in the preview or in the official run; both
+  kinds of figure now write one line a setting that differs from tflspec's own
+  (`tfl_settings$value[...] <- "14"`), not the whole table.  A colors or
+  markers table that differs is written whole.
+
 * **AI requests: the shell sheet first, the TOC as candidates** (0.0.24.9234).
   A request is a shell sheet's (`unit = "sheet"`, the default of
   `tfl_ai_prepare()` / `tfl_ai_write_requests()`): what the sheet writes

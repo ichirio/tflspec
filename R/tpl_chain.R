@@ -280,9 +280,13 @@
 
 # A figure style block as a style definition writes it (`figure_style:`,
 # spec/defaults.yml's form: settings, colors, markers as lists of records;
-# R/fig_style.R .fig_style_study()) as the catalog's tables that differ
-# from tflspec's own (NULL: none).  style_figure holds tflspec's own, so
-# a figure on it differs in none (plan 21.11).
+# R/fig_style.R .fig_style_study()) as what differs from tflspec's own (NULL:
+# none): the settings rows whose value differs (a row tflspec has no row of
+# too), and the colors and markers tables whole when they differ (a palette
+# is read by its name, a marker by its label: no row of them is filled in
+# from tflspec's own, as a settings row is, R/fig_style.R .fs_fill()).
+# style_figure holds tflspec's own, so a figure on it differs in none
+# (plan 21.11).
 .tpl_fig_style_diff <- function(fs) {
   if (!is.list(fs) || !length(fs)) return(NULL)
   .keep_pure("fig_style_diff", fs, function() .tpl_fig_style_diff_now(fs))
@@ -290,7 +294,16 @@
 .tpl_fig_style_diff_now <- function(fs) {
   b <- .fig_style_builtin()
   s <- .fig_style_study(fs)
-  d <- s[vapply(names(s), function(k) !isTRUE(all.equal(s[[k]], b[[k]], check.attributes = FALSE)), NA)]
+  d <- list()
+  for (k in names(s)) {
+    if (!identical(k, "settings")) {
+      if (!isTRUE(all.equal(s[[k]], b[[k]], check.attributes = FALSE))) d[[k]] <- s[[k]]
+      next
+    }
+    at <- match(paste(s$settings$type, s$settings$key), paste(b$settings$type, b$settings$key))
+    same <- !is.na(at) & mapply(identical, s$settings$value, b$settings$value[at])
+    if (!all(same)) d$settings <- `rownames<-`(s$settings[!same, , drop = FALSE], NULL)
+  }
   if (length(d)) d
 }
 

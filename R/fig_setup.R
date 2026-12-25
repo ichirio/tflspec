@@ -136,6 +136,29 @@ tfl_check_fig <- function(plot, levels = NULL, quiet = FALSE) {
   out
 }
 
+# A figure style's difference (R/tpl_chain.R .tpl_fig_style_diff()) as the
+# lines of a program that follow its setup: a line a setting that changes
+# (a row the setup's table has not is added), and a whole colors or markers
+# table that differs.  The lines read as a person would write them.
+.fig_style_set_code <- function(fs) {
+  out <- character()
+  s <- fs$settings
+  if (is.data.frame(s) && nrow(s)) {
+    known <- paste(s$type, s$key) %in% paste(.fig_style_builtin()$settings$type, .fig_style_builtin()$settings$key)
+    out <- vapply(seq_len(nrow(s)), function(i) {
+      ty <- if (is.na(s$type[i])) "is.na(tfl_settings$type)" else paste0("tfl_settings$type %in% ", q(s$type[i]))
+      if (known[i]) {
+        paste0("tfl_settings$value[tfl_settings$key %in% ", q(s$key[i]), " & ", ty, "] <- ", q(s$value[i]))
+      } else {
+        paste0("tfl_settings[nrow(tfl_settings) + 1L, c(\"type\", \"key\", \"value\")] <- list(",
+               q(s$type[i]), ", ", q(s$key[i]), ", ", q(s$value[i]), ")")
+      }
+    }, "")
+  }
+  rest <- fs[setdiff(names(fs), "settings")]
+  c(out, if (length(rest)) unlist(.fig_style_code(rest), use.names = FALSE))
+}
+
 # The setup script run into `env` for tflspec's own use: the style option it
 # sets is put back, so a call does not change the session's options.
 .fig_setup_eval <- function(env, style = tfl_fig_style()) {
