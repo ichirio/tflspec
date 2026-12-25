@@ -388,6 +388,51 @@ summary.tfl_review <- function(object, ...) {
   trimws(sub("=.*$", "", d))
 }
 
+# What the R of a data row's `then:` makes (SR for the data check, A01): the
+# columns its steps add, and whether a step is one the review cannot read.  A
+# pipe of `mutate()` (the names it gives are columns) and of the steps that
+# keep every column (`filter`, `arrange`, `distinct`, `slice*`, `group_by`,
+# `ungroup`) is read; any other step (a helper function, `select`, `rename`,
+# `transmute`, a join, a block) is unknown: the analyses on the data are then
+# left out of the check against the data, as with `code:`, never reported
+# for a column the R may make.
+.then_made <- function(txt) {
+  txt <- as.character(txt)[1L]
+  if (is.na(txt) || !nzchar(trimws(txt))) return(list(made = character(), unknown = FALSE))
+  e <- tryCatch(parse(text = txt, keep.source = FALSE), error = function(err) NULL)
+  if (is.null(e) || length(e) != 1L) return(list(made = character(), unknown = TRUE))
+  keep <- c("filter", "arrange", "distinct", "slice", "slice_head", "slice_tail", "slice_min",
+            "slice_max", "slice_sample", "group_by", "ungroup")
+  made <- character()
+  unknown <- FALSE
+  x <- e[[1L]]
+  repeat {
+    if (is.symbol(x)) break
+    if (!is.call(x)) { unknown <- TRUE; break }
+    f <- x[[1L]]
+    fn <- if (is.symbol(f)) as.character(f) else if (is.call(f) && length(f) == 3L &&
+              as.character(f[[1L]]) %in% c("::", ":::")) paste0(as.character(f[[2L]]), "::", as.character(f[[3L]]))
+    else NA_character_
+    fn <- sub("^dplyr::", "", fn)
+    if (is.na(fn) || length(x) < 2L || !(fn %in% c("mutate", keep))) { unknown <- TRUE; break }
+    if (fn == "mutate") {
+      nm <- names(x)[-1L]
+      nm <- if (is.null(nm)) character() else nm[nzchar(nm)]
+      if (any(nm %in% c(".by", ".keep", ".before", ".after"))) { unknown <- TRUE; break }
+      made <- c(made, nm)
+    }
+    # (the data the step takes: its first argument, when that has no name and
+    # is a name or a call of a function; a pipe's continuation has none, and
+    # the first argument of `filter(AVAL > 0)` is an operator's condition)
+    nms <- names(x)
+    nxt <- if (is.null(nms) || !nzchar(nms[2L])) x[[2L]]
+    if (is.null(nxt) || is.symbol(nxt)) break
+    if (is.call(nxt) && is.symbol(nxt[[1L]]) && !grepl("^[A-Za-z.]", as.character(nxt[[1L]]))) break
+    x <- nxt
+  }
+  list(made = unique(made), unknown = unknown)
+}
+
 # What analysis `i` of `a` (flat) reads: its dataset, analysis set, every
 # condition on the way (one text) and the columns made on the way (derive,
 # add); NULL when its data is made by code
@@ -401,11 +446,16 @@ summary.tfl_review <- function(object, ...) {
     if (is.null(ch)) return(NULL)
     rows <- ad[match(ch, ad$data_id), , drop = FALSE]
     if (any(!is.na(rows$code %||% NA))) return(NULL)
+    # (the R each row runs after it, `then:`: the columns its mutate() makes;
+    # a step that cannot be read leaves the analysis out)
+    th <- lapply(rows[["then"]] %||% rep(NA_character_, nrow(rows)), .then_made)
+    if (any(vapply(th, function(z) z$unknown, NA))) return(NULL)
     ds <- .adata_dataset(ad, dcol)
     pop <- .adata_pop(ad, dcol)
     wh <- c(rows$where, a$where[i])
     extra <- c(.derive_names(rows$derive), .join_names(rows[["join"]]),
-               unlist(lapply(rows$add, .split_bar)), pop_derive(pop))
+               unlist(lapply(rows$add, .split_bar)), pop_derive(pop),
+               unlist(lapply(th, function(z) z$made)))
   } else {
     ds <- a$dataset[i]
     pop <- a$population_id[i]
@@ -599,15 +649,17 @@ summary.tfl_review <- function(object, ...) {
   def <- tryCatch(.template_read(nm[1L], dir), error = function(e) NULL)
   if (is.null(def)) def <- tryCatch(.template_read(nm[1L]), error = function(e) NULL)
   if (is.null(def)) return(character())
-  # (the parameters' descriptions are prose, not names the template writes)
-  def$params <- NULL
+  # (the parameters' descriptions are prose, not names the template writes:
+  # of a parameter only its default is)
+  def$params <- lapply(def$params, function(p) p[["default"]])
   out <- character()
   walk <- function(z) {
     if (is.list(z)) {
       out <<- c(out, names(z))
       for (e in z) walk(e)
     } else if (is.character(z)) {
-      out <<- c(out, z)
+      # (and the `{name}` a text holds: a row's label `{USUBJID}`)
+      out <<- c(out, z, unlist(regmatches(z, gregexpr("(?<=\\{)[A-Za-z.][A-Za-z0-9._]*(?=\\})", z, perl = TRUE))))
     }
   }
   walk(unclass(def))
@@ -716,12 +768,18 @@ summary.tfl_review <- function(object, ...) {
     # (what the report's analyses group by and analyse, as the program has
     # it: the nested calls, the conditions' ids, the names a post names)
     seen_names <- have$names
+    # (the names the report's template writes itself, SR1510)
+    tpl_own <- .review_template_names(tpl_of, o)
     asked <- unique(unlist(lapply(a$statistics, .split_bar)))
     # T01: a column / row key no analysis groups by or analyses
     if (!opaque && nrow(tb)) {
       for (role in c("cols", "rows")) {
         role_keys <- if (more) plan_of()[[role]] else .role_keys(tb[[role]][1L])
         for (k in setdiff(role_keys, seen_names)) {
+          # (a key that is the template's own, or whose `{name}`s are: a
+          # subject's row from a data row, `~ "{USUBJID}"`)
+          kn <- unlist(regmatches(k, gregexpr("(?<=\\{)[A-Za-z.][A-Za-z0-9._]*(?=\\})", k, perl = TRUE)))
+          if (k %in% tpl_own || (length(kn) && all(kn %in% tpl_own))) next
           add(.rv("T01", o, "tables", "", role, args = c(role, k, o)))
         }
       }
@@ -729,7 +787,6 @@ summary.tfl_review <- function(object, ...) {
     if (!opaque) {
       # T02: a variables row for a variable not analysed nor grouped by
       vr <- sp$variables[sp$variables$output_id %in% o, , drop = FALSE]
-      tpl_own <- .review_template_names(tpl_of, o)
       for (v in setdiff(vr$variable, c(seen_names, tpl_own))) {
         add(.rv("T02", o, "variables", v, "variable", args = c(v, o)))
       }
