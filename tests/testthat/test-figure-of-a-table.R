@@ -68,8 +68,10 @@ test_that("F-14-2-2 is made by tfl_run_output() and tfl_check_spec(build = TRUE)
   # the same page from the source's saved ARD
   suppressMessages(tfl_build_ard(st, dir = d, output_id = "T-14-2-2", save = TRUE))
   rtf2 <- suppressWarnings(suppressMessages(tfl_run_output("F-14-2-2", dir = d)))
-  strip <- function(f) gsub("[0-9]{4}-[0-9]{2}-[0-9]{2}[ T][0-9:]+", "", rawToChar(readBin(f, "raw", file.size(f))))
-  expect_identical(nchar(strip(rtf1)), nchar(strip(rtf2)))
+  # (the page's text itself; its footer holds the program's path and the time)
+  strip <- function(f) sub("\\{\\\\footer.*$", "", paste(readLines(f, warn = FALSE), collapse = "\n"))
+  expect_gt(nchar(strip(rtf1)), 1000L)
+  expect_identical(strip(rtf1), strip(rtf2))
 })
 
 test_that("the source report missing, or stopping, is named", {
