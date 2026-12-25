@@ -14,7 +14,13 @@ tfl_review_spec(
 }
 \arguments{
 \item{spec}{The table definition: a \code{\link[=tfl_table_spec]{tfl_table_spec()}} or a list of its
-sheets (\code{tables}, \code{variables}, \code{cells} ...).}
+sheets (\code{tables}, \code{variables}, \code{cells} ...).  A list may have one more
+element, \verb{_templates} (\code{output_id}, \code{template}: the template each report
+was expanded from; \code{\link[=tfl_sheets_from_spec]{tfl_sheets_from_spec()}} with \code{templates = "expand"}
+makes it), a \code{\link[=tfl_table_spec]{tfl_table_spec()}} the same table as its attribute
+\code{"templates"}: the rules T02 and T04 then say nothing of a name that
+stands in the report's template itself, whether or not its block is on.
+Without it every row is judged.}
 
 \item{ard}{The ARD definition: a \code{\link[=tfl_ard_spec]{tfl_ard_spec()}} or a list of its five
 sheets.}
