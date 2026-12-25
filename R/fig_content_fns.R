@@ -54,7 +54,18 @@
                  "axis_title_width"),
       titles = "x_label",
       null = "axis_title_width",
-      check = .forest_hr_check))
+      check = .forest_hr_check),
+    rate_plot = list(
+      fn = "rate_plot",
+      model = NULL,
+      params = c("row_var", "row_ids", "row_labels", "ref_group", "compare", "sort", "max_rows", "heading",
+                 "n_by_arm", "risk_diff_text", "risk_diff_cell", "risk_diff_header", "rate_label",
+                 "risk_diff_label", "favours", "rate_max", "rate_breaks", "risk_diff_min",
+                 "risk_diff_max", "risk_diff_breaks", "widths", "axis_title_width", "colours",
+                 "shapes", "legend_position", "legend_title", "legend_n", "conf_level", "empty_text"),
+      titles = c("rate_label", "risk_diff_label"),
+      null = "axis_title_width",
+      check = .rate_plot_check))
 }
 
 # forest_hr()'s rules on its params' values (.fig_content_table() `check`)
@@ -728,43 +739,18 @@ forest_hr <- function(ard, params = list(), codelists = NULL) {
   o <- pp_default_options("forest")
   opt <- function(k, d) { x <- o[[k]]; if (is.null(x) || identical(x, "")) d else x }
   base_size <- as.numeric(opt("base_size", 10))
-  shape <- pp_shape_code(opt("point_shape", "solid_square"))
   line_width <- as.numeric(opt("line_width", 0.5))
-  g <- ggplot2::ggplot(pts, ggplot2::aes(x = .data$estimate, y = .data$y)) +
-    ggplot2::geom_vline(xintercept = 1, linetype = opt("ref_linetype", "dashed"),
-                        colour = opt("ref_line_colour", "grey50"),
-                        linewidth = as.numeric(opt("ref_line_width", 0.5))) +
-    (if (length(p$ref_x)) {
-      ggplot2::geom_vline(xintercept = p$ref_x, linetype = opt("ref_linetype", "dashed"),
-                          colour = opt("ref_line_colour", "grey50"),
-                          linewidth = as.numeric(opt("ref_line_width", 0.5)))
-    }) +
-    ggplot2::geom_errorbar(ggplot2::aes(xmin = .data$conf.low, xmax = .data$conf.high),
-                           orientation = "y", width = as.numeric(opt("errorbar_width", 0.25)),
-                           linewidth = line_width, na.rm = TRUE)
-  g <- g + if (isTRUE(p$size_by_n)) {
-    ggplot2::geom_point(ggplot2::aes(size = .data$n_obs), shape = shape, na.rm = TRUE)
-  } else {
-    ggplot2::geom_point(shape = shape, size = as.numeric(opt("point_size", 2.5)), na.rm = TRUE)
-  }
-  if (isTRUE(p$size_by_n)) g <- g + ggplot2::scale_size_area(max_size = 4, guide = "none")
-  if (!is.null(p$favours)) {
-    g <- g + ggplot2::annotate("text", x = c(1, 1), y = -0.3,
-                               label = paste0(c("", "  "), p$favours, c("  ", "")),
-                               hjust = c(1, 0), size = base_size / ggplot2::.pt * 0.8)
-  }
+  g <- .fig_interval_layers(ggplot2::ggplot(pts, ggplot2::aes(x = .data$estimate, y = .data$y)),
+                            pts, ref = 1, opt = opt, size_by_n = p$size_by_n, ref_more = p$ref_x)
+  if (!is.null(p$favours)) g <- g + .fig_favours_layer(p$favours, 1, -0.3, base_size)
   # the x axis even about 1 (log): the favours' labels a half each; an end
   # given, the panel ends there (the other end its mirror), and an interval
   # that goes beyond has an arrow at that end
   m <- max(abs(log(c(pts$conf.low, pts$conf.high, p$x_breaks, 0.5, 2))), na.rm = TRUE) * 1.05
   given <- .forest_hr_limits(p$x_min, p$x_max)
   lim <- given %||% lim_all %||% exp(c(-m, m))
-  ends <- .forest_hr_arrows(pts, lim)
-  if (nrow(ends)) {
-    g <- g + ggplot2::geom_segment(ggplot2::aes(x = .data$x, xend = .data$xend, y = .data$y, yend = .data$y),
-                                   data = ends, inherit.aes = FALSE, linewidth = line_width,
-                                   arrow = grid::arrow(length = grid::unit(2, "mm")))
-  }
+  ends <- .fig_interval_arrows(pts, lim, log = TRUE)
+  if (nrow(ends)) g <- g + .fig_arrow_layer(ends, line_width)
   g +
     ggplot2::scale_x_log10(breaks = p$x_breaks %||% ggplot2::waiver(), limits = lim,
                            oob = function(x, ...) x,
@@ -777,9 +763,8 @@ forest_hr <- function(ard, params = list(), codelists = NULL) {
                                                              name = NULL)) +
     ggplot2::labs(x = .fig_wrap_title(p$x_label %||% paste("Hazard Ratio", ci), w), y = NULL) +
     .fig_fn_theme(opt("theme", "boxed"), base_size) +
-    ggplot2::theme(axis.text.y.left = ggplot2::element_text(hjust = 0),
-                   axis.text.y.right = ggplot2::element_text(hjust = 0, family = "mono"),
-                   axis.ticks.y = ggplot2::element_blank(),
+    .fig_result_text_theme() +
+    ggplot2::theme(axis.ticks.y = ggplot2::element_blank(),
                    legend.position = "none") +
     (if (!is.null(title)) {
       list(ggplot2::labs(title = title),
@@ -875,38 +860,16 @@ forest_hr <- function(ard, params = list(), codelists = NULL) {
       if (hd) bquote(bold(.(l))) else if (startsWith(l, " ")) bquote(phantom("MM") * .(trimws(l))) else l
     }, ax$left, ax$head))
   } else ax$left
-  g <- ggplot2::ggplot(pts, ggplot2::aes(x = .data$estimate, y = .data$y, colour = .data$comparison,
-                                         shape = .data$comparison)) +
-    ggplot2::geom_vline(xintercept = 1, linetype = opt("ref_linetype", "dashed"),
-                        colour = opt("ref_line_colour", "grey50"),
-                        linewidth = as.numeric(opt("ref_line_width", 0.5))) +
-    (if (length(p$ref_x)) {
-      ggplot2::geom_vline(xintercept = p$ref_x, linetype = opt("ref_linetype", "dashed"),
-                          colour = opt("ref_line_colour", "grey50"),
-                          linewidth = as.numeric(opt("ref_line_width", 0.5)))
-    }) +
-    ggplot2::geom_errorbar(ggplot2::aes(xmin = .data$conf.low, xmax = .data$conf.high),
-                           orientation = "y", width = as.numeric(opt("errorbar_width", 0.25)),
-                           linewidth = line_width, na.rm = TRUE)
-  g <- g + if (isTRUE(p$size_by_n)) {
-    ggplot2::geom_point(ggplot2::aes(size = .data$n_obs), na.rm = TRUE)
-  } else {
-    ggplot2::geom_point(size = as.numeric(opt("point_size", 2.5)), na.rm = TRUE)
-  }
-  if (isTRUE(p$size_by_n)) g <- g + ggplot2::scale_size_area(max_size = 4, guide = "none")
-  base_size_fav <- base_size / ggplot2::.pt * 0.8
-  if (!is.null(p$favours)) {
-    g <- g + ggplot2::annotate("text", x = c(1, 1), y = -0.3, label = paste0(c("", "  "), p$favours, c("  ", "")),
-                               hjust = c(1, 0), size = base_size_fav, colour = "black")
-  }
+  # (the common drawing: a colour and a shape for each comparison, by `grp`)
+  pts$grp <- pts$comparison
+  g <- .fig_interval_layers(ggplot2::ggplot(pts, ggplot2::aes(x = .data$estimate, y = .data$y)),
+                            pts, ref = 1, opt = opt, size_by_n = p$size_by_n, ref_more = p$ref_x, by_group = TRUE)
+  if (!is.null(p$favours)) g <- g + .fig_favours_layer(p$favours, 1, -0.3, base_size)
   given <- .forest_hr_limits(p$x_min, p$x_max)
-  ends <- .forest_hr_arrows(pts, lim)
-  if (nrow(ends)) {
-    ends$comparison <- pts$comparison[match(ends$y, pts$y)]
-    g <- g + ggplot2::geom_segment(ggplot2::aes(x = .data$x, xend = .data$xend, y = .data$y, yend = .data$y),
-                                   data = ends, inherit.aes = FALSE, linewidth = line_width,
-                                   arrow = grid::arrow(length = grid::unit(2, "mm")))
-  }
+  ends <- .fig_interval_arrows(pts, lim, log = TRUE)
+  # (an arrow is black here, as the forest plot has always drawn it)
+  ends$grp <- NULL
+  if (nrow(ends)) g <- g + .fig_arrow_layer(ends, line_width)
   g +
     ggplot2::scale_colour_manual(values = pal, name = NULL) +
     ggplot2::scale_shape_manual(values = shapes, name = NULL) +
@@ -921,23 +884,9 @@ forest_hr <- function(ard, params = list(), codelists = NULL) {
                                                              name = NULL)) +
     ggplot2::labs(x = .fig_wrap_title(p$x_label %||% paste("Hazard Ratio", ci), w), y = NULL) +
     .fig_fn_theme(opt("theme", "boxed"), base_size) +
-    ggplot2::theme(axis.text.y.left = ggplot2::element_text(hjust = 0),
-                   axis.text.y.right = ggplot2::element_text(hjust = 0, family = "mono"),
-                   axis.ticks.y = ggplot2::element_blank(),
+    .fig_result_text_theme() +
+    ggplot2::theme(axis.ticks.y = ggplot2::element_blank(),
                    legend.position = "bottom")
-}
-
-
-# The arrows of the intervals that go beyond the axis's ends `lim`: a row
-# each, the last 4% of the axis (log) up to the end (an interval that is
-# wholly beyond an end is its arrow alone)
-.forest_hr_arrows <- function(rows, lim) {
-  d <- (log(lim[[2L]]) - log(lim[[1L]])) * 0.04
-  low <- which(rows$conf.low < lim[[1L]])
-  high <- which(rows$conf.high > lim[[2L]])
-  data.frame(y = rows$y[c(low, high)],
-             x = rep(c(lim[[1L]] * exp(d), lim[[2L]] * exp(-d)), c(length(low), length(high))),
-             xend = rep(lim, c(length(low), length(high))))
 }
 
 # A number as text with `digits` decimals, rounded by the study's rule
@@ -1086,7 +1035,7 @@ forest_hr <- function(ard, params = list(), codelists = NULL) {
     pieces[[length(pieces) + 1L]] <- r
   }
   rows <- do.call(rbind, pieces)
-  rows$y <- rev(seq_len(nrow(rows)))
+  rows$y <- .fig_row_y(nrow(rows))
   rownames(rows) <- NULL
   # the text columns at the right, each as wide as its widest (a mono font):
   # N, each n_by_arm arm's events/subjects, the hazard ratio (95% CI)
@@ -1094,13 +1043,13 @@ forest_hr <- function(ard, params = list(), codelists = NULL) {
             stats::setNames(lapply(arm_cols, function(k) ifelse(rows$head, "", rows[[k]])),
                             if (length(n_by_arm)) paste(n_by_arm, "E/N") else character()),
             stats::setNames(list(rows$txt), hr_header))
-  pad <- function(x, w) formatC(x, width = -w)
-  w <- vapply(names(cols), function(k) max(nchar(c(k, cols[[k]]))), 0)
-  # (`pad_to`: the columns' widths of the other comparisons, so that all
-  # are as wide as the widest)
-  if (length(pad_to) == length(w)) w <- pmax(w, pad_to)
-  rows$txt <- do.call(paste, c(Map(pad, cols, w), sep = "  "))
-  attr(rows, "heading") <- paste(unlist(Map(pad, names(cols), w)), collapse = "  ")
-  attr(rows, "widths") <- unname(w)
+  # (`pad_to`: the columns' widths of the other comparisons, so that all are
+  # as wide as the widest)
+  # (the digits line up: a whole part right-aligned, the decimals under each other)
+  cols <- lapply(cols, .fig_digit_pad)
+  txt <- .fig_text_columns(cols, pad_to)
+  rows$txt <- txt$rows
+  attr(rows, "heading") <- txt$heading
+  attr(rows, "widths") <- txt$widths
   rows
 }

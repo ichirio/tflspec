@@ -81,8 +81,8 @@ tfl_fig_setup_code <- function(style = tfl_fig_style(), date = Sys.Date()) {
     "",
     # (the figure functions a report's `figure:` calls, and what they use:
     # tflspec's own, written here; their style is the tables above, 6-2-7)
-    .fn_defs_lines(c("km_curves", "forest_hr", "tfl_km_summary", "ggplot_add.tfl_km_below", "widthDetails.tfl_kms_frame", "heightDetails.tfl_kms_frame",
-                     "makeContent.tfl_kms_frame", "tfl_legend_n", "tfl_code_labels", "tfl_group_keys", "tfl_scatter_points"),
+    .fn_defs_lines(c("km_curves", "forest_hr", "rate_plot", "tfl_km_summary", "ggplot_add.tfl_km_below", "widthDetails.tfl_kms_frame", "heightDetails.tfl_kms_frame",
+                     "makeContent.tfl_kms_frame", "tfl_legend_n", "tfl_code_labels", "tfl_group_keys", "tfl_scatter_points", .fig_page_fns),
                    shims = list(tfl_fig_style = c(
       "function() list(",
       "  settings = tfl_settings,",
@@ -95,6 +95,9 @@ tfl_fig_setup_code <- function(style = tfl_fig_style(), date = Sys.Date()) {
       "    stringsAsFactors = FALSE),",
       "  markers = tfl_markers)")))))
 }
+
+# the pagination functions a generated figure program calls (R/fig_paginate.R)
+.fig_page_fns <- c("fig_paginate", "fig_page_split", "fig_page_y", "fig_rtfplots", "fig_save_pages")
 
 #' @rdname tfl_fig_setup_code
 #' @export
