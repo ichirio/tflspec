@@ -341,7 +341,10 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
       removed <- c(removed, p)
     }
     if (!is.null(val)) attr(val, "fixed") <- attr(val, "origin") <- attr(val, "origins") <- NULL
-    .tr_one_value(val, defs$type[[i]], defs$values[[i]], p, o, template, who)
+    # (a pick that takes a value of its own beside its listed words -- free, not an enum -- is not
+    # held to the list: min_pct_in's group name)
+    own_ok <- isTRUE(defs$free[[i]]) && !startsWith(defs$type[[i]] %||% "", "enum[")
+    .tr_one_value(val, defs$type[[i]], if (!own_ok) defs$values[[i]], p, o, template, who)
     # (a number outside min: / max: of the definition, 1-8-18)
     .tr_range_value(val, defs$min[i], defs$max[i], p, o, template, who)
     .tr_rows_enum(val, tpl$params[[p]][["columns"]], p, o, template, who,
@@ -1254,7 +1257,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   words <- .arg_enum_values(type)
   if (is.null(names(val)) && (length(val) != 1L || is.list(val))) {
     stop(who, ": ", template, "'s ", p, " is one word for every variable (`", p, ": ", words[1L],
-         "`), or a word by variable (`", p, ": {<variable>: ", words[length(words)], "}`); ", from,
+         "`), or a word by variable (`", p, ": {<variable>: ", if ("levels" %in% words) "levels" else words[length(words)], "}`); ", from,
          " gives a list of ", length(val), ".", call. = FALSE)
   }
   for (i in seq_along(val)) {
