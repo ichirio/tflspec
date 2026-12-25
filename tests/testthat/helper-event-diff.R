@@ -53,13 +53,13 @@ ed_hand <- function(d, ref, cmp, sex = NULL) {
 # t_hierarchy), its ARD, its RTF text and its resolved code SPEC.  `by_codes`: the
 # groups of TRT01A's code list; `extra`: more lines under `template:`.
 ed_run <- function(extra = character(), by_codes = c("P", "A", "B"), template = "t_event",
-                   where = NULL, events = NULL, dir = withr::local_tempdir(.local_envir = parent.frame())) {
+                   where = NULL, events = NULL, labels = NULL, dir = withr::local_tempdir(.local_envir = parent.frame())) {
   d <- ed_data()
   dir.create(file.path(dir, "adam"), recursive = TRUE)
   for (x in c("adsl", "adae")) haven::write_xpt(d[[x]], file.path(dir, "adam", paste0(x, ".xpt")))
   .test_study_init(dir, adam = "adam", study_id = "ED-1")
   copy_series_templates(dir, series = "tflspec_v1")
-  labs <- c(P = "Placebo", A = "Drug X", B = "Drug Y")[by_codes]  # (none: no code list)
+  labs <- labels %||% c(P = "Placebo", A = "Drug X", B = "Drug Y")[by_codes]  # (none: no code list)
   y <- c("id: T-1", "kind: table", "label: Subjects", if (length(by_codes)) c("codelists:", "  TRT01A:",
          sprintf("    - {value: %s, label: %s}", names(labs), labs)),
          "template:", paste0("  name: tflspec_v1/", template), "  population: !unset", "  by: [TRT01A]",
@@ -102,4 +102,15 @@ ed_head <- function(spec) {
   h <- Filter(function(z) !is.null(z$plan_col_header), cards)[[1L]]$plan_col_header$header
   h <- Filter(function(z) grepl("Risk difference", z$text %||% ""), h)
   lapply(h, function(z) z[c("cols", "text")])
+}
+
+# The header cells of a run's RTF: the groups' (the cells with an N) and the difference columns' (the cells
+# that say "Risk difference"), each in the order the page prints them, the text of its first line
+ed_head_cells <- function(rtf) {
+  row <- grep("n \\(%\\)", strsplit(rtf, "\\trowd", fixed = TRUE)[[1L]], value = TRUE)[1L]
+  cells <- strsplit(row, "\\cell", fixed = TRUE)[[1L]]
+  cells <- trimws(sub("^.*\\\\ri0 ", "", cells))
+  first <- sub("\\\\line.*$", "", cells)
+  list(groups = first[grepl("(N=", cells, fixed = TRUE)],
+       pairs = first[grepl("Risk difference", cells, fixed = TRUE)])
 }

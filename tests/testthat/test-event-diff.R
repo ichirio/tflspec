@@ -145,3 +145,42 @@ test_that("SR1276: with no record at all t_event prints the empty text; records 
   rw <- ed_run(c("  where: !r TRTEMFL == \"NO\"", "  empty_text: Nothing to show."))
   expect_true(grepl("Nothing to show.", rw$rtf, fixed = TRUE))
 })
+
+test_that("SR1464 SR1483 t_event: the difference columns follow the group columns -- the report's list in another order, with labels, a planned group nobody has", {
+  ed_skip()
+  ref <- "  ref_group: P"
+  agree <- function(h, ref_name, order = NULL) {
+    others <- setdiff(h$groups, ref_name)
+    expect_equal(h$pairs, paste(order %||% others, "vs", ref_name))
+  }
+  # (the report's list in another order: the columns in it, the pairs after it, compare not written)
+  r1 <- ed_run(ref, by_codes = c("B", "P", "A"))
+  h <- ed_head_cells(r1$rtf)
+  expect_equal(h$groups, c("Drug Y", "Placebo", "Drug X"))
+  agree(h, "Placebo")
+  # (labels: the columns show them and the pairs name the same)
+  lab <- c(P = "Control", A = "High dose", B = "Low dose")
+  r2 <- ed_run(ref, labels = lab)
+  h <- ed_head_cells(r2$rtf)
+  expect_equal(h$groups, c("Control", "High dose", "Low dose"))
+  agree(h, "Control")
+  # (compare written in another order than the groups: its order holds, the names are the columns')
+  r3 <- ed_run(c(ref, "  compare: [B, A]"), labels = lab)
+  h <- ed_head_cells(r3$rtf)
+  expect_equal(h$groups, c("Control", "High dose", "Low dose"))
+  agree(h, "Control", order = c("Low dose", "High dose"))
+  # (a group the list plans that nobody has: its column stands, its difference cells are a dash, no stop)
+  r4 <- ed_run(ref, by_codes = c("P", "A", "B", "Z"), labels = c(P = "Placebo", A = "Drug X", B = "Drug Y", Z = "Drug Z"))
+  h <- ed_head_cells(r4$rtf)
+  expect_equal(h$groups, c("Placebo", "Drug X", "Drug Y", "Drug Z"))
+  agree(h, "Placebo")
+  expect_true(grepl("\\qc\\li0\\ri0 -\\cell", r4$rtf, fixed = TRUE))
+  # (the same for t_hierarchy: the two templates agree on the pairs)
+  r5 <- ed_run(ref, by_codes = c("B", "P", "A"), template = "t_hierarchy")
+  expect_equal(ed_head_cells(r5$rtf), ed_head_cells(r1$rtf))
+})
+
+test_that("SR1464 SR1483 t_event: three groups, no compare and no code list of the report's: the program stops and says the line to write", {
+  ed_skip()
+  expect_error(ed_run("  ref_group: P", by_codes = character()), "Write the line `compare: \\[(A, B|B, A)\\]`")
+})
