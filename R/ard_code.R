@@ -2188,14 +2188,22 @@
           .any_record_whole_set(x$analysis_data, x$populations, .data_col(r))) base <- .data_col(r)
     }
     mark <- sprintf("dplyr::mutate(%s = %s %%in%% %s$%s)", flag, subj, data, subj)
+    # (a subject under several treatments: in a group only by that group's
+    # records; the Total, without the group, by any of them)
+    gk <- .group_keys(x$analysis_data, .data_col(r), .split_bar(r$by), subj)
+    mark_group <- if (length(gk)) {
+      k <- c(subj, gk)
+      sprintf("dplyr::mutate(%s = paste(%s) %%in%% paste(%s))", flag, paste(k, collapse = ", "),
+              paste0(data, "$", k, collapse = ", "))
+    }
     # (an item's Total call, of a report whose subjects may stand in several
     # groups: each subject once, R/ard_own_groups.R)
     shown <- r[["shown_by"]]
     if (!is.null(.ctx("once")) && !is.null(shown) && !is.na(shown)) {
-      return(c(comment, .pipe_code(name, base, c(list(mark, .by_shown_step(shown, den = TRUE)),
+      return(c(comment, .pipe_code(name, base, c(list(mark_group %||% mark, .by_shown_step(shown, den = TRUE)),
                                                  list(.den_by_shown(node, shown)), steps))))
     }
-    if (!total) return(c(comment, .pipe_code(name, base, c(list(mark), list(node), steps))))
+    if (!total) return(c(comment, .pipe_code(name, base, c(list(mark_group %||% mark), list(node), steps))))
     # with the Total column: the subjects flagged first, then counted by
     # the groups and without them, bound
     flagged <- paste0(name, "_subjects")
@@ -2205,7 +2213,7 @@
     }
     return(c(comment, .pipe_code(flagged, base, list(mark)),
              .pipe_code(name, .cl("dplyr::bind_rows", list(
-               on(node), on(.den_by_shown(node0, r$by), .by_shown_step(r$by, den = TRUE)))), steps)))
+               on(node, mark_group), on(.den_by_shown(node0, r$by), .by_shown_step(r$by, den = TRUE)))), steps)))
   }
   if (identical(form, "code")) {
     # the SPEC's code, its `data` and `population` the program's
