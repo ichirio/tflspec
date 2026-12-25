@@ -58,8 +58,8 @@ params:
     default: ~
     description: "A variable's rows under one level of another, {nested variable: {parent variable: level}}.  Empty: the reasons (DCTREAS, DCSREAS) under the DISCONTINUED row of their status, for the blocks that are in the table."
     help:
-      en: "A variable's rows under one level of another, {nested variable: {parent variable: level}}.  Empty: the reasons (DCTREAS, DCSREAS) under the DISCONTINUED row of their status, for the blocks that are in the table.  Written, the level is the row as the table prints it."
-      ja: "ある変数の行を別の変数の 1 つの水準の下に入れる指定。空の時は、表にあるブロックの理由（DCTREAS、DCSREAS）を、それぞれの状況の DISCONTINUED の行の下に入れる。書く時の水準は、表に出る文字。"
+      en: "A variable's rows under one level of another, {nested variable: {parent variable: level}}.  Empty: the reasons (DCTREAS, DCSREAS) under the DISCONTINUED row of their status, for the blocks that are in the table.  Written, the level is the row as the table prints it.  The default reads the study's code lists: a label written only in the report's own codelists: is not seen (write nest, or put the list in the study's defaults)."
+      ja: "ある変数の行を別の変数の 1 つの水準の下に入れる指定。空の時は、表にあるブロックの理由（DCTREAS、DCSREAS）を、それぞれの状況の DISCONTINUED の行の下に入れる。書く時の水準は、表に出る文字。既定の入れ子は試験のコードリストを読むので、報告書の codelists: だけに書いたラベルは見えない（nest を書くか、試験の defaults にリストを置く）。"
 derive:
   # (the reasons under the Discontinued row of their status, for the blocks the
   # table has: a block the report leaves out leaves no trace, no empty heading;
