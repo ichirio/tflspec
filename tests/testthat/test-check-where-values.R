@@ -44,7 +44,7 @@ wv_skip <- function() {
   for (p in c("haven", "cards")) skip_if_not_installed(p)
 }
 
-test_that("SR1497 a report's own event condition with a value the data lacks is one warning with its fields", {
+test_that("SR1497, SR1506 a report's own event condition with a value the data lacks is one warning with its fields", {
   wv_skip()
   d <- wv_study(withr::local_tempdir())
   wv_report(d)
@@ -58,6 +58,7 @@ test_that("SR1497 a report's own event condition with a value the data lacks is 
   expect_identical(nrow(f), 1L)
   expect_identical(f$output_id, "T-1")
   expect_identical(f$level, "check")
+  expect_identical(f$rule, "K36")
   # the step, the row's id, the key, then the values: the variable, the unknown ones, the ones there are
   expect_identical(f$sheet, "analyses")
   expect_identical(f$row, "EVT")
@@ -79,7 +80,7 @@ test_that("SR1497 a report's own event condition with a value the data lacks is 
   expect_identical(nrow(wv_findings(d, data = FALSE)), 0L)
 })
 
-test_that("SR1497 a data row's own condition is found in the data step, key where", {
+test_that("SR1497, SR1506 a data row's own condition is found in the data step, key where", {
   wv_skip()
   d <- wv_study(withr::local_tempdir())
   wv_report(d, where = "TRTEMFL == \"Y\" & AEREL != \"POSSIBLE\"", events = "    - {id: ANY, label: Any TEAE}")
@@ -91,7 +92,7 @@ test_that("SR1497 a data row's own condition is found in the data step, key wher
   expect_identical(f$args[[1L]][1:2], c("AEREL != \"POSSIBLE\"", "AEREL"))
 })
 
-test_that("SR1497 a template's default condition is said too, with its key", {
+test_that("SR1497, SR1506 a template's default condition is said too, with its key", {
   wv_skip()
   d <- wv_study(withr::local_tempdir(), flag_default = TRUE)
   wv_report(d, events = "    - {id: ANY, label: Any TEAE}")
@@ -103,7 +104,7 @@ test_that("SR1497 a template's default condition is said too, with its key", {
   expect_match(f$message, "T-1|the data and the code list of AEREL", fixed = FALSE)
 })
 
-test_that("SR1497 several values: a warning only when none is known; a negation counts like the form", {
+test_that("SR1497, SR1506 several values: a warning only when none is known; a negation counts like the form", {
   wv_skip()
   d <- wv_study(withr::local_tempdir())
   ev <- function(w) c("    - {id: ANY, label: Any TEAE}", sprintf("    - {id: REL, label: Related, where: !r '%s'}", w))
@@ -119,7 +120,7 @@ test_that("SR1497 several values: a warning only when none is known; a negation 
   expect_identical(nrow(wv_rows(d)), 0L)
 })
 
-test_that("SR1497 the values there are are capped, the rest counted", {
+test_that("SR1497, SR1506 the values there are are capped, the rest counted", {
   wv_skip()
   d <- wv_study(withr::local_tempdir())
   wv_report(d, events = c("    - {id: ANY, label: Any TEAE}",
@@ -129,7 +130,7 @@ test_that("SR1497 the values there are are capped, the rest counted", {
   expect_match(f$args[[1L]][4L], "and [0-9]+ more$")
 })
 
-test_that("SR1497 no warning: a value the data has, a value the report's or the study's code list has", {
+test_that("SR1497, SR1506 no warning: a value the data has, a value the report's or the study's code list has", {
   wv_skip()
   d <- wv_study(withr::local_tempdir())
   # the report's list names it
@@ -145,7 +146,7 @@ test_that("SR1497 no warning: a value the data has, a value the report's or the 
   expect_identical(nrow(wv_rows(d)), 1L)
 })
 
-test_that("SR1497 no warning for Y when the data has only N and blanks", {
+test_that("SR1497, SR1506 no warning for Y when the data has only N and blanks", {
   wv_skip()
   d <- wv_study(withr::local_tempdir(), recode = function(x, ds) {
     if (x == "adae") ds$AESER <- ifelse(is.na(ds$AESER), NA, "N")
@@ -160,7 +161,7 @@ test_that("SR1497 no warning for Y when the data has only N and blanks", {
   expect_identical(nrow(wv_rows(d)), 1L)
 })
 
-test_that("SR1497 no warning: other forms, a column the dataset lacks, a number", {
+test_that("SR1497, SR1506 no warning: other forms, a column the dataset lacks, a number", {
   wv_skip()
   d <- wv_study(withr::local_tempdir())
   ev <- function(...) c("    - {id: ANY, label: Any TEAE}",
@@ -176,7 +177,7 @@ test_that("SR1497 no warning: other forms, a column the dataset lacks, a number"
   expect_identical(nrow(wv_rows(d)), 0L)
 })
 
-test_that("SR1497 a condition on the subjects is read against the subjects' data", {
+test_that("SR1497, SR1506 a condition on the subjects is read against the subjects' data", {
   wv_skip()
   d <- wv_study(withr::local_tempdir())
   wv_report(d, events = c("    - {id: ANY, label: Any TEAE}",
@@ -186,7 +187,7 @@ test_that("SR1497 a condition on the subjects is read against the subjects' data
   expect_match(r$message, "`SAFFL == \"POSSIBLE\"`: the data and the code list of SAFFL have no \"POSSIBLE\"", fixed = TRUE)
 })
 
-test_that("SR1497 no warning for a variable a step of the report makes or brings", {
+test_that("SR1497, SR1506 no warning for a variable a step of the report makes or brings", {
   wv_skip()
   d <- wv_study(withr::local_tempdir())
   wv_report(d, where = "AEREL2 == \"POSSIBLE\"", events = "    - {id: ANY, label: Any TEAE}",
@@ -194,7 +195,7 @@ test_that("SR1497 no warning for a variable a step of the report makes or brings
   expect_identical(nrow(wv_rows(d)), 0L)
 })
 
-test_that("SR1497 each variable's values are read once a check, whatever the number of reports", {
+test_that("SR1497, SR1506 each variable's values are read once a check, whatever the number of reports", {
   wv_skip()
   d <- wv_study(withr::local_tempdir())
   for (i in 1:4) wv_report(d, paste0("T-", i))

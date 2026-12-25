@@ -65,7 +65,7 @@
 #' data row, an analysis or a row of `t_event`'s `events` (a template's default
 #' too) that compares a text variable with `==`, `!=` or `%in%` and whose values
 #' neither the data nor the variable's code list (the report's, else the
-#' study's) has: it keeps no row, and the message says which values there are.
+#' study's) has (rule `"K36"`): it keeps no row, and the message says which values there are.
 #' Not said for a form other than these, a variable a step of the report makes,
 #' a `Y` where the data has only `N` and blanks, or several values when one is
 #' known.  The packages' installed versions come with it, as an attribute.  A GUI's check button and the AI's run call it.

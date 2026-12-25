@@ -2,8 +2,8 @@
 #  tfl_check_spec(): a condition's value that is not in the data (SR1497)
 # ============================================================================
 #
-#  Spec 1-10-17-6.  A condition (a data row's `where`, a template's default
-#  too, an analysis's `where`, the condition rows of t_event's `events`)
+#  Spec 1-10-17-6 (SR1497); the check's rule is K36 (SR1506, chapter 5).
+#  A condition (a data row's `where`, a template's default too, an analysis's `where`, the condition rows of t_event's `events`)
 #  that compares a variable with text values the data does not have and the
 #  variable's code list (the report's, else the study's) does not list keeps
 #  no row, and nobody says why: `AEREL %in% c("Y", "RELATED")` where the data
@@ -141,7 +141,7 @@
       dat <- cd$src == "data"
       msg <- paste0(cd$output_id, ": ", do.call(sprintf, c(list(.where_value_template), as.list(args))))
       row <- .check_rows(output_id = cd$output_id, part = "ard", item = paste(cd$tag, "/ where"),
-                         level = "warning", message = msg)
+                         level = "warning", message = msg, rule = "K36")
       .check_run$fields[[.check_field_key(row)]] <- list(
         template = .where_value_template, args = args,
         sheet = if (dat) "analysis_data" else "analyses", row = cd$row, field = key)
