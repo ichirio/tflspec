@@ -21,7 +21,7 @@ cl_study <- function(root) {
   d
 }
 
-test_that("a file that cannot be read is an error of that report alone; the levels by report", {
+test_that("SR0413 a file that cannot be read is an error of that report alone; the levels by report", {
   skip_on_cran()
   d <- cl_study(withr::local_tempdir())
   writeLines(c("id: T-BAD", "kind: table", "label: [unclosed"), file.path(d, "spec", "outputs", "T-BAD.yml"))

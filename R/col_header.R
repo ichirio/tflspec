@@ -243,6 +243,8 @@ tfl_col_header_unedited <- function(report, template = NULL, study = NULL) {
   norm <- function(f) {
     f <- f[order(suppressWarnings(as.integer(f$line)), seq_len(nrow(f))), , drop = FALSE]
     f$line <- as.character(suppressWarnings(as.integer(f$line)))
+    # (a cell with no text, `text: ''`, is one whose text is not written)
+    f[] <- lapply(f, function(v) ifelse(v %in% "", NA_character_, v))
     rownames(f) <- NULL
     f
   }
