@@ -12,6 +12,8 @@ test_that("SR1419, SR1429: over many small groups, each cell shows every number 
   groups <- setdiff(names(tab), c("group", "label", "row_label", "page"))
   expect_gt(length(groups), 100L)
   a <- r$ard
+  # (the table aligns its cells with spaces: the text without them)
+  clean <- function(x) gsub("[[:space:]\u00a0]+", "", x)
   fmt <- function(x, dec, scale = 1, high = FALSE) {
     x <- vapply(x, function(z) if (length(z)) as.numeric(z[[1L]]) else NA_real_, 0)
     ifelse(is.na(x) | (high & is.infinite(x)), "NE", formatC(x * scale, format = "f", digits = dec))
@@ -31,19 +33,19 @@ test_that("SR1419, SR1429: over many small groups, each cell shows every number 
   for (g in groups) for (nm in names(rows)) {
     x <- rows[[nm]]
     e <- stat(x[[2L]], g, "estimate", x[[3L]]); l <- stat(x[[2L]], g, "conf.low", x[[3L]]); h <- stat(x[[2L]], g, "conf.high", x[[3L]])
-    expect_identical(trimws(gsub("[[:space:]\\u00a0]+", " ", tab[[g]][x[[1L]]])), txt(e, l, h, x[[4L]], x[[5L]]), info = paste(g, nm))
+    expect_identical(clean(tab[[g]][x[[1L]]]), clean(txt(e, l, h, x[[4L]], x[[5L]])), info = paste(g, nm))
     n_cells <- n_cells + 1L
   }
   hr <- row_of("HR")
   for (g in setdiff(groups, "G001")) {
-    expect_identical(trimws(gsub("[[:space:]\\u00a0]+", " ", tab[[g]][hr])),
-                     txt(stat("COX", g, "estimate"), stat("COX", g, "conf.low"), stat("COX", g, "conf.high"), 2L), info = paste(g, "HR"))
+    expect_identical(clean(tab[[g]][hr]),
+                     clean(txt(stat("COX", g, "estimate"), stat("COX", g, "conf.low"), stat("COX", g, "conf.high"), 2L)), info = paste(g, "HR"))
     n_cells <- n_cells + 1L
   }
   expect_gt(n_cells, 800L)
   # (the cases were all met: a cell NE with a limit, an estimate with no limit, an upper limit left out)
-  cells <- unlist(tab[groups])
-  expect_true(any(grepl("^NE \\([0-9.]+, NE\\)$", trimws(cells))))
-  expect_true(any(grepl("^[0-9.]+ \\(NE, NE\\)$", trimws(cells))))
-  expect_true(any(grepl("^[0-9.]+ \\([0-9.]+, NE\\)$", trimws(cells))))
+  cells <- clean(unlist(tab[groups]))
+  expect_true(any(grepl("^NE\\([0-9.]+,NE\\)$", cells)))
+  expect_true(any(grepl("^[0-9.]+\\(NE,NE\\)$", cells)))
+  expect_true(any(grepl("^[0-9.]+\\([0-9.]+,NE\\)$", cells)))
 })
