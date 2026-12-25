@@ -149,7 +149,13 @@ tfl_review_templates <- function() {
 #' review.  The rules are [tfl_review_rules()].
 #'
 #' @param spec The table definition: a [tfl_table_spec()] or a list of its
-#'   sheets (`tables`, `variables`, `cells` ...).
+#'   sheets (`tables`, `variables`, `cells` ...).  A list may have one more
+#'   element, `_templates` (`output_id`, `template`: the template each report
+#'   was expanded from; [tfl_sheets_from_spec()] with `templates = "expand"`
+#'   makes it), a [tfl_table_spec()] the same table as its attribute
+#'   `"templates"`: the rules T02 and T04 then say nothing of a name that
+#'   stands in the report's template itself, whether or not its block is on.
+#'   Without it every row is judged.
 #' @param ard The ARD definition: a [tfl_ard_spec()] or a list of its five
 #'   sheets.
 #' @param listings The listing definition: a [tfl_listing_spec()] or a
@@ -199,6 +205,15 @@ tfl_review_spec <- function(spec = NULL, ard = NULL, listings = NULL,
   }
   # ---- the definitions, as their constructors read them (S01)
   sp <- NULL
+  # the template of each report, beside the sheets (`_templates`: output_id,
+  # template; none: every row is judged, SR1510)
+  # (a spec object carries it as its attribute "templates")
+  tpl_of <- if (inherits(spec, "tfl_table_spec")) attr(spec, "templates") else
+    if (is.list(spec) && !is.data.frame(spec)) spec[["_templates"]]
+  # (no sheet of the grammar: left out before the constructors read the list)
+  if (is.list(spec) && !inherits(spec, "tfl_table_spec") && !is.data.frame(spec)) {
+    spec <- spec[setdiff(names(spec), "_templates")]
+  }
   if (!is.null(spec)) {
     if (inherits(spec, "tfl_table_spec")) {
       sp <- spec
@@ -249,7 +264,7 @@ tfl_review_spec <- function(spec = NULL, ard = NULL, listings = NULL,
     run("A15", .rule_a15(x))
   }
   if (!is.null(sp)) {
-    run("T", .rules_table(sp, x))
+    run("T", .rules_table(sp, x, tpl_of))
     if (!is.null(x)) run("C01", .rule_c01(sp, x))
   }
   r <- do.call(rbind, c(list(.review_empty()), out))
@@ -534,6 +549,9 @@ summary.tfl_review <- function(object, ...) {
   # (a column the study's helpers add: the number of events beside the
   # groups, ard_event_count() / hierarchical's `events =`, as a column MEASURE)
   if (any(grepl("ard_event_count|\\bevents\\s*=", txt))) names <- c(names, "MEASURE")
+  # (a variable the call makes itself, the methods' `makes` column: km's
+  # `probs =` makes `prob`, `times =` makes `time`, SR1511)
+  names <- c(names, .review_made_names(a, txt))
   ids <- character()
   by_id <- any(grepl("analysis_id", txt, fixed = TRUE))
   if (by_id) {
@@ -546,6 +564,55 @@ summary.tfl_review <- function(object, ...) {
   free <- any(grepl("\\b(mutate|transmute|rename|summari[sz]e|across|pivot_[a-z]+|bind_rows|[a-z]+_join|reframe)\\b|:=",
                     rest))
   list(names = unique(c(names, ids[!is.na(ids)])), free = free)
+}
+
+# The names the methods' `makes` column gives an analysis: the variable of
+# each argument the analysis writes (`probs = `) in its args, or its
+# calls' (`ards`)
+.review_made_names <- function(a, txt) {
+  m <- tryCatch(tfl_ard_methods(), error = function(e) NULL)
+  if (is.null(m) || !"makes" %in% names(m)) return(character())
+  calls <- if (is.list(a$ards)) unlist(a$ards, recursive = FALSE)
+  meths <- c(as.character(a$method), vapply(calls, function(e) as.character(e$method %||% NA), ""))
+  all_txt <- c(txt, unlist(lapply(calls, function(e) e$args)))
+  out <- character()
+  for (k in unique(meths[!is.na(meths)])) {
+    mk <- .makes_parse(m$makes[match(k, m$method)])
+    for (arg in names(mk)) {
+      if (any(grepl(paste0("(^|[^A-Za-z0-9_.])", arg, "\\s*="), all_txt))) out <- c(out, mk[[arg]])
+    }
+  }
+  out
+}
+
+# The names a report's template writes in its own text (SR1510): every key
+# and word of the template's definition, its `extends:` chain folded, whether
+# the block that writes it is on or not.  `tpl_of`: the table of the reports'
+# templates (`output_id`, `template`); NULL, or a template that cannot be
+# read: none, every row is judged
+.review_template_names <- function(tpl_of, o) {
+  if (!is.data.frame(tpl_of) || !all(c("output_id", "template") %in% names(tpl_of))) return(character())
+  nm <- tpl_of$template[tpl_of$output_id %in% o]
+  nm <- nm[!is.na(nm) & nzchar(nm)]
+  if (!length(nm)) return(character())
+  dir <- attr(tpl_of, "study_dir")
+  def <- tryCatch(.template_read(nm[1L], dir), error = function(e) NULL)
+  if (is.null(def)) def <- tryCatch(.template_read(nm[1L]), error = function(e) NULL)
+  if (is.null(def)) return(character())
+  # (the parameters' descriptions are prose, not names the template writes)
+  def$params <- NULL
+  out <- character()
+  walk <- function(z) {
+    if (is.list(z)) {
+      out <<- c(out, names(z))
+      for (e in z) walk(e)
+    } else if (is.character(z)) {
+      out <<- c(out, z)
+    }
+  }
+  walk(unclass(def))
+  out <- unique(out[!is.na(out) & grepl("^[A-Za-z_.][A-Za-z0-9_.]*$", out)])
+  out
 }
 
 # The column and row keys of a table's plan as the program writes it; the
@@ -585,7 +652,7 @@ summary.tfl_review <- function(object, ...) {
 }
 
 # The table rules, report by report
-.rules_table <- function(sp, x) {
+.rules_table <- function(sp, x, tpl_of = NULL) {
   a_all <- if (!is.null(x)) .review_flat(.items_by_row(x)) else NULL
   ids <- .ard_first_seen(c(sp$tables$output_id, sp$cells$output_id,
                            sp$variables$output_id, sp$digits$output_id,
@@ -662,13 +729,14 @@ summary.tfl_review <- function(object, ...) {
     if (!opaque) {
       # T02: a variables row for a variable not analysed nor grouped by
       vr <- sp$variables[sp$variables$output_id %in% o, , drop = FALSE]
-      for (v in setdiff(vr$variable, seen_names)) {
+      tpl_own <- .review_template_names(tpl_of, o)
+      for (v in setdiff(vr$variable, c(seen_names, tpl_own))) {
         add(.rv("T02", o, "variables", v, "variable", args = c(v, o)))
       }
       # T04: cells rows for a variable the report has no analysis of
       cv <- setdiff(stats::na.omit(unique(cells_own$variable)),
                     .review_kind_names())
-      for (v in setdiff(cv, seen_names)) {
+      for (v in setdiff(cv, c(seen_names, tpl_own))) {
         i <- which(cells_own$variable %in% v)[1L]
         add(.rv("T04", o, "cells", .cells_key(cells_own, i), "variable",
                 args = c(v, o)))
