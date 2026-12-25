@@ -103,3 +103,20 @@ test_that("SR0086, SR1289: formats of a template's own map (t_survival): a repor
   r2 <- tfl_template_resolve(mk(utils::modifyList(full$template$args, list(param = "OS", population = "SAF", by = "TRT01A"))), study = d)
   expect_identical(paste(tfl_content_code(r1), collapse = "\n"), paste(tfl_content_code(r2), collapse = "\n"))
 })
+
+test_that("SR0086: `value_labels: {}` adds nothing (the labels stay), `!unset` gives the bare codes and the same numbers", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  d <- mo_study(withr::local_tempdir())
+  a <- list(population = "SAF", by = "TRT01A", continuous = "AGE", categorical = c("SEX", "AGEGR1"))
+  empty <- mo_resolve(d, "t_dm_baseline", c(a, list(value_labels = list())))
+  expect_setequal(mo_labels_of(empty), c("SEX", "AGEGR1"))
+  bare <- mo_resolve(d, "t_dm_baseline", c(a, list(value_labels = tfl_unset())))
+  expect_length(mo_labels_of(bare), 0L)
+  # (the program is the same but for the labels: the numbers do not change)
+  cut <- function(r) {
+    x <- tfl_content_code(r)
+    x[!grepl("SEX|AGEGR1|plan_labels", x)]
+  }
+  expect_identical(cut(bare), cut(empty))
+})
