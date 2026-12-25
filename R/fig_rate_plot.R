@@ -229,8 +229,12 @@ rate_plot <- function(ard, params = list(), codelists = NULL) {
     gap <- 0.15
     cw <- vapply(names(cols), function(k) max(.fig_text_width_in(cols[[k]], text_pt),
                                               .fig_text_width_in(k, text_pt, "bold")), 0) * 1.05
+    # (the digits of a column line up: its layout, from the cells of ALL the
+    # rows; the column is as wide as the aligned cells need)
+    dig <- lapply(cols, .fig_digit_layout, size = text_pt)
+    cw <- pmax(cw, vapply(dig, function(l) (l$width %||% 0) * 1.05, 0))
     tc <- list(names = names(cols), width = cw, at = cumsum(c(0, cw + gap))[seq_along(cw)],
-               total = sum(cw) + gap * (length(cw) - 1L) + 0.1)
+               total = sum(cw) + gap * (length(cw) - 1L) + 0.1, dig = unname(dig))
     # (several comparisons: a heading over the difference columns, what the numbers are)
     if (isTRUE(p$risk_diff_text) && named) {
       tc$span <- list(label = p$risk_diff_header %||% paste("Risk difference (%)", ci),
@@ -432,9 +436,9 @@ rate_plot <- function(ard, params = list(), codelists = NULL) {
     size = base_size * 0.85, margin = ggplot2::margin(t = 4 + below)))
   # the row labels
   lab <- ggplot2::ggplot(page, ggplot2::aes(x = 0, y = .data$y, label = .data$label)) +
-    ggplot2::geom_text(hjust = 0, size = text_size) +
+    ggplot2::geom_text(hjust = 0, size = text_size, colour = .fig_result_colour) +
     ggplot2::annotate("text", x = 0, y = htop, label = p$heading %||% "", hjust = 0,
-                      size = text_size, fontface = "bold") +
+                      size = text_size, fontface = "bold", colour = .fig_result_colour) +
     ggplot2::scale_x_continuous(limits = c(0, 1), expand = ggplot2::expansion(0)) +
     yscale() + ggplot2::labs(x = NULL, y = NULL) + theme_all + bare
   # the groups' percentages
@@ -502,11 +506,19 @@ rate_plot <- function(ard, params = list(), codelists = NULL) {
     cells <- do.call(rbind, lapply(seq_along(tc$names), function(i)
       data.frame(x = unname(tc$at[i]), y = unname(page$y), label = unname(page[[paste0("tx", i)]]))))
     heads <- data.frame(x = tc$at, y = htop, label = tc$names)
+    # (the cells' pieces: a whole part right-aligned and the rest left-aligned at
+    # the column's own x, a cell of another shape as it is)
+    pieces <- do.call(rbind, lapply(seq_along(tc$names), function(i) {
+      d <- .fig_digit_cells(unname(page[[paste0("tx", i)]]), tc$dig[[i]])
+      data.frame(x = tc$at[[i]] + d$x, y = unname(page$y)[d$cell], label = d$label, hjust = d$hjust)
+    }))
     parts[[4L]] <- ggplot2::ggplot(cells, ggplot2::aes(x = .data$x, y = .data$y, label = .data$label)) +
-      ggplot2::geom_text(hjust = 0, size = text_size) +
-      ggplot2::geom_text(data = heads, hjust = 0, size = text_size, fontface = "bold") +
+      ggplot2::geom_text(data = cells[0L, ], hjust = 0, size = text_size, colour = .fig_result_colour) +  # (kept: the heads are the 2nd layer)
+      ggplot2::geom_text(data = heads, hjust = 0, size = text_size, fontface = "bold", colour = .fig_result_colour) +
+      ggplot2::geom_text(data = pieces[pieces$hjust == 1, ], hjust = 1, size = text_size, colour = .fig_result_colour) +
+      ggplot2::geom_text(data = pieces[pieces$hjust == 0, ], hjust = 0, size = text_size, colour = .fig_result_colour) +
       (if (extra) ggplot2::annotate("text", x = tc$span$at, y = top, label = tc$span$label, hjust = 0,
-                                    size = text_size, fontface = "bold")) +
+                                    size = text_size, fontface = "bold", colour = .fig_result_colour)) +
       ggplot2::scale_x_continuous(limits = c(0, tc$total), expand = ggplot2::expansion(0)) +
       yscale() + ggplot2::labs(x = NULL, y = NULL) + theme_all + bare
   }
