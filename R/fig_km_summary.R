@@ -134,15 +134,26 @@ ggplot_add.tfl_km_below <- function(object, plot, object_name) {
   gp <- grid::gpar(fontsize = object$size * ggplot2::.pt)
   rows <- object$rows
   compare <- vapply(rows, function(r) isTRUE(attr(r, "compare")), NA)
-  parts <- lapply(Filter(length, list(rows[!compare], rows[compare])), .kms_frame, gp = gp)
-  nl <- .kms_lines(rows)
+  # the groups' rows, the comparisons' values in columns of their own, lined up
+  # under their headings; the heading is one line ("HR (95% CI) vs Placebo")
+  # when the table fits the figure's width with it, else two lines
+  p1 <- if (any(!compare)) .kms_frame_below(rows[!compare], gp)
+  p2 <- if (any(compare)) .kms_frame(rows[compare], gp)
   line <- 1.25 * gp$fontsize
-  placed <- lapply(seq_along(parts), function(i) {
-    grid::gTree(children = grid::gList(parts[[i]]), vp = grid::viewport(
-      x = grid::unit(0.5 * gp$fontsize, "points"),
-      y = grid::unit(1, "npc") - grid::unit(line + if (i == 1L) 0 else line * sum(nl[!compare]), "points"),
-      width = grid::grobWidth(parts[[i]]), height = grid::grobHeight(parts[[i]]), just = c("left", "top")))
-  })
+  # (the air above the first row, and the gap between the numbers at risk and the table)
+  gap <- grid::unit(0.35 * line, "points")
+  placed <- list()
+  if (!is.null(p1)) {
+    placed[[1L]] <- grid::gTree(children = grid::gList(p1), vp = grid::viewport(
+      x = 0, y = grid::unit(1, "npc") - gap,
+      width = grid::unit(1, "npc"), height = grid::grobHeight(p1), just = c("left", "top")))
+  }
+  if (!is.null(p2)) {
+    above <- if (is.null(p1)) gap else gap + grid::grobHeight(p1)
+    placed[[length(placed) + 1L]] <- grid::gTree(children = grid::gList(p2), vp = grid::viewport(
+      x = grid::unit(0.5 * gp$fontsize, "points"), y = grid::unit(1, "npc") - above,
+      width = grid::grobWidth(p2), height = grid::grobHeight(p2), just = c("left", "top")))
+  }
   tab <- ggplot2::ggplot() +
     ggplot2::annotation_custom(grid::gTree(children = do.call(grid::gList, placed), name = "tfl_km_summary_table"),
                                xmin = -Inf, xmax = Inf, ymin = -Inf, ymax = Inf) +
@@ -159,8 +170,105 @@ ggplot_add.tfl_km_below <- function(object, plot, object_name) {
   if (inherits(fig, "patchwork") && length(fig$patches$layout$heights) == 2L) {
     fig$patches$layout$heights <- grid::unit(c(1, 0.65 * line * (n_grp + 2L) + 4), c("null", "points"))
   }
-  patchwork::wrap_plots(fig, tab, ncol = 1,
-                        heights = grid::unit(c(1, line * (sum(nl) + 1) + 6), c("null", "points")))
+  # the table's height: its parts' (the heading's lines count at the width the
+  # figure is drawn at) and the gap above them, a little below
+  tall <- gap + grid::unit(3, "points")
+  if (!is.null(p1)) tall <- tall + grid::grobHeight(p1)
+  if (!is.null(p2)) tall <- tall + grid::grobHeight(p2)
+  patchwork::wrap_plots(fig, tab, ncol = 1, heights = grid::unit.c(grid::unit(1, "null"), tall))
+}
+
+# The groups' table under the panel: a text column of values (a decimal point
+# in a cell) stands as a block, centred under its heading, with the digits,
+# decimal points and closing brackets in line as in the tables
+# (.fig_digit_layout()); the other columns are right-aligned and the first
+# left.  It is a grob that decides when it is drawn: the comparisons' headings
+# are one line ("HR (95% CI) vs Placebo") when that fits the width it is drawn
+# in, else two ("HR (95% CI)" over "vs Placebo").
+.kms_frame_below <- function(rows, gp) {
+  one <- rows
+  one[[1L]] <- sub("\nvs ", " vs ", rows[[1L]], fixed = TRUE)
+  grid::gTree(rows = rows, one = one, font = gp, cl = "tfl_kms_frame")
+}
+
+# The layout of rows of text cells (points): `tw` the width of a text.  Per
+# column its width, its centre or right edge and, for a column of values, the
+# digits' layout; per row its height
+.kms_below_layout <- function(rows, fs, tw) {
+  nr <- length(rows)
+  nc <- max(lengths(rows))
+  cell <- function(i, j) if (j <= length(rows[[i]])) rows[[i]][[j]] else ""
+  col <- lapply(seq_len(nc), function(j) vapply(seq_len(nr), function(i) cell(i, j), ""))
+  widest <- function(x) max(0, vapply(strsplit(x, "\n", fixed = TRUE), function(l) max(0, vapply(l, tw, 0)), 0))
+  num <- vapply(seq_len(nc), function(j) j > 1L && nr > 1L && any(grepl(".", col[[j]][-1L], fixed = TRUE)), NA)
+  lay <- lapply(seq_len(nc), function(j) if (num[[j]]) {
+    .fig_digit_layout(col[[j]][-1L], width_of = function(x) max(0, vapply(x, tw, 0)))
+  })
+  num <- num & !vapply(lay, is.null, NA)
+  width <- vapply(seq_len(nc), function(j) {
+    w <- widest(col[[j]])
+    if (num[[j]]) w <- max(widest(col[[j]][1L]), lay[[j]]$width)
+    w + 0.8 * fs
+  }, 0)
+  nl <- .kms_lines(rows)
+  list(col = col, num = num, lay = lay, width = width, left = cumsum(c(0, width))[seq_len(nc)],
+       nl = nl, height = 1.25 * fs * nl)
+}
+
+# the layout drawn at the width in hand: the one-line headings when they fit
+.kms_below_pick <- function(x) {
+  fs <- x$font$fontsize
+  tw <- function(s) grid::convertWidth(grid::grobWidth(grid::textGrob(s, gp = x$font)), "points", valueOnly = TRUE)
+  room <- grid::convertWidth(grid::unit(1, "npc"), "points", valueOnly = TRUE) - 0.5 * fs
+  one <- .kms_below_layout(x$one, fs, tw)
+  if (sum(one$width) <= room) return(c(one, list(rows = x$one)))
+  c(.kms_below_layout(x$rows, fs, tw), list(rows = x$rows))
+}
+
+#' @rawNamespace S3method(grid::widthDetails, tfl_kms_frame)
+#' @noRd
+widthDetails.tfl_kms_frame <- function(x) grid::unit(sum(.kms_below_pick(x)$width), "points")
+
+#' @rawNamespace S3method(grid::heightDetails, tfl_kms_frame)
+#' @noRd
+heightDetails.tfl_kms_frame <- function(x) grid::unit(sum(.kms_below_pick(x)$height), "points")
+
+#' @rawNamespace S3method(grid::makeContent, tfl_kms_frame)
+#' @noRd
+makeContent.tfl_kms_frame <- function(x) {
+  p <- .kms_below_pick(x)
+  fs <- x$font$fontsize
+  off <- 0.5 * fs   # (the table stands half a font from the left edge)
+  pt <- function(v) grid::unit(v + off, "points")
+  top <- sum(p$height)
+  kids <- list()
+  y0 <- 0
+  for (i in seq_along(p$rows)) {
+    y <- grid::unit(top - y0 - p$height[[i]] / 2, "points")
+    y0 <- y0 + p$height[[i]]
+    for (j in seq_along(p$col)) {
+      txt <- p$col[[j]][[i]]
+      if (!nzchar(txt) || is.na(txt)) next
+      if (j == 1L) {
+        kids[[length(kids) + 1L]] <- grid::textGrob(txt, x = pt(0.4 * fs), y = y, hjust = 0, gp = x$font)
+      } else if (p$num[[j]]) {
+        mid <- p$left[[j]] + p$width[[j]] / 2
+        if (i == 1L) {
+          kids[[length(kids) + 1L]] <- grid::textGrob(txt, x = pt(mid), y = y, hjust = 0.5, gp = x$font)
+        } else {
+          # (the value's pieces: the block centred under the heading)
+          pc <- .fig_digit_cells(p$col[[j]][-1L], p$lay[[j]])
+          pc <- pc[pc$cell == i - 1L, , drop = FALSE]
+          if (nrow(pc)) kids[[length(kids) + 1L]] <- grid::textGrob(
+            pc$label, x = pt(mid - p$lay[[j]]$width / 2 + pc$x), y = rep(y, nrow(pc)), hjust = pc$hjust, gp = x$font)
+        }
+      } else {
+        kids[[length(kids) + 1L]] <- grid::textGrob(txt, x = pt(p$left[[j]] + p$width[[j]] - 0.4 * fs), y = y,
+                                                    hjust = 1, gp = x$font)
+      }
+    }
+  }
+  grid::setChildren(x, do.call(grid::gList, kids))
 }
 
 # one column of the ARD as text (its list cells unlisted; NULL is NA)
@@ -515,4 +623,18 @@ tfl_check_ref <- function(data, by, ref, arg = "ref", what = "reference group", 
     return(data[data[[by]] %in% c(r, other), , drop = FALSE])
   }
   data
+}
+
+# The width, in inches, of the widest of the texts `x` set in `size` points
+# (`face` "plain" or "bold"), measured on a null device: a column of names or
+# numbers is as wide as its widest cell, whatever the rows of a page hold
+# (the default measure of .fig_digit_layout(); the summary table passes its own)
+.fig_text_width_in <- function(x, size = 8, face = "plain") {
+  x <- as.character(x[!is.na(x)])
+  if (!length(x)) return(0)
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off(), add = TRUE)
+  gp <- grid::gpar(fontsize = size, fontface = face)
+  max(vapply(x, function(s) grid::convertWidth(grid::grobWidth(grid::textGrob(s, gp = gp)), "in",
+                                               valueOnly = TRUE), 0))
 }
