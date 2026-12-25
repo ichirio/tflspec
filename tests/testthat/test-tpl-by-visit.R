@@ -72,7 +72,7 @@ test_that("SR0972 t_by_visit: population, from, param and by are required (canon
   }
 })
 
-test_that("t_by_visit on two arms: the ARD as dplyr's, the baseline's change empty, a page a parameter", {
+test_that("SR0964 t_by_visit on two arms: the ARD as dplyr's, the baseline's change empty, a page a parameter", {
   bds_skip()
   d <- bds_study(withr::local_tempdir())
   r <- bds_run(d, "T-1", bv_report("T-1", bv_tpl))

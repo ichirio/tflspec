@@ -178,7 +178,7 @@ test_that("l_records on ADAE: by starts a page each value, named in the title", 
   expect_identical(pages, length(arms))
 })
 
-test_that("l_records on ADAE: no record left, the report carries empty_text's plan_empty", {
+test_that("SR0793 l_records on ADAE: no record left, the report carries empty_text's plan_empty", {
   lstb_skip()
   d <- lstb_study(file.path(tempdir(), "lstb-empty"))
   on.exit(unlink(d, recursive = TRUE))

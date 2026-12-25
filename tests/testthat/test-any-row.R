@@ -14,7 +14,7 @@ any_n <- function(ard) {
   tapply(n, vapply(ov$group1_level, function(z) as.character(z[[1L]]), ""), sum)
 }
 
-test_that("the any row counts a subject whose only record has no term", {
+test_that("SR0752 the any row counts a subject whose only record has no term", {
   skip_if_not_installed("cards")
   e <- op_env()
   ae <- data.frame(USUBJID = c("S1", "S2", "S3", "S4"), TRT = c("A", "A", "B", "B"),

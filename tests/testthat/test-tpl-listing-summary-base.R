@@ -63,7 +63,7 @@ lsb_chr <- function(v) {
     as.character(x[[1L]]), "")
 }
 
-test_that("SR1100 SR1102 SR1104 SR1106 SR1107 SR1108 SR1111 SR1130 t_listing_summary: resolves to a listing, its summary part and the ARD item", {
+test_that("SR1100 SR1102 SR1104 SR1106 SR1107 SR1108 SR1111 SR1130 SR1103 SR1117 SR1125 t_listing_summary: resolves to a listing, its summary part and the ARD item", {
   res <- function(...) {
     tfl_template_resolve(list(id = "X", kind = "table", template = list(
       name = "tflspec_v1/t_listing_summary", population = "SAF", from = "ADPP",

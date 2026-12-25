@@ -41,7 +41,7 @@ test_that("every schema function's definition reads, with valid new columns", {
   check_defs(tfl_arg_defs(fn = "analysis"), "analysis")
 })
 
-test_that("every template of the series reads, with valid new columns", {
+test_that("SR1331 every template of the series reads, with valid new columns", {
   dir <- system.file("series", package = "tflspec")
   n <- 0L
   for (s in list.dirs(dir, recursive = FALSE, full.names = FALSE)) {

@@ -125,7 +125,7 @@ test_that("SR0754 t_hierarchy: sort_column orders the rows by one arm's count", 
   expect_identical(order(pos), seq_along(want))
 })
 
-test_that("t_hierarchy: empty_text prints when no record is left; none when unset", {
+test_that("SR0756 t_hierarchy: empty_text prints when no record is left; none when unset", {
   hier_skip()
   d <- hier_study(file.path(tempdir(), "hier-empty"))
   on.exit(unlink(d, recursive = TRUE), add = TRUE)
