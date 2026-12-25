@@ -849,14 +849,18 @@ tfl_check_fix_text <- function(problems, language = "en", output_id = NULL) {
     if (!nrow(p)) next
     where <- ifelse(nzchar(p$item), paste0(p$part, ", ", p$item), p$part)
     items <- sprintf("- %s (%s): %s", toupper(p$level), where, p$message)
+    # (a draft with warnings only is not refused)
+    refused <- any(p$level %in% "error")
     txt <- if (ja) c(
-      sprintf("\u4e0b\u66f8\u304d `%s`\uff08%s\uff09\u3092\u76f4\u3057\u3066\u304f\u3060\u3055\u3044\u3002\u691c\u67fb\u3067\u53d7\u3051\u4ed8\u3051\u3089\u308c\u307e\u305b\u3093\u3067\u3057\u305f\u3002", file, id),
+      sprintf("\u4e0b\u66f8\u304d `%s`\uff08%s\uff09\u3092\u76f4\u3057\u3066\u304f\u3060\u3055\u3044\u3002%s", file, id,
+              if (refused) "\u691c\u67fb\u3067\u53d7\u3051\u4ed8\u3051\u3089\u308c\u307e\u305b\u3093\u3067\u3057\u305f\u3002" else
+                "\u30c1\u30a7\u30c3\u30af\u3067\u6b21\u306e\u3053\u3068\u304c\u898b\u3064\u304b\u308a\u307e\u3057\u305f\u3002"),
       sprintf("\u5f62\u306f `ai/AGENTS.md` \u3068 `%s` \u3092\u3082\u3046\u4e00\u5ea6\u8aad\u3093\u3067\u304f\u3060\u3055\u3044\u3002", ins),
       "\u4e0b\u306e\u9805\u76ee\u3060\u3051\u3092\u76f4\u3057\u3001\u305d\u308c\u4ee5\u5916\u3068 `ai:` \u306e\u90e8\u5206\u306f\u305d\u306e\u307e\u307e\u6b8b\u3057\u3066\u304f\u3060\u3055\u3044\u3002",
       "", items, "",
       "\u76f4\u3057\u3066\u4fdd\u5b58\u3057\u305f\u3089\u3001\u3053\u3053\u3067\u77e5\u3089\u305b\u3066\u304f\u3060\u3055\u3044\u3002\u4eba\u304c\u3082\u3046\u4e00\u5ea6\u691c\u67fb\u3057\u307e\u3059\u3002"
     ) else c(
-      sprintf("Fix the draft `%s` (%s): the check refused it.", file, id),
+      sprintf("Fix the draft `%s` (%s): %s.", file, id, if (refused) "the check refused it" else "the check found what follows"),
       sprintf("Read `ai/AGENTS.md` and `%s` again for the form.", ins),
       "Change only what is listed below; keep everything else, and the `ai:` block, as it is.",
       "", items, "",
