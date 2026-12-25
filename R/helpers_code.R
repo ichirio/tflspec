@@ -44,7 +44,8 @@
 #' the number of subjects of a row of t_event's count), `ard_risk_diff()` (the
 #' difference in the proportion of subjects between two arms in each row of
 #' a nested count, with Newcombe's interval: needs the package ratesci, and
-#' only a program that calls it), `relevel_ard()` (an ARD's
+#' only a program that calls it; `ard_risk_diff_each()` for several groups
+#' against the control group), `relevel_ard()` (an ARD's
 #' columns in their code lists' order, after an analysis that is not
 #' cards'), `save_ard()` (one report's ARD into its own file,
 #' `output/ard/report/<id>.rds`, and what was built into its record,
