@@ -381,3 +381,18 @@ test_that("SR0932 t_summary and so t_dm_baseline have no default for the report 
   expect_false(any(c("id", "title", "number", "titles") %in% names(y)))
   expect_null(y$page$titles)
 })
+
+test_that("SR1280 t_hierarchy: its first row (any_row) is printed; the subjects-with-a-record row of the ARD is not", {
+  d <- rbt_data_study(c("adsl", "adae"))
+  h <- rbt_run(d, "H-1280", c("id: H-1280", "kind: table", "label: Records by hierarchy",
+    "codelists:", "  TRT01A:", "    - value: Drug X", "    - value: Control",
+    "template:", "  name: tflspec_v1/t_hierarchy", "  population: SAF", "  from: ADAE", "  by: [TRT01A]",
+    "  hierarchy: [AEBODSYS, AEDECOD]", "  any_row_label: Any record row",
+    "data:", "  - id: rec_sub", "    where: !r TRTEMFL == \"Y\""))
+  txt <- paste(readLines(h$rtf, warn = FALSE), collapse = "\n")
+  # (the table does not print the row of the subjects with a record)
+  expect_false(grepl("ANY_RECORD", txt, fixed = TRUE))
+  expect_false(grepl("Subjects with a record", txt, fixed = TRUE))
+  # (the exception: the hierarchy's first row is printed, under its own label)
+  expect_true(grepl("Any record row", txt, fixed = TRUE))
+})
