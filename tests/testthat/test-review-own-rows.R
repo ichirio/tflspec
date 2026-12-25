@@ -54,6 +54,9 @@ test_that("SR1510: the review of every shipped table template at its defaults ha
   expect_true(all(c("output_id", "template") %in% names(sh$table[["_templates"]])))
   r <- rv_t(sh)
   expect_equal(nrow(r), 0L, info = paste(r$output_id, r$rule, r$message, collapse = "\n"))
+  # (the table beside the sheets is no unknown sheet: no S01 of the spec)
+  all <- tfl_review_spec(sh$table, sh$ard, sh$listing)
+  expect_false(any(all$rule == "S01" & grepl("_templates", all$message, fixed = TRUE)))
 })
 
 test_that("SR1510: t_survival with each block on and off has no T02 or T04 row", {

@@ -210,6 +210,10 @@ tfl_review_spec <- function(spec = NULL, ard = NULL, listings = NULL,
   # (a spec object carries it as its attribute "templates")
   tpl_of <- if (inherits(spec, "tfl_table_spec")) attr(spec, "templates") else
     if (is.list(spec) && !is.data.frame(spec)) spec[["_templates"]]
+  # (no sheet of the grammar: left out before the constructors read the list)
+  if (is.list(spec) && !inherits(spec, "tfl_table_spec") && !is.data.frame(spec)) {
+    spec <- spec[setdiff(names(spec), "_templates")]
+  }
   if (!is.null(spec)) {
     if (inherits(spec, "tfl_table_spec")) {
       sp <- spec
