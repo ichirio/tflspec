@@ -256,7 +256,7 @@ test_that("SR1231: a row with fewer events than min_events is NC, with its N; NE
   p <- forest_hr(hr, list(min_events = 10, n_by_arm = c("Drug X", "Control")))
   expect_match(p$data$txt[1L], "0.80 (0.50, 1.25)", fixed = TRUE)
   # (n/N takes the tables' form, "2/ 4" under "12/14": the slash and the digits line up, SR1495)
-  expect_match(p$data$txt[2L], "^9 +2/ *4 +4/ *5 +NC")
+  expect_match(p$data$txt[2L], "^ *9 +2/ *4 +4/ *5 +NC")
   expect_true(is.na(p$data$estimate[2L]))
   # (6 events: shown at 6)
   expect_match(forest_hr(hr, list(min_events = 6))$data$txt[2L], "0.60 (0.05, 12.00)", fixed = TRUE)
