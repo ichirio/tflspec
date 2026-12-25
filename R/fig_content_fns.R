@@ -763,9 +763,8 @@ forest_hr <- function(ard, params = list(), codelists = NULL) {
                                                              name = NULL)) +
     ggplot2::labs(x = .fig_wrap_title(p$x_label %||% paste("Hazard Ratio", ci), w), y = NULL) +
     .fig_fn_theme(opt("theme", "boxed"), base_size) +
-    ggplot2::theme(axis.text.y.left = ggplot2::element_text(hjust = 0),
-                   axis.text.y.right = ggplot2::element_text(hjust = 0, family = "mono"),
-                   axis.ticks.y = ggplot2::element_blank(),
+    .fig_result_text_theme() +
+    ggplot2::theme(axis.ticks.y = ggplot2::element_blank(),
                    legend.position = "none") +
     (if (!is.null(title)) {
       list(ggplot2::labs(title = title),
@@ -885,9 +884,8 @@ forest_hr <- function(ard, params = list(), codelists = NULL) {
                                                              name = NULL)) +
     ggplot2::labs(x = .fig_wrap_title(p$x_label %||% paste("Hazard Ratio", ci), w), y = NULL) +
     .fig_fn_theme(opt("theme", "boxed"), base_size) +
-    ggplot2::theme(axis.text.y.left = ggplot2::element_text(hjust = 0),
-                   axis.text.y.right = ggplot2::element_text(hjust = 0, family = "mono"),
-                   axis.ticks.y = ggplot2::element_blank(),
+    .fig_result_text_theme() +
+    ggplot2::theme(axis.ticks.y = ggplot2::element_blank(),
                    legend.position = "bottom")
 }
 
@@ -1047,6 +1045,8 @@ forest_hr <- function(ard, params = list(), codelists = NULL) {
             stats::setNames(list(rows$txt), hr_header))
   # (`pad_to`: the columns' widths of the other comparisons, so that all are
   # as wide as the widest)
+  # (the digits line up: a whole part right-aligned, the decimals under each other)
+  cols <- lapply(cols, .fig_digit_pad)
   txt <- .fig_text_columns(cols, pad_to)
   rows$txt <- txt$rows
   attr(rows, "heading") <- txt$heading

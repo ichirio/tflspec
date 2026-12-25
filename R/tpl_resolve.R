@@ -847,14 +847,17 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   }, "", USE.NAMES = FALSE)
 }
 
-# The code lists a derive reads: the report's, over the study's (a list the
-# report writes as its codes, `value:` rows, is its own; one it does not, or
-# writes as a reference, is the study's), as rows `value`, `label`
+# The code lists a derive reads: the report's own, as rows `value`, `label`.  A
+# list the report writes as its codes (`value:` rows) is its own; one it
+# names but writes as a reference is the study's, which it applies to its
+# data.  A study's list the report does not name is not read: the groups of
+# a table are the data's, in the order and under the names the report's own
+# list gives them.
 .tr_codelists_over <- function(report_cl, study_cl) {
-  out <- report_cl %||% list()
-  own <- vapply(out, function(cl) is.list(cl) && any(vapply(cl, function(e) is.list(e) && !is.null(e$value), NA)), NA)
-  out <- out[own]
-  for (nm in setdiff(names(study_cl), names(out))) {
+  report_cl <- report_cl %||% list()
+  own <- vapply(report_cl, function(cl) is.list(cl) && any(vapply(cl, function(e) is.list(e) && !is.null(e$value), NA)), NA)
+  out <- report_cl[own]
+  for (nm in intersect(setdiff(names(report_cl), names(out)), names(study_cl))) {
     x <- study_cl[[nm]]
     codes <- .study_list_codes(x)
     labs <- if (!is.null(names(x))) as.character(unname(x)) else codes
