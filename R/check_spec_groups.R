@@ -115,6 +115,30 @@
   out
 }
 
+# SR1464, SR1483: a risk difference with a control group (`ref_group`) and no
+# `compare`, on a column variable whose groups in the data are three or more
+# and which the report gives no list of, stops when the program runs (the pairs'
+# names cannot be decided): said here with the line to write.  An analysis
+# whose `post` asks the helper for one other group (`one_other = TRUE`) is such
+# a report.
+.groups_compare_report <- function(id, o, x, ao, ad, get_df, subj) {
+  if (!"post" %in% names(ao)) return(character())
+  out <- character()
+  for (i in which(grepl("one_other = TRUE", as.character(ao$post), fixed = TRUE))) {
+    ref <- sub('^.*ref_group = "([^"]*)".*$', "\\1", as.character(ao$post[i]))
+    v <- .split_bar(ao$by[i])[1L]
+    if (is.na(v) || !nzchar(v) || identical(ref, as.character(ao$post[i]))) next
+    have <- .groups_in_data(x, ad, ao[i, , drop = FALSE], v, get_df, subj)
+    other <- setdiff(have, ref)
+    if (length(other) < 2L) next
+    out <- c(out, sprintf(paste0("%s: the report compares the groups with %s (ref_group) and writes no `compare`, ",
+                                 "and the data have %d other groups (%s): the program stops, the pairs' columns cannot be decided. ",
+                                 "Write the line `compare: [%s]` (or give the report's code list of %s)."),
+                          v, ref, length(other), paste(other, collapse = ", "), paste(other, collapse = ", "), v))
+  }
+  unique(out)
+}
+
 .check_groups_rows <- function(study, adam, ids, outs, get_df = NULL) {
   if (is.null(adam) || isFALSE(adam) || is.null(study$dir) || !length(ids)) return(.check_rows())
   x <- tryCatch(suppressMessages(suppressWarnings(.check_ard_spec(study))),
@@ -142,6 +166,13 @@
     msg <- tryCatch(.groups_report(id, o, x, a[a$output_id %in% id, , drop = FALSE],
                                    .adata_of(ads, id), get_df, cl, subj, study),
                     error = function(e) character())
+    cmp <- tryCatch(.groups_compare_report(id, o, x, a[a$output_id %in% id, , drop = FALSE],
+                                           .adata_of(ads, id), get_df, subj),
+                    error = function(e) character())
+    if (length(cmp)) {
+      rows[[length(rows) + 1L]] <- .check_rows(rule = "K31", output_id = id, part = "template", item = "compare",
+                                               level = "error", message = paste(cmp, collapse = " "))
+    }
     if (!length(msg)) next
     rows[[length(rows) + 1L]] <- .check_rows(rule = "K31", output_id = id, part = "content", item = "plan_levels",
                                              level = "warning", message = paste(msg, collapse = " "))
