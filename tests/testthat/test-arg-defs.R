@@ -593,17 +593,18 @@ test_that("every shipped definition writes only the 14 words", {
   }
 })
 
-test_that("a data row's display attributes: id, from required; population .. add key; the rest folded", {
+test_that("a data row's display attributes: id, from required; population .. add and then key; the rest folded", {
   d <- tfl_arg_defs(fn = "data")
   tier <- setNames(d$tier, d$name)
   expect_identical(unname(tier[c("id", "from")]), c("required", "required"))
-  shown <- c("population", "subjects_in", "where", "add")
+  # (`then`, the added R: shown from the start, 2026-12-25)
+  shown <- c("population", "subjects_in", "where", "add", "then")
   expect_identical(unname(tier[shown]), rep("key", length(shown)))
   expect_identical(unname(tier[["subjects_by"]]), "usual")
   rows <- setNames(d$rows, d$name)
   expect_identical(unname(rows[["add"]]), "records")
   folded <- setdiff(d$name, c("id", "from", shown))
-  expect_setequal(folded, c("subjects_by", "derive", "join", "levels", "keep", "distinct", "arrange", "then", "code", "new_id"))
+  expect_setequal(folded, c("subjects_by", "derive", "join", "levels", "keep", "distinct", "arrange", "code", "new_id"))
   expect_true(all(tier[folded] %in% c("usual", "other")))
   expect_true(all(!is.na(d$input)))
 })

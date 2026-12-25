@@ -675,7 +675,7 @@
                     description = "One row a set of these columns."),
     arrange = list(rows = "all", type = "list<column>", input = "pick", choices = "vars(from_args(from))", ordered = TRUE,
                    description = "The row order (a minus for descending)."),
-    then = list(rows = "all", type = "r", input = "r",
+    then = list(rows = "all", type = "r", input = "r", tier = "key",
                 description = "R after the keys above, on the row's data."),
     code = list(rows = "all", type = "r", input = "r", tier = "other",
                 description = "R for a row the keys cannot say."),
