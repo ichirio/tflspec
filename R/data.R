@@ -158,6 +158,9 @@
 #' least 20% and 5 mm above the nadir or a new lesion, else SD) and the
 #' best confirmed overall response (`BOR`: CR / PR confirmed by the next
 #' assessment; NE without a post-baseline assessment), one per subject.
+#' The best response is the confirmed one: a CR or PR seen at one assessment
+#' only counts as SD, whatever the size then.  A progression can come by a new
+#' lesion, which no dataset lists.
 #'
 #' @format `adrs`: a data frame with the subject keys (`STUDYID`, `USUBJID`,
 #'   `TRT01P`, `TRT01PN`, `TRT01A`, `TRT01AN`, `ITTFL`, `SAFFL`, `EFFFL`) and
@@ -179,6 +182,9 @@
 #' XYZ-ONC-01 (see [adsl]) at baseline (at randomisation) and at each
 #' assessment, every 6 weeks until progression, death or the cut-off: the
 #' data of a waterfall or spider plot.
+#' The best response in [adrs] is the confirmed one, so a subject with SD can
+#' have a sum 30% or more below baseline once.  A progression can come by a new
+#' lesion, which no dataset lists, at any sum.
 #'
 #' @format `adtr`: a data frame with the subject keys (as in [adrs]) and
 #'   \describe{
