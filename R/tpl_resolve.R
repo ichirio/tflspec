@@ -357,10 +357,11 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
         v <- env[[k]]
         if (length(v) && is.atomic(v)) say <- gsub(paste0("{", k, "}"), paste(v, collapse = ", "), say, fixed = TRUE)
       }
-      stop(who, ": ", template, " needs ", missing, ": ", say, call. = FALSE)
+      .tpl_args_missing_stop(paste0(who, ": ", template, " needs ", missing, ": ", say), template, missing)
     }
-    stop(who, ": ", template, " needs ", paste(missing, collapse = ", "),
-         " (required: the report gives no value and the template no default).", call. = FALSE)
+    .tpl_args_missing_stop(paste0(who, ": ", template, " needs ", paste(missing, collapse = ", "),
+                                  " (required: the report gives no value and the template no default)."),
+                           template, missing)
   }
   # (what `given:` and the rules below ask: the arguments the report changes)
   asked <- origins

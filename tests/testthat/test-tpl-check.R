@@ -151,3 +151,13 @@ test_that("SR1296 l_records: by_break and by_heading need by", {
   # nothing set (the default by_break page) and no by passes
   expect_no_error(lck_resolve())
 })
+
+test_that("a required argument left empty is the error a screen reads as one, each argument needed", {
+  e <- tryCatch(tfl_template_resolve(list(id = "T-1", kind = "table",
+                                          template = list(name = "tflspec_v1/t_summary", continuous = "AGE"))),
+                error = identity)
+  expect_s3_class(e, "tflspec_template_args_missing")
+  expect_true("population" %in% e$args)
+  expect_false(e$any)
+  expect_identical(e$template, "tflspec_v1/t_summary")
+})
