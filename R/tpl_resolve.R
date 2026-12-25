@@ -1235,7 +1235,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   words <- .arg_enum_values(type)
   if (is.null(names(val)) && (length(val) != 1L || is.list(val))) {
     stop(who, ": ", template, "'s ", p, " is one word for every variable (`", p, ": ", words[1L],
-         "`), or a word by variable (`", p, ": {<variable>: ", words[length(words)], "}`); ", from,
+         "`), or a word by variable (`", p, ": {<variable>: ", if ("levels" %in% words) "levels" else words[length(words)], "}`); ", from,
          " gives a list of ", length(val), ".", call. = FALSE)
   }
   for (i in seq_along(val)) {

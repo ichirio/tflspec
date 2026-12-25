@@ -1305,7 +1305,7 @@ test_that("SR1461 t_hierarchy sort_by: a word for every variable or by variable;
   expect_error(keys(hierarchy = h3, sort_by = c("frequency", "frequency", "levels")),
                "(`sort_by: {<variable>: levels}`); the report gives a list of 3.", fixed = TRUE)
   expect_error(keys(hierarchy = h3, sort_by = list(AEDECOD = "often")),
-               "sort_by (AEDECOD) is one of frequency, levels; the report gives \"often\"", fixed = TRUE)
+               "sort_by (AEDECOD) is one of frequency, levels, risk_diff; the report gives \"often\"", fixed = TRUE)
   # (a list of one word in a report's file is that word)
   f <- withr::local_tempfile(fileext = ".yml")
   writeLines(c("id: X", "kind: table", "template:", "  name: tflspec_v1/t_hierarchy", "  from: ADAE", "  by: TRT01A",
@@ -1331,4 +1331,74 @@ test_that("SR1461 SR1464 t_hierarchy: ref_group with sort_by by variable -- the 
   soc <- function(id) { x <- a[a$analysis_id == id & a$stat_name %in% c("n", "estimate"), ]; unique(hier_chr(x$variable_level)) }
   expect_setequal(soc("L1"), soc("RD_L1"))
   expect_setequal(soc("L2"), soc("RD_L2"))
+})
+
+# The table of a run as a data frame (the overall row first, a level's own row with an empty label)
+hier_table <- function(d, id, lines) {
+  h <- hier_run(d, id, lines, rtf = FALSE)
+  st <- tfl_read_study_spec(d)
+  o <- tfl_template_resolve(tfl_read_output(file.path(d, "spec", "outputs", paste0(id, ".yml"))), study = d)
+  p <- tfl_content_run(o, h$ard[setdiff(names(h$ard), c("output_id", "population_id"))], study = st$study)
+  as.data.frame(rtfreporter::plan_apply(p, "table"))
+}
+
+test_that("SR1481 SR1482 t_hierarchy sort_by risk_diff: the first comparison's difference, largest first, at each level; ref_group is needed", {
+  hier_skip()
+  skip_if_not_installed("ratesci")
+  d <- hier_study3(file.path(tempdir(), "hier-sort-diff"))
+  on.exit(unlink(d, recursive = TRUE), add = TRUE)
+  lst <- c("  TRT01A:", "    - value: Control", "    - value: Drug X", "    - value: Drug Y")
+  est <- function(t, col) as.numeric(sub(" .*$", "", trimws(as.character(t[[col]]))))
+  # a level's own rows (label empty, after the overall row), and the terms under each
+  check <- function(t, col) {
+    e <- est(t, col)
+    own <- is.na(t$label) & seq_len(nrow(t)) > 1L
+    expect_false(is.unsorted(rev(e[own])))
+    blk <- cumsum(own)
+    for (b in unique(blk[blk > 0L])) {
+      i <- which(blk == b & !own)
+      expect_false(is.unsorted(rev(e[i])))
+    }
+    expect_gt(sum(own), 3L)
+  }
+  # the first comparison is the first of compare: Drug Y here, then Drug X
+  y <- hier_table(d, "H-81", hier_report3("H-81", c(hier_tpl, "  ref_group: Control", "  compare: [Drug Y, Drug X]",
+                                                  "  sort_by: risk_diff"), lst))
+  expect_equal(grep("vs Control", names(y), value = TRUE), c("Drug Y vs Control", "Drug X vs Control"))
+  check(y, "Drug Y vs Control")
+  x <- hier_table(d, "H-82", hier_report3("H-82", c(hier_tpl, "  ref_group: Control", "  compare: [Drug X, Drug Y]",
+                                                  "  sort_by: risk_diff"), lst))
+  check(x, "Drug X vs Control")
+  # (another first comparison, another order)
+  expect_false(identical(x$label, y$label))
+  # one word for a variable, frequency for the other
+  m <- hier_table(d, "H-83", hier_report3("H-83", c(hier_tpl, "  ref_group: Control", "  compare: [Drug X, Drug Y]",
+                                                  "  sort_by:", "    AEBODSYS: risk_diff"), lst))
+  own <- is.na(m$label) & seq_len(nrow(m)) > 1L
+  expect_false(is.unsorted(rev(est(m, "Drug X vs Control")[own])))
+  # no ref_group: an error that names it; sort_column with a variable by frequency is no error
+  expect_error(hier_run(d, "H-84", hier_report3("H-84", c(hier_tpl, "  sort_by: risk_diff"), lst), rtf = FALSE),
+               "ref_group", fixed = TRUE)
+  expect_no_error(hier_run(d, "H-85", hier_report3("H-85", c(hier_tpl, "  ref_group: Control", "  compare: [Drug X, Drug Y]",
+                                                           "  sort_column: Control", "  sort_by:", "    AEBODSYS: risk_diff"), lst), rtf = FALSE))
+})
+
+test_that("SR1481 SR1482 t_hierarchy sort_by risk_diff: the keys -- the difference, the count, the name; one level, one comparison or several", {
+  keys <- function(...) {
+    r <- tfl_template_resolve(list(id = "X", kind = "table", template = list(
+      name = "tflspec_v1/t_hierarchy", from = "ADAE", by = "TRT01A", ...)))
+    as.character(unlist(Filter(function(i) identical(i$fn, "plan_sort"), r$content)[[1L]]$args$keys))
+  }
+  expect_identical(keys(hierarchy = c("AEBODSYS", "AEDECOD"), sort_by = "risk_diff", ref_group = "Control"),
+                   c(".overall", "-estimate@group1", "-n@group1", "group1", ".depth", "-estimate", "-n", "label"))
+  expect_identical(keys(hierarchy = c("AEBODSYS", "AEDECOD"), sort_by = "risk_diff", ref_group = "Control", compare = c("Drug Y", "Drug X")),
+                   c(".overall", "-estimate@group1[Drug Y vs Control]", "-n@group1", "group1", ".depth",
+                     "-estimate[Drug Y vs Control]", "-n", "label"))
+  expect_identical(keys(hierarchy = "AEDECOD", sort_by = "risk_diff", ref_group = "Control"),
+                   c(".overall", ".depth", "-estimate", "-n", "label"))
+  # (a variable by frequency beside one by risk_diff: sort_column is its, no stop)
+  expect_identical(keys(hierarchy = c("AEBODSYS", "AEDECOD"), sort_by = list(AEBODSYS = "risk_diff"), ref_group = "Control", sort_column = "Control"),
+                   c(".overall", "-estimate@group1", "-n@group1", "group1", ".depth", "-n[Control]", "label"))
+  expect_error(keys(hierarchy = c("AEBODSYS", "AEDECOD"), sort_by = "risk_diff", ref_group = "Control", sort_column = "Control"), "sort_column")
+  expect_error(keys(hierarchy = c("AEBODSYS", "AEDECOD"), sort_by = "risk_diff"), "sort_by risk_diff orders the rows by the risk difference: write ref_group")
 })
