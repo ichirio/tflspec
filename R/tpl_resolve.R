@@ -178,7 +178,9 @@
 #' list `args:`, the params the rule asks for (one of them is enough): when
 #' all of them are empty, it stops with the error of a required argument left
 #' empty (class `tflspec_template_args_missing`, the one a screen shows as a
-#' note); with one of them filled in it is a plain stop with the message.  An
+#' note).  With one of them filled in, or with no `args:`, it stops with the
+#' message (class `tflspec_template_refused`: its `args`, and as `text` the
+#' message alone, for a screen that shows it at the arguments).  An
 #' unknown key, a missing `fail` or `message`, or a `check:` that is not a
 #' list stops too.
 #' An operation inside `then`/`else` is not worked out: derive a name for it
@@ -334,7 +336,10 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
       removed <- c(removed, p)
     }
     if (!is.null(val)) attr(val, "fixed") <- attr(val, "origin") <- attr(val, "origins") <- NULL
-    .tr_one_value(val, defs$type[[i]], defs$values[[i]], p, o, template, who)
+    # (a pick that takes a value of its own beside its listed words -- free, not an enum -- is not
+    # held to the list: min_pct_in's group name)
+    own_ok <- isTRUE(defs$free[[i]]) && !startsWith(defs$type[[i]] %||% "", "enum[")
+    .tr_one_value(val, defs$type[[i]], if (!own_ok) defs$values[[i]], p, o, template, who)
     # (a number outside min: / max: of the definition, 1-8-18)
     .tr_range_value(val, defs$min[i], defs$max[i], p, o, template, who)
     .tr_rows_enum(val, tpl$params[[p]][["columns"]], p, o, template, who,
@@ -357,10 +362,11 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
         v <- env[[k]]
         if (length(v) && is.atomic(v)) say <- gsub(paste0("{", k, "}"), paste(v, collapse = ", "), say, fixed = TRUE)
       }
-      stop(who, ": ", template, " needs ", missing, ": ", say, call. = FALSE)
+      .tpl_args_missing_stop(paste0(who, ": ", template, " needs ", missing, ": ", say), template, missing)
     }
-    stop(who, ": ", template, " needs ", paste(missing, collapse = ", "),
-         " (required: the report gives no value and the template no default).", call. = FALSE)
+    .tpl_args_missing_stop(paste0(who, ": ", template, " needs ", paste(missing, collapse = ", "),
+                                  " (required: the report gives no value and the template no default)."),
+                           template, missing)
   }
   # (what `given:` and the rules below ask: the arguments the report changes)
   asked <- origins
@@ -731,14 +737,15 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
     }
     x <- .tr_derive_one(it$fail, env, paste0(at, " fail"), params, origins, labels)
     if (.tr_is_something(x)) {
-      msg <- paste0(who, ": ", template, ": ", .tr_fill(it$message, env))
+      text <- .tr_fill(it$message, env)
+      msg <- paste0(who, ": ", template, ": ", text)
       # (`args`: the arguments the rule asks for, one of them enough.  All of
       # them empty: the error a GUI reads as a note to fill one in, as a
       # required argument's.  One filled in: the rule refuses what is there,
       # and its message says why)
       empty <- !vapply(args, function(a) .tr_is_something(env[[a]]), NA)
       if (length(args) && all(empty)) .tpl_args_missing_stop(msg, template, args, any = TRUE)
-      stop(msg, call. = FALSE)
+      .tpl_refused_stop(msg, template, args, text)
     }
   }
   invisible(NULL)
@@ -845,14 +852,17 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   }, "", USE.NAMES = FALSE)
 }
 
-# The code lists a derive reads: the report's, over the study's (a list the
-# report writes as its codes, `value:` rows, is its own; one it does not, or
-# writes as a reference, is the study's), as rows `value`, `label`
+# The code lists a derive reads: the report's own, as rows `value`, `label`.  A
+# list the report writes as its codes (`value:` rows) is its own; one it
+# names but writes as a reference is the study's, which it applies to its
+# data.  A study's list the report does not name is not read: the groups of
+# a table are the data's, in the order and under the names the report's own
+# list gives them.
 .tr_codelists_over <- function(report_cl, study_cl) {
-  out <- report_cl %||% list()
-  own <- vapply(out, function(cl) is.list(cl) && any(vapply(cl, function(e) is.list(e) && !is.null(e$value), NA)), NA)
-  out <- out[own]
-  for (nm in setdiff(names(study_cl), names(out))) {
+  report_cl <- report_cl %||% list()
+  own <- vapply(report_cl, function(cl) is.list(cl) && any(vapply(cl, function(e) is.list(e) && !is.null(e$value), NA)), NA)
+  out <- report_cl[own]
+  for (nm in intersect(setdiff(names(report_cl), names(out)), names(study_cl))) {
     x <- study_cl[[nm]]
     codes <- .study_list_codes(x)
     labs <- if (!is.null(names(x))) as.character(unname(x)) else codes
@@ -1231,7 +1241,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   words <- .arg_enum_values(type)
   if (is.null(names(val)) && (length(val) != 1L || is.list(val))) {
     stop(who, ": ", template, "'s ", p, " is one word for every variable (`", p, ": ", words[1L],
-         "`), or a word by variable (`", p, ": {<variable>: ", words[length(words)], "}`); ", from,
+         "`), or a word by variable (`", p, ": {<variable>: ", if ("levels" %in% words) "levels" else words[length(words)], "}`); ", from,
          " gives a list of ", length(val), ".", call. = FALSE)
   }
   for (i in seq_along(val)) {

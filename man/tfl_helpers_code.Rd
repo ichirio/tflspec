@@ -44,15 +44,17 @@ nested count's code-list values no subject has, counted 0),
 \code{drop_empty_groups()} (the rows of a group no record fell in -- the
 baseline visit in a change's records, whose level a code list put back
 -- so its cells stay empty), \code{keep_min_pct()} (a nested count's terms that
-a percentage of subjects or more have, in any, every or the Total column;
-the other terms' rows dropped), \code{ard_hierarchical_worst()} (a nested count
+a percentage of subjects or more have, in any, every or the Total column or one
+group's; the other terms' rows dropped), \code{keep_min_diff()} (the terms whose risk
+difference from the control group reaches a number of percentage points), \code{ard_hierarchical_worst()} (a nested count
 split by the subject's worst level of a graded column, AESEV: a
 program calls it in place of \code{ard_hierarchical_or_none()} when it gives
 \code{worst}), \code{ard_event_count()} (the number of events, the records, beside
 the number of subjects of a row of t_event's count), \code{ard_risk_diff()} (the
 difference in the proportion of subjects between two arms in each row of
 a nested count, with Newcombe's interval: needs the package ratesci, and
-only a program that calls it), \code{relevel_ard()} (an ARD's
+only a program that calls it; \code{ard_risk_diff_each()} for several groups
+against the control group), \code{relevel_ard()} (an ARD's
 columns in their code lists' order, after an analysis that is not
 cards'), \code{save_ard()} (one report's ARD into its own file,
 \verb{output/ard/report/<id>.rds}, and what was built into its record,

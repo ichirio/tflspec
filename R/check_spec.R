@@ -61,8 +61,14 @@
 #' variables the checked reports use with no list, those with a number
 #' variable too: a value nobody has does not appear.  No note for a number, a
 #' factor, or a variable with a list of the study, the series, the report or
-#' the define.  The packages' installed versions come with
-#' it, as an attribute.  A GUI's check button and the AI's run call it.
+#' the define.  With `adam`, a `warning` (`part` `"ard"`) for a condition of a
+#' data row, an analysis or a row of `t_event`'s `events` (a template's default
+#' too) that compares a text variable with `==`, `!=` or `%in%` and whose values
+#' neither the data nor the variable's code list (the report's, else the
+#' study's) has (rule `"K36"`): it keeps no row, and the message says which values there are.
+#' Not said for a form other than these, a variable a step of the report makes,
+#' a `Y` where the data has only `N` and blanks, or several values when one is
+#' known.  The packages' installed versions come with it, as an attribute.  A GUI's check button and the AI's run call it.
 #'
 #' A table's column header N: a header text with `{n}` (and no `values` of
 #' its own) takes each column's N from the report's `BIGN` analysis.  A
@@ -584,6 +590,7 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
   # `!=` that drops the rows where the variable is NA)
   # (the data checks' ARD definition: of these reports, built once)
   .check_ard$ids <- setdiff(ids, bad)
+  .check_run$fields <- list()
   .check_ard$value <- NULL
   on.exit({ .check_ard$ids <- NULL; .check_ard$value <- NULL }, add = TRUE)
   get_df <- if (!is.null(adam) && !isFALSE(adam) && !is.null(study$dir)) .ne_na_reader(study, adam)
@@ -613,6 +620,8 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
                                                    said = do.call(rbind, rows)$message)
   # (and a variable with no code list: its order and its empty levels, R/check_spec_no_codelist.R)
   rows[[length(rows) + 1L]] <- .check_no_codelist_rows(study, adam, setdiff(ids, bad), outs, get_df = get_df)
+  # (and a condition's value that neither the data nor the code list has, R/check_spec_where_values.R)
+  rows[[length(rows) + 1L]] <- .check_where_values_rows(study, adam, setdiff(ids, bad), outs, get_df = get_df)
   out <- do.call(rbind, rows)
   out <- out[is.na(out$output_id) | out$output_id %in% ids, , drop = FALSE]
   if (isTRUE(build) && !is.null(study$dir)) {
