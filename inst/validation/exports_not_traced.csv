@@ -12,7 +12,6 @@
 "R/ard_spec.R",".split_bar"
 "R/arg_defs.R",".arg_type_problem"
 "R/check_spec.R",".check_rel_path"
-"R/check_spec.R","tfl_check_reports"
 "R/convert.R",".conv_is_tpl_spec"
 "R/define.R",".define_vl_empty"
 "R/fig_call.R",".is_r"
