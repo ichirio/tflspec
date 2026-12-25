@@ -153,3 +153,20 @@ test_that("the subjects with a record (ANY_RECORD), which tflspec adds, are no p
   s2$analyses <- rbind(s$analyses, r)
   expect_identical(tfl_ard_spec_hash(s2, "T"), h)
 })
+
+test_that("`by` \"(none)\" and no `by` are one definition: read by tfl_ard_spec() or not yet, one fingerprint", {
+  h <- tfl_ard_spec_hash(fp_spec(by = NA_character_), "T")
+  # (as the app holds it, before tfl_ard_spec() has made it blank)
+  sp <- fp_spec()
+  sp$analyses$by <- "(none)"
+  expect_identical(tfl_ard_spec_hash(sp, "T"), h)
+  # what a run records (the program is made of the definition as read) is what
+  # the definition not yet read gives: the report is not outdated after its run
+  expect_identical(tfl_ard_spec_hash(tfl_ard_spec(unclass(sp)), "T"), tfl_ard_spec_hash(sp, "T"))
+  # a real change of `by` still counts, from none and between two
+  one <- sp
+  one$analyses$by <- "ARM"
+  two <- sp
+  two$analyses$by <- "SEX"
+  expect_length(unique(c(h, tfl_ard_spec_hash(one, "T"), tfl_ard_spec_hash(two, "T"))), 3L)
+})

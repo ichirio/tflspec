@@ -295,8 +295,8 @@
 # the names the setup and tflspec give (a study's code does not assign them)
 .ard_helper_names <- c("set_levels", "tag_ard", "fmt_pvalue", "fmt_num", "fmt_ard",
                        "keep_stats", "save_ard", "fmt_default", "tfl_stats",
-                       "complete_hierarchy", "relevel_ard", "drop_empty_groups", "keep_min_pct",
-                       "ard_hierarchical_or_none", "ard_hierarchical_worst", "ard_risk_diff",
+                       "complete_hierarchy", "relevel_ard", "drop_empty_groups", "keep_min_pct", "keep_min_diff",
+                       "ard_hierarchical_or_none", "ard_hierarchical_worst", "ard_risk_diff", "ard_risk_diff_each",
                        "ard_event_count",
                        "order_arms", "order_levels", "bind_items",
                        "blank_as_na", "read_csv_data", "missing_level", "tte_time", "tfl_ard_min_n",
@@ -305,7 +305,7 @@
                        "drop_unused_levels", "in_group", "level_rows", "in_group_column",
                        "ard_by_pair", "tfl_check_one_record", "tfl_check_values",
                        "ard_odds_ratio", "range_marks", "lab_grade_shift", "group_n_labels",
-                       "one_record_each", "range_levels")
+                       "one_record_each", "range_levels", "status_levels")
 
 # The event of a time to event, as every writer writes it: CNSR 0 is the
 # event, any other value (1, 2, ... one a censoring reason) a censoring.
