@@ -97,6 +97,8 @@
   # sheets: its ARD is not made, whatever the sheets give for it)
   if (isTRUE(asked)) .stop_not_expanded(attr(b, "not_expanded"), output_id)
   ard <- b$ard
+  # (before anything asks whether a key is given: ANY_RECORD, a where)
+  for (s in c("analysis_data", "analyses")) ard[[s]] <- .none_left_out(ard[[s]], but = "by")
   # each table report's "subjects with a record" (SR1275), from its reports'
   # kinds (a figure, a listing, a listing with a summary part have none); `any_record = FALSE`: the
   # report's own analyses only (the data checks, which ANY_RECORD would

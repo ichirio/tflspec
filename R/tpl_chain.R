@@ -545,8 +545,11 @@
 # the definition (or "report") the rows come from, recorded in `from` by
 # id.  `rename`: a report's data rows (spec 1-10-17-3): a row of an id
 # already there with `new_id:` is renamed in place (.data_row_rename()).
+# `needs`: the keys a row cannot do without, which `!unset` does not take away
+# unless the row gives its own `method:` or `code:` (.row_need_stop()).
 # list(rows, from, renamed: the old ids by their new ids)
-.rows_over <- function(base, over, nm = "report", from = character(), where = nm, rename = FALSE) {
+.rows_over <- function(base, over, nm = "report", from = character(), where = nm, rename = FALSE,
+                       needs = character()) {
   is_rows <- function(x) is.null(x) || (is.list(x) && !is.object(x) && is.null(names(x)))
   if (!is_rows(base) || !is_rows(over)) return(list(rows = over, from = character()))
   rows <- base %||% list()
@@ -587,7 +590,16 @@
       if (!identical(new, id)) renamed[[new]] <- id
     }
     if (is.na(k)) {
-      if (is.list(r) && !is.object(r)) r <- r[!vapply(r, .tpl_is_unset, logical(1))]
+      if (is.list(r) && !is.object(r)) {
+        off <- vapply(r, .tpl_is_unset, logical(1))
+        # (a row that only takes keys away has a row above it to take them from)
+        if (any(off) && !length(setdiff(names(r)[!off], c("id", "label")))) {
+          stop(sprintf("%s: row %s takes away `%s`, and there is no row of this id above it (the ids: %s).",
+                       where, id, paste(names(r)[off], collapse = "`, `"),
+                       paste(stats::na.omit(ids()), collapse = ", ")), call. = FALSE)
+        }
+        r <- r[!off]
+      }
       if (is.list(r) && is.character(r[["then"]])) attr(r[["then"]], "tfl_owner") <- nm
       rows <- c(rows, list(r))
     } else if (!is.null(r[["code"]]) && !.tpl_is_unset(r[["code"]])) {
@@ -596,6 +608,10 @@
       for (key in names(r)) {
         if (is.null(r[[key]])) next
         if (.tpl_is_unset(r[[key]])) {
+          if (key %in% needs && !is.null(rows[[k]][[key]]) &&
+              !any(vapply(r[intersect(c("method", "code"), names(r))], Negate(.tpl_is_unset), NA))) {
+            .row_need_stop(where, id, key)
+          }
           rows[[k]][key] <- NULL
         } else if (key %in% .row_both_keys && is.null(r[["code"]]) && !is.null(rows[[k]][[key]]) &&
                    !.tpl_is_unset(rows[[k]][[key]])) {
@@ -617,6 +633,14 @@
     if (!is.na(id)) from[[id]] <- nm
   }
   list(rows = rows, from = from, renamed = renamed)
+}
+
+# `!unset` on a key the row needs: said, with the row and the key (without it
+# the program would read no data, or the table have no rows)
+.row_need_stop <- function(where, id, key) {
+  stop(sprintf(paste0("%s: `%s: !unset` in row %s takes away the `%s` of the template's row, which cannot do ",
+                      "without it. Give another value, or leave the key out for the template's."),
+               where, key, id, key), call. = FALSE)
 }
 
 # ---- a report renames a template's data row (spec 1-10-17-3, SR1361) -------
