@@ -185,6 +185,11 @@ empty (class \code{tflspec_template_args_missing}, the one a screen shows as a
 note).  With one of them filled in, or with no \verb{args:}, it stops with the
 message (class \code{tflspec_template_refused}: its \code{args}, and as \code{text} the
 message alone, for a screen that shows it at the arguments).  An
+item may list \verb{marks:} too, the fields a screen marks when the rule stops:
+the one to change first, the missing or conflicting one after it.  It does
+not change the check; the refused error's \code{args} are the \verb{marks:}, else the
+rule's \verb{args:}.  A name in \verb{marks:} that is no param of the template stops
+as \verb{args:} does.  An
 unknown key, a missing \code{fail} or \code{message}, or a \verb{check:} that is not a
 list stops too.
 An operation inside \code{then}/\verb{else} is not worked out: derive a name for it

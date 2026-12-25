@@ -181,6 +181,11 @@
 #' note).  With one of them filled in, or with no `args:`, it stops with the
 #' message (class `tflspec_template_refused`: its `args`, and as `text` the
 #' message alone, for a screen that shows it at the arguments).  An
+#' item may list `marks:` too, the fields a screen marks when the rule stops:
+#' the one to change first, the missing or conflicting one after it.  It does
+#' not change the check; the refused error's `args` are the `marks:`, else the
+#' rule's `args:`.  A name in `marks:` that is no param of the template stops
+#' as `args:` does.  An
 #' unknown key, a missing `fail` or `message`, or a `check:` that is not a
 #' list stops too.
 #' An operation inside `then`/`else` is not worked out: derive a name for it
@@ -708,11 +713,23 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
     if (!is.list(it) || is.null(names(it))) {
       stop(at, " is a map with fail: and message:.", call. = FALSE)
     }
-    bad <- setdiff(names(it), c("fail", "message", "args"))
+    bad <- setdiff(names(it), c("fail", "message", "args", "marks"))
     if (length(bad)) {
       stop(at, ": ", paste(bad, collapse = ", "), " is not a key of a check item (its keys: fail, ",
-           "message, args).", call. = FALSE)
+           "message, args, marks).", call. = FALSE)
     }
+    marks <- unlist(it[["marks"]], use.names = FALSE)
+    if (!is.null(it[["marks"]]) && (!is.character(marks) || !length(marks))) {
+      stop(at, ": marks lists the template's params a screen marks when the rule stops ",
+           "(the one to change first, the missing one after it).", call. = FALSE)
+    }
+    bad <- setdiff(marks, c(params, unset))
+    if (length(bad)) {
+      stop(at, ": marks names ", paste(bad, collapse = ", "), ", which ",
+           if (length(bad) > 1L) "are not params" else "is not a param",
+           " of the template (its params: ", paste(params, collapse = ", "), ").", call. = FALSE)
+    }
+    marks <- intersect(marks, params)
     args <- unlist(it[["args"]], use.names = FALSE)
     if (!is.null(it[["args"]]) && (!is.character(args) || !length(args))) {
       stop(at, ": args lists the template's params the rule asks for (one of them is enough).",
@@ -743,7 +760,8 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
       # and its message says why)
       empty <- !vapply(args, function(a) .tr_is_something(env[[a]]), NA)
       if (length(args) && all(empty)) .tpl_args_missing_stop(msg, template, args, any = TRUE)
-      .tpl_refused_stop(msg, template, args, text)
+      # (the fields a screen marks: the rule's marks:, else its args:)
+      .tpl_refused_stop(msg, template, if (length(marks)) marks else args, text)
     }
   }
   invisible(NULL)
