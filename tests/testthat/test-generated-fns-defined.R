@@ -80,14 +80,16 @@ gf_reports <- list(
   f_scatter_ref = list("figure", list(from = "ADLB", by = "TRT01A", x = "BASE", y = "AVAL",
                                       where = tfl_r("PARAMCD == \"ALT\" & AVISIT == \"CYCLE 2 DAY 1\""))),
   f_trend = list("figure", list(population = "SAF", from = "ADLB", param = "ALT",
-                                      by = "TRT01A", value = "CHG"))
+                                      by = "TRT01A", value = "CHG")),
+  f_rate_plot = list("figure", list(population = "SAF", from = "ADAE", by = "TRT01A", row_var = "AEDECOD",
+                                          ref_group = "Control"))
 )
 
 # a report's template and its output id ("f_km#options": f_km, "X-f_km-options")
 # the reports to run: the ones with a risk difference need the package ratesci, and only they
 gf_names <- function() {
   nm <- names(gf_reports)
-  if (requireNamespace("ratesci", quietly = TRUE)) nm else setdiff(nm, c("t_hierarchy#risk_diff", "t_response#compare"))
+  if (requireNamespace("ratesci", quietly = TRUE)) nm else setdiff(nm, c("t_hierarchy#risk_diff", "t_response#compare", "f_rate_plot"))
 }
 
 gf_template <- function(nm) sub("#.*$", "", nm)
