@@ -22,7 +22,9 @@ test_that("a report of every bundled template, minimal and full, has no error an
     full <- tfl_report_params(o, st, "full", sample = TRUE)
     for (form in c("minimal", "full")) {
       tfl_write_output(ep_with_rows(tfl_report_params(full, st, form)), f)
-      r <- suppressWarnings(suppressMessages(tfl_check_spec(st, output_id = o$id)))
+      # (the SPEC alone: the template's sample values are not the test study's data's,
+      # the check of a condition's values against the data has its own tests, SR1497)
+      r <- suppressWarnings(suppressMessages(tfl_check_spec(st, output_id = o$id, adam = FALSE)))
       r <- r[r$level %in% c("error", "warning"), , drop = FALSE]
       found <- c(found, sprintf("%s (%s): %s: %s", nm, form, r$item, r$message))
       # (its resolved items one at a time, as the AI's draft is checked; #1324)

@@ -197,6 +197,11 @@ tfl_check_key <- function(study, output_id = NULL, reports = NULL) {
 
 # ---- tfl_check_spec()'s rows in the review's columns -------------------------
 
+# A check row's fields for the review where the check made them (a row's own
+# place, its fixed sentence and its values: R/check_spec_where_values.R), kept
+# for the run by the row's report, item and message
+.check_field_key <- function(row) paste(row$output_id, row$item, row$message, sep = "\r")
+
 # the review's level of a check row's: an error stops the code; a warning or
 # a note is to be looked at; what the AI marked to confirm is for the person
 .check_review_level <- function(level) {
@@ -214,10 +219,19 @@ tfl_check_key <- function(study, output_id = NULL, reports = NULL) {
                           if (is.na(id)) NA_character_ else kinds[[id]] %||% NA_character_, msg)
     # (the report's id is a column of its own: not said again at the start)
     if (!is.na(id) && startsWith(msg, paste0(id, ": "))) msg <- substring(msg, nchar(id) + 3L)
+    # (a row with its fields: its own place, the fixed sentence and its values)
+    f <- .check_run$fields[[.check_field_key(p[i, ])]]
+    if (!is.null(f)) {
+      where$sheet <- f$sheet
+      where$row <- f$row
+      where$field <- f$field
+    }
     .rv(if (is.na(p$rule[i])) "CHECK" else p$rule[i], output_id = id,
         sheet = where$sheet, row = where$row, field = where$field,
-        level = .check_review_level(p$level[i]), area = where$area, message = msg,
-        hint = "", template = "%s", args = msg)
+        level = .check_review_level(p$level[i]), area = where$area,
+        message = if (is.null(f)) msg else do.call(sprintf, c(list(f$template), as.list(f$args))),
+        hint = "", template = if (is.null(f)) "%s" else f$template,
+        args = if (is.null(f)) msg else f$args)
   })
   .review_finish(do.call(rbind, rows))
 }
