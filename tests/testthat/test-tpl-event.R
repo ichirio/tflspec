@@ -593,3 +593,30 @@ test_that("SR1310: the indented label is in the table", {
   expect_true(grepl("Related", txt, fixed = TRUE))
   expect_false(grepl("indent", paste(names(r$ard), collapse = " ")))
 })
+
+test_that("SR1276: with no record at all t_event prints the empty text; records that meet no row keep their rows of 0; empty_text empty keeps the rows", {
+  evt_skip()
+  txt <- "No observations meet the reporting criteria."
+  none <- c("  from: ADAE", "  by: [TRT01A]", "  where: !r USUBJID == \"NO-SUCH-ID\"",
+            "  events:", "    - {id: ANY, label: Any TEAE}")
+  # (no record at all: the sentence alone, no column header, no row)
+  d <- evt_study(withr::local_tempdir())
+  r <- evt_run(d, "E-EMPTY", none)
+  rtf <- paste(readLines(r$rtf, warn = FALSE), collapse = "\n")
+  expect_true(grepl(txt, rtf, fixed = TRUE))
+  expect_false(grepl("Any TEAE", rtf, fixed = TRUE))
+  expect_false(grepl("n (%)", rtf, fixed = TRUE))
+  # (records, but none meets the row: the row of 0 stays, no sentence)
+  r0 <- evt_run(d, "E-ZERO", c("  from: ADAE", "  by: [TRT01A]", "  events:",
+                               "    - {id: NONE, label: Nothing met, where: !r AEOUT == \"NO SUCH\"}"))
+  rtf0 <- paste(readLines(r0$rtf, warn = FALSE), collapse = "\n")
+  expect_false(grepl(txt, rtf0, fixed = TRUE))
+  expect_true(grepl("Nothing met", rtf0, fixed = TRUE))
+  # (the sentence off: the rows of 0 as they are; a sentence of the report's own)
+  re <- evt_run(d, "E-OFF", c(none, "  empty_text: !unset"))
+  rtfe <- paste(readLines(re$rtf, warn = FALSE), collapse = "\n")
+  expect_false(grepl(txt, rtfe, fixed = TRUE))
+  expect_true(grepl("Any TEAE", rtfe, fixed = TRUE))
+  rw <- evt_run(d, "E-OWN", c(none, "  empty_text: Nothing to show."))
+  expect_true(grepl("Nothing to show.", paste(readLines(rw$rtf, warn = FALSE), collapse = "\n"), fixed = TRUE))
+})

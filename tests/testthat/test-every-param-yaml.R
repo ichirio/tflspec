@@ -78,7 +78,17 @@ ep_with <- list(
   t_event.conf_level = list(list("analysis", "ref_group", "Control"),
                             list("analysis", "compare", "Drug X")),
   t_event.risk_diff_cell = list(list("analysis", "ref_group", "Control"),
-                                list("analysis", "compare", "Drug X"))
+                                list("analysis", "compare", "Drug X")),
+  # (the response table's comparison: with its control group; the test with its p-value)
+  t_response.compare = list(list("analysis", "ref_group", "Control")),
+  t_response.risk_diff_method = list(list("analysis", "ref_group", "Control")),
+  t_response.test = list(list("analysis", "ref_group", "Control"), list("content", "stats", c("rate", "pvalue"))),
+  t_response.strata = list(list("analysis", "ref_group", "Control"), list("content", "stats", c("rate", "pvalue")),
+                           list("analysis", "test", "cmh")),
+  # (the comparisons' params: with a control group)
+  t_survival.compare = list(list("analysis", "ref_group", "Control")),
+  t_survival.ties = list(list("analysis", "ref_group", "Control")),
+  t_survival.strata = list(list("analysis", "ref_group", "Control"))
 )
 
 # A param whose value changes nothing in the code, and why (one a line;
@@ -88,13 +98,22 @@ ep_allow <- c(
   "f_box.x_angle=\"0\"" = "the default, level",
   "f_trend.x_angle=\"0\"" = "the default, level",
   t_hierarchy.risk_diff_method = "newcombe is the one method: its only value is the default",
-  t_event.risk_diff_method = "newcombe is the one method: its only value is the default"
+  t_event.risk_diff_method = "newcombe is the one method: its only value is the default",
+  t_response.risk_diff_method = "newcombe is the one method: its only value is the default"
 )
 
 # Values that stop with a message of their own, as they should
 ep_stops <- c(
   "t_hierarchy.from=!unset" = "a row reads the data row rec_sub, whose dataset is the argument from; give from"
 )
+
+# (t_lab_shift changes only t_shift's defaults: its params go with t_shift's partners, allowances and stops)
+for (ep_nm in c("ep_with", "ep_allow", "ep_stops")) {
+  ep_obj <- get(ep_nm)
+  ep_hit <- ep_obj[startsWith(names(ep_obj), "t_shift.")]
+  names(ep_hit) <- sub("^t_shift[.]", "t_lab_shift.", names(ep_hit))
+  assign(ep_nm, c(ep_obj, ep_hit))
+}
 
 # Cases a GitHub issue holds (each skipped with its number), by
 # `template.param`, or `template.param=!unset` for its !unset only

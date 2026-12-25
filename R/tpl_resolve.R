@@ -118,7 +118,8 @@
 #'     between words, so that a line is no longer than `n` characters; a
 #'     `width` that is nothing or `!unset`: `x` as it is.}
 #'   \item{`pick: x, from: m, else: d`}{for each name in the list `x`, its
-#'     text in the map `m`, else in the map `d`, else the name itself.}
+#'     text in the map `m`, else in the map `d`, else the name itself.  One
+#'     plain text in place of a map holds for every name.}
 #'   \item{`label: x`}{the label of the variable named `x`: the study's code
 #'     list `variable` (its codes the variables' names), else the name
 #'     itself.}
@@ -345,6 +346,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
     env[p] <- list(val)
     origins[[p]] <- o
   }
+  .tr_word_map_names(defs, env, template, who)
   if (length(missing)) {
     # (one missing argument whose definition says what to give, `missing:`
     # -- "{by}" filled in from the arguments before it: that text, naming
@@ -828,21 +830,30 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
 }
 
 # `pick:` -- the text of each name of the list x in the map `from`, else in
-# the map `other`, else the name itself
+# the map `other`, else the name itself; one plain text in place of a map
+# holds for every name
 .tr_derive_pick <- function(x, from, other) {
+  every <- function(m) if (is.character(m) && length(m) == 1L && is.null(names(m))) {
+    stats::setNames(rep(list(m), length(unlist(x))), as.character(unlist(x)))
+  } else m
+  from <- every(from)
+  other <- every(other)
   vapply(as.character(unlist(x, use.names = FALSE)), function(k) {
     as.character(unlist(from[[k]] %||% other[[k]] %||% k))[1L]
   }, "", USE.NAMES = FALSE)
 }
 
-# The code lists a derive reads: the report's, over the study's (a list the
-# report writes as its codes, `value:` rows, is its own; one it does not, or
-# writes as a reference, is the study's), as rows `value`, `label`
+# The code lists a derive reads: the report's own, as rows `value`, `label`.  A
+# list the report writes as its codes (`value:` rows) is its own; one it
+# names but writes as a reference is the study's, which it applies to its
+# data.  A study's list the report does not name is not read: the groups of
+# a table are the data's, in the order and under the names the report's own
+# list gives them.
 .tr_codelists_over <- function(report_cl, study_cl) {
-  out <- report_cl %||% list()
-  own <- vapply(out, function(cl) is.list(cl) && any(vapply(cl, function(e) is.list(e) && !is.null(e$value), NA)), NA)
-  out <- out[own]
-  for (nm in setdiff(names(study_cl), names(out))) {
+  report_cl <- report_cl %||% list()
+  own <- vapply(report_cl, function(cl) is.list(cl) && any(vapply(cl, function(e) is.list(e) && !is.null(e$value), NA)), NA)
+  out <- report_cl[own]
+  for (nm in intersect(setdiff(names(report_cl), names(out)), names(study_cl))) {
     x <- study_cl[[nm]]
     codes <- .study_list_codes(x)
     labs <- if (!is.null(names(x))) as.character(unname(x)) else codes
@@ -1196,6 +1207,9 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   one <- type %in% c("string", "number", "logical", "column", "level") ||
     startsWith(type, "enum[")
   if (!one) return(invisible())
+  if (any(startsWith(.type_members(type), "map<column,enum["))) {
+    return(.tr_word_or_map(val, type, p, origin, template, who))
+  }
   from <- if (identical(origin, "report")) "the report" else origin
   if (length(val) != 1L || (is.list(val) && !inherits(val, "tfl_r"))) {
     stop(who, ": ", template, "'s ", p, " is one value (", type, "); ", from, " gives ",
@@ -1205,6 +1219,49 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
     stop(who, ": ", template, "'s ", p, " is one of ", paste(values, collapse = ", "),
          "; ", from, " gives ", encodeString(as.character(val), quote = "\""), ".",
          call. = FALSE)
+  }
+  invisible()
+}
+
+# An argument of the type `enum[...]|map<column,enum[...]>` (t_hierarchy's
+# sort_by): one word for every variable, or a word by variable.  A list
+# without names stops, showing the two forms.
+.tr_word_or_map <- function(val, type, p, origin, template, who) {
+  if (inherits(val, c("tfl_r", "tfl_unset"))) return(invisible())
+  from <- if (identical(origin, "report")) "the report" else origin
+  words <- .arg_enum_values(type)
+  if (is.null(names(val)) && (length(val) != 1L || is.list(val))) {
+    stop(who, ": ", template, "'s ", p, " is one word for every variable (`", p, ": ", words[1L],
+         "`), or a word by variable (`", p, ": {<variable>: ", words[length(words)], "}`); ", from,
+         " gives a list of ", length(val), ".", call. = FALSE)
+  }
+  for (i in seq_along(val)) {
+    v <- val[[i]]
+    if (is.null(v) || inherits(v, "tfl_r")) next
+    v <- as.character(unlist(v))
+    if (length(v) != 1L || !v %in% words) {
+      stop(who, ": ", template, "'s ", p, if (!is.null(names(val))) paste0(" (", names(val)[i], ")"),
+           " is one of ", paste(words, collapse = ", "), "; ", from, " gives ",
+           paste(encodeString(v, quote = "\""), collapse = ", "), ".", call. = FALSE)
+    }
+  }
+  invisible()
+}
+
+# The names of such a map are the values of the argument its definition's
+# `choices: from_args(<argument>)` names, once every argument is known
+.tr_word_map_names <- function(defs, env, template, who) {
+  for (i in which(grepl("|map<column,enum[", defs$type, fixed = TRUE))) {
+    val <- env[[defs$name[i]]]
+    from <- regmatches(defs$choices[[i]], regexec("^from_args[(]([A-Za-z0-9._]+)[)]$", defs$choices[[i]]))
+    arg <- unlist(lapply(from, `[`, 2L))
+    if (is.null(names(val)) || length(arg) != 1L || is.na(arg)) next
+    has <- as.character(unlist(env[[arg]]))
+    bad <- setdiff(names(val), has)
+    if (length(bad)) {
+      stop(who, ": ", template, "'s ", defs$name[i], " names ", paste(bad, collapse = ", "),
+           ", not a variable of ", arg, " (", paste(has, collapse = ", "), ").", call. = FALSE)
+    }
   }
   invisible()
 }

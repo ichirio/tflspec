@@ -65,7 +65,7 @@ test_that("t_by_visit with the study's code list PARAMCD passes tfl_check_spec a
   expect_identical(r$message[r$output_id %in% "T-1" & r$level == "error"], character())
 })
 
-test_that("t_by_visit: population, from, param and by are required (canon 12-11)", {
+test_that("SR0972 t_by_visit: population, from, param and by are required (canon 12-11)", {
   for (p in c("population", "from", "param", "by")) {
     tpl <- bv_tpl[!startsWith(bv_tpl, paste0("  ", p, ":"))]
     expect_error(bv_resolve(tpl), p, info = p)
