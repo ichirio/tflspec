@@ -96,7 +96,14 @@ test_that("check: t_hierarchy's and f_km's rules on filled arguments say what is
     e <- refused[[m]]
     expect_false(inherits(e, "tflspec_template_args_missing"), info = m)
     expect_match(conditionMessage(e), m, fixed = TRUE)
+    # (for a screen: the rule's own words, and the arguments it is about)
+    expect_s3_class(e, "tflspec_template_refused")
+    expect_match(e$text, paste0("^", m))
+    expect_identical(substring(conditionMessage(e), nchar(conditionMessage(e)) - nchar(e$text) + 1L), e$text)
   }
+  # (the fields the rule marks, `marks:`: the one to change first, the missing one after it)
+  expect_identical(refused[["compare needs ref_group"]]$args, c("compare", "ref_group"))
+  expect_identical(refused[["compare needs ref_group: give"]]$args, c("compare", "ref_group"))
   # an argument that is empty and asked for stays a missing one
   e <- stop_of("f_km", param = "OS", by = "TRT01A", summary_stats = "hr")
   expect_s3_class(e, "tflspec_template_args_missing")
@@ -145,4 +152,25 @@ test_that("SR1296 l_records: by_break and by_heading need by", {
   expect_no_error(lck_resolve(by_break = "page"))
   # nothing set (the default by_break page) and no by passes
   expect_no_error(lck_resolve())
+})
+
+test_that("a required argument left empty is the error a screen reads as one, each argument needed", {
+  e <- tryCatch(tfl_template_resolve(list(id = "T-1", kind = "table",
+                                          template = list(name = "tflspec_v1/t_summary", continuous = "AGE"))),
+                error = identity)
+  expect_s3_class(e, "tflspec_template_args_missing")
+  expect_true("population" %in% e$args)
+  expect_false(e$any)
+  expect_identical(e$template, "tflspec_v1/t_summary")
+})
+
+test_that("SR1509 the refused error's args are the rule's marks:, else its args:", {
+  fail <- list(value = "{a}")
+  run <- function(...) tryCatch(chk_run(list(list(fail = fail, message = "m", ...)), list(a = TRUE, b = "x", c = "y")),
+                                error = identity)
+  expect_identical(run(marks = list("c", "b"))$args, c("c", "b"))
+  expect_identical(run(args = list("b", "c"))$args, c("b", "c"))
+  expect_identical(run(args = list("b"), marks = list("c", "b"))$args, c("c", "b"))
+  expect_identical(run()$args, character())
+  expect_s3_class(run(marks = list("c", "b")), "tflspec_template_refused")
 })
