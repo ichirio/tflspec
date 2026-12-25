@@ -911,6 +911,9 @@ tfl_table_spec <- function(tables = NULL, variables = NULL, cells = NULL,
 # is then read without the columns it does not read; a cell that is not
 # what its column takes is one problem.
 .table_spec_problems <- function(args) {
+  # (`_templates`, the template of each report beside the sheets, is no sheet
+  # of the grammar: tfl_review_spec() reads it, nothing else does)
+  if (!is.null(names(args))) args <- args[names(args) != "_templates"]
   pr <- list()
   # (a check with no problem adds no rows)
   put <- function(p) if (NROW(p)) pr[[length(pr) + 1L]] <<- p
