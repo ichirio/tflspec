@@ -118,6 +118,10 @@ test_that("SR1233 SR1234 SR1235 SR1236 SR1237: the axes' range, breaks, texts an
   expect_match(code, "coord_cartesian(ylim = c(0, NA))", fixed = TRUE)
   expect_match(code, "scale_y_continuous(breaks = c(0, 5, 10))", fixed = TRUE)
   expect_match(code, "geom_hline\\(\\s*yintercept = c\\(0, 8\\)")
+  # the line's look is the figure style's, read by the program (SR1236), no value written in it
+  flat <- gsub("\\s+", " ", gsub("\\(\\s+", "(", code))
+  expect_match(flat, paste0("geom_hline(yintercept = c(0, 8), colour = tfl_setting(\"ref_line_colour\"), ",
+                            "linetype = tfl_setting(\"ref_linetype\"), linewidth = tfl_num(\"ref_line_width\")"), fixed = TRUE)
   expect_match(code, "axis.text.x = element_text(angle = 45, hjust = 1)", fixed = TRUE)
   expect_match(code, "A title of more than thirty\\ncharacters here", fixed = TRUE)
   # the breaks of a log axis, and of a continuous x (a discrete one has its values)
