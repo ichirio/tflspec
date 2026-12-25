@@ -155,6 +155,10 @@ tfl_check_fig <- function(plot, levels = NULL, quiet = FALSE) {
       }
     }, "")
   }
+  # (a colors or markers table that differs is written whole: a palette is
+  # read by its name and a marker by its label, and a row of them the table
+  # lacks is not filled in from tflspec's own, as a settings row is -- a
+  # partial table would lose the other palettes and markers)
   rest <- fs[setdiff(names(fs), "settings")]
   c(out, if (length(rest)) unlist(.fig_style_code(rest), use.names = FALSE))
 }
