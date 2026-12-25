@@ -52,6 +52,28 @@ test_that("SR1411 a wrong argument name is found without data, with its report a
   expect_false(any(f$output_id %in% c("X-OK", "X-COL")))
 })
 
+test_that("SR1461 SR1411 a wrong word or variable in t_hierarchy's sort_by is a row of the check, and the other reports are checked", {
+  skip_if_not_installed("haven")
+  d <- cf_study()
+  hier <- function(id, sort_by) {
+    writeLines(c(paste0("id: ", id), "kind: table", "label: Events", "template:", "  name: tflspec_v1/t_hierarchy",
+                 "  population: SAF", "  by: TRT01A", "  hierarchy: [AEBODSYS, AEDECOD]", paste0("  sort_by: ", sort_by)),
+               file.path(d, "spec", "outputs", paste0(id, ".yml")))
+  }
+  hier("X-WORD", "{AEDECOD: often}")
+  hier("X-NAME", "{AESOC: levels}")
+  p <- tfl_check_spec(d, adam = FALSE)
+  one <- function(id, words) {
+    e <- p[p$output_id %in% id & p$level == "error", ]
+    expect_identical(sum(grepl(words, e$message, fixed = TRUE)), 1L, info = paste(e$message, collapse = "\n"))
+  }
+  one("X-WORD", "sort_by (AEDECOD) is one of frequency, levels; the report gives \"often\"")
+  one("X-NAME", "sort_by names AESOC, not a variable of hierarchy (AEBODSYS, AEDECOD)")
+  one("X-ARG", "no argument `colz`")
+  f <- tfl_check_findings(d, "X-WORD", data = FALSE)
+  expect_true(any(f$level == "error" & grepl("sort_by (AEDECOD)", f$message, fixed = TRUE)))
+})
+
 test_that("SR1411 a variable the data has not is found only with data = TRUE, and data = FALSE reads no data", {
   skip_if_not_installed("haven")
   d <- cf_study()
@@ -204,6 +226,12 @@ test_that("SR1411 a finding on a data row names the data rows' sheet and the row
   k <- tfl_check_findings(d, "X-ADD")
   k <- k[k$rule == "K32", ]
   expect_identical(c(k$area, k$sheet, k$row), c("ard", "analysis_data", "adsl_old"))
+  # (the template's row given again with another analysis set than its argument)
+  f <- file.path(d, "spec", "outputs", "X-ADD.yml")
+  writeLines(sub("where: !r AGE >= 65", "population: ITT", sub("adsl_old", "adsl_sub", readLines(f)), fixed = TRUE), f)
+  k <- tfl_check_findings(d, "X-ADD")
+  k <- k[grepl("the report's own row adsl_sub", k$message, fixed = TRUE), ]
+  expect_identical(c(k$area, k$sheet, k$row, k$field), c("ard", "analysis_data", "adsl_sub", "population"))
 })
 
 test_that("SR1411 the place of every kind of finding on a data row or an analysis", {
@@ -216,4 +244,18 @@ test_that("SR1411 the place of every kind of finding on a data row or an analysi
   expect_identical(at("template", "data: adsl_sub"), p("analysis_data", "adsl_sub", ""))
   expect_identical(at("template", "analysis: A, B: data"), p("analyses", "A", "data"))
   expect_identical(at("data", "data$population"), p("analysis_data", "", "population"))
+  expect_identical(at("data", "data$adsl_sub"), p("analysis_data", "adsl_sub", "population"))
+})
+
+test_that("SR1411 a report's data checks read the ARD definition of that report once, no other report's", {
+  skip_if_not_installed("haven")
+  d <- cf_study()
+  real <- .ard_spec_of_study
+  asked <- list()
+  local_mocked_bindings(.ard_spec_of_study = function(study, output_id = NULL, ..., any_record = TRUE) {
+    if (!any_record) asked[[length(asked) + 1L]] <<- output_id
+    real(study, output_id = output_id, ..., any_record = any_record)
+  })
+  tfl_check_findings(d, "X-OK", data = TRUE)
+  expect_identical(asked, list("X-OK"))
 })

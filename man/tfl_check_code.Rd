@@ -67,6 +67,6 @@ session (\code{readRDS()}, \code{haven::read_xpt()}, \code{library()}, \code{set
 code <- "df <- advs |> dplyr::filter(PARAMCD == 'SYSBP')"
 r <- tfl_check_code(code, "data", "figure", datasets = "ADSL",
                     catalog = c("ADSL", "ADVS"), output_id = "F-1")
-r[, c("rule", "level", "message")]
+as.data.frame(r)[, c("rule", "level", "message")]
 attr(r, "datasets")
 }

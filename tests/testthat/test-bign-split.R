@@ -23,7 +23,7 @@ bs_out <- function(header, values = NULL, labels = NULL, source = NULL) {
   o
 }
 
-test_that("tfl_bign_values(): BIGN's n by group, one number with no group, NULL with none", {
+test_that("SR0135: tfl_bign_values(): BIGN's n by group, one number with no group, NULL with none", {
   expect_identical(tfl_bign_values(bs_ard()), list(n = c(`Drug A` = 12, `Drug B` = 18)))
   one <- bs_ard()[1L, ]
   one$variable_level <- I(list(NULL))

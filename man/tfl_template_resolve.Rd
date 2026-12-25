@@ -126,7 +126,8 @@ each: the statistics a table's cells show.}
 between words, so that a line is no longer than \code{n} characters; a
 \code{width} that is nothing or \code{!unset}: \code{x} as it is.}
 \item{\verb{pick: x, from: m, else: d}}{for each name in the list \code{x}, its
-text in the map \code{m}, else in the map \code{d}, else the name itself.}
+text in the map \code{m}, else in the map \code{d}, else the name itself.  One
+plain text in place of a map holds for every name.}
 \item{\code{label: x}}{the label of the variable named \code{x}: the study's code
 list \code{variable} (its codes the variables' names), else the name
 itself.}
@@ -178,9 +179,10 @@ item has two keys: \verb{fail:} (one \verb{derive:} operation, as above) and
 \verb{message:} (text, \code{"{name}"} filled in).  The items are worked out in
 order once \verb{derive:} is; when an item's \code{fail} is something (the \verb{if:}
 rule), resolving stops with \verb{<template>: <message>}.  An item may also
-list \verb{args:}, the params the rule asks for (one of them is enough): it
-then stops with the error of a required argument left empty (class
-\code{tflspec_template_args_missing}, the one a screen shows as a note).  An
+list \verb{args:}, the params the rule asks for (one of them is enough): when
+all of them are empty, it stops with the error of a required argument left
+empty (class \code{tflspec_template_args_missing}, the one a screen shows as a
+note); with one of them filled in it is a plain stop with the message.  An
 unknown key, a missing \code{fail} or \code{message}, or a \verb{check:} that is not a
 list stops too.
 An operation inside \code{then}/\verb{else} is not worked out: derive a name for it

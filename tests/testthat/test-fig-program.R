@@ -2,7 +2,7 @@
 
 fns_of <- function(items) vapply(items, function(it) it$fn, "")
 
-test_that("a program's objects of constants are read in place of their names", {
+test_that("SR0510 a program's objects of constants are read in place of their names", {
   code <- c(
     'library(ggplot2)',
     'adlb <- read.csv("adlb.csv")',

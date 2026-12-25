@@ -112,7 +112,7 @@ cs_method_rows <- function(d, m) {
   p[p$item == paste0("method: ", m), , drop = FALSE]
 }
 
-test_that("SR1266 a method that is read as an own function and defined nowhere is an error row with the nearest name", {
+test_that("SR1266 SR1469 a method that is read as an own function and defined nowhere is an error row with the nearest name", {
   skip_on_cran()
   skip_if_not_installed("haven")
   d <- cs_study(withr::local_tempdir("ownfntypo"))

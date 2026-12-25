@@ -142,6 +142,49 @@ test_that("responses follow the tumour sizes; nothing after progression; PFS and
   expect_setequal(dor$USUBJID, bor$USUBJID[bor$AVALC %in% c("CR", "PR")])
 })
 
+test_that("the response at each visit follows the size, the best response the visits, PFS and DOR both", {
+  rs <- onco$ADRS
+  tte <- onco$ADTTE
+  ovr <- rs[rs$PARAMCD == "OVR", ]
+  bor <- rs[rs$PARAMCD == "BOR", ]
+  post <- onco$ADTR[onco$ADTR$ABLFL != "Y", ]
+  # growth (20% and 5 mm over the smallest sum before) is PD, else the size
+  # says the response; a PD without growth is a new lesion's
+  up <- post$AVAL - post$NADIR
+  size <- ifelse(up >= 0.2 * post$NADIR & up >= 5, "PD",
+                 ifelse(post$AVAL == 0, "CR", ifelse(post$PCHG <= -30, "PR", "SD")))
+  expect_identical(paste(post$USUBJID, post$AVISIT), paste(ovr$USUBJID, ovr$AVISIT))
+  expect_true(all(ovr$AVALC == size | ovr$AVALC == "PD"))
+  # the best response: a CR or PR only when the next visit confirms it
+  best <- lapply(split(ovr, ovr$USUBJID), function(d) {
+    r <- d$AVALC
+    nx <- c(r[-1], NA)
+    cr <- r == "CR" & nx %in% "CR"
+    pr <- r %in% c("CR", "PR") & nx %in% c("CR", "PR")
+    list(bor = if (any(cr)) "CR" else if (any(pr)) "PR" else if (any(r != "PD")) "SD" else "PD",
+         from = if (any(pr)) as.numeric(d$ADT[which(pr)[1]]) else NA_real_)
+  })
+  got <- bor[bor$AVALC != "NE", ]
+  expect_setequal(got$USUBJID, names(best))
+  expect_identical(as.vector(got$AVALC), unname(vapply(best[got$USUBJID], `[[`, "", "bor")))
+  # an unconfirmed one is there, as in a real study: SD at -30% or below
+  low <- tapply(post$PCHG, post$USUBJID, min)[got$USUBJID]
+  expect_gt(sum(got$AVALC == "SD" & low <= -30), 0)
+  # DOR: from the first confirmed response, to the end PFS has; a progression
+  # in PFS is the visit of the PD
+  pfs <- tte[tte$PARAMCD == "PFS", ]
+  dor <- tte[tte$PARAMCD == "DOR", ]
+  expect_setequal(dor$USUBJID, got$USUBJID[got$AVALC %in% c("CR", "PR")])
+  expect_equal(as.numeric(dor$STARTDT), unname(vapply(best[dor$USUBJID], `[[`, 0, "from")))
+  i <- match(dor$USUBJID, pfs$USUBJID)
+  expect_equal(as.numeric(dor$ADT), as.numeric(pfs$ADT[i]))
+  expect_identical(as.vector(dor$CNSR), as.vector(pfs$CNSR[i]))
+  pd <- ovr[ovr$AVALC == "PD", ]
+  prog <- pfs[pfs$EVNTDESC %in% "DISEASE PROGRESSION", ]
+  expect_setequal(prog$USUBJID, pd$USUBJID)
+  expect_equal(as.numeric(prog$ADT), as.numeric(pd$ADT[match(prog$USUBJID, pd$USUBJID)]))
+})
+
 test_that("the numbers are those of a plausible phase 2/3 study", {
   skip_if_not_installed("survival")
   adsl <- onco$ADSL

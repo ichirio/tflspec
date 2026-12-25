@@ -10,6 +10,8 @@ ep_reports <- list(
   # variables are the report's)
   t_dm_baseline = c("kind: table", "template:", "  name: tflspec_v1/t_dm_baseline",
                      "  continuous: [AGE]", "  categorical: [SEX]"),
+  t_lab_shift = c("kind: table", "template:", "  name: tflspec_v1/t_lab_shift", "  param: [ALT]", "  where: AVISIT == \"WORST POST-BASELINE\""),
+  t_lab_shift_grade = c("kind: table", "template:", "  name: tflspec_v1/t_lab_shift_grade", "  param: [ALT]", "  direction: high"),
   f_forest_hr = c("kind: figure", "template:", "  name: tflspec_v1/f_forest_hr", "  ref_group: Drug X",
                 "  param: OS", "  subgroup_vars: [SEX]",
                 "  by: TRT01A",
@@ -36,6 +38,10 @@ ep_reports <- list(
                     "  from: ADAE", "  by: [TRT01A]", "  events:",
                     "    - {id: ANY, label: Any TEAE}",
                     "    - {id: SER, label: Any serious TEAE, where: !r AESER == \"Y\"}"),
+  t_response = c("kind: table", "template:", "  name: tflspec_v1/t_response",
+                 "  population: ITT", "  param: BOR", "  by: TRT01A"),
+  t_survival = c("kind: table", "template:", "  name: tflspec_v1/t_survival",
+                 "  population: ITT", "  param: PFS", "  by: TRT01A"),
   t_hierarchy = c("kind: table", "template:", "  name: tflspec_v1/t_hierarchy",
                         "  from: ADAE",
                         "  by: [TRT01A]", "  hierarchy: [AEBODSYS, AEDECOD]"),
@@ -56,6 +62,8 @@ ep_reports <- list(
                     "  population: SAF", "  from: ADLB", "  param: ALT", "  by: TRT01A", "  value: CHG"),
   f_box = c("kind: figure", "template:", "  name: tflspec_v1/f_box",
                   "  population: SAF", "  from: ADLB", "  param: ALT", "  by: TRT01A", "  value: AVAL"),
+  f_scatter_ref = c("kind: figure", "template:", "  name: tflspec_v1/f_scatter_ref",
+                    "  from: ADLB", "  by: TRT01A", "  x: BASE", "  y: AVAL"),
   t_summary = c("kind: table", "template:", "  name: tflspec_v1/t_summary",
                       "  population: SAF", "  by: [TRT01A]", "  continuous: [AGE]", "  categorical: [SEX]")
 )
