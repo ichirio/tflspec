@@ -14,7 +14,7 @@ tfl_ard_program(
   study_code = TRUE,
   layout = tfl_study_layout(),
   date = Sys.Date(),
-  generator = paste("tflspec", utils::packageVersion("tflspec"))
+  generator = NULL
 )
 }
 \arguments{
@@ -42,7 +42,7 @@ them.}
 \item{date}{The date the banner says.}
 
 \item{generator}{What made the program, as its banner's \code{Generated} line
-says it.}
+says it. \code{NULL}: \code{"tflspec"} and its version.}
 }
 \value{
 The program, one element per line.

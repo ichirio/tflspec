@@ -16,7 +16,7 @@ tfl_setup_program(
   fig_libs = character(),
   layout = tfl_study_layout(),
   date = Sys.Date(),
-  generator = paste("tflspec", utils::packageVersion("tflspec")),
+  generator = NULL,
   series_fns = NULL
 )
 }
@@ -68,7 +68,7 @@ its rounding is set once, in its common section.)}
 \item{date}{The date the banner says (and \code{company_setup.R}'s copy date).}
 
 \item{generator}{What made the program, as its banner's \code{Generated} line
-says it.}
+says it. \code{NULL}: \code{"tflspec"} and its version.}
 
 \item{series_fns}{The series whose own R functions the study's programs
 call (\code{\link[=tfl_series_read]{tfl_series_read()}}): the names of the study's copies
