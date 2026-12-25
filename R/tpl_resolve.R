@@ -416,7 +416,8 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   if (length(report$data)) {
     rid <- vapply(rows, function(e) as.character(unlist(e[["id"]]) %||% NA_character_)[1L], "")
     r <- .rows_over(rows, report$data, "report", from = stats::setNames(rep(sub("^.*/", "", template), length(rid)), rid),
-                    where = paste0(report$id %||% "the report", ": data"), rename = TRUE)
+                    where = paste0(report$id %||% "the report", ": data"), rename = TRUE,
+                    needs = "from")
     rows <- r$rows
     renamed <- r$renamed
   }
@@ -443,7 +444,8 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   own_an <- if (is.list(report$analysis)) report$analysis[["analyses"]]
   if (length(own_an)) {
     an_rows <- .rows_over(an_rows, own_an, "report",
-                          where = paste0(report$id %||% "the report", ": analysis"))$rows
+                          where = paste0(report$id %||% "the report", ": analysis"),
+                          needs = c("method", "data", "variables"))$rows
   }
   for (it in an_rows) {
     items <- c(items, .tr_item(it, env, template))

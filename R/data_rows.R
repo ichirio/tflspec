@@ -174,7 +174,8 @@
 # ... and as the file says it again
 .data_row_out <- function(e) {
   if (!is.list(e) || inherits(e, "tfl_unset")) return(e)
-  one_text <- function(v) is.character(v) && length(v) == 1L && is.null(names(v)) && !is.na(v)
+  # (not an `!unset`, which is a text of its own kind)
+  one_text <- function(v) is.character(v) && !is.object(v) && length(v) == 1L && is.null(names(v)) && !is.na(v)
   if (one_text(e[["levels"]])) e[["levels"]] <- .levels_map(e[["levels"]])
   if (one_text(e[["join"]])) e[["join"]] <- .join_map(e[["join"]])
   if (!is.null(e[["where"]])) e[["where"]] <- .where_split(e[["where"]])
