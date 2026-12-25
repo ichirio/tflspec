@@ -312,7 +312,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
       # (!study K, with or without a fallback) or the template's own map:
       # the report's names over that map, the rest as the default has them
       # (canon e023312; SR0086)
-      if (.tr_map_over_default(defs, i) && .tr_is_map(val)) {
+      if (.tr_map_over_default(defs, i, val) && .tr_is_map(val)) {
         # (formats: a set the report names takes the place of the
         # standard's keys it covers, R/format_sets.R)
         if (identical(p, "formats")) def <- .fmtset_over(def, val)
@@ -1433,11 +1433,14 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
 # only the names the report writes): a map argument with a default of the
 # series, the study or the template's own map; not an ordered one (`cells`,
 # the rows of a statistics block), which a report that writes some means as
-# those alone.  `defs` is the template's argument definitions, `i` the row.
-.tr_map_over_default <- function(defs, i) {
+# those alone.  `defs` is the template's argument definitions, `i` the row;
+# `val` the report's map: an empty one, for a template's own default, is the
+# report saying it wants none (as it always was), so it replaces.
+.tr_map_over_default <- function(defs, i, val = NULL) {
   kind <- defs$default_kind[[i]]
   startsWith(defs$type[[i]], "map<") && !is.na(kind) &&
-    (kind %in% c("series", "study") || (identical(kind, "value") && !isTRUE(defs$ordered[[i]])))
+    (kind %in% c("series", "study") ||
+       (identical(kind, "value") && !isTRUE(defs$ordered[[i]]) && (is.null(val) || length(val) > 0L)))
 }
 
 # `over` put over `base` name by name (canon e023312): a name `over` writes

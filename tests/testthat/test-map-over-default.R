@@ -36,6 +36,10 @@ test_that("SR0086: which map arguments a report's names go over (one helper for 
   expect_true(over("value_labels")) # the template's own map
   expect_false(over("cells"))       # ordered: the report's rows alone
   expect_false(over("population"))  # not a map
+  # a report's empty map for the template's own default says none: it replaces (as it always did);
+  # for the series' map it adds nothing
+  expect_false(.tr_map_over_default(d, match("value_labels", d$name), list()))
+  expect_true(.tr_map_over_default(d, match("formats", d$name), list()))
 })
 
 test_that("SR0086: value_labels of the report over the template's default: its other names stay", {
