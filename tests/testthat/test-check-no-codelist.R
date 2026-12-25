@@ -21,7 +21,7 @@ ncl_study <- function(d, drop_pair = FALSE, lists = character()) {
   ck[ck$level == "note" & ck$part %in% c("codelists", "study") & grepl("code list", ck$message), , drop = FALSE]
 }
 
-test_that("a text variable with a number variable: one study note, no report note", {
+test_that("SR0373 a text variable with a number variable: one study note, no report note", {
   skip_if_not_installed("haven")
   n <- ncl_study(withr::local_tempdir())
   expect_identical(n$part, "study")
@@ -30,7 +30,7 @@ test_that("a text variable with a number variable: one study note, no report not
   expect_match(n$message, "a value nobody has does not appear", fixed = TRUE)
 })
 
-test_that("a text variable with no number variable: a report note too, once for the report", {
+test_that("SR0373 a text variable with no number variable: a report note too, once for the report", {
   skip_if_not_installed("haven")
   n <- ncl_study(withr::local_tempdir(), drop_pair = TRUE)
   expect_identical(sort(n$part), c("codelists", "study"))

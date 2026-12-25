@@ -53,7 +53,7 @@ test_that("SR1212 SR1213 a retest at a visit: the n of subjects counts records, 
     s$retest$TRT01A, nrow(g), nrow(g) - 1L), fixed = TRUE)
 })
 
-test_that("the data row's where keeps one record a visit: no warning", {
+test_that("SR1214 the data row's where keeps one record a visit: no warning", {
   expect_identical(nrow(nsub_rows(nsub_study(where = "ANL01FL == \"Y\""))), 0L)
 })
 
