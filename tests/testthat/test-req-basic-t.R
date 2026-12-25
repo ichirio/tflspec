@@ -234,3 +234,82 @@ test_that("SR1360 t_by_visit, t_listing_summary and t_pk_conc: empty_text empty 
     expect_identical(o$content[[match("plan_empty", rbt_cards(o))]]$args$text, "No records", info = nm)
   }
 })
+
+rbt_km <- c("population: FAS", "param: OS", "by: TRT01A")
+rbt_km_o <- function(...) rbt_resolve("f_km", c(rbt_km, ...), kind = "figure")
+rbt_card <- function(o, id) {
+  hit <- which(vapply(o$content, function(it) identical(it$id, id), NA))
+  if (length(hit)) o$content[[hit[[1L]]]]$args
+}
+rbt_has <- function(o, id) any(vapply(o$content, function(it) identical(it$id, id), NA))
+
+test_that("SR0816 f_km's parts are cards only when asked for: the censor marks, the risk table, the line types, the colours, the legend's frame, the legend's title", {
+  o <- rbt_km_o()
+  # on by default
+  for (id in c("censor", "risktable")) expect_true(rbt_has(o, id), info = id)
+  # off by default
+  for (id in c("band", "median", "linetype", "colour", "fill", "legend_box")) expect_false(rbt_has(o, id), info = id)
+  expect_null(rbt_card(o, "labels")$colour)
+  # the censor marks and the risk table switched off leave no card
+  off <- rbt_km_o("censor_mark: false", "risktable: false")
+  expect_false(any(c("censor", "risktable") %in% vapply(off$content, function(it) it$id %||% "", "")))
+  expect_false("add_risktable" %in% rbt_cards(off))
+  # line types and colours, by group, make their scales (the palette's cards go)
+  o <- rbt_km_o("linetypes: {Drug X: solid, Control: dashed}", "colours: {Drug X: red, Control: blue}")
+  for (id in c("linetype", "colour", "fill")) expect_true(rbt_has(o, id), info = id)
+  expect_false(rbt_has(o, "palette_colour"))
+  # the legend's frame: a theme card only for a legend inside the panel
+  inside <- rbt_km_o("legend_position: inside")
+  expect_identical(names(rbt_card(inside, "legend_box")), "legend.background")
+  for (pos in c("bottom", "right", "top", "none")) {
+    expect_false(rbt_has(rbt_km_o(paste0("legend_position: ", pos)), "legend_box"), info = pos)
+  }
+  # the title: only when given
+  expect_identical(rbt_card(rbt_km_o("legend_title: Arm"), "labels")$colour, "Arm")
+})
+
+test_that("SR0818 f_km's headings: the x's from the unit, the y's from y_type, each replaced by x_label and y_label", {
+  lab <- function(...) unlist(rbt_card(rbt_km_o(...), "labels")[c("x", "y")])
+  expect_identical(lab(), c(x = "Time (Months)", y = "Survival Probability"))
+  expect_identical(lab("time_unit: weeks")[["x"]], "Time (Weeks)")
+  expect_identical(lab("time_unit: days")[["x"]], "Time (Days)")
+  expect_identical(lab("y_type: risk")[["y"]], "Cumulative Probability")
+  expect_identical(lab("y_type: survival")[["y"]], "Survival Probability")
+  expect_identical(lab("x_label: Days on study", "y_label: Prob"), c(x = "Days on study", y = "Prob"))
+  expect_identical(lab("y_type: risk", "y_label: Own")[["y"]], "Own")
+})
+
+test_that("SR1258 f_km's risk table heading is risktable_labels, the series' value by default, `Number of Patients at Risk` for n.risk", {
+  head <- function(o) rbt_card(o, "risktable")$stats_label
+  expect_identical(head(rbt_km_o()), "Number of Patients at Risk")
+  expect_identical(head(rbt_km_o("risktable_labels: {n.risk: At risk}")), "At risk")
+  # the series' own value is the default: a copy of the series with another heading
+  root <- withr::local_tempdir()
+  file.copy(system.file("series", "tflspec_v1", package = "tflspec"), root, recursive = TRUE)
+  f <- file.path(root, "tflspec_v1", "series.yml")
+  y <- readLines(f, encoding = "UTF-8")
+  expect_true(any(grepl("Number of Patients at Risk", y, fixed = TRUE)))
+  writeLines(sub("Number of Patients at Risk", "Subjects at risk", y, fixed = TRUE), f)
+  withr::local_options(tflspec.series_dir = normalizePath(root, winslash = "/"))
+  expect_identical(head(rbt_km_o()), "Subjects at risk")
+})
+
+test_that("SR0938 f_km's summary rows: KM (km, probs 0.5), EVENTS (dichotomous, censor value 0), COX (coxph, exponentiated, no strata) and LOGRANK (logrank), not stratified by default", {
+  o <- rbt_km_o("summary_stats: [n, median_ci, hr_ci, pvalue]", "ref_group: Placebo")
+  an <- stats::setNames(o$ard$analyses, vapply(o$ard$analyses, `[[`, "", "id"))
+  args <- function(id) paste(as.character(an[[id]]$args), collapse = " ")
+  expect_identical(an$KM$method, "km")
+  expect_match(args("KM"), "probs = 0.5", fixed = TRUE)
+  expect_identical(an$EVENTS$method, "dichotomous")
+  expect_match(args("EVENTS"), "value = list(CNSR = 0)", fixed = TRUE)
+  expect_identical(an$COX$method, "regression")
+  expect_match(args("COX"), "method = \"coxph\"", fixed = TRUE)
+  expect_match(args("COX"), "exponentiate = TRUE", fixed = TRUE)
+  expect_identical(an$LOGRANK$method, "logrank")
+  for (id in c("KM", "EVENTS", "COX", "LOGRANK")) {
+    expect_false(grepl("strata", paste(args(id), as.character(an[[id]]$variables), collapse = " "), fixed = TRUE), info = id)
+  }
+  # COX only with a ratio asked for, LOGRANK only with the p-value
+  o <- rbt_km_o("summary_stats: [n, median_ci]")
+  expect_identical(setdiff(vapply(o$ard$analyses, `[[`, "", "id"), "km_fit"), c("KM", "EVENTS"))
+})
