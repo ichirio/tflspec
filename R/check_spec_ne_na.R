@@ -19,49 +19,7 @@
   x <- tryCatch(suppressMessages(suppressWarnings(.check_ard_spec(study))),
                 error = function(e) NULL)
   if (is.null(x)) return(.check_rows())
-  ad <- .adata_sheet(x)
-  a <- .normalize_ard_sheet(x$analyses %||% data.frame(), "analyses")
-  # (output_id, what it is, the condition, the dataset it is applied to)
-  cand <- list()
-  add <- function(output_id, tag, where, dataset) {
-    if (is.null(where) || !length(where)) return(invisible())
-    for (i in seq_along(where)) {
-      if (is.na(where[i]) || is.na(dataset[i])) next
-      cand[[length(cand) + 1L]] <<- list(output_id = output_id[i], tag = tag[i],
-                                         where = where[i], dataset = dataset[i])
-    }
-  }
-  if (study_rows) {
-    p <- x$populations
-    if (is.data.frame(p) && nrow(p)) add(rep(NA_character_, nrow(p)), paste("population", p$population_id), p$where, p$dataset)
-    r <- .records_sheet(x)
-    if (nrow(r)) add(rep(NA_character_, nrow(r)), paste("record", r$record_id), r$where, r$dataset)
-  }
-  # (one report's check, `output_id =`: the populations its data rows and
-  # analyses name are looked at too, as that report's rows, SR0417)
-  if (!study_rows && is.data.frame(x$populations) && nrow(x$populations)) {
-    used <- function(df) {
-      if (!nrow(df) || is.null(df$population_id)) return(data.frame(o = character(), p = character()))
-      df <- df[df$output_id %in% ids & !is.na(df$population_id), , drop = FALSE]
-      data.frame(o = df$output_id, p = df$population_id, stringsAsFactors = FALSE)
-    }
-    u <- unique(rbind(used(ad), used(a)))
-    u <- u[!duplicated(u$p), , drop = FALSE]
-    p <- x$populations[match(u$p, x$populations$population_id), , drop = FALSE]
-    if (nrow(p)) add(u$o, paste("population", p$population_id), p$where, p$dataset)
-  }
-  if (nrow(ad)) {
-    keep <- ad$output_id %in% ids
-    add(ad$output_id[keep], paste("analysis data", ad$data_id[keep]), ad$where[keep],
-        vapply(ad$data_id[keep], function(d) .adata_dataset(ad, d), ""))
-  }
-  if (nrow(a)) {
-    keep <- a$output_id %in% ids
-    ds <- a$dataset
-    dat <- .data_col(a)
-    for (i in which(!is.na(dat))) ds[i] <- .adata_dataset(ad, dat[i])
-    add(a$output_id[keep], paste("analysis", a$analysis_id[keep]), a$where[keep], ds[keep])
-  }
+  cand <- .check_condition_cands(x, ids, study_rows)
   rows <- list(.check_rows())
   for (cd in cand) {
     # (the data are read for a condition with a `!=` only)
@@ -77,6 +35,78 @@
   }
   out <- do.call(rbind, rows)
   out[!duplicated(out), , drop = FALSE]
+}
+
+# The conditions of the ARD definition the data checks read, one each: its
+# report (NA for a study's own row), what it is (`tag`, `src`: population,
+# record, data or analysis, and for a condition row of an analysis
+# `condition`), the row's id, the condition (R text) and the dataset it is
+# applied to.  A data row's dataset is found through that report's own
+# rows (a data id such as rec_sub is a different dataset in each report).
+# `conditions`: the condition rows of the analyses too (t_event's events).
+.check_condition_cands <- function(x, ids, study_rows = TRUE, conditions = FALSE) {
+  ad <- .adata_sheet(x)
+  a <- .normalize_ard_sheet(x$analyses %||% data.frame(), "analyses")
+  cand <- list()
+  add <- function(output_id, tag, where, dataset, src, row = NA_character_) {
+    if (is.null(where) || !length(where)) return(invisible())
+    for (i in seq_along(where)) {
+      if (is.na(where[i]) || is.na(dataset[i])) next
+      cand[[length(cand) + 1L]] <<- list(output_id = output_id[i], tag = tag[i], where = where[i],
+                                         dataset = dataset[i], src = src, row = row[i])
+    }
+  }
+  # (the dataset a data id is made from, in the rows of its report)
+  from_of <- function(oid, data_id) {
+    vapply(seq_along(data_id), function(i) {
+      if (is.na(data_id[i])) return(NA_character_)
+      .adata_dataset(.adata_of(ad, oid[i]), data_id[i])
+    }, "")
+  }
+  if (study_rows) {
+    p <- x$populations
+    if (is.data.frame(p) && nrow(p)) {
+      add(rep(NA_character_, nrow(p)), paste("population", p$population_id), p$where, p$dataset, "population", p$population_id)
+    }
+    r <- .records_sheet(x)
+    if (nrow(r)) add(rep(NA_character_, nrow(r)), paste("record", r$record_id), r$where, r$dataset, "record", r$record_id)
+  }
+  # (one report's check, `output_id =`: the populations its data rows and
+  # analyses name are looked at too, as that report's rows, SR0417)
+  if (!study_rows && is.data.frame(x$populations) && nrow(x$populations)) {
+    used <- function(df) {
+      if (!nrow(df) || is.null(df$population_id)) return(data.frame(o = character(), p = character()))
+      df <- df[df$output_id %in% ids & !is.na(df$population_id), , drop = FALSE]
+      data.frame(o = df$output_id, p = df$population_id, stringsAsFactors = FALSE)
+    }
+    u <- unique(rbind(used(ad), used(a)))
+    u <- u[!duplicated(u$p), , drop = FALSE]
+    p <- x$populations[match(u$p, x$populations$population_id), , drop = FALSE]
+    if (nrow(p)) add(u$o, paste("population", p$population_id), p$where, p$dataset, "population", p$population_id)
+  }
+  if (nrow(ad)) {
+    keep <- ad$output_id %in% ids
+    add(ad$output_id[keep], paste("analysis data", ad$data_id[keep]), ad$where[keep],
+        from_of(ad$output_id[keep], ad$data_id[keep]), "data", ad$data_id[keep])
+  }
+  if (nrow(a)) {
+    keep <- a$output_id %in% ids
+    ds <- a$dataset
+    dat <- .data_col(a)
+    for (i in which(!is.na(dat))) ds[i] <- from_of(a$output_id[i], dat[i])
+    add(a$output_id[keep], paste("analysis", a$analysis_id[keep]), a$where[keep], ds[keep], "analysis", a$analysis_id[keep])
+  }
+  cs <- x$conditions
+  if (conditions && is.data.frame(cs) && nrow(cs) && "where" %in% names(cs)) {
+    cs <- cs[cs$output_id %in% ids, , drop = FALSE]
+    # (a row's own data, else its analysis's)
+    own <- if ("data" %in% names(cs)) as.character(cs$data) else rep(NA_character_, nrow(cs))
+    item <- .data_col(a)[match(paste(cs$output_id, cs$analysis_id), paste(a$output_id, a$analysis_id))]
+    dat <- ifelse(is.na(own) | !nzchar(trimws(own)), item, trimws(own))
+    add(cs$output_id, paste("analysis", cs$analysis_id, "/ condition", cs$row), as.character(cs$where),
+        from_of(cs$output_id, dat), "condition", cs$analysis_id)
+  }
+  cand
 }
 
 # A function of a dataset's name that gives its data frame, or NULL (not

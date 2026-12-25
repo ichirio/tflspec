@@ -17,6 +17,27 @@ test_that("SR1415, SR1417, SR1424: the default stats make events, censored, medi
   expect_true(regexpr("Median (95% CI)", r$rtf, fixed = TRUE) < regexpr("HR (95% CI)", r$rtf, fixed = TRUE))
 })
 
+test_that("a default report, with the median and the rate both, builds its ARD without a warning", {
+  d <- ts_study()
+  ts_report(d, "T-S2Q", c(ts_args, "ref_group: Control", "times: [6, 12]"))
+  r <- ts_build(d, "T-S2Q", warnings = TRUE)[[1]]
+  expect_identical(r$warnings, character())
+  # the rows of both are there: the median's and each time's, the same limits
+  expect_true(all(c("KM", "RATE", "COX") %in% r$ard$analysis_id))
+  expect_false(any(r$ard$stat_name[r$ard$analysis_id == "RATE"] %in% c("conf.level", "conf.type")))
+  expect_true(any(r$ard$stat_name[r$ard$analysis_id == "RATE"] == "conf.low"))
+  # and each time point keeps its n.risk and std.error, for every group and time
+  rate <- r$ard[r$ard$analysis_id == "RATE", ]
+  groups <- unique(vapply(rate$group1_level, function(z) if (length(z)) as.character(z[[1L]]) else "", ""))
+  groups <- groups[nzchar(groups)]
+  expect_true(length(groups) >= 2L)
+  for (g in groups) for (st in c("n.risk", "std.error")) {
+    v <- ts_stat(rate, "RATE", g, st)
+    expect_identical(length(v), 2L, info = paste(g, st))
+    expect_false(anyNA(v), info = paste(g, st))
+  }
+})
+
 test_that("SR1417: stats chooses the blocks and their order", {
   d <- ts_study()
   ts_report(d, "T-S3", c(ts_args, "ref_group: Control", "stats: [median, quartiles, events, pvalue]"))
