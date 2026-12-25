@@ -272,10 +272,6 @@ drn_made <- function(d, nm, rename = NULL, full = FALSE) {
   if (!is.null(rename)) cat(c("data:", sprintf("  - {id: %s, new_id: %s}", names(rename), rename)), file = f, sep = "\n", append = TRUE)
   r <- tfl_template_resolve(tfl_read_output(f), study = d)
   attr(r, "origins") <- attr(r, "renamed") <- NULL
-  # (whether the header's cells were the report's or the template's is no part of the report made: a
-  # report template's own header default is written out by the full form, the layout's is not)
-  ch <- attr(r, "col_header")
-  if (!is.null(ch)) { ch$source <- NULL; attr(r, "col_header") <- ch }
   r
 }
 

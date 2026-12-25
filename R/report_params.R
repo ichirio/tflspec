@@ -184,6 +184,10 @@ tfl_report_params <- function(output, study = NULL, params = c("full", "minimal"
     if (!all(vapply(defs$only_with[[i]], has, NA))) next
     v <- if (beside && identical(p, sp)) given[[p]] else def
     if (inherits(v, "tfl_unset")) v <- NULL
+    # (a header that is the template's own default, with an automatic one behind it, is written `~`, "this
+    # default": the header is then still the template's, and gives way to the automatic one when it no
+    # longer fits, as it does in the report not written in full; one written out would be the report's)
+    if (identical(p, "col_header") && !is.null(v) && "col_header_auto" %in% names(d$tpl$derive)) v <- NULL
     if (p %in% picked) v <- d$sample[[p]]
     if (!is.null(v)) attr(v, "fixed") <- attr(v, "origin") <- attr(v, "origins") <- NULL
     out[p] <- list(v)
