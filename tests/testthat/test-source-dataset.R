@@ -35,7 +35,7 @@ test_that("SR1285 every layout template takes its source dataset as `from`", {
 })
 
 test_that("SR1298 a template of records and subjects takes the subjects' dataset as `subject_from`", {
-  of_subjects <- c("t_summary", "t_dm_baseline", "sample_dm_fn", "sample_dm_rows")
+  of_subjects <- c("t_summary", "t_dm_baseline", "t_disposition", "sample_dm_fn", "sample_dm_rows")
   for (nm in sd_names()) {
     d <- sd_params(nm)
     if (nm %in% of_subjects) {

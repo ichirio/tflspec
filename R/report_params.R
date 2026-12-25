@@ -139,8 +139,7 @@ tfl_report_params <- function(output, study = NULL, params = c("full", "minimal"
 .tpl_over_default <- function(val, p, d) {
   i <- match(p, d$defs$name)
   def <- d$defaults[[p]]
-  if (!d$defs$default_kind[[i]] %in% c("series", "study") || !startsWith(d$defs$type[[i]], "map<") ||
-      !.tr_is_map(val)) return(val)
+  if (!.tr_map_over_default(d$defs, i) || !.tr_is_map(val)) return(val)
   if (identical(p, "formats")) def <- .fmtset_over(def, val)
   .tr_merge_map(def, val)
 }

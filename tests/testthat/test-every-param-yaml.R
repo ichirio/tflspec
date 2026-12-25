@@ -62,6 +62,10 @@ ep_with <- list(
   # (the risk difference's params: with it on (ref_group), the group
   # compared given; the worst level's order: with its column)
   t_hierarchy.total_label = list(list("analysis", "total", TRUE)),
+  t_event.event_count_header = list(list("analysis", "event_count", TRUE)),
+  t_hierarchy.event_count_header = list(list("analysis", "event_count", TRUE)),
+  # (conditions or a variable's values are the rows, not both)
+  f_rate_plot.events = list(list("analysis", "row_var", NULL)),
   t_hierarchy.ref_group = list(list("analysis", "compare", "Drug X")),
   t_hierarchy.compare = list(list("analysis", "ref_group", "Control")),
   t_hierarchy.risk_diff_method = list(list("analysis", "ref_group", "Control"),
@@ -70,7 +74,17 @@ ep_with <- list(
                                       list("analysis", "compare", "Drug X")),
   t_hierarchy.risk_diff_cell = list(list("analysis", "ref_group", "Control"),
                                           list("analysis", "compare", "Drug X")),
+  # (the cut by risk difference: it needs the control group)
+  t_hierarchy.min_diff = list(list("analysis", "ref_group", "Control")),
   t_hierarchy.worst_levels = list(list("analysis", "worst_var", "AESEV")),
+  t_event.ref_group = list(list("analysis", "compare", "Drug X")),
+  t_event.compare = list(list("analysis", "ref_group", "Control")),
+  t_event.risk_diff_method = list(list("analysis", "ref_group", "Control"),
+                                  list("analysis", "compare", "Drug X")),
+  t_event.conf_level = list(list("analysis", "ref_group", "Control"),
+                            list("analysis", "compare", "Drug X")),
+  t_event.risk_diff_cell = list(list("analysis", "ref_group", "Control"),
+                                list("analysis", "compare", "Drug X")),
   # (the response table's comparison: with its control group; the test with its p-value)
   t_response.compare = list(list("analysis", "ref_group", "Control")),
   t_response.risk_diff_method = list(list("analysis", "ref_group", "Control")),
@@ -90,7 +104,12 @@ ep_allow <- c(
   "f_box.x_angle=\"0\"" = "the default, level",
   "f_trend.x_angle=\"0\"" = "the default, level",
   t_hierarchy.risk_diff_method = "newcombe is the one method: its only value is the default",
-  t_response.risk_diff_method = "newcombe is the one method: its only value is the default"
+  t_disposition.analysis_ids = "a disposition counts categories: the ids are of t_summary's continuous variables",
+  t_disposition.statistics = "a disposition counts categories: the statistics are of t_summary's continuous variables",
+  "f_rate_plot.sort=\"risk_diff\"" = "the default for a variable's values",
+  f_rate_plot.risk_diff_method = "newcombe is the one method: its only value is the default",
+  t_response.risk_diff_method = "newcombe is the one method: its only value is the default",
+  t_event.risk_diff_method = "newcombe is the one method: its only value is the default"
 )
 
 # Values that stop with a message of their own, as they should
@@ -231,6 +250,14 @@ ep_problems <- function(r) {
   sprintf("%s(%s = %s): %s", r$fn, r$arg, substr(r$value, 1L, 80L),
           ifelse(!r$read, paste("read back as", substr(r$read_as, 1L, 80L)),
                  ifelse(nzchar(r$error), substr(r$error, 1L, 200L), "the code does not change")))
+}
+
+# (t_disposition changes only t_summary's defaults: its params go with t_summary's partners, allowances and stops)
+for (ep_nm in c("ep_with", "ep_allow", "ep_stops")) {
+  ep_obj <- get(ep_nm)
+  ep_hit <- ep_obj[startsWith(names(ep_obj), "t_summary.")]
+  names(ep_hit) <- sub("^t_summary[.]", "t_disposition.", names(ep_hit))
+  assign(ep_nm, c(ep_obj, ep_hit))
 }
 
 test_that("every template in the package has a report here", {

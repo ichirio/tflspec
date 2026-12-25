@@ -10,6 +10,7 @@ ep_reports <- list(
   # variables are the report's)
   t_dm_baseline = c("kind: table", "template:", "  name: tflspec_v1/t_dm_baseline",
                      "  continuous: [AGE]", "  categorical: [SEX]"),
+  t_disposition = c("kind: table", "template:", "  name: tflspec_v1/t_disposition", "  population: SAF"),
   # (the third tier: a layout's defaults for one kind of report; the lab
   # report's tests stay the report's)
   t_ae_overview = c("kind: table", "template:", "  name: tflspec_v1/t_ae_overview"),
@@ -71,6 +72,9 @@ ep_reports <- list(
                     "  population: SAF", "  from: ADLB", "  param: ALT", "  by: TRT01A", "  value: CHG"),
   f_box = c("kind: figure", "template:", "  name: tflspec_v1/f_box",
                   "  population: SAF", "  from: ADLB", "  param: ALT", "  by: TRT01A", "  value: AVAL"),
+  f_rate_plot = c("kind: figure", "template:", "  name: tflspec_v1/f_rate_plot",
+                  "  population: SAF", "  from: ADAE", "  by: TRT01A", "  row_var: AEDECOD",
+                  "  ref_group: Control"),
   f_scatter_ref = c("kind: figure", "template:", "  name: tflspec_v1/f_scatter_ref",
                     "  from: ADLB", "  by: TRT01A", "  x: BASE", "  y: AVAL"),
   t_summary = c("kind: table", "template:", "  name: tflspec_v1/t_summary",

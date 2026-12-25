@@ -115,7 +115,10 @@
     if (!is.null(img)) {
       # drawn at its size on the page, at its resolution: what the page
       # shows is the plot as drawn, never stretched into the box
-      fig <- .spec_call("rtfplot", .spec_sym(content),
+      # (a plot function that gives a list of plots, a page each -- the rate
+      # plot -- is drawn by fig_rtfplots(), R/fig_paginate.R: one rtfplot() a
+      # page, all drawn alike; any other figure keeps its rtfplot() call)
+      fig <- .spec_call(if (.fig_paged_content(output$content)) "fig_rtfplots" else "rtfplot", .spec_sym(content),
                         render_width = sz$width_in, render_height = sz$height_in,
                         render_dpi = as.numeric(img$render_dpi %||% 300), png_device = fa$png_device)
       st[[length(st) + 1L]] <- do.call(.spec_call, c(list("rtf_figures", doc, fig, align = fa$align), flow(fa)))

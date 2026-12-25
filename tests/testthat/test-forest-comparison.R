@@ -60,7 +60,7 @@ test_that("SR1414 forest_hr, pages: a figure for each comparison, panels: side b
   expect_equal(fc_limits(pn), fc_limits(pg[[1L]]))
 })
 
-test_that("SR1414 forest_hr: one comparison is the figure it was, whatever `compare_layout` says; more than a page holds stops and names pages", {
+test_that("SR1414 SR1470 forest_hr: one comparison is the figure it was, whatever `compare_layout` says; more than a page holds stops and names pages", {
   fc_skip()
   two <- tflspec::forest_hr(fc_ard(fc_data(), c("P", "A")), list(favours = c("A", "P")), codelists = fc_labels)
   one <- tflspec::forest_hr(fc_ard(), list(compare = "A", favours = c("A", "P")), codelists = fc_labels)
@@ -90,4 +90,32 @@ test_that("SR1471 forest_hr: no tick marks beside the rows, left or right, in ev
     expect_s3_class(th$axis.ticks.y, "element_blank")
     expect_false(inherits(th$axis.ticks.x, "element_blank"))
   }
+})
+
+test_that("forest_hr: the hazard ratio column's digits line up", {
+  fc_skip()
+  g <- tflspec::forest_hr(fc_ard(fc_data(), c("P", "A")), list(), codelists = fc_labels)
+  lab <- ggplot2::ggplot_build(g)$layout$panel_params[[1L]]$y.sec$get_labels()
+  hr <- lab[grepl("[0-9][.][0-9]", lab)]
+  expect_length(unique(vapply(gregexpr(".", hr, fixed = TRUE), function(m) m[[1L]], 0L)), 1L)
+})
+
+test_that("forest_hr: the row names, the headings and the text columns are black (a result a reader takes from the figure), the axis's tick numbers keep the theme's grey", {
+  fc_skip()
+  colour <- function(g, el) ggplot2::calc_element(el, ggplot2::theme_get() + g$theme)$colour
+  forms <- list(one = tflspec::forest_hr(fc_ard(fc_data(), c("P", "A")), list(compare = "A"), codelists = fc_labels),
+                colours = tflspec::forest_hr(fc_ard(), list(), codelists = fc_labels),
+                panels = tflspec::forest_hr(fc_ard(), list(compare_layout = "panels"), codelists = fc_labels))
+  forms <- c(forms[c("one", "colours")], forms$panels)
+  # (a panels form is a patchwork: its plots one by one; the right panel draws no row names)
+  for (g in forms) for (q in if (inherits(g, "patchwork")) c(g$patches$plots, list(g)) else list(g)) {
+    if (!is.null(colour(q, "axis.text.y.left"))) expect_identical(colour(q, "axis.text.y.left"), "black")
+    expect_identical(colour(q, "axis.text.y.right"), "black")
+    expect_false(identical(colour(q, "axis.text.x"), "black"))
+  }
+  expect_identical(colour(forms[[1L]], "axis.text.y.left"), "black")
+  fav <- tflspec::forest_hr(fc_ard(fc_data(), c("P", "A")), list(favours = c("Favours A", "Favours P")), codelists = fc_labels)
+  txt <- Filter(function(l) inherits(l$geom, "GeomText"), fav$layers)
+  expect_true(length(txt) > 0L)
+  for (l in txt) expect_identical(l$aes_params$colour, "black")
 })
