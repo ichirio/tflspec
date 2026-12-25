@@ -178,7 +178,9 @@
 #' list `args:`, the params the rule asks for (one of them is enough): when
 #' all of them are empty, it stops with the error of a required argument left
 #' empty (class `tflspec_template_args_missing`, the one a screen shows as a
-#' note); with one of them filled in it is a plain stop with the message.  An
+#' note).  With one of them filled in, or with no `args:`, it stops with the
+#' message (class `tflspec_template_refused`: its `args`, and as `text` the
+#' message alone, for a screen that shows it at the arguments).  An
 #' unknown key, a missing `fail` or `message`, or a `check:` that is not a
 #' list stops too.
 #' An operation inside `then`/`else` is not worked out: derive a name for it
@@ -357,10 +359,11 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
         v <- env[[k]]
         if (length(v) && is.atomic(v)) say <- gsub(paste0("{", k, "}"), paste(v, collapse = ", "), say, fixed = TRUE)
       }
-      stop(who, ": ", template, " needs ", missing, ": ", say, call. = FALSE)
+      .tpl_args_missing_stop(paste0(who, ": ", template, " needs ", missing, ": ", say), template, missing)
     }
-    stop(who, ": ", template, " needs ", paste(missing, collapse = ", "),
-         " (required: the report gives no value and the template no default).", call. = FALSE)
+    .tpl_args_missing_stop(paste0(who, ": ", template, " needs ", paste(missing, collapse = ", "),
+                                  " (required: the report gives no value and the template no default)."),
+                           template, missing)
   }
   # (what `given:` and the rules below ask: the arguments the report changes)
   asked <- origins
@@ -729,14 +732,15 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
     }
     x <- .tr_derive_one(it$fail, env, paste0(at, " fail"), params, origins, labels)
     if (.tr_is_something(x)) {
-      msg <- paste0(who, ": ", template, ": ", .tr_fill(it$message, env))
+      text <- .tr_fill(it$message, env)
+      msg <- paste0(who, ": ", template, ": ", text)
       # (`args`: the arguments the rule asks for, one of them enough.  All of
       # them empty: the error a GUI reads as a note to fill one in, as a
       # required argument's.  One filled in: the rule refuses what is there,
       # and its message says why)
       empty <- !vapply(args, function(a) .tr_is_something(env[[a]]), NA)
       if (length(args) && all(empty)) .tpl_args_missing_stop(msg, template, args, any = TRUE)
-      stop(msg, call. = FALSE)
+      .tpl_refused_stop(msg, template, args, text)
     }
   }
   invisible(NULL)
