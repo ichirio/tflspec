@@ -396,3 +396,110 @@ test_that("SR1280 t_hierarchy: its first row (any_row) is printed; the subjects-
   # (the exception: the hierarchy's first row is printed, under its own label)
   expect_true(grepl("Any record row", txt, fixed = TRUE))
 })
+
+# the cells of the table's rows as text (the RTF: `\\cell` ends each, its text after `\\ri0 `)
+rbt_rows <- function(f) {
+  t <- paste(readLines(f, warn = FALSE), collapse = "\n")
+  lapply(strsplit(t, "\\row", fixed = TRUE)[[1L]], function(r) {
+    x <- strsplit(r, "\\cell", fixed = TRUE)[[1L]]
+    x <- x[grepl("\\ri0", x, fixed = TRUE)]
+    trimws(gsub("\\u160?", " ", sub("^.*\\\\ri0 ?", "", x), fixed = TRUE))
+  })
+}
+rbt_hier <- function(id, tpl = character(), top = character()) {
+  c(paste0("id: ", id), "kind: table", "label: Records by hierarchy",
+    "codelists:", "  TRT01A:", "    - value: Drug X", "    - value: Control", top,
+    "template:", "  name: tflspec_v1/t_hierarchy", "  population: SAF", "  from: ADAE", "  by: [TRT01A]",
+    "  hierarchy: [AEBODSYS, AEDECOD]", tpl, "data:", "  - id: rec_sub", "    where: !r TRTEMFL == \"Y\"")
+}
+
+test_that("SR0752 t_hierarchy: the first row is there when any_row is true, under any_row_label", {
+  d <- rbt_data_study(c("adsl", "adae"))
+  # (the first row of the body: the row after the header's)
+  first <- function(h) {
+    r <- Filter(function(x) length(x) >= 3L, rbt_rows(h$rtf))
+    r[[which(vapply(r, function(x) any(grepl("Drug X", x, fixed = TRUE)), NA))[1L] + 1L]][1L]
+  }
+  def <- rbt_run(d, "H-0752a", rbt_hier("H-0752a"))
+  expect_identical(first(def), "Subjects with at least one event")
+  lab <- rbt_run(d, "H-0752b", rbt_hier("H-0752b", c("  any_row: true", "  any_row_label: Any record")))
+  expect_identical(first(lab), "Any record")
+  off <- rbt_run(d, "H-0752c", rbt_hier("H-0752c", "  any_row: false"))
+  expect_false(any(vapply(rbt_rows(off$rtf), function(r) any(grepl("at least one event", r, fixed = TRUE)), NA)))
+  expect_true(grepl("DISORDERS", first(off)))
+})
+
+test_that("SR0758 SR1306 t_hierarchy: n (%) under the group's name and N; event_count adds Events after it; ref_group adds the pair's column", {
+  d <- rbt_data_study(c("adsl", "adae"))
+  head_of <- function(h) Filter(function(r) any(grepl("Drug X", r, fixed = TRUE)), rbt_rows(h$rtf))[[1L]]
+  a <- rbt_run(d, "H-0758a", rbt_hier("H-0758a"))
+  ha <- head_of(a)
+  expect_true(any(grepl("n (%)", ha, fixed = TRUE)))
+  expect_true(all(grepl("(N=", ha[grepl("Drug X|Control", ha)], fixed = TRUE)))
+  expect_false(any(grepl("Events", unlist(rbt_rows(a$rtf)[1:3]), fixed = TRUE)))
+  # event_count: after the n (%) of each group, an Events column; the cells in that order
+  e <- rbt_run(d, "H-0758b", rbt_hier("H-0758b", "  event_count: true"))
+  rows <- rbt_rows(e$rtf)
+  sub <- Filter(function(r) any(grepl("n (%)", r, fixed = TRUE)), rows)[[1L]]
+  expect_identical(sub[sub != ""], c("n (%)", "Events", "n (%)", "Events"))
+  any_row <- rows[[which(vapply(rows, function(r) isTRUE(r[1L] == "Subjects with at least one event"), NA))[1L]]]
+  expect_match(any_row[2L], "^79 [(]98[.]8[)]$")
+  expect_identical(any_row[3L], "444")
+  expect_match(any_row[4L], "^73 [(]93[.]6[)]$")
+  expect_identical(any_row[5L], "326")
+  # (the numbers as plain R counts them: subjects and records of the safety set's TEAEs)
+  ae <- tflspec::adae[tflspec::adae$TRTEMFL %in% "Y" & tflspec::adae$USUBJID %in%
+                        tflspec::adsl$USUBJID[tflspec::adsl$SAFFL %in% "Y"], ]
+  expect_identical(c(nrow(ae[ae$TRT01A == "Drug X", ]), nrow(ae[ae$TRT01A == "Control", ])), c(444L, 326L))
+  # a whole col_header of the report changes the heading
+  ch <- c("col_header:", "  - {line: \"1\", cols: row_label}",
+          "  - {line: \"1\", cols: .values, span: TRT01A, text: \"{col1}\\n(N={n1})\"}",
+          "  - {line: \"2\", cols: row_label, text: \"\"}",
+          "  - {line: \"2\", cols: .values, span: each, text: \"[{col}]\"}")
+  c2 <- rbt_run(d, "H-0758c", rbt_hier("H-0758c", c("  event_count: true", paste0("  ", ch))))
+  sub2 <- Filter(function(r) any(grepl("[Events]", r, fixed = TRUE)), rbt_rows(c2$rtf))
+  expect_gte(length(sub2), 1L)
+  # ref_group: the pair's difference column follows the groups'
+  r <- rbt_run(d, "H-0758d", rbt_hier("H-0758d", c("  ref_group: Control", "  compare: [Drug X]")))
+  hr <- head_of(r)
+  expect_true(grepl("Drug X vs Control", hr[length(hr)], fixed = TRUE))
+})
+
+test_that("SR1308 t_hierarchy: sort_by levels takes the code list's order, a variable with no code list its letters'", {
+  d <- rbt_data_study(c("adsl", "adae"))
+  soc <- sort(unique(tflspec::adae$AEBODSYS[tflspec::adae$TRTEMFL %in% "Y"]), decreasing = TRUE)
+  cl <- c("  AEBODSYS:", paste0("    - value: ", soc))
+  h <- rbt_run(d, "H-1308", rbt_hier("H-1308", "  sort_by: levels", cl))
+  first <- vapply(Filter(function(r) length(r) >= 3L, rbt_rows(h$rtf)), function(r) r[1L], "")
+  # (the SOC rows, in the order the code list gives: the reverse of the letters')
+  expect_identical(first[first %in% soc], soc)
+  # (the terms under a SOC: no code list, the letters' order)
+  ix <- match(soc, first)
+  n_pt <- 0L
+  for (k in seq_len(length(soc) - 1L)) {
+    pt <- first[(ix[k] + 1L):(ix[k + 1L] - 1L)]
+    pt <- pt[nzchar(pt)]
+    expect_identical(pt, sort(pt))
+    n_pt <- max(n_pt, length(pt))
+  }
+  expect_gt(n_pt, 1L)
+})
+
+test_that("SR0946 t_event extends page_standard and style_table: the page of the first, the table's look of the second", {
+  t <- tflspec:::.series_read_yaml(file.path(rbt_dir(), "templates", "t_event.yml"))
+  expect_identical(unlist(t$extends), c("page_standard", "style_table"))
+  f <- withr::local_tempfile(fileext = ".yml")
+  writeLines(c("id: T-1", "kind: table", "label: A table", "template:", "  name: tflspec_v1/t_event", "  from: ADAE", "  by: [TRT01A]",
+               "  events:", "    - {id: ANY, label: Any TEAE}"), f)
+  o <- tfl_template_resolve(tflspec:::.series_read_yaml(f), study = list(settings = list()))
+  p <- tfl_template_resolve(tflspec:::.series_read_yaml({
+    g <- withr::local_tempfile(fileext = ".yml")
+    writeLines(c("id: T-2", "kind: table", "label: A table", "template:", "  name: tflspec_v1/page_standard"), g)
+    g
+  }), study = list(settings = list()))
+  expect_identical(o$page$rtf_page, p$page$rtf_page)
+  s <- tflspec:::.series_read_yaml(file.path(rbt_dir(), "templates", "style_table.yml"))
+  ids <- vapply(s$content, `[[`, "", "id")
+  cards <- vapply(o$content, function(it) tflspec:::.schema_fn_name(it$fn), "")
+  expect_true(all(c("plan_stub", "plan_blanks", "plan_columns") %in% cards))
+})
