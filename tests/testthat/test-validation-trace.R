@@ -67,7 +67,14 @@
 # calls, the study helpers
 .tr_other_fns <- c("add_risktable", "ard_pairwise", "ard_strata", "collect_ard", "keep_min_pct",
                    "options", "plan_digits", "print", "rtf_figures", "rtf_tables", "rtfplot", "save_ard",
-                   "source")
+                   "source",
+                   # (rtfreporter's: normalize_ard, listing_col, plan_labels; ggplot2's: labs; base R's:
+                   # is.na, nzchar, summary; tflplanner's: add_output, tfl_series_values_set; the
+                   # helpers of the programs tflspec writes, inst/helpers and inst/fig: ard_risk_diff,
+                   # set_levels, theme_tfl, tfl_num, tfl_setting; the series' own R: sample_dm_ard_rows)
+                   "normalize_ard", "listing_col", "plan_labels", "labs", "is.na", "nzchar", "summary",
+                   "add_output", "tfl_series_values_set", "ard_risk_diff", "set_levels", "theme_tfl", "tfl_num",
+                   "tfl_setting", "sample_dm_ard_rows")
 
 # A deviation whose requirement has a test that asserts only part of it
 .tr_partial <- "^Partial test: "
