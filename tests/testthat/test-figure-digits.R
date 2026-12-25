@@ -47,3 +47,28 @@ test_that("SR1495 figure digits: .fig_digit_cells() places the pieces: whole par
   expect_identical(p$x[p$cell == 4L], 0)
   expect_false(5L %in% p$cell)
 })
+
+test_that("SR1495 figure digits: a hyphen directly after a digit is a separator; its number's room goes before the bracket", {
+  # the room "1.2" lacks against "12.0" stands before the opening bracket, not between the hyphen and the number
+  expect_identical(tflspec:::.fig_digit_pad(c("0.8 [0.50-1.2]", "0.6 [0.05-12.0]")),
+                   c("0.8  [0.50-1.2]", "0.6 [0.05-12.0]"))
+  # an en dash is the same
+  expect_identical(tflspec:::.fig_digit_pad(c("0.8 [0.50\u20131.2]", "0.6 [0.05\u201312.0]")),
+                   c("0.8  [0.50\u20131.2]", "0.6 [0.05\u201312.0]"))
+  # a negative second limit: the hyphen of the separator and the minus sign each stay with their number
+  expect_identical(tflspec:::.fig_digit_pad(c("0.8 [-0.50--0.10]", "0.6 [-0.05--12.00]")),
+                   c("0.8  [-0.50--0.10]", "0.6 [-0.05--12.00]"))
+  # a minus after a space or a comma is a minus sign: the numbers' rows line up as before
+  expect_identical(tflspec:::.fig_digit_pad(c("-0.50 to 0.10", "-12.50 to 10.10", "1.5 to 2.25")),
+                   c(" -0.50 to  0.10", "-12.50 to 10.10", "  1.5 to 2.25"))
+  expect_identical(tflspec:::.fig_digit_pad(c("0.8 (-0.50, 1.2)", "0.6 (-0.05, 12.0)")),
+                   c("0.8 (-0.50,  1.2)", "0.6 (-0.05, 12.0)"))
+  # the pieces drawn: the same room before the bracket, the hyphen next to its number
+  lay <- tflspec:::.fig_digit_layout(c("0.8 [0.50-1.2]", "0.6 [0.05-12.0]"), width_of = function(x) max(nchar(x)))
+  d <- tflspec:::.fig_digit_cells(c("0.8 [0.50-1.2]", "0.6 [0.05-12.0]"), lay)
+  one <- d[d$cell == 1L, ]
+  two <- d[d$cell == 2L, ]
+  expect_identical(one$x[one$label == "-"] - two$x[two$label == "-"], 1)
+  expect_identical(one$x[one$label == ".2"], two$x[two$label == ".0"])
+  expect_identical(one$x[one$label == "]"], two$x[two$label == "]"])
+})
