@@ -12,6 +12,8 @@
 #   form the whole parts are right-justified and the decimals padded on the
 #   right, so the decimal points, the commas, the slashes and the closing
 #   brackets line up.
+# * An NE or NC that a closing bracket follows at once is not padded: the bracket
+#   stands right after it, `(11.9, NE)`; the numbers' rows line up among themselves.
 # * Across forms the whole part of every cell's first number is right-justified
 #   to one place, what is written before it hanging to its left.
 # * Empty cells, NA and a text with no number stay as they are.
@@ -88,6 +90,13 @@
   key
 }
 
+# Is piece `j` an NE / NC that a closing bracket follows at once?  Then the
+# bracket stands right after it ("(11.9, NE)"): the decimals other cells have
+# are not padded after it
+.fig_digit_closes <- function(s, j) {
+  isTRUE(s$na[[j]]) && j < length(s$txt) && !s$num[[j + 1L]] && grepl("^[])]", s$txt[[j + 1L]])
+}
+
 # The layout of a column of cells: for each form the room of each of its
 # pieces, and the shift that puts the first numbers' units digits in one place;
 # `width_of` measures texts (default: the font really used at `size` points;
@@ -145,7 +154,7 @@
         lab <- c(lab, p$whole, p$dec)
         px <- c(px, at + f$ww[[j]], at + f$ww[[j]])
         hj <- c(hj, 1, 0)
-        at <- at + f$ww[[j]] + f$dw[[j]]
+        at <- at + f$ww[[j]] + if (.fig_digit_closes(s, j)) 0 else f$dw[[j]]
       } else {
         lab <- c(lab, s$txt[[j]])
         px <- c(px, at)
@@ -174,7 +183,8 @@
     out[[i]] <- paste0(strrep(" ", f$shift), paste(vapply(seq_along(s$txt), function(j) {
       if (!s$num[[j]]) return(s$txt[[j]])
       p <- .fig_digit_parts(s$txt[[j]])
-      paste0(formatC(p$whole, width = f$ww[[j]]), formatC(p$dec, width = -f$dw[[j]]))
+      paste0(formatC(p$whole, width = f$ww[[j]]),
+             if (.fig_digit_closes(s, j)) "" else formatC(p$dec, width = -f$dw[[j]]))
     }, ""), collapse = ""))
   }
   out
