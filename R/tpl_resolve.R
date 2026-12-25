@@ -179,6 +179,10 @@
 #' all of them are empty, it stops with the error of a required argument left
 #' empty (class `tflspec_template_args_missing`, the one a screen shows as a
 #' note); with one of them filled in it is a plain stop with the message.  An
+#' item may list `marks:` too, the fields a screen marks when the rule stops:
+#' the one to change first, the missing or conflicting one after it.  It does
+#' not change the check; without `marks:`, `args:` are the fields marked.  A
+#' name in `marks:` that is no param of the template stops as `args:` does.  An
 #' unknown key, a missing `fail` or `message`, or a `check:` that is not a
 #' list stops too.
 #' An operation inside `then`/`else` is not worked out: derive a name for it
@@ -702,11 +706,23 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
     if (!is.list(it) || is.null(names(it))) {
       stop(at, " is a map with fail: and message:.", call. = FALSE)
     }
-    bad <- setdiff(names(it), c("fail", "message", "args"))
+    bad <- setdiff(names(it), c("fail", "message", "args", "marks"))
     if (length(bad)) {
       stop(at, ": ", paste(bad, collapse = ", "), " is not a key of a check item (its keys: fail, ",
-           "message, args).", call. = FALSE)
+           "message, args, marks).", call. = FALSE)
     }
+    marks <- unlist(it[["marks"]], use.names = FALSE)
+    if (!is.null(it[["marks"]]) && (!is.character(marks) || !length(marks))) {
+      stop(at, ": marks lists the template's params a screen marks when the rule stops ",
+           "(the one to change first, the missing one after it).", call. = FALSE)
+    }
+    bad <- setdiff(marks, c(params, unset))
+    if (length(bad)) {
+      stop(at, ": marks names ", paste(bad, collapse = ", "), ", which ",
+           if (length(bad) > 1L) "are not params" else "is not a param",
+           " of the template (its params: ", paste(params, collapse = ", "), ").", call. = FALSE)
+    }
+    marks <- intersect(marks, params)
     args <- unlist(it[["args"]], use.names = FALSE)
     if (!is.null(it[["args"]]) && (!is.character(args) || !length(args))) {
       stop(at, ": args lists the template's params the rule asks for (one of them is enough).",
