@@ -355,6 +355,7 @@ as_special <- list(
   # (a variable nests under one level of one parent)
   `tflspec_v1/t_summary.nest` = function() list(list(AGE = list(SEX = "F"))),
   `tflspec_v1/t_dm_baseline.nest` = function() list(list(AGE = list(SEX = "F"))),
+  `tflspec_v1/t_disposition.nest` = function() list(list(DCTREAS = list(EOTSTT = "COMPLETED"))),
   # (the layouts that extend t_summary have its statistics param)
   `tflspec_v1/t_dm_baseline.statistics` = function() list(c("p25", "p75"), "geo_mean", tfl_unset()),
   `tflspec_v1/sample_dm_rows.statistics` = function() list(c("p25", "p75"), "geo_mean", tfl_unset())
