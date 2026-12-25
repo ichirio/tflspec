@@ -1,37 +1,5 @@
 # tflspec (development version)
 
-* **A figure that reads another report's ARD is made by `tfl_run_output()`
-  and checked by `tfl_check_spec(build = TRUE)`** (`ard_source: table:<id>`).
-  The figure gets the source report's saved ARD, or, when there is none or
-  it is out of date, one built from the definition; a source report that is
-  not in the study, or has no rows, stops with a message naming both.
-
-* **`tfl_check_spec()`: a name a function does not have, or a value of the
-  wrong kind, in an analysis' call is a WARNING** (SR0259), not a note: the
-  run stops on it or quietly gives another number.
-
-* **The check of an n of subjects no longer overlooks a `then:` that ends in
-  a `mutate()`** (SR1214): a shift table that picks each subject's worst
-  record with `then:` no longer gets the WARNING "n counts records, not
-  subjects".
-
-* **`tfl_check_fix_text()` says "the check found what follows" for a draft
-  with warnings only**, not "refused": such a draft is accepted.
-
-* **A shift table whose percentages divide by the cell's own records says
-  where to look** (K27, SR1494): for a laboratory shift, `t_lab_shift` and
-  `t_lab_shift_grade` count the subjects tested themselves.  No value
-  changes.
-
-* **A template's `figure_style:` reaches its figure's program, a line a
-  setting** (SR0726).  The program of a figure made by a series function
-  (`f_km_fn` and the templates that extend it) wrote the style as an option
-  the figure functions of a program do not read, so a `figure_style:` in such
-  a template changed no picture, in the preview or in the official run; both
-  kinds of figure now write one line a setting that differs from tflspec's own
-  (`tfl_settings$value[...] <- "14"`), not the whole table.  A colors or
-  markers table that differs is written whole.
-
 * **AI requests: the shell sheet first, the TOC as candidates** (0.0.24.9234).
   A request is a shell sheet's (`unit = "sheet"`, the default of
   `tfl_ai_prepare()` / `tfl_ai_write_requests()`): what the sheet writes
