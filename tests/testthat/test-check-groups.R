@@ -151,3 +151,38 @@ test_that("SR1388, K31: a define's list of the column variable that lacks a grou
   expect_match(r$message, "have Control that the define's code list `CL.ARM` does not list", fixed = TRUE)
   expect_match(r$message, "The program stops at a value its code list does not have.", fixed = TRUE)
 })
+
+test_that("SR1464 SR1483, K31: a control group with no compare, three groups in the data and no list of the report's: one error with the line to write", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  skip_if_not_installed("cards")
+  d <- file.path(tempdir(), "cg-cmp")
+  on.exit(unlink(d, recursive = TRUE), add = TRUE)
+  dir.create(file.path(d, "adam"), recursive = TRUE)
+  for (x in c("adsl", "adae")) {
+    a <- tflspec:::.ai_chr(getExportedValue("tflspec", x))
+    y <- a$USUBJID %in% unique(tflspec::adsl$USUBJID[tflspec::adsl$TRT01A == "Drug X"])[c(TRUE, FALSE, FALSE)]
+    a$TRT01A[y] <- "Drug Y"
+    haven::write_xpt(a, file.path(d, "adam", paste0(x, ".xpt")))
+  }
+  .test_study_init(d, adam = "adam", study_id = "CG-2")
+  copy_series_templates(d, series = "tflspec_v1")
+  rep <- function(extra, lists = NULL) {
+    writeLines(c("spec_version: 3", "id: T-2", "kind: table", "label: Events", if (length(lists)) c("codelists:", paste0("  ", lists)),
+                 "template:", "  name: tflspec_v1/t_hierarchy", "  population: SAF", "  from: ADAE", "  by: [TRT01A]",
+                 "  hierarchy: [AEBODSYS, AEDECOD]", "  ref_group: Control", extra),
+               file.path(d, "spec", "outputs", "T-2.yml"))
+    writeLines(c("outputs:", "  - id: T-2", "    kind: table", "    label: A report"), file.path(d, "spec", "toc.yml"))
+    old <- setwd(d)
+    on.exit(setwd(old))
+    r <- suppressMessages(suppressWarnings(tfl_check_spec(d, adam = TRUE)))
+    r[r$item %in% "compare", , drop = FALSE]
+  }
+  r <- rep(NULL)
+  expect_identical(nrow(r), 1L)
+  expect_identical(r$level, "error")
+  expect_match(r$message, "Write the line `compare: \\[Drug (X|Y), Drug (X|Y)\\]`")
+  # (compare written, or the report's own list: nothing)
+  expect_identical(nrow(rep("  compare: [Drug X, Drug Y]")), 0L)
+  expect_identical(nrow(rep(NULL, c("TRT01A:", "  - value: Control", "  - value: Drug X", "  - value: Drug Y"))), 0L)
+})

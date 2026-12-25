@@ -323,6 +323,10 @@ as_special <- list(
   `tflspec_v1/t_hierarchy.compare` = function() list("Drug X"),
   `tflspec_v1/t_hierarchy.risk_diff_method` = function() list("newcombe"),
   `tflspec_v1/t_hierarchy.conf_level` = function() list(0.9),
+  `tflspec_v1/t_event.ref_group` = function() list("Control"),
+  `tflspec_v1/t_event.compare` = function() list("Drug X"),
+  `tflspec_v1/t_event.risk_diff_method` = function() list("newcombe"),
+  `tflspec_v1/t_event.conf_level` = function() list(0.9),
   `tflspec_v1/f_rate_plot.risk_diff_method` = function() list("newcombe"),
   `tflspec_v1/f_rate_plot.conf_level` = function() list(0.9),
   `tflspec_v1/f_rate_plot.widths` = function() list(c(2, 1, 1)),
@@ -355,6 +359,7 @@ as_special <- list(
   # (a variable nests under one level of one parent)
   `tflspec_v1/t_summary.nest` = function() list(list(AGE = list(SEX = "F"))),
   `tflspec_v1/t_dm_baseline.nest` = function() list(list(AGE = list(SEX = "F"))),
+  `tflspec_v1/t_disposition.nest` = function() list(list(DCTREAS = list(EOTSTT = "COMPLETED"))),
   # (the layouts that extend t_summary have its statistics param)
   `tflspec_v1/t_dm_baseline.statistics` = function() list(c("p25", "p75"), "geo_mean", tfl_unset()),
   `tflspec_v1/sample_dm_rows.statistics` = function() list(c("p25", "p75"), "geo_mean", tfl_unset())
