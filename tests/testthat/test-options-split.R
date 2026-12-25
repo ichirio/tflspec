@@ -77,7 +77,7 @@ test_that("SR0361 options.yml `options:` stops on a look option, a rounding opti
                "is a map of rtfreporter's and tflspec's options", fixed = TRUE)
 })
 
-test_that("SR0693 the look options come from the style's page: font and size in the setup", {
+test_that("SR0693 SR0362 the look options come from the style's page: font and size in the setup", {
   d <- os_dir(options = c("options:", "  rtfreporter.png_device: ragg"))
   copy_series_templates(d, series = "tflspec_v1")
   # (the style's page: the study's copy of the series, canon 12-01 :515)
