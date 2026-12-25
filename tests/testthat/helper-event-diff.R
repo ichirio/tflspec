@@ -77,8 +77,10 @@ ed_run <- function(extra = character(), by_codes = c("P", "A", "B"), template = 
   st <- tfl_read_study_spec(dir)
   ard <- suppressMessages(tfl_build_ard(st, dir = dir, output_id = "T-1", save = FALSE))
   rtf <- suppressWarnings(suppressMessages(tfl_run_output("T-1", dir = dir)))
-  list(ard = as.data.frame(ard), spec = yaml::read_yaml(f),
-       rtf = paste(readLines(rtf, warn = FALSE), collapse = "\n"))
+  raw <- paste(readLines(rtf, warn = FALSE), collapse = "\n")
+  # (rtf: the padding of the aligned cells folded to one space; raw: as printed)
+  list(ard = as.data.frame(ard), spec = yaml::read_yaml(f), raw = raw,
+       rtf = gsub(" +", " ", gsub("\\u160?", " ", raw, fixed = TRUE)))
 }
 
 # The cell of a hand-made row, as the table prints it
@@ -113,4 +115,17 @@ ed_head_cells <- function(rtf) {
   first <- sub("\\\\line.*$", "", cells)
   list(groups = first[grepl("(N=", cells, fixed = TRUE)],
        pairs = first[grepl("Risk difference", cells, fixed = TRUE)])
+}
+
+# The printed cells of the difference columns of a run's RTF: for each page's body rows the last `k`
+# cells, the padding spaces (no-break) as spaces; a list of character vectors, one a column
+ed_diff_cells <- function(rtf, k) {
+  rows <- strsplit(rtf, "\\row", fixed = TRUE)[[1L]]
+  rows <- rows[lengths(gregexpr("\\cell", rows, fixed = TRUE)) > k + 1L]
+  cells <- lapply(rows, function(r) {
+    z <- strsplit(r, "\\cell", fixed = TRUE)[[1L]]
+    gsub("\\u160?", " ", sub("^.*\\\\ri0 ", "", z), fixed = TRUE)
+  })
+  cells <- Filter(function(z) length(z) > k && grepl("^ *-?[0-9]|^ *- *$", z[length(z)]), cells)
+  lapply(seq_len(k), function(j) vapply(cells, function(z) z[length(z) - k + j], ""))
 }

@@ -114,7 +114,7 @@ test_that("SR1483 SR1485: without a code list one comparison keeps the plain hea
 
 test_that("SR1484: a group with no subject on a page has a dash in the difference column, in t_event and in t_hierarchy alike", {
   ed_skip()
-  dash <- "\\qc\\li0\\ri0 -\\cell"
+  dash <- "\\qc\\li0\\ri0 - \\cell"
   for (tpl in c("t_event", "t_hierarchy")) {
     r <- ed_run(c("  ref_group: P", "  compare: [B]", "  page_by: SEX"), template = tpl)
     at <- regexpr("SEX: M", r$rtf, fixed = TRUE)
@@ -174,7 +174,7 @@ test_that("SR1464 SR1483 t_event: the difference columns follow the group column
   h <- ed_head_cells(r4$rtf)
   expect_equal(h$groups, c("Placebo", "Drug X", "Drug Y", "Drug Z"))
   agree(h, "Placebo")
-  expect_true(grepl("\\qc\\li0\\ri0 -\\cell", r4$rtf, fixed = TRUE))
+  expect_true(grepl("\\\\ri0 - ?\\\\cell", r4$rtf))
   # (the same for t_hierarchy: the two templates agree on the pairs)
   r5 <- ed_run(ref, by_codes = c("B", "P", "A"), template = "t_hierarchy")
   expect_equal(ed_head_cells(r5$rtf), ed_head_cells(r1$rtf))
@@ -183,4 +183,26 @@ test_that("SR1464 SR1483 t_event: the difference columns follow the group column
 test_that("SR1464 SR1483 t_event: three groups, no compare and no code list of the report's: the program stops and says the line to write", {
   ed_skip()
   expect_error(ed_run("  ref_group: P", by_codes = character()), "Write the line `compare: \\[(A, B|B, A)\\]`")
+})
+
+test_that("SR1484 t_event and t_hierarchy: the difference cells line up -- the number, the decimal point and the closing bracket in line, the padding before the bracket; a dash too", {
+  ed_skip()
+  for (tpl in c("t_event", "t_hierarchy")) {
+    r <- ed_run(c("  ref_group: P", "  compare: [A, B]", "  page_by: SEX"), template = tpl)
+    cols <- ed_diff_cells(r$raw, 2L)
+    for (cl in cols) {
+      expect_gt(length(cl), 3L)
+      # (one width, the padding in front: the cells' last character is the bracket, or the dash)
+      expect_length(unique(nchar(cl)), 1L)
+      num <- cl[grepl("(", cl, fixed = TRUE)]
+      expect_length(unique(regexpr(".", num, fixed = TRUE)), 1L)
+      expect_length(unique(regexpr(")", num, fixed = TRUE)), 1L)
+    }
+    all_cells <- unlist(cols)
+    # (a dash: the page of the men has no subject of group B; mixed signs and one and two digits before the point)
+    expect_true(any(grepl("^ *- *$", all_cells)), info = tpl)
+    expect_true(any(grepl("^ *-[0-9]", all_cells)), info = tpl)
+    expect_true(any(grepl("^ *[0-9]\\.", all_cells)), info = tpl)
+    expect_true(any(grepl("^ *[0-9][0-9]\\.", all_cells)), info = tpl)
+  }
 })

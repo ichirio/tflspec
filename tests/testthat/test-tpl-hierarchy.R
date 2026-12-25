@@ -409,7 +409,7 @@ test_that("SR1483 t_hierarchy: a group (or the control group) with no subject on
     x <- as.data.frame(run$ard); x <- x[x$stat_name == "estimate" & grepl("^diff", x$context), ]
     est <- vapply(x$stat, function(v) as.numeric(unlist(v))[1L], 0)
     rtf <- paste(readLines(run$rtf, warn = FALSE), collapse = "\n")
-    list(na = sum(is.na(est)), dash = lengths(regmatches(rtf, gregexpr("\\li0\\ri0 -\\cell", rtf, fixed = TRUE))))
+    list(na = sum(is.na(est)), dash = lengths(regmatches(rtf, gregexpr("\\\\ri0 (\\\\u160\\?)*-(\\\\u160\\?)*\\\\cell", rtf))))
   }
   g <- paged("Drug Y", "H-30")
   expect_gt(g$na, 0L)
@@ -749,6 +749,8 @@ test_that("SR1002 t_hierarchy: risk_diff_cell and the risk difference's cell of 
     "    - {line: '1', cols: .values, span: each, text: \"{col}\\n(N={n})\\nn (%)\"}",
     "    - {line: '1', cols: risk_diff, text: RD vs Control}"), hier_teae))
   txt <- paste(readLines(h$rtf, warn = FALSE), collapse = "\n")
+  # (the aligned cells' padding folded to one space)
+  txt <- gsub(" +", " ", gsub("\\u160?", " ", txt, fixed = TRUE))
   expect_true(grepl("RD vs Control", txt, fixed = TRUE))
   expect_false(grepl("Risk difference (%)", txt, fixed = TRUE))
   a <- as.data.frame(h$ard)
