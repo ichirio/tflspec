@@ -102,7 +102,8 @@ test_that("check: t_hierarchy's and f_km's rules on filled arguments say what is
     expect_identical(substring(conditionMessage(e), nchar(conditionMessage(e)) - nchar(e$text) + 1L), e$text)
   }
   # (the fields the rule marks, `marks:`: the one to change first, the missing one after it)
-  expect_identical(refused[["compare needs ref_group"]]$args, c("compare", "ref_group"))
+  # (t_hierarchy's rules follow with #1577: marks: there)
+  expect_identical(refused[["compare needs ref_group"]]$args, "compare")
   expect_identical(refused[["compare needs ref_group: give"]]$args, c("compare", "ref_group"))
   # an argument that is empty and asked for stays a missing one
   e <- stop_of("f_km", param = "OS", by = "TRT01A", summary_stats = "hr")
