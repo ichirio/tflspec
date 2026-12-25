@@ -155,7 +155,8 @@
   out <- lapply(nums[-1L], function(j) {
     if (j < 3L || s$num[[j - 1L]] || !grepl("^[-\u2013]$", s$txt[[j - 1L]]) || !s$num[[j - 2L]]) return(NULL)
     if (.fig_digit_closes(s, j)) return(NULL)
-    g <- rev(nums[nums < j & grepl("^[(\\[]", s$txt[nums[nums < j]])])[1L]
+    before <- nums[nums < j]
+    g <- rev(before[grepl("^[(\\[]", s$txt[before])])[1L]
     if (is.na(g) || g == nums[[1L]]) return(NULL)
     d <- f$ww[[j]] - max(0, width_of(.fig_digit_parts(s$txt[[j]])$whole))
     if (d <= 0) return(NULL)
