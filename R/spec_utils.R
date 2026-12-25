@@ -17,6 +17,16 @@
                       args = as.character(args), any = isTRUE(any))))
 }
 
+# A template's own rule (its check:) that refuses what the arguments say: the
+# error a GUI shows at the arguments (`cnd$args`; character(0): the rule names
+# none), in the rule's own words (`cnd$text`: its message without the function
+# and the template in front), its message unchanged
+.tpl_refused_stop <- function(message, template, args, text) {
+  stop(structure(class = c("tflspec_template_refused", "simpleError", "error", "condition"),
+                 list(message = message, call = NULL, template = template,
+                      args = as.character(args), text = text)))
+}
+
 # A report with analyses and no object named `ard`: only `ard` joins the
 # study ARD (canon 11-29), so its program cannot save one.  The message shows
 # the one form a report of several ARDs takes; `cnd$output_id` and

@@ -182,7 +182,9 @@ rule), resolving stops with \verb{<template>: <message>}.  An item may also
 list \verb{args:}, the params the rule asks for (one of them is enough): when
 all of them are empty, it stops with the error of a required argument left
 empty (class \code{tflspec_template_args_missing}, the one a screen shows as a
-note); with one of them filled in it is a plain stop with the message.  An
+note).  With one of them filled in, or with no \verb{args:}, it stops with the
+message (class \code{tflspec_template_refused}: its \code{args}, and as \code{text} the
+message alone, for a screen that shows it at the arguments).  An
 unknown key, a missing \code{fail} or \code{message}, or a \verb{check:} that is not a
 list stops too.
 An operation inside \code{then}/\verb{else} is not worked out: derive a name for it

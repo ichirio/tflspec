@@ -10,6 +10,7 @@ ep_reports <- list(
   # variables are the report's)
   t_dm_baseline = c("kind: table", "template:", "  name: tflspec_v1/t_dm_baseline",
                      "  continuous: [AGE]", "  categorical: [SEX]"),
+  t_disposition = c("kind: table", "template:", "  name: tflspec_v1/t_disposition", "  population: SAF"),
   t_lab_shift = c("kind: table", "template:", "  name: tflspec_v1/t_lab_shift", "  param: [ALT]", "  where: AVISIT == \"WORST POST-BASELINE\""),
   t_lab_shift_grade = c("kind: table", "template:", "  name: tflspec_v1/t_lab_shift_grade", "  param: [ALT]", "  direction: high"),
   f_forest_hr = c("kind: figure", "template:", "  name: tflspec_v1/f_forest_hr", "  ref_group: Drug X",
