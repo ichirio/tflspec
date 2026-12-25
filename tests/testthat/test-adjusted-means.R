@@ -45,6 +45,20 @@ test_that("SR1503 SR1504: an ANCOVA is what emmeans gives called directly, for t
   expect_equal(unname(am_stat(b, "adj_mean", "estimate")), as.data.frame(emmeans::emmeans(fit, "TRT01A", weights = "proportional"))$emmean)
 })
 
+test_that("SR1504: weights not written is emmeans' \"equal\"; \"proportional\" gives other means when a factor's levels are unequal", {
+  am_skip()
+  d <- am_data()
+  n <- table(d$SEX[!is.na(d$CHG)])
+  expect_false(n[["F"]] == n[["M"]])
+  f <- CHG ~ TRT01A + SEX + BASE
+  em <- function(w) as.data.frame(emmeans::emmeans(lm(f, d), "TRT01A", weights = w))$emmean
+  none <- unname(am_stat(am_fn(d, f, ref_group = "Placebo"), "adj_mean", "estimate"))
+  prop <- unname(am_stat(am_fn(d, f, ref_group = "Placebo", weights = "proportional"), "adj_mean", "estimate"))
+  expect_equal(none, em("equal"))
+  expect_equal(prop, em("proportional"))
+  expect_true(all(abs(none - prop) > 0.05))
+})
+
 test_that("SR1503 SR1504: an MMRM by visit is SAS's published output (PROC MIXED, REML, TYPE=UN, DDFM=SATTERTHWAITE)", {
   am_skip(mmrm = TRUE)
   # (the output of LSMEANS AVISIT*ARMCD / PDIFF=ALL CL for mmrm's fev_data, in the mmrm package's repository:
