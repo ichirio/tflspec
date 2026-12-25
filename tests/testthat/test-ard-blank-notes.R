@@ -37,7 +37,7 @@ test_that("SR0425 == \"\", != \"\" and nzchar() in a where say is.na()", {
   expect_length(two, 2L)
 })
 
-test_that("every R field of the definition is looked at", {
+test_that("SR0425 every R field of the definition is looked at: a blank test in a derive, code, post, where or record says is.na()", {
   expect_match(ab_notes(pop_where = "SAFFL != \"\""), "^SAF / where: SAFFL", perl = TRUE)
   expect_match(ab_notes(derive = "X = ifelse(Y == \"\", 1, 2)"),
                "T-1 / adlb_worst / derive: Y == \"\"", fixed = TRUE)
