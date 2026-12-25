@@ -1198,8 +1198,8 @@ tfl_plot <- function(name, items = list(), from = "own", input = NULL, form = c(
 .fig_cards_style <- function(output) {
   fs <- attr(output, "figure_style", exact = TRUE)
   if (!length(fs)) return(NULL)
-  c("# the figure style of the template's style (its figure_style:)",
-    unlist(.fig_style_code(fs), use.names = FALSE), "")
+  c("# the figure style of the template's style (its figure_style:): what differs from the setup's",
+    .fig_style_set_code(fs), "")
 }
 
 # `target <- a +` then each term on its line
