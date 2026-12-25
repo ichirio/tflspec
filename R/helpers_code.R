@@ -71,8 +71,11 @@
 #' cat(head(tfl_helpers_code(), 12), sep = "\n")
 #' @export
 tfl_helpers_code <- function() {
-  readLines(system.file("helpers", "study_helpers.R", package = "tflspec"),
-            encoding = "UTF-8")
+  x <- readLines(system.file("helpers", "study_helpers.R", package = "tflspec"),
+                 encoding = "UTF-8")
+  # (the `# adds-no-column:` lines are for the data check, which reads the
+  # package's own file: they are not written into a study)
+  x[!grepl("^#\\s*adds-no-column\\b", x)]
 }
 
 # The functions the study helpers define, in the file's order: each

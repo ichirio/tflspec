@@ -298,3 +298,10 @@ test_that("the ARD section's library() lines are not counted as attached", {
   expect_true("survival" %in% tfl_setup_values(list(
     tfl_setup_program("study_setup", setup = "library(survival)")))$attached)
 })
+
+test_that("the data check's `# adds-no-column:` lines stay in the package's helper file and are not written into a study", {
+  pkg <- readLines(system.file("helpers", "study_helpers.R", package = "tflspec"), encoding = "UTF-8")
+  expect_true(any(grepl("^#\\s*adds-no-column\\b", pkg)))
+  expect_false(any(grepl("adds-no-column", tfl_helpers_code(), fixed = TRUE)))
+  expect_identical(tfl_helpers_code(), pkg[!grepl("^#\\s*adds-no-column\\b", pkg)])
+})

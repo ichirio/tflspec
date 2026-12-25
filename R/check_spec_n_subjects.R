@@ -212,5 +212,8 @@
 # (`mutate(...) |> filter(...)` is a call of filter())?
 .only_mutate <- function(code) {
   e <- tryCatch(str2lang(code), error = function(err) NULL)
-  is.call(e) && paste(deparse(e[[1L]]), collapse = "") %in% c("dplyr::mutate", "mutate")
+  # (`x |> distinct(...) |> mutate(...)` reads as mutate(distinct(x, ...), ...):
+  # what comes before is its first argument, with no name)
+  is.call(e) && paste(deparse(e[[1L]]), collapse = "") %in% c("dplyr::mutate", "mutate") &&
+    !is.null(names(e)) && all(nzchar(names(e)[-1L]))
 }

@@ -36,7 +36,7 @@
     unique = "method", required = c("method", "call", "kind"), present = character(),
     blank = "", check = function(d, where) .ard_part_check(d, "methods", where),
     cols = c("method", "label", "call", "kind", "defaults", "statistics", "formats", "note",
-             "form", "blank_as_missing", "min_n"),
+             "form", "blank_as_missing", "min_n", "makes"),
     read = "tfl_read_ard_methods", write = "tfl_write_ard_methods"),
   statistics = list(
     file = "ard_statistics.yml", rows = "statistics", what = "ARD statistics",
