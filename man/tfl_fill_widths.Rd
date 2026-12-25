@@ -40,11 +40,12 @@ set for now.  Its program (\code{\link[=tfl_report_code]{tfl_report_code()}}) th
 A report that says its widths is left as it is.  A table that cannot be
 built (its data missing) is left too, and named in a message.
 
-A listing (code, or the \code{listing} template) whose data can be read gets
+A listing (code, or a listing template: l_records) whose data can be read gets
 its widths from \code{rtfreporter::fit_listing_widths()} instead: the records
 as its program reads them (its \code{where}, its subjects), the report's page
 and font, written as whole numbers (\code{listing_col(width = )}; for the
-template, the \code{width} of each entry of \verb{template: args: columns:}), and
+template, the \code{width} of each entry of the template's \verb{columns:}
+argument, written beside \verb{name:}), and
 its assumption's value is \verb{fitted widths} (else \verb{default widths}).  A
 column that has a width is never changed; the others are fitted around it.
 Where the data cannot be read (no ADaM yet, a column the data lacks, an
@@ -57,9 +58,23 @@ the data never makes the function fail.
 d <- file.path(tempdir(), "fill-widths")
 dir.create(file.path(d, "adam"), recursive = TRUE, showWarnings = FALSE)
 saveRDS(tflspec::adsl, file.path(d, "adam", "adsl.rds"))
-invisible(tfl_ai_study_init(d, adam = "adam", study_id = "ONCO-01", overwrite = TRUE))
-o <- tfl_output("T-1", "table", population = "SAF")
-o$extends <- list("defaults")
+dir.create(file.path(d, "spec", "outputs"), recursive = TRUE, showWarnings = FALSE)
+writeLines(c("spec_version: 3", "study_id: STUDY", "title: Example study",
+           "settings:", "  output_path: output/tfl", "  program_dir: programs/tfl",
+           "  file: '{output_id}.rtf'",
+           "keys: {id: USUBJID}"), file.path(d, "study.yml"))
+writeLines(c("datasets:", "  - {dataset: ADSL, level: ADaM, path: adam/adsl.rds}",
+           "populations:", "  - id: SAF", "    dataset: ADSL",
+           "    where: !r SAFFL == \"Y\""),
+           file.path(d, "spec", "data.yml"))
+writeLines(c("rounding: sas", "tokens: {COMPANY: Sample Pharma, STATUS: DRAFT}"),
+           file.path(d, "spec", "options.yml"))
+# (a study reads its own copy of a series: tflplanner makes it in a real study)
+dir.create(file.path(d, "spec", "series"), showWarnings = FALSE)
+file.copy(system.file("series", "tflspec_v1", package = "tflspec"),
+          file.path(d, "spec", "series"), recursive = TRUE)
+o <- tfl_output("T-1", "table", label = "Demographics",
+                template = list(name = "tflspec_v1/page_standard"))
 o$ard <- list(analyses = list(list(id = "AGE", method = "continuous", dataset = "ADSL",
                                    population = "SAF", by = list("TRT01A"),
                                    variables = list("AGE"))))
@@ -69,11 +84,15 @@ o$content <- list(tfl_item("table_plan", list(cols = "TRT01A",
                   tfl_item("plan_cells", list(continuous = list(
                     n = "{N:.0f}", "Mean (SD)" = "{mean:.1f} ({sd:.2f})"))))
 tfl_write_output(o, file.path(d, "spec", "outputs", "T-1.yml"))
-tfl_fill_widths(d)
+ids <- tfl_fill_widths(d)
+ids
+# the widths it wrote, in the report
+x <- readLines(file.path(d, "spec", "outputs", "T-1.yml"))
+x[seq(grep("plan_columns", x), length.out = 6)]
 unlink(d, recursive = TRUE)
 }
 }
 \seealso{
-\code{\link[=tfl_ai_collect_answers]{tfl_ai_collect_answers()}}, which does the same for the AI's
+\code{tflplanner::tfl_ai_collect_answers()}, which does the same for the AI's
 reports.
 }

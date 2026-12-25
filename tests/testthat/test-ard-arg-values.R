@@ -2,7 +2,7 @@
 # catalog (tfl_ard_args()): said when the definition is read, a warning as
 # for an argument the function does not have.
 
-test_that("a value that does not fit its argument's kind is said", {
+test_that("SR0259 a value that does not fit its argument's kind is said", {
   skip_if_not_installed("cards")
   skip_if_not_installed("cardx")
   ci <- function(args) list(method = "proportion_ci", population_id = "SAF",
@@ -326,4 +326,33 @@ test_that("a post step by the plain name of a cards / cardx function is judged",
     "cards::add_calculated_row(nope = 1)")), "no argument `nope`")
   # a name cards and cardx do not export is the study's own: not judged
   expect_no_warning(exact_spec(cont("my_step(nope = 1)")))
+})
+
+test_that("SR1241: conf.level of an analysis is its computed limits' level", {
+  skip_if_not_installed("cards")
+  an <- function(stats, args) list(method = "continuous", population_id = "SAF", by = "TRT01A", variables = "AGE",
+                                   statistics = stats, args = args)
+  expect_no_warning(exact_spec(an("mean | mean_lcl | mean_ucl", "conf.level = 0.9")))
+  expect_warning(exact_spec(an("mean | mean_lcl", "conf.level = 90")), "T / A: conf.level is between 0 and 1")
+  # no statistic takes it: cards' own function has none
+  expect_warning(exact_spec(an("mean | sd", "conf.level = 0.9")), "conf.level")
+  code <- function(stats, args) {
+    x <- tfl_ard_program(exact_spec(an(stats, args)), "T")
+    # (without the definition's fingerprint)
+    gsub("\\s+", " ", paste(x[!grepl("definition = ", x)], collapse = "\n"))
+  }
+  x <- code("N | mean | se | mean_lcl | mean_ucl", "conf.level = 0.9")
+  expect_match(x, "tfl_stats[\"se\"]", fixed = TRUE)
+  expect_match(gsub("purrr::", "", x), "map( tfl_stats[c(\"mean_lcl\", \"mean_ucl\")], partial, conf.level = 0.9 )",
+               fixed = TRUE)
+  # the functions' own level: as without it
+  expect_identical(code("mean | mean_lcl", "conf.level = 0.95"), code("mean | mean_lcl", NA_character_))
+  # every limit of the catalog takes a level, and gives the t interval's
+  st <- tfl_ard_statistics("continuous")
+  lim <- st[st$statistic %in% c("mean_lcl", "mean_ucl", "geo_lcl", "geo_ucl"), ]
+  expect_setequal(.level_stats(), lim$statistic)
+  v <- c(3, 5, 9, 4)
+  got <- stats::setNames(lapply(lim$fun, function(f) eval(str2lang(f))(v, conf.level = 0.8)), lim$statistic)
+  expect_equal(c(got$mean_lcl, got$mean_ucl), as.numeric(stats::t.test(v, conf.level = 0.8)$conf.int))
+  expect_equal(c(got$geo_lcl, got$geo_ucl), exp(as.numeric(stats::t.test(log(v), conf.level = 0.8)$conf.int)))
 })

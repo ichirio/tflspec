@@ -6,6 +6,7 @@ nf_study <- function(file = TRUE, env = parent.frame()) {
   d <- withr::local_tempdir(.local_envir = env)
   src <- system.file("extdata", "spec-yaml", package = "tflspec")
   file.copy(list.files(src, full.names = TRUE), d, recursive = TRUE)
+  drop_series_codelists(d)
   if (file) {
     writeLines("RACE: [{value: WHITE, label: White}, {value: ASIAN, label: Asian}]",
                file.path(d, "codelists.yml"))
@@ -16,7 +17,7 @@ nf_study <- function(file = TRUE, env = parent.frame()) {
 # a code list row with no report, as a hand-edited sheet or workbook has it
 nf_bad_row <- function() {
   data.frame(output_id = NA_character_, variable = "RACE", value = "WHITE", label = "White",
-             order = "1", under = NA_character_, stringsAsFactors = FALSE)
+             order = "1", under = NA_character_, list = NA_character_, stringsAsFactors = FALSE)
 }
 
 # the sheet's rows (all text) and one more, with no report
@@ -37,10 +38,10 @@ test_that("a study with spec/codelists.yml is read: the file is not, and says so
     invokeRestart("muffleMessage")
   })
   expect_length(grep("spec/codelists.yml is not read", msgs, fixed = TRUE), 1L)
-  expect_match(msgs, "a code list is a report's or a layer's", fixed = TRUE)
+  expect_match(msgs, "a code list is the study's or a report's", fixed = TRUE)
   expect_match(msgs, "`codelists:` in spec/defaults.yml or the report's file", fixed = TRUE)
-  expect_null(s$codelists)
-  expect_false("codelists" %in% names(s))
+  # (the study's own lists are defaults.yml's)
+  expect_identical(names(s$codelists), c("SEX", "AGEGR1"))
   # no file, no message
   expect_silent(tfl_read_study_spec(nf_study(file = FALSE)))
 })
@@ -55,9 +56,8 @@ test_that("the sheets of a study with the file have no row with no report; the r
   expect_false(anyNA(cl$output_id))
   expect_false("RACE" %in% cl$variable)
   expect_s3_class(tfl_table_spec(sh$table), "tfl_table_spec")
-  f <- withr::local_tempfile(fileext = ".xlsx")
-  expect_no_error(suppressMessages(tfl_write_specs(f, table = sh$table)))
   to <- withr::local_tempdir()
+  copy_series_templates(to, series = "tflspec_v1")
   expect_no_error(suppressMessages(tfl_yaml_from_sheets(sh, to)))
   expect_length(list.files(to, "^codelists[.]ya?ml$", recursive = TRUE), 0L)
   # the workbook of the flat view has no such row either
@@ -84,7 +84,7 @@ test_that("a workbook's code list row with no report is refused by the table spe
              codelists = data.frame(output_id = "T-1", variable = "SEX", value = "F", label = "Female",
                                     order = "1", stringsAsFactors = FALSE))
   book <- file.path(from, "spec", "table_spec.xlsx")
-  tfl_write_table_spec(tfl_table_spec(tb), book)
+  book_write(tb, book)
   wb <- openxlsx::loadWorkbook(book)
   cl <- as.data.frame(openxlsx::read.xlsx(wb, "codelists"))
   cl[] <- lapply(cl, as.character)
@@ -111,7 +111,7 @@ test_that("a workbook's code list row with no report is refused by the table spe
   openxlsx::saveWorkbook(wb, f, overwrite = TRUE)
   before <- vapply(list.files(d, recursive = TRUE, full.names = TRUE),
                    function(p) unname(tools::md5sum(p)), "")
-  expect_error(tfl_import_spec_xlsx(d, f), msg, fixed = TRUE)
+  expect_error(tflspec:::tfl_import_spec_xlsx(d, f), msg, fixed = TRUE)
   after <- vapply(list.files(d, recursive = TRUE, full.names = TRUE),
                   function(p) unname(tools::md5sum(p)), "")
   expect_identical(after, before)
@@ -121,5 +121,6 @@ test_that("tfl_write_study_part() has no codelists part", {
   s <- suppressMessages(tfl_read_study_spec(nf_study()))
   expect_error(tfl_write_study_part(s, "codelists", withr::local_tempfile(fileext = ".yml")),
                "should be one of")
-  expect_false("codelists" %in% eval(formals(tfl_write_study_part)$part))
+  # (`part` has no default: a call with none stops)
+  expect_error(tfl_write_study_part(s), "`part` is required")
 })

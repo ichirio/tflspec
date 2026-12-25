@@ -1,0 +1,52 @@
+# Basic normal-path tests for a few requirements of the functional spec.
+# Fictional values only.
+
+rbc_study <- function() {
+  tfl_read_study_spec(system.file("extdata", "spec-yaml", package = "tflspec"))
+}
+
+rbc_demog <- function(args = list()) {
+  tfl_set_report_set(tfl_output("T-9", "table",
+             template = list(name = "demog",
+                             args = utils::modifyList(list(by = "TRT01A", continuous = "AGE"), args))), "SAF")
+}
+
+test_that("SR0160 f_km exposes to a report only the arguments its template file names", {
+  y <- tflspec:::.series_read_yaml(file.path(tfl_series_dir("tflspec_v1"), "templates", "f_km.yml"))
+  d <- tfl_arg_defs(template = "tflspec_v1/f_km")
+  expect_setequal(d$name, names(y$params))
+  # the arguments that decide the figure's purpose
+  expect_true(all(c("by", "param", "population", "time_unit") %in% d$name))
+  # the cards' own arguments are not exposed (a card is not a parameter)
+  expect_false(any(c("ggsurvfit", "rtfplot", "add_risktable") %in% d$name))
+  expect_identical(unlist(y$extends), c("page_standard", "style_figure"))
+})
+
+test_that("SR0170 !unset in a report's page: removes a line of the style's header", {
+  u <- tfl_unset()
+  # the style's header: two lines
+  cfg <- list(header = list(first = list(`1` = list(left = "Sponsor"), `2` = list(left = "Study"))))
+  pg <- tflspec:::.page_resolve(cfg, NULL, tflspec:::.page_over(NULL, list(header = list(first = list(`1` = u)))))
+  expect_identical(pg$header, list(`1` = list(left = "Study")))
+  # a report that says nothing keeps both lines
+  pg <- tflspec:::.page_resolve(cfg, NULL, tflspec:::.page_over(NULL, NULL))
+  expect_identical(names(pg$header), c("1", "2"))
+})
+
+test_that("SR0217 tfl_template_to_spec() writes a removed argument as !unset", {
+  root <- withr::local_tempdir("rbc")
+  st <- file.path(root, "STUDY-RBC")
+  dir.create(st)
+  writeLines(c("spec_version: 3", "study_id: STUDY-RBC"), file.path(st, "study.yml"))
+  copy_series_templates(st, series = "tflspec_v1")
+  f <- file.path(root, "T-1.yml")
+  # the template's col_header argument removed: the style's header card goes
+  writeLines(c("id: T-RBC-1", "kind: table", "label: Fictional demographics",
+               "template:", "  name: tflspec_v1/t_summary", "  population: SAF", "  by: TRT01A",
+               "  continuous: [AGE]", "  categorical: [SEX]", "  col_header: !unset"), f)
+  b <- tfl_template_to_spec(tfl_read_output(f), tfl_read_study_spec(st))
+  g <- file.path(root, "B.yml")
+  tfl_write_output(b, g)
+  txt <- readLines(g, encoding = "UTF-8", warn = FALSE)
+  expect_true(any(grepl("plan_col_header: !unset", txt, fixed = TRUE)))
+})

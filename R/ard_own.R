@@ -34,6 +34,13 @@
 #' @return A data frame of problems as [tfl_check_ard()] (`level`, `check`,
 #'   `message`); no rows: it behaves.  The ARD it gave is the attribute
 #'   `ard`.
+#' @examples
+#' if (requireNamespace("cards", quietly = TRUE)) {
+#'   my_summary <- function(data, by, variables, ...) {
+#'     cards::ard_summary(data, by = {{ by }}, variables = {{ variables }})
+#'   }
+#'   tfl_check_ard_function(my_summary, cards::ADSL, by = ARM, variables = AGE)
+#' }
 #' @export
 tfl_check_ard_function <- function(fun, data, ..., stat_names = NULL) {
   out <- data.frame(level = character(), check = character(),
@@ -183,6 +190,7 @@ tfl_ard_function_template <- function(name, type = c("summary", "test", "free"),
 #' info <- tfl_ard_function_info(f)
 #' info[, c("name", "title", "stat_names")]
 #' info$args[[1]]
+#' @keywords internal
 #' @export
 tfl_ard_function_info <- function(files) {
   files <- files[!grepl("^test-", basename(files))]

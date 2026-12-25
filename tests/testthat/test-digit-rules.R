@@ -97,7 +97,7 @@ test_that("significant digits: \"3s\" in the digits sheet is {mean:.3s} (#302)",
   code <- code_of(sp)
   expect_match(code, '"Mean (SD)" = "{mean:.3s} ({sd:.4s})"', fixed = TRUE)
   expect_match(code, "{p:.2f%}", fixed = TRUE)
-  expect_silent(tflspec:::.ard_spec_check_digits(sp$digits))
+  expect_identical(nrow(tflspec:::.ard_spec_digit_problems(sp$digits)), 0L)
   expect_error(dg_spec(data.frame(output_id = NA, variable = NA, statistic = "mean",
                                   digits = "s3")), "significant digits")
 })

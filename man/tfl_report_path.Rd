@@ -7,12 +7,10 @@
 tfl_report_path(spec, output_id = NULL, study = NULL)
 }
 \arguments{
-\item{spec}{A report definition (\code{\link[=tfl_read_report_spec]{tfl_read_report_spec()}}) narrowed to one
-report, or the path(s) to read it from; or a report of the YAML spec
-(\code{\link[=tfl_output]{tfl_output()}}).}
+\item{spec}{A report definition (\code{\link[=tfl_read_table_spec]{tfl_read_table_spec()}}) narrowed to one
+report; or a report of the YAML spec (\code{\link[=tfl_output]{tfl_output()}}).}
 
-\item{output_id}{The report, when \code{spec} is a path or still defines
-several.}
+\item{output_id}{The report, when \code{spec} still defines several.}
 
 \item{study}{For a YAML report: the study (\code{\link[=tfl_read_study_spec]{tfl_read_study_spec()}}), for
 its settings and TOC.}
@@ -23,19 +21,21 @@ A single path.
 \description{
 \code{file.path(study$output_path, report$file)}, with \code{{output_id}} filled:
 the path \code{\link[rtfreporter:generate_rtfreport]{rtfreporter::generate_rtfreport()}} writes to.  For a report of
-the YAML spec (\code{\link[=tfl_output]{tfl_output()}}): its own \code{file} (its \code{settings: file},
-else its TOC entry's), else \code{study.yml}'s \code{settings: file}
+the YAML spec (\code{\link[=tfl_output]{tfl_output()}}): its own \code{file} (its TOC entry's), else
+\code{study.yml}'s \code{settings: file}
 (\code{"{output_id}.rtf"} when none says it), in \code{settings: output_path} as
-it is written (a relative one from the working directory).
+it is written (a relative one from the working directory), else in
+\code{output/tfl} (the study layout's folder for RTF files, \code{\link[=tfl_study_layout]{tfl_study_layout()}}).
+The program that writes the file makes the folder when it is missing.
 }
 \details{
 The file is a pattern.  Beside \code{{output_id}}, the parts of the report's
 number fill it: \code{{type}} (\code{t}, \code{f}, \code{l}), \code{{num}} (\verb{15.1.5.1}), \code{{num:N}}
 (its first N levels joined: \code{{num:2}} is \code{151}), \code{{part}} (\code{a}),
 \code{{part_no}} (\code{1}); and \code{{shell_code}}, the id written at the top of the
-report's shell (its TOC entry's \code{shell_code}, which \code{\link[=tfl_ai_prepare]{tfl_ai_prepare()}}
+report's shell (its TOC entry's \code{shell_code}, which \code{tflplanner::tfl_ai_prepare()}
 reads: a cell of the shell's first rows in the form \code{t_dem_01} or
-\verb{151_t_dem_01}, or \code{study.yml}'s \code{settings: shell_code}, a regular
+\verb{151_t_dem_01}, or \code{study.yml}'s \code{ai: shell_code}, a regular
 expression).  A part's entry is its number's.  \verb{[ ... ]} is left out
 when a field in it is empty: \verb{[m\{part_no\}_]\{shell_code\}.rtf} is
 \code{m1_151_t_dem_01.rtf} for part a, \verb{151_t_dem_01.rtf} for a report with

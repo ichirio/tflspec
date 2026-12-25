@@ -15,7 +15,7 @@ tfl_build_ard(
 )
 }
 \arguments{
-\item{spec}{An \code{\link[=tfl_ard_spec]{tfl_ard_spec()}} (or the path of one), or a study of the
+\item{spec}{An \code{\link[=tfl_ard_spec]{tfl_ard_spec()}}, or a study of the
 YAML spec (\code{\link[=tfl_read_study_spec]{tfl_read_study_spec()}}): its data catalog and its reports'
 \code{ard.analysis_data} / \code{ard.analyses}, the reports in the TOC's order,
 its code lists the reports' own (when \code{codelists} is \code{NULL}).}
@@ -24,12 +24,15 @@ its code lists the reports' own (when \code{codelists} is \code{NULL}).}
 
 \item{output_id}{Only these outputs' analyses; \code{NULL} for all.}
 
-\item{save}{\code{FALSE} leaves out the final \code{saveRDS()}.  For one report's
-\code{"body"}, \code{TRUE} ends it in \code{save_ard()} (its rows into the
-study ARD, with the definition's fingerprint), \code{FALSE} in \code{ard}.}
+\item{save}{\code{FALSE} leaves out the final \code{save_ard()} and \code{collect_ard()}.
+For one report's \code{"body"}, \code{TRUE} ends it in \code{save_ard(ard, ...)}
+(\code{ard} into the report's own file, with the definition's fingerprint),
+\code{FALSE} in \code{ard}.}
 
 \item{statistics, methods}{The catalogs (\code{\link[=tfl_ard_statistics]{tfl_ard_statistics()}},
-\code{\link[=tfl_ard_methods]{tfl_ard_methods()}}) to use instead of the current ones.}
+\code{\link[=tfl_ard_methods]{tfl_ard_methods()}}) to use instead of the current ones: a data frame,
+or the path of its part file (\code{ard_statistics.yml}, \code{ard_methods.yml}:
+\code{\link[=tfl_read_ard_methods]{tfl_read_ard_methods()}}), the whole catalog.}
 
 \item{codelists}{The reports' code lists: a table definition (its
 \code{codelists} sheet) or a data frame with \code{output_id}, \code{variable},
@@ -37,20 +40,25 @@ study ARD, with the definition's fingerprint), \code{FALSE} in \code{ard}.}
 names its report (a blank \code{output_id} stops).  A report's rows of the
 variables its analyses read (\code{by}, \code{strata}, \code{variables}, and the
 names in \code{args}, \code{code} and \code{post}) count: the program writes them at
-its head (\code{cl_sex <- c(F = "Female", M = "Male")}) and puts them on
+its head, codes only (\code{cl_sex <- c("F", "M")}: no label is the ARD's,
+so a label-only change leaves the program and its fingerprint as they
+were), and puts them on
 the data the analyses read (\code{set_levels(SEX = cl_sex)}): each column a
-factor in the list's order, its values the labels (a value without one
-stays itself) -- the ARD holds \code{"Female"}, and counts a level no record
-has (\code{n = 0}).  A value the list does not have (not NA) stops the
-program.  An analysis's \code{where} on such a column is written in its
-labels: one that names a value whose label differs stops here.  In the
-study's program, each report's part reads its data again with its own.
+factor of the codes in the list's order -- the ARD holds \code{"F"}, not
+\code{"Female"}, and counts a level no record has (\code{n = 0}).  The factor is
+made after the analysis's filter, and its levels are narrowed to the
+values the filter's simple conditions leave.  A value the list does not
+have (not NA) stops the program.  An analysis's \code{where} on such a column
+is written in codes: a label stops it here (write \code{"F"} for
+\code{"Female"}).  The labels are applied by the report's table plan
+(\code{plan_labels}), not in the ARD.  In the study's program, each report's
+part reads its data again with its own.
 \code{NULL} (default): the data as read.}
 }
 \value{
 The ARD (with \code{output_id}, \code{analysis_id}, \code{population_id}),
-invisibly; with \code{save}, also written where the study key \code{output}
-says.
+invisibly; with \code{save}, also written to the study's \verb{output/ard/} folder
+(\verb{output/ard/report/<report id>.rds}, as the program saves it).
 }
 \description{
 Runs \code{\link[=tfl_ard_code]{tfl_ard_code()}} from the study folder: the ARD is exactly what the

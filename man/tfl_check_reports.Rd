@@ -12,17 +12,20 @@ tfl_check_reports(problems)
 \value{
 A data frame, one row a report: \code{output_id}, \code{level}
 (\code{"ERROR"}, \code{"WARNING"}, \code{"OK"}), \code{errors}, \code{warnings}, \code{notes}
-(the counts), \code{confirms} (how many marked to confirm) and \code{confirm}
-(their texts, \verb{; } between them; \code{NA} for none).
+(the counts), \code{confirms} (how many marked to confirm), \code{confirm}
+(their texts, \verb{; } between them; \code{NA} for none) and \code{user} (how many
+of the error and warning rows only the user can settle, the
+\code{settled_by} column of \code{problems}; 0 when it has none).
 }
 \description{
 \code{\link[=tfl_check_spec]{tfl_check_spec()}}'s rows summed up by report: its level -- \code{ERROR}
 (it cannot be copied into the study), \code{WARNING} (its program cannot be
 written), \code{OK} (its code is written) -- with the counts behind it, and
-apart from the level, what the AI marked to confirm (\code{\link[=tfl_ai_confirm]{tfl_ai_confirm()}}).
+apart from the level, what the AI marked to confirm (\code{tflplanner::tfl_ai_confirm()}).
 A problem of the study's ARD definition as a whole (no report) counts
 for every report.
 }
 \seealso{
 \code{\link[=tfl_check_spec]{tfl_check_spec()}}, \code{\link[=tfl_check_fix_text]{tfl_check_fix_text()}}
 }
+\keyword{internal}

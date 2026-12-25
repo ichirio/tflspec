@@ -36,3 +36,4 @@ info$args[[1]]
 \seealso{
 \code{\link[=tfl_ard_function_template]{tfl_ard_function_template()}}, \code{\link[=tfl_check_ard_function]{tfl_check_ard_function()}}
 }
+\keyword{internal}

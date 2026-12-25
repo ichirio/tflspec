@@ -12,24 +12,35 @@ tfl_template_to_spec(output, study)
 \item{study}{Its study (\code{\link[=tfl_read_study_spec]{tfl_read_study_spec()}}).}
 }
 \value{
-The \code{tfl_output}, unresolved (its \code{extends} kept): write it
-with \code{\link[=tfl_write_output]{tfl_write_output()}}.  A report with no template SPEC comes back
+The \code{tfl_output}, unresolved: write it with \code{\link[=tfl_write_output]{tfl_write_output()}}.  A report with no template SPEC comes back
 as it is.
 }
 \description{
 The B use of a report's template SPEC (\verb{template: \{name, args\}} in its
-YAML file): the template's items -- with the study's defaults for the
-parameters that take them, as \code{\link[=tfl_resolve_output]{tfl_resolve_output()}} gives them --
-merged with the report's own \verb{ard:}, \verb{data:} and \verb{content:}, and the
-\verb{template:} taken out.  Each item the template made keeps the mark
-\code{from = "template:<name>"}.  The report is then a code SPEC: later
-changes of the template do not reach it.
+YAML file): the report as a report SPEC that prints the same as the
+template report (A = B).  Its \verb{template:} names the style the template
+report folds on -- the style in its template's chain
+(\verb{<series>/page_standard+style_table}, \verb{<series>/page_small}
+...).  The report then writes, as its own blocks in
+positive form, everything where the template report's fold differs from
+that style's fold: each card the style's fold has not, or has with other
+arguments (with its \verb{id:}; a creator card, the arguments that differ,
+an argument the style's has and the template report's has not as
+\code{!unset}), a style's card of an \verb{id:} the template report has not as
+\verb{- <fn>: !unset}; each page key and band line that differs, one the
+style sets and the template report has not as \code{!unset}; its data and
+analysis rows.  Each item the template made keeps the mark
+\code{from = "template:<name>"}.  The report is then a report SPEC of its own cards: later
+changes of the template do not reach it.  The style is read in the
+study's copy of the series (\code{tflplanner::tfl_copy_templates()}).
 }
 \examples{
 d <- system.file("extdata", "spec-yaml", package = "tflspec")
 s <- tfl_read_study_spec(d)
-o <- tfl_output("T-9", "table", population = "SAF",
-                template = list(name = "demog", args = list(population = "SAF")))
+o <- tfl_output("T-9", "table",
+                template = list(name = "tflspec_v1/t_summary", population = "SAF",
+                                by = "TRT01A", continuous = "AGE"))
 b <- tfl_template_to_spec(o, s)
+b$template$name
 vapply(b$content, function(it) it$fn, "")
 }

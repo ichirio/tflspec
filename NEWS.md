@@ -3316,7 +3316,7 @@ save it, then look at its Review tab.
 * `pp_example_adam()` gains `ADAE`, `ADLB`, `ADPC`, tumour size over time in
   `ADTR`, and `SEX` / `AGEGR1` / `TRT01A` / start and end days in `ADSL`
   (drawn from a separate random stream: existing values are unchanged).
-* **Treatment-sequence figures moved here from ydisctools**: `plot_sankey()`
+* **Treatment-sequence figures moved here from an in-house package**: `plot_sankey()`
   (nodes laid out from the node table, baseline-aware ribbon stacking,
   shared / adaptive scales), `plot_sankey_subgroups_batch()` and
   `plot_sunburst()`, with their tests. `plot_sankey_polygon()` (deprecated

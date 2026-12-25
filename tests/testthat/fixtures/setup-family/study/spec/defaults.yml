@@ -1,0 +1,39 @@
+# The fictional study's defaults (the golden test of the setup programs)
+codelists:
+  SEX:
+    - {value: F, label: Female}
+    - {value: M, label: Male}
+  ARM:
+    - {value: EXM, label: Examplumab 150 mg}
+    - {value: PBO, label: Placebo}
+adam_meta:
+  variables:
+  - dataset: ADSL
+    variable: SEX
+    codelist: CL.SEX
+  - dataset: ADAE
+    variable: AESEV
+    codelist: CL.AESEV
+  codelists:
+  - codelist: CL.SEX
+    name: Sex
+    value: F
+    decode: Female
+    order: 1
+  - codelist: CL.SEX
+    name: Sex
+    value: M
+    decode: Male
+    order: 2
+  - codelist: CL.AESEV
+    name: Severity
+    value: MILD
+    order: 1
+  - codelist: CL.AESEV
+    name: Severity
+    value: MODERATE
+    order: 2
+  - codelist: CL.AESEV
+    name: Severity
+    value: SEVERE
+    order: 3

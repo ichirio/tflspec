@@ -1,0 +1,413 @@
+# ============================================================================
+#  The R expressions of a SPEC, as a list (spec 5-11-18, SR1184)
+# ----------------------------------------------------------------------------
+#  tfl_spec_r_exprs() finds every R expression of a study's or a report's
+#  SPEC by tflspec's own knowledge of its format -- the `!r` values where
+#  tfl_check_spec()'s walker finds them (R/check_spec_r_parse.R), the
+#  fields of R of the data and analysis rows and of a figure's data steps
+#  (`!r` or not), the code a figure's cards make of their text, the fields
+#  that name a function -- and returns each with its place, its text and
+#  its parse (parse(), never run; no data, no package loaded).  A field
+#  that names a function says whether the study's series, the function
+#  dictionary or the ARD methods register it.  It judges nothing: a check
+#  of the expressions (tflplanner's tfl_ai_check_r(), for the drafts an AI
+#  writes) is its caller's.  A place it cannot go through is a row of its
+#  own (`unreadable`), so a caller can fail closed.
+# ============================================================================
+
+#' The R expressions of a SPEC
+#'
+#' Every R expression of a study's or a report's SPEC, one row each, read
+#' but never run (no data, no package loaded): the `!r` values, the fields
+#' of R of the data and analysis rows and of a figure's data steps (`!r` or
+#' not), the code a figure's cards make of an argument's text, and the
+#' fields that name a function.  It judges nothing; a check of the
+#' expressions (which functions they call) is the caller's.
+#'
+#' @param spec A study (its folder, or [tfl_read_study_spec()]'s value):
+#'   its own files' R and every report's of its `outputs` folder; or
+#'   reports: report files (`.yml`), a folder of them, a report
+#'   ([tfl_output()], [tfl_read_output()]) or a list of reports.
+#' @param study The study the reports belong to (its folder, or
+#'   [tfl_read_study_spec()]'s value), for the functions its copy of the
+#'   series registers and its ARD methods (column `registered`); its own
+#'   files are not read.  `NULL`: `spec` when it is a study, else the
+#'   series' search folders and the core series' methods.
+#' @return A data frame, one row an expression (a string of a list of
+#'   strings is a row):
+#'   * `output_id`: the report (`NA` for the study's own files);
+#'   * `part` and `item`: the place by the file's keys (`data`,
+#'     `data$adae_sub$where`; the study's: `study`, `data.yml:
+#'     populations$SAF$where`);
+#'   * `kind`: `r` (a `!r` value), `field` (a field of R written without
+#'     `!r`: `where`, `derive`, `then`, `code`, `args`, `post`, a figure data
+#'     step's `where`, `expr`, `code`, `args`), `figure` (the code a figure
+#'     card makes of an argument's text, `labels:`), `name` (a field that
+#'     names a function: a card, a value `{fn:, package:}`, an analysis'
+#'     `method`) or `unreadable` (a place or a file that could not be
+#'     read);
+#'   * `text`: the expression's text (a `name` row: the function as
+#'     written);
+#'   * `expr`: a list column, the parsed expressions (a list: the
+#'     statements, or the field's pieces -- `args` and `derive` pieces by
+#'     `|`, `post` steps), never evaluated; `NULL` when it does not read;
+#'   * `error`: why `expr` is `NULL` (the parser's message), else `NA`;
+#'   * `package` (a `name` row: the function's package, `NA` when not
+#'     given) and `registered` (a `name` row: `TRUE` when the study's
+#'     series functions, the function dictionary or the ARD methods hold
+#'     the function, its package matched); `NA` on the other rows.
+#' @seealso [tfl_check_spec()], which reads the same `!r` values for those
+#'   that do not read.
+#' @examples
+#' d <- tempfile("reports")
+#' dir.create(d)
+#' writeLines(c(
+#'   "id: T-1",
+#'   "kind: table",
+#'   "template: {name: tflspec_v1/t_summary}",
+#'   "label: Fictional summary",
+#'   "data:",
+#'   "  - id: adae_sub",
+#'   "    from: ADAE",
+#'   "    where: !r TRTEMFL == \"Y\"",
+#'   "    derive: 'AGEGR = ifelse(AGE >= 65, \">=65\", \"<65\")'",
+#'   "analysis:",
+#'   "  - {id: A1, method: continuous, data: adae_sub, variables: [AGE]}"),
+#'   file.path(d, "T-1.yml"))
+#' tfl_spec_r_exprs(d)[, c("item", "kind", "text", "registered")]
+#' @export
+tfl_spec_r_exprs <- function(spec, study = NULL) {
+  rows <- list(.r_exprs_rows())
+  outs <- list()
+  st <- NULL
+  if (inherits(spec, "tfl_study_spec")) {
+    st <- spec
+  } else if (is.character(spec) && length(spec) == 1L && dir.exists(spec) &&
+             file.exists(.study_path("study", spec))) {
+    # (a study with keys its files do not take: read without them)
+    st <- tryCatch(tfl_read_study_spec(spec), tflspec_spec_keys = function(e) e$spec,
+                   error = function(e) e)
+    if (inherits(st, "error")) {
+      return(.r_exprs_rows(NA_character_, "study", .study_file("study"), "unreadable",
+                           error = .ai_one_line(conditionMessage(st))))
+    }
+  }
+  if (!is.null(st)) {
+    if (is.null(study)) study <- st
+    rows[[length(rows) + 1L]] <- .r_exprs_study(st)
+    out_dir <- if (!is.null(st$dir)) .outputs_dir(st$dir)
+    spec <- if (!is.null(out_dir) && dir.exists(out_dir)) out_dir else character()
+  }
+  if (is.character(spec)) {
+    files <- unlist(lapply(spec, function(p) {
+      if (dir.exists(p)) list.files(p, "\\.ya?ml$", recursive = TRUE, full.names = TRUE) else p
+    }))
+    for (f in files) {
+      r <- tryCatch(tfl_read_output(f), error = function(e) e)
+      # (a file the report reader refuses -- an id written another way, a
+      # key it does not take -- is still read, as its YAML reads)
+      if (inherits(r, "error")) {
+        y <- tryCatch(.yaml_read_spec(f, handlers = .yaml_handlers()), error = function(e) e)
+        if (is.list(y) && !inherits(y, "error")) {
+          if (is.null(y$id)) y$id <- sub("\\.ya?ml$", "", basename(f))
+          outs <- c(outs, list(y))
+          next
+        }
+        rows[[length(rows) + 1L]] <- .r_exprs_rows(
+          sub("\\.ya?ml$", "", basename(f)), "file", basename(f), "unreadable",
+          error = paste("the YAML cannot be read as a report file:", .ai_one_line(conditionMessage(r))))
+        next
+      }
+      outs <- c(outs, if (inherits(r, "tfl_output")) list(r) else r)
+    }
+  } else if (inherits(spec, "tfl_output")) {
+    outs <- list(spec)
+  } else if (is.list(spec)) {
+    outs <- spec
+  } else {
+    .ard_stop("tfl_spec_r_exprs(): `spec` is a study, report files, a folder, a report or a list of reports.")
+  }
+  study_dir <- .series_study_dir(study)
+  methods <- .r_exprs_methods(study_dir)
+  for (i in seq_along(outs)) {
+    o <- outs[[i]]
+    id <- as.character(unlist(o$id %||% names(outs)[i] %||% i))[1L]
+    # (a report it cannot go through is a row of its own)
+    rows[[length(rows) + 1L]] <- tryCatch(
+      .r_exprs_report(o, id, study_dir, methods),
+      error = function(e) .r_exprs_rows(id, "file", id, "unreadable", error = paste(
+        "the R of the report could not be read:", .ai_one_line(conditionMessage(e)))))
+  }
+  out <- do.call(rbind, rows)
+  rownames(out) <- NULL
+  out
+}
+
+# The rows: `expr` a list column (one element a row: a list of expressions,
+# or NULL); `package` and `registered` NA but on `name` rows
+.r_exprs_rows <- function(output_id = character(), part = character(), item = character(),
+                          kind = character(), text = NA_character_, expr = NULL,
+                          error = NA_character_, package = NA_character_, registered = NA) {
+  n <- length(item)
+  out <- data.frame(output_id = rep(as.character(output_id), length.out = n),
+                    part = rep(as.character(part), length.out = n), item = as.character(item),
+                    kind = rep(as.character(kind), length.out = n),
+                    text = rep(as.character(text), length.out = n), stringsAsFactors = FALSE)
+  out$expr <- if (n) rep(list(expr), length.out = n) else list()
+  out$error <- rep(as.character(error), length.out = n)
+  out$package <- rep(as.character(package), length.out = n)
+  out$registered <- rep(as.logical(registered), length.out = n)
+  out
+}
+
+# One leaf's row (.r_report_leaves(), .r_study_roots(), .r_exprs_leaves()):
+# a place that could not be read; a figure card's expression; else the
+# text parsed by its slot's kinds
+.r_exprs_leaf_row <- function(lf, output_id, part, item) {
+  if (!is.null(lf$error)) return(.r_exprs_rows(output_id, part, item, "unreadable", error = lf$error))
+  if (!is.null(lf$lang)) {
+    shown <- paste(deparse(lf$lang[[1L]], width.cutoff = 500L), collapse = "\n")
+    return(.r_exprs_rows(output_id, part, item, "figure", shown, expr = lf$lang))
+  }
+  ex <- .r_exprs_parse(lf$text, lf$kinds)
+  kind <- if (isTRUE(lf$tagged)) "r" else "field"
+  if (is.character(ex)) return(.r_exprs_rows(output_id, part, item, kind, lf$text, error = ex))
+  .r_exprs_rows(output_id, part, item, kind, lf$text, expr = ex)
+}
+
+# The study's own files' rows: `output_id` NA, `part` "study", `item` the
+# file and the place (`data.yml: populations$SAF$where`); a part that could
+# not be read is a row
+.r_exprs_study <- function(study) {
+  rows <- list(.r_exprs_rows())
+  for (r in .r_study_roots(unclass(study), strict = TRUE)) {
+    lv <- tryCatch(r$leaves(), error = function(e) list(list(at = r$key, error = .ai_one_line(conditionMessage(e)))))
+    for (lf in lv) {
+      rows[[length(rows) + 1L]] <- .r_exprs_leaf_row(lf, NA_character_, "study",
+                                                     paste0(r$file, ": ", paste(lf$at, collapse = "$")))
+    }
+  }
+  do.call(rbind, rows)
+}
+
+# The ARD methods an analysis may name: the study's copied standard's
+# (`study_dir`), else the catalog in use (tfl_ard_methods()); their keywords
+# and calls, and the calls of the ARD functions' catalog
+.r_exprs_methods <- function(study_dir) {
+  m <- NULL
+  if (!is.null(study_dir)) {
+    std <- tryCatch(.study_standards(study_dir)$ard_methods, error = function(e) NULL)
+    if (!is.null(std) && !inherits(std, "condition")) {
+      m <- tryCatch(.spec_part_file(std, "methods"), error = function(e) NULL)
+    }
+  }
+  if (!is.data.frame(m)) m <- tryCatch(tfl_ard_methods(), error = function(e) NULL)
+  fns <- tryCatch(.ard_catalog_rows("functions.csv", "tflspec.ard_functions", "call")$call,
+                  error = function(e) character())
+  unique(c(as.character(m$method), as.character(m$call), fns))
+}
+
+# One report's rows
+.r_exprs_report <- function(o, id, study_dir, methods) {
+  x <- unclass(o)
+  fns <- tryCatch(.series_fns_for(o, study_dir), error = function(e) NULL)
+  rows <- list(.r_exprs_rows())
+  # the R: the walker's places (.r_report_leaves()), a figure's data steps,
+  # and the code a figure's cards make of their text (.fig_item_lang())
+  for (lf in .r_exprs_leaves(x)) {
+    at <- .r_exprs_place(lf$at)
+    rows[[length(rows) + 1L]] <- .r_exprs_leaf_row(lf, id, at[1L], paste(at, collapse = "$"))
+  }
+  # the fields that name a function
+  seen <- character()
+  for (nf in .r_exprs_named(x)) {
+    at <- .r_exprs_place(nf$at)
+    name <- sub("^.*:::?", "", nf$fn)
+    package <- if (grepl("::", nf$fn, fixed = TRUE)) sub(":::?.*$", "", nf$fn) else nf$package
+    key <- paste(c(at, nf$fn, package), collapse = "\r")
+    if (key %in% seen) next
+    seen <- c(seen, key)
+    ex <- list(if (is.na(package)) as.name(name) else call("::", as.name(package), as.name(name)))
+    rows[[length(rows) + 1L]] <- .r_exprs_rows(
+      id, at[1L], paste(at, collapse = "$"), "name", nf$fn, expr = ex, package = package,
+      registered = .r_exprs_registered(name, package, nf$method, fns, methods))
+  }
+  do.call(rbind, rows)
+}
+
+# A place as the report file writes it: the read report's `analysis:`
+# (analysis_data, analyses) is the file's `data:` and `analysis:`; the
+# read report's `ard` as a whole (a place that could not be read), its
+# `analysis:`, as the walker places it
+.r_exprs_place <- function(at) {
+  if (identical(at, "ard")) return("analysis")
+  if (length(at) >= 2L && identical(at[1L], "analysis")) {
+    if (identical(at[2L], "analysis_data")) return(c("data", at[-(1:2)]))
+    if (identical(at[2L], "analyses")) return(c("analysis", at[-(1:2)]))
+  }
+  at
+}
+
+# The texts of a field of R: one string, or each string of a list of them
+# (the program pastes them all)
+.r_exprs_texts <- function(v) {
+  if (is.list(v) && !inherits(v, "tfl_r")) v <- unlist(v, use.names = FALSE)
+  if (!is.character(v)) return(character())
+  v <- as.character(unclass(v))
+  v[!is.na(v) & nzchar(trimws(v))]
+}
+
+# The R of a report: the walker's leaves (strict: a list of strings in a
+# field of R is each string; a key the walker cannot go through is a leaf
+# with an `error`), a figure's data steps' fields of R (`where`, `expr`,
+# `code`: R; `args`: `name = value` pieces between `|`), `!r` or not, and
+# the arguments a figure's cards make code of (.r_exprs_fig_leaves()).  A
+# text met twice at one place is once.
+.r_exprs_leaves <- function(x) {
+  lv <- .r_report_leaves(x, strict = TRUE)
+  # (a report as its YAML reads, not read as a report: its `analysis:` rows
+  # by their fields of R too)
+  if (is.list(x$analysis) && is.null(names(x$analysis)) && all(vapply(x$analysis, is.list, NA))) {
+    lv <- Filter(function(l) !identical(l$at[1L], "analysis"), lv)
+    lv <- c(lv, tryCatch(.r_entry_leaves(x$analysis, "analysis", strict = TRUE),
+                         error = function(e) list(list(at = "analysis", error = .ai_one_line(conditionMessage(e))))))
+  }
+  steps <- if (is.list(x$data) && !is.null(names(x$data))) x$data$steps
+  if (is.list(steps)) {
+    for (i in seq_along(steps)) {
+      s <- steps[[i]]
+      if (!is.list(s) || inherits(s, "tfl_r")) next
+      key <- as.character(unlist(s$name %||% i))[1L]
+      for (f in intersect(names(s), c("where", "expr", "code", "args"))) {
+        v <- s[[f]]
+        for (t in .r_exprs_texts(v)) {
+          lv[[length(lv) + 1L]] <- list(at = c("data", "steps", key, f), text = t,
+                                        kinds = if (identical(f, "args")) "named" else "code",
+                                        tagged = inherits(v, "tfl_r"))
+        }
+      }
+    }
+  }
+  lv <- c(lv, .r_exprs_fig_leaves(x))
+  key <- vapply(lv, function(l) paste(c(l$at, l$text, l$error, if (!is.null(l$lang)) deparse(l$lang)),
+                                      collapse = "\r"), "")
+  lv[!duplicated(key)]
+}
+
+# The cards of a figure (an item `{fn, args}` of a figure's function) as
+# the program writes them (.fig_item_lang()): a text of an argument whose
+# type is code (a function by its name, `function(x) ...`, a formula) is
+# code there, `!r` or not.  One leaf an argument, its expression as `lang`
+# (at the place .r_leaves() gives the argument); a card that cannot be
+# written is a leaf with an `error`.
+.r_exprs_fig_leaves <- function(x) {
+  out <- list()
+  scan <- function(v, at) {
+    if (inherits(v, "tfl_r") || !is.list(v)) return(invisible())
+    fn <- v$fn
+    if (is.character(fn) && length(fn) == 1L && !is.na(fn) && is.list(v$args %||% list()) &&
+        isTRUE(tryCatch(.fig_is_figure_fn(fn), error = function(e) FALSE))) {
+      e <- tryCatch(suppressWarnings(.fig_item_lang(v)), error = function(e) e)
+      if (inherits(e, "error")) {
+        out[[length(out) + 1L]] <<- list(at = at, error = .ai_one_line(conditionMessage(e)))
+      } else if (is.call(e)) {
+        a <- as.list(e)[-1L]
+        nm <- names(a) %||% rep("", length(a))
+        for (i in seq_along(a)) {
+          out[[length(out) + 1L]] <<- list(at = c(at, "args", if (nzchar(nm[i])) nm[i] else i),
+                                           lang = a[i])
+        }
+      }
+    }
+    nm <- names(v) %||% rep("", length(v))
+    f <- vapply(v, function(e) if (is.list(e) && is.character(e$fn)) e$fn[1L] else "", "")
+    nm[!nzchar(nm)] <- ifelse(nzchar(f), f, as.character(seq_along(v)))[!nzchar(nm)]
+    for (i in seq_along(v)) scan(v[[i]], c(at, nm[i]))
+    invisible()
+  }
+  for (k in names(x)) scan(x[[k]], k)
+  out
+}
+
+# The expressions of a text, by the kinds of its slot (as
+# .r_parse_problem() reads them): `args` a call's arguments; `derive` and
+# `named` pieces between `|`, each `name = expression`; `post` steps
+# between `|`; else R.  The parser's message when it does not read.
+.r_exprs_parse <- function(text, kinds = character()) {
+  rd <- function(t) parse(text = t, keep.source = FALSE)
+  tryCatch({
+    if ("args" %in% kinds) {
+      as.list(rd(paste0("f(", text, "\n)"))[[1L]])[-1L]
+    } else if (any(c("derive", "named") %in% kinds)) {
+      unlist(lapply(.split_bar(text), function(p) as.list(rd(sprintf("list(%s)", p))[[1L]])[-1L]),
+             recursive = FALSE)
+    } else if ("post" %in% kinds) {
+      unlist(lapply(.split_post(text), function(p) as.list(rd(p))), recursive = FALSE)
+    } else {
+      as.list(rd(text))
+    }
+  }, error = function(e) .r_parse_message(conditionMessage(e), text))
+}
+
+# Every field of a report that names a function: an item or value with a
+# `fn` (and its `package`), and an analysis' `method`.  Its place (an item
+# without a name by its function's, as the walker), the name, the package
+# (NA) and whether it is a method.
+.r_exprs_named <- function(x) {
+  out <- list()
+  scan <- function(v, at) {
+    if (inherits(v, "tfl_r") || !is.list(v)) return(invisible())
+    if (is.character(v$fn) && length(v$fn) == 1L && !is.na(v$fn) && nzchar(v$fn)) {
+      pk <- if (is.character(v$package) && length(v$package) == 1L) v$package else NA_character_
+      out[[length(out) + 1L]] <<- list(at = at, fn = v$fn, package = pk, method = FALSE)
+    }
+    # (a card in its short form, as a report's YAML writes it, not read as a
+    # report: `content: [- readLines: {con: a}]`, a map of one key)
+    if (identical(at[1L], "content") && is.null(names(v))) {
+      for (i in seq_along(v)) {
+        e <- v[[i]]
+        k <- names(e)
+        if (is.list(e) && !inherits(e, "tfl_r") && length(e) == 1L && length(k) == 1L && nzchar(k) &&
+            is.null(e$fn)) {
+          out[[length(out) + 1L]] <<- list(at = c(at, k), fn = k, package = NA_character_, method = FALSE)
+        }
+      }
+    }
+    nm <- names(v) %||% rep("", length(v))
+    fn <- vapply(v, function(e) if (is.list(e) && is.character(e$fn)) e$fn[1L] else "", "")
+    nm[!nzchar(nm)] <- ifelse(nzchar(fn), fn, as.character(seq_along(v)))[!nzchar(nm)]
+    for (i in seq_along(v)) scan(v[[i]], c(at, nm[i]))
+    invisible()
+  }
+  for (k in names(x)) scan(x[[k]], k)
+  an <- if (is.list(x$ard)) x$ard$analyses
+  # (a report as its YAML reads: its `analysis:` rows)
+  raw <- is.list(x$analysis) && is.null(names(x$analysis))
+  if (raw) an <- x$analysis
+  for (i in seq_along(an)) {
+    e <- an[[i]]
+    m <- if (is.list(e)) e$method
+    if (!is.character(m) || length(m) != 1L || is.na(m) || !nzchar(m) || inherits(m, "tfl_r")) next
+    key <- as.character(unlist(e$id %||% i))[1L]
+    out[[length(out) + 1L]] <- list(at = c("analysis", if (!raw) "analyses", key, "method"), fn = m,
+                                    package = NA_character_, method = TRUE)
+  }
+  out
+}
+
+# Is a function registered: an ARD method or function (a method), the
+# function dictionary's (its package the entry's), or the series' (`fns`)
+.r_exprs_registered <- function(name, package, method, fns, methods) {
+  full <- if (is.na(package)) name else paste0(package, "::", name)
+  # (a method's keyword is registered without a package; with one, only the
+  # pair the catalog names: `tools::continuous` is not `continuous`)
+  if (method && (full %in% methods || (is.na(package) && name %in% methods))) return(TRUE)
+  if (full %in% methods) return(TRUE)
+  ent <- .schema_all()[[name]]
+  if (!is.null(ent) && (is.na(package) || identical(package, ent$package %||% "rtfreporter"))) return(TRUE)
+  if (length(fns)) {
+    k <- names(fns)
+    if (full %in% k || (is.na(package) && name %in% sub("^.*::", "", k))) return(TRUE)
+  }
+  FALSE
+}

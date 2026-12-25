@@ -2,15 +2,9 @@
 % Please edit documentation in R/listing_spec.R
 \name{tfl_listing_spec}
 \alias{tfl_listing_spec}
-\alias{tfl_read_listing_spec}
-\alias{tfl_write_listing_spec}
 \title{A listing definition: read, write and check it}
 \usage{
 tfl_listing_spec(listings = NULL, listing_cols = NULL, check = TRUE)
-
-tfl_read_listing_spec(path, output_id = NULL, check = TRUE)
-
-tfl_write_listing_spec(spec, path)
 }
 \arguments{
 \item{listings}{The \code{listings} sheet (a data frame), or a list with
@@ -20,17 +14,9 @@ tfl_write_listing_spec(spec, path)
 
 \item{check}{\code{FALSE} keeps a definition still being written (a listing
 with no dataset yet, a column with no variable) without refusing it.}
-
-\item{path}{The workbook (\code{.xlsx}).}
-
-\item{output_id}{Only these listings; \code{NULL} for all.}
-
-\item{spec}{A \code{tfl_listing_spec}.}
 }
 \value{
 A \code{tfl_listing_spec}: a list of the two sheets, all text.
-
-\code{tfl_write_listing_spec()}: \code{path}, invisibly.
 }
 \description{
 A listing is defined in two sheets, keyed by \code{output_id}:
@@ -55,9 +41,7 @@ prints a value once until it changes).
 
 \code{tfl_listing_spec()} makes the definition from those two data frames (or a
 list holding them, as a GUI keeps them; other elements are ignored) and
-checks it.  \code{tfl_read_listing_spec()} reads it from a workbook -- other
-sheets, such as tflplanner's \code{figures}, are ignored -- and
-\code{tfl_write_listing_spec()} writes it; \code{tfl_write_listing_spec(tfl_listing_spec(), path)} gives an empty workbook to fill in.
+checks it.
 }
 \examples{
 spec <- tfl_listing_spec(
@@ -73,5 +57,5 @@ spec <- tfl_listing_spec(
 spec
 }
 \seealso{
-\code{\link[=tfl_listing_code]{tfl_listing_code()}} (the program), \code{\link[=tfl_listing]{tfl_listing()}} (the pages).
+\code{\link[=tfl_listing_code]{tfl_listing_code()}} (the program).
 }

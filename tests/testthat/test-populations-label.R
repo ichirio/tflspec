@@ -16,7 +16,7 @@ pl_spec <- function(label = NA) {
     datasets = pl_df(list(dataset = "ADSL", path = "adam/ADSL.rds")),
     populations = pl_df(list(population_id = "SAF", dataset = "ADSL",
                              where = "SAFFL == \"Y\"", label = label)),
-    analyses = pl_df(list(output_id = "DM", analysis_id = "GROUPN",
+    analyses = pl_df(list(output_id = "DM", analysis_id = "BIGN",
                           method = "categorical", population_id = "SAF",
                           variables = "TRT01A")))
   for (n in names(.ard_spec_sheets)) {
@@ -33,27 +33,6 @@ pl_json <- function(ars) {
   tfl_write_ars_json(ars, f)
   tfl_read_ars_json(f)
 }
-
-test_that("a population's label is a column of the sheet, read and written", {
-  expect_identical(.ard_spec_sheets$populations[5L], "label")
-  sp <- pl_spec("Safety Analysis Set")
-  f <- withr::local_tempfile(fileext = ".xlsx")
-  tfl_write_ard_spec(sp, f)
-  back <- tfl_read_ard_spec(f)
-  expect_identical(back$populations$label, "Safety Analysis Set")
-  # a workbook of an earlier version (no label column) reads, label blank
-  old <- as.data.frame(sp$populations)
-  old$label <- NULL
-  g <- withr::local_tempfile(fileext = ".xlsx")
-  wb <- openxlsx::createWorkbook()
-  for (n in names(sp)) {
-    openxlsx::addWorksheet(wb, n)
-    openxlsx::writeData(wb, n, if (n == "populations") old else as.data.frame(sp[[n]]))
-  }
-  openxlsx::saveWorkbook(wb, g)
-  expect_true(is.na(tfl_read_ard_spec(g)$populations$label))
-  expect_true("label" %in% tfl_spec_columns("populations")$column)
-})
 
 test_that("the label is the analysis set's name in ARS, and comes back", {
   ars <- suppressWarnings(tfl_ars(pl_spec("Safety Analysis Set")))

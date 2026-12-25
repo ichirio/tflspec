@@ -3,7 +3,7 @@
 
 by_study <- function(d, analyses) {
   tplfig_study(d, "adsl", "BY-1")
-  o <- tfl_output("T1", "table", ard = list(analyses = analyses),
+  o <- spec_output("table", "T1", ard = list(analyses = analyses),
                   content = list(tfl_item("table_plan", list(cols = "TRT01A"))))
   tfl_write_output(o, file.path(d, "spec", "outputs", "T1.yml"))
   tfl_read_study_spec(d)
@@ -38,6 +38,7 @@ test_that("by: [] says no columns; with the by, the program is written", {
   expect_false(any(grepl("by = ", code, fixed = TRUE)))
   # back to YAML: by: [] again
   out <- withr_tempdir()
+  copy_series_templates(out, series = "tflspec_v1")
   suppressMessages(tfl_yaml_from_sheets(sh, out))
   f <- list.files(out, "^T1[.]yml$", recursive = TRUE, full.names = TRUE)
   expect_identical(tfl_read_output(f[1L])$ard$analyses[[1L]]$by, list())

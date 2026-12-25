@@ -10,7 +10,7 @@ tfl_convert_sheets_to_yaml(
   to,
   content_fn = NULL,
   overwrite = FALSE,
-  figures = c("design", "items")
+  series = NULL
 )
 
 tfl_yaml_from_sheets(
@@ -18,7 +18,7 @@ tfl_yaml_from_sheets(
   to,
   content_fn = NULL,
   overwrite = FALSE,
-  figures = c("design", "items")
+  series = NULL
 )
 }
 \arguments{
@@ -27,24 +27,37 @@ tfl_yaml_from_sheets(
 \item{to}{The folder to write to (made if missing; \verb{spec/} under it).}
 
 \item{content_fn}{A function \verb{(spec, output_id)} returning a list of
-\code{\link[=tfl_item]{tfl_item()}} for a table (\code{output_id = NA} for the defaults).  \code{NULL}:
+\code{\link[=tfl_item]{tfl_item()}} for a table (a report's \code{output_id}).  \code{NULL}:
 the package's own bridge from the sheets to the layers
 (\code{.plan_content_from_sheets()}) when it is there, else none.}
 
 \item{overwrite}{Write over files already in \code{to}?}
 
-\item{figures}{How a figure is written: \code{"design"} (default) its
-designer's pieces as the content's items, as the figure designer reads
-them; \code{"items"} its content of function calls, plot by plot
-(\code{\link[=tfl_fig_content_from_design]{tfl_fig_content_from_design()}}: \code{ggplot}, \code{geom_line}, ...,
-\code{tfl_image}), the form the designer is moving to.}
+\item{series}{The series whose styles a report with a blank \code{template}
+cell names (\verb{<series>/standard_<kind>}); nothing is written into it.
+\code{NULL} (the default): the one series \code{to} has copied.  It is looked
+for only when a report's \code{template} cell is blank: then none copied, or
+several, stop.}
 
 \item{sheets}{The definition as objects, a list: \code{table} (a
 \code{tfl_table_spec}, or its sheets; the report sheets with them),
 \code{planner} (tflplanner's \verb{_tflplanner} sheet: the report list and the
 setup code), \code{ard} (the ARD sheets), \code{listing} (\code{listings},
 \code{listing_cols}), \code{figures} (a figure's design list, by id), \code{study}
-(study.yml's fields), \code{not_converted} (\code{\link[=tfl_sheets_from_yaml]{tfl_sheets_from_yaml()}}'s notes
+(study.yml's fields), \code{templates}, \code{template_rows} and \code{template_maps}
+(the template reports: \code{\link[=tfl_sheets_from_yaml]{tfl_sheets_from_yaml()}}; an argument named on
+\code{template_maps} is its \code{template_rows} row's YAML, and so are the
+report's own \verb{data:} rows, \verb{analysis:} and \verb{content:} cards (\code{.data},
+\code{.analysis}, \code{.content}; sheets without them: those of the report's
+file already in \code{to}); one named there
+without that row (sheets made before) is taken from the report's file
+already in \code{to}, else named in a warning of class
+\code{tflspec_sheets_not_kept} and a note), \code{study_codelists}
+(the study's code lists, written to \code{spec/defaults.yml} \verb{codelists:},
+each in its \code{order}; without it, the lists of the \code{spec/defaults.yml}
+already in \code{to}, else the lists the reports refer to named in a warning
+and a note), \code{study_options} (\code{tokens}: the company's tokens of
+\code{spec/options.yml}), \code{not_converted} (\code{\link[=tfl_sheets_from_yaml]{tfl_sheets_from_yaml()}}'s notes
 on what the sheets could not hold: listed in \verb{_not_converted.yml} too,
 with one message saying how many).  What the app holds, or what the
 workbooks read as.}
@@ -56,12 +69,28 @@ Invisibly, a list: \code{to}, \code{files} (paths written), \code{not_converted}
 \description{
 Reads the definition files of a study folder as tflplanner wrote them --
 \code{study.yml}, \code{spec/table_spec.xlsx}, \code{spec/report_spec.xlsx},
-\code{spec/ard_definition.json} (or \code{spec/ard_spec.xlsx}),
+\code{spec/ard_definition.json},
 \code{spec/listing_figure_spec.xlsx}, \verb{spec/figures/<id>.yml} -- and writes
-the YAML spec to \code{to}: \code{study.yml}, \code{spec/data.yml}, \code{spec/defaults.yml},
-\verb{spec/patterns/<name>.yml}, \code{spec/toc.yml} and one
-\verb{spec/outputs/<id>.yml} a report.  Loose files (a table and a report
-workbook alone) convert too: \code{from} may be a folder holding them.
+the YAML spec to \code{to}: \code{study.yml}, \code{spec/data.yml}, \code{spec/defaults.yml}
+(the study's code lists), \code{spec/toc.yml} and one \verb{spec/outputs/<id>.yml}
+a report.  The sheets hold reports only: nothing is written into a copy of
+a series (\code{to}'s \verb{spec/series/<series>/templates/}), and a row with no
+\code{output_id} on the page and table sheets (a study-wide look row) is an old
+form that stops -- a look is edited per series, in that series' copy
+(\code{page_standard.yml}, \code{style_table.yml}).  (The \code{tokens} sheet's rows with no
+report are the study's own values, \code{study.yml}'s \verb{tokens:}: kept.)  Each report names its template: its
+kind's page and look of a series
+(\verb{template: \{name: [<series>/page_standard, <series>/style_table]\}})
+or the template its \code{template} cell names; a report on the
+templates sheet its template.  A report's style is the \code{template} cell of
+its row on the \code{report} sheet (\code{tflspec_v1/page_small | tflspec_v1/style_table}), written back as
+it is; a blank cell is its kind's style of the series.  The \verb{@<name>} rows of the page sheets (a
+page configuration of the sheets) are an old form and stop.  The \code{study}
+sheet's \code{rounding} is the study's \code{spec/options.yml} \verb{rounding:}, which
+keeps its \verb{tokens:}.  Loose files (a table and a report workbook alone)
+convert too: \code{from} may be a folder holding them.  A report key the sheets
+do not hold -- its \verb{ai:}, the AI's assumptions and points to confirm --
+is kept from the report's file in \code{to} it writes over.
 }
 \details{
 A table's \verb{content:} (its layers) is made by \code{content_fn(spec, output_id)} -- the bridge from the sheets to the plan's layers; without

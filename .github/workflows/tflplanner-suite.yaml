@@ -1,0 +1,96 @@
+# Run by hand only (workflow_dispatch, from 2026-12-03): tflplanner's full
+# suite, one job, with this branch's tflspec installed, against the
+# tflplanner ref given (a branch, tag or commit; next by default).
+# A pair's check moved to tflplanner's sharded quick-check (2026-12-02,
+# approved by the user through the coordinator): a tflplanner pull request
+# whose body says `merge-after: ichirio/tflspec#N` is tested there against
+# tflspec#N's head, and the automerge script merges tflspec#N only after a
+# green run of its pair printed N's head sha.  A tflspec pull request with
+# no pair: run tflplanner's quick-check by hand with its tflspec_ref, or
+# this workflow.
+on:
+  workflow_dispatch:
+    inputs:
+      tflplanner_ref:
+        description: "The tflplanner branch, tag or commit to test (next by default)"
+        required: false
+        default: next
+
+name: tflplanner-suite
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    # (named tests...: automerge.sh asks for the head's tests runs)
+    name: "tests: tflplanner with this tflspec"
+    # (in the job, not the workflow: a run whose job is skipped cancels nothing)
+    concurrency:
+      group: tflplanner-suite-${{ github.run_id }}
+      cancel-in-progress: true
+
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      NOT_CRAN: true
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: tflspec
+
+      # the tflplanner ref given (next by default), checked to be a ref
+      - name: Which tflplanner
+        id: pair
+        env:
+          INPUT_REF: ${{ inputs.tflplanner_ref }}
+        run: |
+          ref=${INPUT_REF:-next}
+          if ! [[ "$ref" =~ ^[A-Za-z0-9._/-]+$ ]]; then echo "::error::Not a ref: $ref"; exit 1; fi
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+          echo "tflplanner: $ref"
+
+      - uses: actions/checkout@v4
+        with:
+          repository: ichirio/tflplanner
+          ref: ${{ steps.pair.outputs.ref }}
+          path: tflplanner
+
+      - name: The tflplanner tested
+        run: git -C tflplanner log -1 --format='tflplanner %H %s'
+
+      - uses: r-lib/actions/setup-pandoc@v2
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+
+      # tflplanner's own dependencies, as its DESCRIPTION says them (its
+      # Remotes name tflspec@next); this pull request's tflspec goes in after
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          working-directory: tflplanner
+          extra-packages: any::testthat
+          needs: check
+
+      - name: Install this tflspec, then tflplanner
+        run: |
+          R CMD INSTALL --no-docs --no-multiarch tflspec
+          R CMD INSTALL --no-docs --no-multiarch tflplanner
+
+      # (as tflplanner's own full run, R-CMD-check.yaml "Tests (all)")
+      - name: tflplanner's tests
+        working-directory: tflplanner
+        env:
+          TESTTHAT_CPUS: 4
+          TFLPLANNER_QUICK: false
+        shell: Rscript {0}
+        run: |
+          options(Ncpus = 4L)
+          testthat::set_max_fails(Inf)
+          cat("tflspec", as.character(packageVersion("tflspec")), "from this pull request\n")
+          library(tflplanner)
+          testthat::test_dir("tests/testthat", package = "tflplanner", load_package = "installed",
+                             reporter = testthat::ProgressReporter$new(show_praise = FALSE),
+                             stop_on_failure = TRUE)

@@ -11,38 +11,69 @@ The code, one element per line.
 }
 \description{
 The R code of the functions the programs tflspec writes call:
-\code{set_levels()} (the code lists on a data: each listed column a factor in
-the list's order, its values as the list has them in the ARD; a value
-not listed stops the program), \code{reorder_by()} (a column in another's
+\code{blank_as_na()} (a character column's \code{""}, and a factor's, as \code{NA}: what
+\code{study$adam} holds), \code{set_levels()} (the code lists on a data: each listed column a factor of
+the codes in the list's order, as the ARD holds them, no labels; a value
+not listed stops the program; the column keeps a \code{codelist} mark), \code{listed_levels()} (the levels of a column \code{set_levels()} put a list on, the values no record has too; NULL for another column: what a records table's \code{plan_levels()} reads), \code{adam_codes()} (the codes of one code list
+of the study's ADaM metadata, \code{study$adam_meta}, by its OID, in the list's
+order: what \code{set_levels(SEX = adam_codes("CL.SEX"))} puts on a dataset;
+a list the metadata does not have stops the program), \code{reorder_by()} (a column in another's
 order when the data has it: \code{PARAM} by \code{PARAMN}), \code{order_levels()} (the arm
 variables and the categories it names as factors, set in the data step
 before the ARD: each in its code list's order, else its numeric pair's
 -- \code{TRT01A} by \code{TRT01AN}, \code{SEX} by \code{SEXN}, \code{RACE} by \code{RACEN} --, else
-as it is, which the ARD sorts: cards orders text by \code{order(x, method = "radix")},
-the C locale's byte order; a factor already in the data keeps
+as it is, which the ARD sorts: cards orders text by \code{order(x, method = "radix")}, the C locale's byte order; a factor already in the data keeps
 its levels; a blank is missing, not a level; \code{from = adsl} orders a
 records data's arm, which has no number of its own, by the matching arm
 and number of ADSL, the records' values kept and a value ADSL lacks
 last; a value with two numbers there is an error), \code{order_arms()} (the arm
-variables alone: \code{order_levels()} with no categories), \code{tag_ard()} (the report, analysis and
-analysis set in front of an analysis's ARD), \code{fmt_ard()} and
-\code{fmt_pvalue()} (formats after a call), \code{keep_stats()} (only the
+variables alone: \code{order_levels()} with no categories), \code{tte_time()} (a
+time to event in one unit, days, weeks, months or years: AVAL from its
+unit AVALU, DAYS when the data has none; two units in the data stop the
+program; the days in a month etc. the study's \code{days_per_month} etc. when
+set, else \code{\link[=tfl_time_unit_days]{tfl_time_unit_days()}}), \code{tag_ard()} (the report, analysis and
+analysis set in front of an analysis's ARD), \code{bind_items()} (a report's items into one
+ARD: no row lost, the columns in order, a statistic twice in one item an error, the
+same statistic in two items a warning), \code{fmt_ard()} and
+\code{fmt_pvalue()} (formats after a call), \code{fmt_num()} (a number as text
+with the decimals asked for, rounded by the study's rule: what a table
+cell \verb{\{x:.2f\}} prints), \code{keep_stats()} (only the
 statistics asked for), \code{ard_hierarchical_or_none()} (nested counts,
 and the ARD of no records: the overall row 0), \code{complete_hierarchy()} (a
 nested count's code-list values no subject has, counted 0),
 \code{drop_empty_groups()} (the rows of a group no record fell in -- the
 baseline visit in a change's records, whose level a code list put back
--- so its cells stay empty), \code{relevel_ard()} (an ARD's
+-- so its cells stay empty), \code{keep_min_pct()} (a nested count's terms that
+a percentage of subjects or more have, in any, every or the Total column or one
+group's; the other terms' rows dropped), \code{keep_min_diff()} (the terms whose risk
+difference from the control group reaches a number of percentage points), \code{ard_hierarchical_worst()} (a nested count
+split by the subject's worst level of a graded column, AESEV: a
+program calls it in place of \code{ard_hierarchical_or_none()} when it gives
+\code{worst}), \code{ard_event_count()} (the number of events, the records, beside
+the number of subjects of a row of t_event's count), \code{ard_risk_diff()} (the
+difference in the proportion of subjects between two arms in each row of
+a nested count, with Newcombe's interval: needs the package ratesci, and
+only a program that calls it; \code{ard_risk_diff_each()} for several groups
+against the control group), \code{relevel_ard()} (an ARD's
 columns in their code lists' order, after an analysis that is not
-cards'), \code{save_ard()} (one report's rows into the
-study ARD, and what was built in \code{ard_status.csv}), and what a figure
-reads an ARD with: \code{ard_value()} (one statistic, as text),
+cards'), \code{save_ard()} (one report's ARD into its own file,
+\verb{output/ard/report/<id>.rds}, and what was built into its record,
+\verb{<id>.csv}), \code{read_ard()} (one report's ARD from its file; none, or no
+rows, stops the program, naming the ARD program to run first),
+\code{collect_ard()} (the study ARD: the reports' files bound into
+\code{output/ard/ard.rds} and their records into \code{ard_status.csv}; a run calls
+it once, at its end), \code{report_ard_file()} (a report's file),
+\code{bign_values()} and \code{bign_drop()} (a table's BIGN rows: the column
+headings' N, apart from its rows), and what a figure reads an ARD with:
+\code{ard_value()} (one statistic, as text),
 \code{ard_stats()} (statistics as a data frame) and \code{ard_fingerprint()} (the
-fingerprint \code{ard_status.csv} recorded for a report).  Base R, cards and
-dplyr only: a study writes them once into a file of its own (tflplanner:
+fingerprint a report's record holds).  Base R, cards,
+dplyr and rtfreporter's \code{round_num()} (the study's rounding,
+\code{options(rtfreporter.rounding)}): a study writes them once into a file
+of its own (tflplanner:
 \code{programs/study_helpers.R}, sourced by its setup) and its programs run
 without tflspec.  \code{\link[=tfl_ard_code]{tfl_ard_code()}}'s whole program (\code{part = "all"})
-carries them itself.
+carries the ones it calls.
 }
 \examples{
 cat(head(tfl_helpers_code(), 12), sep = "\n")

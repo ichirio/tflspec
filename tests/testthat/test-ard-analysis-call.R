@@ -16,7 +16,7 @@ ac_spec <- function() {
                      list(dataset = "ADAE", path = "adam/adae.rds")),
     populations = ac_df(list(population_id = "SAF", dataset = "ADSL", where = "SAFFL == \"Y\"")),
     analyses = ac_df(
-      list(output_id = "DM", analysis_id = "GROUPN", method = "categorical",
+      list(output_id = "DM", analysis_id = "BIGN", method = "categorical",
            population_id = "SAF", variables = "TRT01A"),
       list(output_id = "DM", analysis_id = "AGE", method = "continuous",
            population_id = "SAF", by = "TRT01A", variables = "AGE",
@@ -71,5 +71,6 @@ test_that("every analysis comes back as the call the program writes", {
   # the Total column's analysis says so
   age <- tflspec:::.ard_analysis_call(x, x$analyses[2L, , drop = FALSE], keys, subj)
   expect_true(age$overall)
-  expect_identical(age$call$fn, "cards::ard_summary")
+  # (through ard_or_none(): the ARD of no records too, SR1272)
+  expect_identical(age$call$fn, "ard_or_none")
 })

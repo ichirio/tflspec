@@ -151,6 +151,45 @@ test_that("a parent row's function says the columns the generated code reads", {
   expect_identical(col("cards::ard_summary", "by"), "by")
 })
 
+test_that("`variables`: a method takes them as its function's shape says, and its note agrees", {
+  # (the AI kit's check refuses an analysis by this rule: the CDISC Pilot
+  # arm's oneway, regression and lsmeans_diff rows were refused for having
+  # no variables, though their notes said "by and variables blank")
+  m <- tfl_ard_methods()
+  takes <- vapply(m$method, .method_variables, "", keys = m)
+  expect_identical(unname(takes[c("continuous", "categorical", "km", "pairwise")]),
+                   rep("required", 4L))
+  none <- c("total_n", "lsmeans", "lsmeans_diff", "logrank", "abnormal", "incidence_rate",
+            "regression", "anova", "km_diff", "oneway", "aov", "records", "nested_models",
+            "regression_basic", "vif", "wald")
+  expect_identical(unname(takes[none]), rep("none", length(none)))
+  expect_identical(unname(takes[c("custom", "stack", "subgroups", "subjects")]), rep(NA_character_, 4L))
+  # a method named by its function is its keyword's
+  expect_identical(.method_variables("cardx::ard_stats_oneway_test", m), "none")
+  expect_identical(.method_variables("cards::ard_summary", m), "required")
+  # a study's own function: as before, the columns analysed
+  expect_identical(.method_variables("ard_riskdiff_mn", m), "required")
+  # the note says "variables blank" exactly when the method takes none
+  blank <- grepl("variables blank", m$note, fixed = TRUE)
+  expect_identical(m$method[blank], m$method[takes %in% "none"])
+})
+
+test_that("a function the catalog says takes no `variables` has no such argument", {
+  skip_if_not_installed("cards")
+  skip_if_not_installed("cardx")
+  f <- tfl_ard_functions()
+  f <- f[!nzchar(f$replaced_by), , drop = FALSE]
+  for (cl in f$call) {
+    fm <- names(.ard_formals(cl))
+    takes <- .method_variables(cl)
+    if (identical(takes, "none")) {
+      expect_false("variables" %in% fm, label = cl)
+    } else if (identical(takes, "required") && !identical(cl, "cards::ard_pairwise")) {
+      expect_true("variables" %in% fm, label = cl)
+    }
+  }
+})
+
 test_that("every other exported function of cards / cardx has a decided use", {
   # ARD builder design ch. 7: each of cards' and cardx's functions that is
   # not an ard_*() (those are in the catalog, above) is decided once --
@@ -180,7 +219,7 @@ test_that("every other exported function of cards / cardx has a decided use", {
 })
 
 test_that("two outputs with the same statistics keep their own rows", {
-  # the study ARD is bound with dplyr::bind_rows(), not cards::bind_ard():
+  # the study ARD is bound with bind_items(), not cards::bind_ard():
   # bind_ard() does not count output_id / analysis_id as part of a row's key,
   # so the same statistic in two outputs stops it (different values) or loses
   # one output's rows (the same values)
@@ -199,6 +238,24 @@ test_that("two outputs with the same statistics keep their own rows", {
   expect_identical(n[["T"]], n[["T2"]])
   expect_identical(exact_numbers(tfl_ard_for(ard, "T")),
                    exact_numbers(tfl_ard_for(ard, "T2")))
+})
+
+test_that("items are bound with bind_items(); a study program ends with bind_items(ards)", {
+  skip_if_not_installed("cards")
+  sp <- exact_spec(list(method = "continuous", dataset = "ADSL", population_id = "SAF",
+                        by = "ARM", variables = "AGE"))
+  two <- sp$analyses
+  two$analysis_id <- "B"
+  sp$analyses <- rbind(sp$analyses, two)
+  # (a report of two items: its items in one call)
+  rep_code <- tfl_ard_code(sp, output_id = "T", save = FALSE)
+  expect_true(any(grepl("bind_items(.ard_a, .ard_b)", rep_code, fixed = TRUE)))
+  expect_false(any(grepl("bind_rows(ard_", rep_code, fixed = TRUE)))
+  # (a study of two reports: its reports' ARDs in one, a list)
+  two$output_id <- "T2"
+  sp$analyses <- rbind(sp$analyses, two)
+  code <- tfl_ard_code(sp, save = FALSE)
+  expect_identical(code[max(which(nzchar(code)))], "ard <- bind_items(ards)")
 })
 
 test_that("the hints of by and strata say what differs, function by function (#139)", {

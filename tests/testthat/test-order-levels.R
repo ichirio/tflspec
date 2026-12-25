@@ -35,7 +35,7 @@ test_that("order_levels(): a code list, else the numeric pair, else the values s
   # a code list wins, with set_levels()'s stop on a value it does not have
   cl_arm <- c(`Drug A` = "Drug A", `Drug B` = "Drug B", Placebo = "Placebo")
   r2 <- e$order_levels(d[1:4, ], c("SEX", "RACE"), SEX = c(F = "Female", M = "Male"), TRT01A = cl_arm)
-  expect_identical(levels(r2$SEX), c("Female", "Male"))
+  expect_identical(levels(r2$SEX), c("F", "M"))
   expect_identical(levels(r2$TRT01A), names(cl_arm))
   expect_identical(levels(r2$RACE), c("WHITE", "BLACK", "ASIAN"))
   expect_error(e$order_levels(d, SEX = c(M = "Male")), "SEX has values its code list does not")
@@ -52,7 +52,7 @@ test_that("the program names the categories of its categorical analyses, the one
   spec <- exact_spec(list(method = "categorical", dataset = "ADSL", population_id = "SAF",
                           by = "ARM", variables = "SEX|RACE"))
   code <- paste(tfl_ard_code(spec, part = "body"), collapse = "\n")
-  expect_match(code, "adsl <- readRDS(\"adam/ADSL.rds\") |> order_levels(c(\"SEX\", \"RACE\"))", fixed = TRUE)
+  expect_match(code, "adsl <- readRDS(\"adam/ADSL.rds\") |>\n  blank_as_na() |>\n  order_levels(c(\"SEX\", \"RACE\"))", fixed = TRUE)
   # a code list is the order of its variable: not named
   cl <- data.frame(output_id = "T", variable = "SEX", value = c("M", "F"),
                    label = c("Male", "Female"), order = 1:2)
@@ -62,7 +62,7 @@ test_that("the program names the categories of its categorical analyses, the one
   cont <- exact_spec(list(method = "continuous", dataset = "ADSL", population_id = "SAF",
                           by = "ARM", variables = "AGE"))
   expect_match(paste(tfl_ard_code(cont, part = "body"), collapse = "\n"),
-               "adsl <- readRDS(\"adam/ADSL.rds\") |> order_levels()", fixed = TRUE)
+               "adsl <- readRDS(\"adam/ADSL.rds\") |>\n  blank_as_na() |>\n  order_levels()", fixed = TRUE)
 })
 
 # a study of the package's data: the arms numbered against the alphabet
@@ -84,60 +84,14 @@ lv_study <- function(root, datasets, drop_arm_n = TRUE, pairs = FALSE) {
     if (drop_arm_n && !identical(x, "adsl")) z$TRT01AN <- NULL
     haven::write_xpt(tflspec:::.ai_chr(z), file.path(d, "adam", paste0(x, ".xpt")))
   }
-  tfl_ai_study_init(d, adam = "adam", study_id = "LV-1")
+  .test_study_init(d, adam = "adam", study_id = "LV-1")
+  copy_series_templates(d, series = "tflspec_v1")
   d
 }
 lv_levels <- function(ard, analysis_id, col = "group1_level") {
   k <- ard$analysis_id %in% analysis_id & ard$stat_name %in% c("n", "N")
   unique(unlist(lapply(ard[[col]][k], as.character)))
 }
-
-test_that("a records dataset without TRT01AN gets the arms' order of ADSL", {
-  skip_on_cran()
-  skip_if_not_installed("cards")
-  skip_if_not_installed("haven")
-  d <- lv_study(withr::local_tempdir(), c("adsl", "adlb", "adae"))
-  arms <- sort(unique(as.character(adsl$TRT01A)))
-  want <- rev(arms)
-  expect_false(identical(want, arms))
-  put <- function(id, name, args) {
-    tfl_write_output(tfl_output(id, "table", population = "SAF", extends = "defaults",
-                                template = list(name = name, args = args)),
-                     file.path(d, "spec", "outputs", paste0(id, ".yml")))
-  }
-  put("T-LA", "lab_abnormal", list())
-  st <- tfl_read_study_spec(d)
-  code <- paste(tfl_ard_code(st, output_id = "T-LA", save = FALSE, dir = d), collapse = "\n")
-  # the records keep their arm; its order is ADSL's
-  expect_match(code, "adlb <- haven::read_xpt(\"adam/adlb.xpt\") |> order_levels(", fixed = TRUE)
-  expect_match(code, "from = adsl", fixed = TRUE)
-  ard <- suppressMessages(suppressWarnings(tfl_build_ard(st, d, output_id = "T-LA", save = FALSE)))
-  expect_identical(lv_levels(ard, "ABNORMAL"), want)
-})
-
-test_that("RACE follows RACEN, SEX follows SEXN, where ADSL has the pair", {
-  skip_on_cran()
-  skip_if_not_installed("cards")
-  skip_if_not_installed("haven")
-  out <- function(d) {
-    tfl_write_output(tfl_output("T-SU", "table", population = "SAF", extends = "defaults",
-                                template = list(name = "summary",
-                                                args = list(continuous = "AGE", categorical = c("SEX", "RACE")))),
-                     file.path(d, "spec", "outputs", "T-SU.yml"))
-    suppressMessages(suppressWarnings(tfl_build_ard(tfl_read_study_spec(d), d, output_id = "T-SU", save = FALSE)))
-  }
-  lev <- function(ard, v) {
-    unique(unlist(lapply(ard$variable_level[ard$variable == v & ard$stat_name == "n"], as.character)))
-  }
-  races <- sort(unique(adsl$RACE))
-  ard <- out(lv_study(withr::local_tempdir(), "adsl", pairs = TRUE))
-  expect_identical(lev(ard, "SEX"), c("M", "F"))
-  expect_identical(lev(ard, "RACE"), rev(races))
-  # without the pairs: as today, the values in the C locale's byte order
-  ard0 <- out(lv_study(withr::local_tempdir(), "adsl"))
-  expect_identical(lev(ard0, "SEX"), c("F", "M"))
-  expect_identical(lev(ard0, "RACE"), races[order(races, method = "radix")])
-})
 
 test_that("a blank category is missing, not a level (an XPT holds \"\" for a missing text)", {
   e <- new.env()

@@ -41,6 +41,23 @@ what its operations compute; an analysis whose method tflspec has no
 keyword for (an ANOVA, SAS code only ...) is not made a row and is
 listed in \code{unmapped}.
 }
+\examples{
+sp <- tfl_ard_spec(list(
+  study = data.frame(key = "id", value = "USUBJID"),
+  datasets = data.frame(dataset = "ADSL", path = "adam/ADSL.rds"),
+  populations = data.frame(population_id = "SAF", dataset = "ADSL",
+                           where = "SAFFL == \"Y\""),
+  analyses = data.frame(output_id = "T1", analysis_id = "AGE",
+                        method = "continuous", population_id = "SAF",
+                        by = "TRT01A", variables = "AGE")))
+f <- tempfile(fileext = ".json")
+ars <- tfl_ars(sp, study_id = "XMP-1", purpose = "PRIMARY OUTCOME MEASURE")
+tfl_write_ars_json(ars, f)
+specs <- suppressWarnings(tfl_ars_to_specs(tfl_read_ars_json(f)))
+names(specs)
+specs$ard$analyses
+unlink(f)
+}
 \seealso{
 \code{\link[=tfl_read_ars_json]{tfl_read_ars_json()}}, \code{\link[=tfl_ars]{tfl_ars()}}
 }

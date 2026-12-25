@@ -90,13 +90,28 @@ test_that("a study's own function is a method, loaded by the study key `source`"
   expect_match(paste(code, collapse = "\n"),
                "adsl_sub |>
   ard_riskdiff_newcombe(", fixed = TRUE)
-  # without `source` it still reads, with a warning
-  expect_warning(exact_spec(list(method = "ard_riskdiff_newcombe",
-                                 population_id = "SAF")),
-                 "study key `source`")
+  # without `source` it still reads, with a message (information, not a warning; SR1266)
+  expect_no_warning(expect_message(exact_spec(list(method = "ard_riskdiff_newcombe",
+                                                   population_id = "SAF")),
+                                   "study key `source`"))
   expect_error(suppressWarnings(exact_spec(list(method = "not a function",
                                                 population_id = "SAF"))),
                "unknown method")
+})
+
+test_that("a helper only a `source` file calls is in the whole program", {
+  d <- withr::local_tempdir()
+  dir.create(file.path(d, "R"))
+  writeLines("own_p <- function(a) keep_min_pct(a, 5)", file.path(d, "R", "own-calls-helper.R"))
+  sp <- exact_spec(list(method = "ard_riskdiff_newcombe", population_id = "SAF",
+                        by = "TRT01A", variables = "SEX"),
+                   source = "own-calls-helper.R")
+  code <- tfl_ard_code(sp, save = FALSE, dir = d)
+  expect_true(any(startsWith(code, "keep_min_pct <- function")))
+  # (a program that nothing calls it from has no such helper)
+  plain <- tfl_ard_code(exact_spec(list(method = "cards::ard_summary", population_id = "SAF",
+                                        by = "TRT01A", variables = "AGE")), save = FALSE)
+  expect_false(any(startsWith(plain, "keep_min_pct <- function")))
 })
 
 test_that("the own function of the fixtures gives Newcombe's published interval", {
@@ -167,7 +182,7 @@ test_that("the fingerprint follows the study's own function files", {
   expect_identical(tfl_ard_spec_hash(sp2, "T"), h)
 })
 
-test_that("an argument or a function the installed package does not have is said, with the version", {
+test_that("SR0259 an argument or a function the installed package does not have is said, with the version", {
   skip_if_not_installed("cards")
   ok <- list(method = "continuous", population_id = "SAF", variables = "AGE")
   # an argument the function has not: a warning now (the program would stop)

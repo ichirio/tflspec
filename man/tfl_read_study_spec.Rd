@@ -17,19 +17,115 @@ warning naming it (\code{tfl_read_outputs()}); \code{FALSE} (default) to stop th
 }
 \value{
 \code{tfl_read_study_spec()}: a list of class \code{tfl_study_spec} --
-\code{study}, \code{data}, \code{defaults}, \code{styles} (by name: \code{defaults.yml}'s
-\verb{styles:}, the look a report picks with \verb{style:}),
-\code{patterns} (by name), \code{toc}, \code{dir}.  \code{tfl_read_outputs()}: a named list of \code{tfl_output}, by id.
+\code{study} (\code{study.yml}, its \verb{tokens:} the study's tokens), \code{data},
+\code{options}
+(\code{spec/options.yml}: \code{rounding}, \code{"sas"}, \code{"r"} or \code{NULL}, \code{tokens},
+a named list, empty when the study has none, and \code{options}, rtfreporter's
+and tflspec's options that are not a look, by name, as a named list: the
+look options, the font and its size, are the series style's),
+\code{series_tokens} (the series' default tokens: its series copies'
+\code{options.yml} \verb{tokens:}, a named list),
+\code{codelists} (the study's code lists by name, each a
+character vector of the codes in order, named by the code when the list
+has labels: \code{c(F = "Female", M = "Male")}), \code{adam_meta} (a
+\code{tfl_define}, its tables empty when \code{defaults.yml} has no \verb{adam_meta:}),
+\code{figure_style}
+(\code{defaults.yml}'s \verb{figure_style:}: the study's figure style standard,
+tflspec's built-in one for a part it does not give),
+\code{toc}, \code{dir}.  A \verb{spec/patterns/} file stops the read (an old form:
+a page is a page set, \verb{styles: <name>: page:}).
+\code{tfl_read_outputs()}: a named list of \code{tfl_output}, by id.
+
+The keys a file takes are a closed list: a key of
+\code{study.yml} (its top level, \verb{settings:}, \verb{ai:}, \verb{keys:}), a report file
+or \code{defaults.yml} (its top level, a step's block, \verb{options:}) or
+\code{options.yml} (\code{rounding}, \code{tokens})
+that the list does not have stops the
+read, every such key of the read in one error of class
+\code{tflspec_spec_keys} (fields \code{file}, \code{keys}, \code{problems}: a row a key,
+with what to write instead; for \code{tfl_read_study_spec()} also \code{spec},
+the study read with those keys left out).  \code{\link[=tfl_check_spec]{tfl_check_spec()}} gives
+them as rows.
 }
 \description{
 \code{tfl_read_study_spec()} reads the study-level files (every one optional)
 and \code{tfl_read_outputs()} the report files under \verb{spec/outputs/}
 (subfolders too; a file with \verb{outputs:} holds several).  An id in two
 files stops the read.  A \code{spec/codelists.yml} is not read (a code list is
-a report's or a layer's), with a message.
+the study's, \verb{codelists:} in \code{spec/defaults.yml}, or a report's), with a
+message.
+}
+\details{
+\code{spec/options.yml} holds the two values of the whole study that are not a
+look: \verb{rounding:} (\code{sas}, a half away from zero,
+or \code{r}, a half to even), which every report of the study uses whatever a
+layer, a template or the report says, and \verb{tokens:}, the company's default
+tokens (the lowest layer: a report's \verb{tokens:} > study.yml \verb{tokens:} >
+options.yml \verb{tokens:}).  A token a report's page says that none of them
+gives takes the series' default: the \verb{tokens:} of the \code{options.yml} of
+the study's series copies (\verb{spec/series/<series>/options.yml}; a name two
+copies give with different values is the study's to give):
+
+\if{html}{\out{<div class="sourceCode yaml">}}\preformatted{rounding: sas
+tokens:
+  COMPANY: Sample Pharma
+}\if{html}{\out{</div>}}
+
+Every report and ARD program's setup sets the rounding
+(\code{options(rtfreporter.rounding = , cards.round_type = )}); a report's
+\code{plan_digits(rounding = )}, or its \code{!unset}, is an error
+(\code{\link[=tfl_resolve_output]{tfl_resolve_output()}}).  The file's keys are
+a closed list: \code{rounding} and \code{tokens} (\verb{options:} is read from
+\code{defaults.yml} still).  A study with no file has no
+rounding and no tokens.  \code{defaults.yml} \verb{force:} is an old form and
+stops, as does the other old place of the rounding, study.yml's \code{settings: rounding}.
+
+\code{spec/defaults.yml} holds the study's code lists and its ADaM metadata,
+two things kept apart:
+\itemize{
+\item \verb{codelists:} the study's code lists for display, by name (\verb{SEX: [\{value: F, label: Female\}, ...]}; the lists of value-level metadata too).  A
+report or a template refers to one by its name, in R (a content
+argument \verb{!r study$codelists$SEX}, as a \code{tflspec_v1/t_summary}
+report's \code{value_labels} names \code{SEX}, \code{RACE}, \code{ETHNIC} and \code{AGEGR1}); a
+reference to a list the study has not got is left out when the report is
+resolved.  No list reaches a report through its template: a report's code
+lists are its own (\verb{codelists:} in its file).  A report's list of a variable is written
+in place (\verb{SEX: [\{value: F, label: Female\}, ...]}) or names one of the
+study's lists: \code{SEX: {list: SEX}} (all its codes, in its order) or \verb{SEX: \{list: SEX, codes: [M, F]\}} (those codes, in the order written).  The
+labels are the study's list's, and the programs are written as from the
+same list written in place (\code{\link[=tfl_resolve_output]{tfl_resolve_output()}}); a list the study
+has not got, or a code its list has not got, stops there, naming the
+report, the variable and the list.  The sheets keep the reference in the
+codelists sheet's \code{list} column (\code{\link[=tfl_sheets_from_yaml]{tfl_sheets_from_yaml()}}).
+\item \verb{adam_meta:} the ADaM metadata in the shape \code{\link[=tfl_read_define]{tfl_read_define()}} gives
+(until a define is read): each part a list of rows, \verb{variables: [\{dataset: ADSL, variable: SEX, codelist: CL.SEX\}, ...]} (the code list's OID) and
+\verb{codelists: [\{codelist: CL.SEX, name: Sex, value: F, decode: Female, order: 1\}, ...]} (a value a row); \verb{datasets:}, \verb{external:} and
+\verb{value_level:} may be given too.  A row may give any column of the
+define's table, the others are \code{NA}.  A part or a column the define does
+not have stops the read, as do a variable or a value given twice and a
+variable whose code list is not there.  Under study.yml's \code{settings: adam_levels: define_xml} or \code{define_spec} \code{study$adam} gets the levels of
+the code lists it maps to each dataset's variables, and of those only
+(\code{\link[=tfl_study_setup_code]{tfl_study_setup_code()}}); a value that reads as yes or no in YAML (\code{Y},
+\code{N}) is written in quotes.
+}
+
+\code{spec/defaults.yml} holds only what the whole study has: \verb{codelists:},
+\verb{adam_meta:} and \verb{figure_style:} (the study's ARD statistics are its copy
+of the part file \code{ard_statistics.yml}, \code{\link[=tfl_read_ard_statistics]{tfl_read_ard_statistics()}}).  The
+study's page and content defaults are its copy of the series
+(\verb{spec/series/<series>/templates/}: the page in its page styles,
+\code{page_standard.yml} and the others, the table's cards, each with an
+\verb{id:}, in \code{style_table.yml}), which every report reaches
+through the template it
+names (\verb{template: <series>/<name>}, \code{\link[=tfl_resolve_output]{tfl_resolve_output()}}).  The old
+places stop with the classed error below, each saying where it moved:
+\code{defaults.yml}'s \verb{styles:}, \verb{data:}, \verb{content:} and \verb{page:} (the study's
+page sets and its step defaults) and \verb{ard_statistics:}, study.yml's
+\code{settings: style}, and a \verb{spec/patterns/} file.  The keys a file takes are
+a closed list: a key the list has not stops too.
 }
 \examples{
 d <- system.file("extdata", "spec-yaml", package = "tflspec")
 s <- tfl_read_study_spec(d)
-names(s$defaults$content)
+names(s)
 }

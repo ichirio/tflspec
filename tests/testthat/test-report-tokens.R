@@ -61,22 +61,7 @@ test_that("a token's name follows rtfreporter's rule", {
   # the reserved list is rtfreporter's own
   skip_if_not_installed("rtfreporter", "0.8.2.9023")
   own <- rtfreporter::rtf_text_tokens()$token
-  expect_true(all(gsub("[{}]", "", own) %in% tflspec:::.ard_spec_rtf_tokens))
-})
-
-test_that("the tokens sheet goes through a workbook and back", {
-  skip_if_not_installed("openxlsx")
-  sp <- tk_spec(tk_tokens)
-  f <- tempfile(fileext = ".xlsx")
-  on.exit(unlink(f), add = TRUE)
-  tfl_write_report_spec(sp, f)
-  back <- tfl_read_report_spec(f)
-  t <- back$tokens
-  expect_identical(t$name, tk_tokens$name)
-  expect_identical(t$value, tk_tokens$value)
-  expect_identical(is.na(t$output_id), is.na(tk_tokens$output_id))
-  # the column help is there
-  expect_true(all(c("name", "value") %in% tfl_spec_columns("tokens")$column))
+  expect_setequal(tflspec:::.rtf_own_tokens(), gsub("[{}]", "", own))
 })
 
 # the report's own tokens: OUTPUT_ID, OUTPUT_LABEL, and the TOC's
@@ -156,14 +141,14 @@ test_that("what the study's reports share is written once, in a setup", {
   expect_match(set, "COMPANY = \"Sample \\\"Pharma\\\"\"", fixed = TRUE)
   expect_match(set, "STUDY_ID = \"ABC-123\"", fixed = TRUE)
   expect_false(grepl("OUTPUT_TITLE =", set, fixed = TRUE))
-  expect_match(set, "study_header <- rtf_header(", fixed = TRUE)
+  expect_match(set, "header_page_standard <- rtf_header(", fixed = TRUE)
   expect_match(set, "{OUTPUT_LABEL}", fixed = TRUE)
   # the report then says the header by name, and only its own tokens
   opt <- paste(tfl_report_code(sp, "T-14-1-1", content = "pages", setup = TRUE),
                collapse = "\n")
   expect_false(grepl("COMPANY", opt, fixed = TRUE))
   expect_false(grepl("rtf_header", opt, fixed = TRUE))
-  expect_match(opt, "header = study_header", fixed = TRUE)
+  expect_match(opt, "header = header_page_standard", fixed = TRUE)
   expect_match(opt, "OUTPUT_TITLE = \"Demographics\"", fixed = TRUE)
   # standing alone (the default): as before
   doc <- paste(tfl_report_code(sp, "T-14-1-1", content = "pages"), collapse = "\n")
@@ -179,7 +164,7 @@ test_that("only a report with its own header writes it", {
   sp <- setup_spec()
   l <- paste(tfl_report_code(sp, "L-16-2-7", content = "pages", setup = TRUE),
              collapse = "\n")
-  expect_match(l, "header = study_header", fixed = TRUE)
+  expect_match(l, "header = header_page_standard", fixed = TRUE)
   expect_match(l, "OUTPUT_TITLE = \"\"", fixed = TRUE)
   hd <- rbind(setup_spec()$header,
               data.frame(output_id = "T-14-1-1", line = "1", left = "Own",

@@ -18,8 +18,7 @@
 #' company's own layout, through `map` -- which of its columns is what --
 #' and gives the report sheets of a table spec: `report` (`output_id`,
 #' `type`, `program`, `file`, `note`), `titles` and `footnotes`.  The
-#' result goes to [tfl_write_specs()] / [tfl_write_report_spec()] or into
-#' tflplanner.  Nothing else (the table, the ARD) is made.
+#' result goes to [tfl_table_spec()] or into tflplanner.  Nothing else (the table, the ARD) is made.
 #'
 #' * `title` and `footnote` may each be one column or several (in order).
 #'   A cell holding several lines -- a line break, or `" | "` between them
@@ -227,8 +226,8 @@ tfl_read_toc <- function(path, map, sheet = NULL, skip = 0L,
     xlsx = , xlsm = , xls = as.data.frame(readxl::read_excel(
       path, sheet = sheet %||% 1L, skip = skip, col_types = "text",
       .name_repair = "minimal")),
-    csv = utils::read.csv(path, colClasses = "character", skip = skip,
-                          check.names = FALSE, fileEncoding = "UTF-8-BOM",
+    csv = .csv_read(path, colClasses = "character", skip = skip,
+                          check.names = FALSE,
                           na.strings = character()),
     .ard_stop(sprintf("tfl_read_toc(): a TOC is an .xlsx or a .csv; got .%s.", ext)))
   d[] <- lapply(d, function(v) {

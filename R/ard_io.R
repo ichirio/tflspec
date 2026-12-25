@@ -89,6 +89,13 @@
 #' @return `path`, invisibly, with the attribute `lost`: what the format
 #'   could not keep.
 #' @seealso [tfl_read_ard()]
+#' @examples
+#' ard <- data.frame(variable = "AGE", stat_name = c("N", "mean"),
+#'                   stat_label = c("n", "Mean"), stat = I(list(20L, 47.5)))
+#' f <- tempfile(fileext = ".rds")
+#' tfl_write_ard(ard, f)
+#' tfl_read_ard(f)
+#' unlink(f)
 #' @export
 tfl_write_ard <- function(ard, path, format = NULL, shape = c("rows", "nested"),
                           xpt_version = 8L) {
@@ -131,9 +138,9 @@ tfl_write_ard <- function(ard, path, format = NULL, shape = c("rows", "nested"),
     obj <- list(
       meta = list(format = "tflspec ARD", version = 1L,
                   written = format(Sys.time(), "%Y-%m-%dT%H:%M:%S"),
-                  tflspec = as.character(utils::packageVersion("tflspec")),
+                  tflspec = as.character(.pkg_version("tflspec")),
                   cards = if (requireNamespace("cards", quietly = TRUE))
-                    as.character(utils::packageVersion("cards")) else NA),
+                    as.character(.pkg_version("cards")) else NA),
       columns = as.list(.ard_column_types(d[cols])),
       levels = .ard_levels(d),
       rows = rows)
@@ -143,7 +150,7 @@ tfl_write_ard <- function(ard, path, format = NULL, shape = c("rows", "nested"),
                                 null = "null", na = "null", digits = NA),
                path, useBytes = TRUE)
   } else if (format == "yaml") {
-    yaml::write_yaml(obj, path, precision = 15L)
+    .yaml_write(obj, path, precision = 15L)
   } else {
     if (!requireNamespace("haven", quietly = TRUE)) {
       .ard_stop("tfl_write_ard(format = \"xpt\") needs the haven package.")
@@ -212,14 +219,24 @@ tfl_write_ard <- function(ard, path, format = NULL, shape = c("rows", "nested"),
 #' @param format As [tfl_write_ard()]; `NULL` from the extension (`.csv` too).
 #' @return A cards ARD (class `card` when cards is installed).
 #' @seealso [tfl_write_ard()]
+#' @examples
+#' ard <- data.frame(variable = "AGE", stat_name = c("N", "mean"),
+#'                   stat_label = c("n", "Mean"), stat = I(list(20L, 47.5)))
+#' f <- tempfile(fileext = ".rds")
+#' tfl_write_ard(ard, f)
+#' tfl_read_ard(f)
+#' unlink(f)
 #' @export
 tfl_read_ard <- function(path, format = NULL) {
+  if (is.character(path) && length(path) == 1L && !file.exists(path)) {
+    .ard_stop(sprintf("tfl_read_ard(): no file %s.", path))
+  }
   if (is.null(format) && tolower(tools::file_ext(path)) == "csv") format <- "csv"
   format <- if (identical(format, "csv")) "csv" else .ard_io_format(path, format)
   if (format == "rds") return(readRDS(path))
   if (format %in% c("json", "yaml")) {
     obj <- if (format == "json") jsonlite::fromJSON(path, simplifyVector = FALSE)
-           else yaml::read_yaml(path)
+           else .yaml_read(path)
     if (is.null(obj$rows) || is.null(obj$columns)) {
       .ard_stop(sprintf(paste0(
         "tfl_read_ard(): %s is not the \"rows\" shape of tfl_write_ard() ",
@@ -250,11 +267,18 @@ tfl_read_ard <- function(path, format = NULL) {
     }
     d$stat <- lapply(d$stat, function(v) if (length(v) == 1L && is.na(v)) NULL else v)
   } else {
-    d <- if (format == "csv") utils::read.csv(path, stringsAsFactors = FALSE,
+    d <- if (format == "csv") .csv_read(path, stringsAsFactors = FALSE,
                                               colClasses = "character")
          else {
            .ard_need("haven", "tfl_read_ard() of an .xpt file")
-           as.data.frame(haven::read_xpt(path))
+           x <- as.data.frame(haven::read_xpt(path))
+           # (the columns as the ARD had them: haven's own metadata off --
+           # label, format.sas, width, and haven_meta from haven 2.6)
+           x[] <- lapply(x, function(v) {
+             for (a in c("label", "format.sas", "width", "display_width", "haven_meta")) attr(v, a) <- NULL
+             v
+           })
+           x
          }
     back <- c(OUTID = "output_id", ANID = "analysis_id", POPID = "population_id",
               VARIABLE = "variable", VARLVL = "variable_level",

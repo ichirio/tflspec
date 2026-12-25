@@ -1,0 +1,6 @@
+# A fictional series with one R function of its own (tflspec#1096 tests).
+name: demo_v1
+label: Demo series
+package: demoseries
+values:
+  line_width: 0.4

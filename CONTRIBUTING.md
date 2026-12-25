@@ -22,8 +22,8 @@ fork's `main` up to date the same way ("Update the fork's main" there).
 
 ## Rules
 
-- Do not change `Version:` in `DESCRIPTION`, `NEWS.md` or the version line of
-  the AI manuals. The maintainers set the version.
+- Do not change `Version:` in `DESCRIPTION` or `NEWS.md`. The maintainers set
+  the version.
 - One change per pull request. Do not stack pull requests.
 - When sheet columns, template arguments or the generated code change,
   tflplanner may need a follow-up (a new column needs a translation there).
@@ -39,6 +39,17 @@ fork's `main` up to date the same way ("Update the fork's main" there).
   name another package only when it is the actual subject (an engine, a
   dependency, an adapter).
 
+## Performance rule
+
+A check over a study's reports (`tfl_check_spec()`, with `build = TRUE` each
+report built; the AI's check of its drafts) must do work of O(drafts +
+reports), never drafts x reports: a step for one report reads, resolves or
+makes rows for that report only, and the study-wide parts are read once a
+call (`R/outputs_once.R`).  Guard such a change with a test that counts calls
+(`local_mocked_bindings()` around `tfl_resolve_output()`,
+`tfl_read_outputs()` ...), not one that times them: see
+`tests/testthat/test-any-record-once.R`.
+
 ## The change record
 
 **Record the change in the PR description.**  A PR never edits `NEWS.md`,
@@ -52,9 +63,8 @@ from the merged PRs at release.  For example:
 ```markdown
 ## User-visible change (for NEWS)
 
-- `tfl_tpl()`'s `ae_pt_freq` takes `min_pct`: a preferred term with less than
-  that percent of subjects in every arm is left out (`min_pct_in` says where
-  the percent must be met).
+- `tfl_combine_rtf()` takes `toc_title`: the heading of the table of
+  contents (default "Table of Contents").
 
 Breaking: no
 ```

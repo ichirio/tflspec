@@ -46,7 +46,9 @@ test_that("a keyword of a cardx analysis writes its function's call", {
   expect_identical(keys$call[match(names(kw), keys$method)], unname(kw))
   expect_true(all(keys$kind[match(names(kw), keys$method)] == "none"))
   # no defaults: a row naming the function gets nothing the keyword adds
-  expect_true(all(!nzchar(keys$defaults[match(names(kw), keys$method)])))
+  # (the Kaplan-Meier methods': the interval's transformation, below)
+  nodef <- setdiff(names(kw), c("km", "km_diff"))
+  expect_true(all(!nzchar(keys$defaults[match(nodef, keys$method)])))
   # one keyword a function: a row naming the function is that keyword's
   expect_false(anyDuplicated(keys$call[keys$call %in% kw]) > 0L)
   rows <- list(
@@ -97,9 +99,17 @@ test_that("a keyword of a cardx analysis writes its function's call", {
     f$method <- keys$call[match(r$method, keys$method)]
     a <- tfl_ard_code(exact_spec(r), save = FALSE)
     expect_identical(a, tfl_ard_code(exact_spec(f), save = FALSE), label = r$method)
-    # (cards' functions are written without cards::, after library(cards))
-    expect_true(any(grepl(paste0(sub("^cards::", "", f$method), "("), a, fixed = TRUE)),
-                label = r$method)
+    # (cards' functions are written without cards::, after library(cards);
+    # a method with min_n is passed to tfl_ard_min_n(), SR1167)
+    fn <- sub("^cards::", "", f$method)
+    min_n <- keys$min_n[match(r$method, keys$method)]
+    called <- if (!is.na(min_n) && nzchar(min_n)) {
+      any(grepl("tfl_ard_min_n(", a, fixed = TRUE)) &&
+        any(grepl(paste0(fn, ","), a, fixed = TRUE))
+    } else {
+      any(grepl(paste0(fn, "("), a, fixed = TRUE))
+    }
+    expect_true(called, label = r$method)
   }
 })
 

@@ -30,6 +30,8 @@ reason (\code{DEATH}, \verb{SCREEN FAILURE}) and the screen failure's reason}
 \item{DTHFL, DTHDT, DTHCAUS, LSTALVDT, DCUTDT}{death; date last known
 alive; data cut-off date}
 \item{BSLD}{baseline sum of diameters of target lesions (mm)}
+\item{HEIGHTBL, WEIGHTBL}{baseline height (cm) and weight (kg) of the
+treated subjects (\code{WEIGHTBL}: the baseline record of \link{advs})}
 }
 }
 \source{

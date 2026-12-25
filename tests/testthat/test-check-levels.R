@@ -8,19 +8,20 @@ cl_study <- function(root) {
   dir.create(file.path(d, "adam"), recursive = TRUE)
   chr <- function(x) if (is.factor(x)) as.character(x) else x
   haven::write_xpt(as.data.frame(lapply(adsl, chr)), file.path(d, "adam", "adsl.xpt"))
-  tfl_ai_study_init(d, adam = "adam", study_id = "EX-1")
-  an <- list(id = "AGE", method = "cards::ard_summary", data = "adsl_saf", by = "TRT01A", variables = "AGE")
-  ok <- tfl_output("T-OK", "table", population = "SAF", label = "Age",
-    ard = list(analysis_data = list(list(id = "adsl_saf", from = "ADSL", population = "SAF")),
+  .test_study_init(d, adam = "adam", study_id = "EX-1")
+  copy_init_series(d)
+  an <- list(id = "AGE", method = "cards::ard_summary", data = "adsl_sub", by = "TRT01A", variables = "AGE")
+  ok <- tfl_set_report_set(spec_output("table", "T-OK", label = "Age",
+    ard = list(analysis_data = list(list(id = "adsl_sub", from = "ADSL", population = "SAF")),
                analyses = list(an)),
     content = list(tfl_item("table_plan", list(cols = "TRT01A", rows = "variable")),
                    tfl_item("plan_cells", list(continuous = "{mean} ({sd})"))),
-    page = list(titles = list("1" = list(center = "Table 1"))))
+    page = list(titles = list("1" = list(center = "Table 1")))), "SAF")
   tfl_write_output(ok, file.path(d, "spec", "outputs", "T-OK.yml"))
   d
 }
 
-test_that("a file that cannot be read is an error of that report alone; the levels by report", {
+test_that("SR0413 a file that cannot be read is an error of that report alone; the levels by report", {
   skip_on_cran()
   d <- cl_study(withr::local_tempdir())
   writeLines(c("id: T-BAD", "kind: table", "label: [unclosed"), file.path(d, "spec", "outputs", "T-BAD.yml"))
@@ -63,7 +64,7 @@ test_that("a file that cannot be read is an error of that report alone; the leve
   expect_error(tfl_read_outputs(d))
 })
 
-test_that("the study's rounding (study.yml settings) holds for an in-process build: a half away from zero", {
+test_that("the study's rounding (options.yml rounding:) holds for an in-process build: a half away from zero", {
   skip_on_cran()
   d <- cl_study(withr::local_tempdir())
   st <- tfl_read_study_spec(d)
@@ -74,18 +75,11 @@ test_that("the study's rounding (study.yml settings) holds for an in-process bui
   expect_identical(getOption("rtfreporter.rounding"), "sas")
   options(op)
   expect_identical(getOption("rtfreporter.rounding"), "r")
-  # a study that says none leaves the option
-  st$study$settings$rounding <- NULL
-  expect_identical(tflspec:::.study_rounding_option(st), list())
-  expect_identical(getOption("rtfreporter.rounding"), "r")
-})
-
-test_that("a figure that draws nothing stops with why", {
-  skip_on_cran()
-  skip_if_not_installed("ggplot2")
-  empty <- ggplot2::ggplot(data.frame(x = numeric(), y = numeric()), ggplot2::aes(x, y)) +
-    ggplot2::geom_point()
-  expect_error(tflspec:::.ai_fig_nothing_drawn(empty, "F-1"), "draws nothing")
-  full <- ggplot2::ggplot(data.frame(x = 1:3, y = 1:3), ggplot2::aes(x, y)) + ggplot2::geom_point()
-  expect_true(tflspec:::.ai_fig_nothing_drawn(full, "F-1"))
+  # a study that says none: the default (SR0357), the session's put back
+  st <- tfl_study_rounding(st, NULL)
+  options(rtfreporter.rounding = "sas")
+  op <- tflspec:::.study_rounding_option(st)
+  expect_identical(getOption("rtfreporter.rounding"), tflspec:::.rounding_default())
+  options(op)
+  expect_identical(getOption("rtfreporter.rounding"), "sas")
 })

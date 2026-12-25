@@ -8,10 +8,44 @@
 
 .ard_stop <- function(...) stop(..., call. = FALSE)
 
+# A template's required arguments left empty: the error a GUI reads as data
+# (`cnd$template`, its name; `cnd$args`, the arguments; `cnd$any`, TRUE when
+# one of them is enough, FALSE when each is needed), its message unchanged
+.tpl_args_missing_stop <- function(message, template, args, any = FALSE) {
+  stop(structure(class = c("tflspec_template_args_missing", "error", "condition"),
+                 list(message = message, call = NULL, template = template,
+                      args = as.character(args), any = isTRUE(any))))
+}
+
+# A template's own rule (its check:) that refuses what the arguments say: the
+# error a GUI shows at the arguments (`cnd$args`; character(0): the rule names
+# none), in the rule's own words (`cnd$text`: its message without the function
+# and the template in front), its message unchanged
+.tpl_refused_stop <- function(message, template, args, text) {
+  stop(structure(class = c("tflspec_template_refused", "simpleError", "error", "condition"),
+                 list(message = message, call = NULL, template = template,
+                      args = as.character(args), text = text)))
+}
+
+# A report with analyses and no object named `ard`: only `ard` joins the
+# study ARD (canon 11-29), so its program cannot save one.  The message shows
+# the one form a report of several ARDs takes; `cnd$output_id` and
+# `cnd$analyses` for a GUI
+.no_report_ard_msg <- paste0(
+  "%s: the report has no object named `ard`, the one object that joins the study ARD ",
+  "(its analyses %s make no ARD). Name its ARD `ard`, or bind several into one: ",
+  "`ard <- bind_rows(ard_1, ard_2) |> tidy_ard_column_order()`.")
+.no_report_ard_stop <- function(output_id, analyses = character()) {
+  ids <- if (length(analyses)) paste(analyses, collapse = ", ") else "(none)"
+  stop(structure(class = c("tflspec_no_report_ard", "error", "condition"),
+                 list(message = sprintf(.no_report_ard_msg, output_id, ids), call = NULL,
+                      output_id = output_id, analyses = as.character(analyses))))
+}
+
 .ard_need <- function(pkg, what) {
   if (!requireNamespace(pkg, quietly = TRUE)) {
-    .ard_stop(sprintf("%s needs the '%s' package (install it, or see ?%s).",
-                      what, pkg, "tflspec-spec"))
+    .ard_stop(sprintf("%s needs the package '%s'. Install it: install.packages(\"%s\").",
+                      what, pkg, pkg))
   }
   invisible(TRUE)
 }
@@ -73,11 +107,11 @@
 .ard_pipe_op <- function(x = NULL) {
   asked <- !is.null(x)
   if (is.null(x)) {
-    x <- getOption("rtfreporter.ard_pipe")
+    x <- .ctx("ard_pipe")
     asked <- !is.null(x)
   }
   # the base R pipe unless asked otherwise: the same in every program
-  if (is.null(x)) x <- "|>"
+  if (is.null(x)) x <- .option_default("rtfreporter.ard_pipe")
   if (!is.character(x) || length(x) != 1L ||
         !x %in% c("%>%", "|>", "rstudio")) {
     .ard_stop(paste0(
@@ -121,26 +155,17 @@
 }
 
 # The spec a function was given, as the spec it needs: a spec object as it
-# is, the path of its workbook read, the sheets of one as a list made the
-# spec.  Anything else -- an ARD, a data frame, a number -- is refused
-# naming what the function wants and what it got.
-.as_spec <- function(x, kind = c("ard", "table", "listing"), fn,
-                     arg = "spec", output_id = NULL) {
+# is, the sheets of one as a list made the spec.  Anything else -- a path
+# (the definition workbooks are gone, spec 10-3), an ARD, a data frame, a
+# number -- is refused naming what the function wants and what it got.
+.as_spec <- function(x, kind = c("ard", "table", "listing"), fn, arg = "spec") {
   kind <- match.arg(kind)
   want <- switch(kind,
-    ard = "an ARD spec (tfl_ard_spec(), tfl_read_ard_spec())",
-    table = "a table / report spec (tfl_read_table_spec(), tfl_read_report_spec())",
-    listing = "a listing spec (tfl_listing_spec(), tfl_read_listing_spec())")
+    ard = "an ARD spec (tfl_ard_spec())",
+    table = "a table / report spec (tfl_table_spec())",
+    listing = "a listing spec (tfl_listing_spec())")
   refuse <- function() {
-    .ard_stop(sprintf("%s(): `%s` must be %s or the path of its workbook; got %s.",
-                      fn, arg, want, .what(x)))
-  }
-  if (is.character(x) && !is.object(x)) {
-    if (!length(x) || anyNA(x)) refuse()
-    return(switch(kind,
-      ard = tfl_read_ard_spec(x),
-      table = tfl_read_report_spec(x, output_id),
-      listing = tfl_read_listing_spec(x, output_id = output_id)))
+    .ard_stop(sprintf("%s(): `%s` must be %s; got %s.", fn, arg, want, .what(x)))
   }
   if (!is.list(x) || is.data.frame(x)) refuse()
   switch(kind,
@@ -156,19 +181,4 @@
       else refuse()
     },
     listing = if (inherits(x, "tfl_listing_spec")) x else refuse())
-}
-
-
-# The RTF of table pages, as bytes: what a reader gets, with the run time
-# fixed so that two renderings of the same pages compare equal.
-.spec_rtf <- function(pages) {
-  old <- options(rtfreporter.render_time =
-                   as.POSIXct("2000-01-01 00:00:00", tz = "UTC"))
-  on.exit(options(old), add = TRUE)
-  f <- tempfile(fileext = ".rtf")
-  on.exit(unlink(f), add = TRUE)
-  doc <- rtfreporter::rtf_tables(rtfreporter::rtf_document(), pages)
-  suppressMessages(rtfreporter::generate_rtfreport(doc, f, overwrite = TRUE,
-                                                   program = "program.R"))
-  readBin(f, "raw", file.info(f)$size)
 }

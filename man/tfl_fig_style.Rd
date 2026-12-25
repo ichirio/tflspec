@@ -23,9 +23,9 @@ tfl_read_fig_style(path)
 Every look-and-feel value of a figure -- font sizes, line widths, tick
 lengths, reference lines, the censor mark, colour palettes, event
 markers, the output size -- in one catalog, so every figure of a study
-looks the same, whoever (or whatever) writes its code.  The \code{\link[=tfl_fig_km]{tfl_fig_km()}} /
-\code{\link[=tfl_fig_waterfall]{tfl_fig_waterfall()}} / \code{\link[=tfl_fig_swimmer]{tfl_fig_swimmer()}} generators take their defaults from it,
-and \code{\link[=tfl_fig_setup_code]{tfl_fig_setup_code()}} writes it into a helper script for figure programs
+looks the same, whoever (or whatever) writes its code.  The figure
+designer's templates take their defaults from it, and
+\code{\link[=tfl_fig_setup_code]{tfl_fig_setup_code()}} writes it into a helper script for figure programs
 written by hand.
 }
 \details{
@@ -36,7 +36,8 @@ set it with \code{options(tflspec.fig_style = tfl_read_fig_style(path))}.
 \itemize{
 \item \code{settings} (\code{type}, \code{key}, \code{value}): one value per key; \code{type} blank
 applies to every figure, \code{km} / \code{waterfall} / \code{swimmer} to that type
-(and wins over the blank row).
+(and wins over the blank row).  A key the style has no row of takes the
+built-in row.
 \item \code{colors} (\code{palette}, \code{value}, \code{colour}): a palette whose rows name a
 data \code{value} colours that value (\code{response}: CR, PR ...); one whose
 \code{value} is blank is used in order (\code{treatment}): \strong{the order of its
@@ -50,6 +51,12 @@ more arms than rows repeat the colours, with a warning, and
 by default): the arms' point shapes (\verb{16, 17, 15}) and line types
 (\verb{solid, dashed, dotted}) in the same order, for print in black and
 white; a designed figure that colours by the arms maps them too.
+\item \code{settings} \code{axis_title_width} (\code{50}): the number of characters after
+which an axis title wraps onto a new line, at the spaces between
+words; the default of a figure template's \code{axis_title_width} and of
+a designed figure's (its \code{plot} setting \code{axis_title_width}; \code{!unset}
+there: no wrap).  The program shows
+the wrapped title.
 \item \code{markers} (\code{marker}, \code{shape}, \code{fill}, \code{colour}, \code{size}): event markers
 by label (a swimmer event named \code{Death} takes the \code{Death} row) and the
 figures' own symbols (\code{censor}, \code{assessment}).

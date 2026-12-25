@@ -1,0 +1,102 @@
+source,item,title,template,status,note
+FDA STF IG v2,T01,Trials in the submission,listing,same,trial metadata outside ADaM
+FDA STF IG v2,T02,Demographics and baseline characteristics,stf_t02_demog,close,registered variant
+FDA STF IG v2,T03,Screening and enrollment by trial,,missing,needs screen-failure population; ae_overview counts likely
+FDA STF IG v2,T04,Analysis populations,ae_overview,close,ADSL data with population flags; untested
+FDA STF IG v2,T05,Treatment and study discontinuation reasons,disposition,close,reason indent under discontinued is approximate
+FDA STF IG v2,T06,Treatment exposure duration,,missing,needs person-years and cumulative duration categories
+FDA STF IG v2,T07,AE overview,,missing,needs stacked parts and max severity row; risk difference
+FDA STF IG v2,T08,Deaths,,missing,needs two stacked parts; risk difference
+FDA STF IG v2,T09,Listing of deaths,listing,same,deaths without AE need ADSL-based join
+FDA STF IG v2,T10,SAEs by SOC and PT,hierarchical,close,needs risk difference column; report template later (CG-2); write the defaults in the report
+FDA STF IG v2,T11,SAEs by organ system and narrow OCMQ,,missing,needs OCMQ dictionary; risk difference
+FDA STF IG v2,T12,AEs leading to discontinuation by SOC and PT,hierarchical,close,needs risk difference column; report template later (CG-2); write the defaults in the report
+FDA STF IG v2,T13,AEs leading to discontinuation by OCMQ,,missing,needs OCMQ dictionary; risk difference
+FDA STF IG v2,T14,AEs by SOC and PT,hierarchical,close,needs risk difference column; report template later (CG-2); write the defaults in the report
+FDA STF IG v2,T15,Common AEs by PT above threshold,ae_pt_freq,close,needs risk difference column and RD ordering
+FDA STF IG v2,T16,AE incidence rates per 100 person-years,ae_eair,close,needs rate difference column and ordering
+FDA STF IG v2,T17,AEs by OCMQ narrow and broad side by side,,missing,needs OCMQ dictionary and two column blocks
+FDA STF IG v2,T18,Summary of an AE of interest,,missing,needs stacked parts; risk difference
+FDA STF IG v2,T19,AE of interest by demographic subgroup,,missing,needs subgroup rows with row-wise denominators
+FDA STF IG v2,T20,Kidney function values above levels,lab_abnormal,close,needs level derivation and risk difference
+FDA STF IG v2,T21,Hepatocellular DILI quadrant subjects,,missing,needs DILI quadrant derivation
+FDA STF IG v2,T22,Cholestatic DILI quadrant subjects,,missing,needs DILI quadrant derivation
+FDA STF IG v2,T23,Adverse reaction incidence rates RC plus OLE pooled,,missing,needs incidence rate CI and period columns
+FDA STF IG v2,T24,Adverse reaction incidence rates OLE only,,missing,needs incidence rate CI and period columns
+FDA STF IG v2,T25,Adverse reaction incidence rates at-risk time,,missing,needs incidence rate CI and period columns
+FDA STF IG v2,T26,Common AEs by incidence rate RC plus OLE,,missing,needs incidence rate CI and rate threshold
+FDA STF IG v2,T27,Common AEs by incidence rate OLE only,,missing,needs incidence rate CI and period columns
+FDA STF IG v2,T28,Common AEs by incidence rate at-risk time,,missing,needs incidence rate CI and period columns
+FDA STF IG v2,T29,SAEs by organ system narrow OCMQ and PT,,missing,needs OCMQ dictionary; risk difference
+FDA STF IG v2,T30,Discontinuation AEs by organ system narrow OCMQ and PT,,missing,needs OCMQ dictionary; risk difference
+FDA STF IG v2,T31,AEs by organ system narrow OCMQ and PT,,missing,needs OCMQ dictionary; risk difference
+FDA STF IG v2,T32,AEs with PTs outside narrow OCMQs,,missing,needs OCMQ dictionary flag; risk difference
+FDA STF IG v2,T33,Male-specific narrow OCMQs,,missing,needs OCMQ dictionary; male subset; risk difference
+FDA STF IG v2,T34,Female-specific narrow OCMQs,,missing,needs OCMQ dictionary; female subset; risk difference
+FDA STF IG v2,T35,Kidney function mean change by visit,,missing,needs mean difference with 95% CI column
+FDA STF IG v2,T36,Maximum postbaseline systolic BP categories,lab_abnormal,close,derive subject maximum category; risk difference
+FDA STF IG v2,T37,Maximum postbaseline diastolic BP categories,lab_abnormal,close,derive subject maximum category; risk difference
+FDA STF IG v2,T38,Postbaseline hypotension criteria,lab_abnormal,close,two criteria rows; risk difference
+FDA STF IG v2,T39,Listing of AEs leading to discontinuation,listing,same,
+FDA STF IG v2,T40,AEs more frequent on drug than control,,missing,needs selection by between-arm difference; risk difference
+FDA STF IG v2,T41,Listing of subjects with narrow OCMQs,,missing,needs OCMQ dictionary then listing
+FDA STF IG v2,T42,Listing of subjects with broad OCMQs,,missing,needs OCMQ dictionary then listing
+FDA STF IG v2,T43,AEs by organ system broad OCMQ and PT,,missing,needs OCMQ dictionary; risk difference
+FDA STF IG v2,T44,Male-specific broad OCMQs,,missing,needs OCMQ dictionary; male subset; risk difference
+FDA STF IG v2,T45,Female-specific broad OCMQs,,missing,needs OCMQ dictionary; female subset; risk difference
+FDA STF IG v2,T46,Algorithmic OCMQ: muscle injury,,missing,needs algorithmic OCMQ combining AEs and labs
+FDA STF IG v2,T47,Algorithmic OCMQ: hypoglycemia,,missing,needs algorithmic OCMQ combining AEs and labs
+FDA STF IG v2,T48,Algorithmic OCMQ: hyperglycemia,,missing,needs algorithmic OCMQ combining AEs and labs
+FDA STF IG v2,T49,Algorithmic OCMQ: hypersensitivity,,missing,needs algorithmic OCMQ combining AEs and labs
+FDA STF IG v2,T50,SAE overview by demographic subgroup,,missing,needs subgroup rows with row-wise denominators
+FDA STF IG v2,T51,AE overview by demographic subgroup,,missing,needs subgroup rows with row-wise denominators
+FDA STF IG v2,T52,Last on-treatment chemistry at level 2 or above,lab_abnormal,close,needs level derivation and risk difference
+FDA STF IG v2,T53,Last on-treatment hematology at level 2 or above,lab_abnormal,close,needs level derivation and risk difference
+FDA STF IG v2,T54,Listing of lab values at level 2 or above,,missing,needs level derivation then listing
+FDA STF IG v2,T55,Listing of lab changes at level 2 or above,,missing,needs level derivation then listing
+FDA STF IG v2,T56,Chemistry abnormality level criteria,,not_output,criteria from study standard file
+FDA STF IG v2,T57,Hematology abnormality level criteria,,not_output,criteria from study standard file
+FDA STF IG v2,T58,Extreme chemistry values suggesting lab error,,not_output,criteria from study standard file
+FDA STF IG v2,T59,Extreme hematology values suggesting lab error,,not_output,criteria from study standard file
+FDA STF IG v2,T60,Extreme vital sign values suggesting error,,not_output,criteria from study standard file
+FDA STF IG v2,F01,KM: time to treatment discontinuation,km,same,report definition stf_f01_km_disc.yml; report template later (CG-2); write the defaults in the report
+FDA STF IG v2,F02,AEs by SOC dot plot with risk difference,,missing,needs SOC dot plot template with risk difference
+FDA STF IG v2,F03,AEs by narrow OCMQ dot plot,,missing,needs OCMQ dictionary and dot plot template
+FDA STF IG v2,F04,KM: time to onset of AE of interest,km,same,report definition stf_f04_km_ae_onset.yml; report template later (CG-2); write the defaults in the report
+FDA STF IG v2,F05,Retention and lab availability by visit,,missing,needs availability bar chart by visit
+FDA STF IG v2,F06,Chemistry mean change over time,mean_ci,close,value CHG; one parameter per figure
+FDA STF IG v2,F07,Hepatocellular DILI screening plot,,missing,needs DILI quadrant scatter plot
+FDA STF IG v2,F08,Cholestatic DILI screening plot,,missing,needs DILI quadrant scatter plot
+FDA STF IG v2,F09,Vital signs mean change over time,mean_ci,close,ADVS with value CHG
+FDA STF IG v2,F10,Vital signs box plot by visit,,missing,needs box plot by visit and arm
+FDA STF IG v2,F11,KM: cumulative incidence with CI RC plus OLE,km,close,pointwise CI; OLE data from report; report template later (CG-2); write the defaults in the report
+FDA STF IG v2,F12,AE rate by time interval,,missing,needs incidence rate CI by time interval
+FDA STF IG v2,F13,KM: time to last follow-up,km,same,report definition stf_f13_km_lfu.yml
+FDA STF IG v2,F14,KM: time to AE onset,km,same,same shape as F04; report template later (CG-2); write the defaults in the report
+FDA STF IG v2,F15,Lab baseline vs postbaseline max or min,,missing,needs baseline vs max/min scatter plot
+FDA STF IG v2,F16,Chemistry median and IQR over time,,missing,needs box plot by visit and arm
+FDA STF IG v2,F17,Kidney function median and IQR over time,,missing,needs box plot by visit and arm
+FDA STF IG v2,F18,Liver tests median and IQR over time,,missing,needs box plot by visit and arm
+FDA STF IG v2,F19,Lipids median and IQR over time,,missing,needs box plot by visit and arm
+FDA STF IG v2,F20,Hematology median and IQR over time,,missing,needs box plot by visit and arm
+FDA STF IG v2,F21,Retention and vital sign availability by visit,,missing,needs availability bar chart by visit
+FDA STF IG v2,F22,Vital signs baseline vs postbaseline max or min,,missing,needs baseline vs max/min scatter plot
+PhUSE CSS,CT F7.1,Box plot of observed values by visit,,missing,needs box plot by visit and arm
+PhUSE CSS,CT F7.2,Box plot of change from baseline,,missing,needs box plot by visit and arm
+PhUSE CSS,CT F7.3,Box plots of values and changes together,,missing,needs box plot with two panels
+PhUSE CSS,CT F7.6,Box plot of baseline and last/min/max postbaseline,,missing,needs box plot and min/max derivation
+PhUSE CSS,CT F7.7,Box plot of last/min/max change,,missing,needs box plot and min/max derivation
+PhUSE CSS,CT F7.8,Baseline vs last/min/max postbaseline scatter,,missing,needs baseline vs max/min scatter plot
+PhUSE CSS,CT table,Observed values and change by visit,param_change,same,id unconfirmed
+PhUSE CSS,OS F11.1,Baseline vs postbaseline scatter with low/high counts,,missing,needs baseline vs max/min scatter plot
+PhUSE CSS,OS table abnormal,Postbaseline values outside normal range,lab_abnormal,close,id unconfirmed; baseline_normal; risk difference
+PhUSE CSS,OS table shift,Shift from normal to abnormal,lab_shift,same,id unconfirmed
+PhUSE CSS,AE table,AEs by SOC and PT with risk difference,hierarchical,close,id unconfirmed; needs risk difference column; report template later (CG-2); write the defaults in the report
+PhUSE CSS,AE figure,AE proportion and risk difference dot plot,,missing,id unconfirmed; needs dot plot template with risk difference
+PhUSE CSS,DM,Demographics and discontinuation,demog,same,id unconfirmed; also disposition; not registered
+CDISC ARS,14-1-1,Demographics,demog,same,
+CDISC ARS,14-3-1-1,TEAE overview,ae_overview,close,no severity or SAE criteria rows
+CDISC ARS,14-3-2-1,TEAEs by SOC and PT,hierarchical,same,report template later (CG-2); write the defaults in the report
+CDISC ARS,14-3-3-1a,Vital signs values and change horizontal,param_change,close,layout cols
+CDISC ARS,14-3-3-1b,Vital signs values and change vertical,param_change,close,layout rows
+CDISC ARS,STF T02 example,Demographics in STF Table 2 shape,stf_t02_demog,same,example in ARS; not registered

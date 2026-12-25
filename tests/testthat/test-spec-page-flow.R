@@ -4,7 +4,7 @@
 # (YAML) and by the report sheet alike (#443).
 
 pf_code <- function(page, kind = "table") {
-  paste(tfl_report_code(tfl_output("T-1", kind, page = page), content = "plan"), collapse = "\n")
+  paste(tfl_report_code(spec_output(kind, "T-1", page = page), content = "plan"), collapse = "\n")
 }
 
 test_that("page.rtf_tables's flow arguments are written into rtf_tables()", {
@@ -38,7 +38,7 @@ test_that("the report sheet says the same as page: (YAML and sheets write one pr
   sheets <- tfl_table_spec(
     report = data.frame(output_id = "T-1", type = "table", page_break = "FALSE",
                         space_before = "1", first_rows = "12", cont_title = "(continued)"))
-  yaml <- tfl_output("T-1", "table", page = list(
+  yaml <- spec_output("table", "T-1", page = list(
     rtf_tables = list(page_break = FALSE, space_before = 1L, first_rows = 12L,
                       cont_title = "(continued)")))
   # (from the content's call on: the document's file is the sheets' own default)
@@ -57,7 +57,7 @@ test_that("the flow arguments check against the schema and are rtfreporter's", {
 test_that("the program puts the report under the content before it", {
   skip_if_not_installed("rtfreporter")
   content <- rtfreporter::as_rtftables(data.frame(b = "3"))
-  o <- tfl_output("T-1", "table", page = list(rtf_tables = list(page_break = FALSE)))
+  o <- spec_output("table", "T-1", page = list(rtf_tables = list(page_break = FALSE)))
   code <- paste(tfl_report_code(o, content = "content"), collapse = "\n")
   # (the document already holding a table: the report's call goes on under it)
   code <- sub("rtf_document\\([^)]*\\)", "rtfreporter::rtf_tables(rtfreporter::rtf_document(), first)",

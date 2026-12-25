@@ -19,11 +19,23 @@
 #  adds or renames a function is noticed.
 # ============================================================================
 
+# The built-in files, each read once in a session (tflspec#1075); a
+# company's rows (the options below) are read each time, so a change to the
+# option shows at once.
+.ard_catalog_store <- new.env(parent = emptyenv())
+
 .ard_catalog_csv <- function(file) {
+  hit <- .ard_catalog_store[[file]]
+  if (!is.null(hit)) return(if (identical(hit, FALSE)) NULL else hit)
+  d <- .ard_catalog_csv_read(file)
+  assign(file, if (is.null(d)) FALSE else d, envir = .ard_catalog_store)
+  d
+}
+
+.ard_catalog_csv_read <- function(file) {
   f <- system.file("ard", file, package = "tflspec")
   if (!nzchar(f)) return(NULL)
-  d <- utils::read.csv(f, colClasses = "character", na.strings = "",
-                       encoding = "UTF-8")
+  d <- .csv_read(f, colClasses = "character", na.strings = "")
   d[] <- lapply(d, function(v) ifelse(is.na(v), "", v))
   d
 }
@@ -112,10 +124,10 @@
 #' functions not offered by design (below); a screen lists them only for
 #' an analysis that already names one.
 #'
-#' The versions it is written for: cards >= 0.8.0 and cardx >= 0.3.1 (the
+#' The versions it is written for: cards >= 0.8.0 and cardx >= 0.3.4 (the
 #' oldest are tested, and every week what CRAN has now).
 #'
-#' @section Not offered, by design (decided 2026-10-04):
+#' @section Not offered, by design:
 #' Listed, but not for an analysis row:
 #' * the **old names** (`ard_continuous()`, `ard_categorical()`,
 #'   `ard_dichotomous()`, `ard_complex()`, `ard_categorical_max()`,
@@ -135,7 +147,10 @@
 #' @param installed `TRUE` (default) only the functions that can be called
 #'   here (their package installed); `FALSE` every row of the catalog.
 #' @return A data frame: `call`, `category`, `label`, `description`,
-#'   `shape`, `replaced_by`, `offered`, `installed`, `in_catalog`.
+#'   `shape`, `replaced_by`, `offered`, `program_call` (the function a
+#'   report program calls instead, e.g. the study helper
+#'   `ard_hierarchical_or_none` for `cards::ard_stack_hierarchical`; blank:
+#'   the function itself), `installed`, `in_catalog`.
 #' @seealso [tfl_ard_args()] for one function's arguments;
 #'   [tfl_ard_methods()] for the keywords an analysis may name.
 #' @examples
@@ -152,14 +167,14 @@ tfl_ard_functions <- function(installed = TRUE) {
   if (length(extra)) {
     d <- rbind(d, data.frame(
       call = extra, category = "Other", label = vapply(extra, .ard_help_title, ""),
-      description = "", shape = "", replaced_by = "", offered = TRUE,
+      description = "", shape = "", replaced_by = "", offered = TRUE, program_call = "",
       in_catalog = FALSE, stringsAsFactors = FALSE))
   }
   d$installed <- vapply(d$call, function(cl) !is.null(.ard_fun(cl)), NA)
   if (isTRUE(installed)) d <- d[d$installed, , drop = FALSE]
   rownames(d) <- NULL
   d[c("call", "category", "label", "description", "shape", "replaced_by",
-      "offered", "installed", "in_catalog")]
+      "offered", "program_call", "installed", "in_catalog")]
 }
 
 # the title of a function's help page (a function the catalog does not
@@ -212,18 +227,27 @@ tfl_ard_functions <- function(installed = TRUE) {
 #' add up to 1), the levels `ard_pairwise(include =)` compares (a vector),
 #' the format of one statistic (`add_calculated_row(fmt_fun =)`,
 #' `update_ard_fmt_fun(fmt_fun =)`: a whole number of decimals, `"xx.x"` /
-#' `"xx.x%"`, or a function) and the value `replace_null_statistic(value =)`
-#' gives (one value).
+#' `"xx.x%"`, or a function), the value `replace_null_statistic(value =)`
+#' gives (one value) and tidy_plus_plus()'s
+#' `tidy_post_fun` (a function), `group_by` (columns of the tidied table,
+#' `auto_group_by()` or NULL) and `group_labels` (labels by name).
 #'
 #' A company adds its own rows with `options(tflspec.ard_args = <data
 #' frame>)`: `call` (or `*` for every function), `arg`, `kind`, `hint`,
-#' `choices`; a row for the same call and argument wins, and a row for the
+#' `choices`, `tier`; a row for the same call and argument wins, and a row for the
 #' function wins over a `*` row.
 #'
 #' The arguments a function passes on through `...` to the function that
 #' does the work follow its own, with `passed_to` naming that function:
 #' `ard_regression(exponentiate = TRUE)` (hazard or odds ratios, to
-#' `broom.helpers::tidy_plus_plus()`), `ard_car_anova(type = "III")` (to
+#' `broom.helpers::tidy_plus_plus()`; so are `add_pairwise_contrasts = TRUE`
+#' with `contrasts_adjust = "none"`, each pair of arms compared by emmeans,
+#' `no_reference_row`, `add_estimate_to_reference_rows`, `emmeans_args`,
+#' `term_labels`, `categorical_terms_pattern = "{level} vs
+#' {reference_level}"`, `quiet`, `strict`,
+#' `relabel_poly`, `disambiguate_terms` / `disambiguate_sep`, `group_by` /
+#' `group_labels`, `tidy_post_fun`, `model_matrix_attr` and
+#' `instrumental_suffix`), `ard_car_anova(type = "III")` (to
 #' `car::Anova()`), `ard_stats_t_test(var.equal = TRUE)`,
 #' `ard_stats_chisq_test(correct = FALSE)`,
 #' `ard_stats_mantelhaen_test(exact = TRUE)` ... (to `stats`' tests),
@@ -232,7 +256,9 @@ tfl_ard_functions <- function(installed = TRUE) {
 #' `ard_effectsize_cohens_d(pooled_sd = FALSE)` (to `effectsize`),
 #' `ard_survival_survdiff(timefix = FALSE)` (to `survival::survdiff()`).  They
 #' are written in `args` like the function's own, and their values are
-#' checked by their kind.  The catalog is `inst/ard/passed_args.csv`
+#' checked by their kind.  A name neither the function nor the one it
+#' reaches has is said when the spec is read (`exponentaite = TRUE` would
+#' be ignored by broom's `tidy()` method of the model: log hazard ratios).  The catalog is `inst/ard/passed_args.csv`
 #' (`call`, `arg`, `passed_to`, `default`, `kind`, `hint`, `choices`); a
 #' company adds rows with `options(tflspec.ard_passed_args = <data frame>)`.
 #'
@@ -245,7 +271,12 @@ tfl_ard_functions <- function(installed = TRUE) {
 #' @return A data frame, one row per argument (`...` left out, the
 #'   arguments it passes on through `...` after its own): `arg`, `default`,
 #'   `required`, `kind`, `hint`, `choices`, `column`, `passed_to` (`""` for
-#'   the function's own argument).
+#'   the function's own argument), `input` (the GUI type, from `kind`:
+#'   `pick` for a column, a choice, levels or a flag, `text` for a number
+#'   or a text, `r` for code and a formula) and `tier` (the display
+#'   attribute: `required` for an argument with no default, else the
+#'   catalog's `tier` column -- `key` shown, `usual` or `other` folded;
+#'   `usual` when it gives none).
 #' @examples
 #' tfl_ard_args("cardx::ard_categorical_ci")
 #' @export
@@ -294,14 +325,24 @@ tfl_ard_args <- function(call) {
         all(vapply(as.list(d)[-1L], is.character, NA))) {
       ch <- paste(unlist(as.list(d)[-1L]), collapse = " | ")
     }
+    tier <- pick(a, "tier")
+    tier <- if (required) "required" else if (tier %in% c("key", "usual", "other")) tier else "usual"
     data.frame(arg = a, default = dtext, required = required, kind = kind,
                hint = pick(a, "hint"), choices = ch,
-               column = .ard_arg_column(a, kind, call), passed_to = "",
+               column = .ard_arg_column(a, kind, call), passed_to = "", tier = tier,
                stringsAsFactors = FALSE)
   })
   out <- do.call(rbind, c(rows, list(.ard_passed_args(call, names(fm)))))
   rownames(out) <- NULL
-  out
+  out$input <- .ard_kind_input(out$kind)
+  out[, c(setdiff(names(out), c("input", "tier")), "input", "tier"), drop = FALSE]
+}
+
+# An ARD argument's GUI type (the arg defs' `input`) from its kind: a
+# column, a choice, a flag picked; a number or a text typed; code R
+.ard_kind_input <- function(kind) {
+  pick <- c("data", "column", "columns", "denominator", "statistics", "choice", "levels", "logical")
+  ifelse(kind %in% pick, "pick", ifelse(kind %in% c("number", "text"), "text", "r"))
 }
 
 # The arguments a function passes on through `...` to the function that
@@ -321,7 +362,7 @@ tfl_ard_args <- function(call) {
              default = ifelse(nzchar(d$default), d$default, NA_character_),
              required = FALSE, kind = ifelse(nzchar(d$kind), d$kind, "code"),
              hint = d$hint, choices = d$choices, column = "args",
-             passed_to = d$passed_to, stringsAsFactors = FALSE)
+             passed_to = d$passed_to, tier = "usual", stringsAsFactors = FALSE)
 }
 
 # what fills an argument the catalog does not describe, from its default
@@ -348,4 +389,38 @@ tfl_ard_args <- function(call) {
   if (!is.null(w) && arg %in% names(w)) return(w[[arg]])
   if (arg %in% names(m)) return(m[[arg]])
   if (identical(kind, "data")) "data" else "args"
+}
+
+# Whether an analysis row's method analyses the row's `variables`, from the
+# function catalog (functions.csv's `shape`, args.csv's arguments), so the
+# AI kit's check, the methods' notes and the code the row writes agree:
+#   "required"  its function takes the data's columns as `variables`
+#               (shape `variables`; an argument the `variables` column
+#               fills, as a Kaplan-Meier fit's arms or the one column
+#               ard_pairwise() compares), or the catalog does not describe
+#               it (a study's own function, the subject count);
+#   "none"      what it analyses is in `args`: a formula
+#               (cardx::ard_stats_oneway_test(formula = )), a model
+#               (cardx::ard_car_anova(x = )), columns of its own
+#               (cardx::ard_incidence_rate(time = )) or the data alone
+#               (cards::ard_total_n()) -- the call is written without
+#               `variables`, and its note says "variables blank";
+#   NA          a `custom` row's code, a row that runs the analyses under
+#               it (ard_stack(), ard_strata()), or a count of subjects
+#               (form "subjects": with none its column is the analysis's
+#               id): not judged here.
+.method_variables <- function(m, keys = tfl_ard_methods()) {
+  if (!is.character(m) || length(m) != 1L || is.na(m) || !nzchar(m)) return(NA_character_)
+  k <- .method_key(m, keys)
+  call <- if (is.na(k)) m else keys$call[k]
+  if (.method_form(keys, k, call) %in% c("code", "subjects")) return(NA_character_)
+  fns <- .ard_catalog_rows("functions.csv", "tflspec.ard_functions", "call")
+  shape <- fns$shape[match(call, fns$call)]
+  args <- .ard_catalog_rows("args.csv", "tflspec.ard_args", c("call", "arg"))
+  own <- args$arg[args$call == call]
+  fills <- vapply(own, .ard_arg_column, "", kind = "", call = call)
+  if ("variables" %in% fills) return("required")
+  if (identical(shape, "wrapper")) return(NA_character_)
+  if (shape %in% c("formula", "model", "columns", "data")) return("none")
+  "required"
 }

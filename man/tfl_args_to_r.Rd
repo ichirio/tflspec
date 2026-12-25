@@ -38,6 +38,17 @@ an element, \code{theme()}, \code{unit()}, \code{rel()}, \code{sec_axis()} ...) 
 \verb{\{fn:, args:\}} with its arguments named and any that is no constant as
 \code{!r} in it, \code{1:5} as the numbers.
 }
+\details{
+ggplot2's spellings of before 3.4 / 3.5 are read as ggplot2 4.0 writes
+them, where ggplot2 takes the old one as the new: a line's \code{size} is its
+\code{linewidth} (\code{geom_line()}, \code{geom_hline()}, \code{element_rect()} ...),
+\code{stat_summary(fun.y =)} is \code{fun}, \code{..count..} and \code{stat(count)} are
+\code{after_stat(count)}, a guide's \code{title.position}, \code{keywidth},
+\code{label.hjust} ... its \code{theme = theme(legend.title.position =, ...)},
+\code{guide = FALSE} is \code{"none"}, \code{theme(legend.position = c(x, y))} is
+\code{"inside"} with \code{legend.position.inside}, \code{expand_scale()} is
+\code{expansion()}.
+}
 \examples{
 tfl_args_to_r("plan_cells", list(categorical = "{n} ({p:.1f\%})"))
 a <- tfl_args_from_r("geom_line", "aes(x = AVISIT, y = mean), linewidth = 0.5")

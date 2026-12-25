@@ -27,7 +27,7 @@ test_that("numbers are read: one, or one a value; else NULL or NA", {
   expect_identical(tflspec:::.den_numbers("86"), 86L)
   expect_identical(tflspec:::.den_numbers(dn_text), dn_arms)
   expect_null(tflspec:::.den_numbers("population"))
-  expect_null(tflspec:::.den_numbers("adsl_saf"))
+  expect_null(tflspec:::.den_numbers("adsl_sub"))
   expect_identical(tflspec:::.den_numbers("c(86, 85)"), NA)
   expect_identical(tflspec:::.den_numbers("c(A = 1.5)"), NA)
   expect_identical(tflspec:::.den_numbers("c(A = 1, A = 2)"), NA)
@@ -81,7 +81,7 @@ test_that("YAML: a map of numbers is the sheet's c(...) and back", {
   expect_identical(tflspec:::.den_yaml(cell), list(`Drug X` = 86L, Placebo = 85L))
   expect_identical(tflspec:::.den_yaml("86"), 86L)
   expect_identical(tflspec:::.den_cell(86L), 86L)
-  expect_identical(tflspec:::.den_yaml("adsl_saf"), "adsl_saf")
+  expect_identical(tflspec:::.den_yaml("adsl_sub"), "adsl_sub")
 })
 
 test_that("a YAML study: the report's map of numbers is the program's, and comes back a map", {
@@ -90,7 +90,7 @@ test_that("a YAML study: the report's map of numbers is the program's, and comes
   tplfig_study(d, c("adsl", "adae"), "DEN-1")
   arms <- sort(unique(as.character(tflspec::adsl$TRT01A)))
   den <- stats::setNames(as.list(seq_along(arms) * 10L), arms)
-  o <- tfl_output("T-DEN", "table", ard = list(analyses = list(
+  o <- spec_output("table", "T-DEN", ard = list(analyses = list(
     list(id = "AE", method = "cards::ard_stack_hierarchical", dataset = "ADAE",
          population = "SAF", by = "TRT01A", variables = c("AEBODSYS", "AEDECOD"),
          denominator = den))))
@@ -104,6 +104,7 @@ test_that("a YAML study: the report's map of numbers is the program's, and comes
   got <- tapply(as.numeric(unlist(n$stat)), unlist(n$group1_level), unique)
   expect_equal(as.numeric(got[arms]), as.numeric(unlist(den)))
   out <- withr_tempdir()
+  copy_series_templates(out, series = "tflspec_v1")
   suppressMessages(tfl_yaml_from_sheets(sh, out))
   f <- list.files(out, "^T-DEN[.]yml$", recursive = TRUE, full.names = TRUE)
   back <- tfl_read_output(f[1L])

@@ -1,0 +1,17 @@
+name: wide
+label: The study's style wide
+extends: standard
+page:
+  header:
+    first:
+      '1':
+        left: '{COMPANY} -- {ANALYSIS_TYPE}'
+        right: Page {PAGE} of {TOTAL_PAGES}
+      '2': !unset ''
+      '3': !unset ''
+      '4': !unset ''
+  rtf_page:
+    orientation: landscape
+  footer: !unset ''
+  rtf_document: !unset ''
+  rtf_style: !unset ''

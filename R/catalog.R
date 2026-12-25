@@ -1,14 +1,13 @@
 # Catalogue of clinical figure types: category, type, style (subtype),
-# status, engine, default input and description. The implemented rows drive
-# tfl_fig_types(), the Excel plot list and the README; the planned rows record
-# the classification for later types.
+# status, engine, default input and description. The implemented rows are
+# the styles the figure designer's templates draw (tfl_fig_types()); the
+# planned rows record the classification for later types.
 
 pp_catalog_rows <- function() {
-  r <- function(category, type, style, default, engine, data, description,
-                status = "implemented", fun = paste0("tfl_fig_", type), subtypes = "") {
+  r <- function(category, type, style, default, engine, data, description, status = "implemented",
+                subtypes = "") {
     data.frame(category = category, type = type, style = style, default = default,
-               status = status, fun = if (status == "implemented") fun else NA_character_,
-               engine = engine, data = data, subtypes = subtypes, description = description,
+               status = status, engine = engine, data = data, subtypes = subtypes, description = description,
                stringsAsFactors = FALSE)
   }
   rbind(
@@ -40,14 +39,14 @@ pp_catalog_rows <- function() {
       "Bars in one colour + ongoing arrows", subtypes = "origin: from 0 / from start"),
     r("Efficacy: tumour response", "individual", "spider", FALSE, "ggplot2", "ADTR + ADRS",
       "% change in tumour size over time per subject, coloured by BOR, +20% / -30% lines",
-      fun = "tfl_fig_individual", subtypes = "time_unit: days / weeks / months"),
+      subtypes = "time_unit: days / weeks / months"),
     # ---- efficacy: subgroups and rates ----
     r("Efficacy: subgroups and rates", "forest", "hr", TRUE, "ggplot2 + survival", "ADTTE + ADSL",
       "Cox hazard ratio (95% CI) overall and by subgroup + N / estimate text columns"),
     r("Efficacy: subgroups and rates", "forest", "or", FALSE, "ggplot2", "ADRS + ADSL",
-      "Odds ratio of response (95% CI) overall and by subgroup + text columns"),
+      "Odds ratio of response (95% CI) overall and by subgroup + text columns", status = "planned"),
     r("Efficacy: subgroups and rates", "forest", "estimates", FALSE, "ggplot2", "(your estimates)",
-      "Forest plot of pre-computed estimates (label, est, lcl, ucl)"),
+      "Forest plot of pre-computed estimates (label, est, lcl, ucl)", status = "planned"),
     r("Efficacy: subgroups and rates", "bar", "rate_ci", TRUE, "ggplot2", "ADRS + ADSL",
       "Response rate by group with exact 95% CI and n/N labels"),
     r("Efficacy: subgroups and rates", "bar", "stacked", FALSE, "ggplot2", "ADRS + ADSL",
@@ -62,7 +61,7 @@ pp_catalog_rows <- function() {
     r("Longitudinal", "mean", "se_n", FALSE, "ggplot2 + patchwork", "ADLB / ADVS + ADSL",
       "Mean +/- SE by visit and group + table of n below"),
     r("Longitudinal", "individual", "spaghetti", TRUE, "ggplot2", "ADLB / ADVS + ADSL",
-      "One line per subject by visit, coloured by group, with group means", fun = "tfl_fig_individual"),
+      "One line per subject by visit, coloured by group, with group means"),
     r("Longitudinal", "box", "by_visit", TRUE, "ggplot2", "ADLB / ADVS + ADSL",
       "Box plots by visit and group + mean marker"),
     r("Longitudinal", "box", "by_group", FALSE, "ggplot2", "ADLB / ADVS + ADSL",
@@ -73,16 +72,16 @@ pp_catalog_rows <- function() {
       "Model-based LS means (95% CI) over time by group", status = "planned"),
     # ---- safety ----
     r("Safety", "ae_dot", "risk_diff", TRUE, "ggplot2 + patchwork", "ADAE + ADSL",
-      "Incidence by preferred term (two arms) + risk difference with 95% CI"),
-    r("Safety", "ae_dot", "incidence", FALSE, "ggplot2", "ADAE + ADSL", "Incidence by preferred term by arm"),
+      "Incidence by preferred term (two arms) + risk difference with 95% CI", status = "planned"),
+    r("Safety", "ae_dot", "incidence", FALSE, "ggplot2", "ADAE + ADSL", "Incidence by preferred term by arm", status = "planned"),
     r("Safety", "butterfly", "soc", TRUE, "ggplot2", "ADAE + ADSL",
-      "Incidence by system organ class, two arms mirrored"),
+      "Incidence by system organ class, two arms mirrored", status = "planned"),
     r("Safety", "butterfly", "pt", FALSE, "ggplot2", "ADAE + ADSL",
-      "Incidence by preferred term (top N), two arms mirrored"),
+      "Incidence by preferred term (top N), two arms mirrored", status = "planned"),
     r("Safety", "edish", "alt", TRUE, "ggplot2", "ADLB + ADSL",
-      "Max ALT vs max total bilirubin (x ULN, log axes) + Hy's law lines and quadrants"),
+      "Max ALT vs max total bilirubin (x ULN, log axes) + Hy's law lines and quadrants", status = "planned"),
     r("Safety", "edish", "alt_ast", FALSE, "ggplot2", "ADLB + ADSL",
-      "Max of ALT / AST vs max total bilirubin (x ULN) + Hy's law lines"),
+      "Max of ALT / AST vs max total bilirubin (x ULN) + Hy's law lines", status = "planned"),
     r("Safety", "shift_heatmap", "worst_grade", TRUE, "ggplot2", "ADLB + ADSL",
       "Baseline vs worst post-baseline grade counts as a heatmap", status = "planned"),
     r("Safety", "patient_profile", "timeline", TRUE, "ggplot2 + patchwork", "ADSL + ADEX + ADAE + ADLB",
@@ -107,13 +106,11 @@ pp_catalog_rows <- function() {
       "ROC curve of a biomarker with AUC", status = "planned"),
     # ---- treatment patterns ----
     r("Treatment patterns", "sankey", "grey_links", TRUE, "tflspec (ggplot2)", "ADLOT",
-      "Treatment-line nodes (subjects per line x category) + links in light grey"),
+      "Treatment-line nodes (subjects per line x category) + links in light grey", status = "planned"),
     r("Treatment patterns", "sankey", "colored_links", FALSE, "tflspec (ggplot2)", "ADLOT",
-      "Treatment-line nodes + links in the colour of their source node"),
-    r("Treatment patterns", "sankey", "subgroups", FALSE, "tflspec (ggplot2) + patchwork", "ADLOT",
-      "One sankey per subgroup (`by`) on a shared scale, side by side"),
+      "Treatment-line nodes + links in the colour of their source node", status = "planned"),
     r("Treatment patterns", "sunburst", "rings", TRUE, "tflspec (ggplot2)", "ADLOT",
-      "One ring per line (inner = first line); arcs = subjects, gaps = no further line")
+      "One ring per line (inner = first line); arcs = subjects, gaps = no further line", status = "planned")
   )
 }
 
@@ -124,7 +121,7 @@ pp_catalog_rows <- function() {
 #'
 #' @param status `"implemented"`, `"planned"` or `NULL` for all.
 #' @return A data frame: `category`, `type`, `style`, `default`, `status`,
-#'   `fun` (quick function), `engine`, `data` (default input), `subtypes`
+#'   `engine`, `data` (default input), `subtypes`
 #'   (argument-level variants) and `description`.
 #' @examples
 #' cat <- tfl_fig_catalog()
@@ -137,13 +134,18 @@ tfl_fig_catalog <- function(status = NULL) {
   x
 }
 
-#' Styles of the quick API
+#' Figure types and styles
 #'
-#' The implemented rows of [tfl_fig_catalog()].
+#' The implemented rows of [tfl_fig_catalog()]: the types and styles the
+#' figure templates draw.
 #'
 #' @return A data frame: `type`, `style`, `default`, `description`.
+#' @examples
+#' head(tfl_fig_types())
 #' @export
 tfl_fig_types <- function() {
   x <- tfl_fig_catalog("implemented")
-  x[c("type", "style", "default", "description")]
+  x <- x[, c("type", "style", "default", "description")]
+  rownames(x) <- NULL
+  x
 }

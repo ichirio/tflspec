@@ -278,13 +278,13 @@ tfl_read_define <- function(path, lang = "en") {
 # A RangeCheck as R: EQ `VAR == "v"`, NE `!=`, IN `%in% c(...)`, NOTIN,
 # LT / LE / GT / GE
 .define_condition <- function(var, comparator, vals) {
-  q <- function(v) {
+  lit <- function(v) {
     num <- !is.na(suppressWarnings(as.numeric(v)))
-    ifelse(num, v, encodeString(v, quote = "\""))
+    ifelse(num, v, q(v))
   }
   cmp <- toupper(comparator %||% "EQ")
   if (is.na(cmp) || !nzchar(cmp)) cmp <- "EQ"
-  one <- q(vals)
+  one <- lit(vals)
   switch(cmp,
     EQ = sprintf("%s == %s", var, one[1L]),
     NE = sprintf("%s != %s", var, one[1L]),
@@ -396,6 +396,25 @@ tfl_read_define <- function(path, lang = "en") {
              value = character(), decode = character(), order = integer(),
              rank = numeric(), extended = logical(), code = character(),
              kind = character(), stringsAsFactors = FALSE)
+}
+
+.define_datasets_empty <- function() {
+  data.frame(dataset = character(), label = character(), class = character(),
+             subclass = character(), structure = character(), purpose = character(),
+             repeating = character(), reference = character(), keys = character(),
+             order = integer(), oid = character(), stringsAsFactors = FALSE)
+}
+
+.define_external_empty <- function() {
+  data.frame(codelist = character(), name = character(),
+             dictionary = character(), version = character(),
+             stringsAsFactors = FALSE)
+}
+
+.define_study_empty <- function() {
+  list(study_name = NA_character_, description = NA_character_,
+       protocol = NA_character_, define_version = NA_character_,
+       file_oid = NA_character_)
 }
 
 .define_new <- function(study, datasets, variables, codelists, external,
@@ -672,15 +691,11 @@ tfl_read_define_spec <- function(path, map = NULL, profile = "p21") {
     stringsAsFactors = FALSE)
   rownames(codelists) <- NULL
   external <- if (is.null(ex)) {
-    data.frame(codelist = character(), name = character(),
-               dictionary = character(), version = character(),
-               stringsAsFactors = FALSE)
+    .define_external_empty()
   } else {
     ex[c("codelist", "name", "dictionary", "version")]
   }
-  study <- list(study_name = NA_character_, description = NA_character_,
-                protocol = NA_character_, define_version = NA_character_,
-                file_oid = NA_character_)
+  study <- .define_study_empty()
   out <- .define_new(study, datasets, variables, codelists, external,
                      source = list(file = path, kind = "define spec",
                                    version = NA_character_),

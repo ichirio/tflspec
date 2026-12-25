@@ -8,9 +8,7 @@ tfl_review_spec(
   spec = NULL,
   ard = NULL,
   listings = NULL,
-  figures = NULL,
   output_id = NULL,
-  facts = NULL,
   rules = NULL
 )
 }
@@ -24,16 +22,9 @@ sheets.}
 \item{listings}{The listing definition: a \code{\link[=tfl_listing_spec]{tfl_listing_spec()}} or a
 list of its two sheets.}
 
-\item{figures}{The figures' designs: a list of \code{\link[=tfl_fig_design]{tfl_fig_design()}}s (or
-their lists) named by their reports.}
-
 \item{output_id}{Only these reports; \code{NULL} reviews every report the
 sheets name, and the study-wide rows (\code{output_id} \code{NA}: the defaults,
 the data).}
-
-\item{facts}{The facts of the data (\code{\link[=tfl_data_facts]{tfl_data_facts()}}), with the
-reports' ARD facts in \code{facts$ard}; \code{NULL} runs the rules that need the
-definition only.}
 
 \item{rules}{Only these rules: their ids (\code{"T03"}) or areas (\code{"table"}).}
 }
@@ -47,21 +38,18 @@ column), \code{message}, \code{template} (the sentence the values fill:
 the rule's message or one of \code{\link[=tfl_review_templates]{tfl_review_templates()}}), \code{hint},
 \code{rule}, \code{draft} (\code{FALSE}: set by an import for the rows it brings),
 \code{args} (the values that fill \code{template}, for a translation) and
-\code{fix} (a one-step fix, where there is one: \code{\link[=tfl_fig_apply_fix]{tfl_fig_apply_fix()}}).  Errors first, then checks, then what to
+\code{fix} (a one-step fix, where a rule gives one).  Errors first, then checks, then what to
 set by hand; within a level by report and sheet.
 }
 \description{
 Lists, for the whole study, what is wrong with its definition (\code{error}:
 it cannot be used -- every problem the constructors \code{\link[=tfl_table_spec]{tfl_table_spec()}},
-\code{\link[=tfl_ard_spec]{tfl_ard_spec()}}, \code{\link[=tfl_listing_spec]{tfl_listing_spec()}} and \code{\link[=tfl_check_fig_design]{tfl_check_fig_design()}}
-stop or report on), what is valid but probably wrong (\code{check}), and
+\code{\link[=tfl_ard_spec]{tfl_ard_spec()}} and \code{\link[=tfl_listing_spec]{tfl_listing_spec()}} stop or report on), what is valid but probably wrong (\code{check}), and
 what is missing and has to be set by hand (\code{hand}).  Nothing stops: a
-definition that cannot be built is reviewed as the sheets it is.  With
-\code{facts}, the definition is also checked against what the data hold
-(\code{\link[=tfl_data_facts]{tfl_data_facts()}}: a column an analysis reads that its data do not
-have, a condition that keeps nothing, a code list against the values)
-and against what each report's ARD holds (\code{facts$ard[[output_id]]},
-\code{\link[=tfl_ard_facts]{tfl_ard_facts()}}).  The rules are \code{\link[=tfl_review_rules]{tfl_review_rules()}}.
+definition that cannot be built is reviewed as the sheets it is.  Each
+rule judges a report from its definition and the catalogs only; the
+checks against the study's data and its ARD run are tflplanner's study
+review.  The rules are \code{\link[=tfl_review_rules]{tfl_review_rules()}}.
 }
 \examples{
 ard <- list(
@@ -73,9 +61,9 @@ ard <- list(
                         dataset = "ADSL", by = "TRT01A",
                         variables = "AGE | TRT01A"))
 r <- tfl_review_spec(ard = ard)
-r[, c("output_id", "level", "rule", "message")]
+as.data.frame(r)[, c("output_id", "level", "rule", "message")]
 summary(r)
 }
 \seealso{
-\code{\link[=tfl_review_rules]{tfl_review_rules()}}, \code{\link[=tfl_data_facts]{tfl_data_facts()}}, \code{\link[=tfl_ard_facts]{tfl_ard_facts()}}
+\code{\link[=tfl_review_rules]{tfl_review_rules()}}
 }
