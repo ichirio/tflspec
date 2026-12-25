@@ -315,6 +315,7 @@ as_special <- list(
   `tflspec_v1/t_shift.baseline` = function() list("BTOXGR", tfl_unset()),
   `tflspec_v1/t_shift.post` = function() list("ATOXGR", tfl_unset()),
   `tflspec_v1/t_shift.param_var` = function() list("PARAM", tfl_unset()),
+  `tflspec_v1/t_hierarchy.sort_by` = function() list("levels", list(AEDECOD = "levels")),
   `tflspec_v1/t_hierarchy.sort_column` = function() list("AEDECOD", tfl_unset()),
   # (the risk difference's two groups and the worst level's column: the sample
   # data's)
