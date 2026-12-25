@@ -67,7 +67,7 @@ test_that("SR1461 SR1411 a wrong word or variable in t_hierarchy's sort_by is a 
     e <- p[p$output_id %in% id & p$level == "error", ]
     expect_identical(sum(grepl(words, e$message, fixed = TRUE)), 1L, info = paste(e$message, collapse = "\n"))
   }
-  one("X-WORD", "sort_by (AEDECOD) is one of frequency, levels; the report gives \"often\"")
+  one("X-WORD", "sort_by (AEDECOD) is one of frequency, levels, risk_diff; the report gives \"often\"")
   one("X-NAME", "sort_by names AESOC, not a variable of hierarchy (AEBODSYS, AEDECOD)")
   one("X-ARG", "no argument `colz`")
   f <- tfl_check_findings(d, "X-WORD", data = FALSE)
