@@ -60,7 +60,7 @@ test_that("SR1414 forest_hr, pages: a figure for each comparison, panels: side b
   expect_equal(fc_limits(pn), fc_limits(pg[[1L]]))
 })
 
-test_that("SR1414 forest_hr: one comparison is the figure it was, whatever `compare_layout` says; more than a page holds stops and names pages", {
+test_that("SR1414 SR1470 forest_hr: one comparison is the figure it was, whatever `compare_layout` says; more than a page holds stops and names pages", {
   fc_skip()
   two <- tflspec::forest_hr(fc_ard(fc_data(), c("P", "A")), list(favours = c("A", "P")), codelists = fc_labels)
   one <- tflspec::forest_hr(fc_ard(), list(compare = "A", favours = c("A", "P")), codelists = fc_labels)

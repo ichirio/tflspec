@@ -448,7 +448,7 @@
 "test-forest-comparison.R","SR1413 forest_hr rows: every comparison with the reference, each from its two groups' records (HR, interval, N)","ST0976","SR1413",""
 "test-forest-comparison.R","SR1414 forest_hr, colours: one panel, a colour and a marker shape for each comparison, the legend names both groups, a text line each","ST0977","SR1414",""
 "test-forest-comparison.R","SR1414 forest_hr, pages: a figure for each comparison, panels: side by side; the same x axis","ST0978","SR1414",""
-"test-forest-comparison.R","SR1414 forest_hr: one comparison is the figure it was, whatever `compare_layout` says; more than a page holds stops and names pages","ST0979","SR1414",""
+"test-forest-comparison.R","SR1414 SR1470 forest_hr: one comparison is the figure it was, whatever `compare_layout` says; more than a page holds stops and names pages","ST0979","SR1414",""
 "test-check-findings.R","SR1411 the findings are in the review's columns, one row a problem, rows only","ST0964","SR1411",""
 "test-check-findings.R","SR1411 a wrong argument name is found without data, with its report and step","ST0965","SR1411",""
 "test-check-findings.R","SR1411 a variable the data has not is found only with data = TRUE, and data = FALSE reads no data","ST0966","SR1411",""
