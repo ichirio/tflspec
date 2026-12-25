@@ -74,7 +74,7 @@ test_that("a name not in the catalog stops, naming the catalog and how to add on
   expect_s3_class(tfl_ard_spec(x, statistics = own), "tfl_ard_spec")
 })
 
-test_that("SR0082 a study's ard_statistics.yml row is computed for a summary asking for it", {
+test_that("SR0082 SR0390 a study's ard_statistics.yml row is computed for a summary asking for it", {
   skip_on_cran()
   skip_if_not_installed("haven")
   skip_if_not_installed("cards")
