@@ -69,7 +69,7 @@ test_that("SR0985 f_trend: population, from, param, by and value are required (c
   }
 })
 
-test_that("f_trend on two arms and on one: its ARD as dplyr's, its RTF", {
+test_that("SR0977 f_trend on two arms and on one: its ARD as dplyr's, its RTF", {
   bds_skip()
   skip_if_not_installed("patchwork")
   for (one in c(FALSE, TRUE)) {
@@ -186,4 +186,10 @@ test_that("SR1311: ref_x draws vertical reference lines, as ref_y's", {
   code <- tr_code(c(tr_tpl, "  ref_x: [1.5, 3]"))
   expect_match(code, "geom_vline\\(\\s*xintercept = c\\(1.5, 3\\)")
   expect_match(code, "tfl_setting(\"ref_line_colour\")", fixed = TRUE)
+})
+
+test_that("SR1243 f_trend: x_min and x_max give the x axis's shown range", {
+  code <- tr_code(c(tr_tpl, "  x: ATPTN", "  x_type: continuous", "  x_min: 1", "  x_max: 3"))
+  expect_match(code, "xlim = c(1, 3)", fixed = TRUE)
+  expect_false(grepl("xlim", tr_code(c(tr_tpl, "  x: ATPTN", "  x_type: continuous")), fixed = TRUE))
 })

@@ -213,7 +213,7 @@ test_that("SR0038 the empty template (its name only) reads and resolves", {
   expect_length(o$content, 0L)
 })
 
-test_that("tfl_check_spec(): a param with no type (only a default, or a label and a default), typed nowhere, stops", {
+test_that("SR0427 tfl_check_spec(): a param with no type (only a default, or a label and a default), typed nowhere, stops", {
   st <- withr::local_tempdir("chaincheck")
   write_study_yml(st, c("study_id: CH-2"))
   to <- file.path(st, "spec", "series", "tflspec_chain")

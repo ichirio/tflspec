@@ -1,7 +1,7 @@
 # The card table of display attributes, inst/spec/arg_tiers.csv (spec
 # 1-22-8-1 SR1341): fn, arg, tier
 
-test_that("every row of the card table names a real argument of the card", {
+test_that("SR1341 every row of the card table names a real argument of the card", {
   tab <- utils::read.csv(system.file("spec", "arg_tiers.csv", package = "tflspec"),
                          colClasses = "character")
   expect_identical(names(tab), c("fn", "arg", "tier"))
@@ -15,7 +15,7 @@ test_that("every row of the card table names a real argument of the card", {
   }
 })
 
-test_that("a card in the table shows its listed arguments; the rest are folded", {
+test_that("SR1341 a card in the table shows its listed arguments; the rest are folded", {
   tab <- utils::read.csv(system.file("spec", "arg_tiers.csv", package = "tflspec"),
                          colClasses = "character")
   for (fn in unique(tab$fn)) {

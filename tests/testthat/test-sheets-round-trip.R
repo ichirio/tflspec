@@ -89,7 +89,7 @@ rt_template_study <- function(root) {
   d
 }
 
-test_that("10-2-3, 10-2-6: every bundled template's sample report: YAML -> sheets -> YAML is the same", {
+test_that("SR0630 10-2-3, 10-2-6: every bundled template's sample report: YAML -> sheets -> YAML is the same", {
   skip_if_not_installed("haven")
   root <- withr::local_tempdir()
   d <- rt_template_study(root)

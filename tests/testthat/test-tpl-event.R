@@ -73,8 +73,8 @@ evt_keys <- list(
   GR3 = function(a) a$ATOXGR %in% c("3", "4", "5"),
   NONE = function(a) rep(FALSE, nrow(a)))
 
-for (arms in list(c("Drug X", "Control"), "Drug X")) {
-  test_that(sprintf("SR0945, SR0949-SR0952: an AE overview from its own arguments, %d group(s)", length(arms)), {
+test_that("SR0945, SR0949-SR0953: an AE overview from its own arguments, with two groups and with one", {
+  for (arms in list(c("Drug X", "Control"), "Drug X")) {
     evt_skip()
     d <- evt_study(withr::local_tempdir(), if (length(arms) == 1L) arms)
     r <- evt_run(d, "E-1", evt_ae)
@@ -100,8 +100,8 @@ for (arms in list(c("Drug X", "Control"), "Drug X")) {
                  function(l) regexpr(l, txt, fixed = TRUE)[1L], 1L)
     expect_true(all(at > 0L))
     expect_false(is.unsorted(at))
-  })
-}
+  }
+})
 
 test_that("SR0948, SR0954: an analysis-sets table from its own arguments: rows on ADSL, no from, every subject", {
   evt_skip()

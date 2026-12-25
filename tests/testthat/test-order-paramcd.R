@@ -15,7 +15,7 @@ test_that("the partner of a variable: its name and N; PARAMCD's is PARAMN", {
   expect_identical(e$.partner_name("AVISIT"), "AVISITN")
 })
 
-test_that("order_levels(): PARAMCD in PARAMN's order, named or as an arm-less category", {
+test_that("SR1377 order_levels(): PARAMCD in PARAMN's order, named or as an arm-less category", {
   e <- op_env()
   d <- data.frame(PARAMCD = c("HGB", "ALT", "AST", "ALT"), PARAMN = c(3, 1, 2, 1), stringsAsFactors = FALSE)
   expect_identical(levels(e$order_levels(d, "PARAMCD")$PARAMCD), c("ALT", "AST", "HGB"))
