@@ -10,14 +10,19 @@
 # All of it is written only for a report whose subjects' row has a step of
 # its own (.own_groups()); every other program is as it was.
 
+# The templates' own steps that give no subject a second row: a page variable's
+# (page_subjects()), the disposition's levels (status_levels()), or the one after the other
+.one_row_step <- function(st) {
+  grepl("^((page_subjects|status_levels)\\([^()]*\\)(\\s*\\|>\\s*)?)+$", trimws(st))
+}
+
 # Has the data row `id` (or one it is made from) a step of R of its own
-# (`then`)?  page_subjects(), a template's step for a page variable, gives no
-# subject a second row
+# (`then`) that may give a subject a second row?
 .own_groups_step <- function(ad, id) {
   for (d in .adata_chain(ad, id)) {
     st <- .then_steps(ad$then[match(d, ad$data_id)] %||% NA)
     st <- trimws(gsub("(^|\n)\\s*#[^\n]*", "\\1", st))
-    if (any(nzchar(st) & !startsWith(st, "page_subjects("))) return(TRUE)
+    if (any(nzchar(st) & !.one_row_step(st))) return(TRUE)
   }
   FALSE
 }
@@ -165,7 +170,7 @@
     th <- as.character(unlist(lapply(r[["then"]], as.character)))
     st <- unlist(lapply(th, .then_steps))
     st <- trimws(gsub("(^|\n)\\s*#[^\n]*", "\\1", st))
-    any(nzchar(st) & !startsWith(st, "page_subjects("))
+    any(nzchar(st) & !.one_row_step(st))
   }, NA))
 }
 

@@ -665,6 +665,25 @@ one_group_each <- function(data, id, by, what = "The test") {
   invisible(data)
 }
 
+# Has an ARD counts or summaries of all the groups of the column variable `by` together, a
+# Total column's rows?  (`total` alone does not say so: a shift table has a Total of its own)
+has_total_rows <- function(ard, by) {
+  gk <- grep("^group[0-9]+$", names(ard), value = TRUE)
+  on <- Reduce(`|`, lapply(gk, function(g) as.character(ard[[g]]) %in% by), rep(FALSE, nrow(ard)))
+  any(!on & !as.character(ard$analysis_id) %in% c("BIGN", "ANY_RECORD") & as.character(ard$stat_name) %in% c("n", "N", "mean") &
+        grepl("^(tabulate|summary|continuous|categorical|dichotomous|hierarchical)", as.character(ard$context)))
+}
+
+# The subjects that stand under more than one value of the first of `vars` (a subject under
+# several treatments); none for data without a subject variable
+subjects_twice <- function(data, vars) {
+  id <- intersect(c("USUBJID", "SUBJID"), names(data))[1L]
+  if (is.na(id) || !length(vars) || !vars[1L] %in% names(data) || !anyDuplicated(data[[id]])) return(character())
+  k <- unique(data.frame(id = as.character(data[[id]]), v = as.character(data[[vars[1L]]])))
+  k <- k[!is.na(k$v) & nzchar(k$v), , drop = FALSE]
+  unique(k$id[duplicated(k$id)])
+}
+
 # BIGN with the number of the subjects of all its groups together, each
 # counted once, as the statistic N_once (a page's own with `page`), when a
 # subject stands in more than one group; else BIGN as it is.
@@ -1026,6 +1045,16 @@ tag_ard <- function(ard, report_id, analysis_id, population = NA_character_,
     ard$analysis_id <- NULL
   }
   if (inherits(ard, "card")) {
+    twice <- attr(ard, "tfl_twice", exact = TRUE)
+    if (identical(analysis_id, "BIGN") && length(twice) && any(ard$stat_name %in% "n")) {
+      # (only for data with a subject in several groups: the statistic N_twice, how many)
+      add <- ard[which(ard$stat_name %in% "n")[1L], , drop = FALSE]
+      add$stat_name <- "N_twice"
+      add$stat_label <- twice[1L]
+      add$stat <- list(length(twice))
+      ard <- structure(dplyr::bind_rows(ard, add), class = class(ard))
+    }
+    attr(ard, "tfl_twice") <- NULL
     return(dplyr::mutate(ard, output_id = report_id, analysis_id = analysis_id,
                          population_id = population, .before = 1L))
   }
@@ -1862,10 +1891,14 @@ relevel_ard <- function(ard, ...) {
 # factor with no level) has no row; a `by` like that, no row at all.
 #   adlb_sub |> ard_or_none(cards::ard_tabulate, by = TRT01A, variables = BNRIND)
 ard_or_none <- function(data, fn, by = NULL, variables = NULL, ...) {
-  if (nrow(data)) {
-    return(rlang::inject(fn(data, by = {{ by }}, variables = {{ variables }}, ...)))
-  }
   pick <- function(q) names(tidyselect::eval_select(q, data))
+  if (nrow(data)) {
+    ard <- rlang::inject(fn(data, by = {{ by }}, variables = {{ variables }}, ...))
+    # (the subjects that stand under several values of the variable: tag_ard() keeps
+    # them for the headings' N, BIGN, and bign_values() stops a Total)
+    attr(ard, "tfl_twice") <- subjects_twice(data, pick(rlang::enquo(variables)))
+    return(ard)
+  }
   by <- pick(rlang::enquo(by))
   vars <- pick(rlang::enquo(variables))
   known <- function(v) {
@@ -2566,6 +2599,17 @@ bign_values <- function(ard, labels = NULL, total = NULL, page = NULL) {
   b <- ard[as.character(ard$analysis_id) %in% "BIGN" &
              as.character(ard$stat_name) %in% "n", , drop = FALSE]
   if (!nrow(b)) return(NULL)
+  # (subjects in several groups, and no data row that says so (`subjects_by`, a set's
+  # own data with a row for each treatment): the Total's rows count them again, as its N would)
+  again <- ard[as.character(ard$analysis_id) %in% "BIGN" & as.character(ard$stat_name) %in% "N_twice", , drop = FALSE]
+  if (nrow(again) && !nrow(once) && is.character(total) && length(total) == 1L && !is.na(total) && nzchar(total) &&
+        has_total_rows(ard, as.character(again$variable)[1L])) {
+    n2 <- as.numeric(unlist(again$stat))[1L]
+    stop(sprintf(paste0("report %s: no Total column here: %d subject%s under several values of %s (the first: %s), and the ",
+                        "Total would count %s once for each; leave out total: true."),
+                 if ("output_id" %in% names(again)) as.character(again$output_id)[1L] else "", n2, if (n2 == 1) " stands" else "s stand",
+                 as.character(again$variable)[1L], as.character(again$stat_label)[1L], if (n2 == 1) "it" else "them"), call. = FALSE)
+  }
   # (several column variables, by: [TRT01A, SEX]: BIGN tabulates each; the
   # headings' N are the first one's groups -- the others' rows would add
   # the same subjects again, in the Total's sum)

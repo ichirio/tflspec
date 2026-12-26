@@ -237,6 +237,34 @@ test_that("SR1507: a Total over values stops when a subject has several treatmen
   expect_match(s$stop, says, fixed = TRUE)
 })
 
+test_that("SR1499: ADSL itself with a row for each treatment, no `subjects_by`: the groups count, a Total stops", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  d <- xo_study(withr::local_tempdir())
+  adsl <- haven::read_xpt(file.path(d, "adam", "adsl.xpt"))
+  adper <- haven::read_xpt(file.path(d, "adam", "adper.xpt"))
+  own <- setdiff(names(adsl), names(adper))
+  haven::write_xpt(cbind(adper, adsl[match(adper$USUBJID, adsl$USUBJID), own]), file.path(d, "adam", "adsl.xpt"))
+  two <- list(t_summary = "  categorical: [SEX]", t_dm_baseline = c("  continuous: ~", "  categorical: [SEX]"),
+              t_disposition = "  categorical: [EOTSTT, DCTREAS]", sample_dm_fn = XO_DM, sample_dm_rows = XO_DM)
+  says <- "report XO: no Total column here: 4 subjects stand under several values of TRTA (the first: S1)"
+  for (t in names(two)) {
+    l <- c("spec_version: 3", "kind: table", "label: Crossover", "template:", paste0("  name: tflspec_v1/", t), "  population: SAF",
+           "  by: [TRTA]", two[[t]])
+    x <- pg_run(d, c(l, "content: []"), "XO")
+    expect_null(x$stop, info = t)
+    row <- switch(t, t_dm_baseline = "Female", t_disposition = "COMPLETED", "F")
+    expect_identical(pg_row(x, row), if (t == "t_disposition") c("4 (80.0)", "3 (75.0)") else c("3 (60.0)", "2 (50.0)"), info = t)
+    y <- pg_run(d, c(l, XO_TOTAL, "content: []"), "XO")
+    expect_match(if (is.null(y$stop)) "a table" else y$stop, says, fixed = TRUE, info = t)
+  }
+  # an ordinary study's ARD has no such row
+  e <- .helpers_env()
+  a <- e$tag_ard(e$ard_or_none(adsl, cards::ard_tabulate, variables = SEX), "R", "BIGN")
+  expect_false("N_twice" %in% a$stat_name)
+  expect_null(attr(a, "tfl_twice"))
+})
+
 test_that("SR1507: one_category(): a subject's category under two treatments stops the Total only when it differs", {
   f <- .helpers_env()$one_category
   d <- data.frame(USUBJID = c("S1", "S2", "S1", "S2"), TRTA = c("A", "A", "B", "B"), SEX = c("F", "M", "F", "M"),
