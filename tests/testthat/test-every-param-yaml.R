@@ -106,7 +106,7 @@ ep_allow <- c(
   t_hierarchy.risk_diff_method = "newcombe is the one method: its only value is the default",
   t_disposition.analysis_ids = "a disposition counts categories: the ids are of t_summary's continuous variables",
   t_disposition.statistics = "a disposition counts categories: the statistics are of t_summary's continuous variables",
-  "f_rate_plot.sort=\"risk_diff\"" = "the default for a variable's values",
+  "f_rate_plot.sort_by=\"risk_diff\"" = "the default for a variable's values",
   f_rate_plot.risk_diff_method = "newcombe is the one method: its only value is the default",
   t_response.risk_diff_method = "newcombe is the one method: its only value is the default",
   t_event.risk_diff_method = "newcombe is the one method: its only value is the default"
