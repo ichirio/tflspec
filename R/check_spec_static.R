@@ -345,7 +345,7 @@
   do.call(rbind, out)
 }
 
-# plan_cells() keys that name nothing (SR1337 sweep, `contnuous:`): rtfreporter
+# plan_cells() keys that name nothing (spec 9-1-1-11, SR1526; `contnuous:`): rtfreporter
 # matches a key to an analysis variable, a stat group, an ARD context, a kind
 # (`continuous`, `categorical`) or `default`; a key that is none matches nothing, so its
 # cells are not made and no message says so (the run goes on; the whole

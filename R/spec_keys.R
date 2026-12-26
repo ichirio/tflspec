@@ -902,7 +902,7 @@
   invisible(y)
 }
 
-# ---- the maps a file may hold that its reader does not close (SR1337 sweep) ---
+# ---- the maps a file may hold that its reader does not close (spec 9-1-1-10, SR1525) ---
 #
 # Maps whose reader goes on with a key it does not take (a misspelt key is
 # read as data and its setting lost).  They are not closed at the read: a

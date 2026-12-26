@@ -1,3 +1,4 @@
+# Spec 9-1-1-10 (SR1525), plan_cells() keys 9-1-1-11 (SR1526).
 # Maps whose reader goes on with a key it does not take (SR1337 sweep): the one
 # table .closed_maps() in R/spec_keys.R, said by tfl_check_spec() and not at the
 # read.  Every key a reader reads is in its entry, taken from the readers' CODE
@@ -14,7 +15,7 @@ cm_entry <- function(file, path) {
   stop("no entry")
 }
 
-test_that("a param's keys: every key the readers read is in the table (SR1337)", {
+test_that("a param's keys: every key the readers read is in the table (SR1525)", {
   read <- keys_read_by(c(".arg_row", ".arg_values", ".arg_range", ".arg_names_key", ".arg_passes_to",
                          ".arg_placeholders", ".arg_columns"), "d")
   read <- c(read, keys_read_by(".arg_columns", "cd"))
@@ -24,14 +25,14 @@ test_that("a param's keys: every key the readers read is in the table (SR1337)",
   expect_true(all(c("ard_arg", "missing", "item_id", "only_with", "maps_to") %in% tflspec:::.closed_param_keys))
 })
 
-test_that("a derive entry takes its operation's options, from .tr_derive_ops (SR1337)", {
+test_that("a derive entry takes its operation's options, from .tr_derive_ops (SR1525)", {
   f <- tflspec:::.closed_derive_keys
   expect_setequal(f(list(`if` = "{x}", then = "a", `else` = "b"), "derive"), c("if", "then", "else", "is", "has"))
   expect_setequal(f(list(pairs = "{x}", key = "k", value = "v"), "derive"), c("pairs", "key", "value", "indent"))
   expect_null(f(list(zzz = 1), "derive"))
 })
 
-test_that("each entry says a wrong key at its level, with the near key and the keys it takes (SR1337)", {
+test_that("each entry says a wrong key at its level, with the near key and the keys it takes (SR1525)", {
   y <- yaml::yaml.load(paste(c(
     "params:", "  p: {type: string, defualt: a, input: text}",
     "derive:", "  d: {join: '{p}', sepp: ','}"), collapse = "\n"))
@@ -61,7 +62,7 @@ test_that("each entry says a wrong key at its level, with the near key and the k
   expect_identical(r$level, c("warning", "error"))
 })
 
-test_that("the study still opens: a wrong key in these maps is read, tfl_check_spec() says it (SR1337)", {
+test_that("the study still opens: a wrong key in these maps is read, tfl_check_spec() says it (SR1525)", {
   d <- file.path(withr::local_tempdir(), "study")
   dir.create(d)
   file.copy(test_path("fixtures", "programs-family", "study", "sample"), dirname(d), recursive = TRUE)
@@ -77,7 +78,7 @@ test_that("the study still opens: a wrong key in these maps is read, tfl_check_s
   expect_identical(unique(r$level[i]), "warning")
 })
 
-test_that("nothing shipped gives a finding: the series' templates, the samples and the fixtures (SR1337)", {
+test_that("nothing shipped gives a finding: the series' templates, the samples and the fixtures (SR1525)", {
   roots <- c(system.file("series", package = "tflspec"), system.file("extdata", package = "tflspec"),
              test_path("fixtures"))
   files <- unlist(lapply(roots[nzchar(roots)], list.files, "[.]ya?ml$", recursive = TRUE, full.names = TRUE))
@@ -112,7 +113,7 @@ cell_rows <- function(content_yaml, extra = character()) {
   tflspec:::.check_cell_key_rows(o, "T-1")
 }
 
-test_that("a plan_cells() key that names nothing is an error with the near name (SR1337)", {
+test_that("a plan_cells() key that names nothing is an error with the near name (SR1526)", {
   r <- cell_rows(c("  - plan_cells:", "      contnuous: {n: '{N}'}"))
   expect_identical(r$level, "error")
   expect_match(r$message, "names `contnuous`", fixed = TRUE)
@@ -121,7 +122,7 @@ test_that("a plan_cells() key that names nothing is an error with the near name 
   expect_match(r$message, "Did you mean `AGE`?", fixed = TRUE)
 })
 
-test_that("every kind of name the report knows is taken (SR1337)", {
+test_that("every kind of name the report knows is taken (SR1526)", {
   ok <- c("continuous", "categorical", "default", "AGE", "SEX", "TRT01A", "AGEX", "CONT", "tabulate", "hierarchical",
           "total_n", "dichotomous")
   for (k in ok) {
@@ -133,7 +134,7 @@ test_that("every kind of name the report knows is taken (SR1337)", {
   expect_null(cell_rows(c("  - plan_stat_groups: {orr: [n, p]}", "  - plan_cells:", "      orr: '{n}'")))
 })
 
-test_that("where the names cannot be known it is a warning, not an error (SR1337)", {
+test_that("where the names cannot be known it is a warning, not an error (SR1526)", {
   r <- cell_rows(c("  - plan_cells:", "      zzz: '{n}'"), c("  - id: OWN", "    method: custom", "    data: adsl"))
   expect_identical(r$level, "warning")
   expect_match(r$message, "an analysis is code", fixed = TRUE)
@@ -146,7 +147,7 @@ test_that("where the names cannot be known it is a warning, not an error (SR1337
   expect_identical(r$level, "warning")
 })
 
-test_that("a plan_append part's own plan_cells() is looked at too, and a template's (SR1337)", {
+test_that("a plan_append part's own plan_cells() is looked at too, and a template's (SR1526)", {
   r <- cell_rows(c("  - plan_append:", "      name: p", "      data: {source: ard}", "      content:",
                    "        - plan_cells:", "            contnuous: {n: '{N}'}"))
   expect_identical(r$level, "error")
@@ -156,7 +157,7 @@ test_that("a plan_append part's own plan_cells() is looked at too, and a templat
   expect_identical(NROW(r), 1L)
 })
 
-test_that("the sample's T-14-1-1: `contnuous:` is found (SR1337)", {
+test_that("the sample's T-14-1-1: `contnuous:` is found (SR1526)", {
   d <- file.path(withr::local_tempdir(), "sample")
   file.copy(test_path("fixtures", "programs-family", "study", "sample"), dirname(d), recursive = TRUE)
   f <- file.path(d, "spec", "outputs", "T-14-1-1.yml")
@@ -167,7 +168,7 @@ test_that("the sample's T-14-1-1: `contnuous:` is found (SR1337)", {
   expect_identical(unique(r$level[i]), "error")
 })
 
-test_that("no shipped report, sample or fixture gives a plan_cells() finding (SR1337)", {
+test_that("no shipped report, sample or fixture gives a plan_cells() finding (SR1526)", {
   roots <- test_path("fixtures", "programs-family", "study")
   got <- character()
   for (s in list.files(roots, full.names = TRUE)) {
