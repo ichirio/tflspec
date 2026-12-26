@@ -1,5 +1,5 @@
 # SR1476 (3-1-20): cont_label and min_group_rows, the arguments of the paging
-# card (plan_paginate_rows) in every table and listing template that has it;
+# card (plan_paginate_rows) in every template that keeps groups of rows together;
 # their defaults are the series' (`!series cont_label`, `!series min_group_rows`)
 # and the default report does not change.  The fictional sample study's data.
 
@@ -9,20 +9,31 @@ pa_templates <- function() {
   Filter(function(f) any(grepl("^\\s*-\\s+plan_paginate_rows:", readLines(f, warn = FALSE))), fs)
 }
 
-test_that("SR1476: every template with a plan_paginate_rows card has cont_label and min_group_rows, from the series", {
+# The listings that page without keeping groups of rows together: the two
+# arguments would change nothing there, so they have neither.  A listing that
+# pages by group one day leaves this list and gets both.
+pa_no_groups <- c("l_records", "t_listing_summary")
+
+test_that("SR1476: every template that keeps groups of rows together has cont_label and min_group_rows, from the series; the listings that do not, have neither", {
   fs <- pa_templates()
   expect_setequal(sub("[.]yml$", "", basename(fs)),
                   c("t_summary", "t_hierarchy", "t_event", "t_response", "t_survival", "t_by_visit",
                     "t_lab_shift_grade", "t_pk_conc", "t_listing_summary", "l_records"))
   for (f in fs) {
     x <- readLines(f, warn = FALSE)
-    expect_true(any(x == "    default: !series cont_label"), label = basename(f))
-    expect_true(any(x == "    default: !series min_group_rows"), label = basename(f))
-    # both reach the card: every plan_paginate_rows map that sets max_rows sets them too
+    nm <- sub("[.]yml$", "", basename(f))
+    has <- c(any(x == "    default: !series cont_label"), any(x == "    default: !series min_group_rows"))
     cards <- x[grepl("max_rows: \"[{]max_rows[}]\"", x)]
     expect_gt(length(cards), 0L)
-    expect_true(all(grepl("min_group_rows: \"[{]min_group_rows[}]\", cont_label: \"[{]cont_label[}]\"", cards)),
-                label = basename(f))
+    if (nm %in% pa_no_groups) {
+      expect_false(any(has), label = nm)
+      expect_false(any(grepl("min_group_rows|cont_label", x)), label = nm)
+    } else {
+      expect_true(all(has), label = nm)
+      # both reach the card: every plan_paginate_rows map that sets max_rows sets them too
+      expect_true(all(grepl("min_group_rows: \"[{]min_group_rows[}]\", cont_label: \"[{]cont_label[}]\"", cards)),
+                  label = nm)
+    }
   }
   v <- yaml::read_yaml(file.path(tfl_series_dir("tflspec_v1"), "series.yml"))
   expect_identical(v$values$cont_label, " (Cont.)")
@@ -42,7 +53,7 @@ pa_run <- function(d, id, extra = character()) {
 test_that("SR1476: over a page break the default report is the same with the defaults written out", {
   skip_if_not_installed("haven")
   d <- ep_study(withr::local_tempdir())
-  for (id in c("t_hierarchy", "t_by_visit", "t_pk_conc", "l_records")) {
+  for (id in c("t_hierarchy", "t_by_visit", "t_pk_conc")) {
     f <- file.path(d, "spec", "outputs", paste0("X-", id, ".yml"))
     x <- readLines(f)
     out <- function(extra) {
@@ -50,7 +61,7 @@ test_that("SR1476: over a page break the default report is the same with the def
       pa_run(d, paste0("X-", id), extra)
     }
     plain <- out("  max_rows: 6")
-    if (id != "l_records") expect_true(any(grepl("(Cont.)", plain, fixed = TRUE)), label = id)
+    expect_true(any(grepl("(Cont.)", plain, fixed = TRUE)), label = id)
     expect_identical(out(c("  max_rows: 6", "  cont_label: \" (Cont.)\"", "  min_group_rows: 2")), plain)
     writeLines(x, f)
   }
@@ -83,10 +94,6 @@ test_that("SR1476: cont_label is the text after a heading that goes on over a pa
   bv <- go("t_by_visit", "  max_rows: 6")
   expect_false(identical(go("t_by_visit", "  max_rows: 6", "  min_group_rows: 0"), bv))
   expect_false(identical(go("t_by_visit", "  max_rows: 6", "  min_group_rows: 6"), bv))
-  # a listing (l_records, t_listing_summary) pages without a group-aware split: the
-  # arguments are taken (the plan has them) and change nothing there
-  lr <- go("l_records", "  max_rows: 9")
-  expect_identical(go("l_records", "  max_rows: 9", "  cont_label: \" MORE\"", "  min_group_rows: 5"), lr)
 })
 
 test_that("SR1476: a wrong cont_label or min_group_rows stops with a message that names it", {
@@ -102,5 +109,5 @@ test_that("SR1476: a wrong cont_label or min_group_rows stops with a message tha
   expect_error(go("t_summary", "  min_group_rows: -1"), "`min_group_rows` must be a single non-negative whole number")
   expect_error(go("t_summary", "  min_group_rows: 1.5"), "`min_group_rows` must be a single non-negative whole number")
   expect_error(go("t_summary", "  cont_label: [a, b]"), "cont_label is one value")
-  expect_error(go("l_records", "  cont_label: 5"), "`cont_label` must be a single string")
+  expect_error(go("t_by_visit", "  cont_label: 5"), "`cont_label` must be a single string")
 })
