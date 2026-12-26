@@ -84,6 +84,7 @@ test_that("complete_hierarchy() counts a code list's values no subject has as 0,
 })
 
 test_that("complete_hierarchy() on its own: the Total column too, more than two levels", {
+  skip_if_not_installed("dplyr")
   skip_if_not_installed("cards")
   env <- new.env()
   eval(parse(text = tfl_helpers_code()), envir = env)

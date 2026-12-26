@@ -171,6 +171,7 @@ test_that("SR0598 tfl_example_adam() gives sample ADaM data", {
 })
 
 test_that("SR0603 the classes of the table print a summary", {
+  skip_if_not_installed("xml2")
   st <- tfl_read_study_spec(system.file("extdata", "spec-yaml", package = "tflspec"))
   objs <- list(
     tfl_code = structure(c("p <- ggplot(adsl, aes(AGE, TRTDURD))", "p <- p + geom_point()"),

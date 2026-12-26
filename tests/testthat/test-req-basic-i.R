@@ -102,6 +102,7 @@ test_that("SR0370 the generated ARD program makes cl_<variable> from the study's
 # ---- 2-4 ARD methods and statistics
 
 test_that("SR0384 the ARD methods, statistics, functions, arguments and model arguments are listed by functions", {
+  skip_if_not_installed("cards")
   expect_s3_class(tfl_ard_methods(), "data.frame")
   expect_s3_class(tfl_ard_statistics(), "data.frame")
   expect_s3_class(tfl_ard_functions(), "data.frame")
@@ -125,12 +126,14 @@ test_that("SR0386 tfl_ard_statistics() lists cards' statistics and tflspec's add
 })
 
 test_that("SR0387 tfl_ard_functions() lists the ARD functions that can be called", {
+  skip_if_not_installed("cards")
   f <- tfl_ard_functions()
   expect_true(all(c("cards::ard_summary", "cards::ard_tabulate") %in% f$call))
   expect_true(all(c("call", "label", "shape") %in% names(f)))
 })
 
 test_that("SR0388 tfl_ard_args() gives how each argument of an ARD function is filled", {
+  skip_if_not_installed("cards")
   a <- tfl_ard_args("cards::ard_summary")
   expect_true(all(c("data", "variables", "by") %in% a$arg))
   expect_true(all(c("arg", "default", "required", "kind", "hint") %in% names(a)))

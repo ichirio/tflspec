@@ -44,6 +44,7 @@ test_that("SR1271 a style's settings: no row, the bundled value; its row without
 })
 
 test_that("a style workbook reads back", {
+  skip_if_not_installed("writexl")
   f <- tempfile(fileext = ".xlsx")
   tfl_fig_style_template(f)
   s <- tfl_read_fig_style(f)
@@ -79,6 +80,7 @@ test_that("the helper script gives the standard's look and checks figures", {
 })
 
 test_that("tfl_km_risk() reads the table's ARD and checks it", {
+  skip_if_not_installed("survival")
   skip_if_not_installed("cardx")
   e <- new.env()
   eval(parse(text = tfl_fig_setup_code()), envir = e)

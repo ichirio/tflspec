@@ -24,6 +24,7 @@ amt_meta <- c(
   "    - {codelist: MEDDRA, dictionary: MedDRA, version: '26.0'}")
 
 test_that("adam_meta: rows of a define's tables, in its columns and classes", {
+  skip_if_not_installed("xml2")
   st <- tfl_read_study_spec(amt_study(amt_meta))
   m <- st$adam_meta
   expect_s3_class(m, "tfl_define")
@@ -88,6 +89,7 @@ test_that("codelists: the study's lists by name, not a layer's", {
 })
 
 test_that("a define read and adam_meta: written are the same tables", {
+  skip_if_not_installed("xml2")
   def <- tfl_read_define(system.file("extdata", "define", "define.xml", package = "tflspec"))
   v <- def$variables[!is.na(def$variables$codelist), c("dataset", "variable", "codelist")]
   cl <- def$codelists[def$codelists$codelist %in% v$codelist, c("codelist", "name", "value", "decode", "order")]

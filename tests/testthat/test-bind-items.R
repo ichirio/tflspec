@@ -53,6 +53,7 @@ test_that("bind_items() never loses a row", {
 })
 
 test_that("bind_items() stops on a statistic twice in one item", {
+  skip_if_not_installed("dplyr")
   e <- bi_env()
   twice <- dplyr::bind_rows(bi_dm(e), bi_dm(e))
   expect_error(e$bind_items(twice, bi_lab(e)),
@@ -63,6 +64,7 @@ test_that("bind_items() stops on a statistic twice in one item", {
 })
 
 test_that("bind_items(): a column a wrapper adds (pairwise) is part of the key", {
+  skip_if_not_installed("dplyr")
   e <- bi_env()
   dm <- bi_dm(e)
   a <- dm
@@ -77,6 +79,7 @@ test_that("bind_items(): a column a wrapper adds (pairwise) is part of the key",
 })
 
 test_that("bind_items() warns on the same statistic in two items, rows kept", {
+  skip_if_not_installed("cards")
   e <- bi_env()
   dm <- bi_dm(e)
   dm2 <- bi_dm(e, "DM2")
@@ -97,6 +100,7 @@ test_that("bind_items() warns on the same statistic in two items, rows kept", {
 })
 
 test_that("bind_items() warns when the same key has different values, rows kept", {
+  skip_if_not_installed("cards")
   e <- bi_env()
   dm <- bi_dm(e)
   dm2 <- e$tag_ard(cards::ard_tabulate(bi_data()[-1L, ], by = "ARM", variables = "SEX"),
