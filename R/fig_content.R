@@ -1158,7 +1158,7 @@ tfl_plot <- function(name, items = list(), from = "own", input = NULL, form = c(
       }
       lines <- if (length(layer_code)) {
         c(.fig_plus_chain("p", terms, p$input, joins),
-          unlist(lapply(layer_code, function(x) c(paste("#", x$label %||% "the layer's own code"), x$stmt))),
+          unlist(lapply(layer_code, function(x) c(.as_comment(x$label %||% "the layer's own code"), x$stmt))),
           sprintf("%s <- p", target))
       } else {
         .fig_plus_chain(target, terms, p$input, joins)

@@ -2160,7 +2160,7 @@
              list(.fmt_step(fmt, !is.null(fmt_fun))), ps$after, .relevel_step(x, r),
              list(.tag_step(r$analysis_id, pid)))
   # every analysis says its id above it; its label too when it has one
-  comment <- if (!is.na(r$label)) sprintf("# %s: %s", r$analysis_id, r$label) else
+  comment <- if (!is.na(r$label)) .as_comment(sprintf("%s: %s", r$analysis_id, r$label)) else
     sprintf("# %s", r$analysis_id)
   if (total) comment <- c(comment, "# (and the Total column: the same call without `by`)")
   if (identical(form, "subjects")) {
@@ -2479,8 +2479,8 @@
                             skip = if (stack && in_call) skip)),
              ps$after, .relevel_step(x, r), list(tag))
   lbl <- if (!is.na(r$label)) paste0(": ", r$label) else ""
-  c(sprintf("# %s%s (runs %s)", r$analysis_id, lbl,
-            paste(kids$analysis_id, collapse = ", ")),
+  c(.as_comment(sprintf("%s%s (runs %s)", r$analysis_id, lbl,
+                        paste(kids$analysis_id, collapse = ", "))),
     .data_pipe(name, node, data, steps))
 }
 
