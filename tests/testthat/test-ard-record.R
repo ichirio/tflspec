@@ -12,11 +12,11 @@ rec_study <- function() {
   writeLines("# user", file.path(d, "programs", "study_user.R"))
   writeLines("f <- function() 1", file.path(d, "spec", "series", "s1", "R", "f.R"))
   writeLines(c("settings:", "  adam_levels: none"), file.path(d, "study.yml"))
+  writeLines("rounding: sas", file.path(d, "spec", "options.yml"))
   saveRDS(data.frame(a = 1:10), file.path(d, "data", "adam", "adsl.rds"))
   d
 }
 rec_save <- function(d, id = "T-1", ard = data.frame(x = 1:3), definition = "def1", ...) {
-  withr::local_options(rtfreporter.rounding = "sas")
   suppressMessages(utils::capture.output(
     tfl_ard_save(ard, id, definition = definition,
                  sources = c(company = "programs/company_setup.R", setup = "programs/study_setup.R",
@@ -215,7 +215,7 @@ test_that("the definition is worked out from the spec files; a label changes not
   d <- withr::local_tempdir()
   file.copy(test_path("fixtures", "programs-family", "study", "sample"), d, recursive = TRUE)
   st <- file.path(d, "sample")
-  now <- .ard_rec_definition_now(st, "T-14-1-1")
+  now <- .ard_rec_definition_now(st, "T-14-1-1")[1L]
   expect_match(now, "^[0-9a-f]{32}$")
   suppressMessages(utils::capture.output(
     tfl_ard_save(data.frame(x = 1), "T-14-1-1", definition = now, dir = st, how = "run")))
@@ -230,4 +230,65 @@ test_that("the definition is worked out from the spec files; a label changes not
   chk <- tfl_ard_check("T-14-1-1", st)
   expect_identical(chk$status, "differs")
   expect_identical(chk$differs$item, "definition")
+})
+
+# the sample study as a study folder, with a record saved the way a program of
+# the app does: the definition without the rounding row, with adam_meta
+rec_sample <- function() {
+  d <- withr::local_tempdir(.local_envir = parent.frame())
+  file.copy(test_path("fixtures", "programs-family", "study", "sample"), d, recursive = TRUE)
+  file.path(d, "sample")
+}
+
+test_that("a record made with the definition the app's programs carry is the same, a rounding change is not", {
+  st <- rec_sample()
+  v <- .ard_rec_definition_now(st, "T-14-1-1")
+  expect_gte(length(v), 2L)
+  # (the app's program: without the rounding row, with adam_meta -- the second)
+  suppressMessages(utils::capture.output(
+    tfl_ard_save(data.frame(x = 1), "T-14-1-1", definition = v[2L], dir = st, how = "run")))
+  expect_identical(tfl_ard_check("T-14-1-1", st)$status, "same")
+  # the same record after a run of tflspec's own build: the current one
+  suppressMessages(utils::capture.output(
+    tfl_ard_save(data.frame(x = 1), "T-14-1-1", definition = v[1L], dir = st, how = "run")))
+  expect_identical(tfl_ard_check("T-14-1-1", st)$status, "same")
+  # the rounding alone (the record of the app's program again)
+  suppressMessages(utils::capture.output(
+    tfl_ard_save(data.frame(x = 1), "T-14-1-1", definition = v[2L], dir = st, how = "run")))
+  writeLines("rounding: r", file.path(st, "spec", "options.yml"))
+  chk <- tfl_ard_check("T-14-1-1", st)
+  expect_identical(chk$status, "differs")
+  expect_identical(chk$differs$item, "setting")
+  expect_identical(chk$differs$key, "rounding")
+})
+
+test_that("adam_meta: a label changes nothing, a code does", {
+  st <- rec_sample()
+  v <- .ard_rec_definition_now(st, "T-14-1-1")
+  suppressMessages(utils::capture.output(
+    tfl_ard_save(data.frame(x = 1), "T-14-1-1", definition = v[2L], dir = st, how = "run")))
+  rec <- tfl_ard_record("T-14-1-1", st)
+  expect_true(any(grepl("^adam_meta ", rec$key[rec$item == "setting"])))
+  f <- file.path(st, "spec", "defaults.yml")
+  x <- readLines(f)
+  from <- grep("^adam_meta:", x)
+  tail_of <- function(fun) {
+    r <- x
+    r[from:length(x)] <- fun(x[from:length(x)])
+    r
+  }
+  expect_true(any(grepl("decode", x)))
+  # a decode (the label) of a code
+  y <- tail_of(function(l) sub("(decode: *)['\"]?[^'\"]*['\"]?$", "\\1\"Another label\"", l))
+  expect_false(identical(x, y))
+  writeLines(y, f)
+  expect_identical(tfl_ard_check("T-14-1-1", st)$status, "same")
+  # a code: another value
+  z <- tail_of(function(l) sub("(value: *)['\"]?[A-Za-z0-9<>]+['\"]?$", "\\1\"ZZ9\"", l))
+  expect_false(identical(x, z))
+  writeLines(z, f)
+  chk <- tfl_ard_check("T-14-1-1", st)
+  expect_identical(chk$status, "differs")
+  expect_true("setting" %in% chk$differs$item)
+  expect_true(any(grepl("^adam_meta ", chk$differs$key)))
 })

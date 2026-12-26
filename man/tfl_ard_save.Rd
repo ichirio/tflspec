@@ -9,7 +9,7 @@ tfl_ard_save(
   output_id,
   definition = NA_character_,
   sources = getOption("tflspec.ard_sources"),
-  data = getOption("tflspec.ard_data"),
+  data = NULL,
   how = Sys.getenv("TFL_ARD_HOW", ""),
   dir = "."
 )
@@ -27,7 +27,9 @@ tfl_ard_save(
 
 \item{data}{The data files the ARD reads: a named character, the name the
 file's path as the study's catalog says it, the value where the file is
-now; default the option \code{tflspec.ard_data}.}
+now; default the study's catalog (\code{spec/data.yml}), each file where the
+run reads it (under the data root \code{run_paths.R} names, as an official run
+has it).}
 
 \item{how}{\code{"run"} (an official run), \code{"trial"} (a trial run), \code{"app"} (the
 app); default the environment variable \code{TFL_ARD_HOW}.  Any other value is
@@ -51,7 +53,7 @@ The record holds: the definition's fingerprint (\code{\link[=tfl_ard_spec_hash]{
 md5 of the report's ARD program when the ARD has no definition (its own
 program: its lines after the banner are the code), the study's setup files' md5s (\code{sources}), the md5
 of each R file of the series the setup sources, each data file's size, time
-and md5 (\code{data}), the packages and their versions, the study's settings,
+and md5 (\code{data}), the packages and their versions, the study's rounding and the codes adam_meta gives its variables (labels are no part of it),
 when it was built, its rows, its error, how it was made (\code{how}) and the
 ARD file's own size and md5.  A path in the study is kept relative to it,
 with \code{/}, so a study copied or moved is the same study.

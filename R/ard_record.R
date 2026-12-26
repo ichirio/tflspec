@@ -184,14 +184,26 @@
   tryCatch(as.character(utils::packageVersion(p)), error = function(e) "")
 }
 
-# The study's settings as its own files say them (study.yml's `settings:` and
-# `options:`): not what the process that wrote the record had set, which
-# another process could not know
+# The study's settings that change the numbers, as its own files say them
+# (not what the process that wrote the record had set, which another process
+# could not know): `rounding` (spec/options.yml), and for each variable that
+# adam_meta gives a code list (`adam_meta <dataset>.<variable> <list>`) the
+# list's codes in order; its labels are no part of it (2-3-6)
 .ard_rec_settings <- function(dir) {
-  f <- file.path(dir, "study.yml")
+  f <- file.path(dir, tfl_study_layout()[["spec"]], "options.yml")
   y <- if (file.exists(f)) tryCatch(yaml::read_yaml(f), error = function(e) NULL)
-  s <- list(settings = y$settings, options = y$options)
-  c(study_yml = if (is.null(y)) "" else .ard_rec_md5_text(yaml::as.yaml(s)))
+  out <- c(rounding = as.character(y$rounding %||% ""))
+  spec <- tryCatch(tfl_read_study_spec(dir), error = function(e) NULL)
+  meta <- if (!is.null(spec)) tryCatch(.adam_meta_used(spec), error = function(e) NULL)
+  if (!is.null(meta)) {
+    ln <- .adam_meta_hash_lines(meta, .study_catalog(spec)$dataset)
+    ln <- ln[ln != "adam_meta:"]
+    at <- regexpr(": ", ln, fixed = TRUE)
+    if (length(ln)) {
+      out <- c(out, stats::setNames(substring(ln, at + 2L), paste("adam_meta", substring(ln, 1L, at - 1L))))
+    }
+  }
+  out
 }
 
 # the md5 of a text (UTF-8 bytes)
@@ -238,7 +250,23 @@
     spec <- tfl_read_study_spec(dir)
     code <- tfl_ard_code(spec, output_id = id, save = TRUE, part = "body", dir = dir)
     m <- regmatches(code, regexpr("definition = \"[0-9a-f]{32}\"", code))
-    if (length(m)) sub("^definition = \"([0-9a-f]{32})\"$", "\\1", m[1L]) else NULL
+    if (!length(m)) return(NULL)
+    first <- sub("^definition = \"([0-9a-f]{32})\"$", "\\1", m[1L])
+    # the same definition as a program of the app has it: without the study's
+    # rounding row (the setup says it), and without its adam_meta too.  The
+    # two are items of the record of their own (.ard_rec_settings()), so a
+    # change of either is still seen
+    more <- tryCatch({
+    st <- .ard_spec_of_study(spec, output_id = id, asked = TRUE)
+    one <- function(s) tfl_ard_spec_hash(structure(s, class = "tfl_ard_spec"), id, dir = dir,
+                                         codelists = st$codelists)
+    a <- unclass(st$spec)
+    if (is.data.frame(a$study)) a$study <- a$study[!a$study$key %in% "rounding", , drop = FALSE]
+    b <- a
+    b$adam_meta <- NULL
+    c(one(a), one(b))
+    }, error = function(e) character())
+    unique(c(first, more))
   }, error = function(e) NULL)
 }
 
@@ -262,7 +290,7 @@
 #' md5 of the report's ARD program when the ARD has no definition (its own
 #' program: its lines after the banner are the code), the study's setup files' md5s (`sources`), the md5
 #' of each R file of the series the setup sources, each data file's size, time
-#' and md5 (`data`), the packages and their versions, the study's settings,
+#' and md5 (`data`), the packages and their versions, the study's rounding and the codes adam_meta gives its variables (labels are no part of it),
 #' when it was built, its rows, its error, how it was made (`how`) and the
 #' ARD file's own size and md5.  A path in the study is kept relative to it,
 #' with `/`, so a study copied or moved is the same study.
