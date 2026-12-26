@@ -90,8 +90,7 @@
 # the conditions joined as .tpl_and() does, each after a comment of whose it is
 .tpl_and_owned <- function(items, owner) {
   x <- vapply(vapply(items, .r_no_comments, ""), function(v) {
-    e <- tryCatch(str2lang(v), error = function(err) NULL)
-    if (is.call(e) && as.character(e[[1L]]) %in% c("|", "||")) sprintf("(%s)", v) else v
+    if (.r_needs_brackets(v)) sprintf("(%s)", v) else v
   }, "")
   owner[is.na(owner)] <- "the template"
   paste0(sprintf("# condition of %s\n%s", owner, x), collapse = " &\n")
@@ -109,7 +108,19 @@
   paste(trimws(lines, "right"), collapse = "\n")
 }
 
-# Conditions together (`&`), each in brackets when it is an "or"; NULL
+# Does a condition need brackets before it is joined with `&`?  By R's own
+# parse: yes when its top call binds less tightly than `&` (`|`, `||`, `~`,
+# `if`, `for`, `while`, `repeat`, `function`, an assignment, `?`), so what comes
+# after it would fall into it.  A comparison, `%in%`, `!`, a call, a name, a
+# bracket and `&` itself need none.  Text that does not parse is left as it is.
+.r_needs_brackets <- function(v) {
+  e <- tryCatch(str2lang(v), error = function(err) NULL)
+  is.call(e) && is.symbol(e[[1L]]) &&
+    as.character(e[[1L]]) %in% c("|", "||", "~", "if", "for", "while", "repeat", "function",
+                                 "<-", "<<-", "=", "->", "->>", ":=", "?")
+}
+
+# Conditions together (`&`), each in brackets when it needs them; NULL
 # when none
 .tpl_and <- function(...) {
   x <- vapply(Filter(function(v) length(v) && !is.na(v[1L]) && nzchar(v[1L]), list(...)),
@@ -118,10 +129,7 @@
   # or over the `)` the program writes after a single condition)
   x <- vapply(x, .r_no_comments, "")
   if (length(x) < 2L) return(if (length(x)) unname(x))
-  x <- vapply(x, function(v) {
-    e <- tryCatch(str2lang(v), error = function(err) NULL)
-    if (is.call(e) && as.character(e[[1L]]) %in% c("|", "||")) sprintf("(%s)", v) else v
-  }, "")
+  x <- vapply(x, function(v) if (.r_needs_brackets(v)) sprintf("(%s)", v) else v, "")
   paste(x, collapse = " & ")
 }
 

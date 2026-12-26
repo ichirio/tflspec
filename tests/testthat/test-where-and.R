@@ -177,3 +177,18 @@ test_that("SR0862 the one place: every form is the same list of items, a single 
   expect_identical(tflspec:::.where_flat("A == 1"), "A == 1")
   expect_true(is.na(tflspec:::.where_flat(list())))
 })
+
+test_that("SR0862 brackets by R's own parse: an item that binds less tightly than & is bracketed, the others are as they were", {
+  j <- function(...) as.character(unclass(tflspec:::.where_join(list(...))))
+  expect_identical(j("if (TRUE) A == 1 else TRUE", "B == 2"), "(if (TRUE) A == 1 else TRUE) & B == 2")
+  expect_identical(j("A == 1 | B == 2", "C == 3"), "(A == 1 | B == 2) & C == 3")
+  expect_identical(j("A == 1 || B == 2", "C == 3"), "(A == 1 || B == 2) & C == 3")
+  expect_identical(j("x ~ y", "C == 3"), "(x ~ y) & C == 3")
+  expect_identical(j("f <- function(z) z", "C == 3"), "(f <- function(z) z) & C == 3")
+  for (it in c("A == 1", "A %in% c(1, 2)", "!A", "!A == 1", "is.na(A)", "A", "(A | B)", "A & B", "A + 1 > 2"))
+    expect_identical(j(it, "C == 3"), paste0(it, " & C == 3"), info = it)
+  # (and what the program computes: the second condition is never in the else)
+  d <- data.frame(A = c(1, 1, 2), B = c(2, 3, 2))
+  txt <- j("if (TRUE) A == 1 else TRUE", "B == 2")
+  expect_identical(sum(eval(parse(text = txt), d)), 1L)
+})
