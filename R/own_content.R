@@ -179,7 +179,7 @@
       m <- regmatches(code, regexpr("definition = \"[^\"]*\"", code))
       if (length(m)) sub("^definition = \"(.*)\"$", "\\1", m[1L])
     }, error = function(e) NULL)
-    was <- tryCatch(utils::read.csv(rec, colClasses = "character")$definition[1L], error = function(e) NULL)
+    was <- tryCatch(.csv_read(rec, colClasses = "character")$definition[1L], error = function(e) NULL)
     if (length(now) && length(was) && identical(now, was)) {
       a <- tryCatch(readRDS(f), error = function(e) NULL)
       if (is.data.frame(a) && nrow(a)) return(a)
