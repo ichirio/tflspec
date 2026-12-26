@@ -262,6 +262,37 @@ test_that("SR1522: a difference of adjusted means without the subject in the mod
   }
 })
 
+test_that("SR1523: a test of independent groups on a subject's own treatments: the check warns and names the paired one", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  d <- xo_study(withr::local_tempdir())
+  rep1 <- function(id, method, more, where = "AVISIT == \"Week 1\"") writeLines(c(
+    "spec_version: 3", paste("id:", id), "kind: table", "label: Tests",
+    "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}",
+    "data:", "  - {id: adsl_sub, from: ADSL, population: SAF}",
+    paste0("  - {id: lb_sub, from: ADLB, subjects_in: adsl_sub, where: !r '", where, "'}"),
+    "analysis:", paste0("  - {id: TEST, label: Test, method: ", method, ", data: lb_sub, ", more, "}"),
+    "content:", "  - table_plan: {cols: [], rows: {level: variable_level}}"), file.path(d, "spec", "outputs", paste0(id, ".yml")))
+  g <- "by: [TRTA], variables: [CHG]"
+  rep1("T1", "ttest", g)
+  rep1("T2", "wilcox", g)
+  rep1("T3", "fisher", "by: [TRTA], variables: [ANRIND]")
+  rep1("T4", "logrank", "args: !r 'formula = survival::Surv(AVAL) ~ TRTA'")
+  rep1("T5", "kruskal", g)
+  # none: the paired one, the subject in the analysis, one treatment a subject in the data
+  rep1("U1", "paired_ttest", paste0(g, ", args: !r 'id = USUBJID'"))
+  rep1("U2", "cmh", "by: [TRTA], variables: [ANRIND], strata: [USUBJID]")
+  rep1("U3", "ttest", g, "(TRTA == \"Drug A\") == (USUBJID %in% c(\"S1\", \"S5\"))")
+  ck <- suppressMessages(suppressWarnings(tfl_check_spec(d)))
+  ck <- ck[grepl("as different subjects", ck$message), ]
+  expect_identical(ck$output_id, paste0("T", 1:5))
+  expect_identical(unique(ck$level), "warning")
+  expect_match(ck$message[1L], paste("TEST: method ttest takes the groups of TRTA as different subjects, and 4 subjects stand in",
+                                     "more than one of them (the first: S1)"), fixed = TRUE)
+  way <- c("paired_ttest (args: id = USUBJID)", "paired_wilcox", "mcnemar_long", "strata(USUBJID)", "with USUBJID in its formula")
+  for (i in 1:5) expect_match(ck$message[i], way[i], fixed = TRUE)
+})
+
 test_that("SR1507: a Total over values stops when a subject has several treatments, the Check says it before", {
   skip_on_cran()
   skip_if_not_installed("haven")
