@@ -18,7 +18,8 @@ Whether a report's content reads its ARD or records -- a data row: a
 listing's records, a records table's rows, a figure's data rows.
 }
 \examples{
-o <- tfl_output("L-1", "listing", template = NULL, data = list(source = "dataset", data = "adae_sub"),
+o <- tfl_output("L-1", "listing", template = NULL,
+                data = list(source = "dataset", data = "adae_sub"),
                 ard = list(analysis_data = list(list(id = "adae_sub", from = "ADAE"))))
 tfl_content_source(o)
 }
