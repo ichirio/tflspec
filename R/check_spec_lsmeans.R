@@ -20,9 +20,13 @@
     said <- function(level, e) rows[[length(rows) + 1L]] <<- .check_rows(
       output_id = r$output_id, part = "ard", item = paste("analysis", r$analysis_id), level = level, message = conditionMessage(e))
     h <- .helpers_env()[[m$fn]]
-    tryCatch(withCallingHandlers(
-      if (m$fn == "two_groups") h(df, m$group, r$analysis_id, subject = m$subject) else
-        h(df, m$group, m$others, r$analysis_id, subject = m$subject),
+    tryCatch(withCallingHandlers({
+      if (m$fn == "two_groups") h(df, m$group, r$analysis_id, subject = m$subject) else {
+        h(df, m$group, m$others, r$analysis_id)
+        # (lsmeans gives means and no difference: said here alone, the run goes on, SR1522)
+        if (!m$subject) .helpers_env()$means_apart(df, m$group, paste0(r$analysis_id, ": the model of the adjusted means"))
+      }
+    },
       warning = function(w) { said("warning", w); invokeRestart("muffleWarning") }), error = function(e) said("error", e))
   }
   do.call(rbind, rows)

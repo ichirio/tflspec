@@ -810,10 +810,10 @@ ard_adjusted_means <- function(data, formula, ref_group, compare = NULL, by = NU
   if (length(miss <- setdiff(compare, lv))) stop_("`compare`: %s has no record in the model; %s has: %s.", paste(miss, collapse = ", "), by, has)
   if (!length(compare)) stop_("no group to compare with %s: %s has no other.", ref_group, by)
   if (!mixed && !subject %in% vars) {
-    means_apart(used, by, "ard_adjusted_means()", paste(deparse(formula, width.cutoff = 500L), collapse = " "), ref_group, compare)
+    means_apart(used, by, "ard_adjusted_means(): the difference of the adjusted means", paste(deparse(formula, width.cutoff = 500L), collapse = " "), ref_group, compare)
   }
   # what the means average over or are taken at, said once
-  means_over(used, by, setdiff(all.vars(formula[[3L]]), c(by, visit)), "ard_adjusted_means()", weights, subject = TRUE)
+  means_over(used, by, setdiff(all.vars(formula[[3L]]), c(by, visit)), "ard_adjusted_means()", weights)
   tl <- attr(stats::terms(formula), "term.labels")
   with <- unique(unlist(lapply(tl[grepl(":", tl, fixed = TRUE)], function(t) {
     v <- all.vars(str2lang(t))
@@ -940,7 +940,7 @@ one_category <- function(data, id, by, vars, what = "The Total", within = NULL) 
 # Adjusted means of a linear model without the subject (its `formula` as text): a stop when a
 # subject stands under more than one of the groups compared (a crossover; `ref_group` with each of
 # `compare`, else all of them), as the interval and p-value of the difference would be wrong
-means_apart <- function(data, group, what, formula = NULL, ref_group = NULL, compare = NULL) {
+means_apart <- function(data, group, what = "The difference of the adjusted means", formula = NULL, ref_group = NULL, compare = NULL) {
   twice <- if (group %in% names(data)) subjects_twice(data, group)
   if (length(ref_group) && length(twice)) {
     id <- as.character(data[[intersect(c("USUBJID", "SUBJID"), names(data))[1L]]])
@@ -948,7 +948,7 @@ means_apart <- function(data, group, what, formula = NULL, ref_group = NULL, com
     twice <- Reduce(intersect, list(twice, id[g %in% ref_group], id[g %in% compare]))
   }
   if (length(twice)) {
-    .stop_apart(paste0(what, ": the difference of the adjusted means"), group, twice, "interval and p-value would be wrong", sprintf(
+    .stop_apart(what, group, twice, "interval and p-value would be wrong", sprintf(
       "Put the subject in the model with method: regression (args: formula = %s + USUBJID), or leave the comparison out.",
       if (is.null(formula)) paste("CHG ~", group) else formula))
   }
@@ -969,15 +969,14 @@ two_groups <- function(data, group, what = "lsmeans_diff", subject = FALSE) {
                         "two groups in the analysis's data."),
                  what, group, length(lv), paste(lv, collapse = ", "), group), call. = FALSE)
   }
-  if (!subject) means_apart(data, group, what)
+  if (!subject) means_apart(data, group, paste0(what, ": the difference of the adjusted means"))
   data
 }
 
 # The data of adjusted means (lsmeans), as they are, with a warning that
 # names the other factors of the model (`others`, those of its variables that
-# are not numbers): the means are averages over their levels.  `subject` as in two_groups().
-means_over <- function(data, group, others, what = "lsmeans", weights = "equal", subject = FALSE) {
-  if (!subject) means_apart(data, group, what)
+# are not numbers): the means are averages over their levels.
+means_over <- function(data, group, others, what = "lsmeans", weights = "equal") {
   for (v in intersect(others, names(data))) {
     x <- data[[v]]
     lv <- if (is.factor(x)) levels(droplevels(x)) else unique(as.character(x[!is.na(x)]))
