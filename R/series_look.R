@@ -312,7 +312,7 @@ tfl_series_look_from_sheets <- function(sheets, series_dir) {
   } else {
     lines <- c(lines, block)
   }
-  if (!identical(enc2utf8(lines), enc2utf8(old))) writeLines(enc2utf8(lines), f, useBytes = TRUE)
+  if (!identical(enc2utf8(lines), enc2utf8(old))) .write_utf8_lf(lines, f)
   f
 }
 
