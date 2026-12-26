@@ -400,20 +400,28 @@ test_that("SR1523: a test of independent groups on a subject's own treatments: t
   rep1("T5", "kruskal", g)
   lm1 <- function(f, m = "\"lm\"") paste0("args: !r 'formula = ", f, ", method = ", m, "'")
   rep1("T6", "regression", lm1("CHG ~ BASE + TRTA + AVISIT"))
+  glm1 <- function(rhs) paste0("args: !r 'formula = (AVAL > 45) ~ ", rhs, ", method = \"glm\", method.args = list(family = binomial)'")
+  rep1("T7", "regression", glm1("TRTA"))
   # none: the paired one, the subject in the analysis, one treatment a subject in the data
   rep1("U1", "paired_ttest", paste0(g, ", args: !r 'id = USUBJID'"))
   rep1("U2", "cmh", "by: [TRTA], variables: [ANRIND], strata: [USUBJID]")
   rep1("U3", "ttest", g, "(TRTA == \"Drug A\") == (USUBJID %in% c(\"S1\", \"S5\"))")
   rep1("U4", "regression", lm1("CHG ~ TRTA + BASE + USUBJID"))
+  rep1("U5", "regression", glm1("TRTA + USUBJID"))
   ck <- suppressMessages(suppressWarnings(tfl_check_spec(d)))
-  ck <- ck[grepl("as different subjects", ck$message), ]
-  expect_identical(ck$output_id, paste0("T", 1:6))
+  ck <- ck[grepl("as different subjects|as independent", ck$message), ]
+  expect_identical(ck$output_id, paste0("T", 1:7))
   expect_identical(unique(ck$level), "warning")
   expect_match(ck$message[1L], paste("TEST: method ttest takes the groups of TRTA as different subjects, and 4 subjects stand in",
                                      "more than one of them (the first: S1)"), fixed = TRUE)
   way <- c("paired_ttest (args: id = USUBJID)", "paired_wilcox", "mcnemar_long", "strata(USUBJID)", "with USUBJID in its formula",
            "method regression takes the groups of TRTA as different subjects")
   for (i in 1:6) expect_match(ck$message[i], way[i], fixed = TRUE)
+  expect_match(ck$message[6L], "A model with the subject has the pairs", fixed = TRUE)
+  # (glm: what it does, and no way named)
+  expect_match(ck$message[7L], paste("method regression with glm takes a subject's records in the groups of TRTA as independent, and",
+                                     "4 subjects stand in more than one of them"), fixed = TRUE)
+  expect_match(ck$message[7L], "its p-value or interval would be wrong\\.$")
 })
 
 test_that("SR1502: a listing's records stand under their own treatment (l_records)", {
