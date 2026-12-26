@@ -927,14 +927,16 @@ forest_hr <- function(ard, params = list(), codelists = NULL) {
   ref <- .forest_hr_ref(a, arm, sn, val, compare)
   arms <- setdiff(ref$arms, ref$ref)
   if (is.null(compare)) {
-    if (!length(arms)) stop("forest_hr(): the HR rows have no arm with an interval.", call. = FALSE)
+    if (!length(arms) || !ref$known) stop("forest_hr(): the HR rows have no arm with an interval.", call. = FALSE)
     compare <- arms
   } else if (!all(compare %in% arms)) {
     bad <- setdiff(compare, ref$arms)
     if (!length(bad)) bad <- ref$ref
-    stop(sprintf("forest_hr(): `compare` (%s) %s; one of %s.", paste(bad, collapse = ", "),
-                 if (identical(bad, ref$ref)) "is the reference arm" else "is not an arm of the HR rows",
-                 paste(arms, collapse = ", ")), call. = FALSE)
+    stop(sprintf("forest_hr(): `compare` (%s) %s%s.", paste(bad, collapse = ", "),
+                 # (records of the reference alone: the HR rows name no arm)
+                 if (!length(ref$arms)) "is the reference arm or not an arm of the HR rows" else
+                   if (identical(bad, ref$ref)) "is the reference arm" else "is not an arm of the HR rows",
+                 if (length(arms)) paste("; one of", paste(arms, collapse = ", ")) else ""), call. = FALSE)
   }
   comparison <- compare
   refs <- ref$ref
@@ -964,10 +966,11 @@ forest_hr <- function(ard, params = list(), codelists = NULL) {
   ref <- unique(arm[own & sn == "reference_row" & yes])
   if (!length(ref)) {
     has <- unique(arm[own & sn == "conf.low" & !is.na(val)])
-    if (!length(has)) return(list(arms = character(), ref = character()))
+    # (none has one: the first arm, `known` FALSE)
     ref <- setdiff(arms, has)
+    return(list(arms = arms, ref = utils::head(ref, 1L), known = length(has) > 0L))
   }
-  list(arms = arms, ref = utils::head(ref, 1L))
+  list(arms = arms, ref = ref[[1L]], known = TRUE)
 }
 
 # The rows of one comparison arm; its N is the pair's own: the arm's n_obs and

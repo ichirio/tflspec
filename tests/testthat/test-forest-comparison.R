@@ -189,6 +189,9 @@ test_that("SR1413 a control group with no event: every ratio is NE; an ARD that 
   a <- fc_ard()
   a <- a[a$stat_name != "reference_row", ]
   expect_identical(attributes(tflspec:::.forest_hr_rows(a))[c("comparison", "reference")], list(comparison = c("A", "B"), reference = "P"))
+  # (nor an interval anywhere: nothing says which one it is)
+  none <- suppressWarnings(fc_ard(fc_no_event("P")))
+  expect_error(tflspec:::.forest_hr_rows(none[none$stat_name != "reference_row", ]), "no arm with an interval")
   # another factor in the model: its levels are no arms, and not in the N
   m <- cardx::ard_regression(survival::coxph(survival::Surv(AVAL, CNSR == 0) ~ TRT + SEX, data = fc_data(120L, c("P", "A"))), exponentiate = TRUE)
   r <- tflspec:::.forest_hr_rows(m)
