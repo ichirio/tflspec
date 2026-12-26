@@ -118,10 +118,10 @@
     if (is.null(df)) return(NULL)
     row <- ad[match(id, ad$data_id), , drop = FALSE]
     # (a `then` that is only dplyr::mutate() changes columns, not who has how
-    # many records: not run here, not a reason to say nothing)
-    th <- cell(row, "then")
-    th <- th[!vapply(th, .only_mutate, NA)]
-    if (length(c(cell(row, "code"), th))) return(NULL)
+    # many records: not run here, not a reason to say nothing; so are the
+    # helpers of .nsub_passes)
+    th <- .nsub_then(cell(row, "then"))
+    if (length(cell(row, "code")) || is.null(th)) return(NULL)
     df <- .nsub_add(df, x, ad, id, unlist(lapply(cell(row, "add"), .split_bar)), subj, get_df)
     if (is.null(df)) return(NULL)
     df <- .nsub_derive(.n_keep(df, cell(row, "where")), cell(row, "derive"))
@@ -132,6 +132,11 @@
     if (length(dis)) {
       if (!all(dis %in% names(df))) return(NULL)
       df <- df[!duplicated(df[dis]), , drop = FALSE]
+    }
+    # (a record with no group is left out: drop_no_group())
+    for (g in th) {
+      if (!all(g %in% names(df))) return(NULL)
+      df <- df[Reduce(`&`, lapply(df[g], function(v) !is.na(v) & nzchar(as.character(v)))), , drop = FALSE]
     }
   }
   if (is.null(df)) return(NULL)
@@ -208,6 +213,37 @@
     "Check the subject variable, the group variables, the data row's where, and duplicates ",
     "in the data."), hit, tot, if (tot == 1L) "" else "s", ex, subj,
     if (length(g)) paste(g, collapse = ", ") else "none")
+}
+
+# The study helpers that give the data as they are, or stop
+.nsub_passes <- c("one_value_each", "one_record_each", "tfl_check_one_record")
+
+# A data row's `then`: the variables of each drop_no_group() in it, a list
+# (empty for steps that leave every record: dplyr::mutate(), .nsub_passes);
+# NULL when a step is any other
+.nsub_then <- function(then) {
+  out <- list()
+  for (code in then) {
+    if (.only_mutate(code)) next
+    e <- tryCatch(str2lang(code), error = function(err) NULL)
+    if (is.null(e)) return(NULL)
+    while (is.call(e)) {
+      fn <- paste(deparse(e[[1L]]), collapse = "")
+      a <- as.list(e)[-1L]
+      # (`x |> f(...)` reads as f(x, ...): the step before is the first argument)
+      before <- if (length(a) && is.call(a[[1L]]) && !nzchar((names(a) %||% "")[1L]) &&
+                      !identical(a[[1L]][[1L]], as.name("c"))) a[[1L]]
+      if (identical(fn, "drop_no_group")) {
+        g <- tryCatch(eval(a[[length(a)]], baseenv()), error = function(err) NULL)
+        if (!is.character(g)) return(NULL)
+        out <- c(out, list(g))
+      } else if (!fn %in% .nsub_passes) return(NULL)
+      e <- before
+    }
+    if (is.null(e) || is.name(e)) next
+    return(NULL)
+  }
+  out
 }
 
 # Is a step of a row's own R one call of dplyr::mutate() and nothing more
