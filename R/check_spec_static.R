@@ -355,6 +355,9 @@
 # is needed: the names the report writes (every name and word of its
 # analyses, data rows, data and the other cards) are the names it knows.
 .cell_key_fixed <- c("default", "continuous", "categorical")
+# the verbs whose `...` takes cell templates by name: the schema's dots that take `cell_rows()`
+# (plan_cells), not a branch on the verb's name (F12)
+.cell_fns <- function() names(Filter(function(s) grepl("call<cell_rows>", s$dots$type %||% "", fixed = TRUE), tfl_schema()))
 # the contexts the ARD may name (cards' contexts, rtfreporter's table, and the methods' names)
 .cell_key_contexts <- function() {
   c("attributes", "categorical", "continuous", "dichotomous", "hierarchical", "missing", "total_n",
@@ -382,7 +385,7 @@
   out <- list()
   for (it in if (is.list(content) && !inherits(content, "tfl_r")) content) {
     if (!is.list(it)) next
-    if (identical(it$fn, "plan_cells")) out[[length(out) + 1L]] <- list(it = it, part = NULL)
+    if (isTRUE(it$fn %in% .cell_fns())) out[[length(out) + 1L]] <- list(it = it, part = NULL)
     if (identical(it$fn, part_fn) && is.list(it$args$content)) {
       for (q in .cell_items(it$args$content, part_fn)) {
         out[[length(out) + 1L]] <- list(it = q$it, part = it)
@@ -432,7 +435,7 @@
     if (any(!own %in% names(tfl_schema()))) unknown <- "a card is the study's own function"
   }
   strip <- function(content) {
-    content <- Filter(function(i) !(is.list(i) && identical(i$fn, "plan_cells")), content)
+    content <- Filter(function(i) !(is.list(i) && isTRUE(i$fn %in% .cell_fns())), content)
     lapply(content, function(i) {
       if (is.list(i) && identical(i$fn, .spec_part$fn) && is.list(i$args$content)) i$args$content <- strip(i$args$content)
       i
@@ -454,11 +457,14 @@
 # a key with a `{param}` is the user's)
 .check_cell_key_template_rows <- function(y, file) {
   if (!is.list(y) || !is.list(y$content)) return(NULL)
+  cf <- .cell_fns()
+  has <- function(i) is.list(i) && any(names(i) %in% cf)
+  cells_of <- function(i) i[[intersect(names(i), cf)[1L]]]
   walk <- function(content) {
     out <- list()
     for (it in content) {
       if (!is.list(it)) next
-      if (!is.null(it[["plan_cells"]]) && is.list(it[["plan_cells"]])) out[[length(out) + 1L]] <- names(it[["plan_cells"]])
+      if (has(it) && is.list(cells_of(it))) out[[length(out) + 1L]] <- names(cells_of(it))
       pa <- it[[.spec_part$fn]]
       if (is.list(pa) && is.list(pa$content)) out <- c(out, walk(pa$content))
     }
@@ -467,7 +473,7 @@
   keysets <- walk(y$content)
   if (!length(keysets)) return(NULL)
   strip <- function(content) {
-    content <- Filter(function(i) !(is.list(i) && !is.null(i[["plan_cells"]])), content)
+    content <- Filter(function(i) !has(i), content)
     lapply(content, function(i) {
       pa <- if (is.list(i)) i[[.spec_part$fn]]
       if (is.list(pa) && is.list(pa$content)) i[[.spec_part$fn]]$content <- strip(pa$content)
