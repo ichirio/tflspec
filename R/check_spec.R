@@ -618,6 +618,8 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
   rows[[length(rows) + 1L]] <- .check_lsmeans_rows(study, adam, setdiff(ids, bad), get_df = get_df)
   # (and a group of the by variable the template leaves out of the output when it has no record, R/check_spec_group_gone.R)
   rows[[length(rows) + 1L]] <- .check_group_gone_rows(study, adam, setdiff(ids, bad), outs, get_df = get_df)
+  # (and a nested count's records with no value of one of its variables, R/check_spec_no_term.R)
+  rows[[length(rows) + 1L]] <- .check_no_term_rows(study, adam, setdiff(ids, bad), get_df = get_df)
   # (and a test of independent groups on a subject's own groups, R/check_spec_apart.R)
   rows[[length(rows) + 1L]] <- .check_apart_rows(study, adam, setdiff(ids, bad), get_df = get_df)
   # (and a column whose numeric partner is not one to one with it, which
