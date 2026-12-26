@@ -114,7 +114,9 @@ ep_allow <- c(
 
 # Values that stop with a message of their own, as they should
 ep_stops <- c(
-  "t_hierarchy.from=!unset" = "a row reads the data row rec_sub, whose dataset is the argument from; give from"
+  "t_hierarchy.from=!unset" = "a row reads the data row rec_sub, whose dataset is the argument from; give from",
+  # (the severity table's columns are worst_var's: an event count is the other layout)
+  "t_ae_sev_soc_pt.event_count=TRUE" = "event_count and worst_var are two layouts of the columns; give one of them"
 )
 
 # (t_lab_shift changes only t_shift's defaults: its params go with t_shift's partners, allowances and stops)
@@ -252,6 +254,19 @@ for (ep_nm in c("ep_with", "ep_allow", "ep_stops")) {
   ep_hit <- ep_obj[startsWith(names(ep_obj), "t_summary.")]
   names(ep_hit) <- sub("^t_summary[.]", "t_disposition.", names(ep_hit))
   assign(ep_nm, c(ep_obj, ep_hit))
+}
+
+# (t_ae_sev_soc_pt changes only t_hierarchy's defaults: its params go with t_hierarchy's partners, allowances and stops)
+for (ep_nm in c("ep_with", "ep_allow", "ep_stops")) {
+  ep_obj <- get(ep_nm)
+  ep_hit <- ep_obj[startsWith(names(ep_obj), "t_hierarchy.")]
+  names(ep_hit) <- sub("^t_hierarchy[.]", "t_ae_sev_soc_pt.", names(ep_hit))
+  assign(ep_nm, c(ep_obj, ep_hit))
+}
+# (the risk difference and the event count are other layouts of the columns than worst_var: they are tried with it unset)
+for (ep_k in c("ref_group", "compare", "risk_diff_method", "conf_level", "risk_diff_cell", "min_diff", "event_count_header")) {
+  ep_n <- paste0("t_ae_sev_soc_pt.", ep_k)
+  ep_with[[ep_n]] <- c(ep_with[[ep_n]], list(list("analysis", "worst_var", tfl_unset())))
 }
 
 test_that("every template in the package has a report here", {

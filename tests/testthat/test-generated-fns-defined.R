@@ -17,6 +17,7 @@
 # each argument set switches other parts on, so their calls are scanned too.
 gf_reports <- list(
   t_dm_baseline = list("table", list(continuous = list("AGE"), categorical = list("SEX"))),
+  t_ae_sev_soc_pt = list("table", list()),
   t_disposition = list("table", list(population = "SAF")),
   t_lab_shift = list("table", list(param = list("ALT"), where = tfl_r("AVISIT == \"WORST POST-BASELINE\""))),
   t_lab_shift_grade = list("table", list(param = list("ALT"), direction = "high")),
