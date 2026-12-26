@@ -433,7 +433,7 @@ tfl_combine_rtf <- function(spec, rtf_dir, set = NULL, output_file = NULL, overw
   if (isFALSE(ch)) return(NULL)
   r <- .series_resolve(list(page = o$page, label = o$label, tokens = o$tokens), ch$series,
                        ch$study, name, origin = "report")
-  lo <- structure(list(id = o$id, kind = o$kind, label = r$label %||% ch$tpl$label,
+  lo <- structure(list(id = o$id, kind = o$kind, label = r$label,
                        data = o$data, ard = o$ard, content = o$content, tokens = r$tokens,
                        page = .report_fold_page(.page_over(ch$tpl$page %||% list(), r$page))),
                   class = class(o))
