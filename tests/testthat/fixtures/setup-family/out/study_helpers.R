@@ -2249,11 +2249,23 @@ ard_hierarchical_worst <- function(data, variables, worst, denominator, id, by =
   }
   levs <- if (length(worst_levels)) as.character(worst_levels) else
     if (is.factor(x)) levels(x) else character()
-  odd <- setdiff(unique(val[!is.na(val)]), levs)
+  odd <- sort(setdiff(unique(val[!is.na(val)]), levs))
   if (length(odd)) {
-    stop("ard_hierarchical_worst(): ", w, " has values that are not its levels (",
-         paste(levs, collapse = ", "), "): ", paste(odd, collapse = ", "),
-         "; give every level in worst_levels.", call. = FALSE)
+    # (what the check says before the run, R/check_spec_worst.R: the same words)
+    n <- vapply(odd, function(o) sum(val == o, na.rm = TRUE), 0L)
+    own <- if (length(worst_levels)) "worst_levels" else "the code list's levels"
+    rec <- function(k) paste0(k, ifelse(k == 1L, " record", " records"))
+    stop("ard_hierarchical_worst(): worst_var ", w, ": ",
+         if (length(odd) == 1L) {
+           paste0(rec(n), " ", if (n == 1L) "has" else "have", " the level ", odd, ", which is not in ")
+         } else {
+           paste0(rec(sum(n)), " have levels that are not in ")
+         },
+         own, " (", paste(levs, collapse = ", "), ")",
+         if (length(odd) > 1L) paste0(": ", paste0(odd, " (", rec(n), ")", collapse = ", ")), "; ",
+         if (length(worst_levels)) "add " else "give worst_levels with ",
+         if (length(odd) == 1L) "the level" else "the levels",
+         if (length(worst_levels)) " to worst_levels" else " added", ".", call. = FALSE)
   }
   # (a record with no level counts only in a group: a subject no group has is not the table's)
   bycols <- intersect(by, names(data))
