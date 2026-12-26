@@ -83,6 +83,7 @@ sets \code{R_LIBS} for the child R it starts and puts it back.\tabular{lcll}{
    \code{tflspec.ard_args} \tab yes \tab unset: the built-in argument catalog \tab The company's hints for ARD function arguments. \cr
    \code{tflspec.ard_functions} \tab  \tab unset: the built-in function catalog \tab The company's rows of the ARD function catalog. \cr
    \code{tflspec.ard_passed_args} \tab  \tab unset: the built-in passed-argument catalog \tab The company's rows of the passed-argument catalog. \cr
+   \code{tflspec.ard_md5_max_mb} \tab  \tab unset: 200 \tab The size in MB up to which a data file's md5 is kept in an ARD's record; a bigger file is judged by its size and time. \cr
    \code{tflspec.ard_model_args} \tab  \tab unset: the built-in model-argument catalog \tab The company's rows of the model-argument catalog. \cr
    \code{tflspec.ard_sources} \tab  \tab unset: no source files recorded \tab The setup files an ARD is built with (written by the study's setup, read by \code{save_ard()}). \cr
    \code{tflspec.ggplot2_version} \tab yes \tab unset: the installed ggplot2's major.minor \tab The ggplot2 version the figure code targets. \cr
