@@ -1,109 +1,204 @@
-# A subject under several treatments, one after the other (`subject_from` a data
-# set with a row for each treatment, `subjects_by: [USUBJID, TRTA]`): every table
-# template of the series, on a study counted by hand (helper-crossover.R,
-# SR1499, SR1502).  A new template is in the loop by itself (xo_templates()): it
-# gets its cells here, or a line in `xo_not` that says why it can't be used so.
+# A subject under several treatments, one after the other (a crossover: `subject_from` a
+# data set with a row for each treatment, `subjects_by: [USUBJID, TRTA]`), in the templates
+# of the series.  The study and its counts by hand stand in helper-crossover.R.  Every
+# report is made twice, the second time with the records in the other order.
 
-# each template: its arguments, its records' data row and its cells (Drug A,
-# Drug B and, with `total: true`, the Total), all the rows of that label
-xo_reports <- list(
-  t_event = list(row = "rec_sub", args = c("  from: ADAE", "  total: true", "  events:", "    - {id: ANY, label: Any}",
-                                           "    - {id: SER, label: Serious, where: !r AESER == \"Y\"}"),
-                 cells = list(Any = c("2 (50.0)", "2 (66.7)", "3 (75.0)"), Serious = c("1 (25.0)", "0", "1 (25.0)"))),
-  t_hierarchy = list(row = "rec_sub", args = c("  hierarchy: [AEDECOD]", "  total: true"),
-                     cells = list(Headache = c("1 (25.0)", "1 (33.3)", "2 (50.0)"), Nausea = c("1 (25.0)", "1 (33.3)", "2 (50.0)"))),
-  t_by_visit = list(row = "rec_sub", args = c("  from: ADLB", "  population: SAF", "  param: [ALT]"),
-                    cells = list(n = c("4", "4", "3", "3"),
-                                 "Mean (SD)" = c("32.50 (12.583)", "7.50 (5.000)", "40.00 (26.458)", "20.00 (17.321)"))),
-  t_shift = list(row = "rec_sub", args = c("  from: ADLB", "  total: true"),
-                 cells = list(NORMAL = c("2 (50.0)", "1 (25.0)", "2 (66.7)", "1 (33.3)", "3 (75.0)", "2 (50.0)"))),
-  t_lab_shift_grade = list(row = "rec_sub", args = c("  param: [ALT]", "  direction: high"),
-                           cells = list("Not High" = c("1 (25.0)", "2 (50.0)", "0", "0", "0", "3 (75.0)",
-                                                       "1 (33.3)", "2 (66.7)", "0", "0", "0", "3 (100)"))),
-  t_survival = list(row = "adtte_sub", args = c("  population: SAF", "  param: OS"),
-                    cells = list("Median (95% CI)" = c("7.0 (5.0, NE)", "NE (4.0, NE)"), Events = c("2 (50.0)", "1 (33.3)"), Censored = c("2 (50.0)", "2 (66.7)"))),
-  t_pk_conc = list(row = "pc_sub", args = c("  population: SAF", "  across: ATPT"), cells = list(N = c("4", "3"))),
-  t_listing_summary = list(row = "rec_sub", args = c("  population: SAF", "  from: ADLB", "  across: PARAMCD"),
-                           cells = list(n = c("4", "3"), "Mean (SD)" = c("32.50 (12.583)", "40.00 (26.458)")))
+XO_TOTAL <- "  total: true"
+XO_WEEK1 <- "  where: !r AVISIT == \"Week 1\""
+XO_WORST <- c("  worst_var: AESEV", "  worst_levels: [MILD, MODERATE, SEVERE]")
+XO_EVENTS <- c("  events:", "    - {id: ANY, label: Any event}", "    - {id: SER, label: Serious, where: !r AESER == \"Y\"}",
+               "    - {id: HEA, label: Headache, where: !r AEDECOD == \"Headache\"}",
+               "    - {id: FEM, label: Women, where: !r SEX == \"F\", data: adsl_sub}")
+xo_h2 <- c("Drug A (N=5)", "Drug B (N=4)")
+xo_h3 <- c(xo_h2, "Total (N=5)")
+
+# One report: its template and arguments, the cells of its rows by their label (Drug A, Drug B,
+# the Total, the difference B minus A; its interval is Newcombe's, worked out by hand), the
+# headings, or the words it stops with; `row`, the data row its records are (NA: the subjects)
+xo_case <- function(template, args, ..., head = NULL, row = "rec_sub", stop = NULL) {
+  list(template = template, args = args, cells = list(...), head = head, row = row, stop = stop)
+}
+xo_cases <- list(
+  "t_event" = xo_case("t_event", c("  from: ADAE", XO_EVENTS), "Any event" = c("3 (60.0)", "3 (75.0)"),
+    Serious = c("2 (40.0)", "0"), Headache = c("1 (20.0)", "2 (50.0)"), Women = c("3 (60.0)", "2 (50.0)"),
+    head = xo_h2),
+  "t_event total" = xo_case("t_event", c("  from: ADAE", XO_TOTAL, XO_EVENTS),
+    "Any event" = c("3 (60.0)", "3 (75.0)", "4 (80.0)"), Serious = c("2 (40.0)", "0", "2 (40.0)"),
+    Headache = c("1 (20.0)", "2 (50.0)", "2 (40.0)"), Women = c("3 (60.0)", "2 (50.0)", "3 (60.0)"), head = xo_h3),
+  "t_event count" = xo_case("t_event", c("  from: ADAE", "  event_count: true", XO_EVENTS[-5]),
+    "Any event" = c("3 (60.0)", "4", "3 (75.0)", "5"), Serious = c("2 (40.0)", "2", "0", "0"),
+    Headache = c("1 (20.0)", "2", "2 (50.0)", "2"), head = xo_h2),
+  "t_event count total" = xo_case("t_event", c("  from: ADAE", "  event_count: true", XO_TOTAL, XO_EVENTS[-5]),
+    "Any event" = c("3 (60.0)", "4", "3 (75.0)", "5", "4 (80.0)", "9"),
+    Serious = c("2 (40.0)", "2", "0", "0", "2 (40.0)", "2"),
+    Headache = c("1 (20.0)", "2", "2 (50.0)", "2", "2 (40.0)", "4"), head = xo_h3),
+  "t_event diff" = xo_case("t_event", c("  from: ADAE", "  ref_group: Drug A", XO_EVENTS[-5]),
+    "Any event" = c("3 (60.0)", "3 (75.0)", "15.0 (-38.1, 57.2)"),
+    Serious = c("2 (40.0)", "0", "-40.0 (-76.9, 16.5)"), Headache = c("1 (20.0)", "2 (50.0)", "30.0 (-25.0, 68.6)"),
+    head = xo_h2),
+  "t_event diff total" = xo_case("t_event", c("  from: ADAE", "  ref_group: Drug A", XO_TOTAL, XO_EVENTS[-5]),
+    "Any event" = c("3 (60.0)", "3 (75.0)", "4 (80.0)", "15.0 (-38.1, 57.2)"),
+    Serious = c("2 (40.0)", "0", "2 (40.0)", "-40.0 (-76.9, 16.5)"), head = xo_h3),
+  "t_hierarchy" = xo_case("t_hierarchy", c("  hierarchy: [AEBODSYS, AEDECOD]"),
+    "Subjects with at least one event" = c("3 (60.0)", "3 (75.0)"), GASTRO = c("2 (40.0)", "2 (50.0)"),
+    Nausea = c("2 (40.0)", "1 (25.0)"), Vomiting = c("0", "1 (25.0)"), NERVOUS = c("1 (20.0)", "2 (50.0)"),
+    Headache = c("1 (20.0)", "2 (50.0)"), head = xo_h2),
+  "t_hierarchy total" = xo_case("t_hierarchy", c("  hierarchy: [AEBODSYS, AEDECOD]", XO_TOTAL),
+    "Subjects with at least one event" = c("3 (60.0)", "3 (75.0)", "4 (80.0)"),
+    GASTRO = c("2 (40.0)", "2 (50.0)", "4 (80.0)"), Nausea = c("2 (40.0)", "1 (25.0)", "3 (60.0)"),
+    Vomiting = c("0", "1 (25.0)", "1 (20.0)"), NERVOUS = c("1 (20.0)", "2 (50.0)", "2 (40.0)"),
+    Headache = c("1 (20.0)", "2 (50.0)", "2 (40.0)"), head = xo_h3),
+  "t_hierarchy count total" = xo_case("t_hierarchy",
+    c("  hierarchy: [AEBODSYS, AEDECOD]", "  event_count: true", XO_TOTAL),
+    "Subjects with at least one event" = c("3 (60.0)", "4", "3 (75.0)", "5", "4 (80.0)", "9"),
+    GASTRO = c("2 (40.0)", "2", "2 (50.0)", "3", "4 (80.0)", "5"),
+    Nausea = c("2 (40.0)", "2", "1 (25.0)", "2", "3 (60.0)", "4"),
+    Headache = c("1 (20.0)", "2", "2 (50.0)", "2", "2 (40.0)", "4"), head = xo_h3),
+  "t_hierarchy diff total" = xo_case("t_hierarchy",
+    c("  hierarchy: [AEBODSYS, AEDECOD]", "  ref_group: Drug A", XO_TOTAL),
+    "Subjects with at least one event" = c("3 (60.0)", "3 (75.0)", "4 (80.0)", "15.0 (-38.1, 57.2)"),
+    GASTRO = c("2 (40.0)", "2 (50.0)", "4 (80.0)", "10.0 (-40.9, 55.0)"),
+    Nausea = c("2 (40.0)", "1 (25.0)", "3 (60.0)", "-15.0 (-57.2, 38.1)"),
+    Vomiting = c("0", "1 (25.0)", "1 (20.0)", "25.0 (-23.0, 69.9)"), head = xo_h3),
+  "t_hierarchy min_pct total" = xo_case("t_hierarchy",
+    c("  hierarchy: [AEBODSYS, AEDECOD]", "  min_pct: 50", "  min_pct_in: total", XO_TOTAL),
+    Nausea = c("2 (40.0)", "1 (25.0)", "3 (60.0)"), GASTRO = c("2 (40.0)", "2 (50.0)", "4 (80.0)"),
+    Headache = character(), Vomiting = character(), head = xo_h3),
+  "t_hierarchy one level count total" = xo_case("t_hierarchy",
+    c("  hierarchy: [AEDECOD]", "  event_count: true", XO_TOTAL),
+    "Subjects with at least one event" = c("3 (60.0)", "4", "3 (75.0)", "5", "4 (80.0)", "9"),
+    Nausea = c("2 (40.0)", "2", "1 (25.0)", "2", "3 (60.0)", "4"),
+    Headache = c("1 (20.0)", "2", "2 (50.0)", "2", "2 (40.0)", "4"), head = xo_h3),
+  "t_hierarchy one level worst total" = xo_case("t_hierarchy", c("  hierarchy: [AEDECOD]", XO_WORST, XO_TOTAL),
+    "Subjects with at least one event" = c("1 (20.0)", "1 (20.0)", "1 (20.0)", "1 (25.0)", "1 (25.0)", "1 (25.0)",
+      "1 (20.0)", "1 (20.0)", "2 (40.0)"),
+    Headache = c("0", "0", "1 (20.0)", "1 (25.0)", "1 (25.0)", "0", "1 (20.0)", "0", "1 (20.0)"),
+    Nausea = c("1 (20.0)", "1 (20.0)", "0", "0", "0", "1 (25.0)", "1 (20.0)", "1 (20.0)", "1 (20.0)")),
+  "t_hierarchy worst" = xo_case("t_hierarchy", c("  hierarchy: [AEBODSYS, AEDECOD]", XO_WORST),
+    "Subjects with at least one event" = c("1 (20.0)", "1 (20.0)", "1 (20.0)", "1 (25.0)", "1 (25.0)", "1 (25.0)"),
+    GASTRO = c("1 (20.0)", "1 (20.0)", "0", "1 (25.0)", "0", "1 (25.0)"),
+    Headache = c("0", "0", "1 (20.0)", "1 (25.0)", "1 (25.0)", "0")),
+  "t_hierarchy worst total" = xo_case("t_hierarchy", c("  hierarchy: [AEBODSYS, AEDECOD]", XO_WORST, XO_TOTAL),
+    "Subjects with at least one event" = c("1 (20.0)", "1 (20.0)", "1 (20.0)", "1 (25.0)", "1 (25.0)", "1 (25.0)",
+      "1 (20.0)", "1 (20.0)", "2 (40.0)"),
+    GASTRO = c("1 (20.0)", "1 (20.0)", "0", "1 (25.0)", "0", "1 (25.0)", "2 (40.0)", "1 (20.0)", "1 (20.0)"),
+    Nausea = c("1 (20.0)", "1 (20.0)", "0", "0", "0", "1 (25.0)", "1 (20.0)", "1 (20.0)", "1 (20.0)"),
+    Headache = c("0", "0", "1 (20.0)", "1 (25.0)", "1 (25.0)", "0", "1 (20.0)", "0", "1 (20.0)"), head = xo_h3),
+  "t_by_visit" = xo_case("t_by_visit", c("  from: ADLB", "  population: SAF", "  param: [ALT]", XO_WEEK1),
+    n = c("5", "5", "4", "4"),
+    "Mean (SD)" = c("44.00 (13.416)", "14.00 (15.166)", "52.50 (25.000)", "20.00 (14.142)"),
+    Median = c("50.0", "10.0", "55.0", "25.0"), "Min, Max" = c("30, 60", "0, 30", "20, 80", "0, 30"), head = xo_h2),
+  "t_by_visit total" = xo_case("t_by_visit",
+    c("  from: ADLB", "  population: SAF", "  param: [ALT]", XO_WEEK1, XO_TOTAL),
+    stop = "a Total column of values isn't possible"),
+  "t_shift" = xo_case("t_shift", c("  from: ADLB", "  post_total: true", XO_WEEK1),
+    HIGH = c("1 (20.0)", "0", "1 (20.0)", "1 (25.0)", "0", "1 (25.0)"),
+    NORMAL = c("2 (40.0)", "2 (40.0)", "4 (80.0)", "2 (50.0)", "1 (25.0)", "3 (75.0)"),
+    Total = c("3 (60.0)", "2 (40.0)", "5 (100)", "3 (75.0)", "1 (25.0)", "4 (100)"), head = xo_h2),
+  "t_shift total" = xo_case("t_shift", c("  from: ADLB", "  post_total: true", XO_WEEK1, XO_TOTAL),
+    HIGH = c("1 (20.0)", "0", "1 (20.0)", "1 (25.0)", "0", "1 (25.0)", "1 (20.0)", "0", "1 (20.0)"),
+    NORMAL = c("2 (40.0)", "2 (40.0)", "4 (80.0)", "2 (50.0)", "1 (25.0)", "3 (75.0)", "3 (60.0)", "2 (40.0)", "4 (80.0)"),
+    Total = c("3 (60.0)", "2 (40.0)", "5 (100)", "3 (75.0)", "1 (25.0)", "4 (100)", "4 (80.0)", "2 (40.0)", "5 (100)"),
+    head = xo_h3),
+  "t_lab_shift" = xo_case("t_lab_shift", c("  param: [ALT]", XO_WEEK1), stop = "has several treatments"),
+  "t_lab_shift_grade" = xo_case("t_lab_shift_grade", c("  param: [ALT]", "  direction: high"),
+    "Not High" = c("1 (20.0)", "2 (40.0)", "1 (20.0)", "0", "0", "4 (80.0)", "1 (25.0)", "2 (50.0)", "0", "0", "0", "3 (75.0)"),
+    "1" = c("0", "1 (20.0)", "0", "0", "0", "1 (20.0)", "0", "0", "1 (25.0)", "0", "0", "1 (25.0)"),
+    Total = c("1 (20.0)", "3 (60.0)", "1 (20.0)", "0", "0", "5 (100)", "1 (25.0)", "2 (50.0)", "1 (25.0)", "0", "0", "4 (100)")),
+  "t_response" = xo_case("t_response", c("  population: SAF", "  param: BOR"), row = "adrs_sub",
+    stop = "has several treatments"),
+  "t_survival" = xo_case("t_survival", c("  population: SAF", "  param: OS", "  times: [6]"), row = "adtte_sub",
+    Events = c("3 (60.0)", "2 (50.0)"), Censored = c("2 (40.0)", "2 (50.0)"),
+    "Median (95% CI)" = c("9.0 (5.0, NE)", "6.0 (3.0, NE)"),
+    "6 months" = c("80.0 (20.4, 96.9)", "37.5 (1.1, 80.8)")),
+  "t_pk_conc" = xo_case("t_pk_conc", c("  population: SAF", "  across: ATPT"), row = "pc_sub", N = c("5", "4")),
+  "t_listing_summary" = xo_case("t_listing_summary",
+    c("  population: SAF", "  from: ADLB", "  across: PARAMCD", XO_WEEK1), n = c("5", "4"),
+    "Mean (SD)" = c("44.00 (13.416)", "52.50 (25.000)")),
+  "t_summary" = xo_case("t_summary", c("  population: SAF", "  continuous: [AGE]", "  categorical: [SEX]"),
+    row = NA, n = c("5", "4"), "Mean (SD)" = c("50.0 (15.81)", "45.0 (12.91)"), F = c("3 (60.0)", "2 (50.0)"),
+    M = c("2 (40.0)", "2 (50.0)")),
+  "t_summary total" = xo_case("t_summary", c("  population: SAF", "  categorical: [SEX]", XO_TOTAL), row = NA,
+    F = c("3 (60.0)", "2 (50.0)", "3 (60.0)"), M = c("2 (40.0)", "2 (50.0)", "2 (40.0)")),
+  "t_summary values total" = xo_case("t_summary", c("  population: SAF", "  continuous: [AGE]", XO_TOTAL), row = NA,
+    stop = "a Total column of values isn't possible"),
+  "t_dm_baseline" = xo_case("t_dm_baseline", c("  population: SAF", "  continuous: [AGE]", "  categorical: [SEX]"),
+    row = NA, n = c("5", "4"), Female = c("3 (60.0)", "2 (50.0)")),
+  "t_dm_baseline total" = xo_case("t_dm_baseline",
+    c("  population: SAF", "  continuous: ~", "  categorical: [SEX]", XO_TOTAL), row = NA,
+    Female = c("3 (60.0)", "2 (50.0)", "3 (60.0)"), Male = c("2 (40.0)", "2 (50.0)", "2 (40.0)")),
+  "t_disposition" = xo_case("t_disposition", c("  population: SAF", "  categorical: [EOTSTT, DCTREAS]"), row = NA,
+    COMPLETED = c("4 (80.0)", "3 (75.0)"), DISCONTINUED = c("1 (20.0)", "1 (25.0)"),
+    "ADVERSE EVENT" = c("1 (20.0)", "0"), "WITHDRAWAL BY SUBJECT" = c("0", "1 (25.0)"))
 )
 
-# the templates that take one record a subject: they stop, and say why
-xo_not <- c(t_lab_shift = "a subject has several treatments", t_response = "a subject has several treatments")
-
-xo_lines <- function(template, args, row) {
-  c("spec_version: 3", "kind: table", "label: Crossover", "template:", paste0("  name: tflspec_v1/", template),
-    "  subject_from: ADPER", "  by: [TRTA]", args, "data:", sprintf("  - {id: %s, subjects_by: [USUBJID, TRTA]}", row),
-    "content: []")
+xo_lines <- function(template, args, row, kind = "table") {
+  c("spec_version: 3", paste("kind:", kind), "label: Crossover", "template:", paste0("  name: tflspec_v1/", template),
+    if (!is.na(row)) "  subject_from: ADPER", "  by: [TRTA]", args, "data:",
+    if (is.na(row)) "  - {id: adsl_sub, from: ADPER}" else sprintf("  - {id: %s, subjects_by: [USUBJID, TRTA]}", row),
+    if (kind != "figure") "content: []")
 }
 
-test_that("SR1499 SR1502: a subject under two treatments, in every table template: a group by its own records, the Total once", {
+test_that("SR1499 SR1502 SR1507: crossover tables print the counts by hand, or stop, in any order of the records", {
   skip_on_cran()
-  skip_if_not_installed("haven")
-  expect_setequal(xo_templates(), c(names(xo_reports), names(xo_not)))
-  d <- xo_study(withr::local_tempdir())
-  for (t in names(xo_reports)) {
-    o <- xo_reports[[t]]
-    x <- pg_run(d, xo_lines(t, o$args, o$row), "XO")
-    expect_null(x$stop, info = t)
-    for (l in names(o$cells)) {
-      hit <- Filter(function(r) identical(r[1L], l), x$rows)
-      expect_identical(Filter(nzchar, gsub(" +", " ", unlist(lapply(hit, function(r) r[-1L])))), o$cells[[l]], info = paste(t, l))
+  for (p in c("haven", "ratesci")) skip_if_not_installed(p)
+  sq <- function(x) trimws(gsub(" +", " ", x))
+  for (reverse in c(FALSE, TRUE)) {
+    d <- xo_study(withr::local_tempdir(), reverse = reverse)
+    for (n in names(xo_cases)) {
+      o <- xo_cases[[n]]
+      info <- paste0(n, if (reverse) ", records reversed")
+      x <- pg_run(d, xo_lines(o$template, o$args, o$row), "XO")
+      if (!is.null(o$stop)) {
+        expect_match(if (is.null(x$stop)) "a table" else x$stop, o$stop, fixed = TRUE, info = info)
+        next
+      }
+      expect_null(x$stop, info = info)
+      for (l in names(o$cells)) {
+        hit <- Filter(function(r) identical(sq(r[1L]), l), x$rows)
+        got <- as.character(Filter(nzchar, sq(unlist(lapply(hit, function(r) r[-1L])))))
+        # (a page a group: the pages stand in the records' order)
+        if (reverse && o$template %in% c("t_pk_conc", "t_listing_summary")) got <- rev(got)
+        expect_identical(got, o$cells[[l]], info = paste(info, l))
+      }
+      all <- sub(" n \\(%\\)$", "", sq(unlist(x$rows)))
+      for (h in o$head) expect_true(any(startsWith(all, h)), info = paste(info, h))
     }
-    if ("  total: true" %in% o$args) {
-      expect_true(any(grepl("Total (N=4)", gsub(" +", " ", unlist(x$rows)), fixed = TRUE)), info = t)
-    }
-  }
-  # those that take one record a subject say so
-  for (t in c("t_lab_shift", "t_response")) {
-    a <- if (t == "t_response") c("  population: SAF", "  param: BOR") else "  param: [ALT]"
-    expect_match(pg_run(d, xo_lines(t, a, if (t == "t_response") "adrs_sub" else "rec_sub"), "XO")$stop,
-                 xo_not[[t]], info = t)
   }
 })
 
-test_that("SR1502 SR1484: the differences from a control group are of each group's own subjects (t_event, f_rate_plot)", {
+test_that("SR1499: every table template of the series that takes `by` and `subject_from` has its crossover cases", {
+  takes <- vapply(xo_templates(), function(t)
+    all(c("by", "subject_from") %in% tfl_arg_defs(template = paste0("tflspec_v1/", t))$name), NA)
+  tables <- grep("^t_", names(takes)[takes], value = TRUE)
+  expect_identical(setdiff(tables, vapply(xo_cases, function(o) o$template, "")), character())
+})
+
+test_that("SR1502 SR1484: f_rate_plot: each group's own subjects, by a variable and by conditions", {
   skip_on_cran()
   for (p in c("haven", "ratesci")) skip_if_not_installed(p)
   d <- xo_study(withr::local_tempdir())
-  # (B minus A by hand, Newcombe's interval: 2/3 - 2/4, 0/3 - 1/4)
-  x <- pg_run(d, xo_lines("t_event", c(xo_reports$t_event$args[-2L], "  ref_group: Drug A"), "rec_sub"), "XO")
-  expect_identical(pg_row(x, "Any"), c("2 (50.0)", "2 (66.7)", "16.7 (-41.1, 61.0)"))
-  expect_identical(pg_row(x, "Serious"), c("1 (25.0)", "0", "-25.0 (-69.9, 34.8)"))
-  # the figure's numbers, from its ARD: rows by a variable, and rows by conditions
-  for (rows in list("  row_var: AEDECOD", xo_reports$t_event$args[-(1:2)])) {
-    l <- sub("^kind: table", "kind: figure", xo_lines("f_rate_plot", c("  from: ADAE", "  population: SAF", rows, "  ref_group: Drug A"), "rec_sub"))
+  for (rows in list("  row_var: AEDECOD", XO_EVENTS[1:3])) {
     f <- file.path(d, "spec", "outputs", "XO.yml")
-    writeLines(c("id: XO", l[l != "content: []"]), f)
-    a <- as.data.frame(suppressMessages(suppressWarnings(tfl_build_ard(tfl_read_study_spec(d), dir = d, output_id = "XO", save = FALSE))))
+    writeLines(c("id: XO", xo_lines("f_rate_plot", c("  from: ADAE", "  population: SAF", rows, "  ref_group: Drug A"), "rec_sub", "figure")), f)
+    a <- tfl_build_ard(tfl_read_study_spec(d), dir = d, output_id = "XO", save = FALSE)
+    a <- as.data.frame(suppressMessages(suppressWarnings(a)))
     n <- a[a$stat_name %in% "n" & a$analysis_id %in% c("RATE", "ANY", "SER") & !vapply(a$group1_level, is.null, NA), ]
     got <- tapply(unlist(n$stat), paste(unlist(n$group1_level), vapply(seq_len(nrow(n)), function(i)
       if (n$analysis_id[i] == "RATE") as.character(unlist(n$variable_level[i])) else n$analysis_id[i], "")), sum)
-    want <- if (length(rows) == 1L) c("Drug A Headache" = 1, "Drug A Nausea" = 1, "Drug B Headache" = 1, "Drug B Nausea" = 1) else
-      c("Drug A ANY" = 2, "Drug A SER" = 1, "Drug B ANY" = 2, "Drug B SER" = 0)
+    want <- if (length(rows) == 1L) c("Drug A Headache" = 1, "Drug A Nausea" = 2, "Drug A Vomiting" = 0, "Drug B Headache" = 2,
+                                      "Drug B Nausea" = 1, "Drug B Vomiting" = 1) else
+      c("Drug A ANY" = 3, "Drug A SER" = 2, "Drug B ANY" = 3, "Drug B SER" = 0)
     expect_equal(c(got)[names(want)], want)
   }
-})
-
-test_that("SR1499 SR1502: t_summary on the subjects' treatments: each group's subjects, the Total each once", {
-  skip_on_cran()
-  skip_if_not_installed("haven")
-  d <- xo_study(withr::local_tempdir())
-  l <- function(...) c("spec_version: 3", "kind: table", "label: Crossover", "template:", "  name: tflspec_v1/t_summary",
-                       "  by: [TRTA]", "  population: SAF", ..., "data:", "  - {id: adsl_sub, from: ADPER}", "content: []")
-  x <- pg_run(d, l("  categorical: [SEX]", "  total: true"), "XO")
-  expect_identical(pg_row(x, "F"), c("2 (50.0)", "2 (66.7)", "2 (50.0)"))
-  expect_identical(pg_row(x, "M"), c("2 (50.0)", "1 (33.3)", "2 (50.0)"))
-  expect_true(any(grepl("(N=4)", unlist(x$rows), fixed = TRUE)))
-  y <- pg_run(d, l("  continuous: [AGE]", "  categorical: [SEX]"), "XO")
-  expect_identical(pg_row(y, "n"), c("4", "3"))
 })
 
 test_that("SR1507: a Total over values stops when a subject has several treatments, the Check says it before", {
   skip_on_cran()
   skip_if_not_installed("haven")
   d <- xo_study(withr::local_tempdir())
-  says <- "a Total column of values isn't possible here: 3 subjects have values under several groups of TRTA"
-  l <- xo_lines("t_by_visit", c(xo_reports$t_by_visit$args, "  total: true"), "rec_sub")
+  says <- "a Total column of values isn't possible here: 4 subjects have values under several groups of TRTA"
+  l <- xo_lines("t_by_visit", c("  from: ADLB", "  population: SAF", "  param: [ALT]", XO_WEEK1, XO_TOTAL), "rec_sub")
   expect_match(pg_run(d, l, "XO")$stop, says, fixed = TRUE)
   writeLines(c("id: XO", l), file.path(d, "spec", "outputs", "XO.yml"))
   ck <- suppressMessages(suppressWarnings(tfl_check_spec(d)))
@@ -119,7 +214,7 @@ test_that("SR1499: one row a subject: the program has no step of a subject under
   d <- xo_study(withr::local_tempdir())
   f <- file.path(d, "spec", "outputs", "XO.yml")
   writeLines(c("id: XO", sub("ADPER", "ADSL", sub("TRTA\\]$", "TRT01A]", sub("^  - .*$", "  - {id: rec_sub, subjects_by: [STUDYID, USUBJID]}",
-             xo_lines("t_event", xo_reports$t_event$args, "rec_sub"))))), f)
+             xo_lines("t_event", c("  from: ADAE", XO_TOTAL, XO_EVENTS), "rec_sub"))))), f)
   p <- paste(suppressMessages(suppressWarnings(tfl_ard_code(tfl_read_study_spec(d), output_id = "XO", save = FALSE))), collapse = "\n")
   expect_no_match(p, "total_n_once|first_group|paste\\(USUBJID|distinct\\(")
 })
