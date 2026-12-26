@@ -388,7 +388,14 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
   }
   # an argument the installed function does not have: said now, with the
   # version, rather than by the program when it runs
-  w <- c(.ard_args_unknown(x), .strat_ci_problems(x), .den_population_warnings(x),
+  # (SR0259: its own warning, of its own class, so that tfl_check_spec() keeps
+  # its level -- a warning -- and the other findings are notes)
+  k <- .ard_args_unknown(x)
+  if (length(k)) {
+    warning(structure(class = c("tflspec_ard_arg_warning", "warning", "condition"),
+                      list(message = paste(k, collapse = "\n  "), call = NULL)))
+  }
+  w <- c(.strat_ci_problems(x), .den_population_warnings(x),
          .arrange_distinct_warnings(x),
          if (blank_notes) .blank_text_notes(x))
   if (length(w)) warning(paste(w, collapse = "\n  "), call. = FALSE)
@@ -418,10 +425,24 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
     d$data_id[i], gsub("\\s*\\|\\s*", ", ", d$distinct[i]))
 }
 
+# "(none)", what a sheet has for a key's `!unset`: the key left out (its
+# argument definition says `unset: omit`), so blank, whatever the column.
+# `but`: the columns whose "(none)" says more (`by`: no columns, said so)
+.none_left_out <- function(d, but = character()) {
+  if (!is.data.frame(d)) return(d)
+  for (cn in setdiff(names(d), but)) {
+    none <- vapply(d[[cn]], function(v) is.character(v) && length(v) == 1L && trimws(v) %in% "(none)", NA)
+    if (any(none)) d[[cn]][none] <- NA
+  }
+  d
+}
+
 # The sheets as tfl_ard_spec() reads them: the analysis data in shape (none,
 # written before it was added: empty), a column a definition does not have
 # yet (written before it was added) blank
 .ard_spec_shaped <- function(x) {
+  # (before the default below: `subjects_in: !unset` is a row without it)
+  x$analysis_data <- .none_left_out(x$analysis_data)
   # (a records row with no `subjects_in` keeps the subjects of the report's
   # subject-level row adsl_sub, above it -- spec 1-10-3-1 SR0237; a report
   # with none above it: every subject, no error.  Once: shaped, `none` is
@@ -432,11 +453,9 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
   }
   attr(x, "tflspec_subjects_in") <- TRUE
   x$analysis_data <- .adata_sheet(x)
-  # `by` "(none)": no columns, said so (.by_needed_problems()); for the
-  # program, no by
-  if (is.data.frame(x$analyses) && !is.null(x$analyses$by)) {
-    x$analyses$by[trimws(x$analyses$by) %in% "(none)"] <- NA_character_
-  }
+  # (`by` "(none)": no columns, said so -- .by_needed_problems() reads it
+  # before this)
+  x$analyses <- .none_left_out(x$analyses)
   # (a definition without condition-defined groups: none; a row of blanks
   # is no level)
   g <- x$groups
@@ -2135,8 +2154,8 @@ tfl_ard_data_names <- function(spec, output_id = NULL, codelists = NULL) {
     # (a value or a model: not in the ARD, the table's columns do not read it)
     if (.item_type(a[i, ]) != "ard") next
     if (.item_calls_by(a, ards, i)) next
-    cols <- trimws(strsplit(tables$cols[k], "[,|]")[[1L]])
-    cols <- cols[nzchar(cols)]
+    cols <- .table_group_cols(tables$cols[k])
+    if (!length(cols)) next
     v <- .split_bar(a$variables[i])
     if (length(v) && all(v %in% cols)) next
     # (the study's N: no by)
@@ -2169,6 +2188,8 @@ tfl_ard_data_names <- function(spec, output_id = NULL, codelists = NULL) {
 # checks it empty); NA when the function is not known (not installed, R
 # code).
 .method_takes_by <- function(m) {
+  # (a study helper: its groups are its model's, its `by` a name among its args)
+  if (!is.null(.study_helper(.method_call(m)))) return(FALSE)
   f <- .method_fun(m)
   if (is.null(f)) return(NA)
   has <- function(f) any(c("by", ".by") %in% names(formals(f)))

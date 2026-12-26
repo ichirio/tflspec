@@ -57,7 +57,9 @@
 .needs_check_rows <- function(output, output_id) {
   txt <- unlist(rapply(list(output$ard$analyses, output$ard$analysis_data, output$content),
                        function(v) as.character(unclass(v)), classes = c("character", "tfl_r"), how = "unlist"))
-  txt <- unique(txt[grepl("(", txt, fixed = TRUE)])
+  # (a method that is such a function itself: adjusted_means)
+  m <- unlist(lapply(output$ard$analyses, function(a) if (is.character(a$method)) .method_call(a$method[1L])))
+  txt <- unique(c(txt[grepl("(", txt, fixed = TRUE)], sprintf("%s()", m[!grepl("^\\(", m)])))
   d <- unique(do.call(rbind, lapply(txt, .needs_of)))
   if (is.null(d)) return(NULL)
   d <- d[!vapply(d$package, .needs_installed, NA), , drop = FALSE]

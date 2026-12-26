@@ -334,10 +334,13 @@
         "analysis %s: its denominator %s has %s, a column its calls count by besides the groups (%s), ",
         "so each percentage is of the subjects with the same %s, not of the group's. For the percent of ",
         "the subjects of %s, name a data row of its own, one record a subject%s: ",
-        "`{id: <name>, from: %s, distinct: [%s]}`"),
+        "`{id: <name>, from: %s, distinct: [%s]}`%s"),
         a[["id"]] %||% "?", d, paste(split, collapse = ", "),
         paste(c(groups, if (!length(groups)) "none"), collapse = ", "), paste(split, collapse = ", "), d,
-        if (length(per)) paste0(" and ", paste(per, collapse = ", ")) else "", d, keys))
+        if (length(per)) paste0(" and ", paste(per, collapse = ", ")) else "", d, keys,
+        if ("PARAMCD" %in% groups) {
+          ". For a laboratory shift, t_lab_shift or t_lab_shift_grade do this themselves"
+        } else ""))
   }
   do.call(rbind, out)
 }

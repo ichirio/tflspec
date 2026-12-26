@@ -305,7 +305,7 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
         lab <- unlist(o$label)
         if (!length(lab) || all(is.na(lab) | !nzchar(trimws(as.character(lab))))) {
           add(output_id = o$id, part = "report", item = "label", level = "error",
-              message = "the report has no `label:`: every report has one (its title, {OUTPUT_TITLE}).")
+              message = .no_label_text)
         }
       }
     }
@@ -432,10 +432,15 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
           NULL
         }),
         warning = function(w) {
+          # (an argument the installed cards / cardx function does not have, or
+          # of the wrong kind, SR0259, K21: a warning -- the program stops, or
+          # the name goes through `...` and a wrong number is made quietly;
+          # the other findings of the read are notes)
+          lv <- if (inherits(w, "tflspec_ard_arg_warning")) "warning" else "note"
           for (m in strsplit(conditionMessage(w), "\n  ", fixed = TRUE)[[1L]]) {
             at <- regmatches(m, regexec("^([^ ]+) / ([^:]+): ", m))[[1L]]
             add(output_id = if (length(at)) at[2L] else id, part = "ard",
-                item = if (length(at)) at[3L] else "", level = "note",
+                item = if (length(at)) at[3L] else "", level = lv,
                 message = if (length(at)) substring(m, nchar(at[1L]) + 1L) else m)
           }
           invokeRestart("muffleWarning")
@@ -607,6 +612,8 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
   rows[[length(rows) + 1L]] <- .check_nest_rows(study, adam, setdiff(ids, bad), get_df = get_df)
   # (and a data row's subjects_by, a column of both data, R/check_spec_subjects_by.R)
   rows[[length(rows) + 1L]] <- .check_subjects_by_rows(study, adam, setdiff(ids, bad), get_df = get_df)
+  # (and the groups and the other factors of adjusted means, R/check_spec_lsmeans.R)
+  rows[[length(rows) + 1L]] <- .check_lsmeans_rows(study, adam, setdiff(ids, bad), get_df = get_df)
   # (and a column whose numeric partner is not one to one with it, which
   # order_levels() then leaves in today's order, R/check_spec_partner.R)
   rows[[length(rows) + 1L]] <- .check_partner_rows(study, adam, setdiff(ids, bad), get_df = get_df)
@@ -844,14 +851,18 @@ tfl_check_fix_text <- function(problems, language = "en", output_id = NULL) {
     if (!nrow(p)) next
     where <- ifelse(nzchar(p$item), paste0(p$part, ", ", p$item), p$part)
     items <- sprintf("- %s (%s): %s", toupper(p$level), where, p$message)
+    # (a draft with warnings only is not refused)
+    refused <- any(p$level %in% "error")
     txt <- if (ja) c(
-      sprintf("\u4e0b\u66f8\u304d `%s`\uff08%s\uff09\u3092\u76f4\u3057\u3066\u304f\u3060\u3055\u3044\u3002\u691c\u67fb\u3067\u53d7\u3051\u4ed8\u3051\u3089\u308c\u307e\u305b\u3093\u3067\u3057\u305f\u3002", file, id),
+      sprintf("\u4e0b\u66f8\u304d `%s`\uff08%s\uff09\u3092\u76f4\u3057\u3066\u304f\u3060\u3055\u3044\u3002%s", file, id,
+              if (refused) "\u691c\u67fb\u3067\u53d7\u3051\u4ed8\u3051\u3089\u308c\u307e\u305b\u3093\u3067\u3057\u305f\u3002" else
+                "\u30c1\u30a7\u30c3\u30af\u3067\u6b21\u306e\u3053\u3068\u304c\u898b\u3064\u304b\u308a\u307e\u3057\u305f\u3002"),
       sprintf("\u5f62\u306f `ai/AGENTS.md` \u3068 `%s` \u3092\u3082\u3046\u4e00\u5ea6\u8aad\u3093\u3067\u304f\u3060\u3055\u3044\u3002", ins),
       "\u4e0b\u306e\u9805\u76ee\u3060\u3051\u3092\u76f4\u3057\u3001\u305d\u308c\u4ee5\u5916\u3068 `ai:` \u306e\u90e8\u5206\u306f\u305d\u306e\u307e\u307e\u6b8b\u3057\u3066\u304f\u3060\u3055\u3044\u3002",
       "", items, "",
       "\u76f4\u3057\u3066\u4fdd\u5b58\u3057\u305f\u3089\u3001\u3053\u3053\u3067\u77e5\u3089\u305b\u3066\u304f\u3060\u3055\u3044\u3002\u4eba\u304c\u3082\u3046\u4e00\u5ea6\u691c\u67fb\u3057\u307e\u3059\u3002"
     ) else c(
-      sprintf("Fix the draft `%s` (%s): the check refused it.", file, id),
+      sprintf("Fix the draft `%s` (%s): %s.", file, id, if (refused) "the check refused it" else "the check found what follows"),
       sprintf("Read `ai/AGENTS.md` and `%s` again for the form.", ins),
       "Change only what is listed below; keep everything else, and the `ai:` block, as it is.",
       "", items, "",
@@ -896,3 +907,8 @@ tfl_check_fix_text <- function(problems, language = "en", output_id = NULL) {
   d <- if (is.list(y)) y[["data"]]
   is.list(d) && length(names(d)) > 0L && any(nzchar(names(d)))
 }
+
+# The check's sentence for a report with no `label:` (5-1-5-1-1): what it is,
+# and where to write it (the app has the label as the report's Description)
+.no_label_text <- paste0("the report has no `label:`: every report has one (its title, {OUTPUT_TITLE}); ",
+                         "write it in `label:` (the report's Description in the app).")

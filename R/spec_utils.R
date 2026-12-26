@@ -177,7 +177,9 @@
     table = {
       sheets <- c("study", names(.ard_spec_schema()))
       if (inherits(x, "tfl_table_spec")) x
-      else if (length(names(x)) && all(names(x) %in% sheets)) tfl_table_spec(x)
+      # (a sheet whose name starts with `_` is ignored, tfl_table_spec()'s
+      # rule: tfl_sheets_from_spec() gives an inner `_templates`)
+      else if (length(names(x)) && all(names(x) %in% sheets | startsWith(names(x), "_"))) tfl_table_spec(x)
       else refuse()
     },
     listing = if (inherits(x, "tfl_listing_spec")) x else refuse())
