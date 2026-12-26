@@ -1,3 +1,4 @@
+# SR1527 (3-1-21)
 # An arm of the study with subjects in the population and no record the report shows: what each shipped
 # template does.  Three arms made from the example data (A 5, B 3, C 3 subjects), arm C then
 #   no_records:  no record of C in any record dataset (its subjects stay in ADSL)
@@ -12,8 +13,7 @@
 
 aw_not_run <- c(
   t_pk_conc = "the example data have no ADPC",
-  f_rate_plot = "not by arm: one row for each term",
-  f_forest_hr = "an arm's row without events is another change (its arm stays, the forest-no-event work)")
+  f_rate_plot = "not by arm: one row for each term")
 aw_arm <- "Drug Y"
 
 aw_data <- function() {
@@ -56,6 +56,7 @@ aw_shown <- function(d, short, extra = character()) {
     f1 <- "PARAMCD == \"ALT\" & AVISIT == \"CYCLE 2 DAY 1\""
     extra <- if (length(extra)) sub("^  where: !r ", paste0("  where: !r ", f1, " & "), extra) else paste0("  where: !r ", f1)
   }
+  if (identical(short, "f_forest_hr")) extra <- c(extra, "  population: ITT")
   if (identical(short, "t_response")) extra <- c(extra, "  responders: [PR]")
   unlink(list.files(file.path(d, "spec", "outputs"), full.names = TRUE))
   writeLines(c(paste0("id: ", id), "label: Sweep", rep, extra), file.path(d, "spec", "outputs", paste0(id, ".yml")))

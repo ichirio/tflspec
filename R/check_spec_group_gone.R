@@ -4,15 +4,17 @@
 # subjects, no subject named.  The tables that print the group's column with zeros are not in
 # the list.  Only where the data are known here: not of a data row made by `code` or `then`.
 
-# The templates that leave such a group out, each with what then is not there.  One short list
-# with the reason beside each: a mend takes its template off the list.
+# The templates that leave such a group out, each with what then is not there (spec 3-1-21, SR1527).
+# One short list with the reason beside each: a mend takes its template off the list.
 .group_gone_templates <- c(
   t_listing_summary = "on the listing: its page is not made",
   f_km = "in the figure: it has no curve, no legend entry and no row of the risk table",
   f_km_fn = "in the figure: it has no curve, no legend entry and no row of the risk table",
   f_trend = "in the figure: it has no line and no legend entry",
   f_box = "in the figure: it has no box and no legend entry",
-  f_scatter_ref = "in the figure: it has no points and no legend entry")
+  f_scatter_ref = "in the figure: it has no points and no legend entry",
+  # (a group with records and no event keeps its row since the forest-no-event work; one with no record at all does not)
+  f_forest_hr = "in the figure: its row is not drawn")
 
 .check_group_gone_rows <- function(study, adam, ids, outs, get_df = NULL) {
   if (is.null(adam) || isFALSE(adam) || is.null(study$dir) || !length(ids)) return(.check_rows())
