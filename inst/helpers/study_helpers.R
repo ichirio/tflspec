@@ -2713,14 +2713,14 @@ setup_md5 <- function(file) {
 # study ARD is collect_ard() of these files.
 save_ard <- function(ard, report_id, definition = NA_character_,
                      sources = getOption("tflspec.ard_sources"),
-                     data = getOption("tflspec.ard_data"), code = NA_character_) {
+                     data = getOption("tflspec.ard_data")) {
   # tflspec writes the ARD with its record (tfl_ard_save(): what it was made
   # from, <id>.record.tsv); without it -- tflspec older than that -- the file
   # and the status row <id>.csv only, as before
   if (requireNamespace("tflspec", quietly = TRUE) &&
       "tfl_ard_save" %in% getNamespaceExports("tflspec")) {
     return(tflspec::tfl_ard_save(ard, report_id, definition = definition, sources = sources,
-                                 data = data, code = code))
+                                 data = data))
   }
   f <- report_ard_file(report_id)
   dir.create(dirname(f), recursive = TRUE, showWarnings = FALSE)

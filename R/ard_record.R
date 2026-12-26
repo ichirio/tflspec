@@ -190,6 +190,39 @@
   unname(tools::md5sum(file))
 }
 
+# The md5 of the report's ARD program as it stands: its lines after the
+# banner (the first two rules), line ends as \n; "" when there is none.  The
+# program is the data code; the banner's date and checksum are not it.
+.ard_rec_code_md5 <- function(dir, id) {
+  f <- file.path(dir, tfl_study_layout()[["programs_ard"]], .ard_program_name(id))
+  if (!file.exists(f)) return("")
+  x <- sub("\r$", "", readLines(f, warn = FALSE, encoding = "UTF-8"))
+  rules <- grep("^# =+$", x)
+  if (length(rules) >= 2L) x <- x[-seq_len(rules[2L])]
+  .ard_rec_md5_text(paste(x, collapse = "\n"))
+}
+
+# The fingerprint of the report's ARD definition as the study's spec files
+# give it now: the one the ARD program tflspec writes for it names (the same
+# code, `tfl_ard_code()`, as `tfl_build_ard()` runs); NULL when it cannot be
+# worked out
+.ard_rec_definition_now <- function(dir, id) {
+  tryCatch({
+    spec <- tfl_read_study_spec(dir)
+    old <- .ctx_set(list(paths = NULL, attached = NULL, plain_ns = TRUE, study_setup = FALSE))
+    on.exit(.ctx_set(old), add = TRUE)
+    cg <- .study_catalogs(spec$dir, NULL, NULL)
+    old_cat <- .set_catalogs(cg$statistics, cg$methods)
+    on.exit(options(old_cat), add = TRUE)
+    st <- .ard_spec_of_study(spec, output_id = id, asked = TRUE)
+    code <- tfl_ard_code(st$spec, output_id = id, save = TRUE, part = "body",
+                         statistics = cg$statistics, methods = cg$methods, dir = dir,
+                         codelists = st$codelists)
+    m <- regmatches(code, regexpr("definition = \"[0-9a-f]{32}\"", code))
+    if (length(m)) sub("^definition = \"([0-9a-f]{32})\"$", "\\1", m[1L]) else NULL
+  }, error = function(e) NULL)
+}
+
 .ard_rec_add <- function(x, item, key, value) {
   if (!length(key)) return(x)
   rbind(x, data.frame(item = item, key = key, value = as.character(value), stringsAsFactors = FALSE))
@@ -207,7 +240,8 @@
 #' calls.
 #'
 #' The record holds: the definition's fingerprint ([tfl_ard_spec_hash()]), the
-#' data code's md5 (`code`), the study's setup files' md5s (`sources`), the md5
+#' md5 of the report's ARD program as it stands (its lines after the banner: the
+#' data code, an edit of it is a difference), the study's setup files' md5s (`sources`), the md5
 #' of each R file of the series the setup sources, each data file's size, time
 #' and md5 (`data`), the packages and their versions, the study's settings,
 #' when it was built, its rows, its error, how it was made (`how`) and the
@@ -234,8 +268,6 @@
 #' @param data The data files the ARD reads: a named character, the name the
 #'   file's path as the study's catalog says it, the value where the file is
 #'   now; default the option `tflspec.ard_data`.
-#' @param code The md5 of the data code of the report (its own code or its
-#'   `process_code`), or `NA`.
 #' @param how `"run"` (an official run), `"trial"` (a trial run), `"app"` (the
 #'   app); default the environment variable `TFL_ARD_HOW`.  Any other value is
 #'   written as `"other"`.
@@ -245,7 +277,7 @@
 #' @export
 tfl_ard_save <- function(ard, output_id, definition = NA_character_,
                          sources = getOption("tflspec.ard_sources"),
-                         data = getOption("tflspec.ard_data"), code = NA_character_,
+                         data = getOption("tflspec.ard_data"),
                          how = Sys.getenv("TFL_ARD_HOW", ""), dir = ".") {
   f <- .ard_rec_paths(dir, output_id)
   dir.create(dirname(f$rds), recursive = TRUE, showWarnings = FALSE)
@@ -271,7 +303,7 @@ tfl_ard_save <- function(ard, output_id, definition = NA_character_,
   for (k in names(sources)) {
     row[[k]] <- .ard_setup_md5(file.path(dir, sources[[k]]))
   }
-  rec <- .ard_rec_make(f$rds, output_id, built, nrow(ard), how, definition, code, sources, data, dir)
+  rec <- .ard_rec_make(f$rds, output_id, built, nrow(ard), how, definition, sources, data, dir)
   done <- tryCatch({
     .ard_rec_write(rec, f$tsv)
     utils::write.csv(row, f$csv, row.names = FALSE)
@@ -286,7 +318,7 @@ tfl_ard_save <- function(ard, output_id, definition = NA_character_,
   invisible(ard)
 }
 
-.ard_rec_make <- function(rds, id, built, rows, how, definition, code, sources, data, dir) {
+.ard_rec_make <- function(rds, id, built, rows, how, definition, sources, data, dir) {
   how <- if (length(how) == 1L && !is.na(how) && how %in% .ard_rec_how) how else "other"
   rec <- data.frame(item = character(), key = character(), value = character(), stringsAsFactors = FALSE)
   rec <- .ard_rec_add(rec, "meta", c("record_version", "output_id", "built", "rows", "error", "how", "writer"),
@@ -295,7 +327,7 @@ tfl_ard_save <- function(ard, output_id, definition = NA_character_,
   s <- .ard_rec_stat(rds)
   rec <- .ard_rec_add(rec, "file", "rds", paste(format(s$size, scientific = FALSE), s$md5, sep = "|"))
   rec <- .ard_rec_add(rec, "definition", "ard", if (is.na(definition)) "" else definition)
-  if (!is.na(code)) rec <- .ard_rec_add(rec, "code", "data", code)
+  rec <- .ard_rec_add(rec, "code", "program", .ard_rec_code_md5(dir, id))
   src <- .ard_rec_setup_files(sources)
   rec <- .ard_rec_add(rec, "setup", names(src), vapply(src, function(p) .ard_setup_md5(file.path(dir, p)), ""))
   sf <- .ard_rec_series_files(dir)
@@ -345,23 +377,25 @@ tfl_ard_record <- function(output_id, dir = ".") {
 #' different: the definition's fingerprint ([tfl_ard_spec_hash()]) leaves
 #' labels out.
 #'
-#' The definition and the data code are compared when they are given
-#' (`definition`, `code`): working them out needs the study's definition as the
-#' caller holds it (rounding and ADaM metadata counted).  What is not compared
-#' is in `not_judged`.
+#' The definition's fingerprint is worked out from the study's spec files (as
+#' the ARD program tflspec writes for the report names it), or taken from
+#' `definition` when the caller has it.  "same" is said only when everything was
+#' compared: when the definition cannot be worked out, an ARD that differs in
+#' nothing else is `"unknown"` (`same` is `FALSE`), and `not_judged` names what
+#' was not compared.  The report's ARD program counts: its lines after the
+#' banner are the data code, an edit of them makes the ARD different.
 #'
 #' @param output_id The report's id.
 #' @param dir The study folder.
 #' @param definition The fingerprint(s) that count as the definition now (a
 #'   vector: the current one and those an earlier program wrote for the same
-#'   definition), or `NULL`: not compared.
-#' @param code The md5 of the data code now, or `NULL`: not compared.
-#' @return A list: `status` (`"same"`, `"differs"` or `"no record"`), `same`
+#'   definition), or `NULL`: worked out from the spec files.
+#' @return A list: `status` (`"same"`, `"differs"`, `"unknown"` or `"no record"`), `same`
 #'   (`TRUE` or `FALSE`), `differs` (a data frame of `item`, `key`, `was`,
 #'   `now`: what differs) and `not_judged` (the items not compared).
 #' @seealso [tfl_ard_save()], [tfl_ard_record()]
 #' @export
-tfl_ard_check <- function(output_id, dir = ".", definition = NULL, code = NULL) {
+tfl_ard_check <- function(output_id, dir = ".", definition = NULL) {
   rec <- tfl_ard_record(output_id, dir)
   none <- data.frame(item = character(), key = character(), was = character(),
                      now = character(), stringsAsFactors = FALSE)
@@ -387,17 +421,17 @@ tfl_ard_check <- function(output_id, dir = ".", definition = NULL, code = NULL) 
     }
   }
   not <- character()
-  # the definition and the data code: as the caller says them
+  # the definition: worked out from the study's spec files, or as the caller
+  # says it (a vector: the fingerprints that count, the current one first)
+  if (is.null(definition)) definition <- .ard_rec_definition_now(dir, output_id)
   if (is.null(definition)) not <- c(not, "definition") else {
     was <- val("definition")[["ard"]] %||% ""
     if (!was %in% definition) diff("definition", "ard", was, definition[1L])
   }
-  if (is.null(code)) {
-    if ("code" %in% rec$item) not <- c(not, "code")
-  } else {
-    was <- val("code")[["data"]] %||% ""
-    if (!identical(was, code)) diff("code", "data", was, code)
-  }
+  # the ARD program as it stands
+  cw <- val("code")[["program"]] %||% ""
+  cn <- .ard_rec_code_md5(dir, output_id)
+  if (!identical(cw, cn)) diff("code", "program", cw, cn)
   # the setup files and the series' R files
   src <- .ard_rec_setup_files()
   s <- val("setup")
@@ -439,6 +473,8 @@ tfl_ard_check <- function(output_id, dir = ".", definition = NULL, code = NULL) 
     now <- if (k %in% names(nowset)) nowset[[k]] else ""
     if (!identical(se[[k]], now)) diff("setting", k, se[[k]], now)
   }
-  same <- !nrow(d)
-  list(status = if (same) "same" else "differs", same = same, differs = d, not_judged = not)
+  # (same is said only of what was all judged: with an item not compared the
+  # answer is "unknown", and `same` is FALSE)
+  status <- if (nrow(d)) "differs" else if (length(not)) "unknown" else "same"
+  list(status = status, same = identical(status, "same"), differs = d, not_judged = not)
 }

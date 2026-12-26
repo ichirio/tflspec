@@ -186,3 +186,54 @@ test_that("the ARD setup names the catalog's data files for the record", {
   expect_match(paste(x, collapse = "\n"), "\"data/adam/adae.rds\" = ", fixed = TRUE)
   expect_null(.rp_ard_data_lines(structure(list(datasets = data.frame()), class = "tfl_ard_spec")))
 })
+
+test_that("same is said only when everything was judged: no spec, no definition: unknown", {
+  d <- rec_study()
+  rec_save(d)
+  chk <- tfl_ard_check("T-1", d)
+  expect_identical(chk$status, "unknown")
+  expect_false(chk$same)
+  expect_identical(chk$not_judged, "definition")
+  expect_identical(nrow(chk$differs), 0L)
+  # what differs is still named
+  writeLines("# changed", file.path(d, "programs", "study_user.R"))
+  expect_identical(tfl_ard_check("T-1", d)$status, "differs")
+})
+
+test_that("the report's ARD program is the data code: its edit differs, the banner's date does not", {
+  d <- rec_study()
+  dir.create(file.path(d, "programs", "ard"), recursive = TRUE)
+  prog <- function(date, line) c(strrep("#", 3), "# ================", paste("#  Generated:", date),
+                                 "# ================", "x <- 1", line)
+  f <- file.path(d, "programs", "ard", "T-1.R")
+  writeLines(prog("2026-12-01", "y <- 2"), f)
+  rec_save(d)
+  writeLines(prog("2027-01-10", "y <- 2"), f)
+  expect_identical(tfl_ard_check("T-1", d, definition = "def1")$status, "same")
+  writeLines(prog("2027-01-10", "y <- 3"), f)
+  chk <- tfl_ard_check("T-1", d, definition = "def1")
+  expect_identical(chk$status, "differs")
+  expect_identical(chk$differs$item, "code")
+})
+
+test_that("the definition is worked out from the spec files; a label changes nothing, an analysis does", {
+  src <- system.file("extdata", "spec-yaml", package = "tflspec")
+  d <- withr::local_tempdir()
+  file.copy(src, d, recursive = TRUE)
+  st <- file.path(d, "spec-yaml")
+  now <- .ard_rec_definition_now(st, "T-14-1-1")
+  expect_match(now, "^[0-9a-f]{32}$")
+  suppressMessages(utils::capture.output(
+    tfl_ard_save(data.frame(x = 1), "T-14-1-1", definition = now, dir = st, how = "run")))
+  expect_identical(tfl_ard_check("T-14-1-1", st)$status, "same")
+  # a code list's label, the report's label: the same ARD (2-3-6)
+  f <- file.path(st, "outputs", "T-14-1-1.yml")
+  x <- readLines(f)
+  writeLines(sub("label: Drug X 200 mg", "label: Drug X 400 mg", x, fixed = TRUE), f)
+  expect_identical(tfl_ard_check("T-14-1-1", st)$status, "same")
+  # an analysis's variable: another ARD
+  writeLines(sub("variables: [AGE]", "variables: [AGE, WEIGHTBL]", x, fixed = TRUE), f)
+  chk <- tfl_ard_check("T-14-1-1", st)
+  expect_identical(chk$status, "differs")
+  expect_identical(chk$differs$item, "definition")
+})
