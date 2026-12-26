@@ -8,7 +8,7 @@ rw_report <- function(rework, extra = character()) {
                "content:", rework, "  - table_plan:", "      cols: TRT01A", "      rows:", "        group: variable", extra), f)
   f
 }
-rw_err <- function(...) keys_err(tfl_read_output(rw_report(...)))
+rw_err <- function(...) tryCatch(tfl_read_output(rw_report(...)), tflspec_spec_keys = function(e) e)
 
 test_that("SR1337 `rework:` with `code:` stops and says to write the R under `steps:`", {
   e <- rw_err(c("  - rework:", "      data: ard", "      code: 'x <- 1'"))
