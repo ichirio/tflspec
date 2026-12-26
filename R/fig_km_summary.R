@@ -532,10 +532,7 @@ makeContent.tfl_kms_frame <- function(x) {
 #' @param min The fewest groups the analyses need.
 #' @param why What needs them, and what to do instead: the stop's last
 #'   sentence.
-#' @param one_other `TRUE`: the data are cut to `ref` and the one other group; with
-#'   more than one other group a stop names them (the groups compared go in
-#'   `compare`).  `FALSE`: the data are not cut.
-#' @return `data`, unchanged (cut with `one_other`).
+#' @return `data`, unchanged.
 #' @examples
 #' d <- data.frame(ARM = c("A", "B"), AVAL = 1:2)
 #' identical(tfl_check_groups(d, "ARM"), d)
