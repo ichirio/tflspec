@@ -89,9 +89,16 @@
 
 # Before the Total's summary of values, for such subjects: a stop when the data
 # have one under several groups (`by`; the study helper values_one_group(),
-# SR1507).  NULL for any other call
+# SR1507).  Before its count of the subjects' own categories: a stop when a subject's
+# differ between its groups (one_category()).  NULL for any other call.  (What the
+# Total does with such a subject is decided here alone: to count it in
+# each of its categories, this step is a distinct() as .once_records()'s)
 .once_values <- function(r, by) {
   o <- .ctx("once")
+  if (isTRUE(o$categories) && !isTRUE(o$records) && !is.na(r$variables %||% NA)) {
+    return(.cl("one_category", c(q(o$id), list(.c_str(.split_bar(by)), .c_str(.split_bar(r$variables))),
+                                 q(paste("report", r$output_id)))))
+  }
   if (!isTRUE(o$values)) return(NULL)
   .cl("values_one_group", c(q(o$id), list(.c_str(.split_bar(by))), q(as.character(r$analysis_id))))
 }

@@ -840,15 +840,36 @@ ard_adjusted_means <- function(data, formula, ref_group, compare = NULL, by = NU
 # The data of a Total's summary of values, as they are: a stop when a subject
 # has values under more than one group (a crossover): the Total could count it
 # once only by leaving values out.
-values_one_group <- function(data, id, by, what = "The Total") {
+values_one_group <- function(data, id, by, what = "The Total", column = "a Total column of values") {
   k <- unique(as.data.frame(lapply(as.data.frame(data)[c(id, by)], as.character), stringsAsFactors = FALSE))
   k <- k[stats::complete.cases(k) & rowSums(k == "", na.rm = TRUE) == 0L, , drop = FALSE]
   twice <- unique(k[[id]][duplicated(k[[id]])])
   if (length(twice)) {
-    stop(sprintf(paste0("%s: a Total column of values isn't possible here: %d subject%s values under several groups of %s ",
+    stop(sprintf(paste0("%s: %s isn't possible here: %d subject%s values under several groups of %s ",
                         "(the first: %s), and the Total would count %s more than once.  Leave the Total out (`total: true`)."),
-                 what, length(twice), if (length(twice) == 1L) " has" else "s have", paste(by, collapse = ", "), twice[1L],
+                 what, column, length(twice), if (length(twice) == 1L) " has" else "s have", paste(by, collapse = ", "), twice[1L],
                  if (length(twice) == 1L) "it" else "them"), call. = FALSE)
+  }
+  data
+}
+
+# The subjects' data of a Total's count of a variable whose rows take a subject once
+# (a disposition, a category), as they are: a stop when a subject under several groups
+# (a crossover) has another value under another one: it would stand in more than one row
+# of the Total, or in the one of whichever treatment comes first.  A missing
+# value is a value of its own.
+one_category <- function(data, id, by, vars, what = "The Total") {
+  d <- as.data.frame(data)
+  text <- function(x) ifelse(is.na(x) | !nzchar(as.character(x)), "", as.character(x))
+  d <- d[Reduce(`&`, lapply(by, function(b) nzchar(text(d[[b]])))), , drop = FALSE]
+  for (v in intersect(vars, names(d))) {
+    k <- unique(data.frame(id = as.character(d[[id]]), v = text(d[[v]])))
+    twice <- unique(k$id[duplicated(k$id)])
+    if (length(twice)) {
+      stop(sprintf(paste0("%s, %s: a subject can stand in more than one row under different treatments (%d %s, the first: %s); ",
+                          "leave out total: true."), what, v, length(twice), if (length(twice) == 1L) "does" else "do", twice[1L]),
+           call. = FALSE)
+    }
   }
   data
 }
@@ -953,7 +974,8 @@ page_subjects <- function(data, var, label = "Missing", groups = FALSE) {
     rows <- tabulate(match(data[[id]], unique(data[[id]])))
     if (any(n > 1L) || (!groups && any(rows > 1L))) {
       stop(sprintf(paste0("page_by: %s is not one row a subject in the subject data (a subject has ",
-                          "more than one row or value); a page variable is one value a subject"), var),
+                          "more than one row or value); a page variable is one value a subject.  A subject ",
+                          "under several treatments has a row for each: such a report has no page_by."), var),
            call. = FALSE)
     }
   }

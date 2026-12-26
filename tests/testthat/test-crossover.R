@@ -6,6 +6,8 @@
 XO_TOTAL <- "  total: true"
 XO_WEEK1 <- "  where: !r AVISIT == \"Week 1\""
 XO_WORST <- c("  worst_var: AESEV", "  worst_levels: [MILD, MODERATE, SEVERE]")
+XO_DM <- c("  dm_rows:", "    - {variable: SEX, type: categorical}")
+XO_SHIFT <- c("  conditions:", "    - {analysis_id: SH_ALT, param: ALT}")
 XO_EVENTS <- c("  events:", "    - {id: ANY, label: Any event}", "    - {id: SER, label: Serious, where: !r AESER == \"Y\"}",
                "    - {id: HEA, label: Headache, where: !r AEDECOD == \"Headache\"}",
                "    - {id: FEM, label: Women, where: !r SEX == \"F\", data: adsl_sub}")
@@ -129,7 +131,29 @@ xo_cases <- list(
     Female = c("3 (60.0)", "2 (50.0)", "3 (60.0)"), Male = c("2 (40.0)", "2 (50.0)", "2 (40.0)")),
   "t_disposition" = xo_case("t_disposition", c("  population: SAF", "  categorical: [EOTSTT, DCTREAS]"), row = NA,
     COMPLETED = c("4 (80.0)", "3 (75.0)"), DISCONTINUED = c("1 (20.0)", "1 (25.0)"),
-    "ADVERSE EVENT" = c("1 (20.0)", "0"), "WITHDRAWAL BY SUBJECT" = c("0", "1 (25.0)"))
+    "ADVERSE EVENT" = c("1 (20.0)", "0"), "WITHDRAWAL BY SUBJECT" = c("0", "1 (25.0)")),
+  "t_disposition" = xo_case("t_disposition", c("  population: SAF", "  categorical: [EOTSTT, DCTREAS]"), row = NA,
+    COMPLETED = c("4 (80.0)", "3 (75.0)"), DISCONTINUED = c("1 (20.0)", "1 (25.0)"),
+    "ADVERSE EVENT" = c("1 (20.0)", "0"), "WITHDRAWAL BY SUBJECT" = c("0", "1 (25.0)")),
+  # (S3 completed Drug A and stopped Drug B: no one row of the Total is its)
+  "t_disposition total" = xo_case("t_disposition", c("  population: SAF", "  categorical: [EOTSTT, DCTREAS]", XO_TOTAL), row = NA,
+    stop = paste("report XO, EOTSTT: a subject can stand in more than one row under different treatments",
+                 "(1 does, the first: S3); leave out total: true")),
+  "sample_dm_fn" = xo_case("sample_dm_fn", c("  population: SAF", XO_DM), row = NA,
+    F = c("3 (60.0)", "2 (50.0)"), M = c("2 (40.0)", "2 (50.0)")),
+  "sample_dm_fn total" = xo_case("sample_dm_fn", c("  population: SAF", XO_DM, XO_TOTAL), row = NA,
+    stop = "sample_dm_ard_rows(): a Total column isn't possible here"),
+  "sample_dm_rows" = xo_case("sample_dm_rows", c("  population: SAF", XO_DM), row = NA,
+    F = c("3 (60.0)", "2 (50.0)"), M = c("2 (40.0)", "2 (50.0)")),
+  "sample_dm_rows total" = xo_case("sample_dm_rows", c("  population: SAF", XO_DM, XO_TOTAL), row = NA,
+    stop = "sample_dm_ard_rows(): a Total column isn't possible here"),
+  "sample_shift_fn" = xo_case("sample_shift_fn", c("  from: ADLB", "  post_total: true", XO_WEEK1, XO_SHIFT),
+    HIGH = c("1 (20.0)", "0", "1 (20.0)", "1 (25.0)", "0", "1 (25.0)"),
+    NORMAL = c("2 (40.0)", "2 (40.0)", "4 (80.0)", "2 (50.0)", "1 (25.0)", "3 (75.0)"), head = xo_h2),
+  "sample_shift_fn total" = xo_case("sample_shift_fn", c("  from: ADLB", XO_WEEK1, XO_SHIFT, XO_TOTAL),
+    stop = "sample_shift_ard(): a Total column isn't possible here"),
+  "t_event page" = xo_case("t_event", c("  from: ADAE", "  page_by: SEX", XO_EVENTS[1:3]),
+    stop = "A subject under several treatments has a row for each: such a report has no page_by")
 )
 
 xo_lines <- function(template, args, row, kind = "table") {
@@ -206,6 +230,17 @@ test_that("SR1507: a Total over values stops when a subject has several treatmen
   s <- pg_run(d, c("spec_version: 3", "kind: table", "label: Crossover", "template:", "  name: tflspec_v1/t_summary", "  by: [TRTA]",
                    "  population: SAF", "  continuous: [AGE]", "  total: true", "data:", "  - {id: adsl_sub, from: ADPER}", "content: []"), "XO")
   expect_match(s$stop, says, fixed = TRUE)
+})
+
+test_that("SR1507: one_category(): a subject's category under two treatments stops the Total only when it differs", {
+  f <- .helpers_env()$one_category
+  d <- data.frame(USUBJID = c("S1", "S2", "S1", "S2"), TRTA = c("A", "A", "B", "B"), SEX = c("F", "M", "F", "M"),
+                  END = c("DONE", "DONE", "DONE", NA))
+  expect_identical(f(d, "USUBJID", "TRTA", "SEX", "report R"), d)
+  expect_error(f(d, "USUBJID", "TRTA", c("SEX", "END"), "report R"), "report R, END: a subject can stand in more than one row", fixed = TRUE)
+  # (a record of no treatment is in no column, nor in the Total)
+  d$TRTA[4L] <- ""
+  expect_identical(f(d, "USUBJID", "TRTA", "END", "report R"), d)
 })
 
 test_that("SR1499: one row a subject: the program has no step of a subject under several treatments", {

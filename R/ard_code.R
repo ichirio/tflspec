@@ -305,7 +305,8 @@
                        "drop_unused_levels", "in_group", "level_rows", "in_group_column",
                        "ard_by_pair", "tfl_check_one_record", "tfl_check_values",
                        "ard_odds_ratio", "range_marks", "lab_grade_shift", "group_n_labels",
-                       "one_record_each", "range_levels", "status_levels", "ard_adjusted_means")
+                       "one_record_each", "range_levels", "status_levels", "ard_adjusted_means",
+                       "values_one_group", "one_category")
 
 # The event of a time to event, as every writer writes it: CNSR 0 is the
 # event, any other value (1, 2, ... one a censoring reason) a censoring.
