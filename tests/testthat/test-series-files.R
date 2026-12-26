@@ -73,13 +73,13 @@ series_spots <- function(x) {
 test_that("a definition that extends a layout (the samples of series functions, a report template) folds and reads", {
   skip_if(!nzchar(series_dir()), "the series folder is not installed")
   lay <- series_templates(layered = TRUE)
-  expect_setequal(names(lay), c("sample_dm_rows.yml", "sample_shift_fn.yml", "t_disposition.yml", "t_dm_baseline.yml", "t_lab_shift.yml"))
+  expect_setequal(names(lay), c("sample_dm_rows.yml", "sample_shift_fn.yml", "t_ae_sev_soc_pt.yml", "t_disposition.yml", "t_dm_baseline.yml", "t_lab_shift.yml"))
   for (nm in names(lay)) {
     a <- tfl_arg_defs(template = paste0("tflspec_v1/", sub("[.]yml$", "", nm)))
     expect_true(nrow(a) > 0L, info = nm)
     # (the samples change the processing: their own params for the analysis
-    # variables; the report templates, t_dm_baseline, t_disposition and t_lab_shift, keep their layout's)
-    expect_identical(any(c("analysis_ids", "continuous") %in% a$name), nm %in% c("t_dm_baseline.yml", "t_disposition.yml", "t_lab_shift.yml"), info = nm)
+    # variables; the report templates, t_dm_baseline, t_disposition, t_lab_shift and t_ae_sev_soc_pt, keep their layout's)
+    expect_identical(any(c("analysis_ids", "continuous") %in% a$name), nm %in% c("t_dm_baseline.yml", "t_disposition.yml", "t_lab_shift.yml", "t_ae_sev_soc_pt.yml"), info = nm)
   }
 })
 

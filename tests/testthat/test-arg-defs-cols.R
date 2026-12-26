@@ -54,7 +54,8 @@ test_that("every template of the series reads, with valid new columns", {
       # top at their default (canon 11-12, 11-19 P2 (2), 12-21)
       filt <- d$name %in% c("where", "subject_where")
       on_top <- c("population", "hierarchy", "time_unit", "param_var", "conditions", "subgroup_vars",
-                  "cells", "count_cell", "value_cell", "col_header", "labels", "by", "row_var", "events")
+                  "cells", "count_cell", "value_cell", "col_header", "labels", "by", "row_var", "events",
+                  "worst_var", "worst_levels")
       expect_true(all(d$name[!filt & d$tier == "key"] %in% on_top), info = tpl)
       expect_true(all(d$tier[filt] == "key"), info = tpl)
       n <- n + 1L

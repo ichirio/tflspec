@@ -10,14 +10,19 @@
 # All of it is written only for a report whose subjects' row has a step of
 # its own (.own_groups()); every other program is as it was.
 
+# The templates' own steps that give no subject a second row: a page variable's
+# (page_subjects()), the disposition's levels (status_levels()), or the one after the other
+.one_row_step <- function(st) {
+  grepl("^((page_subjects|status_levels)\\([^()]*\\)(\\s*\\|>\\s*)?)+$", trimws(st))
+}
+
 # Has the data row `id` (or one it is made from) a step of R of its own
-# (`then`)?  page_subjects(), a template's step for a page variable, gives no
-# subject a second row
+# (`then`) that may give a subject a second row?
 .own_groups_step <- function(ad, id) {
   for (d in .adata_chain(ad, id)) {
     st <- .then_steps(ad$then[match(d, ad$data_id)] %||% NA)
     st <- trimws(gsub("(^|\n)\\s*#[^\n]*", "\\1", st))
-    if (any(nzchar(st) & !startsWith(st, "page_subjects("))) return(TRUE)
+    if (any(nzchar(st) & !.one_row_step(st))) return(TRUE)
   }
   FALSE
 }
@@ -89,9 +94,25 @@
 
 # Before the Total's summary of values, for such subjects: a stop when the data
 # have one under several groups (`by`; the study helper values_one_group(),
-# SR1507).  NULL for any other call
+# SR1507).  Before its count of the subjects' own categories: a stop when a subject's
+# differ between its groups (one_category()).  NULL for any other call.  (What the
+# Total does with such a subject is decided here alone: to count it in
+# each of its categories, this step is a distinct() as .once_records()'s)
 .once_values <- function(r, by) {
   o <- .ctx("once")
+  if (isTRUE(o$categories) && !is.na(r$variables %||% NA)) {
+    at <- list()
+    v <- .split_bar(r$variables)
+    if (isTRUE(o$records)) {
+      # (a shift's cell is the two categories together, in each test: the analysis's `per`)
+      per <- .split_bar(r$analysis_per %||% NA)
+      g <- .split_bar(r$by)
+      v <- setdiff(c(g, v), if (length(per)) per else g)
+      at <- list(within = if (length(per)) .c_str(intersect(c(g, .split_bar(r$variables)), per)) else if (length(g)) .c_str(g) else "character()")
+      if (!length(v)) return(NULL)
+    }
+    return(.cl("one_category", c(list(q(o$id), .c_str(.split_bar(by)), .c_str(v), q(paste("report", r$output_id))), at)))
+  }
   if (!isTRUE(o$values)) return(NULL)
   .cl("values_one_group", c(q(o$id), list(.c_str(.split_bar(by))), q(as.character(r$analysis_id))))
 }
@@ -149,7 +170,7 @@
     th <- as.character(unlist(lapply(r[["then"]], as.character)))
     st <- unlist(lapply(th, .then_steps))
     st <- trimws(gsub("(^|\n)\\s*#[^\n]*", "\\1", st))
-    any(nzchar(st) & !startsWith(st, "page_subjects("))
+    any(nzchar(st) & !.one_row_step(st))
   }, NA))
 }
 
