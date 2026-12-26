@@ -215,11 +215,13 @@
     if (length(g)) paste(g, collapse = ", ") else "none")
 }
 
-# The study helpers that give the data as they are, or stop
-.nsub_passes <- c("one_value_each", "one_record_each", "tfl_check_one_record")
+# The study helpers a `then` may have that leave the records as they are, or stop;
+# TRUE for one that leaves out the records with no value of the variables it names
+# (its last argument)
+.nsub_passes <- c(drop_no_group = TRUE, one_value_each = FALSE, one_record_each = FALSE, tfl_check_one_record = FALSE)
 
 # A data row's `then`: the variables of each drop_no_group() in it, a list
-# (empty for steps that leave every record: dplyr::mutate(), .nsub_passes);
+# (empty for steps that leave every record: dplyr::mutate() and the others of .nsub_passes);
 # NULL when a step is any other
 .nsub_then <- function(then) {
   out <- list()
@@ -233,11 +235,12 @@
       # (`x |> f(...)` reads as f(x, ...): the step before is the first argument)
       before <- if (length(a) && is.call(a[[1L]]) && !nzchar((names(a) %||% "")[1L]) &&
                       !identical(a[[1L]][[1L]], as.name("c"))) a[[1L]]
-      if (identical(fn, "drop_no_group")) {
+      if (!fn %in% names(.nsub_passes)) return(NULL)
+      if (.nsub_passes[[fn]]) {
         g <- tryCatch(eval(a[[length(a)]], baseenv()), error = function(err) NULL)
         if (!is.character(g)) return(NULL)
         out <- c(out, list(g))
-      } else if (!fn %in% .nsub_passes) return(NULL)
+      }
       e <- before
     }
     if (is.null(e) || is.name(e)) next
