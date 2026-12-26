@@ -36,10 +36,13 @@
     # (the Total counts the subjects of the groups only: a value of `by`)
     node0 <- .den_by_shown(.call_as_cl(.ard_call_no_by(res$call)), res$by)
     node <- .cl("dplyr::bind_rows", list(.piped(node, data),
-                                         .piped(node0, data, pre = .by_shown_step(res$by))))
+                                         .piped(node0, data, pre = list(
+                                           .once_values(r, res$by), .by_shown_step(res$by),
+                                           .once_records(utils::modifyList(r, list(by = NA)))))))
   }
   steps <- lapply(.ard_call_steps(res), .ard_step_cl)
-  pre <- if (!is.null(res$shown_by)) list(.by_shown_step(res$shown_by))
+  pre <- c(if (!is.null(res$shown_by)) list(.once_values(r, res$shown_by), .by_shown_step(res$shown_by), .once_records(r)),
+           list(.lsmeans_step(r)))
   c(comment, .data_pipe(name, node, data, steps, pre = pre))
 }
 
@@ -97,6 +100,8 @@
   # sheets: its ARD is not made, whatever the sheets give for it)
   if (isTRUE(asked)) .stop_not_expanded(attr(b, "not_expanded"), output_id)
   ard <- b$ard
+  # (before anything asks whether a key is given: ANY_RECORD, a where)
+  for (s in c("analysis_data", "analyses")) ard[[s]] <- .none_left_out(ard[[s]], but = "by")
   # each table report's "subjects with a record" (SR1275), from its reports'
   # kinds (a figure, a listing, a listing with a summary part have none); `any_record = FALSE`: the
   # report's own analyses only (the data checks, which ANY_RECORD would
@@ -199,6 +204,15 @@
 # bign_drop()).  Reserved, as BIGN.
 .any_record_id <- "ANY_RECORD"
 
+# Of a table's columns (`table_plan(cols = )`, as the tables sheet has them) the
+# data's own: the groups an analysis can have.  Not those the ARD has and the
+# data have not: a table with only statistics across, `cols: .stat_group`,
+# has no group
+.table_group_cols <- function(cols) {
+  cols <- trimws(strsplit(as.character(cols), "[,|]")[[1L]])
+  cols[!is.na(cols) & nzchar(cols) & !grepl("^\\.|^variable(_level)?$|^stat_(name|label)$|^context$", cols)]
+}
+
 # The analyses sheet `a` with the row of each table report of `outputs` that
 # needs one (SR1275): a table of the ARD (not one whose rows are a
 # dataset's records, a listing with a summary part -- t_listing_summary,
@@ -269,7 +283,7 @@
     # (its groups: BIGN's, else the table's first column; none: one row,
     # all the subjects)
     cols <- if (is.data.frame(tables) && nrow(tables) && !is.null(tables$cols)) {
-      trimws(strsplit(as.character(tables$cols[match(id, tables$output_id)]), "[,|]")[[1L]][1L])
+      .table_group_cols(tables$cols[match(id, tables$output_id)])[1L]
     } else NA_character_
     by <- c(if (nrow(big)) col(big, "variables")[1L], cols)
     by <- by[!is.na(by) & nzchar(trimws(by))][1L]

@@ -135,12 +135,12 @@ missing_level <- function(x, label = "Missing", group = NULL, only = NULL) {
 # parameter, and what to write.
 #   adlb |> lab_grade_shift("high", param = "ALT", keep = ONTRTFL == "Y")
 lab_grade_shift <- function(data, direction, param = NULL, param_var = "PARAMCD", keep = NULL,
-                            grade = "ATOXGR", base_grade = "BTOXGR") {
+                            grade = "ATOXGR", base_grade = "BTOXGR", by = NULL) {
   if (!is.data.frame(data)) stop("lab_grade_shift(): `data` is a data frame.", call. = FALSE)
   if (length(direction) != 1L || !direction %in% c("high", "low")) {
     stop("lab_grade_shift(): `direction` is high or low.", call. = FALSE)
   }
-  need <- c(grade, base_grade, param_var, "USUBJID")
+  need <- c(grade, base_grade, param_var, "USUBJID", by)
   if (any(!need %in% names(data))) {
     stop(sprintf("lab_grade_shift(): the data have no column %s.", paste(setdiff(need, names(data)), collapse = ", ")), call. = FALSE)
   }
@@ -183,11 +183,13 @@ lab_grade_shift <- function(data, direction, param = NULL, param_var = "PARAMCD"
   }
   post <- one(d[[grade]], d[["ANRIND"]], "post-baseline")
   base <- one(d[[base_grade]], d[["BNRIND"]], "baseline")
-  o <- order(d[["USUBJID"]], d[[param_var]], -post, na.last = TRUE)
+  # (`by`: the groups of a subject under several treatments, a record in each)
+  each <- unname(as.list(d[c("USUBJID", param_var, by)]))
+  o <- do.call(order, c(each, list(-post, na.last = TRUE)))
   d <- d[o, , drop = FALSE]
   post <- post[o]
   base <- base[o]
-  top <- !duplicated(data.frame(d[["USUBJID"]], d[[param_var]]))
+  top <- !duplicated(d[c("USUBJID", param_var, by)])
   d <- d[top, , drop = FALSE]
   top_grade <- max(4, post[top], base[top], na.rm = TRUE)
   # (the text the table prints; `keep_levels`: the levels all stay in the
@@ -214,7 +216,8 @@ one_record_each <- function(data, param_var = "PARAMCD", key = "USUBJID") {
   who <- unique(as.character(pairs[[key]]))
   stop(sprintf(paste0("%d subject%s more than one record for a test. The first: subject %s, test %s. ",
                       "The table counts one record for each subject and test: narrow `where` to one, for example one visit ",
-                      "(AVISIT == \"WORST POST-BASELINE\") or the flag of the records you want (ONTRTFL == \"Y\")."),
+                      "(AVISIT == \"WORST POST-BASELINE\") or the flag of the records you want (ONTRTFL == \"Y\").  Where a subject ",
+                      "has several treatments, keep the records of one period too (APERIOD == 1)."),
                length(who), if (length(who) == 1L) " has" else "s have",
                as.character(pairs[[key]][1L]), as.character(pairs[[param_var]][1L])), call. = FALSE)
 }
@@ -681,6 +684,206 @@ total_n_once <- function(ard, data, id, by, page = NULL) {
   out <- dplyr::bind_rows(ard, add)
   class(out) <- class(ard)
   out
+}
+
+# Adjusted means of the groups and their differences from a control group, from
+# one model: an ANCOVA (`model = "lm"`) or an MMRM (`"mmrm"`), for each level of
+# `visit` if one is named (SR1503 to SR1505).  It needs the package emmeans, and
+# mmrm for an MMRM.
+#   chg |> ard_adjusted_means(CHG ~ TRT01A + BASE, ref_group = "Placebo")
+#   chg |> ard_adjusted_means(CHG ~ TRT01A * AVISIT + BASE * AVISIT, model = "mmrm",
+#                             visit = "AVISIT", ref_group = "Placebo")
+# The records: `adj_mean` of each group (n, the subjects analysed; estimate,
+# std.error, df, conf.low, conf.high) and `adj_diff` of each group compared, group
+# minus control, under the group's own column (the same with p.value, no n; the
+# control has the one record "none", a blank cell, as in_group_column()).
+#   formula     the response and the fixed effects.  The covariance of an MMRM is
+#               not part of it: `covariance` and `subject` say it.
+#   by          the group variable; not written, the formula's first one.
+#   compare     the groups compared, in this order; not written, every other group.
+#   covariance  the MMRM's structure, "us" (unstructured) or another of mmrm's.
+#   df          "residual" (lm); "kenward-roger" (mmrm; its linear form for "us", mmrm's
+#               full form for the others), "satterthwaite" or "between-within".
+#   weights     how a mean averages over the model's other factors: "equal", each
+#               level the same (SAS LSMEANS), or "proportional", by their frequency in
+#               the records the model takes.  SAS's OM option also counts records
+#               without a response, by its documentation: with responses missing the
+#               two give different means.
+#   conf_level  0.95 when not written, whatever the series' own level is.
+# Covariates are taken at their mean.  The differences are not adjusted for several
+# comparisons (PROC GLM's PDIFF=CONTROL adjusts by default, PROC MIXED does not).
+# The defaults follow SAS's documentation.  Unstructured covariance with
+# "satterthwaite" and equal weights was compared with a published SAS output (the mmrm
+# package's, PROC MIXED); nothing else was compared with SAS.
+# An MMRM that does not converge stops: no other structure is tried.
+ard_adjusted_means <- function(data, formula, ref_group, compare = NULL, by = NULL, visit = NULL, model = NULL,
+                               covariance = NULL, subject = "USUBJID", df = NULL, weights = "equal", conf_level = 0.95) {
+  stop_ <- function(...) stop("ard_adjusted_means(): ", sprintf(...), call. = FALSE)
+  if (!inherits(formula, "formula") || length(formula) != 3L) stop_("`formula` is the model, for example CHG ~ TRT01A + BASE.")
+  if ("|" %in% all.names(formula)) {
+    stop_("`formula` has the fixed effects only; the covariance is `covariance` (\"us\" ...) and `subject`.")
+  }
+  model <- match.arg(if (is.null(model)) if (is.null(covariance)) "lm" else "mmrm" else model, c("lm", "mmrm"))
+  mixed <- model == "mmrm"
+  weights <- match.arg(weights, c("equal", "proportional"))
+  dfs <- if (mixed) c("kenward-roger", "satterthwaite", "between-within") else "residual"
+  if (is.null(df)) df <- dfs[1L]
+  if (!df %in% dfs) stop_("`df` is %s for %s, not \"%s\".", paste0("\"", dfs, "\"", collapse = ", "), model, df)
+  if (mixed && is.null(visit)) stop_("an MMRM needs `visit`, the variable of a subject's repeated records (visit = \"AVISIT\").")
+  if (!mixed && !is.null(covariance)) stop_("`covariance` is of an MMRM: write model = \"mmrm\", or leave it out.")
+  if (!mixed && !is.null(visit)) {
+    stop_(paste0("the records of a subject at several visits are not independent, so `visit` needs model = \"mmrm\"; for an ",
+                 "ANCOVA at each visit, give each its own data row or item, without `visit`."))
+  }
+  for (p in c("emmeans", if (mixed) "mmrm")) {
+    if (!requireNamespace(p, quietly = TRUE)) stop_("it needs the package %s; install.packages(\"%s\").", p, p)
+  }
+  vars <- all.vars(formula)
+  if (is.null(by)) by <- all.vars(formula[[3L]])[1L]
+  need <- unique(c(vars, by, visit, if (mixed) subject))
+  if (length(miss <- setdiff(need, names(data)))) stop_("the data have no column %s.", paste(miss, collapse = ", "))
+  if (length(miss <- setdiff(c(by, visit), all.vars(formula[[3L]])))) {
+    stop_("%s is not in the model: `formula` needs it on its right side.", paste(miss, collapse = ", "))
+  }
+  # the records the model takes: no value missing (a blank text is a missing one)
+  d <- as.data.frame(data)
+  for (v in need) if (is.character(d[[v]])) d[[v]][!nzchar(trimws(d[[v]]))] <- NA
+  d <- d[!is.na(d[[by]]), , drop = FALSE]
+  for (v in unique(c(by, visit, if (mixed) subject))) d[[v]] <- droplevels(as.factor(d[[v]]))
+  used <- droplevels(d[stats::complete.cases(d[need]), , drop = FALSE])
+  lv <- levels(used[[by]])
+  has <- paste(lv, collapse = ", ")
+  if (length(ref_group) != 1L || !ref_group %in% lv) {
+    stop_("the control group %s has no record in the model; %s has: %s.", paste(ref_group, collapse = ", "), by, has)
+  }
+  if (is.null(compare)) compare <- setdiff(lv, ref_group)
+  if (ref_group %in% compare) stop_("`compare` names the control group itself, %s.", ref_group)
+  if (anyDuplicated(compare)) stop_("`compare` names a group twice.")
+  if (length(miss <- setdiff(compare, lv))) stop_("`compare`: %s has no record in the model; %s has: %s.", paste(miss, collapse = ", "), by, has)
+  if (!length(compare)) stop_("no group to compare with %s: %s has no other.", ref_group, by)
+  # what the means average over or are taken at, said once
+  means_over(used, by, setdiff(all.vars(formula[[3L]]), c(by, visit)), "ard_adjusted_means()", weights)
+  tl <- attr(stats::terms(formula), "term.labels")
+  with <- unique(unlist(lapply(tl[grepl(":", tl, fixed = TRUE)], function(t) {
+    v <- all.vars(str2lang(t))
+    if (by %in% v) v[vapply(used[v], is.numeric, NA)]
+  })))
+  if (length(with)) {
+    message(sprintf(paste0("ard_adjusted_means(): the difference of the groups depends on %s (an interaction with %s in the ",
+                           "model); the means and differences are at %s."), paste(with, collapse = ", "), by,
+                    paste0(with, " = ", vapply(used[with], function(x) format(mean(x), digits = 4), ""), collapse = ", ")))
+  }
+  fit <- if (!mixed) {
+    do.call(stats::lm, list(formula, data = used))
+  } else {
+    if (is.null(covariance)) covariance <- "us"
+    form <- stats::as.formula(paste(paste(deparse(formula), collapse = " "), "+", sprintf("%s(%s | %s)", covariance, visit, subject)),
+                              env = environment(formula))
+    twice <- duplicated(used[c(subject, visit)])
+    if (any(twice)) {
+      stop_("%d record(s) more than one a subject and %s (the first: %s, %s); an MMRM takes one.", sum(twice), visit,
+            as.character(used[[subject]][twice][1L]), as.character(used[[visit]][twice][1L]))
+    }
+    ctl <- list(method = c("kenward-roger" = "Kenward-Roger", satterthwaite = "Satterthwaite", "between-within" = "Between-Within")[[df]])
+    if (df == "kenward-roger") ctl$vcov <- if (covariance == "us") "Kenward-Roger-Linear" else "Kenward-Roger"
+    tryCatch(do.call(mmrm::mmrm, c(list(form, data = used), ctl)), error = function(e) {
+      stop_(paste0("the MMRM with the covariance \"%s\" gave no result: %s\n  No other structure is tried.  A simpler one can be ",
+                   "written, for example covariance = \"toeph\", \"ar1h\" or \"cs\", if the analysis plan allows it."),
+            covariance, conditionMessage(e))
+    })
+  }
+  spec <- stats::as.formula(paste("~", by, if (!is.null(visit)) paste("|", visit)))
+  em <- suppressMessages(emmeans::emmeans(fit, spec, weights = weights, data = used))
+  pair <- stats::setNames(lapply(compare, function(g) (lv == g) - (lv == ref_group)), compare)
+  long <- function(x, what) {
+    x <- as.data.frame(x)
+    names(x)[names(x) %in% c("emmean", "lower.CL", "upper.CL", "SE")] <- c(emmean = "estimate", lower.CL = "conf.low",
+      upper.CL = "conf.high", SE = "std.error")[names(x)[names(x) %in% c("emmean", "lower.CL", "upper.CL", "SE")]]
+    stats_ <- if (what == "adj_mean") c("n", "estimate", "std.error", "df", "conf.low", "conf.high") else
+      c("estimate", "std.error", "df", "conf.low", "conf.high", "p.value")
+    dplyr::bind_rows(lapply(seq_len(nrow(x)), function(i) {
+      g <- as.character(x[[if (what == "adj_mean") by else "contrast"]][i])
+      at <- if (!is.null(visit)) as.character(x[[visit]][i])
+      row <- used[[by]] == g & (if (is.null(at)) TRUE else used[[visit]] == at)
+      x$n <- if (subject %in% names(used)) length(unique(used[[subject]][row])) else sum(row)
+      rec(what, g, at, stats_, lapply(stats_, function(s) as.numeric(x[[s]][i])))
+    }))
+  }
+  rec <- function(what, g, at, stat_name, stat) {
+    k <- length(stat_name)
+    lab <- c(n = "n", estimate = if (what == "adj_mean") "Adjusted mean" else "Difference", std.error = "Standard Error",
+             df = "Degrees of Freedom", conf.low = "CI Lower Bound", conf.high = "CI Upper Bound", p.value = "p-value", none = "none")
+    r <- dplyr::tibble(group1 = by, group1_level = rep(list(g), k))
+    if (!is.null(at)) {
+      r$group2 <- visit
+      r$group2_level <- rep(list(at), k)
+    }
+    r$variable <- what
+    r$variable_level <- rep(list(NULL), k)
+    r$context <- "adjusted_means"
+    r$stat_name <- stat_name
+    r$stat_label <- unname(lab[stat_name])
+    r$stat <- stat
+    r$fmt_fun <- rep(list(NULL), k)
+    r$warning <- rep(list(NULL), k)
+    r$error <- rep(list(NULL), k)
+    r
+  }
+  means <- long(summary(em, infer = c(TRUE, FALSE), level = conf_level), "adj_mean")
+  diffs <- long(summary(emmeans::contrast(em, pair, by = visit, adjust = "none"), infer = c(TRUE, TRUE), level = conf_level, adjust = "none"),
+                "adj_diff")
+  at <- if (is.null(visit)) list(NULL) else as.list(levels(used[[visit]]))
+  none <- dplyr::bind_rows(lapply(at, function(v) rec("adj_diff", ref_group, v, "none", list(NA))))
+  cards::as_card(dplyr::bind_rows(means, none, diffs), check = FALSE)
+}
+
+# The data of a Total's summary of values, as they are: a stop when a subject
+# has values under more than one group (a crossover): the Total could count it
+# once only by leaving values out.
+values_one_group <- function(data, id, by, what = "The Total") {
+  k <- unique(as.data.frame(lapply(as.data.frame(data)[c(id, by)], as.character), stringsAsFactors = FALSE))
+  k <- k[stats::complete.cases(k) & rowSums(k == "", na.rm = TRUE) == 0L, , drop = FALSE]
+  twice <- unique(k[[id]][duplicated(k[[id]])])
+  if (length(twice)) {
+    stop(sprintf(paste0("%s: a Total column of values isn't possible here: %d subject%s values under several groups of %s ",
+                        "(the first: %s), and the Total would count %s more than once.  Leave the Total out (`total: true`)."),
+                 what, length(twice), if (length(twice) == 1L) " has" else "s have", paste(by, collapse = ", "), twice[1L],
+                 if (length(twice) == 1L) "it" else "them"), call. = FALSE)
+  }
+  data
+}
+
+# The data of a difference of adjusted means (lsmeans_diff), as they are: it is
+# one difference, of two groups; with more of them the function called gives all the
+# pairs in one record, which no cell of a table can take.  Stops then.
+two_groups <- function(data, group, what = "lsmeans_diff") {
+  g <- if (group %in% names(data)) data[[group]] else NULL
+  lv <- if (is.factor(g)) levels(droplevels(g)) else sort(unique(as.character(g[!is.na(g)])))
+  if (length(lv) > 2L) {
+    stop(sprintf(paste0("%s: lsmeans_diff gives one difference, between two groups, and %s has %d here: %s.  For the ",
+                        "difference of each group from a control group use method: adjusted_means, with ",
+                        "ref_group = \"<control group>\" (args: formula = CHG ~ %s + BASE, ref_group = ...).  Or keep ",
+                        "two groups in the analysis's data."),
+                 what, group, length(lv), paste(lv, collapse = ", "), group), call. = FALSE)
+  }
+  data
+}
+
+# The data of adjusted means (lsmeans), as they are, with a warning that
+# names the other factors of the model (`others`, those of its variables that
+# are not numbers): the means are averages over their levels.
+means_over <- function(data, group, others, what = "lsmeans", weights = "equal") {
+  for (v in intersect(others, names(data))) {
+    x <- data[[v]]
+    lv <- if (is.factor(x)) levels(droplevels(x)) else unique(as.character(x[!is.na(x)]))
+    if (is.numeric(x) || length(lv) < 2L) next
+    warning(sprintf(paste0("%s: the adjusted means of %s are averages over the %d levels of %s (%s), %s: ",
+                           "one mean a group, not one for each %s."),
+                    what, group, length(lv), v, paste(c(utils::head(lv, 5L), if (length(lv) > 5L) "..."), collapse = ", "),
+                    if (weights == "equal") "each level with the same weight" else "weighted by their frequency", v),
+            call. = FALSE)
+  }
+  data
 }
 
 # Stops when a table's rows are in the order of all the columns' total and a
@@ -1266,7 +1469,7 @@ tfl_check_one_record <- function(data, what = "the parameter", id = "USUBJID") {
   more <- unique(k[duplicated(k)])
   if (length(more)) {
     stop(sprintf(paste0("%d subject%s more than one record of %s (the first: %s); one record a subject is needed: ",
-                        "give a condition in `where`."), length(more), if (length(more) == 1L) " has" else "s have",
+                        "give a condition in `where` (where a subject has several treatments, one period, APERIOD == 1)."), length(more), if (length(more) == 1L) " has" else "s have",
                  what, more[1L]), call. = FALSE)
   }
   data

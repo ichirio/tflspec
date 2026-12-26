@@ -305,7 +305,7 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
         lab <- unlist(o$label)
         if (!length(lab) || all(is.na(lab) | !nzchar(trimws(as.character(lab))))) {
           add(output_id = o$id, part = "report", item = "label", level = "error",
-              message = "the report has no `label:`: every report has one (its title, {OUTPUT_TITLE}).")
+              message = .no_label_text)
         }
       }
     }
@@ -612,6 +612,8 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
   rows[[length(rows) + 1L]] <- .check_nest_rows(study, adam, setdiff(ids, bad), get_df = get_df)
   # (and a data row's subjects_by, a column of both data, R/check_spec_subjects_by.R)
   rows[[length(rows) + 1L]] <- .check_subjects_by_rows(study, adam, setdiff(ids, bad), get_df = get_df)
+  # (and the groups and the other factors of adjusted means, R/check_spec_lsmeans.R)
+  rows[[length(rows) + 1L]] <- .check_lsmeans_rows(study, adam, setdiff(ids, bad), get_df = get_df)
   # (and a column whose numeric partner is not one to one with it, which
   # order_levels() then leaves in today's order, R/check_spec_partner.R)
   rows[[length(rows) + 1L]] <- .check_partner_rows(study, adam, setdiff(ids, bad), get_df = get_df)
@@ -905,3 +907,8 @@ tfl_check_fix_text <- function(problems, language = "en", output_id = NULL) {
   d <- if (is.list(y)) y[["data"]]
   is.list(d) && length(names(d)) > 0L && any(nzchar(names(d)))
 }
+
+# The check's sentence for a report with no `label:` (5-1-5-1-1): what it is,
+# and where to write it (the app has the label as the report's Description)
+.no_label_text <- paste0("the report has no `label:`: every report has one (its title, {OUTPUT_TITLE}); ",
+                         "write it in `label:` (the report's Description in the app).")
