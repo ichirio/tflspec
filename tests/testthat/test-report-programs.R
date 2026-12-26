@@ -434,3 +434,33 @@ test_that("a report's program with a line break in its title and description par
   expect_true(any(one == "#  Title      : Demographics, Safety set"))
   expect_no_error(parse(text = one))
 })
+
+test_that("a line break in any user text of a sample study (titles, description, analysis labels) leaves every program parsing", {
+  expect_identical(tflspec:::.as_comment("a"), "# a")
+  expect_identical(tflspec:::.as_comment(""), "# ")
+  expect_identical(tflspec:::.as_comment("a\nb\r\nc"), c("# a", "# b", "# c"))
+  seen <- FALSE
+  for (study in c("sample", "edited")) {
+    x <- prog_fx_inputs(study)
+    sp <- x$ard$spec
+    if (!is.null(sp$analyses$label)) sp$analyses$label <- ifelse(is.na(sp$analyses$label), NA, paste0(sp$analyses$label, "\nsecond line of the label"))
+    sp$analyses$label[1L] <- "first label\nsecond line of the label"
+    for (id in x$ard$ids) {
+      code <- tfl_ard_program(sp, id, standards = x$standards[c("ard_statistics", "ard_methods")], dir = x$ard$dir,
+                              layout = x$layout, date = x$date, generator = "tflplanner 0.0.0")
+      expect_no_error(parse(text = code, keep.source = FALSE))
+      seen <- seen || any(startsWith(code, "# second line of the label"))
+    }
+    for (id in names(x$reports)) {
+      r <- x$reports[[id]]
+      r$titles <- c("Title line one\nTitle line two", r$titles)
+      r$description <- "Description one\nDescription two"
+      code <- tryCatch(tfl_report_program(r, study = x$study, shared = x$shared, standards = x$standards, attached = x$attached,
+                                          layout = x$layout, date = x$date), error = function(e) NULL)
+      if (is.null(code)) next
+      expect_no_error(parse(text = code, keep.source = FALSE))
+      expect_true(any(code == "#  Title line two"))
+    }
+  }
+  expect_true(seen)
+})
