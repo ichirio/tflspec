@@ -28,9 +28,32 @@
 # YAML, `['PARAMCD == "OS"', 'AVAL > 0']`, which no condition of R starts
 # with, and is read back as the list (.where_cell(), .where_cell_items()).
 
+# Every form a `where` list is written in, as one list of its items: a list
+# (tagged `!r` items, plain texts, both), a plain vector of texts (the YAML
+# reader folds `['A == 1', 'B == 2']` into one), a `!r` vector, one text, a
+# nested list.  A condition is one item (R's `|` inside it is its own); a list
+# is ALL its items, "and" (spec 1-10-11, SR0862).  Anything else (one text, a
+# map, `!unset`, NULL) as it is.  Every place that reads a `where` goes through
+# here, so no form is read as "or" or dropped (R/spec_sheets.R pastes a
+# vector with " | ", the separator of the lists that mean "each").
+.where_norm <- function(w) {
+  if (is.null(w) || inherits(w, "tfl_unset") || (is.list(w) && !is.null(names(w)))) return(w)
+  if (!is.null(attr(w, "tfl_where_items"))) return(w)
+  one <- function(v) {
+    if (is.list(v) && is.null(names(v)) && !inherits(v, c("tfl_r", "tfl_unset"))) return(unlist(lapply(v, one), recursive = FALSE))
+    if (is.character(v) && length(v) > 1L) {
+      return(lapply(seq_along(v), function(i) if (inherits(v, "tfl_r")) tfl_r(unclass(v)[[i]]) else unclass(v)[[i]]))
+    }
+    list(v)
+  }
+  if (is.list(w) || (is.character(w) && length(w) > 1L)) return(one(w))
+  w
+}
+
 # A row's `where` as the report holds it: a list joined (NULL when no item
 # is left), anything else as it is
 .where_join <- function(w) {
+  w <- .where_norm(w)
   if (!is.list(w) || inherits(w, c("tfl_r", "tfl_unset")) || !is.null(names(w))) return(w)
   keep <- Filter(function(v) {
     !is.null(v) && !inherits(v, "tfl_unset") && length(v) == 1L && !is.na(v) &&
@@ -100,6 +123,17 @@
     if (is.call(e) && as.character(e[[1L]]) %in% c("|", "||")) sprintf("(%s)", v) else v
   }, "")
   paste(x, collapse = " & ")
+}
+
+# A `where` as ONE condition text for a sheet cell that holds no list of
+# items (data.yml's populations, records and group levels; an analysis row's):
+# every form of a list joined with " & ", an "or" item in brackets
+.where_flat <- function(w) {
+  j <- .where_join(w)
+  if (is.null(j)) return(NA_character_)
+  if (is.list(j)) return(.sheet_cell(j))
+  if (inherits(j, "tfl_unset")) return(.sheet_cell(j))
+  as.character(unclass(j))[1L]
 }
 
 # ... and as the file writes it: a joined list as its items (each `!r`)
