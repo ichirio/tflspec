@@ -669,7 +669,8 @@
 # may hold the item in its own `content:`.  Any other key was dropped without
 # a word (`code:` for `steps:`, a typo), the R with it.
 .rework_fn <- "rework"
-.rework_keys <- c("source", "object", "steps", "data")
+# (`dataset`: the records a `source: dataset` map names, R/spec_parts.R .part_data_object(), .records_dataset())
+.rework_keys <- c("source", "object", "steps", "data", "dataset")
 .rework_sources <- c("ard", "dataset", "code")
 
 # The problems of the rework maps of a `content:` list (`id`, the report's

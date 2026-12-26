@@ -16,7 +16,7 @@ test_that("SR1337 `rework:` with `code:` stops and says to write the R under `st
   m <- conditionMessage(e)
   expect_match(m, "T-1.yml", fixed = TRUE)
   expect_match(m, "`content: rework: code`: not a key: write the R under `steps:`", fixed = TRUE)
-  expect_match(m, "takes `source`, `object`, `steps`, `data`", fixed = TRUE)
+  expect_match(m, "takes `source`, `object`, `steps`, `data`, `dataset`", fixed = TRUE)
 })
 
 test_that("SR1337 a misspelled key of `rework:` names the nearest; a map that is none and a wrong `source:` stop", {
@@ -34,7 +34,7 @@ test_that("SR1337 the same stands in a plan_append part's `data:` and `content:`
 })
 
 test_that("SR1337 the forms that are built are read: dataset + data, ard + object + steps, none", {
-  for (rw in list(c("  - rework: {source: dataset, data: rec_sub}"),
+  for (rw in list(c("  - rework: {source: dataset, data: rec_sub}"), c("  - rework: {source: dataset, dataset: ADAE}"),
                   c("  - rework:", "      source: ard", "      object: ard", "      steps: ['x <- 1']"),
                   c("  - rework: {object: ard, steps: ['x <- 1']}"), character())) {
     expect_no_error(tfl_read_output(rw_report(rw)))
@@ -67,7 +67,7 @@ test_that("SR1337 no shipped template, sample or fixture writes a key `rework:` 
     for (i in seq_along(x)) {
       if (!is.null(nm) && identical(nm[i], "rework")) {
         seen <<- seen + 1L
-        expect_true(is.list(x[[i]]) && all(names(x[[i]]) %in% c("source", "object", "steps", "data")))
+        expect_true(is.list(x[[i]]) && all(names(x[[i]]) %in% c("source", "object", "steps", "data", "dataset")))
       }
       walk(x[[i]])
     }
