@@ -670,9 +670,20 @@
 # a word (`code:` for `steps:`, a typo), the R with it.
 .rework_fn <- "rework"
 .rework_keys <- c("source", "object", "steps", "data")
-# (a part's own `data:` map, read by .part_object(): the dataset it names too)
-.part_data_keys <- c("source", "object", "dataset", "steps", "data")
+# A part's own `data:` map: the keys its readers take --
+#   source, object, dataset: .part_object(), .parts_objects() (R/spec_parts.R)
+#   source, steps:           .records_rework() (R/spec_parts.R)
+#   dataset, data, population, where, sort: .records_code(), .listing_data_of()
+#                            (R/spec_parts.R, R/output_objects.R: the records the part reads)
+.part_data_keys <- c("source", "object", "dataset", "data", "population", "where", "sort", "steps")
 .rework_sources <- c("ard", "dataset", "code")
+# (what a user writes instead of `dataset`, `where`, `population` or `sort` in a rework)
+.rework_row_example <- paste(
+  "data:",
+  "  - {id: adsl_sub, from: ADSL, population: SAF}",
+  "  - {id: recs, from: ADLB, subjects_in: adsl_sub, where: 'PARAMCD == \"ALT\"', arrange: AVAL}",
+  "content:",
+  "  - rework: {source: dataset, data: recs}", sep = "\n")
 
 # The problems of the rework maps of a `content:` list (`id`, the report's
 # id, for the lines' words): its `rework:` items, its parts' `data:` and the
@@ -690,13 +701,17 @@
         "is a map, `{source: dataset, data: <a data row's id>}` or `{object: <name>, steps: <R>}`, as %s has it.",
         label)))
     }
-    # (`code:` and, in a rework, `dataset:` have a line of their own below)
-    own <- c("code", if (identical(keys, .rework_keys)) "dataset")
+    # (`code:` and, in a rework, the keys of a records row have a line of their own below)
+    rows_key <- c(dataset = "from", where = "where", population = "population", sort = "arrange")
+    own <- c("code", if (identical(keys, .rework_keys)) names(rows_key))
     p <- .spec_keys_find(m[setdiff(names(m), own)], "rework", file, path, ok = keys, label = label)
-    if (identical(keys, .rework_keys) && "dataset" %in% names(m)) {
-      p <- .spec_keys_bind(p, .spec_keys_rows(file, paste0(pre, "dataset"), "unknown", paste0(
-        "not a key: name the data row that reads the dataset, `data: <a data row's id>`. ", label, " takes ",
-        paste0("`", keys, "`", collapse = ", "), "."), takes = NA_character_))
+    if (identical(keys, .rework_keys)) {
+      for (k in intersect(names(rows_key), names(m))) {
+        p <- .spec_keys_bind(p, .spec_keys_rows(file, paste0(pre, k), "unknown", sprintf(paste0(
+          "not a key: records are kept by a `data:` row. Write the row with `%s:` and name its id here, ",
+          "`rework: {source: dataset, data: <the row's id>}`. %s takes %s."), rows_key[[k]], label,
+          paste0("`", keys, "`", collapse = ", ")), more = .rework_row_example, takes = NA_character_))
+      }
     }
     if ("code" %in% names(m)) {
       p <- .spec_keys_bind(p, .spec_keys_rows(file, paste0(pre, "code"), "unknown", paste0(

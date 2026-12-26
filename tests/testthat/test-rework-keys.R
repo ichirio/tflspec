@@ -31,14 +31,52 @@ test_that("SR1337 the same stands in a plan_append part's `data:` and `content:`
   e <- rw_err(c("  - plan_append:", "      name: s", "      data: {source: ard, stepz: x}", "      content:",
                 "        - rework: {code: x}"))
   expect_setequal(e$keys, c("content: plan_append: data: stepz", "content: rework: code"))
-  expect_match(conditionMessage(e), "a part's `data:` in the report T-1 takes `source`, `object`, `dataset`, `steps`, `data`", fixed = TRUE)
+  expect_match(conditionMessage(e), "a part's `data:` in the report T-1 takes `source`, `object`, `dataset`, `data`, `population`, `where`, `sort`, `steps`", fixed = TRUE)
 })
 
-test_that("SR1337 `dataset:` in a rework stops and points to `data: <a data row's id>`; in a part's own `data:` it works", {
-  m <- conditionMessage(rw_err(c("  - rework: {source: dataset, dataset: ADAE}")))
-  expect_match(m, "`content: rework: dataset`: not a key: name the data row that reads the dataset, `data: <a data row's id>`", fixed = TRUE)
-  expect_no_error(tfl_read_output(rw_report(character(), c("  - plan_append:", "      name: s",
-                                                           "      data: {source: dataset, dataset: ADAE}"))))
+test_that("SR1337 `dataset`, `where`, `population` and `sort` in a rework each say to write a `data:` row and name its id", {
+  for (k in c("dataset", "where", "population", "sort")) {
+    m <- conditionMessage(rw_err(c("  - rework:", "      source: dataset", paste0("      ", k, ": x"))))
+    expect_match(m, sprintf("`content: rework: %s`: not a key: records are kept by a `data:` row", k), fixed = TRUE, info = k)
+    expect_match(m, "`rework: {source: dataset, data: <the row's id>}`", fixed = TRUE, info = k)
+    # (the example row the user can copy)
+    expect_match(m, "- {id: recs, from: ADLB, subjects_in: adsl_sub, where: 'PARAMCD == \"ALT\"', arrange: AVAL}", fixed = TRUE, info = k)
+  }
+})
+
+test_that("SR1337 a part's own `data:` takes the keys its readers read, each of them does what it says", {
+  skip_if_not_installed("haven")
+  sp_fn <- tflspec:::.spec_part$fn
+  # (read from a file: every key is taken)
+  for (k in c("source: dataset", "object: ard", "dataset: ADLB", "data: rec", "population: ITT", "where: x > 1", "sort: AVAL", "steps: ['x <- 1']")) {
+    expect_no_error(tfl_read_output(rw_report(character(), c(paste0("  - ", sp_fn, ":"), "      name: s",
+                                                              paste0("      data: {", if (!startsWith(k, "source")) "source: dataset, ", k, "}")))), message = k)
+  }
+  # (and the code makes use of them)
+  d <- file.path(withr::local_tempdir(), "study")
+  dir.create(file.path(d, "adam"), recursive = TRUE)
+  for (x in c("adsl", "adlb")) {
+    haven::write_xpt(tflspec:::.ai_chr(getExportedValue("tflspec", x)), file.path(d, "adam", paste0(x, ".xpt")))
+  }
+  .test_study_init(d, adam = "adam", study_id = "SP-3")
+  copy_init_series(d)
+  st <- tfl_read_study_spec(d)
+  tp <- list(tfl_item("table_plan", list(cols = "AVISIT", rows = list(subject = tfl_r("~ \"{USUBJID}\"")), value = "AVAL")))
+  code <- function(pd) {
+    o <- spec_output("table", "T-LB",
+      data = list(source = "dataset", dataset = "ADLB", population = "SAF"),
+      ard = list(analysis_data = list(list(id = "adsl_sub", from = "ADSL", population = "SAF"))),
+      content = c(tp, list(tfl_item(sp_fn, list(name = "high", data = pd, content = tp)))))
+    paste(tfl_data_code(o, st, ard = FALSE)$adlb, collapse = "\n")
+  }
+  base <- code(list(source = "dataset", dataset = "ADLB"))
+  expect_match(base, "adlb <- adlb", fixed = TRUE)
+  expect_match(code(list(source = "dataset", dataset = "ADLB", where = tfl_r("ANRIND == \"HIGH\""))),
+               "dplyr::filter(ANRIND == \"HIGH\")", fixed = TRUE)
+  expect_match(code(list(source = "dataset", dataset = "ADLB", sort = "AVAL")), "dplyr::arrange(AVAL)", fixed = TRUE)
+  expect_match(code(list(source = "dataset", dataset = "ADLB", steps = list(tfl_r("data$AVAL <- data$AVAL * 2")))),
+               "data$AVAL <- data$AVAL * 2", fixed = TRUE)
+  expect_false(identical(code(list(source = "dataset", dataset = "ADLB", population = "ITT")), base))
 })
 
 test_that("SR1337 the forms that are built are read: dataset + data, ard + object + steps, none", {
