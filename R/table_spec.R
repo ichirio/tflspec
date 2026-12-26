@@ -2347,6 +2347,6 @@ tfl_report_overwrite <- function(output, study = NULL) {
   file <- .file_name_fill(.page_toc_entry(study, id)[["file"]] %||%
                             set$file %||% "{output_id}.rtf", id, entry)
   out <- set$output_path
-  if (is.null(out) || length(out) != 1L || is.na(out) || !nzchar(out)) out <- tfl_study_layout()[["tfl"]]
+  if (is.null(out) || length(out) != 1L || is.na(out) || !nzchar(out)) out <- .layout_dir("tfl")
   file.path(out, file)
 }

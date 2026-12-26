@@ -467,7 +467,7 @@ tfl_setup_program <- function(file, meta = list(), study = NULL, ard = NULL,
       "the ARD's ids and formats, the study ARD.  The study's setup sources it.",
       .setup_generated(generator, date)),
     "",
-    tfl_helpers_code(),
+    .helpers_in_layout(tfl_helpers_code(), layout),
     "",
     # (an ARD taken in is read by tflspec's reader, written here: 6-2-7)
     .fn_defs_lines("tfl_read_ard"))

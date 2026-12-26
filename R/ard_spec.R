@@ -1429,9 +1429,9 @@ tfl_ard_code <- function(spec, output_id = NULL, save = TRUE,
       paste0("  ", encodeString(ids, quote = "`"), " = ", q(unname(hashes)),
              c(rep(",", length(ids) - 1L), ""))
     }
-    c("# each report's ARD into its own file (output/ard/report/<id>.rds), with",
+    c(paste0("# each report's ARD into its own file (", .layout_dir("ard"), "/report/<id>.rds), with"),
       "# the fingerprint of its definition (tfl_ard_spec_hash()); then the study",
-      "# ARD collected from those files (output/ard/ard.rds)",
+      paste0("# ARD collected from those files (", .layout_dir("ard"), "/ard.rds)"),
       "definitions <- c(", defs, ")",
       "for (id in names(definitions)) {",
       "  save_ard(ard[ard$output_id == id, , drop = FALSE], id, definition = definitions[[id]])",
