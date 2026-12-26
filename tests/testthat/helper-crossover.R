@@ -6,6 +6,7 @@
 #   subjects             S1 S2 S3 S4 (4)        S1 S2 S3 (3)   4
 #   an event             S1 S2 (2)              S2 S3 (2)      3
 #   a serious one        S1 (1)                 (0)            1
+#   severity (AESEV)     S1 mild+severe, S2 mod S2 mild, S3 severe
 #   Headache             S1 twice (1)           S2 (1)         2
 #   Nausea               S2 (1)                 S3 (1)         2
 #   ALT Normal to High   S1 S2 (2)              S2 S3 (2)      3
@@ -26,7 +27,7 @@ xo_study <- function(d) {
                sl[match(per$USUBJID, sl$USUBJID), c("AGE", "SEX")])
   ae <- data.frame(STUDYID = "XO", USUBJID = c("S1", "S1", "S2", "S2", "S3"), TRTA = c(a, a, a, b, b), AESEQ = 1:5,
                    TRTEMFL = "Y", AEBODSYS = "BODY", AEDECOD = c("Headache", "Headache", "Nausea", "Headache", "Nausea"),
-                   AESER = c("Y", "N", "N", "N", "N"))
+                   AESER = c("Y", "N", "N", "N", "N"), AESEV = c("MILD", "SEVERE", "MODERATE", "MILD", "SEVERE"))
   rec <- per[c("STUDYID", "USUBJID", "TRTA")]
   lb <- cbind(rec, PARAMCD = "ALT", PARAM = "ALT (U/L)", AVISIT = "Week 1", AVISITN = 1, ATPT = "1 h",
               BASE = c(10, 20, 30, 40, 10, 20, 30), AVAL = c(20, 30, 30, 50, 10, 50, 60),

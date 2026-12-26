@@ -12,6 +12,10 @@ xo_reports <- list(
                  cells = list(Any = c("2 (50.0)", "2 (66.7)", "3 (75.0)"), Serious = c("1 (25.0)", "0", "1 (25.0)"))),
   t_hierarchy = list(row = "rec_sub", args = c("  hierarchy: [AEDECOD]", "  total: true"),
                      cells = list(Headache = c("1 (25.0)", "1 (33.3)", "2 (50.0)"), Nausea = c("1 (25.0)", "1 (33.3)", "2 (50.0)"))),
+  t_ae_sev_soc_pt = list(row = "rec_sub", args = c("  hierarchy: [AEDECOD]"),
+                         # (no total: with worst_var the Total column counts a subject once for each treatment, N=7)
+                         cells = list(Headache = c("0", "0", "1 (25.0)", "1 (33.3)", "0", "0"),
+                                      Nausea = c("0", "1 (25.0)", "0", "0", "0", "1 (33.3)"))),
   t_by_visit = list(row = "rec_sub", args = c("  from: ADLB", "  population: SAF", "  param: [ALT]"),
                     cells = list(n = c("4", "4", "3", "3"),
                                  "Mean (SD)" = c("32.50 (12.583)", "7.50 (5.000)", "40.00 (26.458)", "20.00 (17.321)"))),
