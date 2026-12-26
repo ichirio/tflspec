@@ -41,7 +41,31 @@
           if (length(miss) > 1L) "are" else "is", s[2L], s[1L]))
     }
   }
-  do.call(rbind, rows)
+  do.call(rbind, c(rows, .check_total_values_rows(x, ad, ids, get_df)))
+}
+
+# A Total column over values of subjects who have several treatments
+# (`subjects_by` names the group): the stop the program makes when it runs
+# (the study helper values_one_group(), SR1507), said before the run
+.check_total_values_rows <- function(x, ad, ids, get_df) {
+  a <- .normalize_ard_sheet(x$analyses %||% data.frame(), "analyses")
+  keys <- tfl_ard_methods()
+  subj <- .subject_key(x)
+  rows <- list()
+  for (i in which(a$output_id %in% ids & vapply(a$overall %||% rep(NA, nrow(a)), function(v) isTRUE(.ard_yes(v)), NA))) {
+    r <- a[i, ]
+    if (!identical(keys$kind[.method_key(r$method, keys)], "continuous")) next
+    ad_o <- .adata_of(ad, r$output_id)
+    gk <- .group_keys(ad_o, .data_col(r), .split_bar(r$by), subj)
+    s <- if (length(gk)) .adata_dataset(ad_o, .adata_subjects_of(ad_o, .data_col(r)))
+    sd <- if (length(s) && !is.na(s)) get_df(s)
+    if (is.null(sd) || !all(c(subj, gk) %in% names(sd))) next
+    tryCatch(.helpers_env()$values_one_group(sd, subj, gk, r$analysis_id), error = function(e) {
+      rows[[length(rows) + 1L]] <<- .check_rows(output_id = r$output_id, part = "ard", item = paste("analysis", r$analysis_id),
+                                                level = "error", message = conditionMessage(e))
+    })
+  }
+  rows
 }
 
 # The columns of a dataset or of a report's data row `id` (`ad`: the
