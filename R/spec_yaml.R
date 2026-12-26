@@ -587,6 +587,7 @@ tfl_read_output <- function(path) {
 # of the SPEC's lists (toc.yml's reports, data.yml's, a report's data rows,
 # analyses and content items), the tokens, a page's
 # titles, footnotes, header and footer lines, a code list's value and label
+# (and its codes, the short form's own list)
 .yaml_text_slot <- function(path) {
   keys <- path[nzchar(path)]
   if (!length(keys)) return(FALSE)
@@ -604,7 +605,10 @@ tfl_read_output <- function(path) {
   if ("tokens" %in% keys) return(TRUE)
   if (keys[[1L]] == "page" && any(keys %in% c("titles", "footnotes", "header", "footer")) &&
       !last %in% "row_height_twips") return(TRUE)
-  "codelists" %in% keys && last %in% c("value", "label")
+  # (a code list: the value and label of a row, the codes of `{list: , codes: }`, and
+  # the short form's own list, `SITEID: [001, 002]`: the name's value or an item of it)
+  i <- match("codelists", keys)
+  !is.na(i) && (last %in% c("value", "label", "codes") || length(keys) == i + 1L)
 }
 
 # Is the value at `path` a report's template argument of a text type (string,

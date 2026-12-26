@@ -92,3 +92,44 @@ test_that("the id of a report in toc.yml, of a row of data.yml and of a content 
   expect_identical(o$content[[1L]]$id, "010")
   expect_identical(o$content[[1L]]$plan_columns$widths$label, 3)
 })
+
+test_that("SR1363 a code list's codes written without quotes (001, 1.0) are read as written in every form: a report's list, codes:, the study's list", {
+  skip_if_not_installed("haven")
+  d <- ep_study(withr::local_tempdir())
+  f <- file.path(d, "spec", "outputs", "cz.yml")
+  writeLines(c("id: CZ", "kind: table", "label: CZ", "template:", "  name: tflspec_v1/t_summary", "  population: SAF",
+               "codelists:", "  SITEID: [001, 002]", "  W: [1.0, 2.50]", "  N: [1, 2]", "  SEX: {list: SEX, codes: [010, 020]}"), f)
+  cl <- tfl_read_output(f)$codelists
+  val <- function(x) vapply(x, function(e) e$value, "")
+  expect_identical(val(cl$SITEID), c("001", "002"))
+  expect_identical(val(cl$W), c("1.0", "2.50"))
+  expect_identical(cl$SEX$codes, list("010", "020"))
+  # (a number where a number is meant stays one: the codes 1 and 2, as before)
+  expect_identical(unname(unlist(lapply(cl$N, function(e) e$value))), 1:2)
+  # (the study's own list)
+  writeLines(c("codelists:", "  SITEID: [001, 002]", "  W: [1.0]"), file.path(d, "spec", "defaults.yml"))
+  st <- tfl_read_study_spec(d)$codelists
+  expect_identical(st$SITEID, c("001", "002"))
+  expect_identical(st$W, "1.0")
+  # (written back, the form stays)
+  out <- file.path(d, "spec", "outputs", "cz-back.yml")
+  tfl_write_output(tfl_read_output(f), out)
+  back <- tfl_read_output(out)$codelists
+  expect_identical(val(back$SITEID), c("001", "002"))
+  expect_identical(back$SEX$codes, list("010", "020"))
+  expect_identical(val(back$W), c("1.0", "2.50"))
+})
+
+test_that("SR1363 numeric codes in the data still match the codes 1 and 2 of a code list", {
+  skip_if_not_installed("haven")
+  d <- ep_study(withr::local_tempdir())
+  ap <- file.path(d, "adam", "adsl.xpt")
+  a <- haven::read_xpt(ap)
+  a$NUMGRP <- rep(c(1, 2), length.out = nrow(a))
+  haven::write_xpt(a, ap)
+  f <- file.path(d, "spec", "outputs", "cz-num.yml")
+  writeLines(c("id: CZN", "kind: table", "label: CZN", "template:", "  name: tflspec_v1/t_summary", "  population: SAF",
+               "  by: [NUMGRP]", "  categorical: [SEX]", "codelists:", "  NUMGRP: [1, 2]"), f)
+  rtf <- suppressMessages(suppressWarnings(tfl_run_output("CZN", dir = d)))
+  expect_true(file.exists(rtf))
+})
