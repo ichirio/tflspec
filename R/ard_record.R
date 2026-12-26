@@ -1,0 +1,444 @@
+# The record of an ARD: what it was made from, kept beside it (7-4-1 to 7-4-6).
+#
+# output/ard/report/<id>.rds   the report's ARD
+# output/ard/report/<id>.record.tsv   its record (this file)
+# output/ard/report/<id>.csv   the status row `collect_ard()` binds (as before)
+#
+# The record is a long table of `item`, `key`, `value` (tab separated, UTF-8
+# without BOM, a tab, a line end or a backslash in a value written as \t, \n
+# \r, \\), whose last line says how many lines came before it: a file that
+# stops short reads as "no record".  Items are looked at by item and key,
+# never by position, so a column a company's workbook gains later changes
+# nothing here.
+
+.ard_rec_version <- 1L
+.ard_rec_how <- c("run", "trial", "app")
+# a data file bigger than this has no md5 in the record (its time decides)
+.ard_rec_md5_max <- function() as.numeric(getOption("tflspec.ard_md5_max_mb", 200)) * 1024^2
+
+# ---- the file ---------------------------------------------------------------
+
+.ard_rec_esc <- function(x) {
+  x <- as.character(x)
+  x[is.na(x)] <- ""
+  x <- gsub("\\", "\\\\", x, fixed = TRUE)
+  x <- gsub("\t", "\\t", x, fixed = TRUE)
+  x <- gsub("\n", "\\n", x, fixed = TRUE)
+  gsub("\r", "\\r", x, fixed = TRUE)
+}
+
+.ard_rec_unesc <- function(x) {
+  vapply(x, function(s) {
+    if (!grepl("\\", s, fixed = TRUE)) return(s)
+    ch <- strsplit(s, "")[[1L]]
+    out <- character()
+    i <- 1L
+    while (i <= length(ch)) {
+      if (ch[i] == "\\" && i < length(ch)) {
+        nx <- ch[i + 1L]
+        out <- c(out, switch(nx, t = "\t", n = "\n", r = "\r", nx))
+        i <- i + 2L
+      } else {
+        out <- c(out, ch[i])
+        i <- i + 1L
+      }
+    }
+    paste(out, collapse = "")
+  }, "", USE.NAMES = FALSE)
+}
+
+# the record `rec` (item, key, value) into `file`, whole or not at all
+.ard_rec_write <- function(rec, file) {
+  lines <- c("item\tkey\tvalue",
+             paste(.ard_rec_esc(rec$item), .ard_rec_esc(rec$key), .ard_rec_esc(rec$value), sep = "\t"))
+  lines <- c(lines, paste0("end\t\t", nrow(rec)))
+  tmp <- paste0(file, ".tmp")
+  con <- file(tmp, "wb")
+  ok <- FALSE
+  on.exit({
+    if (!ok) {
+      try(close(con), silent = TRUE)
+      unlink(tmp)
+    }
+  })
+  writeLines(enc2utf8(lines), con, sep = "\n", useBytes = TRUE)
+  close(con)
+  ok <- TRUE
+  if (!file.rename(tmp, file)) {
+    unlink(tmp)
+    stop("The record ", file, " could not be written.", call. = FALSE)
+  }
+  invisible(file)
+}
+
+# The record in `file` as a data frame, or NULL: none, or one that is not whole
+.ard_rec_read <- function(file) {
+  if (!file.exists(file)) return(NULL)
+  x <- tryCatch(readLines(file, warn = FALSE, encoding = "UTF-8"), error = function(e) NULL)
+  if (length(x) < 2L || !identical(x[1L], "item\tkey\tvalue")) return(NULL)
+  Encoding(x) <- "UTF-8"
+  n <- length(x)
+  last <- x[n]
+  if (!grepl("^end\t\t[0-9]+$", last) || as.integer(sub("^end\t\t", "", last)) != n - 2L) return(NULL)
+  body <- x[2:(n - 1L)]
+  p1 <- regexpr("\t", body, fixed = TRUE)
+  if (any(p1 < 0L)) return(NULL)
+  rest <- substring(body, p1 + 1L)
+  p2 <- regexpr("\t", rest, fixed = TRUE)
+  if (any(p2 < 0L)) return(NULL)
+  data.frame(item = .ard_rec_unesc(substring(body, 1L, p1 - 1L)),
+             key = .ard_rec_unesc(substring(rest, 1L, p2 - 1L)),
+             value = .ard_rec_unesc(substring(rest, p2 + 1L)),
+             stringsAsFactors = FALSE)
+}
+
+# ---- what a record holds ----------------------------------------------------
+
+.ard_rec_paths <- function(dir, id) {
+  rds <- file.path(dir, tfl_study_layout()[["ard"]], "report", paste0(.file_safe(id), ".rds"))
+  list(rds = rds, csv = sub("[.]rds$", ".csv", rds), tsv = sub("[.]rds$", ".record.tsv", rds))
+}
+
+# size and whole seconds of a file's time, then its md5 (a copy may keep the
+# size and change the time, so the md5 is the last word, not the first)
+.ard_rec_stat <- function(f, md5 = TRUE) {
+  if (!file.exists(f)) return(NULL)
+  info <- file.info(f)
+  list(size = as.numeric(info$size), time = floor(as.numeric(info$mtime)),
+       md5 = if (md5 && info$size <= .ard_rec_md5_max()) unname(tools::md5sum(f)) else "")
+}
+
+.ard_rec_data_value <- function(s) paste(format(s$size, scientific = FALSE), format(s$time, scientific = FALSE), s$md5, sep = "|")
+
+.ard_rec_parse <- function(v) {
+  p <- strsplit(paste0(v, "|"), "|", fixed = TRUE)[[1L]]
+  list(size = suppressWarnings(as.numeric(p[1L])), time = suppressWarnings(as.numeric(p[2L])),
+       md5 = if (length(p) >= 3L) p[3L] else "")
+}
+
+# the study's folder as the record names it: a path in it as it is from the
+# study folder, with `/`; one outside as it is written
+.ard_rec_rel <- function(path, dir) {
+  p <- gsub("\\\\", "/", path)
+  d <- sub("/+$", "", gsub("\\\\", "/", normalizePath(dir, "/", mustWork = FALSE)))
+  pn <- gsub("\\\\", "/", normalizePath(p, "/", mustWork = FALSE))
+  if (startsWith(pn, paste0(d, "/"))) substring(pn, nchar(d) + 2L) else sub("^(\\./+)+", "", p)
+}
+
+# the series' R files a run sources (spec/series/<series>/R/*.R), relative
+.ard_rec_series_files <- function(dir) {
+  root <- file.path(dir, tfl_study_layout()[["spec"]], "series")
+  if (!dir.exists(root)) return(character())
+  f <- list.files(root, "[.][Rr]$", recursive = TRUE)
+  f <- f[grepl("(^|/)R/[^/]+$", f)]
+  sort(file.path(tfl_study_layout()[["spec"]], "series", f))
+}
+
+# the setup files a record names: key (company, setup, user) to path
+.ard_rec_setup_files <- function(sources = NULL) {
+  if (length(sources)) return(sources)
+  files <- .setup_paths(tfl_study_layout())[c("company_setup", "study_setup", "study_user")]
+  stats::setNames(unname(files), c("company", "setup", "user"))
+}
+
+.ard_rec_packages <- function() {
+  p <- unique(c(as.character(getOption("tflspec.attached")), "tflspec", "rtfreporter",
+                intersect(c("cards", "cardx", "dplyr", "tidyr"), loadedNamespaces())))
+  p <- sort(p[nzchar(p)])
+  p[vapply(p, requireNamespace, NA, quietly = TRUE)]
+}
+
+.ard_rec_pkg_version <- function(p) {
+  tryCatch(as.character(utils::packageVersion(p)), error = function(e) "")
+}
+
+.ard_rec_setting_options <- c("rtfreporter.rounding", "cards.round_type")
+
+.ard_rec_settings <- function(dir) {
+  opt <- vapply(.ard_rec_setting_options, function(o) {
+    v <- getOption(o)
+    if (is.null(v)) "" else paste(as.character(v), collapse = ",")
+  }, "")
+  f <- file.path(dir, "study.yml")
+  yml <- if (file.exists(f)) {
+    s <- tryCatch(yaml::read_yaml(f)$settings, error = function(e) NULL)
+    if (is.null(s)) "" else .ard_rec_md5_text(yaml::as.yaml(s))
+  } else ""
+  c(opt, study_settings = yml)
+}
+
+# the md5 of a text (UTF-8 bytes)
+.ard_rec_md5_text <- function(text) {
+  f <- tempfile("ard-rec-")
+  on.exit(unlink(f))
+  writeLines(enc2utf8(text), f, useBytes = TRUE)
+  unname(tools::md5sum(f))
+}
+
+# the md5 of a setup file as an ARD depends on it (study_helpers.R's setup_md5())
+.ard_setup_md5 <- function(file) {
+  if (!file.exists(file)) return("")
+  b <- readBin(file, "raw", file.size(file))
+  from <- grepRaw("\n# ==== common:", b, fixed = TRUE)
+  to <- grepRaw("\n# ==== page:", b, fixed = TRUE)
+  if (length(from) && length(to) && to > from) {
+    tmp <- tempfile(fileext = ".R")
+    on.exit(unlink(tmp), add = TRUE)
+    writeBin(b[(from + 1L):to], tmp)
+    file <- tmp
+  }
+  unname(tools::md5sum(file))
+}
+
+.ard_rec_add <- function(x, item, key, value) {
+  if (!length(key)) return(x)
+  rbind(x, data.frame(item = item, key = key, value = as.character(value), stringsAsFactors = FALSE))
+}
+
+# ---- tfl_ard_save() ---------------------------------------------------------
+
+#' Save an ARD with its record
+#'
+#' One report's ARD (the object `ard`) into its own file,
+#' `output/ard/report/<id>.rds`, and beside it what it was made from, its
+#' record (`<id>.record.tsv`, read by [tfl_ard_record()], judged by
+#' [tfl_ard_check()]), and the status row `<id>.csv` that `collect_ard()`
+#' binds.  This is what `save_ard()` in a study's `programs/study_helpers.R`
+#' calls.
+#'
+#' The record holds: the definition's fingerprint ([tfl_ard_spec_hash()]), the
+#' data code's md5 (`code`), the study's setup files' md5s (`sources`), the md5
+#' of each R file of the series the setup sources, each data file's size, time
+#' and md5 (`data`), the packages and their versions, the study's settings,
+#' when it was built, its rows, its error, how it was made (`how`) and the
+#' ARD file's own size and md5.  A path in the study is kept relative to it,
+#' with `/`, so a study copied or moved is the same study.
+#'
+#' It is written whole or not at all, in this order: the old record goes, the
+#' ARD is put in place, the new record is put in place.  A stop between always
+#' leaves an ARD with no record, never one with the record of another ARD.
+#' When the old record cannot be taken away (a file open elsewhere), nothing
+#' is written and the function stops, so the old ARD and its record still
+#' belong together.  When the new record cannot be written, the ARD stays
+#' without one and a warning says so.
+#'
+#' A data file bigger than the option `tflspec.ard_md5_max_mb` (default 200)
+#' has no md5 in the record: its time decides.
+#'
+#' @param ard The report's ARD.
+#' @param output_id The report's id.
+#' @param definition The ARD definition's fingerprint ([tfl_ard_spec_hash()]).
+#' @param sources The setup files, a named character (`company`, `setup`,
+#'   `user`: their paths from the study folder); default the option
+#'   `tflspec.ard_sources`.
+#' @param data The data files the ARD reads: a named character, the name the
+#'   file's path as the study's catalog says it, the value where the file is
+#'   now; default the option `tflspec.ard_data`.
+#' @param code The md5 of the data code of the report (its own code or its
+#'   `process_code`), or `NA`.
+#' @param how `"run"` (an official run), `"trial"` (a trial run), `"app"` (the
+#'   app); default the environment variable `TFL_ARD_HOW`.  Any other value is
+#'   written as `"other"`.
+#' @param dir The study folder.
+#' @return The ARD, invisibly.
+#' @seealso [tfl_ard_record()], [tfl_ard_check()]
+#' @export
+tfl_ard_save <- function(ard, output_id, definition = NA_character_,
+                         sources = getOption("tflspec.ard_sources"),
+                         data = getOption("tflspec.ard_data"), code = NA_character_,
+                         how = Sys.getenv("TFL_ARD_HOW", ""), dir = ".") {
+  f <- .ard_rec_paths(dir, output_id)
+  dir.create(dirname(f$rds), recursive = TRUE, showWarnings = FALSE)
+  # 1. the old record away: one that cannot go stops the save, the old ARD
+  # and its record still belong together
+  for (g in c(f$tsv, f$csv)) {
+    if (file.exists(g) && !isTRUE(suppressWarnings(file.remove(g)))) {
+      stop(sprintf(paste0("tfl_ard_save(): the old record %s cannot be taken away (is it open ",
+                          "elsewhere?): the ARD was not written."), g), call. = FALSE)
+    }
+  }
+  # 2. the ARD in place
+  tmp <- paste0(f$rds, ".tmp")
+  saveRDS(ard, tmp)
+  if (!file.rename(tmp, f$rds)) {
+    unlink(tmp)
+    stop(sprintf("save_ard(): %s could not be written (is it open elsewhere?).", f$rds), call. = FALSE)
+  }
+  # 3. the new record
+  built <- format(Sys.time(), "%Y-%m-%d %H:%M:%S")
+  row <- data.frame(output_id = output_id, definition = definition, built = built,
+                    rows = as.character(nrow(ard)), error = "", stringsAsFactors = FALSE)
+  for (k in names(sources)) {
+    row[[k]] <- .ard_setup_md5(file.path(dir, sources[[k]]))
+  }
+  rec <- .ard_rec_make(f$rds, output_id, built, nrow(ard), how, definition, code, sources, data, dir)
+  done <- tryCatch({
+    .ard_rec_write(rec, f$tsv)
+    utils::write.csv(row, f$csv, row.names = FALSE)
+    TRUE
+  }, error = function(e) FALSE)
+  if (!done) {
+    unlink(c(f$tsv, paste0(f$tsv, ".tmp"), f$csv))
+    warning(sprintf("tfl_ard_save(): the record of %s could not be written: the ARD has none.",
+                    output_id), call. = FALSE)
+  }
+  cat(sprintf("%s: %d rows into %s\n", output_id, nrow(ard), f$rds))
+  invisible(ard)
+}
+
+.ard_rec_make <- function(rds, id, built, rows, how, definition, code, sources, data, dir) {
+  how <- if (length(how) == 1L && !is.na(how) && how %in% .ard_rec_how) how else "other"
+  rec <- data.frame(item = character(), key = character(), value = character(), stringsAsFactors = FALSE)
+  rec <- .ard_rec_add(rec, "meta", c("record_version", "output_id", "built", "rows", "error", "how", "writer"),
+                      c(.ard_rec_version, id, built, rows, "", how,
+                        paste("tflspec", .ard_rec_pkg_version("tflspec"))))
+  s <- .ard_rec_stat(rds)
+  rec <- .ard_rec_add(rec, "file", "rds", paste(format(s$size, scientific = FALSE), s$md5, sep = "|"))
+  rec <- .ard_rec_add(rec, "definition", "ard", if (is.na(definition)) "" else definition)
+  if (!is.na(code)) rec <- .ard_rec_add(rec, "code", "data", code)
+  src <- .ard_rec_setup_files(sources)
+  rec <- .ard_rec_add(rec, "setup", names(src), vapply(src, function(p) .ard_setup_md5(file.path(dir, p)), ""))
+  sf <- .ard_rec_series_files(dir)
+  rec <- .ard_rec_add(rec, "series", sf, vapply(sf, function(p) .fp_file_md5_kept(file.path(dir, p)), ""))
+  if (length(data)) {
+    keys <- vapply(names(data), function(k) .ard_rec_rel(k, dir), "")
+    vals <- vapply(data, function(p) {
+      st <- .ard_rec_stat(p)
+      if (is.null(st)) "missing" else .ard_rec_data_value(st)
+    }, "")
+    rec <- .ard_rec_add(rec, "data", keys, vals)
+  }
+  pk <- .ard_rec_packages()
+  rec <- .ard_rec_add(rec, "package", pk, vapply(pk, .ard_rec_pkg_version, ""))
+  st <- .ard_rec_settings(dir)
+  .ard_rec_add(rec, "setting", names(st), st)
+}
+
+# ---- tfl_ard_record() -------------------------------------------------------
+
+#' Read an ARD's record
+#'
+#' The record [tfl_ard_save()] wrote beside an ARD, as a data frame of
+#' `item`, `key` and `value`.  An ARD with no record -- one made before the
+#' record, one whose record could not be written, one a stop left without --
+#' has `NULL`: "no record" is not an error.
+#'
+#' @param output_id The report's id.
+#' @param dir The study folder.
+#' @return A data frame (`item`, `key`, `value`), or `NULL`.
+#' @seealso [tfl_ard_save()], [tfl_ard_check()]
+#' @export
+tfl_ard_record <- function(output_id, dir = ".") {
+  .ard_rec_read(.ard_rec_paths(dir, output_id)$tsv)
+}
+
+# ---- tfl_ard_check() --------------------------------------------------------
+
+#' Is an ARD the one the study makes now
+#'
+#' Compares an ARD's record ([tfl_ard_record()]) with the study as it is: the
+#' ARD file itself, the setup files, the R files of the series, the data files
+#' (size and time; when only the time differs and the size is the same, the
+#' md5 decides, so a study that was copied is the same study), the packages'
+#' versions and the settings.  An ARD with no record is `"no record"`, never
+#' the same.  A change of a code list's labels alone does not make an ARD
+#' different: the definition's fingerprint ([tfl_ard_spec_hash()]) leaves
+#' labels out.
+#'
+#' The definition and the data code are compared when they are given
+#' (`definition`, `code`): working them out needs the study's definition as the
+#' caller holds it (rounding and ADaM metadata counted).  What is not compared
+#' is in `not_judged`.
+#'
+#' @param output_id The report's id.
+#' @param dir The study folder.
+#' @param definition The fingerprint(s) that count as the definition now (a
+#'   vector: the current one and those an earlier program wrote for the same
+#'   definition), or `NULL`: not compared.
+#' @param code The md5 of the data code now, or `NULL`: not compared.
+#' @return A list: `status` (`"same"`, `"differs"` or `"no record"`), `same`
+#'   (`TRUE` or `FALSE`), `differs` (a data frame of `item`, `key`, `was`,
+#'   `now`: what differs) and `not_judged` (the items not compared).
+#' @seealso [tfl_ard_save()], [tfl_ard_record()]
+#' @export
+tfl_ard_check <- function(output_id, dir = ".", definition = NULL, code = NULL) {
+  rec <- tfl_ard_record(output_id, dir)
+  none <- data.frame(item = character(), key = character(), was = character(),
+                     now = character(), stringsAsFactors = FALSE)
+  if (is.null(rec)) {
+    return(list(status = "no record", same = FALSE, differs = none, not_judged = character()))
+  }
+  d <- none
+  diff <- function(item, key, was, now) {
+    d[nrow(d) + 1L, ] <<- list(item, key, was, now)
+  }
+  val <- function(item) stats::setNames(rec$value[rec$item == item], rec$key[rec$item == item])
+  # the ARD file itself
+  f <- .ard_rec_paths(dir, output_id)$rds
+  fv <- val("file")[["rds"]]
+  st <- .ard_rec_stat(f)
+  if (is.null(st)) {
+    diff("file", "rds", fv, "missing")
+  } else {
+    was <- strsplit(paste0(fv, "|"), "|", fixed = TRUE)[[1L]]
+    if (!identical(was[1L], format(st$size, scientific = FALSE)) ||
+        (length(was) >= 2L && nzchar(was[2L]) && !identical(was[2L], st$md5))) {
+      diff("file", "rds", fv, paste(format(st$size, scientific = FALSE), st$md5, sep = "|"))
+    }
+  }
+  not <- character()
+  # the definition and the data code: as the caller says them
+  if (is.null(definition)) not <- c(not, "definition") else {
+    was <- val("definition")[["ard"]] %||% ""
+    if (!was %in% definition) diff("definition", "ard", was, definition[1L])
+  }
+  if (is.null(code)) {
+    if ("code" %in% rec$item) not <- c(not, "code")
+  } else {
+    was <- val("code")[["data"]] %||% ""
+    if (!identical(was, code)) diff("code", "data", was, code)
+  }
+  # the setup files and the series' R files
+  src <- .ard_rec_setup_files()
+  s <- val("setup")
+  for (k in names(s)) {
+    now <- if (k %in% names(src)) .ard_setup_md5(file.path(dir, src[[k]])) else ""
+    if (!identical(s[[k]], now)) diff("setup", k, s[[k]], now)
+  }
+  sv <- val("series")
+  sf <- .ard_rec_series_files(dir)
+  for (k in union(names(sv), sf)) {
+    was <- if (k %in% names(sv)) sv[[k]] else "(none)"
+    now <- if (k %in% sf) .fp_file_md5_kept(file.path(dir, k)) else "(none)"
+    if (!identical(was, now)) diff("series", k, was, now)
+  }
+  # the data files: size and time, then the md5 (a copy keeps the size)
+  dv <- val("data")
+  for (k in names(dv)) {
+    p <- if (grepl("^([A-Za-z]:|/|~)", k)) k else file.path(dir, k)
+    cur <- .ard_rec_stat(p, md5 = FALSE)
+    was <- .ard_rec_parse(dv[[k]])
+    if (is.null(cur)) {
+      diff("data", k, dv[[k]], "missing")
+    } else if (!identical(was$size, cur$size)) {
+      diff("data", k, dv[[k]], .ard_rec_data_value(cur))
+    } else if (!identical(was$time, cur$time)) {
+      same <- nzchar(was$md5) && identical(unname(tools::md5sum(p)), was$md5)
+      if (!same) diff("data", k, dv[[k]], .ard_rec_data_value(cur))
+    }
+  }
+  # the packages and the settings
+  pv <- val("package")
+  for (k in names(pv)) {
+    now <- .ard_rec_pkg_version(k)
+    if (!identical(pv[[k]], now)) diff("package", k, pv[[k]], now)
+  }
+  se <- val("setting")
+  nowset <- .ard_rec_settings(dir)
+  for (k in names(se)) {
+    now <- if (k %in% names(nowset)) nowset[[k]] else ""
+    if (!identical(se[[k]], now)) diff("setting", k, se[[k]], now)
+  }
+  same <- !nrow(d)
+  list(status = if (same) "same" else "differs", same = same, differs = d, not_judged = not)
+}

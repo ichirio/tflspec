@@ -1356,7 +1356,23 @@ tfl_ard_program <- function(spec, output_id, standards = list(), dir = ".",
     paste0("  ", names(files), " = ",
            q(unname(files)),
            c(rep(",", length(files) - 1L), "))")),
+    .rp_ard_data_lines(spec),
     "")
+}
+
+# The data files an ARD is recorded with: the catalog's paths (kept in the
+# record as the catalog says them, relative to the study), each with where
+# the run finds it now (option tflspec.ard_data, read by tfl_ard_save())
+.rp_ard_data_lines <- function(spec) {
+  ds <- if (is.data.frame(spec$datasets)) .study_catalog(spec)
+  if (is.null(ds) || !nrow(ds)) return(NULL)
+  paths <- gsub("\\\\", "/", ds$path)
+  paths <- sub("^(\\./+)+", "", paths)
+  c("# the data files each ARD is recorded with (size, time, md5; as the catalog",
+    "# names them, relative to the study)",
+    "options(tflspec.ard_data = c(",
+    paste0("  ", q(paths), " = ", vapply(ds$path, .path_code, ""),
+           c(rep(",", length(paths) - 1L), "))")))
 }
 
 .rp_ard_one <- function(ctx, spec, output_id, date, generator, dir, codelists) {
