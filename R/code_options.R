@@ -79,6 +79,7 @@
 #' | `tflspec.ard_args` | yes | unset: the built-in argument catalog | The company's hints for ARD function arguments. |
 #' | `tflspec.ard_functions` |  | unset: the built-in function catalog | The company's rows of the ARD function catalog. |
 #' | `tflspec.ard_passed_args` |  | unset: the built-in passed-argument catalog | The company's rows of the passed-argument catalog. |
+#' | `tflspec.ard_md5_max_mb` |  | unset: 200 | The size in MB up to which a data file's md5 is kept in an ARD's record; a bigger file is judged by its size and time. |
 #' | `tflspec.ard_model_args` |  | unset: the built-in model-argument catalog | The company's rows of the model-argument catalog. |
 #' | `tflspec.ard_sources` |  | unset: no source files recorded | The setup files an ARD is built with (written by the study's setup, read by `save_ard()`). |
 #' | `tflspec.ggplot2_version` | yes | unset: the installed ggplot2's major.minor | The ggplot2 version the figure code targets. |
