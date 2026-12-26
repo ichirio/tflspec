@@ -1,2 +1,3 @@
 call,package,what
 ard_risk_diff,ratesci,the confidence interval of the risk difference
+ard_adjusted_means,emmeans,the adjusted means

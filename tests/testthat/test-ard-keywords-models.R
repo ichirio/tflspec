@@ -54,8 +54,10 @@ test_that("a keyword of a cardx analysis writes its function's call", {
   rows <- list(
     list(method = "cmh", population_id = "SAF", by = "TRT01A",
          variables = "AGEGR1", strata = "SEX"),
+    # (no other variable in the model: with one the keyword's program looks at
+    # its levels first, means_over(), SR1501)
     list(method = "lsmeans", population_id = "SAF",
-         args = "formula = AGE ~ TRT01A + SEX, method = \"lm\""),
+         args = "formula = AGE ~ TRT01A, method = \"lm\""),
     list(method = "km", dataset = "ADTTE", population_id = "SAF",
          variables = "TRTA",
          args = "y = \"survival::Surv(AVAL, 1 - CNSR)\", times = 60"),
