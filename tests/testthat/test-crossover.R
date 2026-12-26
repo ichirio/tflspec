@@ -108,6 +108,7 @@ xo_cases <- list(
     Total = c("3 (60.0)", "1 (20.0)", "4 (80.0)", "2 (50.0)", "1 (25.0)", "3 (75.0)", "3 (60.0)", "1 (20.0)", "4 (80.0)"),
     head = xo_h3),
   "t_lab_shift" = xo_case("t_lab_shift", c("  param: [ALT]", XO_WEEK1), stop = "has several treatments"),
+  "t_lab_shift total" = xo_case("t_lab_shift", c("  param: [ALT]", XO_WEEK1, XO_TOTAL), stop = "has several treatments"),
   "t_lab_shift_grade" = xo_case("t_lab_shift_grade", c("  param: [ALT]", "  direction: high"),
     "Not High" = c("1 (20.0)", "2 (40.0)", "1 (20.0)", "0", "0", "4 (80.0)", "1 (25.0)", "2 (50.0)", "0", "0", "0", "3 (75.0)"),
     "1" = c("0", "1 (20.0)", "0", "0", "0", "1 (20.0)", "0", "0", "1 (25.0)", "0", "0", "1 (25.0)"),
@@ -196,30 +197,97 @@ test_that("SR1499 SR1502 SR1507: crossover tables print the counts by hand, or s
   }
 })
 
-test_that("SR1499: every table template of the series that takes `by` and `subject_from` has its crossover cases", {
-  takes <- vapply(xo_templates(), function(t)
-    all(c("by", "subject_from") %in% tfl_arg_defs(template = paste0("tflspec_v1/", t))$name), NA)
-  tables <- grep("^t_", names(takes)[takes], value = TRUE)
-  expect_identical(setdiff(tables, vapply(xo_cases, function(o) o$template, "")), character())
+# The numbers behind a figure (its ARD), a column each group: by hand the same as the tables'
+xo_figures <- list(
+  f_trend = list(args = c("  from: ADLB", "  population: SAF", "  param: ALT", "  value: AVAL", XO_WEEK1), row = "rec_sub",
+                 ard = list(ALT = list(N = c(5, 4), mean = c(44, 52.5)))),
+  f_box = list(args = c("  from: ADLB", "  population: SAF", "  param: ALT", "  value: AVAL", XO_WEEK1), row = "rec_sub",
+               ard = list(ALT = list(N = c(5, 4), median = c(50, 55)))),
+  # (its curve is drawn already when the figure is put together: only its numbers can be read)
+  f_km = list(args = c("  population: SAF", "  param: OS", "  summary_stats: [n, events, median]"), row = "adtte_sub",
+              ard = list(EVENTS = list(n = c(3, 2), N = c(5, 4)), KM = list(estimate = c(9, 6)))),
+  f_km_fn = list(args = c("  population: SAF", "  param: OS"), row = "adtte_sub", curve = TRUE),
+  sample_km_fn = list(args = c("  population: SAF", "  param: OS", "  risktable: false"), row = "adtte_sub", curve = TRUE),
+  sample_km_hybrid = list(args = c("  population: SAF", "  param: OS", "  risktable: false"), row = "adtte_sub", curve = TRUE),
+  f_rate_plot = list(args = c("  from: ADAE", "  population: SAF", "  row_var: AEDECOD", "  ref_group: Drug A"), row = "rec_sub",
+                     # (Headache, Nausea, Vomiting)
+                     ard = list(RATE = list(n = c(1, 2, 0, 2, 1, 1), N = c(5, 5, 5, 4, 4, 4)))),
+  "f_rate_plot events" = list(args = c("  from: ADAE", "  population: SAF", XO_EVENTS[1:3], "  ref_group: Drug A"), row = "rec_sub",
+                              ard = list(ANY = list(n = c(3, 3), N = c(5, 4)), SER = list(n = c(2, 0), N = c(5, 4)))),
+  # (the hazard ratios are not worked out by hand)
+  f_forest_hr = list(args = c("  population: SAF", "  param: OS", "  ref_group: Drug A", "  subgroup_vars: [SEX]", "  conditions:",
+                              "    - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}"), row = "adtte_sub",
+                     ard = list(BIGN = list(n = c(5, 4)))),
+  f_scatter_ref = list(args = c("  from: ADLB", "  x: BASE", "  y: AVAL", XO_WEEK1), row = "rec_sub",
+                       stop = "Each subject must have one record to draw: 4 subjects have more than one")
+)
+# The curves by hand: Drug A, 5 6+ 7 8+ 9, and Drug B, 3 5+ 6 9+
+xo_curve <- data.frame(strata = rep(c("Drug A", "Drug B"), c(6, 5)), time = c(0, 5, 6, 7, 8, 9, 0, 3, 5, 6, 9),
+                       estimate = c(1, 0.8, 0.8, 0.8 * 2 / 3, 0.8 * 2 / 3, 0, 1, 0.75, 0.75, 0.375, 0.375),
+                       n.risk = c(5, 5, 4, 3, 2, 1, 4, 4, 3, 2, 1))
+
+test_that("SR1499: every template of the series has its crossover cases: a new one fails here until it has", {
+  done <- c(vapply(xo_cases, function(o) o$template, ""), sub(" .*$", "", names(xo_figures)), "l_records")
+  expect_setequal(xo_templates(), unique(unname(done)))
+  # (and a table that offers a Total has a case with it)
+  total <- vapply(xo_templates(), function(t) "total" %in% tfl_arg_defs(template = paste0("tflspec_v1/", t))$name, NA)
+  with <- vapply(Filter(function(o) XO_TOTAL %in% o$args, xo_cases), function(o) o$template, "")
+  expect_setequal(names(total)[total], unique(unname(with)))
 })
 
-test_that("SR1502 SR1484: f_rate_plot: each group's own subjects, by a variable and by conditions", {
+test_that("SR1502: the figures' numbers are each group's own, or the figure stops, in any order of the records", {
   skip_on_cran()
-  for (p in c("haven", "ratesci")) skip_if_not_installed(p)
-  d <- xo_study(withr::local_tempdir())
-  for (rows in list("  row_var: AEDECOD", XO_EVENTS[1:3])) {
-    f <- file.path(d, "spec", "outputs", "XO.yml")
-    writeLines(c("id: XO", xo_lines("f_rate_plot", c("  from: ADAE", "  population: SAF", rows, "  ref_group: Drug A"), "rec_sub", "figure")), f)
-    a <- tfl_build_ard(tfl_read_study_spec(d), dir = d, output_id = "XO", save = FALSE)
-    a <- as.data.frame(suppressMessages(suppressWarnings(a)))
-    n <- a[a$stat_name %in% "n" & a$analysis_id %in% c("RATE", "ANY", "SER") & !vapply(a$group1_level, is.null, NA), ]
-    got <- tapply(unlist(n$stat), paste(unlist(n$group1_level), vapply(seq_len(nrow(n)), function(i)
-      if (n$analysis_id[i] == "RATE") as.character(unlist(n$variable_level[i])) else n$analysis_id[i], "")), sum)
-    want <- if (length(rows) == 1L) c("Drug A Headache" = 1, "Drug A Nausea" = 2, "Drug A Vomiting" = 0, "Drug B Headache" = 2,
-                                      "Drug B Nausea" = 1, "Drug B Vomiting" = 1) else
-      c("Drug A ANY" = 3, "Drug A SER" = 2, "Drug B ANY" = 3, "Drug B SER" = 0)
-    expect_equal(c(got)[names(want)], want)
+  for (p in c("haven", "ratesci", "ggsurvfit", "survival", "cardx", "broom.helpers")) skip_if_not_installed(p)
+  for (reverse in c(FALSE, TRUE)) {
+    d <- xo_study(withr::local_tempdir(), reverse = reverse)
+    for (n in names(xo_figures)) {
+      o <- xo_figures[[n]]
+      info <- paste0(n, if (reverse) ", records reversed")
+      l <- xo_lines(sub(" .*$", "", n), o$args, o$row, "figure")
+      ggplot2::set_last_plot(NULL)
+      x <- pg_run(d, l, "XO")
+      if (!is.null(o$stop)) {
+        expect_match(if (is.null(x$stop)) "a figure" else x$stop, o$stop, fixed = TRUE, info = info)
+        next
+      }
+      expect_null(x$stop, info = info)
+      if (isTRUE(o$curve)) {
+        # (the figure drawn last; without a table under it: a figure put together has its parts drawn)
+        g <- ggplot2::last_plot()
+        if (!is.data.frame(g$data)) g <- NULL
+        expect_false(is.null(g), info = info)
+        got <- as.data.frame(g$data)[c("strata", "time", "estimate", "n.risk")]
+        got$strata <- as.character(got$strata)
+        expect_equal(got[order(got$strata, got$time), ], xo_curve, ignore_attr = TRUE, info = info)
+      }
+      if (!length(o$ard)) next
+      f <- file.path(d, "spec", "outputs", "XO.yml")
+      writeLines(c("id: XO", l), f)
+      a <- suppressMessages(suppressWarnings(tfl_build_ard(tfl_read_study_spec(d), dir = d, output_id = "XO", save = FALSE)))
+      a <- as.data.frame(a)
+      one <- function(v) vapply(seq_len(nrow(a)), function(i) if (is.null(v[[i]])) "" else paste(unlist(v[[i]]), collapse = "/"), "")
+      key <- paste(one(a$group1_level), one(a$variable_level))
+      for (id in names(o$ard)) for (s in names(o$ard[[id]])) {
+        at <- a$analysis_id %in% id & a$stat_name %in% s
+        if (id != "BIGN") at <- at & grepl("^Drug", key)
+        v <- unlist(a$stat[at])[order(key[at])]
+        expect_equal(as.numeric(v), o$ard[[id]][[s]], info = paste(info, id, s))
+      }
+    }
   }
+})
+
+test_that("SR1502: a listing's records stand under their own treatment (l_records)", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  d <- xo_study(withr::local_tempdir())
+  x <- pg_run(d, xo_lines("l_records", c("  from: ADAE", "  columns:", "    - {vars: [USUBJID], label: Subject}",
+                                         "    - {vars: [AEDECOD], label: Event}"), "lst_sub", "listing"), "XO")
+  expect_null(x$stop)
+  got <- vapply(Filter(function(r) grepl("^S[1-5]$", trimws(r[1L])), x$rows), function(r) paste(Filter(nzchar, trimws(r)), collapse = " "), "")
+  # (Drug A's page, then Drug B's)
+  expect_identical(got, c("S1 Headache", "S1 Headache", "S2 Nausea", "S5 Nausea",
+                          "S1 Headache", "S1 Vomiting", "S2 Headache", "S3 Nausea", "S3 Nausea"))
 })
 
 test_that("SR1507: a Total over values stops when a subject has several treatments, the Check says it before", {
