@@ -384,7 +384,7 @@ tfl_ard_save <- function(ard, output_id, definition = NA_character_,
   src <- .ard_rec_setup_files(sources)
   rec <- .ard_rec_add(rec, "setup", names(src), vapply(src, function(p) .ard_setup_md5(.ard_rec_at(dir, p)), ""))
   sf <- .ard_rec_series_files(dir)
-  rec <- .ard_rec_add(rec, "series", sf, vapply(sf, function(p) .fp_file_md5(file.path(dir, p)), ""))
+  rec <- .ard_rec_add(rec, "series", sf, vapply(sf, function(p) .fp_file_md5_kept(file.path(dir, p)), ""))
   if (is.null(data)) data <- .ard_rec_data_files(dir)
   if (length(data)) {
     keys <- vapply(names(data), function(k) .ard_rec_rel(k, dir), "")
@@ -501,7 +501,7 @@ tfl_ard_check <- function(output_id, dir = ".", definition = NULL) {
   sf <- .ard_rec_series_files(dir)
   for (k in union(names(sv), sf)) {
     was <- if (k %in% names(sv)) sv[[k]] else "(none)"
-    now <- if (k %in% sf) .fp_file_md5(file.path(dir, k)) else "(none)"
+    now <- if (k %in% sf) .fp_file_md5_kept(file.path(dir, k)) else "(none)"
     if (!identical(was, now)) diff("series", k, was, now)
   }
   # the data files: size and time, then the md5 (a copy keeps the size)
