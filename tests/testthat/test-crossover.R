@@ -326,18 +326,22 @@ test_that("SR1523: a test of independent groups on a subject's own treatments: t
   rep1("T3", "fisher", "by: [TRTA], variables: [ANRIND]")
   rep1("T4", "logrank", "args: !r 'formula = survival::Surv(AVAL) ~ TRTA'")
   rep1("T5", "kruskal", g)
+  lm1 <- function(f, m = "\"lm\"") paste0("args: !r 'formula = ", f, ", method = ", m, "'")
+  rep1("T6", "regression", lm1("CHG ~ BASE + TRTA + AVISIT"))
   # none: the paired one, the subject in the analysis, one treatment a subject in the data
   rep1("U1", "paired_ttest", paste0(g, ", args: !r 'id = USUBJID'"))
   rep1("U2", "cmh", "by: [TRTA], variables: [ANRIND], strata: [USUBJID]")
   rep1("U3", "ttest", g, "(TRTA == \"Drug A\") == (USUBJID %in% c(\"S1\", \"S5\"))")
+  rep1("U4", "regression", lm1("CHG ~ TRTA + BASE + USUBJID"))
   ck <- suppressMessages(suppressWarnings(tfl_check_spec(d)))
   ck <- ck[grepl("as different subjects", ck$message), ]
-  expect_identical(ck$output_id, paste0("T", 1:5))
+  expect_identical(ck$output_id, paste0("T", 1:6))
   expect_identical(unique(ck$level), "warning")
   expect_match(ck$message[1L], paste("TEST: method ttest takes the groups of TRTA as different subjects, and 4 subjects stand in",
                                      "more than one of them (the first: S1)"), fixed = TRUE)
-  way <- c("paired_ttest (args: id = USUBJID)", "paired_wilcox", "mcnemar_long", "strata(USUBJID)", "with USUBJID in its formula")
-  for (i in 1:5) expect_match(ck$message[i], way[i], fixed = TRUE)
+  way <- c("paired_ttest (args: id = USUBJID)", "paired_wilcox", "mcnemar_long", "strata(USUBJID)", "with USUBJID in its formula",
+           "method regression takes the groups of TRTA as different subjects")
+  for (i in 1:6) expect_match(ck$message[i], way[i], fixed = TRUE)
 })
 
 test_that("SR1507: a Total over values stops when a subject has several treatments, the Check says it before", {
