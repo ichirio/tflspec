@@ -41,6 +41,10 @@ test_that("SR1476: every template that keeps groups of rows together has cont_la
   expect_true(all(c("cont_label", "min_group_rows") %in% names(v$descriptions)))
 })
 
+# the tables walked, each with a max_rows that makes a heading go on over a page
+# (t_event: a row an event, no heading goes on, so it is not walked here)
+pa_rows <- c(t_hierarchy = 6, t_by_visit = 6, t_pk_conc = 6, t_summary = 4, t_response = 4, t_survival = 4)
+
 pa_run <- function(d, id, extra = character()) {
   f <- file.path(d, "spec", "outputs", paste0(id, ".yml"))
   x <- readLines(f)
@@ -53,16 +57,17 @@ pa_run <- function(d, id, extra = character()) {
 test_that("SR1476: over a page break the default report is the same with the defaults written out", {
   skip_if_not_installed("haven")
   d <- ep_study(withr::local_tempdir())
-  for (id in c("t_hierarchy", "t_by_visit", "t_pk_conc")) {
+  for (id in names(pa_rows)) {
     f <- file.path(d, "spec", "outputs", paste0("X-", id, ".yml"))
     x <- readLines(f)
     out <- function(extra) {
       writeLines(x, f)
       pa_run(d, paste0("X-", id), extra)
     }
-    plain <- out("  max_rows: 6")
+    mr <- paste0("  max_rows: ", pa_rows[[id]])
+    plain <- out(mr)
     expect_true(any(grepl("(Cont.)", plain, fixed = TRUE)), label = id)
-    expect_identical(out(c("  max_rows: 6", "  cont_label: \" (Cont.)\"", "  min_group_rows: 2")), plain)
+    expect_identical(out(c(mr, "  cont_label: \" (Cont.)\"", "  min_group_rows: 2")), plain)
     writeLines(x, f)
   }
 })
@@ -78,9 +83,10 @@ test_that("SR1476: cont_label is the text after a heading that goes on over a pa
   }
   n <- function(rtf, s) sum(grepl(s, rtf, fixed = TRUE))
   # a table (t_hierarchy) and the by-page tables (t_by_visit, t_pk_conc)
-  for (id in c("t_hierarchy", "t_by_visit", "t_pk_conc")) {
-    base <- go(id, "  max_rows: 6")
-    lab <- go(id, "  max_rows: 6", "  cont_label: \" MORE\"")
+  for (id in names(pa_rows)) {
+    mr <- paste0("  max_rows: ", pa_rows[[id]])
+    base <- go(id, mr)
+    lab <- go(id, mr, "  cont_label: \" MORE\"")
     expect_gt(n(base, "(Cont.)"), 0L)
     expect_equal(n(lab, "(Cont.)"), 0L)
     expect_equal(n(lab, "MORE"), n(base, "(Cont.)"))
