@@ -198,7 +198,10 @@ tfl_builtin_standards <- function() {
 #'   its rounding is set once, in its common section.)
 #' @param fig_libs The packages the study's designed figures use:
 #'   `fig_setup.R` attaches ggplot2, patchwork and dplyr, then these.
-#' @param layout The study's folders ([tfl_study_layout()]).
+#' @param layout The study's folders ([tfl_study_layout()]).  A report's RTF goes
+#'   to the folder its `settings: output_path` names; the layout's `tfl` folder
+#'   is the one only when the study names none (the setting wins over the
+#'   layout).  The ARD files of the reports go to the layout's `ard` folder.
 #' @param date The date the banner says (and `company_setup.R`'s copy date).
 #' @param generator What made the program, as its banner's `Generated` line
 #'   says it.

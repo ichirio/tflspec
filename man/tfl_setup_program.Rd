@@ -63,7 +63,10 @@ its rounding is set once, in its common section.)}
 \item{fig_libs}{The packages the study's designed figures use:
 \code{fig_setup.R} attaches ggplot2, patchwork and dplyr, then these.}
 
-\item{layout}{The study's folders (\code{\link[=tfl_study_layout]{tfl_study_layout()}}).}
+\item{layout}{The study's folders (\code{\link[=tfl_study_layout]{tfl_study_layout()}}).  A report's RTF goes
+to the folder its \verb{settings: output_path} names; the layout's \code{tfl} folder
+is the one only when the study names none (the setting wins over the
+layout).  The ARD files of the reports go to the layout's \code{ard} folder.}
 
 \item{date}{The date the banner says (and \code{company_setup.R}'s copy date).}
 

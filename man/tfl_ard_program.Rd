@@ -37,7 +37,10 @@ them.}
 \item{attached, study_code}{The study's code context, as
 \code{\link[=tfl_setup_program]{tfl_setup_program()}} takes it.}
 
-\item{layout}{The study's folders (\code{\link[=tfl_study_layout]{tfl_study_layout()}}).}
+\item{layout}{The study's folders (\code{\link[=tfl_study_layout]{tfl_study_layout()}}).  A report's RTF goes
+to the folder its \verb{settings: output_path} names; the layout's \code{tfl} folder
+is the one only when the study names none (the setting wins over the
+layout).  The ARD files of the reports go to the layout's \code{ard} folder.}
 
 \item{date}{The date the banner says.}
 
