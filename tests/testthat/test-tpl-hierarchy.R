@@ -1438,3 +1438,72 @@ test_that("SR1481 t_hierarchy sort_by risk_diff: a row with no estimate goes las
   expect_equal(as.character(blk[length(blk)]), top_pt)
   expect_gt(length(blk), 1L)
 })
+
+# A level of the worst-level column that worst_levels lacks: the run stops with the count and the way out, and
+# tfl_check_spec(adam = ) says it first as an error (SR1004)
+wl_count <- function(col, level, extra = TRUE) {
+  ae <- as.data.frame(tflspec::adae)
+  saf <- as.data.frame(tflspec::adsl)$USUBJID[as.data.frame(tflspec::adsl)$SAFFL %in% "Y"]
+  sum(ae$TRTEMFL %in% "Y" & ae$USUBJID %in% saf & as.character(ae[[col]]) %in% level & extra)
+}
+wl_run <- function(d, id, ...) {
+  tryCatch(hier_run(d, id, hier_report(id, c(hier_tpl, ...), hier_teae), rtf = FALSE), error = conditionMessage)
+}
+
+test_that("SR1004 t_hierarchy: a level outside worst_levels stops with its count and the way out, and the check says the same first", {
+  hier_skip()
+  d <- hier_study(file.path(tempdir(), "hier-worst-out"))
+  on.exit(unlink(d, recursive = TRUE), add = TRUE)
+  # one level outside: the grade 5 (the records of the safety set's treatment-emergent events)
+  n5 <- wl_count("ATOXGR", "5")
+  expect_gt(n5, 1L)
+  one <- sprintf("worst_var ATOXGR: %d records have the level 5, which is not in worst_levels (1, 2, 3, 4); add the level to worst_levels.", n5)
+  err <- wl_run(d, "H-30", "  worst_var: ATOXGR", "  worst_levels: [\"1\", \"2\", \"3\", \"4\"]")
+  expect_match(err, one, fixed = TRUE)
+  # the check, before any run, in the same words, as an error
+  ck <- suppressMessages(suppressWarnings(tfl_check_spec(d, adam = TRUE)))
+  ck <- ck[ck$output_id %in% "H-30" & ck$level %in% "error", , drop = FALSE]
+  expect_identical(nrow(ck), 1L)
+  expect_identical(ck$message, one)
+  # several levels outside, each with its count
+  n3 <- wl_count("ATOXGR", "3"); n4 <- wl_count("ATOXGR", "4")
+  err <- wl_run(d, "H-31", "  worst_var: ATOXGR", "  worst_levels: [\"1\", \"2\"]")
+  expect_match(err, sprintf("worst_var ATOXGR: %d records have levels that are not in worst_levels (1, 2): 3 (%d records), 4 (%d records), 5 (%d records); add the levels to worst_levels.",
+                            n3 + n4 + n5, n3, n4, n5), fixed = TRUE)
+  # all the levels given: it goes on
+  ok <- wl_run(d, "H-32", "  worst_var: ATOXGR", "  worst_levels: [\"1\", \"2\", \"3\", \"4\", \"5\"]")
+  expect_true(is.list(ok))
+})
+
+test_that("SR1004 t_hierarchy: a level only in the records the report drops is no stop and no check row", {
+  hier_skip()
+  d <- hier_study(file.path(tempdir(), "hier-worst-drop"))
+  on.exit(unlink(d, recursive = TRUE), add = TRUE)
+  # the grade 5 is only in records the report's own condition drops
+  r <- c("  - id: rec_sub", "    where: !r TRTEMFL == \"Y\" & ATOXGR != \"5\"")
+  rep <- hier_report("H-33", c(hier_tpl, "  worst_var: ATOXGR", "  worst_levels: [\"1\", \"2\", \"3\", \"4\"]"), r)
+  res <- tryCatch(hier_run(d, "H-33", rep, rtf = FALSE), error = conditionMessage)
+  expect_true(is.list(res))
+  ck <- suppressMessages(suppressWarnings(tfl_check_spec(d, adam = TRUE)))
+  expect_identical(nrow(ck[ck$output_id %in% "H-33" & ck$level %in% "error", , drop = FALSE]), 0L)
+})
+
+test_that("SR1004 ard_hierarchical_worst(): the levels are compared as text (the grade 5 as a number and as a text), and a level outside names its count", {
+  skip_on_cran()
+  skip_if_not_installed("cards")
+  e <- new.env(parent = globalenv())
+  sys.source(system.file("helpers", "study_helpers.R", package = "tflspec"), envir = e)
+  ae <- data.frame(USUBJID = paste0("S", 1:6), TRT = c("A", "A", "A", "B", "B", "B"), SOC = "X", PT = "Y",
+                   GR = c(1, 5, 5, 2, 5, 1), stringsAsFactors = FALSE)
+  den <- data.frame(USUBJID = paste0("S", 1:6), TRT = c("A", "A", "A", "B", "B", "B"), stringsAsFactors = FALSE)
+  run <- function(...) e$ard_hierarchical_worst(ae, by = TRT, variables = c(SOC, PT), worst = GR, id = USUBJID,
+                                                denominator = den, ...)
+  # (the number 5 and the text "5" are the same level)
+  expect_s3_class(run(worst_levels = c("1", "2", "5")), "data.frame")
+  expect_s3_class(run(worst_levels = c(1, 2, 5)), "data.frame")
+  expect_error(run(worst_levels = c(1, 2)), "worst_var GR: 3 records have the level 5, which is not in worst_levels (1, 2); add the level to worst_levels.", fixed = TRUE)
+  expect_error(run(worst_levels = "1"), "worst_var GR: 4 records have levels that are not in worst_levels (1): 2 (1 record), 5 (3 records); add the levels to worst_levels.", fixed = TRUE)
+  # (one record: the singular)
+  ae$GR[c(2, 3)] <- 1
+  expect_error(run(worst_levels = c(1, 2)), "1 record has the level 5, which is not in worst_levels (1, 2)", fixed = TRUE)
+})
