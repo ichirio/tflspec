@@ -104,6 +104,12 @@ test_that("SR0726 a series figure template reads its chain's figure_style:", {
   writeLines(c("name: km_big", "extends: f_km_fn", "figure_style:", "  settings:",
                "    - {key: base_size, value: \"14\", note: \"\"}"),
              file.path(root, "tflspec_v1", "templates", "km_big.yml"))
+  writeLines(c("name: km_cards", "extends: f_km", "figure_style:", "  settings:",
+               "    - {key: base_size, value: \"14\", note: \"\"}"),
+             file.path(root, "tflspec_v1", "templates", "km_cards.yml"))
+  writeLines(c("name: km_red", "extends: f_km_fn", "figure_style:", "  colors:",
+               "    - {palette: treatment, colour: red}"),
+             file.path(root, "tflspec_v1", "templates", "km_red.yml"))
   withr::local_options(tflspec.series_dir = normalizePath(root, winslash = "/"))
   rep <- function(nm) {
     f <- tempfile(fileext = ".yml")
@@ -114,14 +120,34 @@ test_that("SR0726 a series figure template reads its chain's figure_style:", {
   }
   o <- tfl_template_resolve(rep("km_big"), study = list(settings = list()))
   fs <- attr(o, "figure_style")
+  # (SR0726: only what differs from tflspec's own: the one row the template writes)
   expect_identical(names(fs), "settings")
-  expect_identical(fs$settings$value[1L], "14")
-  # (the keys it does not write have tflspec's own rows, SR1251)
-  own <- tflspec:::.fig_style_builtin()$settings
-  own <- own[!(own$key == "base_size" & is.na(own$type)), ]
-  expect_identical(fs$settings$value[-1L], own$value)
+  expect_identical(fs$settings$key, "base_size")
+  expect_identical(fs$settings$value, "14")
+  expect_identical(nrow(fs$settings), 1L)
   # the program sets it for the content call
-  expect_true(any(grepl("options(tflspec.fig_style", tfl_content_code(o), fixed = TRUE)))
+  code <- tfl_content_code(o)
+  expect_true(any(code == "tfl_settings$value[tfl_settings$key %in% \"base_size\" & is.na(tfl_settings$type)] <- \"14\""))
+  expect_false(any(grepl("data.frame(", code, fixed = TRUE)))
+  expect_false(any(grepl("options(tflspec.fig_style", code, fixed = TRUE)))
+  # the lines work in a program: after the setup, the figure function reads 14 (it read 10: the program's
+  # option was not what it reads), the other rows are the standard's
+  env <- new.env(parent = globalenv())
+  eval(parse(text = tfl_fig_setup_code()), env)
+  expect_identical(env$pp_default_options("km")$base_size, "10")
+  eval(parse(text = grep("^tfl_settings", code, value = TRUE)), env)
+  expect_identical(env$pp_default_options("km")$base_size, "14")
+  expect_identical(env$tfl_num("censor_size", "km"), 3)
+  # the same for a card figure's program, one line too
+  cards <- tfl_template_resolve(rep("km_cards"), study = list(settings = list()))
+  ccode <- tfl_content_code(cards)
+  expect_identical(sum(grepl("^tfl_settings", ccode)), 1L)
+  expect_false(any(grepl("data.frame(", ccode, fixed = TRUE)))
+  # a colors table that differs stays whole (a palette is read by its name)
+  o2 <- tfl_template_resolve(rep("km_red"), study = list(settings = list()))
+  c2 <- tfl_content_code(o2)
+  expect_true(any(grepl("^tfl_palettes <- list[(]", c2)))
+  expect_false(any(grepl("^tfl_settings", c2)))
   # the packaged one holds tflspec's own catalog: none differs
   expect_null(attr(tfl_template_resolve(rep("f_km_fn"), study = list(settings = list())), "figure_style"))
 })
