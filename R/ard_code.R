@@ -2710,9 +2710,14 @@
       .period_groups(x, a, r, subj)
     }
     if (!is.null(s)) {
-      kind <- keys$kind[.method_key(r$method, keys)]
+      mk <- .method_key(r$method, keys)
+      kind <- keys$kind[mk]
+      # (a method that takes the subject's variable, `id = <id>`: nested counts, the worst
+      # level; it counts a subject once by itself and reads all its records)
+      by_id <- grepl("<id>", keys$defaults[mk], fixed = TRUE)
       old <- .ctx_set(list(once = list(subjects = s, id = subj, records = !identical(s, .data_col(r)),
-                                       categories = identical(kind, "categorical"), values = identical(kind, "continuous"))))
+                                       categories = identical(kind, "categorical") && !by_id,
+                                       values = identical(kind, "continuous"))))
       on.exit(.ctx_set(old), add = TRUE)
       once <- list(post = .once_bign(r, name, s, subj))
     }
