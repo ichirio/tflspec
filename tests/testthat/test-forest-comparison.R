@@ -119,3 +119,79 @@ test_that("forest_hr: the row names, the headings and the text columns are black
   expect_true(length(txt) > 0L)
   for (l in txt) expect_identical(l$aes_params$colour, "black")
 })
+
+# (every record of A censored: P 80 subjects, A 80 with no event, B 80)
+fc_no_event <- function(arms = "A") {
+  d <- fc_data()
+  d$CNSR[d$TRT %in% arms] <- 1L
+  d
+}
+
+test_that("SR1413 a group with no event: rows of its own, NE; it is not the reference, and the other comparison's N is its two groups'", {
+  fc_skip()
+  d <- fc_no_event()
+  a <- suppressWarnings(fc_ard(d))
+  r <- tflspec:::.forest_hr_rows(a, n_by_arm = c("P", "A", "B"))
+  expect_identical(attr(r, "comparison"), c("A", "B"))
+  expect_identical(attr(r, "reference"), "P")
+  conds <- list(list("ALL", rep(TRUE, nrow(d))), list("F", d$SEX == "F"), list("M", d$SEX == "M"))
+  for (cn in conds) {
+    # (N and events counted in the data)
+    en <- vapply(c("P", "A", "B"), function(g) {
+      x <- d[d$TRT == g & cn[[2L]], ]
+      sprintf("%d/%d", sum(x$CNSR == 0L), nrow(x))
+    }, "")
+    for (g in c("A", "B")) {
+      x <- r[r$comparison == g & r$level == cn[[1L]], ]
+      expect_equal(x$n_obs, sum(d$TRT %in% c("P", g) & cn[[2L]]))
+      expect_identical(unname(unlist(x[c("n_arm1", "n_arm2", "n_arm3")])), unname(en))
+      if (g == "A") {
+        expect_identical(x$txt, "NE")
+        expect_true(is.na(x$estimate) && is.na(x$conf.low) && is.na(x$conf.high))
+      } else {
+        w <- fc_cox(d, g, "P", cn[[2L]])
+        expect_equal(unname(unlist(x[c("estimate", "conf.low", "conf.high")])),
+                     unname(w[c("estimate", "conf.low", "conf.high")]), tolerance = 1e-6)
+      }
+    }
+  }
+  # `compare` names it as any other group; the reference and a name that is none have their own words
+  one <- tflspec:::.forest_hr_rows(a, c("B", "A"))
+  expect_identical(attr(one, "comparison"), c("B", "A"))
+  expect_identical(unique(tflspec:::.forest_hr_rows(a, "A")$txt), "NE")
+  expect_error(tflspec:::.forest_hr_rows(a, "P"), "`compare` (P) is the reference arm; one of A, B.", fixed = TRUE)
+  expect_error(tflspec:::.forest_hr_rows(a, c("A", "Z")), "`compare` (Z) is not an arm of the HR rows; one of A, B.", fixed = TRUE)
+})
+
+test_that("SR1414 a group with no event in the figure: its line has N and NE, its key stands in the legend; the other group's marks are its own", {
+  fc_skip()
+  a <- suppressWarnings(fc_ard(fc_no_event()))
+  p <- tflspec::forest_hr(a, list(compare_layout = "colours"), codelists = fc_labels)
+  b <- ggplot2::ggplot_build(p)
+  pts <- b$data[[which(vapply(p$layers, function(l) inherits(l$geom, "GeomPoint"), NA))]]
+  expect_equal(nrow(pts), 3L)
+  w <- fc_cox(fc_no_event(), "B")
+  expect_equal(max(pts$y), max(pts$y[abs(pts$x - log10(w[["estimate"]])) < 1e-6]))
+  expect_identical(b$plot$scales$get_scales("colour")$get_limits(), c("Drug A vs Control", "Drug B vs Control"))
+  expect_equal(sum(grepl("160 +NE", b$layout$panel_params[[1L]]$y.sec$get_labels())), 1L)
+  pg <- tflspec::forest_hr(a, list(compare_layout = "pages"), codelists = fc_labels)
+  expect_identical(vapply(pg, function(g) g$labels$title, ""), c("Drug A vs Control", "Drug B vs Control"))
+  expect_true(all(is.na(pg[[1L]]$data$estimate)))
+  expect_equal(pg[[2L]]$data$n_obs[1L], 160)
+})
+
+test_that("SR1413 a control group with no event: every ratio is NE; an ARD that names no reference: the arm without an interval", {
+  fc_skip()
+  r <- tflspec:::.forest_hr_rows(suppressWarnings(fc_ard(fc_no_event("P"))))
+  expect_identical(attr(r, "reference"), "P")
+  expect_identical(unique(r$txt), "NE")
+  expect_equal(r$n_obs[r$level == "ALL"], c(160, 160))
+  a <- fc_ard()
+  a <- a[a$stat_name != "reference_row", ]
+  expect_identical(attributes(tflspec:::.forest_hr_rows(a))[c("comparison", "reference")], list(comparison = c("A", "B"), reference = "P"))
+  # another factor in the model: its levels are no arms, and not in the N
+  m <- cardx::ard_regression(survival::coxph(survival::Surv(AVAL, CNSR == 0) ~ TRT + SEX, data = fc_data(120L, c("P", "A"))), exponentiate = TRUE)
+  r <- tflspec:::.forest_hr_rows(m)
+  expect_identical(attr(r, "comparison"), "A")
+  expect_equal(r$n_obs, 120)
+})
