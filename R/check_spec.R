@@ -250,6 +250,8 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
                  methods = std$standards$ard_methods %||% .series_part("methods"))
   rows <- list(.check_rows(), key_rows, std$rows)
   if (study_wide) rows[[length(rows) + 1L]] <- .spec_key_type_study_rows(study$dir)
+  # (maps its readers do not close: a row each key, R/spec_keys.R .closed_maps())
+  if (study_wide) rows[[length(rows) + 1L]] <- .closed_maps_study_rows(study$dir)
   add <- function(...) rows[[length(rows) + 1L]] <<- .check_rows(...)
   one <- function(x) .ai_one_line(conditionMessage(x))
 
