@@ -312,6 +312,27 @@
   own
 }
 
+# Whether a resolved report's page prints {OUTPUT_TITLE} and the report has no
+# title to give it: .page_tokens() then gives the token "" and the title
+# vanishes without a word.  The program says so (record_report(untitled =
+# TRUE)) and the official run warns.  FALSE for a page that does not print
+# {OUTPUT_TITLE}, and for a report whose label or `tokens:` gives it.
+.output_untitled <- function(output, study = NULL) {
+  if (!isTRUE(attr(output, "resolved")) && !is.null(study)) output <- tfl_resolve_output(output, study)
+  pg <- output$page %||% list()
+  used <- unlist(lapply(c("header", "footer", "titles", "footnotes"), function(s) unlist(.page_args(pg[[s]]))))
+  if (!any(grepl("{OUTPUT_TITLE}", as.character(used), fixed = TRUE))) return(FALSE)
+  # (the report's own `titles:` print a text, not only tokens: the reader has
+  # a title, so no warning)
+  own <- as.character(unlist(.page_args(pg[["titles"]])))
+  own <- trimws(gsub("\\{[A-Z][A-Z0-9_]*\\}", "", own[!is.na(own)]))
+  if (any(nzchar(own))) return(FALSE)
+  tk <- .page_args(output$tokens)
+  v <- if ("OUTPUT_TITLE" %in% names(tk)) as.character(tk[["OUTPUT_TITLE"]]) else
+    .page_own_tokens(output, study)$OUTPUT_TITLE
+  !(is.character(v) && length(v) == 1L && !is.na(v) && nzchar(v))
+}
+
 # The output tokens a page's header and titles print ({OUTPUT_LABEL},
 # {OUTPUT_TITLE}, {OUTPUT_POPULATION}): a study header that prints them
 # makes a report's own `page: titles` print the titles twice (#518)

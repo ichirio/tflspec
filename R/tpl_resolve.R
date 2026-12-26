@@ -522,7 +522,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   # a card chain reads them by id, f_km's adtte_sub)
   fig_rows <- identical(kind, "figure") && length(rows) && is.null(names(rows))
   y <- list(id = report$id, kind = kind,
-            label = report$label %||% tpl$label,
+            label = report$label,
             data = rows,
             analysis = if (length(items) || fig_rows) c(if (fig_rows) list(analysis_data = rows),
                                                         if (length(items)) list(analyses = items)),
