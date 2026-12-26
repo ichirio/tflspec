@@ -272,5 +272,5 @@
   m <- .lsmeans_model(r)
   if (is.null(m) || (m$fn == "means_over" && !length(m$others))) return(NULL)
   .cl(m$fn, c(q(m$group), if (m$fn == "means_over") list(.c_str(m$others)), q(as.character(r$analysis_id)),
-              if (m$subject) list(subject = "TRUE")))
+              if (m$fn == "two_groups" && m$subject) list(subject = "TRUE")))
 }

@@ -281,6 +281,25 @@ test_that("SR1521: f_rate_plot, a figure of risk differences, stops; two groups 
     expect_match(if (is.null(x$stop)) "a figure" else x$stop, XO_RD, fixed = TRUE)
     expect_match(x$stop, "Leave out ref_group: a table's counts and percentages print without it", fixed = TRUE)
   }
+  # one treatment kept of each subject, Drug A of S1 and S5, Drug B of S2, S3 and S4: nobody is in both, so it draws
+  one <- "    where: !r (TRTA == \"Drug A\") == (USUBJID %in% c(\"S1\", \"S5\"))"
+  for (rows in list("  row_var: AEDECOD", XO_EVENTS[1:3])) {
+    l <- xo_lines("f_rate_plot", c("  from: ADAE", "  population: SAF", rows, "  ref_group: Drug A"), "rec_sub", "figure")
+    l <- c(l, "  - id: adsl_sub", one)
+    expect_null(pg_run(d, l, "XO")$stop)
+    writeLines(c("id: XO", l), file.path(d, "spec", "outputs", "XO.yml"))
+    a <- as.data.frame(suppressMessages(suppressWarnings(tfl_build_ard(tfl_read_study_spec(d), dir = d, output_id = "XO", save = FALSE))))
+    one_of <- function(v) vapply(v, function(z) if (is.null(z)) "" else as.character(z[[1L]]), "")
+    a$row <- ifelse(grepl("RATE$", a$analysis_id), one_of(a$variable_level), sub("^RD_", "", a$analysis_id))
+    # Headache: S1 of 2, S2 of 3; Nausea: S5 of 2, S3 of 3; any: 2 of 2, S2 and S3 of 3; serious: S1 and S5 of 2, none of 3
+    want <- if (length(rows) == 1L) list(Headache = c(1, 1), Nausea = c(1, 1)) else list(ANY = c(2, 2), SER = c(2, 0))
+    for (r in names(want)) {
+      n <- a[a$row == r & a$stat_name %in% "n" & grepl("^(RATE|ANY|SER)$", a$analysis_id), ]
+      expect_equal(unlist(n$stat[order(one_of(n$group1_level))]), want[[r]], info = r)
+      d1 <- a[a$row == r & a$stat_name %in% "estimate" & startsWith(a$analysis_id, "RD_"), ]
+      expect_equal(unname(unlist(d1$stat)), want[[r]][2L] / 3 - want[[r]][1L] / 2, info = r)
+    }
+  }
   # by the data: groups Low and All drug share S1 and S2, Placebo has S3 and S4 for itself
   e <- .helpers_env()
   s <- data.frame(USUBJID = c("S1", "S2", "S1", "S2", "S5", "S3", "S4"), G = rep(c("Low", "All drug", "Placebo"), c(2, 3, 2)),
@@ -324,14 +343,42 @@ test_that("SR1522: a difference of adjusted means without the subject in the mod
   expect_error(suppressWarnings(e$ard_adjusted_means(y, CHG ~ TRTA + BASE, ref_group = "B")), "6 subjects stand")
   # lsmeans and lsmeans_diff: the step the program has before them
   expect_error(e$two_groups(x, "TRTA", "DIFF"), paste("DIFF: the difference of the adjusted means", says), fixed = TRUE)
-  expect_error(e$means_over(x, "TRTA", "BASE", "LS"), says, fixed = TRUE)
+  expect_identical(e$means_over(x, "TRTA", "BASE", "LS"), x)
   expect_identical(e$two_groups(x, "TRTA", "DIFF", subject = TRUE), x)
   step <- function(m, f) paste(deparse(.lsmeans_step(list(method = m, analysis_id = "D", args = f))$args), collapse = "")
   expect_no_match(step("lsmeans_diff", "formula = CHG ~ TRTA + BASE"), "subject")
   for (f in c("formula = CHG ~ TRTA + USUBJID", "formula = CHG ~ TRTA + (1 | USUBJID)", "formula = CHG ~ TRTA + BASE, id = \"USUBJID\"")) {
     expect_match(step("lsmeans_diff", f), "subject", info = f)
-    expect_match(step("lsmeans", sub("TRTA", "TRTA + APERIOD", f)), "subject", info = f)
+    expect_no_match(step("lsmeans", sub("TRTA", "TRTA + APERIOD", f)), "subject", info = f)
   }
+})
+
+test_that("SR1522: lsmeans, whatever its formula: an error of the check, and the run goes on", {
+  skip_on_cran()
+  for (p in c("haven", "cardx", "emmeans")) skip_if_not_installed(p)
+  d <- xo_study(withr::local_tempdir())
+  forms <- c(L1 = "CHG ~ TRTA", L2 = "CHG ~ TRTA + BASE", L3 = "CHG ~ TRTA + USUBJID", D1 = "CHG ~ TRTA", D2 = "CHG ~ TRTA + USUBJID")
+  for (id in names(forms)) writeLines(c(
+    "spec_version: 3", paste("id:", id), "kind: table", "label: Means",
+    "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}",
+    "data:", "  - {id: adsl_sub, from: ADSL, population: SAF}",
+    "  - {id: lb_sub, from: ADLB, subjects_in: adsl_sub, where: !r 'AVISIT == \"Week 1\" & USUBJID != \"S5\"'}",
+    "analysis:", paste0("  - {id: LS, label: LS, method: ", if (startsWith(id, "L")) "lsmeans" else "lsmeans_diff",
+                        ", data: lb_sub, args: !r 'formula = ", forms[[id]], ", method = \"lm\"'}"),
+    "content:", "  - table_plan: {cols: [], rows: {level: variable_level}}"), file.path(d, "spec", "outputs", paste0(id, ".yml")))
+  ck <- suppressMessages(suppressWarnings(tfl_check_spec(d)))
+  ck <- ck[grepl("as different subjects", ck$message), ]
+  expect_identical(ck$output_id, c("D1", "L1", "L2"))
+  expect_identical(unique(ck$level), "error")
+  expect_match(ck$message, "Put the subject in the model with method: regression", fixed = TRUE)
+  run <- function(id) tryCatch({
+    suppressMessages(suppressWarnings(tfl_build_ard(tfl_read_study_spec(d), dir = d, output_id = id, save = FALSE)))
+    "made"
+  }, error = conditionMessage)
+  expect_identical(run("L1"), "made")
+  expect_identical(run("L2"), "made")
+  expect_match(run("D1"), "4 subjects stand in more than one of them", fixed = TRUE)
+  expect_identical(run("D2"), "made")
 })
 
 test_that("SR1523: a test of independent groups on a subject's own treatments: the check warns and names the paired one", {
@@ -351,18 +398,22 @@ test_that("SR1523: a test of independent groups on a subject's own treatments: t
   rep1("T3", "fisher", "by: [TRTA], variables: [ANRIND]")
   rep1("T4", "logrank", "args: !r 'formula = survival::Surv(AVAL) ~ TRTA'")
   rep1("T5", "kruskal", g)
+  lm1 <- function(f, m = "\"lm\"") paste0("args: !r 'formula = ", f, ", method = ", m, "'")
+  rep1("T6", "regression", lm1("CHG ~ BASE + TRTA + AVISIT"))
   # none: the paired one, the subject in the analysis, one treatment a subject in the data
   rep1("U1", "paired_ttest", paste0(g, ", args: !r 'id = USUBJID'"))
   rep1("U2", "cmh", "by: [TRTA], variables: [ANRIND], strata: [USUBJID]")
   rep1("U3", "ttest", g, "(TRTA == \"Drug A\") == (USUBJID %in% c(\"S1\", \"S5\"))")
+  rep1("U4", "regression", lm1("CHG ~ TRTA + BASE + USUBJID"))
   ck <- suppressMessages(suppressWarnings(tfl_check_spec(d)))
   ck <- ck[grepl("as different subjects", ck$message), ]
-  expect_identical(ck$output_id, paste0("T", 1:5))
+  expect_identical(ck$output_id, paste0("T", 1:6))
   expect_identical(unique(ck$level), "warning")
   expect_match(ck$message[1L], paste("TEST: method ttest takes the groups of TRTA as different subjects, and 4 subjects stand in",
                                      "more than one of them (the first: S1)"), fixed = TRUE)
-  way <- c("paired_ttest (args: id = USUBJID)", "paired_wilcox", "mcnemar_long", "strata(USUBJID)", "with USUBJID in its formula")
-  for (i in 1:5) expect_match(ck$message[i], way[i], fixed = TRUE)
+  way <- c("paired_ttest (args: id = USUBJID)", "paired_wilcox", "mcnemar_long", "strata(USUBJID)", "with USUBJID in its formula",
+           "method regression takes the groups of TRTA as different subjects")
+  for (i in 1:6) expect_match(ck$message[i], way[i], fixed = TRUE)
 })
 
 test_that("SR1502: a listing's records stand under their own treatment (l_records)", {
