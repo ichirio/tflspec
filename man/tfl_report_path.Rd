@@ -4,7 +4,7 @@
 \alias{tfl_report_path}
 \title{Where a report's RTF file goes}
 \usage{
-tfl_report_path(spec, output_id = NULL, study = NULL)
+tfl_report_path(spec, output_id = NULL, study = NULL, layout = NULL)
 }
 \arguments{
 \item{spec}{A report definition (\code{\link[=tfl_read_table_spec]{tfl_read_table_spec()}}) narrowed to one
@@ -14,6 +14,10 @@ report; or a report of the YAML spec (\code{\link[=tfl_output]{tfl_output()}}).}
 
 \item{study}{For a YAML report: the study (\code{\link[=tfl_read_study_spec]{tfl_read_study_spec()}}), for
 its settings and TOC.}
+
+\item{layout}{The study's folders (\code{\link[=tfl_study_layout]{tfl_study_layout()}}), \code{NULL}: the default
+layout.  The RTF goes to \verb{settings: output_path} when the study names one,
+else to the layout's \code{tfl} folder.}
 }
 \value{
 A single path.

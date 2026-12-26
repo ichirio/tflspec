@@ -22,6 +22,9 @@ lf_study <- function(root) {
                      file.path(d, "adam", paste0(x, ".xpt")))
   }
   .test_study_init(d, adam = "adam", study_id = "LF-1")
+  # (no `output_path` or `program_dir` in the settings: the layout's folders)
+  y <- readLines(file.path(d, "study.yml"))
+  writeLines(y[!grepl("^  (output_path|program_dir):", y)], file.path(d, "study.yml"))
   copy_series_templates(d, series = "tflspec_v1")
   writeLines(c("id: T-AE", "spec_version: 3", "kind: table", "label: TEAE", "template:",
                "  name: tflspec_v1/t_hierarchy", "  subject_from: ADSL", "  by: [TRT01A]",
@@ -114,4 +117,27 @@ test_that("SR0452 SR1373 the programs of a study with every folder changed run, 
   # and none in the default folders
   expect_false(dir.exists("output"))
   expect_false(dir.exists("programs"))
+})
+
+test_that("SR0452 the session's runners follow a layout they are given: the RTF and the ARD a figure reads", {
+  lf_skip()
+  d <- lf_study(withr::local_tempdir())
+  lay <- lf_layout()
+  st <- tfl_read_study_spec(d)
+  out <- tfl_read_outputs(d)[["T-AE"]]
+  # (a study that names no output_path: the layout's `tfl`, the default's when no layout is given)
+  expect_identical(tfl_report_path(out, study = st), "output/tfl/T-AE.rtf")
+  expect_identical(tfl_report_path(out, study = st, layout = lay), "out/tfl/T-AE.rtf")
+  expect_identical(.layout_dir("tfl"), "output/tfl")
+  # a study's own output_path wins over the layout
+  st$study$settings$output_path <- "rtf"
+  expect_identical(tfl_report_path(out, study = st, layout = lay), "rtf/T-AE.rtf")
+  # run: the file is where the layout says, nothing in the default folder
+  f <- suppressWarnings(suppressMessages(tfl_run_output("T-AE", dir = d, layout = lay)))
+  expect_true(file.exists(file.path(d, "out", "tfl", "T-AE.rtf")))
+  expect_false(dir.exists(file.path(d, "output")))
+  expect_identical(basename(f), "T-AE.rtf")
+  # (the option as it was after the call)
+  expect_identical(.layout_dir("tfl"), "output/tfl")
+  expect_error(tfl_run_output("T-AE", dir = d, layout = c(adam = "x")), "layout")
 })

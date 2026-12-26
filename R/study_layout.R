@@ -61,6 +61,15 @@ tfl_study_layout <- function() {
   if (is.na(v)) tfl_study_layout()[[key]] else sub("/+$", "", v)
 }
 
+# The study layout the code in hand follows, set for a call: NULL leaves what
+# is there (the default layout, or a program's context).  `layout` as the
+# runners take it; the options as they were, for .ctx_set(old) at the end
+.layout_follow <- function(layout, fn) {
+  if (is.null(layout)) return(NULL)
+  layout <- .layout_check(layout, c("ard", "tfl"), fn)
+  .ctx_set(list(paths = .setup_path_vars(layout)))
+}
+
 # An output id's own ARD file, in the place of the reports' ARDs, the
 # layout's `ard` folder (output/ard/report/ by default: the study helpers'
 # report_ard_file(), save_ard()): the id as its ARD program's name has it,
