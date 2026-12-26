@@ -285,9 +285,9 @@ test_that("t_summary: demog's arguments give demog's code SPEC; the analysis set
   # demog has no such argument
   dm$template$population <- "FAS"
   expect_error(tfl_template_resolve(dm, study = tr_study()), "has no argument population")
-  # the template's own label when the report gives none
+  # never the template's label: a report without its own has none
   sm$label <- NULL
-  expect_identical(tfl_template_resolve(sm, study = tr_study())$label, "Summary")
+  expect_true(is.na(tfl_template_resolve(sm, study = tr_study())$label %||% NA))
 })
 
 test_that("t_summary: nest, value_labels and col_header are optional steps", {

@@ -944,6 +944,10 @@
                " (data catalog)"), reads)
 }
 
+# The comment line a report's program has when its page prints {OUTPUT_TITLE}
+# and the report has no title (tflplanner's official run reads it and warns)
+.untitled_marker <- "# untitled: the page prints {OUTPUT_TITLE} and the report has no title (label:)"
+
 # The report part of a report program, written out from its definition: the
 # table's plan, the document around it and where it goes.  A definition
 # that does not hold yet gives a stop() line saying why, so the program is
@@ -1003,8 +1007,13 @@
                 .rp_report_path_code(tfl_report_path(sp, id), id)))
     },
     # a figure from an ARD: the definition of that ARD it was made from
-    if (!is.na(.rp_fig_ard_need(ctx))) "record_report(report_id, ard = ard_built)"
-    else "record_report(report_id)"),
+    # (a report whose page prints {OUTPUT_TITLE} and which has no title: a
+    # comment line says so, for the official run to warn -- the setup and a
+    # titled report's program stay as they are)
+    c(if (!is.null(y) && isTRUE(tryCatch(.output_untitled(y$output, y$study), error = function(e) FALSE)))
+        .untitled_marker,
+      if (!is.na(.rp_fig_ard_need(ctx))) "record_report(report_id, ard = ard_built)"
+      else "record_report(report_id)")),
     error = function(e) sprintf(
       "stop(%s)", q(paste0("tflplanner: the definition of ",
                                       id, " does not hold: ",

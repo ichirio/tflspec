@@ -305,7 +305,7 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
         lab <- unlist(o$label)
         if (!length(lab) || all(is.na(lab) | !nzchar(trimws(as.character(lab))))) {
           add(output_id = o$id, part = "report", item = "label", level = "error",
-              message = "the report has no `label:`: every report has one (its title, {OUTPUT_TITLE}).")
+              message = .no_label_text)
         }
       }
     }
@@ -907,3 +907,8 @@ tfl_check_fix_text <- function(problems, language = "en", output_id = NULL) {
   d <- if (is.list(y)) y[["data"]]
   is.list(d) && length(names(d)) > 0L && any(nzchar(names(d)))
 }
+
+# The check's sentence for a report with no `label:` (5-1-5-1-1): what it is,
+# and where to write it (the app has the label as the report's Description)
+.no_label_text <- paste0("the report has no `label:`: every report has one (its title, {OUTPUT_TITLE}); ",
+                         "write it in `label:` (the report's Description in the app).")
