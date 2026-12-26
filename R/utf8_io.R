@@ -28,10 +28,21 @@
   yaml::yaml.load(paste(.read_utf8(path), collapse = "\n"), error.label = path, ...)
 }
 
+# writeLines(lines, path) as UTF-8 bytes, each line ended by "\n" on every
+# system (writeLines() to a path opens the file as text, which ends each line
+# "\r\n" on Windows: a file that came with "\n" would come back changed)
+.write_utf8_lf <- function(lines, path) {
+  lines <- enc2utf8(as.character(lines))  # (first: they may be read from the file)
+  con <- file(path, open = "wb")
+  on.exit(close(con))
+  writeLines(lines, con, sep = "\n", useBytes = TRUE)
+  invisible(path)
+}
+
 # yaml::write_yaml(), written as UTF-8 (yaml::as.yaml()'s arguments)
 .yaml_write <- function(x, path, ...) {
   txt <- sub("\n$", "", enc2utf8(yaml::as.yaml(x, ...)))
-  writeLines(txt, path, useBytes = TRUE)
+  .write_utf8_lf(txt, path)
   invisible(path)
 }
 
@@ -62,6 +73,6 @@
   })
   lines <- paste(q(names(x)), collapse = ",")
   if (nrow(x)) lines <- c(lines, do.call(paste, c(unname(cols), sep = ",")))
-  writeLines(lines, path, useBytes = TRUE)
+  .write_utf8_lf(lines, path)
   invisible(path)
 }

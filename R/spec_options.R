@@ -337,8 +337,7 @@ tfl_study_rounding <- function(study, value) {
   y$rounding <- NULL
   y <- c(if (!is.null(r)) list(rounding = r), y)
   dir.create(spec, recursive = TRUE, showWarnings = FALSE)
-  writeLines(yaml::as.yaml(y, indent.mapping.sequence = TRUE, handlers = .yaml_out_handlers()),
-             f, useBytes = TRUE)
+  .write_utf8_lf(yaml::as.yaml(y, indent.mapping.sequence = TRUE, handlers = .yaml_out_handlers()), f)
   invisible(f)
 }
 

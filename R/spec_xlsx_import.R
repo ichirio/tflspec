@@ -489,7 +489,7 @@ tfl_import_spec_xlsx <- function(dir, path, write = TRUE) {
 
 .imp_write_yaml <- function(y, f) {
   dir.create(dirname(f), recursive = TRUE, showWarnings = FALSE)
-  writeLines(yaml::as.yaml(y, indent.mapping.sequence = TRUE, handlers = .yaml_out_handlers()), f, useBytes = TRUE)
+  .write_utf8_lf(yaml::as.yaml(y, indent.mapping.sequence = TRUE, handlers = .yaml_out_handlers()), f)
 }
 
 # Is a sheet of the workbook other than the rows it was written from?  Text

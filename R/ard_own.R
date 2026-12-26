@@ -155,7 +155,7 @@ tfl_ard_function_template <- function(name, type = c("summary", "test", "free"),
       .ard_stop(sprintf("%s is there already: overwrite = TRUE to replace it.", path))
     }
     dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
-    writeLines(enc2utf8(lines), path, useBytes = TRUE)
+    .write_utf8_lf(lines, path)
   }
   put(code, file)
   if (isTRUE(test)) {

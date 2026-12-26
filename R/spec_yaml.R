@@ -1339,7 +1339,7 @@ tfl_write_output <- function(x, path) {
   txt <- yaml::as.yaml(y, indent.mapping.sequence = TRUE, handlers = .yaml_out_handlers())
   txt <- .tpl_name_flow(txt)
   dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
-  writeLines(txt, path, useBytes = TRUE)
+  .write_utf8_lf(txt, path)
   invisible(path)
 }
 
