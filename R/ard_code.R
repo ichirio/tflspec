@@ -2671,6 +2671,7 @@
 # list(lines, name, avoid)
 .ard_item_made <- function(x, a, i, dname, name, avoid, keys, subj) {
   r <- a[i, ]
+  # (records kept by a group, a crossover: what this version cannot count stops)
   par <- a$parent %||% rep(NA_character_, nrow(a))
   kids <- which(!is.na(par) & par == r$analysis_id & a$output_id == r$output_id)
   # (a series function as the method, with a key tflspec reads written
@@ -2685,6 +2686,10 @@
     avoid <- c(avoid, given)
   }
   pre <- character()
+  # (records kept by a group, a crossover: what this version cannot count stops
+  # when a subject has several groups in the subjects' data, in the program)
+  stop_msg <- .group_count_message(x, r, subj)
+  stop_line <- if (!is.null(stop_msg)) .group_count_line(x, r, subj, stop_msg)
   # (subjects in several groups, a pooled one: what is of all the groups
   # counts each subject once, R/ard_own_groups.R)
   s <- .own_groups(x$analysis_data, .data_col(r))
@@ -2727,7 +2732,7 @@
   } else {
     .ard_item_calls(x, r, keys, subj, dname, name, per_cols = TRUE)
   }
-  list(lines = c(once$pre, pre, lines, .item_per_level_lines(r, name), once$post), name = name, avoid = avoid)
+  list(lines = c(stop_line, once$pre, pre, lines, .item_per_level_lines(r, name), once$post), name = name, avoid = avoid)
 }
 
 # An item's type, what it makes: "ard" (the default), "model" or "value".
