@@ -240,3 +240,35 @@
                 "(several separated by commas) or list(SITEID = \"COUNTRY\"); got %s"),
           shown)
 }
+
+# ---- the groups and the other factors of adjusted means ----------------------
+
+# The model of a row of adjusted means (lsmeans, lsmeans_diff): list(fn, group,
+# others), the group variable (`primary_covariate`, else the formula's first
+# term), its other variables (not those of a covariance or random term, `|`)
+# and the study helper that looks at them in the data (two_groups(),
+# means_over()); NULL for any other row (the function itself written as the
+# method is its author's own), or a formula not written out
+.lsmeans_model <- function(r) {
+  fn <- c(lsmeans_diff = "two_groups", lsmeans = "means_over")
+  if (!r$method %in% names(fn) || is.na(r$args %||% NA)) return(NULL)
+  given <- tryCatch(.args_list(r$args), error = function(e) NULL)
+  f <- given[["formula"]]
+  if (!is.call(f) || !identical(f[[1L]], as.name("~")) || length(f) != 3L) return(NULL)
+  terms <- function(e) {
+    if (is.call(e) && as.character(e[[1L]])[1L] %in% c("+", "*", ":", "-", "/", "^")) return(unlist(lapply(as.list(e)[-1L], terms)))
+    if ("|" %in% all.names(e)) character() else all.vars(e)
+  }
+  v <- unique(terms(f[[3L]]))
+  g <- given[["primary_covariate"]]
+  g <- if (is.character(g) && length(g) == 1L) g else v[1L]
+  if (length(g) != 1L || is.na(g)) return(NULL)
+  list(fn = fn[[r$method]], group = g, others = setdiff(v, g))
+}
+
+# Its step on the data, before the call; NULL when there is nothing to look at
+.lsmeans_step <- function(r) {
+  m <- .lsmeans_model(r)
+  if (is.null(m) || (m$fn == "means_over" && !length(m$others))) return(NULL)
+  .cl(m$fn, c(q(m$group), if (m$fn == "means_over") list(.c_str(m$others)), q(as.character(r$analysis_id))))
+}

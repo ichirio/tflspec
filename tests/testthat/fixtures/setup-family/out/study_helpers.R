@@ -142,12 +142,12 @@ missing_level <- function(x, label = "Missing", group = NULL, only = NULL) {
 # parameter, and what to write.
 #   adlb |> lab_grade_shift("high", param = "ALT", keep = ONTRTFL == "Y")
 lab_grade_shift <- function(data, direction, param = NULL, param_var = "PARAMCD", keep = NULL,
-                            grade = "ATOXGR", base_grade = "BTOXGR") {
+                            grade = "ATOXGR", base_grade = "BTOXGR", by = NULL) {
   if (!is.data.frame(data)) stop("lab_grade_shift(): `data` is a data frame.", call. = FALSE)
   if (length(direction) != 1L || !direction %in% c("high", "low")) {
     stop("lab_grade_shift(): `direction` is high or low.", call. = FALSE)
   }
-  need <- c(grade, base_grade, param_var, "USUBJID")
+  need <- c(grade, base_grade, param_var, "USUBJID", by)
   if (any(!need %in% names(data))) {
     stop(sprintf("lab_grade_shift(): the data have no column %s.", paste(setdiff(need, names(data)), collapse = ", ")), call. = FALSE)
   }
@@ -190,11 +190,13 @@ lab_grade_shift <- function(data, direction, param = NULL, param_var = "PARAMCD"
   }
   post <- one(d[[grade]], d[["ANRIND"]], "post-baseline")
   base <- one(d[[base_grade]], d[["BNRIND"]], "baseline")
-  o <- order(d[["USUBJID"]], d[[param_var]], -post, na.last = TRUE)
+  # (`by`: the groups of a subject under several treatments, a record in each)
+  each <- unname(as.list(d[c("USUBJID", param_var, by)]))
+  o <- do.call(order, c(each, list(-post, na.last = TRUE)))
   d <- d[o, , drop = FALSE]
   post <- post[o]
   base <- base[o]
-  top <- !duplicated(data.frame(d[["USUBJID"]], d[[param_var]]))
+  top <- !duplicated(d[c("USUBJID", param_var, by)])
   d <- d[top, , drop = FALSE]
   top_grade <- max(4, post[top], base[top], na.rm = TRUE)
   # (the text the table prints; `keep_levels`: the levels all stay in the
@@ -220,7 +222,8 @@ one_record_each <- function(data, param_var = "PARAMCD", key = "USUBJID") {
   who <- unique(as.character(pairs[[key]]))
   stop(sprintf(paste0("%d subject%s more than one record for a test. The first: subject %s, test %s. ",
                       "The table counts one record for each subject and test: narrow `where` to one, for example one visit ",
-                      "(AVISIT == \"WORST POST-BASELINE\") or the flag of the records you want (ONTRTFL == \"Y\")."),
+                      "(AVISIT == \"WORST POST-BASELINE\") or the flag of the records you want (ONTRTFL == \"Y\").  Where a subject ",
+                      "has several treatments, keep the records of one period too (APERIOD == 1)."),
                length(who), if (length(who) == 1L) " has" else "s have",
                as.character(pairs[[key]][1L]), as.character(pairs[[param_var]][1L])), call. = FALSE)
 }
@@ -684,6 +687,55 @@ total_n_once <- function(ard, data, id, by, page = NULL) {
   out <- dplyr::bind_rows(ard, add)
   class(out) <- class(ard)
   out
+}
+
+# The data of a Total's summary of values, as they are: a stop when a subject
+# has values under more than one group (a crossover): the Total could count it
+# once only by leaving values out.
+values_one_group <- function(data, id, by, what = "The Total") {
+  k <- unique(as.data.frame(lapply(as.data.frame(data)[c(id, by)], as.character), stringsAsFactors = FALSE))
+  k <- k[stats::complete.cases(k) & rowSums(k == "", na.rm = TRUE) == 0L, , drop = FALSE]
+  twice <- unique(k[[id]][duplicated(k[[id]])])
+  if (length(twice)) {
+    stop(sprintf(paste0("%s: a Total column of values isn't possible here: %d subject%s values under several groups of %s ",
+                        "(the first: %s), and the Total would count %s more than once.  Leave the Total out (`total: true`)."),
+                 what, length(twice), if (length(twice) == 1L) " has" else "s have", paste(by, collapse = ", "), twice[1L],
+                 if (length(twice) == 1L) "it" else "them"), call. = FALSE)
+  }
+  data
+}
+
+# The data of a difference of adjusted means (lsmeans_diff), as they are: it is
+# one difference, of two groups; with more of them the function called gives all the
+# pairs in one record, which no cell of a table can take.  Stops then.
+two_groups <- function(data, group, what = "lsmeans_diff") {
+  g <- if (group %in% names(data)) data[[group]] else NULL
+  lv <- if (is.factor(g)) levels(droplevels(g)) else sort(unique(as.character(g[!is.na(g)])))
+  if (length(lv) > 2L) {
+    stop(sprintf(paste0("%s: lsmeans_diff gives one difference, between two groups, and %s has %d here: %s.  For the ",
+                        "difference of each group from a control group use method: regression, with the control ",
+                        "group the first level of %s, and post: in_group_column(\"%s\", \"<control group>\", ",
+                        "\"<the column's variable>\") (a model without an interaction of %s).  Or keep two groups ",
+                        "in the analysis's data."),
+                 what, group, length(lv), paste(lv, collapse = ", "), group, group, group), call. = FALSE)
+  }
+  data
+}
+
+# The data of adjusted means (lsmeans), as they are, with a warning that
+# names the other factors of the model (`others`, those of its variables that
+# are not numbers): the means are averages over their levels.
+means_over <- function(data, group, others, what = "lsmeans") {
+  for (v in intersect(others, names(data))) {
+    x <- data[[v]]
+    lv <- if (is.factor(x)) levels(droplevels(x)) else unique(as.character(x[!is.na(x)]))
+    if (is.numeric(x) || length(lv) < 2L) next
+    warning(sprintf(paste0("%s: the adjusted means of %s are averages over the %d levels of %s (%s), each level with ",
+                           "the same weight: one mean a group, not one for each %s."),
+                    what, group, length(lv), v, paste(c(utils::head(lv, 5L), if (length(lv) > 5L) "..."), collapse = ", "), v),
+            call. = FALSE)
+  }
+  data
 }
 
 # Stops when a table's rows are in the order of all the columns' total and a
@@ -1267,7 +1319,7 @@ tfl_check_one_record <- function(data, what = "the parameter", id = "USUBJID") {
   more <- unique(k[duplicated(k)])
   if (length(more)) {
     stop(sprintf(paste0("%d subject%s more than one record of %s (the first: %s); one record a subject is needed: ",
-                        "give a condition in `where`."), length(more), if (length(more) == 1L) " has" else "s have",
+                        "give a condition in `where` (where a subject has several treatments, one period, APERIOD == 1)."), length(more), if (length(more) == 1L) " has" else "s have",
                  what, more[1L]), call. = FALSE)
   }
   data
