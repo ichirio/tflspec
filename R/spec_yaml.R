@@ -605,14 +605,23 @@ tfl_read_output <- function(path) {
   if ("tokens" %in% keys) return(TRUE)
   if (keys[[1L]] == "page" && any(keys %in% c("titles", "footnotes", "header", "footer")) &&
       !last %in% "row_height_twips") return(TRUE)
-  # (the levels of a column written in a report: plan_levels' lists, an
+  # (the levels of a column written in a report: a level-order card's lists, an
   # analysis' `levels` and `groups`)
-  if ("plan_levels" %in% keys && !identical(last, "plan_levels")) return(TRUE)
+  if (any(keys[-1L] %in% .yaml_levels_cards()) && keys[[1L]] %in% c("content", "template")) return(TRUE)
   if (keys[[1L]] %in% c("analysis", "analyses") && any(keys[-1L] %in% c("levels", "groups"))) return(TRUE)
   # (a code list: the value and label of a row, the codes of `{list: , codes: }`, and
   # the short form's own list, `SITEID: [001, 002]`: the name's value or an item of it)
   i <- match("codelists", keys)
   !is.na(i) && (last %in% c("value", "label", "codes") || length(keys) == i + 1L)
+}
+
+# The cards whose arguments are a variable's values (the schema's `levels`
+# editor: plan_levels)
+.yaml_levels_cards <- function() {
+  .once("yaml_levels_cards", list(), function() {
+    s <- tryCatch(tfl_schema(), error = function(e) list())
+    names(s)[vapply(s, function(e) is.list(e) && identical(e$dots$editor, "levels"), NA)]
+  })
 }
 
 # Is the value at `path` a report's template argument of a text type (string,
