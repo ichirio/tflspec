@@ -243,11 +243,12 @@ test_that("SR1499: ADSL itself with a row for each treatment, no `subjects_by`: 
   d <- xo_study(withr::local_tempdir())
   adsl <- haven::read_xpt(file.path(d, "adam", "adsl.xpt"))
   adper <- haven::read_xpt(file.path(d, "adam", "adper.xpt"))
-  own <- setdiff(names(adsl), names(adper))
-  haven::write_xpt(cbind(adper, adsl[match(adper$USUBJID, adsl$USUBJID), own]), file.path(d, "adam", "adsl.xpt"))
+  add <- setdiff(names(adsl), names(adper))
+  haven::write_xpt(cbind(adper, adsl[match(adper$USUBJID, adsl$USUBJID), add]), file.path(d, "adam", "adsl.xpt"))
   two <- list(t_summary = "  categorical: [SEX]", t_dm_baseline = c("  continuous: ~", "  categorical: [SEX]"),
               t_disposition = "  categorical: [EOTSTT, DCTREAS]", sample_dm_fn = XO_DM, sample_dm_rows = XO_DM)
   says <- "report XO: no Total column here: 4 subjects stand under several values of TRTA (the first: S1)"
+  own <- "sample_dm_ard_rows(): a Total column isn't possible here: 4 subjects"
   for (t in names(two)) {
     l <- c("spec_version: 3", "kind: table", "label: Crossover", "template:", paste0("  name: tflspec_v1/", t), "  population: SAF",
            "  by: [TRTA]", two[[t]])
@@ -256,7 +257,9 @@ test_that("SR1499: ADSL itself with a row for each treatment, no `subjects_by`: 
     row <- switch(t, t_dm_baseline = "Female", t_disposition = "COMPLETED", "F")
     expect_identical(pg_row(x, row), if (t == "t_disposition") c("4 (80.0)", "3 (75.0)") else c("3 (60.0)", "2 (50.0)"), info = t)
     y <- pg_run(d, c(l, XO_TOTAL, "content: []"), "XO")
-    expect_match(if (is.null(y$stop)) "a table" else y$stop, says, fixed = TRUE, info = t)
+    # (the samples' own function stops first)
+    expect_match(if (is.null(y$stop)) "a table" else y$stop, if (startsWith(t, "sample_")) own else says,
+                 fixed = TRUE, info = t)
   }
   # an ordinary study's ARD has no such row
   e <- .helpers_env()
