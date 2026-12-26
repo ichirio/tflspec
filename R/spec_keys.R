@@ -652,12 +652,96 @@
       }
     }
   }
+  p <- .spec_keys_bind(p, .rework_key_problems(y[["content"]], file, y[["id"]]))
   if (.is_map(y[["content"]]) && !inherits(y[["content"]], "tfl_r")) {
     p <- .spec_keys_bind(p, row("content", "shape", paste0(
       "is a list of items (`- <fn>: {args}`); several objects on the report's pages are ",
       "named items of it (`- {name: demog, from: ard, calls: [...]}`), placed by `page: layout:`.")))
   }
   p
+}
+
+# ---- `content: rework:` (spec 1-12-7, SR1337) ---------------------------------
+#
+# The first item of a table's content may say what the content reads: a map of
+# `source` (ard, dataset or code), `object`, `steps` (R) and `data` (a data
+# row's id).  A report's `plan_append` part says the same in its `data:` and
+# may hold the item in its own `content:`.  Any other key was dropped without
+# a word (`code:` for `steps:`, a typo), the R with it.
+.rework_fn <- "rework"
+.rework_keys <- c("source", "object", "steps", "data")
+# A part's own `data:` map: the keys its readers take --
+#   source, object, dataset: .part_object(), .parts_objects() (R/spec_parts.R)
+#   source, steps:           .records_rework() (R/spec_parts.R)
+#   dataset, data, population, where, sort: .records_code(), .listing_data_of()
+#                            (R/spec_parts.R, R/output_objects.R: the records the part reads)
+.part_data_keys <- c("source", "object", "dataset", "data", "population", "where", "sort", "steps")
+.rework_sources <- c("ard", "dataset", "code")
+# (what a user writes instead of `dataset`, `where`, `population` or `sort` in a rework)
+.rework_row_example <- paste(
+  "data:",
+  "  - {id: adsl_sub, from: ADSL, population: SAF}",
+  "  - {id: recs, from: ADLB, subjects_in: adsl_sub, where: 'PARAMCD == \"ALT\"', arrange: AVAL}",
+  "content:",
+  "  - rework: {source: dataset, data: recs}", sep = "\n")
+
+# The problems of the rework maps of a `content:` list (`id`, the report's
+# id, for the lines' words): its `rework:` items, its parts' `data:` and the
+# `rework:` items of its parts' own `content:`
+.rework_key_problems <- function(content, file, id = NULL) {
+  if (!is.list(content) || inherits(content, c("tfl_r", "tfl_unset")) || !is.null(names(content))) {
+    return(.spec_keys_rows())
+  }
+  who <- if (length(id) && !is.na(id[1L])) sprintf("the report %s", id[1L]) else "the report"
+  one <- function(m, path, label, keys = .rework_keys) {
+    if (inherits(m, c("tfl_unset", "tfl_r")) || is.null(m) || (is.list(m) && !length(m))) return(.spec_keys_rows())
+    pre <- paste0(paste(path, collapse = ": "), ": ")
+    if (!.is_map(m)) {
+      return(.spec_keys_rows(file, paste(path, collapse = ": "), "shape", sprintf(
+        "is a map, `{source: dataset, data: <a data row's id>}` or `{object: <name>, steps: <R>}`, as %s has it.",
+        label)))
+    }
+    # (`code:` and, in a rework, the keys of a records row have a line of their own below)
+    rows_key <- c(dataset = "from", where = "where", population = "population", sort = "arrange")
+    own <- c("code", if (identical(keys, .rework_keys)) names(rows_key))
+    p <- .spec_keys_find(m[setdiff(names(m), own)], "rework", file, path, ok = keys, label = label)
+    if (identical(keys, .rework_keys)) {
+      for (k in intersect(names(rows_key), names(m))) {
+        p <- .spec_keys_bind(p, .spec_keys_rows(file, paste0(pre, k), "unknown", sprintf(paste0(
+          "not a key: records are kept by a `data:` row. Write the row with `%s:` and name its id here, ",
+          "`rework: {source: dataset, data: <the row's id>}`. %s takes %s."), rows_key[[k]], label,
+          paste0("`", keys, "`", collapse = ", ")), more = .rework_row_example, takes = NA_character_))
+      }
+    }
+    if ("code" %in% names(m)) {
+      p <- .spec_keys_bind(p, .spec_keys_rows(file, paste0(pre, "code"), "unknown", paste0(
+        "not a key: write the R under `steps:`. ", label, " takes ",
+        paste0("`", keys, "`", collapse = ", "), "."), takes = NA_character_))
+    }
+    src <- m[["source"]]
+    if (is.character(src) && length(src) == 1L && !is.na(src) && !src %in% .rework_sources) {
+      p <- .spec_keys_bind(p, .spec_keys_rows(file, paste0(pre, "source"), "value", sprintf(
+        "is `%s`; `source:` is one of %s.", src, paste0("`", .rework_sources, "`", collapse = ", "))))
+    }
+    p
+  }
+  out <- .spec_keys_rows()
+  for (el in content) {
+    if (!.is_map(el)) next
+    if (.rework_fn %in% names(el)) {
+      out <- .spec_keys_bind(out, one(el[[.rework_fn]], c("content", .rework_fn),
+                                      sprintf("the `rework:` of %s", who)))
+    }
+    part <- el[[.spec_part$fn]]
+    if (.is_map(part)) {
+      if (.is_map(part[["data"]])) {
+        out <- .spec_keys_bind(out, one(part[["data"]], c("content", .spec_part$fn, "data"),
+                                        sprintf("a part's `data:` in %s", who), keys = .part_data_keys))
+      }
+      out <- .spec_keys_bind(out, .rework_key_problems(part[["content"]], file, id))
+    }
+  }
+  out
 }
 
 # ---- the closed lists of data.yml, series.yml and a `page:` (SR0004, SR0005) --
