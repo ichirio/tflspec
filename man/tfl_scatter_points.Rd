@@ -40,7 +40,7 @@ one a subject in each panel when \code{facet} is given) checked and made ready
 to draw.  It stops, naming the first subject, when a subject has more than
 one record.  A record with no \code{x} or no \code{y} value is left out, and on a log
 axis a record whose value is 0 or less; each is counted in a message that
-gives the number of subjects.  The group variable \code{by} is made a factor in
+gives the number of subjects (with \code{facet}, of subjects in a panel).  The group variable \code{by} is made a factor in
 the order of the report's code list (\verb{cl_<by>}), else the order it has in
 the data.
 }

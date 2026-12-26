@@ -14,7 +14,7 @@ tfl_report_program(
   series_dir = NULL,
   layout = tfl_study_layout(),
   date = Sys.Date(),
-  generator = paste("tflspec", utils::packageVersion("tflspec")),
+  generator = paste("tflspec", .pkg_version("tflspec")),
   part = c("program", "data"),
   todo = TRUE,
   tokens = NULL
