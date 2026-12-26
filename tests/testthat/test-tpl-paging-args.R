@@ -62,7 +62,7 @@ test_that("SR1476: cont_label is the text after a heading that goes on over a pa
   go <- function(id, ...) {
     f <- file.path(d, "spec", "outputs", paste0("X-", id, ".yml"))
     x <- readLines(f)
-    on.exit(writeLines(x, f))
+    on.exit(writeLines(x, f), add = TRUE)
     pa_run(d, paste0("X-", id), c(...))
   }
   n <- function(rtf, s) sum(grepl(s, rtf, fixed = TRUE))
@@ -95,7 +95,7 @@ test_that("SR1476: a wrong cont_label or min_group_rows stops with a message tha
   go <- function(id, extra) {
     f <- file.path(d, "spec", "outputs", paste0("X-", id, ".yml"))
     x <- readLines(f)
-    on.exit(writeLines(x, f))
+    on.exit(writeLines(x, f), add = TRUE)
     pa_run(d, paste0("X-", id), c("  max_rows: 9", extra))
   }
   expect_error(go("t_summary", "  min_group_rows: abc"), "min_group_rows is a number")

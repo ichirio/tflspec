@@ -188,7 +188,7 @@ test_that("SR0730 SR0731 SR0732 SR0733 SR0735 SR0736 SR0739 SR0741 SR0743 t_summ
   expect_identical(names(v1_an(v1_resolve("tflspec_v1/t_summary", c(args, "analysis_ids: {AGE: A1}")))),
                    c("BIGN", "A1", "SEX"))
   # the pages: whole variables (group_safe), max_rows from the series, or the argument
-  expect_identical(v1_card(o, "plan_paginate_rows", "paginate"), list(max_rows = 26L, split = "group_safe"))
+  expect_identical(v1_card(o, "plan_paginate_rows", "paginate"), list(max_rows = 26L, min_group_rows = 2L, cont_label = " (Cont.)", split = "group_safe"))
   o20 <- v1_resolve("tflspec_v1/t_summary", c(args, "max_rows: 20"))
   expect_identical(v1_card(o20, "plan_paginate_rows", "paginate")$max_rows, 20L)
   # no titles or footnotes: the report's page: writes them
@@ -216,7 +216,7 @@ test_that("SR0746 SR0747 SR0748 SR0749 SR0750 SR0751 SR0757 t_hierarchy: data ro
   # analysis_ids change them
   o2 <- v1_resolve("tflspec_v1/t_hierarchy", c("from: ADAE", "by: [TRT01A]", "analysis_ids: {ANY: ALL, L1: SOC}"))
   expect_identical(v1_an(o2)$HIER$analysis_per, "level:ALL,SOC,L2")
-  expect_identical(v1_card(o, "plan_paginate_rows", "paginate"), list(max_rows = 24L, split = "group_force"))
+  expect_identical(v1_card(o, "plan_paginate_rows", "paginate"), list(max_rows = 24L, min_group_rows = 2L, cont_label = " (Cont.)", split = "group_force"))
   expect_identical(v1_card(v1_resolve("tflspec_v1/t_hierarchy", c("by: [TRT01A]", "max_rows: 10")),
                            "plan_paginate_rows", "paginate")$max_rows, 10L)
 })
@@ -406,8 +406,8 @@ test_that("SR1160 t_pk_conc: from ADPC, param_var PARAMCD, across ATPT, value AV
 test_that("SR1129 SR1161 the argument tables: the names in the file's order, the required ones", {
   tbl <- function(x) strsplit(x, " ")[[1L]]
   want <- list(
-    t_listing_summary = list(tbl("population where subject_where from subject_from subject_vars by param_var across value statistics analysis_ids formats value_cell na subject col_header summary_label cells page_heading decimal_align split_at max_rows empty_text"), tbl("population from by across")),
-    t_pk_conc = list(tbl("population where subject_where from subject_from subject_vars blq by param_var across value statistics analysis_ids formats value_cell blq_label na subject col_header summary_label cells page_heading decimal_align split_at max_rows empty_text"), tbl("by")))
+    t_listing_summary = list(tbl("population where subject_where from subject_from subject_vars by param_var across value statistics analysis_ids formats value_cell na subject col_header summary_label cells page_heading decimal_align split_at max_rows cont_label min_group_rows empty_text"), tbl("population from by across")),
+    t_pk_conc = list(tbl("population where subject_where from subject_from subject_vars blq by param_var across value statistics analysis_ids formats value_cell blq_label na subject col_header summary_label cells page_heading decimal_align split_at max_rows cont_label min_group_rows empty_text"), tbl("by")))
   for (n in names(want)) {
     d <- tfl_arg_defs(template = paste0("tflspec_v1/", n))
     expect_identical(v1_params(n), want[[n]][[1L]], info = n)
