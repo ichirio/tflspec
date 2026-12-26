@@ -1440,7 +1440,7 @@ test_that("SR1481 t_hierarchy sort_by risk_diff: a row with no estimate goes las
 })
 
 # A level of the worst-level column that worst_levels lacks: the run stops with the count and the way out, and
-# tfl_check_spec(adam = ) says it first as an error (SR1004)
+# tfl_check_spec(adam = ) says it first as an error (SR1524)
 wl_count <- function(col, level, extra = TRUE) {
   ae <- as.data.frame(tflspec::adae)
   saf <- as.data.frame(tflspec::adsl)$USUBJID[as.data.frame(tflspec::adsl)$SAFFL %in% "Y"]
@@ -1450,7 +1450,7 @@ wl_run <- function(d, id, ...) {
   tryCatch(hier_run(d, id, hier_report(id, c(hier_tpl, ...), hier_teae), rtf = FALSE), error = conditionMessage)
 }
 
-test_that("SR1004 t_hierarchy: a level outside worst_levels stops with its count and the way out, and the check says the same first", {
+test_that("SR1524 t_hierarchy: a level outside worst_levels stops with its count and the way out, and the check says the same first", {
   hier_skip()
   d <- hier_study(file.path(tempdir(), "hier-worst-out"))
   on.exit(unlink(d, recursive = TRUE), add = TRUE)
@@ -1475,7 +1475,7 @@ test_that("SR1004 t_hierarchy: a level outside worst_levels stops with its count
   expect_true(is.list(ok))
 })
 
-test_that("SR1004 t_hierarchy: a level only in the records the report drops is no stop and no check row", {
+test_that("SR1524 t_hierarchy: a level only in the records the report drops is no stop and no check row", {
   hier_skip()
   d <- hier_study(file.path(tempdir(), "hier-worst-drop"))
   on.exit(unlink(d, recursive = TRUE), add = TRUE)
@@ -1488,7 +1488,7 @@ test_that("SR1004 t_hierarchy: a level only in the records the report drops is n
   expect_identical(nrow(ck[ck$output_id %in% "H-33" & ck$level %in% "error", , drop = FALSE]), 0L)
 })
 
-test_that("SR1004 ard_hierarchical_worst(): the levels are compared as text (the grade 5 as a number and as a text), and a level outside names its count", {
+test_that("SR1524 ard_hierarchical_worst(): the levels are compared as text (the grade 5 as a number and as a text), and a level outside names its count", {
   skip_on_cran()
   skip_if_not_installed("cards")
   e <- new.env(parent = globalenv())
