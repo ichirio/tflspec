@@ -1343,6 +1343,9 @@ keep_stats <- function(ard, stats) {
 # model of each other group with it (the reference's row once), not one of all.
 #   data |> ard_regression_checked(.row = c(subgroup = "SEX"), .all = adtte, formula = ..., ...)
 ard_regression_checked <- function(data, formula, ..., .row = NULL, .all = data, .pairs = NULL) {
+  if (inherits(formula, "formula") && "Surv" %in% all.names(formula[[2L]])) {
+    apart_subjects(data, formula, "The hazard ratio", names(substitute(list(...))), .pairs)
+  }
   # (.pairs, the reference level of the group term: with three groups or more
   # one model of each other group and the reference, the reference's row once)
   if (length(.pairs)) {
@@ -1438,6 +1441,32 @@ ard_regression_checked <- function(data, formula, ..., .row = NULL, .all = data,
   out
 }
 
+# A comparison of the groups of the model's group term as different subjects (a Cox model's hazard
+# ratio, a log-rank test): a stop when a subject stands under more than one of them (a
+# crossover), as its interval and p-value would be wrong.  Not when the model has the
+# subject in it (strata(USUBJID), cluster(USUBJID), a `cluster =` argument), nor for
+# records from a start to a stop time (Surv(start, stop, event)), a treatment that changes in time.
+# `ref`: each group is compared with this one alone, so only its subjects may not stand in
+# another (two pooled groups that share subjects, each against placebo, are fine).
+apart_subjects <- function(data, formula, what, dots = character(), ref = NULL) {
+  id <- intersect(c("USUBJID", "SUBJID"), names(data))[1L]
+  if (is.na(id) || !inherits(formula, "formula") || length(formula) != 3L || !anyDuplicated(data[[id]])) return(invisible(data))
+  y <- formula[[2L]]
+  if (id %in% all.vars(formula) || any(c("cluster", "id") %in% dots) || (is.call(y) && length(y) > 3L)) return(invisible(data))
+  by <- Find(function(v) v %in% names(data) && (is.factor(data[[v]]) || is.character(data[[v]])),
+             attr(stats::terms(formula), "term.labels"))
+  if (!length(by)) return(invisible(data))
+  twice <- subjects_twice(data, by)
+  if (length(ref)) twice <- intersect(twice, as.character(data[[id]][as.character(data[[by]]) %in% ref]))
+  if (length(twice)) {
+    stop(sprintf(paste0("%s compares the groups of %s as different subjects, and %d subject%s in more than one of them (the ",
+                        "first: %s), as in a crossover study: its interval and p-value would be wrong.  Leave the comparison ",
+                        "out; each group's own numbers can stay."),
+                 what, by, length(twice), if (length(twice) == 1L) " stands" else "s stand", twice[1L]), call. = FALSE)
+  }
+  invisible(data)
+}
+
 # The log-rank test of the groups, or -- with `.pairs`, a reference level and
 # one group or more besides it in the group term -- one test of each other
 # group against it, from the records of those two groups only (the strata as
@@ -1445,6 +1474,7 @@ ard_regression_checked <- function(data, formula, ..., .row = NULL, .all = data,
 # `ref_level`.  No adjustment for the several tests.
 #   data |> ard_survdiff_pairs(formula = Surv(AVAL, CNSR == 0) ~ TRT01P, .pairs = "Placebo")
 ard_survdiff_pairs <- function(data, formula, ..., .pairs = NULL) {
+  apart_subjects(data, formula, "The log-rank test", names(substitute(list(...))), .pairs)
   fit <- function(d) cardx::ard_survival_survdiff(d, formula = formula, ...)
   if (!length(.pairs)) return(fit(data))
   by <- Find(function(v) v %in% names(data) && (is.factor(data[[v]]) || is.character(data[[v]])),

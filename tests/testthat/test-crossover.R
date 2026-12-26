@@ -237,17 +237,52 @@ test_that("SR1507: a Total over values stops when a subject has several treatmen
   expect_match(s$stop, says, fixed = TRUE)
 })
 
+test_that("a hazard ratio or a log-rank test of a subject's own treatments stops; each group's numbers stay", {
+  skip_on_cran()
+  for (p in c("haven", "cardx", "survival", "ggsurvfit", "broom.helpers")) skip_if_not_installed(p)
+  d <- xo_study(withr::local_tempdir())
+  sv <- c("  population: SAF", "  param: OS")
+  run <- function(t, args, kind = "table") {
+    x <- pg_run(d, xo_lines(t, c(sv, args), "adtte_sub", kind), "XO")
+    if (is.null(x$stop)) "made" else x$stop
+  }
+  hr <- "The hazard ratio compares the groups of TRTA as different subjects, and 4 subjects stand in more than one"
+  lr <- sub("hazard ratio", "log-rank test", hr, fixed = TRUE)
+  ref <- "  ref_group: Drug A"
+  expect_match(run("t_survival", c(ref, "  stats: [events, median, hr]")), hr, fixed = TRUE)
+  expect_match(run("t_survival", c(ref, "  stats: [events, median, pvalue]")), lr, fixed = TRUE)
+  expect_identical(run("t_survival", "  stats: [events, median]"), "made")
+  expect_match(run("f_km", c(ref, "  summary_stats: [n, hr]"), "figure"), hr, fixed = TRUE)
+  expect_match(run("f_km", "  summary_stats: [n, pvalue]", "figure"), lr, fixed = TRUE)
+  expect_identical(run("f_km", "  summary_stats: [n, events, median]", "figure"), "made")
+  forest <- c("  subgroup_vars: [SEX]", "  conditions:", "    - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}")
+  expect_match(run("f_forest_hr", c(ref, forest), "figure"), hr, fixed = TRUE)
+  # the subject in the model, one row a subject, a treatment that changes in time: no stop
+  f <- .helpers_env()$apart_subjects
+  t2 <- data.frame(USUBJID = c("S1", "S2", "S1"), TRTA = c("A", "A", "B"), T0 = 0, T1 = 1:3, EV = 1)
+  expect_error(f(t2, survival::Surv(T1, EV) ~ TRTA, "X"), "1 subject stands in more than one")
+  expect_identical(f(t2, survival::Surv(T1, EV) ~ TRTA + strata(USUBJID), "X"), t2)
+  expect_identical(f(t2, survival::Surv(T1, EV) ~ TRTA, "X", "cluster"), t2)
+  # (each group against the reference: S1 in two others is no matter, S1 in the reference is)
+  t3 <- rbind(t2, data.frame(USUBJID = "S3", TRTA = "P", T0 = 0, T1 = 4, EV = 1))
+  expect_identical(f(t3, survival::Surv(T1, EV) ~ TRTA, "X", ref = "P"), t3)
+  expect_error(f(t3, survival::Surv(T1, EV) ~ TRTA, "X", ref = "A"), "1 subject stands in more than one")
+  expect_identical(f(t2, survival::Surv(T0, T1, EV) ~ TRTA, "X"), t2)
+  expect_identical(f(t2[1:2, ], survival::Surv(T1, EV) ~ TRTA, "X"), t2[1:2, ])
+})
+
 test_that("SR1499: ADSL itself with a row for each treatment, no `subjects_by`: the groups count, a Total stops", {
   skip_on_cran()
   skip_if_not_installed("haven")
   d <- xo_study(withr::local_tempdir())
   adsl <- haven::read_xpt(file.path(d, "adam", "adsl.xpt"))
   adper <- haven::read_xpt(file.path(d, "adam", "adper.xpt"))
-  own <- setdiff(names(adsl), names(adper))
-  haven::write_xpt(cbind(adper, adsl[match(adper$USUBJID, adsl$USUBJID), own]), file.path(d, "adam", "adsl.xpt"))
+  add <- setdiff(names(adsl), names(adper))
+  haven::write_xpt(cbind(adper, adsl[match(adper$USUBJID, adsl$USUBJID), add]), file.path(d, "adam", "adsl.xpt"))
   two <- list(t_summary = "  categorical: [SEX]", t_dm_baseline = c("  continuous: ~", "  categorical: [SEX]"),
               t_disposition = "  categorical: [EOTSTT, DCTREAS]", sample_dm_fn = XO_DM, sample_dm_rows = XO_DM)
   says <- "report XO: no Total column here: 4 subjects stand under several values of TRTA (the first: S1)"
+  own <- "sample_dm_ard_rows(): a Total column isn't possible here: 4 subjects"
   for (t in names(two)) {
     l <- c("spec_version: 3", "kind: table", "label: Crossover", "template:", paste0("  name: tflspec_v1/", t), "  population: SAF",
            "  by: [TRTA]", two[[t]])
@@ -256,7 +291,9 @@ test_that("SR1499: ADSL itself with a row for each treatment, no `subjects_by`: 
     row <- switch(t, t_dm_baseline = "Female", t_disposition = "COMPLETED", "F")
     expect_identical(pg_row(x, row), if (t == "t_disposition") c("4 (80.0)", "3 (75.0)") else c("3 (60.0)", "2 (50.0)"), info = t)
     y <- pg_run(d, c(l, XO_TOTAL, "content: []"), "XO")
-    expect_match(if (is.null(y$stop)) "a table" else y$stop, says, fixed = TRUE, info = t)
+    # (the samples' own function stops first)
+    expect_match(if (is.null(y$stop)) "a table" else y$stop, if (startsWith(t, "sample_")) own else says,
+                 fixed = TRUE, info = t)
   }
   # an ordinary study's ARD has no such row
   e <- .helpers_env()
