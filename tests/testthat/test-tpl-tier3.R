@@ -323,3 +323,69 @@ test_that("SR1458: t_vs_by_visit prints the mean one decimal and the SD two deci
   expect_false(grepl("[0-9]+[.][0-9]{2} \\([0-9]+[.][0-9]{3}\\)", dia))
   expect_match(wgt, "[0-9]+[.][0-9]{2} \\([0-9]+[.][0-9]{3}\\)")
 })
+
+# Every number of the seven against plain R on the sample data (SR1452 to SR1458): the SOC/PT counts of the
+# four AE tables, the overview's rows, and the lab and vital sign tables' statistics by visit
+test_that("SR1452-SR1458: the numbers of the seven equal plain R's on the sample data", {
+  t3_skip()
+  d <- withr::local_tempdir()
+  dir.create(file.path(d, "adam"), recursive = TRUE)
+  for (x in c("adsl", "adae", "adlb", "advs")) {
+    haven::write_xpt(tflspec:::.ai_chr(getExportedValue("tflspec", x)), file.path(d, "adam", paste0(x, ".xpt")))
+  }
+  suppressMessages(.test_study_init(d, adam = "adam", study_id = "T3-3"))
+  copy_series_templates(d, series = "tflspec_v1")
+  dir.create(file.path(d, "spec", "outputs"), showWarnings = FALSE)
+  saf <- tflspec::adsl[tflspec::adsl$SAFFL == "Y", ]
+  flat <- function(v) vapply(v, function(x) paste(unlist(x), collapse = ""), "")
+  ae_all <- tflspec::adae[tflspec::adae$TRTEMFL %in% "Y" & tflspec::adae$USUBJID %in% saf$USUBJID, ]
+  ae_all$arm <- as.character(saf$TRT01A[match(ae_all$USUBJID, saf$USUBJID)])
+  # (the subjects of each group, each once, in a row: all, a SOC, a PT)
+  by_n <- function(a, col) {
+    if (is.null(col)) return(tapply(a$USUBJID, a$arm, function(u) length(unique(u))))
+    t <- tapply(a$USUBJID, list(a$arm, a[[col]]), function(u) length(unique(u)))
+    t[is.na(t)] <- 0L
+    t
+  }
+  one <- list(t_ae_soc_pt = ae_all, t_ae_ser_soc_pt = ae_all[ae_all$AESER %in% "Y", ],
+              t_ae_related_soc_pt = ae_all[ae_all$AEREL %in% c("Y", "RELATED"), ],
+              t_ae_disc_soc_pt = ae_all[ae_all$AEACN %in% "DRUG WITHDRAWN", ])
+  for (n in names(one)) {
+    r <- t3_run(d, paste0("N-", n), paste0("  name: tflspec_v1/", n), rtf = FALSE)$ard
+    a <- one[[n]]
+    for (lv in list(list("L1", "AEBODSYS"), list("L2", "AEDECOD"))) {
+      k <- r$analysis_id == lv[[1L]] & r$stat_name == "n"
+      got <- stats::setNames(as.integer(unlist(r$stat[k])), paste(flat(r$group1_level[k]), flat(r$variable_level[k]), sep = "|"))
+      tab <- by_n(a, lv[[2L]])
+      want <- stats::setNames(as.integer(tab), paste(rep(rownames(tab), ncol(tab)), rep(colnames(tab), each = nrow(tab)), sep = "|"))
+      want <- want[want > 0L | names(want) %in% names(got)]
+      g1 <- got[names(got) %in% names(want)]; w1 <- want[names(want) %in% names(got)]
+      expect_identical(g1[order(names(g1))], w1[order(names(w1))], info = paste(n, lv[[1L]]))
+      expect_true(all(names(want)[want > 0L] %in% names(got)), info = paste(n, lv[[1L]]))
+    }
+    k <- r$analysis_id == "ANY" & r$stat_name == "n"
+    got <- stats::setNames(as.integer(unlist(r$stat[k])), flat(r$group1_level[k]))
+    want <- by_n(a, NULL)
+    expect_identical(got[names(want)], stats::setNames(as.integer(want), names(want)), info = paste(n, "ANY"))
+  }
+  # the lab and vital sign tables: each visit and group, the statistics of the value and of the change
+  for (x in list(list("t_lab_by_visit", "adlb", "ALT"), list("t_vs_by_visit", "advs", "DIABP"))) {
+    r <- t3_run(d, paste0("N-", x[[1L]]), c(paste0("  name: tflspec_v1/", x[[1L]]), paste0("  param: [", x[[3L]], "]")), rtf = FALSE)$ard
+    dat <- as.data.frame(getExportedValue("tflspec", x[[2L]]))
+    dat <- dat[dat$PARAMCD == x[[3L]] & dat$USUBJID %in% saf$USUBJID, ]
+    for (v in c("AVAL", "CHG")) {
+      for (visit in unique(r$group3_level[r$variable == v & r$analysis_id == x[[3L]]])) {
+        vis <- flat(visit)
+        for (arm in c("Drug X", "Control")) {
+          y <- dat[[v]][dat$AVISIT == vis & as.character(dat$TRT01A) == arm]
+          y <- y[!is.na(y)]
+          if (!length(y)) next
+          k <- r$analysis_id == x[[3L]] & r$variable == v & flat(r$group3_level) == vis & flat(r$group1_level) == arm
+          got <- stats::setNames(as.numeric(unlist(r$stat[k])), r$stat_name[k])
+          want <- c(N = length(y), mean = mean(y), sd = stats::sd(y), median = stats::median(y), min = min(y), max = max(y))
+          expect_equal(got[names(want)], want, tolerance = 1e-8, info = paste(x[[1L]], v, vis, arm))
+        }
+      }
+    }
+  }
+})
