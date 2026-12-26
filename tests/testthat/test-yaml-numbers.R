@@ -133,3 +133,20 @@ test_that("SR1363 numeric codes in the data still match the codes 1 and 2 of a c
   rtf <- suppressMessages(suppressWarnings(tfl_run_output("CZN", dir = d)))
   expect_true(file.exists(rtf))
 })
+
+test_that("SR1363 the levels of a column written in a report (plan_levels, an analysis' levels and groups) are read as written", {
+  skip_if_not_installed("haven")
+  d <- ep_study(withr::local_tempdir())
+  f <- file.path(d, "spec", "outputs", "cz-lv.yml")
+  writeLines(c("id: CZL", "kind: table", "label: CZL", "template:", "  name: tflspec_v1/t_summary", "  population: SAF",
+               "analysis:", "  - id: X", "    dataset: ADSL", "    method: categorical", "    variables: [SITEID]",
+               "    levels: [001, 002, 3]", "    groups: {SITEID: [001, 1.0]}",
+               "content:", "  - plan_levels:", "      SITEID: [001, 002, 3]", "      OTHER: {order: [010, 1.0]}"), f)
+  o <- tfl_read_output(f)
+  an <- o$ard$analyses[[1L]]
+  expect_identical(an$levels, c("001", "002", "3"))
+  expect_identical(unlist(an$groups$SITEID), c("001", "1.0"))
+  pl <- o$content[[1L]]$args
+  expect_identical(pl$SITEID, c("001", "002", "3"))
+  expect_identical(unlist(pl$OTHER$order), c("010", "1.0"))
+})

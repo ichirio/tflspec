@@ -605,6 +605,10 @@ tfl_read_output <- function(path) {
   if ("tokens" %in% keys) return(TRUE)
   if (keys[[1L]] == "page" && any(keys %in% c("titles", "footnotes", "header", "footer")) &&
       !last %in% "row_height_twips") return(TRUE)
+  # (the levels of a column written in a report: plan_levels' lists, an
+  # analysis' `levels` and `groups`)
+  if ("plan_levels" %in% keys && !identical(last, "plan_levels")) return(TRUE)
+  if (keys[[1L]] %in% c("analysis", "analyses") && any(keys[-1L] %in% c("levels", "groups"))) return(TRUE)
   # (a code list: the value and label of a row, the codes of `{list: , codes: }`, and
   # the short form's own list, `SITEID: [001, 002]`: the name's value or an item of it)
   i <- match("codelists", keys)
