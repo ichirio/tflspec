@@ -16,7 +16,7 @@ tfl_setup_program(
   fig_libs = character(),
   layout = tfl_study_layout(),
   date = Sys.Date(),
-  generator = paste("tflspec", utils::packageVersion("tflspec")),
+  generator = paste("tflspec", .pkg_version("tflspec")),
   series_fns = NULL
 )
 }

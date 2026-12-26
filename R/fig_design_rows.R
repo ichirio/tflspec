@@ -223,7 +223,8 @@
 #' @return A list: `kind` (`"ard"` or `"records"`) and `data` (the object
 #'   it reads: the ARD's name, or the data row's id; `NA` when not known).
 #' @examples
-#' o <- tfl_output("L-1", "listing", template = NULL, data = list(source = "dataset", data = "adae_sub"),
+#' o <- tfl_output("L-1", "listing", template = NULL,
+#'                 data = list(source = "dataset", data = "adae_sub"),
 #'                 ard = list(analysis_data = list(list(id = "adae_sub", from = "ADAE"))))
 #' tfl_content_source(o)
 #' @export

@@ -14,7 +14,7 @@ tfl_ard_program(
   study_code = TRUE,
   layout = tfl_study_layout(),
   date = Sys.Date(),
-  generator = paste("tflspec", utils::packageVersion("tflspec"))
+  generator = paste("tflspec", .pkg_version("tflspec"))
 )
 }
 \arguments{

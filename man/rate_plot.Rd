@@ -16,16 +16,24 @@ default:
 are conditions, named by \code{row_ids}).
 \item \code{row_ids}: the conditions' ids, in the order written.
 \item \code{row_labels}: the rows' text by the value (\code{row_var}) or by the id.
-\item \code{risk_diff_arms}: the two groups of the difference.
+\item \code{ref_group}: the control group of the differences (\code{NULL}: the group
+that is not compared, with the ARD's one comparison).
+\item \code{compare}: the groups compared with it, each one's difference (the group
+minus the control group) in the right figure; several are drawn each
+in its group's colour and marker shape, a text column each (\code{NULL}: the
+comparisons the ARD has, a column \code{compare} of its difference rows).
 \item \code{sort_by}: \code{"risk_diff"} (the largest difference first; a row with no
 estimable difference last) or \code{"none"} (the order given).
-\item \code{max_rows}: the most rows a page holds (\code{25}).
+\item \code{max_rows}: the most rows a page holds (\code{16}).
 \item \code{heading}: the heading of the row labels.
 \item \code{n_by_arm}: the groups whose n/N is a text column.
 \item \code{risk_diff_text}, \code{risk_diff_cell}, \code{risk_diff_header}: the
 difference as a text column.
 \item \code{rate_label}, \code{risk_diff_label}: the axes' titles.
-\item \code{favours}: two labels under the right axis, left and right of 0.
+\item \code{favours}: two labels under the right axis, left and right of 0.  A
+difference is the compared group minus the control group: right of 0 the
+compared group has more subjects, left of 0 fewer.  For adverse events
+the control group's name is the right one (\code{c("Favours Drug A", "Favours Placebo")}).
 \item \code{rate_max}, \code{rate_breaks}, \code{risk_diff_min}, \code{risk_diff_max},
 \code{risk_diff_breaks}: the axes (percentages).
 \item \code{widths}: the widths of the row labels, the left and the right figure as
@@ -35,7 +43,10 @@ share the rest).
 \code{legend_title}, \code{legend_n}, \code{conf_level}, \code{empty_text}.
 }}
 
-\item{codelists}{The report's code lists (the groups by their labels).}
+\item{codelists}{The report's code lists (the groups by their labels).
+A page with fewer rows than \code{max_rows} (the last of several, or the only
+one) has its figures only as high as its rows, a row as high as on a full
+page, the room left empty below.}
 }
 \value{
 A ggplot (a patchwork of four parts), or a list of them, a page each.
