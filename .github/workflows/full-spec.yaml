@@ -1,0 +1,41 @@
+name: full-spec
+on:
+  push:
+    branches: ['linux/ci-spec-**']
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1,2,3,4,5,6]
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      NOT_CRAN: true
+      R_KEEP_PKG_SOURCE: yes
+    steps:
+      - uses: actions/checkout@v4
+      - uses: r-lib/actions/setup-pandoc@v2
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          extra-packages: any::testthat, any::remotes
+          needs: check
+      - name: rtfreporter
+        shell: Rscript {0}
+        run: |
+          remotes::install_github("ichirio/rtfreporter@next", upgrade = "never", dependencies = FALSE)
+          cat("PAIR rtfreporter", utils::packageDescription("rtfreporter")$RemoteSha, "\n")
+          cat("PAIR tflspec 37d85ee44f9fd4418365c99b47301868684d1bc9\n")
+      - name: Install the package
+        run: R CMD INSTALL --no-docs --no-multiarch .
+      - name: Tests
+        env:
+          TFLSPEC_TRACE_SOURCE: true
+          SHARD: ${{ matrix.shard }}
+        run: bash .github/ci-shard-run.sh .github/full-spec-shards.csv
