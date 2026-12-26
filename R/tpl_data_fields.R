@@ -48,17 +48,55 @@
 #' A `{name}` that is neither a param nor a computed value of the template
 #' adds to neither `params` nor `via`.
 #'
+#' With a `report` the template's rows (a row the report adds is not in the
+#' map) have these columns more:
+#'
+#' * `filled`: the value with the report's arguments put in (the report's
+#'   value of an argument, else the template's default), as text like `text`
+#'   (R code as its text, a `then` as one text with its line ends; for a
+#'   `where` of several conditions one `filled` for each, as `text` has).
+#'   For `where` and `then` it is the template's own part: **the program
+#'   runs `filled` plus what the report adds** (its own conditions and its
+#'   `then`, 1-10-17-4 and -5), which a map of the template's rows does not
+#'   hold.  For any other key a report overwrites (1-10-17-1), it is the
+#'   report's value.  `NA` when there is no value to give.
+#' * `state`: `"filled"` (the value is made; a field that reads no argument
+#'   is `"filled"` with `filled` = `text`), `"default"` (it reads arguments,
+#'   and the report gave none of them: all from the template's defaults),
+#'   `"missing"` (an argument it reads is required and has no value yet),
+#'   `"error"` (an argument or a computed value it reads cannot be made: the
+#'   report's value does not fit, or the computed value stops), `"unset"`
+#'   (the report wrote `!unset` for the key, 1-10-17-4 and -5).
+#' * `missing`: a list column, the arguments with no value it reads; `note`:
+#'   the message of the error for `"error"`, else `NA`.
+#'
+#' Nothing stops for one argument or computed value that fails: its fields
+#' are `"error"` or `"missing"` and the others are made as usual.  A report
+#' that cannot be read at all makes every field `"error"`.
+#'
 #' @param template The template, `"<series>/<template>"` (e.g.
 #'   `"tflspec_v1/f_km"`); with `series_dir`, also its bare name.
 #' @param series_dir `NULL` (default): the series found as a report's is
 #'   ([tfl_series_dir()]); else the series' folder (a study's copy,
-#'   `spec/series/tflspec_v1`).
+#'   `spec/series/tflspec_v1`).  Not used with a `report`: the template is
+#'   then read as [tfl_template_resolve()] reads it (`study` gives the
+#'   study's copy).
+#' @param report `NULL` (default): the map as above.  A report SPEC (a list
+#'   or its file, as [tfl_template_resolve()] takes it): the map has four
+#'   columns more, `filled`, `state`, `missing` and `note`, for the screen:
+#'   each field's value with the report's arguments put in (below).
+#' @param study The study, as [tfl_template_resolve()] takes it (for a
+#'   `report`); `NULL`: none.
 #' @rdname tflspec-for-tflplanner
 #' @export
-tfl_template_data_fields <- function(template, series_dir = NULL) {
+tfl_template_data_fields <- function(template, series_dir = NULL, report = NULL, study = NULL) {
   fn <- "tfl_template_data_fields()"
   if (!is.character(template) || length(template) != 1L || is.na(template) || !nzchar(template)) {
     .ard_stop(fn, ": `template` is one template, \"<series>/<template>\".")
+  }
+  if (!is.null(report)) {
+    return(.tdf_filled(.tdf_add_defs(.tdf_map(.tpl_def(template, attr(.tr_study(study, fn), "study_dir")))),
+                       template, report, study))
   }
   if (is.null(series_dir)) {
     if (!grepl("^[^/]+/[^/]+$", template)) {
@@ -76,7 +114,9 @@ tfl_template_data_fields <- function(template, series_dir = NULL) {
     if (!file.exists(leaf)) .ard_stop(fn, ": no template ", name, " in ", series_dir, " (no ", leaf, ").")
     def <- .tpl_def_make(paste0(basename(series_dir), "/", name), NULL, "series", leaf)
   }
-  .tdf_add_defs(.tdf_map(def))
+  out <- .tdf_add_defs(.tdf_map(def))
+  attr(out, "values") <- NULL
+  out
 }
 
 # The map with each field's `input`, `tier` and label from the data row's
@@ -99,6 +139,7 @@ tfl_template_data_fields <- function(template, series_dir = NULL) {
   memo <- new.env(hash = TRUE, parent = emptyenv())
   order <- names(.data_row_arg_defs())
   rows <- list()
+  vals <- list()
   for (r in def$data %||% list()) {
     if (!is.list(r) || is.object(r)) next
     keys <- names(r)
@@ -113,6 +154,7 @@ tfl_template_data_fields <- function(template, series_dir = NULL) {
       is_list <- identical(k, "where") && .tdf_is_list(v)
       each <- if (is_list) v else list(v)
       for (j in seq_along(each)) {
+        vals[length(rows) + 1L] <- list(each[[j]])
         rows[[length(rows) + 1L]] <- c(list(row_id = rid, kind = kind, field = k,
                                             item = if (is_list) j else NA_integer_),
                                        .tdf_field(each[[j]], params, derive, memo))
@@ -121,10 +163,13 @@ tfl_template_data_fields <- function(template, series_dir = NULL) {
   }
   chr <- function(k) vapply(rows, function(x) x[[k]], "")
   lst <- function(k) I(lapply(rows, function(x) x[[k]]))
-  data.frame(order = seq_along(rows), row_id = chr("row_id"), kind = chr("kind"),
-             field = chr("field"), item = vapply(rows, function(x) as.integer(x$item), 1L),
-             text = chr("text"), params = lst("params"), via = lst("via"),
-             edit = chr("edit"), stringsAsFactors = FALSE)
+  out <- data.frame(order = seq_along(rows), row_id = chr("row_id"), kind = chr("kind"),
+                    field = chr("field"), item = vapply(rows, function(x) as.integer(x$item), 1L),
+                    text = chr("text"), params = lst("params"), via = lst("via"),
+                    edit = chr("edit"), stringsAsFactors = FALSE)
+  # (each field's value as the definition has it, for the filled map)
+  attr(out, "values") <- vals
+  out
 }
 
 # A value that is a list (not a map, not one `!r`)
@@ -206,4 +251,82 @@ tfl_template_data_fields <- function(template, series_dir = NULL) {
   }
   if (is.logical(v)) v <- ifelse(v, "true", "false")
   paste(as.character(v), collapse = ", ")
+}
+
+# ---- the map filled with a report's arguments (SR1335) ------------------------
+
+# The map `m` (a template's data fields) with `filled`, `state`, `missing`
+# and `note` for `report`: the arguments as the resolver has them, softly
+# (.tr_params_env(strict = FALSE)), each field's value filled with them
+.tdf_filled <- function(m, template, report, study) {
+  who <- "tfl_template_data_fields()"
+  attr(m, "values") <- NULL
+  n <- nrow(m)
+  m$filled <- rep(NA_character_, n)
+  m$state <- rep("error", n)
+  m$missing <- I(rep(list(character()), n))
+  m$note <- rep(NA_character_, n)
+  if (!n) return(m)
+  fail <- function(msg) {
+    m$note <- rep(as.character(msg), n)
+    m
+  }
+  pp <- tryCatch(.tr_prepare(report, template, study, who), error = function(e) conditionMessage(e))
+  if (is.character(pp)) return(fail(pp))
+  pe <- tryCatch(.tr_params_env(pp$tpl, pp$report, pp$defs, pp$given, pp$follow, pp$raw_t, pp$torig,
+                                pp$dflt_was, pp$template, who, pp$study, pp$chain_def, strict = FALSE),
+                 error = function(e) conditionMessage(e))
+  if (is.character(pe)) return(fail(pe))
+  # (the template's values as the resolver has them -- its series' values in --
+  # by the same walk as the map's)
+  mt <- .tdf_map(pp$tpl)
+  vals <- attr(mt, "values")
+  key <- function(d) paste(d$row_id, d$field, d$item, sep = "\r")
+  at <- match(key(m), key(mt))
+  derive <- pp$tpl$derive
+  if (!is.list(derive) || is.null(names(derive))) derive <- list()
+  params <- names(pp$tpl$params)
+  memo <- new.env(hash = TRUE, parent = emptyenv())
+  rrows <- Filter(function(r) is.list(r) && !is.null(names(r)) && length(r[["id"]]) == 1L, pp$report$data %||% list())
+  rids <- vapply(rrows, function(r) as.character(unlist(r[["id"]]))[1L], "")
+  bad <- pe$problems
+  for (i in seq_len(n)) {
+    k <- m$field[[i]]
+    rr <- rrows[match(m$row_id[[i]], rids)][[1L]]
+    own <- if (!is.null(rr) && k %in% names(rr)) rr[[k]]
+    adds <- k %in% c("where", "then")
+    if (!is.null(own) && inherits(own, "tfl_unset")) {
+      m$state[[i]] <- "unset"
+      next
+    }
+    set <- !is.null(own) && !adds
+    v <- if (set) own else if (!is.na(at[[i]])) vals[[at[[i]]]]
+    if (is.null(v) && !set) {
+      m$note[[i]] <- "the template has no value for this field"
+      next
+    }
+    # (a `then` carries its owner, the template that wrote it: as written, as the rows are filled)
+    if (!is.null(v) && identical(k, "then")) attr(v, "tfl_owner") <- NULL
+    tr <- .tdf_trace_names(.tdf_spots(v), params, derive, memo)
+    err <- intersect(c(tr$params, tr$via), names(bad))
+    mis <- intersect(tr$params, pe$missing)
+    if (length(err)) {
+      m$note[[i]] <- as.character(bad[[err[[1L]]]])
+      next
+    }
+    if (length(mis)) {
+      m$state[[i]] <- "missing"
+      m$missing[[i]] <- mis
+      next
+    }
+    f <- tryCatch(.tdf_text(.tr_fill(v, pe$env)), error = function(e) e)
+    if (inherits(f, "error")) {
+      m$note[[i]] <- conditionMessage(f)
+      next
+    }
+    m$filled[[i]] <- f
+    given <- length(tr$params) && any(pe$origins[tr$params] %in% "report")
+    m$state[[i]] <- if (set || given || !length(tr$params)) "filled" else "default"
+  }
+  m
 }
