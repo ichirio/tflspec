@@ -263,12 +263,14 @@
   g <- given[["primary_covariate"]]
   g <- if (is.character(g) && length(g) == 1L) g else v[1L]
   if (length(g) != 1L || is.na(g)) return(NULL)
-  list(fn = fn[[r$method]], group = g, others = setdiff(v, g))
+  # (the subject in the model: a term, a random or a repeated effect, a cluster)
+  list(fn = fn[[r$method]], group = g, others = setdiff(v, g), subject = grepl("\\bU?SUBJID\\b", r$args))
 }
 
 # Its step on the data, before the call; NULL when there is nothing to look at
 .lsmeans_step <- function(r) {
   m <- .lsmeans_model(r)
   if (is.null(m) || (m$fn == "means_over" && !length(m$others))) return(NULL)
-  .cl(m$fn, c(q(m$group), if (m$fn == "means_over") list(.c_str(m$others)), q(as.character(r$analysis_id))))
+  .cl(m$fn, c(q(m$group), if (m$fn == "means_over") list(.c_str(m$others)), q(as.character(r$analysis_id)),
+              if (m$subject) list(subject = "TRUE")))
 }

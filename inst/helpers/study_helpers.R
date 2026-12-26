@@ -671,6 +671,32 @@ has_total_rows <- function(ard, by) {
         grepl("^(tabulate|summary|continuous|categorical|dichotomous|hierarchical)", as.character(ard$context)))
 }
 
+# A count's rows of data with a subject under several groups (a crossover): the column
+# tfl_apart, for each row the subjects of its group that stand in another one too, by the
+# groups beside it (a page).  ard_risk_diff() stops when both of its groups have the same
+# one; tag_ard() takes the column off.  Any other data: the ARD as it is.
+.mark_apart <- function(ard, data, by) {
+  id <- intersect(c("USUBJID", "SUBJID"), names(data))[1L]
+  by <- intersect(by, names(data))
+  if (is.na(id) || !length(by) || !anyDuplicated(data[[id]])) return(ard)
+  d <- unique(as.data.frame(lapply(as.data.frame(data)[c(id, by)], as.character), stringsAsFactors = FALSE))
+  d <- d[Reduce(`&`, lapply(d, function(x) !is.na(x) & nzchar(x))), , drop = FALSE]
+  marks <- rep(list(character()), nrow(ard))
+  for (v in by) {
+    key <- do.call(paste, c(list(rep(v, nrow(d))), unname(as.list(d[setdiff(by, v)])), list(d[[id]]), sep = "\r"))
+    twice <- key %in% key[duplicated(key)]
+    if (!any(twice)) next
+    has <- split(key[twice], d[[v]][twice])
+    for (g in grep("^group[0-9]+$", names(ard), value = TRUE)) {
+      on <- which(as.character(ard[[g]]) %in% v)
+      lv <- vapply(ard[[paste0(g, "_level")]][on], function(x) if (length(x)) as.character(x[[1L]]) else NA_character_, "")
+      marks[on] <- Map(c, marks[on], unname(has[lv]))
+    }
+  }
+  if (any(lengths(marks) > 0L)) ard$tfl_apart <- marks
+  ard
+}
+
 # The subjects that stand under more than one value of the first of `vars` (a subject under
 # several treatments); none for data without a subject variable
 subjects_twice <- function(data, vars) {
@@ -780,8 +806,11 @@ ard_adjusted_means <- function(data, formula, ref_group, compare = NULL, by = NU
   if (anyDuplicated(compare)) stop_("`compare` names a group twice.")
   if (length(miss <- setdiff(compare, lv))) stop_("`compare`: %s has no record in the model; %s has: %s.", paste(miss, collapse = ", "), by, has)
   if (!length(compare)) stop_("no group to compare with %s: %s has no other.", ref_group, by)
+  if (!mixed && !subject %in% vars) {
+    means_apart(used, by, "ard_adjusted_means()", paste(deparse(formula, width.cutoff = 500L), collapse = " "), ref_group, compare)
+  }
   # what the means average over or are taken at, said once
-  means_over(used, by, setdiff(all.vars(formula[[3L]]), c(by, visit)), "ard_adjusted_means()", weights)
+  means_over(used, by, setdiff(all.vars(formula[[3L]]), c(by, visit)), "ard_adjusted_means()", weights, subject = TRUE)
   tl <- attr(stats::terms(formula), "term.labels")
   with <- unique(unlist(lapply(tl[grepl(":", tl, fixed = TRUE)], function(t) {
     v <- all.vars(str2lang(t))
@@ -905,10 +934,29 @@ one_category <- function(data, id, by, vars, what = "The Total", within = NULL) 
   data
 }
 
+# Adjusted means of a linear model without the subject (its `formula` as text): a stop when a
+# subject stands under more than one of the groups compared (a crossover; `ref_group` with each of
+# `compare`, else all of them), as the interval and p-value of the difference would be wrong
+means_apart <- function(data, group, what, formula = NULL, ref_group = NULL, compare = NULL) {
+  twice <- if (group %in% names(data)) subjects_twice(data, group)
+  if (length(ref_group) && length(twice)) {
+    id <- as.character(data[[intersect(c("USUBJID", "SUBJID"), names(data))[1L]]])
+    g <- as.character(data[[group]])
+    twice <- Reduce(intersect, list(twice, id[g %in% ref_group], id[g %in% compare]))
+  }
+  if (length(twice)) {
+    .stop_apart(paste0(what, ": the difference of the adjusted means"), group, twice, "interval and p-value would be wrong", sprintf(
+      "Put the subject in the model with method: regression (args: formula = %s + USUBJID), or leave the comparison out.",
+      if (is.null(formula)) paste("CHG ~", group) else formula))
+  }
+  data
+}
+
 # The data of a difference of adjusted means (lsmeans_diff), as they are: it is
 # one difference, of two groups; with more of them the function called gives all the
-# pairs in one record, which no cell of a table can take.  Stops then.
-two_groups <- function(data, group, what = "lsmeans_diff") {
+# pairs in one record, which no cell of a table can take.  Stops then.  `subject`: the model
+# has the subject in it (else two groups that share subjects stop, means_apart()).
+two_groups <- function(data, group, what = "lsmeans_diff", subject = FALSE) {
   g <- if (group %in% names(data)) data[[group]] else NULL
   lv <- if (is.factor(g)) levels(droplevels(g)) else sort(unique(as.character(g[!is.na(g)])))
   if (length(lv) > 2L) {
@@ -918,13 +966,15 @@ two_groups <- function(data, group, what = "lsmeans_diff") {
                         "two groups in the analysis's data."),
                  what, group, length(lv), paste(lv, collapse = ", "), group), call. = FALSE)
   }
+  if (!subject) means_apart(data, group, what)
   data
 }
 
 # The data of adjusted means (lsmeans), as they are, with a warning that
 # names the other factors of the model (`others`, those of its variables that
-# are not numbers): the means are averages over their levels.
-means_over <- function(data, group, others, what = "lsmeans", weights = "equal") {
+# are not numbers): the means are averages over their levels.  `subject` as in two_groups().
+means_over <- function(data, group, others, what = "lsmeans", weights = "equal", subject = FALSE) {
+  if (!subject) means_apart(data, group, what)
   for (v in intersect(others, names(data))) {
     x <- data[[v]]
     lv <- if (is.factor(x)) levels(droplevels(x)) else unique(as.character(x[!is.na(x)]))
@@ -1042,6 +1092,7 @@ tag_ard <- function(ard, report_id, analysis_id, population = NA_character_,
     analysis_id <- ifelse(is.na(given) | !nzchar(given), analysis_id, given)
     ard$analysis_id <- NULL
   }
+  ard$tfl_apart <- NULL
   if (inherits(ard, "card")) {
     twice <- attr(ard, "tfl_twice", exact = TRUE)
     if (identical(analysis_id, "BIGN") && length(twice) && any(ard$stat_name %in% "n")) {
@@ -1341,6 +1392,9 @@ keep_stats <- function(ard, stats) {
 # model of each other group with it (the reference's row once), not one of all.
 #   data |> ard_regression_checked(.row = c(subgroup = "SEX"), .all = adtte, formula = ..., ...)
 ard_regression_checked <- function(data, formula, ..., .row = NULL, .all = data, .pairs = NULL) {
+  if (inherits(formula, "formula") && "Surv" %in% all.names(formula[[2L]])) {
+    apart_subjects(data, formula, "The hazard ratio", names(substitute(list(...))), .pairs)
+  }
   # (.pairs, the reference level of the group term: with three groups or more
   # one model of each other group and the reference, the reference's row once)
   if (length(.pairs)) {
@@ -1436,6 +1490,38 @@ ard_regression_checked <- function(data, formula, ..., .row = NULL, .all = data,
   out
 }
 
+# The stop of a comparison (`what`) that takes the groups of `by` as different subjects, for
+# the subjects `twice` of more than one of them; `way`: what the user can do
+.stop_apart <- function(what, by, twice, wrong, way) {
+  stop(sprintf(paste0("%s compares the groups of %s as different subjects, and %d subject%s in more than one of them (the ",
+                      "first: %s), as in a crossover study: its %s.  %s"),
+               what, by, length(twice), if (length(twice) == 1L) " stands" else "s stand", twice[1L], wrong, way), call. = FALSE)
+}
+
+# A comparison of the groups of the model's group term as different subjects (a Cox model's hazard
+# ratio, a log-rank test): a stop when a subject stands under more than one of them (a
+# crossover), as its interval and p-value would be wrong.  Not when the model has the
+# subject in it (strata(USUBJID), cluster(USUBJID), a `cluster =` argument), nor for
+# records from a start to a stop time (Surv(start, stop, event)), a treatment that changes in time.
+# `ref`: each group is compared with this one alone, so only its subjects may not stand in
+# another (two pooled groups that share subjects, each against placebo, are fine).
+apart_subjects <- function(data, formula, what, dots = character(), ref = NULL) {
+  id <- intersect(c("USUBJID", "SUBJID"), names(data))[1L]
+  if (is.na(id) || !inherits(formula, "formula") || length(formula) != 3L || !anyDuplicated(data[[id]])) return(invisible(data))
+  y <- formula[[2L]]
+  if (id %in% all.vars(formula) || any(c("cluster", "id") %in% dots) || (is.call(y) && length(y) > 3L)) return(invisible(data))
+  by <- Find(function(v) v %in% names(data) && (is.factor(data[[v]]) || is.character(data[[v]])),
+             attr(stats::terms(formula), "term.labels"))
+  if (!length(by)) return(invisible(data))
+  twice <- subjects_twice(data, by)
+  if (length(ref)) twice <- intersect(twice, as.character(data[[id]][as.character(data[[by]]) %in% ref]))
+  if (length(twice)) {
+    .stop_apart(what, by, twice, "interval and p-value would be wrong",
+                "Leave the comparison out; each group's own numbers can stay.")
+  }
+  invisible(data)
+}
+
 # The log-rank test of the groups, or -- with `.pairs`, a reference level and
 # one group or more besides it in the group term -- one test of each other
 # group against it, from the records of those two groups only (the strata as
@@ -1443,6 +1529,7 @@ ard_regression_checked <- function(data, formula, ..., .row = NULL, .all = data,
 # `ref_level`.  No adjustment for the several tests.
 #   data |> ard_survdiff_pairs(formula = Surv(AVAL, CNSR == 0) ~ TRT01P, .pairs = "Placebo")
 ard_survdiff_pairs <- function(data, formula, ..., .pairs = NULL) {
+  apart_subjects(data, formula, "The log-rank test", names(substitute(list(...))), .pairs)
   fit <- function(d) cardx::ard_survival_survdiff(d, formula = formula, ...)
   if (!length(.pairs)) return(fit(data))
   by <- Find(function(v) v %in% names(data) && (is.factor(data[[v]]) || is.character(data[[v]])),
@@ -1897,6 +1984,8 @@ ard_or_none <- function(data, fn, by = NULL, variables = NULL, ...) {
     # (the subjects that stand under several values of the variable: tag_ard() keeps
     # them for the headings' N, BIGN, and bign_values() stops a Total)
     attr(ard, "tfl_twice") <- subjects_twice(data, pick(rlang::enquo(variables)))
+    # (and those of two groups of a count of subjects: ard_risk_diff())
+    if (identical(fn, cards::ard_tabulate_value)) ard <- .mark_apart(ard, data, pick(rlang::enquo(by)))
     return(ard)
   }
   by <- pick(rlang::enquo(by))
@@ -1988,7 +2077,8 @@ ard_hierarchical_or_none <- function(data, ..., events = NULL) {
     cl0 <- match.call()
     env0 <- parent.frame()
     ard <- .any_row_with_no_term(ard, data, cl0, env0, ...)
-    return(if (is.null(events)) ard else .with_events(ard, data, cl0, env0, events))
+    if (!is.null(events)) ard <- .with_events(ard, data, cl0, env0, events)
+    return(.mark_apart(ard, if (all(all.vars(cl0$by) %in% names(den))) den else data, all.vars(cl0$by)))
   }
   cl <- match.call()
   env <- parent.frame()
@@ -2015,8 +2105,8 @@ ard_hierarchical_or_none <- function(data, ..., events = NULL) {
   ov <- ard$variable %in% "..ard_hierarchical_overall.."
   ard$stat[ov & ard$stat_name == "n"] <- list(0L)
   ard$stat[ov & ard$stat_name == "p"] <- list(0)
-  if (is.null(events)) return(ard)
-  .with_events(ard, data, match.call(), env, events, none = TRUE)
+  if (!is.null(events)) ard <- .with_events(ard, data, match.call(), env, events, none = TRUE)
+  .mark_apart(ard, den, by)
 }
 
 # A nested count with the number of events (records) beside the number of
@@ -2383,6 +2473,14 @@ ard_risk_diff <- function(ard, ref_group, compare = NULL, method = "newcombe", c
     arm <- one(d[[byl]])
     d <- d[arm %in% arms, , drop = FALSE]
     arm <- arm[arm %in% arms]
+    # (a subject of both arms, .mark_apart(): the interval takes them as different ones)
+    both <- Reduce(intersect, lapply(arms, function(a) unique(unlist(d$tfl_apart[arm == a]))))
+    both <- unique(sub("^.*\r", "", both[startsWith(as.character(both), paste0(byname[1L], "\r"))]))
+    if (length(both)) {
+      .stop_apart("The risk difference", byname[1L], both, "interval would be wrong",
+                  "Leave out ref_group: a table's counts and percentages print without it.")
+    }
+    d$tfl_apart <- NULL
     # (a row of the table: every group but the by column, and its variable)
     others <- setdiff(gk, byk)
     part <- function(ks) do.call(paste, c(lapply(ks, function(k) {

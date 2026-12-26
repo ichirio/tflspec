@@ -14,9 +14,11 @@ XO_EVENTS <- c("  events:", "    - {id: ANY, label: Any event}", "    - {id: SER
 xo_h2 <- c("Drug A (N=5)", "Drug B (N=4)")
 xo_h3 <- c(xo_h2, "Total (N=5)")
 
+# A risk difference of two treatments a subject has both of
+XO_RD <- "The risk difference compares the groups of TRTA as different subjects, and 4 subjects stand in more than one of them"
+
 # One report: its template and arguments, the cells of its rows by their label (Drug A, Drug B,
-# the Total, the difference B minus A; its interval is Newcombe's, worked out by hand), the
-# headings, or the words it stops with; `row`, the data row its records are (NA: the subjects)
+# the Total), the headings, or the words it stops with; `row`, the data row its records are (NA: the subjects)
 xo_case <- function(template, args, ..., head = NULL, row = "rec_sub", stop = NULL) {
   list(template = template, args = args, cells = list(...), head = head, row = row, stop = stop)
 }
@@ -34,13 +36,8 @@ xo_cases <- list(
     "Any event" = c("3 (60.0)", "4", "3 (75.0)", "5", "4 (80.0)", "9"),
     Serious = c("2 (40.0)", "2", "0", "0", "2 (40.0)", "2"),
     Headache = c("1 (20.0)", "2", "2 (50.0)", "2", "2 (40.0)", "4"), head = xo_h3),
-  "t_event diff" = xo_case("t_event", c("  from: ADAE", "  ref_group: Drug A", XO_EVENTS[-5]),
-    "Any event" = c("3 (60.0)", "3 (75.0)", "15.0 (-38.1, 57.2)"),
-    Serious = c("2 (40.0)", "0", "-40.0 (-76.9, 16.5)"), Headache = c("1 (20.0)", "2 (50.0)", "30.0 (-25.0, 68.6)"),
-    head = xo_h2),
-  "t_event diff total" = xo_case("t_event", c("  from: ADAE", "  ref_group: Drug A", XO_TOTAL, XO_EVENTS[-5]),
-    "Any event" = c("3 (60.0)", "3 (75.0)", "4 (80.0)", "15.0 (-38.1, 57.2)"),
-    Serious = c("2 (40.0)", "0", "2 (40.0)", "-40.0 (-76.9, 16.5)"), head = xo_h3),
+  "t_event diff" = xo_case("t_event", c("  from: ADAE", "  ref_group: Drug A", XO_EVENTS[-5]), stop = XO_RD),
+  "t_event diff total" = xo_case("t_event", c("  from: ADAE", "  ref_group: Drug A", XO_TOTAL, XO_EVENTS[-5]), stop = XO_RD),
   "t_hierarchy" = xo_case("t_hierarchy", c("  hierarchy: [AEBODSYS, AEDECOD]"),
     "Subjects with at least one event" = c("3 (60.0)", "3 (75.0)"), GASTRO = c("2 (40.0)", "2 (50.0)"),
     Nausea = c("2 (40.0)", "1 (25.0)"), Vomiting = c("0", "1 (25.0)"), NERVOUS = c("1 (20.0)", "2 (50.0)"),
@@ -57,11 +54,11 @@ xo_cases <- list(
     Nausea = c("2 (40.0)", "2", "1 (25.0)", "2", "3 (60.0)", "4"),
     Headache = c("1 (20.0)", "2", "2 (50.0)", "2", "2 (40.0)", "4"), head = xo_h3),
   "t_hierarchy diff total" = xo_case("t_hierarchy",
-    c("  hierarchy: [AEBODSYS, AEDECOD]", "  ref_group: Drug A", XO_TOTAL),
-    "Subjects with at least one event" = c("3 (60.0)", "3 (75.0)", "4 (80.0)", "15.0 (-38.1, 57.2)"),
-    GASTRO = c("2 (40.0)", "2 (50.0)", "4 (80.0)", "10.0 (-40.9, 55.0)"),
-    Nausea = c("2 (40.0)", "1 (25.0)", "3 (60.0)", "-15.0 (-57.2, 38.1)"),
-    Vomiting = c("0", "1 (25.0)", "1 (20.0)", "25.0 (-23.0, 69.9)"), head = xo_h3),
+    c("  hierarchy: [AEBODSYS, AEDECOD]", "  ref_group: Drug A", XO_TOTAL), stop = XO_RD),
+  "t_hierarchy min_diff" = xo_case("t_hierarchy",
+    c("  hierarchy: [AEBODSYS, AEDECOD]", "  ref_group: Drug A", "  min_diff: 10"), stop = XO_RD),
+  "t_hierarchy sort_by risk_diff" = xo_case("t_hierarchy",
+    c("  hierarchy: [AEDECOD]", "  ref_group: Drug A", "  sort_by: risk_diff"), stop = XO_RD),
   "t_hierarchy min_pct total" = xo_case("t_hierarchy",
     c("  hierarchy: [AEBODSYS, AEDECOD]", "  min_pct: 50", "  min_pct_in: total", XO_TOTAL),
     Nausea = c("2 (40.0)", "1 (25.0)", "3 (60.0)"), GASTRO = c("2 (40.0)", "2 (50.0)", "4 (80.0)"),
@@ -169,7 +166,7 @@ xo_lines <- function(template, args, row, kind = "table") {
     if (kind != "figure") "content: []")
 }
 
-test_that("SR1499 SR1502 SR1507: crossover tables print the counts by hand, or stop, in any order of the records", {
+test_that("SR1499 SR1502 SR1507 SR1519 SR1521: crossover tables print the counts by hand, or stop, in any order of the records", {
   skip_on_cran()
   for (p in c("haven", "ratesci")) skip_if_not_installed(p)
   sq <- function(x) trimws(gsub(" +", " ", x))
@@ -210,14 +207,12 @@ xo_figures <- list(
   sample_km_fn = list(args = c("  population: SAF", "  param: OS", "  risktable: false"), row = "adtte_sub", curve = TRUE),
   sample_km_hybrid = list(args = c("  population: SAF", "  param: OS", "  risktable: false"), row = "adtte_sub", curve = TRUE),
   f_rate_plot = list(args = c("  from: ADAE", "  population: SAF", "  row_var: AEDECOD", "  ref_group: Drug A"), row = "rec_sub",
-                     # (Headache, Nausea, Vomiting)
-                     ard = list(RATE = list(n = c(1, 2, 0, 2, 1, 1), N = c(5, 5, 5, 4, 4, 4)))),
+                     stop = XO_RD),
   "f_rate_plot events" = list(args = c("  from: ADAE", "  population: SAF", XO_EVENTS[1:3], "  ref_group: Drug A"), row = "rec_sub",
-                              ard = list(ANY = list(n = c(3, 3), N = c(5, 4)), SER = list(n = c(2, 0), N = c(5, 4)))),
-  # (the hazard ratios are not worked out by hand)
+                              stop = XO_RD),
   f_forest_hr = list(args = c("  population: SAF", "  param: OS", "  ref_group: Drug A", "  subgroup_vars: [SEX]", "  conditions:",
                               "    - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}"), row = "adtte_sub",
-                     ard = list(BIGN = list(n = c(5, 4)))),
+                     stop = sub("risk difference", "hazard ratio", XO_RD, fixed = TRUE)),
   f_scatter_ref = list(args = c("  from: ADLB", "  x: BASE", "  y: AVAL", XO_WEEK1), row = "rec_sub",
                        stop = "Each subject must have one record to draw: 4 subjects have more than one")
 )
@@ -277,6 +272,99 @@ test_that("SR1502: the figures' numbers are each group's own, or the figure stop
   }
 })
 
+test_that("SR1521: f_rate_plot, a figure of risk differences, stops; two groups with a subject of their own don't", {
+  skip_on_cran()
+  for (p in c("haven", "ratesci")) skip_if_not_installed(p)
+  d <- xo_study(withr::local_tempdir())
+  for (rows in list("  row_var: AEDECOD", XO_EVENTS[1:3])) {
+    x <- pg_run(d, xo_lines("f_rate_plot", c("  from: ADAE", "  population: SAF", rows, "  ref_group: Drug A"), "rec_sub", "figure"), "XO")
+    expect_match(if (is.null(x$stop)) "a figure" else x$stop, XO_RD, fixed = TRUE)
+    expect_match(x$stop, "Leave out ref_group: a table's counts and percentages print without it", fixed = TRUE)
+  }
+  # by the data: groups Low and All drug share S1 and S2, Placebo has S3 and S4 for itself
+  e <- .helpers_env()
+  s <- data.frame(USUBJID = c("S1", "S2", "S1", "S2", "S5", "S3", "S4"), G = rep(c("Low", "All drug", "Placebo"), c(2, 3, 2)),
+                  PG = "1", AT = c(TRUE, FALSE, TRUE, FALSE, TRUE, FALSE, TRUE), TERM = "Headache")
+  cnt <- function(s) e$ard_or_none(s, cards::ard_tabulate_value, by = G, variables = AT, value = list(AT = TRUE))
+  hier <- function(s, r = s[s$AT, ]) e$ard_hierarchical_or_none(r, by = G, variables = TERM, denominator = s, id = USUBJID, over_variables = TRUE)
+  for (ard in list(cnt(s), hier(s), dplyr::bind_rows(cnt(s), hier(s)))) {
+    expect_true("tfl_apart" %in% names(ard))
+    rd <- e$ard_risk_diff_each(ard, "Placebo")
+    expect_false("tfl_apart" %in% names(rd))
+    expect_setequal(rd$compare, c("Low", "All drug"))
+    expect_error(e$ard_risk_diff(ard, "Low", "All drug"), "2 subjects stand in more than one of them (the first: S1)", fixed = TRUE)
+    expect_false("tfl_apart" %in% names(e$tag_ard(ard, "R", "A")))
+  }
+  # no record at all (0 and 0, a row all the same); a page: S1 has Low on one page and All drug on the other
+  expect_error(e$ard_risk_diff(hier(s, s[0L, ]), "Low", "All drug"), "2 subjects stand")
+  s$PG[s$G == "All drug"] <- "2"
+  two <- rbind(s, transform(s[c(1, 5), ], USUBJID = c("S8", "S9"), PG = c("2", "1")))
+  pages <- e$ard_or_none(two, cards::ard_tabulate_value, by = c(PG, G), variables = AT, value = list(AT = TRUE))
+  expect_s3_class(e$ard_risk_diff(pages, "Low", "All drug", page = "PG"), "card")
+  # one row a subject: the ARD is the function's own
+  one <- s[!duplicated(s$USUBJID), ]
+  expect_identical(names(cnt(one)), names(cards::ard_tabulate_value(one, by = G, variables = AT, value = list(AT = TRUE))))
+  expect_false("tfl_apart" %in% names(hier(one)))
+})
+
+test_that("SR1522: a difference of adjusted means without the subject in the model stops and names the way that has it", {
+  skip_if_not_installed("emmeans")
+  e <- .helpers_env()
+  x <- data.frame(USUBJID = rep(paste0("S", 1:6), 2), TRTA = rep(c("A", "B"), each = 6), APERIOD = rep(c("1", "2", "2", "1"), 3),
+                  BASE = c(5, 7, 6, 9, 8, 4, 6, 7, 7, 8, 9, 4), CHG = c(1, 4, 2, 6, 3, 5, 4, 6, 6, 8, 7, 7))
+  says <- "compares the groups of TRTA as different subjects, and 6 subjects stand in more than one of them (the first: S1)"
+  lm1 <- function(d, f, ...) suppressWarnings(e$ard_adjusted_means(d, f, ref_group = "A", ...))
+  err <- expect_error(lm1(x, CHG ~ TRTA + BASE), says, fixed = TRUE)
+  expect_match(conditionMessage(err), "method: regression (args: formula = CHG ~ TRTA + BASE + USUBJID)", fixed = TRUE)
+  expect_s3_class(lm1(x, CHG ~ TRTA + APERIOD + USUBJID), "card")
+  expect_s3_class(lm1(x[!duplicated(x$USUBJID) | x$USUBJID == "S9", ] |> transform(TRTA = rep(c("A", "B"), 3)), CHG ~ TRTA + BASE), "card")
+  # two groups that share subjects, each against the control group of others: no stop
+  y <- rbind(transform(x, TRTA = ifelse(TRTA == "A", "C", "B")), transform(x[1:6, ], USUBJID = paste0("P", 1:6)))
+  expect_s3_class(lm1(y, CHG ~ TRTA + BASE), "card")
+  expect_error(suppressWarnings(e$ard_adjusted_means(y, CHG ~ TRTA + BASE, ref_group = "B")), "6 subjects stand")
+  # lsmeans and lsmeans_diff: the step the program has before them
+  expect_error(e$two_groups(x, "TRTA", "DIFF"), paste("DIFF: the difference of the adjusted means", says), fixed = TRUE)
+  expect_error(e$means_over(x, "TRTA", "BASE", "LS"), says, fixed = TRUE)
+  expect_identical(e$two_groups(x, "TRTA", "DIFF", subject = TRUE), x)
+  step <- function(m, f) paste(deparse(.lsmeans_step(list(method = m, analysis_id = "D", args = f))$args), collapse = "")
+  expect_no_match(step("lsmeans_diff", "formula = CHG ~ TRTA + BASE"), "subject")
+  for (f in c("formula = CHG ~ TRTA + USUBJID", "formula = CHG ~ TRTA + (1 | USUBJID)", "formula = CHG ~ TRTA + BASE, id = \"USUBJID\"")) {
+    expect_match(step("lsmeans_diff", f), "subject", info = f)
+    expect_match(step("lsmeans", sub("TRTA", "TRTA + APERIOD", f)), "subject", info = f)
+  }
+})
+
+test_that("SR1523: a test of independent groups on a subject's own treatments: the check warns and names the paired one", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  d <- xo_study(withr::local_tempdir())
+  rep1 <- function(id, method, more, where = "AVISIT == \"Week 1\"") writeLines(c(
+    "spec_version: 3", paste("id:", id), "kind: table", "label: Tests",
+    "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}",
+    "data:", "  - {id: adsl_sub, from: ADSL, population: SAF}",
+    paste0("  - {id: lb_sub, from: ADLB, subjects_in: adsl_sub, where: !r '", where, "'}"),
+    "analysis:", paste0("  - {id: TEST, label: Test, method: ", method, ", data: lb_sub, ", more, "}"),
+    "content:", "  - table_plan: {cols: [], rows: {level: variable_level}}"), file.path(d, "spec", "outputs", paste0(id, ".yml")))
+  g <- "by: [TRTA], variables: [CHG]"
+  rep1("T1", "ttest", g)
+  rep1("T2", "wilcox", g)
+  rep1("T3", "fisher", "by: [TRTA], variables: [ANRIND]")
+  rep1("T4", "logrank", "args: !r 'formula = survival::Surv(AVAL) ~ TRTA'")
+  rep1("T5", "kruskal", g)
+  # none: the paired one, the subject in the analysis, one treatment a subject in the data
+  rep1("U1", "paired_ttest", paste0(g, ", args: !r 'id = USUBJID'"))
+  rep1("U2", "cmh", "by: [TRTA], variables: [ANRIND], strata: [USUBJID]")
+  rep1("U3", "ttest", g, "(TRTA == \"Drug A\") == (USUBJID %in% c(\"S1\", \"S5\"))")
+  ck <- suppressMessages(suppressWarnings(tfl_check_spec(d)))
+  ck <- ck[grepl("as different subjects", ck$message), ]
+  expect_identical(ck$output_id, paste0("T", 1:5))
+  expect_identical(unique(ck$level), "warning")
+  expect_match(ck$message[1L], paste("TEST: method ttest takes the groups of TRTA as different subjects, and 4 subjects stand in",
+                                     "more than one of them (the first: S1)"), fixed = TRUE)
+  way <- c("paired_ttest (args: id = USUBJID)", "paired_wilcox", "mcnemar_long", "strata(USUBJID)", "with USUBJID in its formula")
+  for (i in 1:5) expect_match(ck$message[i], way[i], fixed = TRUE)
+})
+
 test_that("SR1502: a listing's records stand under their own treatment (l_records)", {
   skip_on_cran()
   skip_if_not_installed("haven")
@@ -303,6 +391,40 @@ test_that("SR1507: a Total over values stops when a subject has several treatmen
   s <- pg_run(d, c("spec_version: 3", "kind: table", "label: Crossover", "template:", "  name: tflspec_v1/t_summary", "  by: [TRTA]",
                    "  population: SAF", "  continuous: [AGE]", "  total: true", "data:", "  - {id: adsl_sub, from: ADPER}", "content: []"), "XO")
   expect_match(s$stop, says, fixed = TRUE)
+})
+
+test_that("SR1520: a hazard ratio or a log-rank test of a subject's own treatments stops; each group's numbers stay", {
+  skip_on_cran()
+  for (p in c("haven", "cardx", "survival", "ggsurvfit", "broom.helpers")) skip_if_not_installed(p)
+  d <- xo_study(withr::local_tempdir())
+  sv <- c("  population: SAF", "  param: OS")
+  run <- function(t, args, kind = "table") {
+    x <- pg_run(d, xo_lines(t, c(sv, args), "adtte_sub", kind), "XO")
+    if (is.null(x$stop)) "made" else x$stop
+  }
+  hr <- "The hazard ratio compares the groups of TRTA as different subjects, and 4 subjects stand in more than one"
+  lr <- sub("hazard ratio", "log-rank test", hr, fixed = TRUE)
+  ref <- "  ref_group: Drug A"
+  expect_match(run("t_survival", c(ref, "  stats: [events, median, hr]")), hr, fixed = TRUE)
+  expect_match(run("t_survival", c(ref, "  stats: [events, median, pvalue]")), lr, fixed = TRUE)
+  expect_identical(run("t_survival", "  stats: [events, median]"), "made")
+  expect_match(run("f_km", c(ref, "  summary_stats: [n, hr]"), "figure"), hr, fixed = TRUE)
+  expect_match(run("f_km", "  summary_stats: [n, pvalue]", "figure"), lr, fixed = TRUE)
+  expect_identical(run("f_km", "  summary_stats: [n, events, median]", "figure"), "made")
+  forest <- c("  subgroup_vars: [SEX]", "  conditions:", "    - {subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}")
+  expect_match(run("f_forest_hr", c(ref, forest), "figure"), hr, fixed = TRUE)
+  # the subject in the model, one row a subject, a treatment that changes in time: no stop
+  f <- .helpers_env()$apart_subjects
+  t2 <- data.frame(USUBJID = c("S1", "S2", "S1"), TRTA = c("A", "A", "B"), T0 = 0, T1 = 1:3, EV = 1)
+  expect_error(f(t2, survival::Surv(T1, EV) ~ TRTA, "X"), "1 subject stands in more than one")
+  expect_identical(f(t2, survival::Surv(T1, EV) ~ TRTA + strata(USUBJID), "X"), t2)
+  expect_identical(f(t2, survival::Surv(T1, EV) ~ TRTA, "X", "cluster"), t2)
+  # (each group against the reference: S1 in two others is no matter, S1 in the reference is)
+  t3 <- rbind(t2, data.frame(USUBJID = "S3", TRTA = "P", T0 = 0, T1 = 4, EV = 1))
+  expect_identical(f(t3, survival::Surv(T1, EV) ~ TRTA, "X", ref = "P"), t3)
+  expect_error(f(t3, survival::Surv(T1, EV) ~ TRTA, "X", ref = "A"), "1 subject stands in more than one")
+  expect_identical(f(t2, survival::Surv(T0, T1, EV) ~ TRTA, "X"), t2)
+  expect_identical(f(t2[1:2, ], survival::Surv(T1, EV) ~ TRTA, "X"), t2[1:2, ])
 })
 
 test_that("SR1499: ADSL itself with a row for each treatment, no `subjects_by`: the groups count, a Total stops", {
