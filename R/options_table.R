@@ -47,6 +47,8 @@
       "The company's rows of the ARD function catalog."),
     o("tflspec.ard_passed_args", "tflspec", FALSE, NULL, "unset: the built-in passed-argument catalog",
       "The company's rows of the passed-argument catalog."),
+    o("tflspec.ard_md5_max_mb", "tflspec", FALSE, NULL, "unset: 200",
+      "The size in MB up to which a data file's md5 is kept in an ARD's record; a bigger file is judged by its size and time."),
     o("tflspec.ard_model_args", "tflspec", FALSE, NULL, "unset: the built-in model-argument catalog",
       "The company's rows of the model-argument catalog."),
     o("tflspec.ard_sources", "tflspec", FALSE, NULL, "unset: no source files recorded",
