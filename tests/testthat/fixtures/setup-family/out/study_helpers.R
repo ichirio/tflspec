@@ -2028,26 +2028,51 @@ ard_or_none <- function(data, fn, by = NULL, variables = NULL, ...) {
 # The any row (over_variables = TRUE) counts a subject whose record has no
 # term (a missing SOC or PT): cards leaves such a record out of the whole
 # stack, so the any row is made again from the data with "(no term)" for a
-# missing term, and replaces the first's.  The SOC and PT rows stay as cards
-# gave them.
+# missing term, and replaces the first's; its events (`events =`) the same way.
+# The SOC and PT rows stay as cards gave them.
 .any_row_with_no_term <- function(ard, data, cl, env, ...) {
-  if (!isTRUE(tryCatch(eval(cl$over_variables, env), error = function(e) FALSE))) return(ard)
+  data <- .no_term_filled(data, cl, env)
+  if (is.null(data)) return(ard)
+  .any_row_of(ard, cards::ard_stack_hierarchical(data, ...))
+}
+
+# The records that have every term of a nested count's call `cl`: those cards counts
+.with_terms <- function(data, cl, env) {
   vars <- tryCatch(names(tidyselect::eval_select(cl$variables, data, env = env)),
                    error = function(e) character())
-  if (!length(vars) || !any(Reduce(`|`, lapply(vars, function(v) is.na(data[[v]]))))) return(ard)
+  structure(Reduce(`&`, lapply(vars, function(v) !is.na(data[[v]])), rep(TRUE, nrow(data))), vars = vars)
+}
+
+# The records with "(no term)" for a missing term; NULL when none is missing, or the
+# table has no any row
+.no_term_filled <- function(data, cl, env) {
+  if (!isTRUE(tryCatch(eval(cl$over_variables, env), error = function(e) FALSE))) return(NULL)
+  has <- .with_terms(data, cl, env)
+  if (all(has)) return(NULL)
+  vars <- attr(has, "vars")
   for (v in vars) {
     x <- data[[v]]
     if (is.factor(x)) x <- factor(x, levels = c(levels(x), "(no term)"))
     x[is.na(x)] <- "(no term)"
     data[[v]] <- x
   }
-  all <- cards::ard_stack_hierarchical(data, ...)
+  data
+}
+
+# `ard` with the any row's statistics of `all`, the ARD of all the records (its any rows
+# as they are when the two have not the same groups)
+.any_row_of <- function(ard, all) {
   ov <- ard$variable %in% "..ard_hierarchical_overall.."
   ov2 <- all$variable %in% "..ard_hierarchical_overall.."
   same <- function(col) is.null(ard[[col]]) || identical(as.character(unlist(ard[[col]][ov])),
                                                           as.character(unlist(all[[col]][ov2])))
   if (sum(ov) != sum(ov2) || !identical(ard$stat_name[ov], all$stat_name[ov2]) ||
-      !all(vapply(c("group1_level", "group2_level"), same, NA))) return(ard)
+      !all(vapply(c("group1_level", "group2_level"), same, NA))) {
+    at <- if (any(ov)) which(ov)[1L] else nrow(ard) + 1L
+    i <- seq_len(nrow(ard))
+    out <- dplyr::bind_rows(ard[i < at & !ov, , drop = FALSE], all[ov2, , drop = FALSE], ard[i >= at & !ov, , drop = FALSE])
+    return(structure(out[intersect(names(ard), names(out))], class = class(ard)))
+  }
   ard$stat[ov] <- all$stat[ov2]
   ard
 }
@@ -2062,8 +2087,9 @@ ard_hierarchical_or_none <- function(data, ..., events = NULL) {
     den <- tryCatch(eval(cl$denominator, parent.frame()), error = function(e) NULL)
     if (is.data.frame(den)) {
       for (v in intersect(all.vars(cl$by), intersect(names(data), names(den)))) {
+        # (cards counts the records with every term: an arm with none of them is one, too)
         lack <- setdiff(as.character(unique(den[[v]][!is.na(den[[v]])])),
-                        c(as.character(data[[v]]), if (is.factor(data[[v]])) levels(data[[v]])))
+                        c(as.character(data[[v]][.with_terms(data, cl, parent.frame())]), if (is.factor(data[[v]])) levels(data[[v]])))
         if (length(lack)) {
           lv <- if (is.factor(data[[v]])) levels(data[[v]]) else sort(unique(data[[v]]))
           # (in the denominator's order: the groups' order)
@@ -2072,9 +2098,19 @@ ard_hierarchical_or_none <- function(data, ..., events = NULL) {
         }
       }
     }
-    ard <- cards::ard_stack_hierarchical(data, ...)
     cl0 <- match.call()
     env0 <- parent.frame()
+    # (no record has every term: the any row alone, over the ARD of no records)
+    ard <- if (any(.with_terms(data, cl0, env0)) || is.null(.no_term_filled(data, cl0, env0))) {
+      cards::ard_stack_hierarchical(data, ...)
+    } else {
+      e0 <- new.env(parent = env0)
+      e0$.no_rows <- data[0L, , drop = FALSE]
+      none <- cl0
+      none$data <- quote(.no_rows)
+      none$events <- NULL
+      eval(none, e0)
+    }
     ard <- .any_row_with_no_term(ard, data, cl0, env0, ...)
     if (!is.null(events)) ard <- .with_events(ard, data, cl0, env0, events)
     return(.mark_apart(ard, if (all(all.vars(cl0$by) %in% names(den))) den else data, all.vars(cl0$by)))
@@ -2124,7 +2160,17 @@ ard_hierarchical_or_none <- function(data, ..., events = NULL) {
     keep <- c("variables", "by", "denominator", "over_variables", "overall")
     a <- as.list(cl)[-1L]
     a <- a[names(a) %in% keep]
-    ev <- eval(as.call(c(list(quote(cards::ard_stack_hierarchical_count), data = data), a)), env)
+    count <- function(data) eval(as.call(c(list(quote(cards::ard_stack_hierarchical_count), data = data), a)), env)
+    # (the any row's events: of the records its subjects are counted from)
+    full <- .no_term_filled(data, cl, env)
+    ev <- if (is.null(full)) {
+      count(data)
+    } else if (any(.with_terms(data, cl, env))) {
+      .any_row_of(count(data), count(full))
+    } else {
+      all <- count(full)
+      all[all$variable %in% "..ard_hierarchical_overall..", , drop = FALSE]
+    }
     ev <- ev[!ev$variable %in% by, , drop = FALSE]
   }
   ev$context <- "hierarchical_count"
