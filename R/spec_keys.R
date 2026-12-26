@@ -668,6 +668,7 @@
 # row's id).  A report's `plan_append` part says the same in its `data:` and
 # may hold the item in its own `content:`.  Any other key was dropped without
 # a word (`code:` for `steps:`, a typo), the R with it.
+.rework_fn <- "rework"
 .rework_keys <- c("source", "object", "steps", "data")
 .rework_sources <- c("ard", "dataset", "code")
 
@@ -703,8 +704,8 @@
   out <- .spec_keys_rows()
   for (el in content) {
     if (!.is_map(el)) next
-    if (!is.null(el[["rework"]]) || "rework" %in% names(el)) {
-      out <- .spec_keys_bind(out, one(el[["rework"]], c("content", "rework"),
+    if (.rework_fn %in% names(el)) {
+      out <- .spec_keys_bind(out, one(el[[.rework_fn]], c("content", .rework_fn),
                                       sprintf("the `rework:` of %s", who)))
     }
     part <- el[[.spec_part$fn]]
