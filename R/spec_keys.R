@@ -669,8 +669,9 @@
 # may hold the item in its own `content:`.  Any other key was dropped without
 # a word (`code:` for `steps:`, a typo), the R with it.
 .rework_fn <- "rework"
-# (`dataset`: the records a `source: dataset` map names, R/spec_parts.R .part_data_object(), .records_dataset())
-.rework_keys <- c("source", "object", "steps", "data", "dataset")
+.rework_keys <- c("source", "object", "steps", "data")
+# (a part's own `data:` map, read by .part_object(): the dataset it names too)
+.part_data_keys <- c("source", "object", "dataset", "steps", "data")
 .rework_sources <- c("ard", "dataset", "code")
 
 # The problems of the rework maps of a `content:` list (`id`, the report's
@@ -681,7 +682,7 @@
     return(.spec_keys_rows())
   }
   who <- if (length(id) && !is.na(id[1L])) sprintf("the report %s", id[1L]) else "the report"
-  one <- function(m, path, label) {
+  one <- function(m, path, label, keys = .rework_keys) {
     if (inherits(m, c("tfl_unset", "tfl_r")) || is.null(m) || (is.list(m) && !length(m))) return(.spec_keys_rows())
     pre <- paste0(paste(path, collapse = ": "), ": ")
     if (!.is_map(m)) {
@@ -689,11 +690,18 @@
         "is a map, `{source: dataset, data: <a data row's id>}` or `{object: <name>, steps: <R>}`, as %s has it.",
         label)))
     }
-    p <- .spec_keys_find(m[setdiff(names(m), "code")], "rework", file, path, ok = .rework_keys, label = label)
+    # (`code:` and, in a rework, `dataset:` have a line of their own below)
+    own <- c("code", if (identical(keys, .rework_keys)) "dataset")
+    p <- .spec_keys_find(m[setdiff(names(m), own)], "rework", file, path, ok = keys, label = label)
+    if (identical(keys, .rework_keys) && "dataset" %in% names(m)) {
+      p <- .spec_keys_bind(p, .spec_keys_rows(file, paste0(pre, "dataset"), "unknown", paste0(
+        "not a key: name the data row that reads the dataset, `data: <a data row's id>`. ", label, " takes ",
+        paste0("`", keys, "`", collapse = ", "), "."), takes = NA_character_))
+    }
     if ("code" %in% names(m)) {
       p <- .spec_keys_bind(p, .spec_keys_rows(file, paste0(pre, "code"), "unknown", paste0(
         "not a key: write the R under `steps:`. ", label, " takes ",
-        paste0("`", .rework_keys, "`", collapse = ", "), "."), takes = NA_character_))
+        paste0("`", keys, "`", collapse = ", "), "."), takes = NA_character_))
     }
     src <- m[["source"]]
     if (is.character(src) && length(src) == 1L && !is.na(src) && !src %in% .rework_sources) {
@@ -713,7 +721,7 @@
     if (.is_map(part)) {
       if (.is_map(part[["data"]])) {
         out <- .spec_keys_bind(out, one(part[["data"]], c("content", .spec_part$fn, "data"),
-                                        sprintf("a part's `data:` in %s", who)))
+                                        sprintf("a part's `data:` in %s", who), keys = .part_data_keys))
       }
       out <- .spec_keys_bind(out, .rework_key_problems(part[["content"]], file, id))
     }
