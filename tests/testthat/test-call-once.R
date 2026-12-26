@@ -423,3 +423,17 @@ test_that("a table given as its file says it and with its tokens is resolved onc
     expect_identical(both, one)
   }
 })
+
+test_that("a file hashed for a template's definition and for a run's record: both ways, in either order", {
+  # (the two memos had one name: the second to read a path found the other's entry and stopped with
+  # "$ operator is invalid for atomic vectors")
+  f <- withr::local_tempfile(lines = "one", fileext = ".yml")
+  g <- withr::local_tempfile(lines = "two", fileext = ".yml")
+  md5 <- function(x) unname(tools::md5sum(x))
+  f <- normalizePath(f, "/")
+  g <- normalizePath(g, "/")
+  expect_identical(.file_md5(f), md5(f))
+  expect_identical(.fp_file_md5_kept(f), md5(f))
+  expect_identical(.fp_file_md5_kept(g), md5(g))
+  expect_identical(.file_md5(g), md5(g))
+})

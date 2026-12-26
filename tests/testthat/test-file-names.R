@@ -37,3 +37,21 @@ test_that("a report's RTF path: the study's pattern with its TOC entry's code; a
   o$id <- "t.15.1.5.1"
   expect_identical(.output_rtf_path(o, st), file.path("output/tfl", "151_t_dem_sub_01.rtf"))
 })
+
+test_that("{type} is the report's kind when it is given: the ID is typed as it is", {
+  expect_identical(.file_name_fill("{type}_{num}.rtf", "14.1.1", list(kind = "figure")), "f_14.1.1.rtf")
+  expect_identical(.file_name_fill("{type}_{num}.rtf", "14.1.1", list(kind = "listing")), "l_14.1.1.rtf")
+  expect_identical(.file_name_fill("{type}_{num}.rtf", "14.1.1"), "_14.1.1.rtf")
+  # the kind given wins over an ID's letter; none given: the letter, as before
+  expect_identical(.file_name_fill("{type}.rtf", "T-14.1.1", list(kind = "figure")), "f.rtf")
+  expect_identical(.file_name_fill("{type}.rtf", "T-14.1.1"), "t.rtf")
+  # the common case stays byte for byte: T-14-1-1, a table
+  for (pat in c("{type}_{num}.rtf", "{output_id}.rtf", "{type}{num:2}[_{shell_code}].rtf")) {
+    expect_identical(.file_name_fill(pat, "T-14-1-1", list(kind = "table")),
+                     .file_name_fill(pat, "T-14-1-1"))
+    expect_identical(.file_name_fill(pat, "F-14-2-1", list(kind = "figure")),
+                     .file_name_fill(pat, "F-14-2-1"))
+  }
+  # the sheet path: .ard_spec_fill_id() with the kind
+  expect_identical(.ard_spec_fill_id("{type}_{output_id}.rtf", "9", "listing"), "l_9.rtf")
+})
