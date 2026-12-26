@@ -15,9 +15,13 @@ tfl_check_groups(data, by, min = 2, why = NULL)
 
 \item{why}{What needs them, and what to do instead: the stop's last
 sentence.}
+
+\item{one_other}{\code{TRUE}: the data are cut to \code{ref} and the one other group; with
+more than one other group a stop names them (the groups compared go in
+\code{compare}).  \code{FALSE}: the data are not cut.}
 }
 \value{
-\code{data}, unchanged.
+\code{data}, unchanged (cut with \code{one_other}).
 }
 \description{
 A step of a data row's pipe (\verb{then:}) before analyses that compare
