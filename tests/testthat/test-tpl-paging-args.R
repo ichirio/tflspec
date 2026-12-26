@@ -12,7 +12,11 @@ pa_templates <- function() {
 # The listings that page without keeping groups of rows together: the two
 # arguments would change nothing there, so they have neither.  A listing that
 # pages by group one day leaves this list and gets both.
-pa_no_groups <- c("l_records", "t_listing_summary")
+pa_no_groups <- c(
+  l_records = "a listing of records: no row has rows under it, the card sets no group split",
+  t_listing_summary = "a listing: a row a subject and parameter, no heading with rows under it")
+# (t_event pages in groups too: a row with `indent: 1` rows under it is a group;
+# its own test is below)
 
 test_that("SR1476: every template that keeps groups of rows together has cont_label and min_group_rows, from the series; the listings that do not, have neither", {
   fs <- pa_templates()
@@ -25,7 +29,7 @@ test_that("SR1476: every template that keeps groups of rows together has cont_la
     has <- c(any(x == "    default: !series cont_label"), any(x == "    default: !series min_group_rows"))
     cards <- x[grepl("max_rows: \"[{]max_rows[}]\"", x)]
     expect_gt(length(cards), 0L)
-    if (nm %in% pa_no_groups) {
+    if (nm %in% names(pa_no_groups)) {
       expect_false(any(has), label = nm)
       expect_false(any(grepl("min_group_rows|cont_label", x)), label = nm)
     } else {
@@ -116,4 +120,38 @@ test_that("SR1476: a wrong cont_label or min_group_rows stops with a message tha
   expect_error(go("t_summary", "  min_group_rows: 1.5"), "`min_group_rows` must be a single non-negative whole number")
   expect_error(go("t_summary", "  cont_label: [a, b]"), "cont_label is one value")
   expect_error(go("t_by_visit", "  cont_label: 5"), "`cont_label` must be a single string")
+})
+
+test_that("SR1476: t_event, a row with rows under it (indent: 1) is a group: both arguments act", {
+  skip_if_not_installed("haven")
+  d <- ep_study(withr::local_tempdir())
+  f <- file.path(d, "spec", "outputs", "X-t_event.yml")
+  x0 <- readLines(f)
+  hd <- x0[seq_len(which(grepl("^kind:", x0))[1] - 1L)]
+  ev <- c("    - {id: ANY, label: Any TEAE}",
+          "    - {id: S1, label: Mild, where: !r AESEV == \"MILD\", indent: 1}",
+          "    - {id: S2, label: Moderate, where: !r AESEV == \"MODERATE\", indent: 1}",
+          "    - {id: S3, label: Severe, where: !r AESEV == \"SEVERE\", indent: 1}",
+          "    - {id: S4, label: Other, where: !r AESEV == \"X\", indent: 1}",
+          "    - {id: SER, label: Any serious TEAE, where: !r AESER == \"Y\"}",
+          "    - {id: R1, label: Related, where: !r AEREL == \"RELATED\", indent: 1}",
+          "    - {id: R2, label: Not related, where: !r AEREL != \"RELATED\", indent: 1}",
+          "    - {id: R3, label: Unknown, where: !r AEREL == \"Y\", indent: 1}")
+  go <- function(mr, ...) {
+    writeLines(c(hd, "kind: table", "template:", "  name: tflspec_v1/t_event", "  from: ADAE",
+                 "  by: [TRT01A]", "  events:", ev, paste0("  max_rows: ", mr), c(...)), f)
+    rtf <- readLines(suppressMessages(tfl_run_output("X-t_event", dir = d)), warn = FALSE)
+    rtf <- gsub("Generated on: [^\\\\]*", "Generated on: X", rtf)
+    rtf[!grepl("Rtmp", rtf, fixed = TRUE)]
+  }
+  n <- function(rtf, s) sum(grepl(s, rtf, fixed = TRUE))
+  base <- go(4)
+  expect_gt(n(base, "(Cont.)"), 0L)
+  expect_identical(go(4, "  cont_label: \" (Cont.)\"", "  min_group_rows: 2"), base)
+  lab <- go(4, "  cont_label: \" MORE\"")
+  expect_equal(n(lab, "(Cont.)"), 0L)
+  expect_equal(n(lab, "MORE"), n(base, "(Cont.)"))
+  five <- go(5)
+  expect_false(identical(go(5, "  min_group_rows: 0"), five))
+  expect_false(identical(go(5, "  min_group_rows: 6"), five))
 })
