@@ -2713,7 +2713,7 @@ setup_md5 <- function(file) {
 # study ARD is collect_ard() of these files.
 save_ard <- function(ard, report_id, definition = NA_character_,
                      sources = getOption("tflspec.ard_sources"),
-                     data = getOption("tflspec.ard_data")) {
+                     data = NULL) {
   # tflspec writes the ARD with its record (tfl_ard_save(): what it was made
   # from, <id>.record.tsv); without it -- tflspec older than that -- the file
   # and the status row <id>.csv only, as before

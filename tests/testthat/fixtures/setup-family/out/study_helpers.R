@@ -2715,10 +2715,20 @@ setup_md5 <- function(file) {
 # it, <id>.csv: the report, its definition's fingerprint, when, how many
 # rows, and the md5 of the files `sources` names (the study's setup:
 # option tflspec.ard_sources; of study_setup.R its common and ARD
-# sections, setup_md5()).  No other report's file is read or written: the
+# sections, setup_md5()); with tflspec's tfl_ard_save() also the record of
+# what the ARD was made from, <id>.record.tsv (tfl_ard_record()).  No other report's file is read or written: the
 # study ARD is collect_ard() of these files.
 save_ard <- function(ard, report_id, definition = NA_character_,
-                     sources = getOption("tflspec.ard_sources")) {
+                     sources = getOption("tflspec.ard_sources"),
+                     data = NULL) {
+  # tflspec writes the ARD with its record (tfl_ard_save(): what it was made
+  # from, <id>.record.tsv); without it -- tflspec older than that -- the file
+  # and the status row <id>.csv only, as before
+  if (requireNamespace("tflspec", quietly = TRUE) &&
+      "tfl_ard_save" %in% getNamespaceExports("tflspec")) {
+    return(tflspec::tfl_ard_save(ard, report_id, definition = definition, sources = sources,
+                                 data = data))
+  }
   f <- report_ard_file(report_id)
   dir.create(dirname(f), recursive = TRUE, showWarnings = FALSE)
   tmp <- paste0(f, ".tmp")

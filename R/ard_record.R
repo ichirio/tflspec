@@ -125,6 +125,38 @@
   if (startsWith(pn, paste0(d, "/"))) substring(pn, nchar(d) + 2L) else sub("^(\\./+)+", "", p)
 }
 
+# a path from the study folder, or as it is when it is absolute
+.ard_rec_at <- function(dir, p) {
+  if (grepl("^([A-Za-z]:|/|~)", p)) p else file.path(dir, p)
+}
+
+# The data files the study's catalog (spec/data.yml) names, each as the run
+# reads it: a name (the catalog's path, relative to the study, with `/`) and
+# where the run finds it -- under the data root run_paths.R says when the
+# path is in one of the study's data folders (an official run, a trial), else
+# from the study folder.  None when there is no catalog.
+.ard_rec_data_files <- function(dir) {
+  f <- file.path(dir, tfl_study_layout()[["spec"]], "data.yml")
+  if (!file.exists(f)) return(character())
+  y <- tryCatch(yaml::read_yaml(f), error = function(e) NULL)
+  p <- unlist(lapply(y$datasets, function(z) as.character(z$path %||% NA_character_)))
+  p <- unique(p[!is.na(p) & nzchar(p)])
+  p <- sub("^(\\./+)+", "", gsub("\\\\", "/", p))
+  root <- dir
+  rp <- file.path(dir, "run_paths.R")
+  if (file.exists(rp)) {
+    e <- new.env()
+    tryCatch(sys.source(rp, envir = e), error = function(err) NULL)
+    r <- get0(".tfl_data_root", envir = e, inherits = FALSE)
+    if (is.character(r) && length(r) == 1L && !is.na(r)) root <- r
+  }
+  lay <- tfl_study_layout()
+  dd <- unname(unlist(lay[c("adam", "sdtm", "other")]))
+  inside <- vapply(p, function(x) any(startsWith(x, paste0(dd, "/"))), NA)
+  at <- ifelse(inside, file.path(root, p), vapply(p, function(x) .ard_rec_at(dir, x), ""))
+  stats::setNames(at, p)
+}
+
 # the series' R files a run sources (spec/series/<series>/R/*.R), relative
 .ard_rec_series_files <- function(dir) {
   root <- file.path(dir, tfl_study_layout()[["spec"]], "series")
@@ -152,19 +184,14 @@
   tryCatch(as.character(utils::packageVersion(p)), error = function(e) "")
 }
 
-.ard_rec_setting_options <- c("rtfreporter.rounding", "cards.round_type")
-
+# The study's settings as its own files say them (study.yml's `settings:` and
+# `options:`): not what the process that wrote the record had set, which
+# another process could not know
 .ard_rec_settings <- function(dir) {
-  opt <- vapply(.ard_rec_setting_options, function(o) {
-    v <- getOption(o)
-    if (is.null(v)) "" else paste(as.character(v), collapse = ",")
-  }, "")
   f <- file.path(dir, "study.yml")
-  yml <- if (file.exists(f)) {
-    s <- tryCatch(yaml::read_yaml(f)$settings, error = function(e) NULL)
-    if (is.null(s)) "" else .ard_rec_md5_text(yaml::as.yaml(s))
-  } else ""
-  c(opt, study_settings = yml)
+  y <- if (file.exists(f)) tryCatch(yaml::read_yaml(f), error = function(e) NULL)
+  s <- list(settings = y$settings, options = y$options)
+  c(study_yml = if (is.null(y)) "" else .ard_rec_md5_text(yaml::as.yaml(s)))
 }
 
 # the md5 of a text (UTF-8 bytes)
@@ -209,15 +236,7 @@
 .ard_rec_definition_now <- function(dir, id) {
   tryCatch({
     spec <- tfl_read_study_spec(dir)
-    old <- .ctx_set(list(paths = NULL, attached = NULL, plain_ns = TRUE, study_setup = FALSE))
-    on.exit(.ctx_set(old), add = TRUE)
-    cg <- .study_catalogs(spec$dir, NULL, NULL)
-    old_cat <- .set_catalogs(cg$statistics, cg$methods)
-    on.exit(options(old_cat), add = TRUE)
-    st <- .ard_spec_of_study(spec, output_id = id, asked = TRUE)
-    code <- tfl_ard_code(st$spec, output_id = id, save = TRUE, part = "body",
-                         statistics = cg$statistics, methods = cg$methods, dir = dir,
-                         codelists = st$codelists)
+    code <- tfl_ard_code(spec, output_id = id, save = TRUE, part = "body", dir = dir)
     m <- regmatches(code, regexpr("definition = \"[0-9a-f]{32}\"", code))
     if (length(m)) sub("^definition = \"([0-9a-f]{32})\"$", "\\1", m[1L]) else NULL
   }, error = function(e) NULL)
@@ -240,8 +259,8 @@
 #' calls.
 #'
 #' The record holds: the definition's fingerprint ([tfl_ard_spec_hash()]), the
-#' md5 of the report's ARD program as it stands (its lines after the banner: the
-#' data code, an edit of it is a difference), the study's setup files' md5s (`sources`), the md5
+#' md5 of the report's ARD program when the ARD has no definition (its own
+#' program: its lines after the banner are the code), the study's setup files' md5s (`sources`), the md5
 #' of each R file of the series the setup sources, each data file's size, time
 #' and md5 (`data`), the packages and their versions, the study's settings,
 #' when it was built, its rows, its error, how it was made (`how`) and the
@@ -267,7 +286,9 @@
 #'   `tflspec.ard_sources`.
 #' @param data The data files the ARD reads: a named character, the name the
 #'   file's path as the study's catalog says it, the value where the file is
-#'   now; default the option `tflspec.ard_data`.
+#'   now; default the study's catalog (`spec/data.yml`), each file where the
+#'   run reads it (under the data root `run_paths.R` names, as an official run
+#'   has it).
 #' @param how `"run"` (an official run), `"trial"` (a trial run), `"app"` (the
 #'   app); default the environment variable `TFL_ARD_HOW`.  Any other value is
 #'   written as `"other"`.
@@ -277,7 +298,7 @@
 #' @export
 tfl_ard_save <- function(ard, output_id, definition = NA_character_,
                          sources = getOption("tflspec.ard_sources"),
-                         data = getOption("tflspec.ard_data"),
+                         data = NULL,
                          how = Sys.getenv("TFL_ARD_HOW", ""), dir = ".") {
   f <- .ard_rec_paths(dir, output_id)
   dir.create(dirname(f$rds), recursive = TRUE, showWarnings = FALSE)
@@ -301,7 +322,7 @@ tfl_ard_save <- function(ard, output_id, definition = NA_character_,
   row <- data.frame(output_id = output_id, definition = definition, built = built,
                     rows = as.character(nrow(ard)), error = "", stringsAsFactors = FALSE)
   for (k in names(sources)) {
-    row[[k]] <- .ard_setup_md5(file.path(dir, sources[[k]]))
+    row[[k]] <- .ard_setup_md5(.ard_rec_at(dir, sources[[k]]))
   }
   rec <- .ard_rec_make(f$rds, output_id, built, nrow(ard), how, definition, sources, data, dir)
   done <- tryCatch({
@@ -327,11 +348,16 @@ tfl_ard_save <- function(ard, output_id, definition = NA_character_,
   s <- .ard_rec_stat(rds)
   rec <- .ard_rec_add(rec, "file", "rds", paste(format(s$size, scientific = FALSE), s$md5, sep = "|"))
   rec <- .ard_rec_add(rec, "definition", "ard", if (is.na(definition)) "" else definition)
-  rec <- .ard_rec_add(rec, "code", "program", .ard_rec_code_md5(dir, id))
+  # (an ARD made from a definition has its code in the definition's fingerprint:
+  # a new layout of the generated program is no change.  One with no
+  # definition is made by the person's own program: its text is the code)
+  own <- is.na(definition) || !nzchar(definition)
+  rec <- .ard_rec_add(rec, "code", "program", if (own) .ard_rec_code_md5(dir, id) else "")
   src <- .ard_rec_setup_files(sources)
-  rec <- .ard_rec_add(rec, "setup", names(src), vapply(src, function(p) .ard_setup_md5(file.path(dir, p)), ""))
+  rec <- .ard_rec_add(rec, "setup", names(src), vapply(src, function(p) .ard_setup_md5(.ard_rec_at(dir, p)), ""))
   sf <- .ard_rec_series_files(dir)
-  rec <- .ard_rec_add(rec, "series", sf, vapply(sf, function(p) .fp_file_md5_kept(file.path(dir, p)), ""))
+  rec <- .ard_rec_add(rec, "series", sf, vapply(sf, function(p) .fp_file_md5(file.path(dir, p)), ""))
+  if (is.null(data)) data <- .ard_rec_data_files(dir)
   if (length(data)) {
     keys <- vapply(names(data), function(k) .ard_rec_rel(k, dir), "")
     vals <- vapply(data, function(p) {
@@ -382,8 +408,10 @@ tfl_ard_record <- function(output_id, dir = ".") {
 #' `definition` when the caller has it.  "same" is said only when everything was
 #' compared: when the definition cannot be worked out, an ARD that differs in
 #' nothing else is `"unknown"` (`same` is `FALSE`), and `not_judged` names what
-#' was not compared.  The report's ARD program counts: its lines after the
-#' banner are the data code, an edit of them makes the ARD different.
+#' was not compared.  An ARD made from a definition has its code in the
+#' definition's fingerprint, so a new layout of the generated program (a package
+#' update) changes nothing; an ARD with no definition is made by the person's own
+#' program, whose lines after the banner are compared.
 #'
 #' @param output_id The report's id.
 #' @param dir The study folder.
@@ -428,22 +456,24 @@ tfl_ard_check <- function(output_id, dir = ".", definition = NULL) {
     was <- val("definition")[["ard"]] %||% ""
     if (!was %in% definition) diff("definition", "ard", was, definition[1L])
   }
-  # the ARD program as it stands
+  # the ARD program, when the ARD is made by the person's own (no definition)
   cw <- val("code")[["program"]] %||% ""
-  cn <- .ard_rec_code_md5(dir, output_id)
-  if (!identical(cw, cn)) diff("code", "program", cw, cn)
+  if (nzchar(cw)) {
+    cn <- .ard_rec_code_md5(dir, output_id)
+    if (!identical(cw, cn)) diff("code", "program", cw, cn)
+  }
   # the setup files and the series' R files
   src <- .ard_rec_setup_files()
   s <- val("setup")
   for (k in names(s)) {
-    now <- if (k %in% names(src)) .ard_setup_md5(file.path(dir, src[[k]])) else ""
+    now <- if (k %in% names(src)) .ard_setup_md5(.ard_rec_at(dir, src[[k]])) else ""
     if (!identical(s[[k]], now)) diff("setup", k, s[[k]], now)
   }
   sv <- val("series")
   sf <- .ard_rec_series_files(dir)
   for (k in union(names(sv), sf)) {
     was <- if (k %in% names(sv)) sv[[k]] else "(none)"
-    now <- if (k %in% sf) .fp_file_md5_kept(file.path(dir, k)) else "(none)"
+    now <- if (k %in% sf) .fp_file_md5(file.path(dir, k)) else "(none)"
     if (!identical(was, now)) diff("series", k, was, now)
   }
   # the data files: size and time, then the md5 (a copy keeps the size)
@@ -453,7 +483,7 @@ tfl_ard_check <- function(output_id, dir = ".", definition = NULL) {
     cur <- .ard_rec_stat(p, md5 = FALSE)
     was <- .ard_rec_parse(dv[[k]])
     if (is.null(cur)) {
-      diff("data", k, dv[[k]], "missing")
+      if (!identical(dv[[k]], "missing")) diff("data", k, dv[[k]], "missing")
     } else if (!identical(was$size, cur$size)) {
       diff("data", k, dv[[k]], .ard_rec_data_value(cur))
     } else if (!identical(was$time, cur$time)) {

@@ -139,7 +139,8 @@ test_that("save_ard() writes the report's own file and record, collect_ard() the
     e$save_ard(a0, "T-0", definition = "d0")
   })
   expect_identical(sort(list.files("output/ard/report")),
-                   c("T-0.csv", "T-0.rds", "T-1.csv", "T-1.rds", "T-2.csv", "T-2.rds"))
+                   c("T-0.csv", "T-0.rds", "T-0.record.tsv", "T-1.csv", "T-1.rds", "T-1.record.tsv",
+                     "T-2.csv", "T-2.rds", "T-2.record.tsv"))
   # no shared file is written by a report
   expect_false(file.exists("output/ard/ard.rds"))
   expect_false(file.exists("output/ard/ard_status.csv"))
@@ -277,6 +278,8 @@ test_that("save_ard(): a file it cannot replace stops it before its record says 
   # the shipped text has the check
   expect_true(any(grepl("if (!file.rename(tmp, f)) {", tfl_helpers_code(), fixed = TRUE)))
   e <- helper_env()
+  # (the helper's own writer, as with a tflspec older than tfl_ard_save())
+  e$requireNamespace <- function(...) FALSE
   withr::local_dir(withr::local_tempdir())
   a1 <- data.frame(output_id = "T-1", stat = 1)
   expect_output(e$save_ard(a1, "T-1", sources = NULL), "T-1: 1 rows into")
