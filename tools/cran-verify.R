@@ -1,8 +1,8 @@
 # Rscript tools/cran-verify.R <tarball> <package folder>
 # The CRAN set (tests/testthat/cran-files.txt) run from the tarball's own tests
-# and from the package folder's, both against the tarball installed: the run
+# and from the whole package's (built from the folder, nothing left out), both against the tarball installed: the run
 # from the tarball has no failure, no error, and the same blocks run and skip
-# (a block that runs fewer expectations) as the run from the folder; a test that skips because a fixture
+# (a block that runs fewer expectations) as the run from the whole package; a test that skips because a fixture
 # is not in the tarball is a difference, so a failure of this script.
 a <- commandArgs(TRUE)
 tarball <- normalizePath(a[1L]); root <- normalizePath(a[2L])
@@ -36,8 +36,14 @@ run <- function(dir) {
 cat("from the tarball's tests ...\n"); t0 <- Sys.time()
 x <- run(file.path(pkg, "tests", "testthat"))
 cat(sprintf("  %d test blocks, %d failed, %.0f s\n", nrow(x), sum(x$failed > 0), as.numeric(Sys.time() - t0, units = "secs")))
-cat("from the package folder's tests ...\n")
-y <- run(file.path(root, "tests", "testthat"))
+cat("from the whole package's tests (R CMD build of the folder, nothing left out) ...\n")
+ref <- tempfile("verify-ref-"); dir.create(ref)
+old <- setwd(ref)
+status <- system2(file.path(R.home("bin"), "R"), c("CMD", "build", "--no-manual", shQuote(root)), stdout = FALSE, stderr = FALSE)
+setwd(old)
+stopifnot(identical(status, 0L))
+utils::untar(list.files(ref, "[.]tar[.]gz$", full.names = TRUE), exdir = ref)
+y <- run(file.path(ref, "tflspec", "tests", "testthat"))
 cat(sprintf("  %d test blocks, %d failed\n", nrow(y), sum(y$failed > 0)))
 # (the same blocks, each run or skipped as in the folder; why it skips may differ, as the
 # data-raw/ of a block that skips on CRAN anyway is in the folder only)
@@ -45,10 +51,10 @@ key <- function(d) paste(d$file, d$test, d$ran, d$skipped, sep = " | ")
 only_x <- setdiff(key(x), key(y)); only_y <- setdiff(key(y), key(x))
 if (length(only_x) || length(only_y)) {
   cat("DIFFERENT (blocks or skips):\n")
-  cat(utils::head(c(paste("tarball only:", only_x), paste("folder only:", only_y)), 40), sep = "\n")
+  cat(utils::head(c(paste("left-out build only:", only_x), paste("whole only:", only_y)), 40), sep = "\n")
 }
 cat(sprintf("blocks of the CRAN set: %d; %d run expectations, %d skip altogether, %d run in part\n",
             nrow(x), sum(x$ran > 0L & !x$skipped), sum(x$ran == 0L), sum(x$ran > 0L & x$skipped)))
 ok <- sum(x$failed > 0) == 0L && !length(only_x) && !length(only_y)
-cat(if (ok) "VERIFIED: the CRAN set is green from the tarball, same skips as from the folder\n" else "NOT VERIFIED\n")
+cat(if (ok) "VERIFIED: the CRAN set is green from the tarball, same skips as from the whole package\n" else "NOT VERIFIED\n")
 quit(status = if (ok) 0L else 1L)

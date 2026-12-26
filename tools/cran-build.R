@@ -146,8 +146,14 @@ tb <- list.files(".", "^tflspec_.*[.]tar[.]gz$")
 stopifnot(length(tb) == 1L)
 file.copy(tb, out, overwrite = TRUE)
 tb <- file.path(out, tb)
-cat(sprintf("%s: %.2f MB (the full package builds to %s)\n", tb, file.size(tb) / 2^20,
-            "R CMD build of the folder itself"))
+full <- tempfile("cran-build-full-"); dir.create(full)
+setwd(full)
+system2(file.path(R.home("bin"), "R"), c("CMD", "build", "--no-manual", shQuote(root)), stdout = FALSE, stderr = FALSE)
+full_mb <- file.size(list.files(full, "[.]tar[.]gz$", full.names = TRUE)) / 2^20
+setwd(dirname(stage))
+long <- function(f) { x <- utils::untar(f, list = TRUE); sum(nchar(x, "bytes") > 100L) }
+cat(sprintf("%s: %.2f MB, %d paths over 100 bytes (the whole package: %.2f MB, %d)\n", tb, file.size(tb) / 2^20,
+            long(tb), full_mb, long(list.files(full, "[.]tar[.]gz$", full.names = TRUE))))
 if ("--verify" %in% args) {
   ver <- file.path(root, "tools", "cran-verify.R")
   status <- system2(file.path(R.home("bin"), "Rscript"), c(shQuote(ver), shQuote(tb), shQuote(root)))
