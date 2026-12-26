@@ -1,4 +1,4 @@
-# tfl_check_spec(): a nested count's records with no SOC or preferred term (SR0752): a warning
+# tfl_check_spec(): a nested count's records with no SOC or preferred term (SR1528): a warning
 # with how many, the rows that count them and the way to show them; the rows it names are held
 # against the table itself.  Fictional data.
 
@@ -28,7 +28,7 @@ nt_check <- function(d, lines) {
 }
 nt_worst <- c("  worst_var: AESEV", "  worst_levels: [MILD]")
 
-test_that("SR0752 the check warns of records without a term: how many, where they count, the way out", {
+test_that("SR1528 the check warns of records without a term: how many, where they count, the way out", {
   skip_on_cran()
   skip_if_not_installed("haven")
   d <- withr::local_tempdir()
@@ -64,7 +64,7 @@ test_that("SR0752 the check warns of records without a term: how many, where the
   expect_identical(lapply(un, function(r) trimws(r[2:3])), list(c("1 (33.3)", "0"), c("0", "1 (50.0)")))
 })
 
-test_that("SR0752 the rows the check names are those of the table, for the plain and the worst level's count", {
+test_that("SR1528 the rows the check names are those of the table, for the plain and the worst level's count", {
   skip_on_cran()
   skip_if_not_installed("haven")
   d <- withr::local_tempdir()

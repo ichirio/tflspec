@@ -1,5 +1,5 @@
 # tfl_check_spec(adam = ): records of a nested count (method hierarchical, t_hierarchy) that
-# have no value of one of its variables, an adverse event not coded yet (SR0752): a warning
+# have no value of one of its variables, an adverse event not coded yet (SR1528): a warning
 # with the number of records and subjects, the rows that count them and those that don't, and
 # the way to show them.  Numbers only, no subject is named.  Only where the data are known
 # here: not of an item of condition rows, nor of a data row made by `code` or `then`.
