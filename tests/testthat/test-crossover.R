@@ -97,10 +97,15 @@ xo_cases <- list(
     HIGH = c("1 (20.0)", "0", "1 (20.0)", "1 (25.0)", "0", "1 (25.0)"),
     NORMAL = c("2 (40.0)", "2 (40.0)", "4 (80.0)", "2 (50.0)", "1 (25.0)", "3 (75.0)"),
     Total = c("3 (60.0)", "2 (40.0)", "5 (100)", "3 (75.0)", "1 (25.0)", "4 (100)"), head = xo_h2),
+  # (S3 goes Normal to Normal under Drug A, Normal to High under Drug B)
   "t_shift total" = xo_case("t_shift", c("  from: ADLB", "  post_total: true", XO_WEEK1, XO_TOTAL),
+    stop = paste("report XO, ANRIND by BNRIND: a subject can stand in more than one row under different treatments",
+                 "(1 does, the first: S3); leave out total: true")),
+  "t_shift total, S3 left out" = xo_case("t_shift", c("  from: ADLB", "  post_total: true",
+    "  where: !r AVISIT == \"Week 1\" & USUBJID != \"S3\"", XO_TOTAL),
     HIGH = c("1 (20.0)", "0", "1 (20.0)", "1 (25.0)", "0", "1 (25.0)", "1 (20.0)", "0", "1 (20.0)"),
-    NORMAL = c("2 (40.0)", "2 (40.0)", "4 (80.0)", "2 (50.0)", "1 (25.0)", "3 (75.0)", "3 (60.0)", "2 (40.0)", "4 (80.0)"),
-    Total = c("3 (60.0)", "2 (40.0)", "5 (100)", "3 (75.0)", "1 (25.0)", "4 (100)", "4 (80.0)", "2 (40.0)", "5 (100)"),
+    NORMAL = c("2 (40.0)", "1 (20.0)", "3 (60.0)", "1 (25.0)", "1 (25.0)", "2 (50.0)", "2 (40.0)", "1 (20.0)", "3 (60.0)"),
+    Total = c("3 (60.0)", "1 (20.0)", "4 (80.0)", "2 (50.0)", "1 (25.0)", "3 (75.0)", "3 (60.0)", "1 (20.0)", "4 (80.0)"),
     head = xo_h3),
   "t_lab_shift" = xo_case("t_lab_shift", c("  param: [ALT]", XO_WEEK1), stop = "has several treatments"),
   "t_lab_shift_grade" = xo_case("t_lab_shift_grade", c("  param: [ALT]", "  direction: high"),
@@ -238,6 +243,12 @@ test_that("SR1507: one_category(): a subject's category under two treatments sto
                   END = c("DONE", "DONE", "DONE", NA))
   expect_identical(f(d, "USUBJID", "TRTA", "SEX", "report R"), d)
   expect_error(f(d, "USUBJID", "TRTA", c("SEX", "END"), "report R"), "report R, END: a subject can stand in more than one row", fixed = TRUE)
+  # (records: a cell is its two categories, in each test; several of a kind under one treatment don't exclude each other)
+  r <- cbind(d[1:4, 1:2], TEST = "ALT", FROM = "N", TO = c("N", "H", "H", "H"))
+  expect_error(f(r, "USUBJID", "TRTA", c("TO", "FROM"), "report R", within = "TEST"), "report R, TO by FROM: .*the first: S1")
+  expect_identical(f(r[-1L, ], "USUBJID", "TRTA", c("TO", "FROM"), "report R", within = "TEST"), r[-1L, ])
+  many <- rbind(r, transform(r[2L, ], TO = "N"))
+  expect_identical(f(many, "USUBJID", "TRTA", "TO", "report R", within = "TEST"), many)
   # (a record of no treatment is in no column, nor in the Total)
   d$TRTA[4L] <- ""
   expect_identical(f(d, "USUBJID", "TRTA", "END", "report R"), d)

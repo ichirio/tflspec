@@ -95,9 +95,18 @@
 # each of its categories, this step is a distinct() as .once_records()'s)
 .once_values <- function(r, by) {
   o <- .ctx("once")
-  if (isTRUE(o$categories) && !isTRUE(o$records) && !is.na(r$variables %||% NA)) {
-    return(.cl("one_category", c(q(o$id), list(.c_str(.split_bar(by)), .c_str(.split_bar(r$variables))),
-                                 q(paste("report", r$output_id)))))
+  if (isTRUE(o$categories) && !is.na(r$variables %||% NA)) {
+    at <- list()
+    v <- .split_bar(r$variables)
+    if (isTRUE(o$records)) {
+      # (a shift's cell is the two categories together, in each test: the analysis's `per`)
+      per <- .split_bar(r$analysis_per %||% NA)
+      g <- .split_bar(r$by)
+      v <- setdiff(c(g, v), if (length(per)) per else g)
+      at <- list(within = if (length(per)) .c_str(intersect(c(g, .split_bar(r$variables)), per)) else if (length(g)) .c_str(g) else "character()")
+      if (!length(v)) return(NULL)
+    }
+    return(.cl("one_category", c(list(q(o$id), .c_str(.split_bar(by)), .c_str(v), q(paste("report", r$output_id))), at)))
   }
   if (!isTRUE(o$values)) return(NULL)
   .cl("values_one_group", c(q(o$id), list(.c_str(.split_bar(by))), q(as.character(r$analysis_id))))

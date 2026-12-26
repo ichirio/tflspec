@@ -861,18 +861,30 @@ values_one_group <- function(data, id, by, what = "The Total", column = "a Total
 # (a crossover) has another value under another one: it would stand in more than one row
 # of the Total, or in the one of whichever treatment comes first.  A missing
 # value is a value of its own.
-one_category <- function(data, id, by, vars, what = "The Total") {
+one_category <- function(data, id, by, vars, what = "The Total", within = NULL) {
+  stop_for <- function(v, twice) {
+    stop(sprintf(paste0("%s, %s: a subject can stand in more than one row under different treatments (%d %s, the first: %s); ",
+                        "leave out total: true."), what, v, length(twice), if (length(twice) == 1L) "does" else "do", twice[1L]),
+         call. = FALSE)
+  }
   d <- as.data.frame(data)
   text <- function(x) ifelse(is.na(x) | !nzchar(as.character(x)), "", as.character(x))
   d <- d[Reduce(`&`, lapply(by, function(b) nzchar(text(d[[b]])))), , drop = FALSE]
+  if (!is.null(within)) {
+    # (records: a row or cell is all the variables together, in each `within`, a test.  Categories
+    # a subject has several of under one treatment do not exclude each other: no stop)
+    cell <- function(v) do.call(paste, c(lapply(v, function(x) text(d[[x]])), list("", sep = "\r")))
+    u <- unique(data.frame(id = as.character(d[[id]]), at = cell(within), g = cell(by), v = cell(vars)))
+    if (anyDuplicated(u[c("id", "at", "g")])) return(data)
+    u <- unique(u[c("id", "at", "v")])
+    twice <- unique(u$id[duplicated(u[c("id", "at")])])
+    if (length(twice)) stop_for(paste(vars, collapse = " by "), twice)
+    return(data)
+  }
   for (v in intersect(vars, names(d))) {
     k <- unique(data.frame(id = as.character(d[[id]]), v = text(d[[v]])))
     twice <- unique(k$id[duplicated(k$id)])
-    if (length(twice)) {
-      stop(sprintf(paste0("%s, %s: a subject can stand in more than one row under different treatments (%d %s, the first: %s); ",
-                          "leave out total: true."), what, v, length(twice), if (length(twice) == 1L) "does" else "do", twice[1L]),
-           call. = FALSE)
-    }
+    if (length(twice)) stop_for(v, twice)
   }
   data
 }
