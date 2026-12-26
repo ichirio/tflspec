@@ -919,6 +919,10 @@
 #   level  "error": the setting changes what is made and its loss can go
 #          unseen; "warning": a key of one's own may be kept there
 #
+# NOT in the table: a template's `analysis:` items (their structure is not a report's:
+# `analysis:` is a list of rows with `{{param}}` values and the report's rows over them, so
+# the report's key lists do not fit; a table of their own is to be made).
+#
 # NOT in the table, on purpose: names open by design (`tokens:`, `values:`,
 # `setup_code:`, `packages:`, a param's `default:` and `sample:` values) and
 # the arguments of a card or of a ggplot call, which the called function
@@ -980,8 +984,8 @@
     e("defaults", c("codelists", "*", "[]"), c("value", "label", "order"), "warning", "R/codelist_ref.R", "a code list entry"),
     # R/spec_study.R, R/combine_rtf.R, R/spec_report.R (the TOC's entry)
     e("toc", character(), "outputs", "warning", "R/spec_study.R", "toc.yml"),
-    e("toc", c("outputs", "[]"), c("id", "kind", "label", "population", "datasets", "sets", "file", "title"),
-      "warning", "R/spec_ard.R, R/combine_rtf.R, R/spec_report.R", "a TOC entry"))
+    e("toc", c("outputs", "[]"), c("id", "kind", "label", "section", "population", "datasets", "sets", "shell_code", "file", "title"),
+      "warning", "R/spec_ard.R, R/combine_rtf.R, R/spec_report.R; tflplanner R/ai_agent.R, R/template_new_report.R (section, shell_code)", "a TOC entry"))
 }
 
 # The maps at `path` of `x`: list(value, at), `at` the place as names / [i]
@@ -1037,6 +1041,8 @@
     }
   }
   if (kind %in% c("report", "template")) rows[[length(rows) + 1L]] <- .closed_page_lines_rows(y[["page"]], file, output_id)
+  # (plan_cells() keys that name nothing: R/check_spec_static.R)
+  if (identical(kind, "template")) rows[[length(rows) + 1L]] <- .check_cell_key_template_rows(y, file)
   rows <- Filter(NROW, rows)
   if (!length(rows)) return(.check_rows())
   do.call(rbind, rows)

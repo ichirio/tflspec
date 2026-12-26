@@ -97,3 +97,83 @@ test_that("nothing shipped gives a finding: the series' templates, the samples a
   }
   expect_identical(got, character())
 })
+
+# ---- plan_cells() keys that name nothing --------------------------------------
+
+cell_rows <- function(content_yaml, extra = character()) {
+  f <- tempfile(fileext = ".yml")
+  writeLines(c("id: T-1", "kind: table", "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}",
+               "label: x", "data:", "  - id: adsl", "    from: ADSL",
+               "analysis:", "  - id: CONT", "    method: continuous", "    data: adsl", "    by: [TRT01A]",
+               "    variables: [AGE]", "    derive: {AGEX: 1}",
+               "  - id: CAT", "    method: categorical", "    data: adsl", "    by: [TRT01A]", "    variables: [SEX]",
+               extra, "content:", "  - table_plan: {cols: TRT01A, rows: {group: variable}}", content_yaml), f)
+  o <- tfl_read_output(f)
+  tflspec:::.check_cell_key_rows(o, "T-1")
+}
+
+test_that("a plan_cells() key that names nothing is an error with the near name (SR1337)", {
+  r <- cell_rows(c("  - plan_cells:", "      contnuous: {n: '{N}'}"))
+  expect_identical(r$level, "error")
+  expect_match(r$message, "names `contnuous`", fixed = TRUE)
+  expect_match(r$message, "Did you mean `continuous`?", fixed = TRUE)
+  r <- cell_rows(c("  - plan_cells:", "      AGEE: '{mean}'"))
+  expect_match(r$message, "Did you mean `AGE`?", fixed = TRUE)
+})
+
+test_that("every kind of name the report knows is taken (SR1337)", {
+  ok <- c("continuous", "categorical", "default", "AGE", "SEX", "TRT01A", "AGEX", "CONT", "tabulate", "hierarchical",
+          "total_n", "dichotomous")
+  for (k in ok) {
+    expect_null(cell_rows(c("  - plan_cells:", sprintf("      %s: '{n}'", k))), info = k)
+  }
+  # (the other settings of the verb, and a `{param}` of a template)
+  expect_null(cell_rows(c("  - plan_cells:", "      na: '-'", "      stats: cells", "      '{x}': '{n}'")))
+  # (a name another card brings: a stat group)
+  expect_null(cell_rows(c("  - plan_stat_groups: {orr: [n, p]}", "  - plan_cells:", "      orr: '{n}'")))
+})
+
+test_that("where the names cannot be known it is a warning, not an error (SR1337)", {
+  r <- cell_rows(c("  - plan_cells:", "      zzz: '{n}'"), c("  - id: OWN", "    method: custom", "    data: adsl"))
+  expect_identical(r$level, "warning")
+  expect_match(r$message, "an analysis is code", fixed = TRUE)
+  f <- tempfile(fileext = ".yml")
+  writeLines(c("id: T-1", "kind: table", "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}", "label: x",
+               "data: {source: dataset, dataset: ADPC}", "content:",
+               "  - table_plan: {cols: ATPT, rows: {s: !r '~ \"{USUBJID}\"'}, value: AVAL}",
+               "  - plan_cells:", "      USUBJD: '{value}'"), f)
+  r <- tflspec:::.check_cell_key_rows(tfl_read_output(f), "T-1")
+  expect_identical(r$level, "warning")
+})
+
+test_that("a plan_append part's own plan_cells() is looked at too, and a template's (SR1337)", {
+  r <- cell_rows(c("  - plan_append:", "      name: p", "      data: {source: ard}", "      content:",
+                   "        - plan_cells:", "            contnuous: {n: '{N}'}"))
+  expect_identical(r$level, "error")
+  y <- yaml::yaml.load("params: {v: {default: AGE}}\nanalysis: [{id: A, variables: '{v}'}]\ncontent:\n  - plan_cells: {AGE: '{mean}', continuos: '{n}'}")
+  r <- tflspec:::.check_cell_key_template_rows(y, "t.yml")
+  expect_match(r$message, "Did you mean `continuous`?", fixed = TRUE)
+  expect_identical(NROW(r), 1L)
+})
+
+test_that("the sample's T-14-1-1: `contnuous:` is found (SR1337)", {
+  d <- file.path(withr::local_tempdir(), "sample")
+  file.copy(test_path("fixtures", "programs-family", "study", "sample"), dirname(d), recursive = TRUE)
+  f <- file.path(d, "spec", "outputs", "T-14-1-1.yml")
+  writeLines(sub("^      continuous:$", "      contnuous:", readLines(f)), f)
+  r <- tfl_check_spec(d, output_id = "T-14-1-1", adam = FALSE, build = FALSE)
+  i <- grepl("plan_cells(contnuous)", r$item, fixed = TRUE)
+  expect_true(any(i))
+  expect_identical(unique(r$level[i]), "error")
+})
+
+test_that("no shipped report, sample or fixture gives a plan_cells() finding (SR1337)", {
+  roots <- test_path("fixtures", "programs-family", "study")
+  got <- character()
+  for (s in list.files(roots, full.names = TRUE)) {
+    r <- tryCatch(tfl_check_spec(s, adam = FALSE, build = FALSE), error = function(e) NULL)
+    i <- if (!is.null(r)) grepl("^plan_cells", r$item) else logical()
+    if (any(i)) got <- c(got, paste(basename(s), r$output_id[i], r$item[i]))
+  }
+  expect_identical(got, character())
+})

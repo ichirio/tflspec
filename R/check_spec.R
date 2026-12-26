@@ -511,6 +511,8 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
     rows[[length(rows) + 1L]] <- .check_object_rows(ro, id, study_ds)
     # digits by a value of a variable the ARD does not group its rows by
     rows[[length(rows) + 1L]] <- .check_digit_key_rows(ro, id)
+    # plan_cells() keys that name nothing, and so make no cells (R/check_spec_static.R)
+    rows[[length(rows) + 1L]] <- .check_cell_key_rows(ro, id)
     # a denominator its calls split by a column besides the groups (K27)
     rows[[length(rows) + 1L]] <- .check_den_split_rows(ro, id)
     # a column header's N with no BIGN to take it from (R/check_spec_header_n.R)
