@@ -81,5 +81,6 @@
 "R/review.R",".review_rows"
 "R/review.R",".review_source"
 "R/review.R",".row_note"
+"R/review.R",".then_made"
 "R/table_spec.R",".ard_spec_split"
 "R/table_spec.R",".table_spec_problems"
