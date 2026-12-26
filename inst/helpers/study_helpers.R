@@ -2929,8 +2929,9 @@ save_ard <- function(ard, report_id, definition = NA_character_,
   # and the status row <id>.csv only, as before
   if (requireNamespace("tflspec", quietly = TRUE) &&
       "tfl_ard_save" %in% getNamespaceExports("tflspec")) {
-    return(tflspec::tfl_ard_save(ard, report_id, definition = definition, sources = sources,
-                                 data = data))
+    # (fetched by name: the program does not need tflspec to run)
+    return(getExportedValue("tflspec", "tfl_ard_save")(ard, report_id, definition = definition,
+                                                      sources = sources, data = data))
   }
   f <- report_ard_file(report_id)
   dir.create(dirname(f), recursive = TRUE, showWarnings = FALSE)
