@@ -120,8 +120,8 @@
 \alias{.subject_data}
 \alias{.subject_key}
 \alias{.table_spec_problems}
-\alias{.toc_fields}
 \alias{.then_made}
+\alias{.toc_fields}
 \alias{.tpl_args_placed}
 \alias{.tpl_changed_args}
 \alias{.tpl_is_file_name}

@@ -22,7 +22,7 @@ none.  Attribute \code{"lines"}: a data frame (\code{line}, \code{variable}), th
 variable each line stands for (\code{NA} for none; \code{risk_diff} for the risk
 difference's line); the same answer the check of an edited header
 gives.  Attribute \code{"keys"}: the column variables of the table,
-outer first (what \verb{\{col1\}}, \verb{\{col2\}} ... stand for; no \code{risk_diff}, no
+outer first (what \code{{col1}}, \code{{col2}} ... stand for; no \code{risk_diff}, no
 Total).
 }
 \description{
