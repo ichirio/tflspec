@@ -48,7 +48,7 @@ ts_late_cells <- function(times, ...) {
        cell = function(g) clean(tab[[g]][rows]))
 }
 
-test_that("SR1530 a rate after a last censored time is NE alone, after a last event it stays 0, at the last time it is the estimate", {
+test_that("SR1530 a rate after a last censored time is NE (NE, NE), after a last event it stays 0, at the last time it is the estimate", {
   skip_if_not_installed("haven")
   times <- c(3, 6, 8, 12)
   x <- ts_late_cells(times)
