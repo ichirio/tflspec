@@ -48,7 +48,7 @@ ts_late_cells <- function(times, ...) {
        cell = function(g) clean(tab[[g]][rows]))
 }
 
-test_that("a rate after a last censored time is NE alone, after a last event it stays 0, at the last time it is the estimate", {
+test_that("SR1530 a rate after a last censored time is NE alone, after a last event it stays 0, at the last time it is the estimate", {
   skip_if_not_installed("haven")
   times <- c(3, 6, 8, 12)
   x <- ts_late_cells(times)
@@ -63,7 +63,7 @@ test_that("a rate after a last censored time is NE alone, after a last event it 
   expect_true(x$cell("Drug X")[4L] == "NE (NE, NE)" && x$cell("Control")[4L] != "NE (NE, NE)")
 })
 
-test_that("the ARD keeps cardx's numbers: the last estimate with 0 at risk", {
+test_that("SR1530 the ARD keeps cardx's numbers: the last estimate with 0 at risk", {
   skip_if_not_installed("haven")
   x <- ts_late_cells(c(8, 12))
   v <- function(stat, t) ts_stat(x$ard, "RATE", "Drug X", stat, as.character(t))
@@ -72,7 +72,7 @@ test_that("the ARD keeps cardx's numbers: the last estimate with 0 at risk", {
   expect_equal(v("estimate", 12), v("estimate", 8))
 })
 
-test_that("a group censored last with ties: one censored subject at the time of the last event", {
+test_that("SR1530 a group censored last with ties: one censored subject at the time of the last event", {
   skip_if_not_installed("haven")
   times <- c(5, 7, 9)
   g <- list(t = c(2, 4, 5, 5, 7), e = c(1L, 1L, 1L, 0L, 0L))
