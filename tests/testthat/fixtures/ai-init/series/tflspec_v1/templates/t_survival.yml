@@ -413,13 +413,13 @@ derive:
   fm_hr: {first: "{fp_hr}"}
   fp_pvalue: {pick: [pvalue], from: "{formats}", else: {pvalue: 4}}
   fm_pvalue: {first: "{fp_pvalue}"}
+  p_lt1: {if: "{fm_pvalue}", is: 1, then: "<0.1"}
   p_lt2: {if: "{fm_pvalue}", is: 2, then: "<0.01"}
   p_lt3: {if: "{fm_pvalue}", is: 3, then: "<0.001"}
   p_lt4: {if: "{fm_pvalue}", is: 4, then: "<0.0001"}
   p_lt5: {if: "{fm_pvalue}", is: 5, then: "<0.00001"}
   p_lt6: {if: "{fm_pvalue}", is: 6, then: "<0.000001"}
-  p_lt: {last: ["{p_lt2}", "{p_lt3}", "{p_lt4}", "{p_lt5}", "{p_lt6}"]}
-  p_cut: {value: "10^-{fm_pvalue}"}
+  p_lt: {last: ["{p_lt1}", "{p_lt2}", "{p_lt3}", "{p_lt4}", "{p_lt5}", "{p_lt6}"]}
   sv_hr_cells:
     pairs:
       - name: "{lab_hr}"
@@ -437,7 +437,10 @@ derive:
     value: text
   sv_p_cells:
     pairs:
-      - {name: "{lab_pvalue}", text: "{{p.value:.{fm_pvalue}f}}"}
+      - name: "{lab_pvalue}"
+        text:
+          - !r 'p.value < 10^-{fm_pvalue} ~ "{p_lt}"'
+          - "{{p.value:.{fm_pvalue}f}}"
     key: name
     value: text
   # a quantile or a rate the data cannot reach is NE: each of the estimate and its limits on its own, NE where it is missing
