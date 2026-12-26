@@ -15,13 +15,14 @@
     m <- .lsmeans_model(r)
     if (is.null(m) || !is.null(.item_conditions(r))) next
     ad <- .adata_of(.adata_sheet(x), r$output_id)
-    df <- .lsmeans_data(x, ad, r, c(m$group, m$others), get_df %||% .ne_na_reader(study, adam))
+    df <- .lsmeans_data(x, ad, r, c(m$group, m$others, .subject_key(x)), get_df %||% .ne_na_reader(study, adam))
     if (is.null(df)) next
     said <- function(level, e) rows[[length(rows) + 1L]] <<- .check_rows(
       output_id = r$output_id, part = "ard", item = paste("analysis", r$analysis_id), level = level, message = conditionMessage(e))
     h <- .helpers_env()[[m$fn]]
     tryCatch(withCallingHandlers(
-      if (m$fn == "two_groups") h(df, m$group, r$analysis_id) else h(df, m$group, m$others, r$analysis_id),
+      if (m$fn == "two_groups") h(df, m$group, r$analysis_id, subject = m$subject) else
+        h(df, m$group, m$others, r$analysis_id, subject = m$subject),
       warning = function(w) { said("warning", w); invokeRestart("muffleWarning") }), error = function(e) said("error", e))
   }
   do.call(rbind, rows)
