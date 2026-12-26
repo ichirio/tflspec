@@ -491,6 +491,10 @@
     if (length(thn) && is.na(r$subjects_in) && !is.null(.own_groups(ad, id))) {
       thn <- sub("(page_subjects\\(\"[^\"]*\", \"[^\"]*\")\\)$", "\\1, groups = TRUE)", thn)
     }
+    # (the one record of a subject and test, in each of its treatments)
+    if (length(gk <- .group_keys(ad, id, groups, subj))) {
+      thn <- sub("(?s)^(lab_grade_shift\\(.*)\\)$", paste0("\\1, by = ", .lay(.c_str(gk), width = Inf), ")"), thn, perl = TRUE)
+    }
     joins <- .join_parts(r$join %||% NA, subj)
     # the subject-level columns it takes: those asked for (`add`), and the
     # groups the analyses' denominators count by (their by, strata)
@@ -523,7 +527,10 @@
     } else {
       base <- src
       nd <- setdiff(take, add)
-      steps0 <- c(.subjects_join(pop, subj, c(add, utils::head(nd, 1L)), utils::tail(nd, -1L),
+      # (a denominator of another dataset than the set's has its own groups,
+      # when the set's subjects have none: a crossover's row for each treatment)
+      first <- if (id %in% dens && !from_data && !is.na(pid)) 0L else 1L
+      steps0 <- c(.subjects_join(pop, subj, c(add, utils::head(nd, first)), utils::tail(nd, length(nd) - first),
                                  by = sby, many = !is.null(own_grp)), flt)
       kind <- "records"
     }

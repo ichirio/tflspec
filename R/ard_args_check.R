@@ -31,7 +31,7 @@
     if (identical(m, "custom")) next
     k <- .method_key(m, keys)
     call <- if (is.na(k)) m else keys$call[k]
-    if (startsWith(call, "(") || !grepl("::", call, fixed = TRUE)) next
+    if (startsWith(call, "(") || (!grepl("::", call, fixed = TRUE) && is.null(.study_helper(call)))) next
     fm <- .ard_formals(call)
     if (is.null(fm)) next
     pkg <- sub("::.*$", "", call)
