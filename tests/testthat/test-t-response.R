@@ -191,3 +191,24 @@ test_that("SR1435 SR1437 SR1439: with ref_group alone the difference is shown, n
   expect_identical(as.character(t$label), c("Responders, n (%)", "Exact limits", "Difference, % (95% CI)", "Complete response",
                                             "PR", "SD", "PD", "NE"))
 })
+
+test_that("t_response prints a p-value below the last decimal as <0.0001 and <0.01 as well", {
+  skip_if_not_installed("cardx")
+  skip_if_not_installed("haven")
+  d <- rs_study()
+  # (every subject of Drug X high responds, none of Control does)
+  for (f in list.files(d, "^adrs[.]xpt$", recursive = TRUE, full.names = TRUE)) {
+    x <- as.data.frame(haven::read_xpt(f))
+    s <- as.data.frame(haven::read_xpt(list.files(d, "^adsl[.]xpt$", recursive = TRUE, full.names = TRUE)[1L]))
+    grp <- s$TRT01P[match(x$USUBJID, s$USUBJID)]
+    k <- x$PARAMCD == "BOR"
+    x$AVALC[k & grp == "Drug X high"] <- "CR"
+    x$AVALC[k & grp == "Control"] <- "PD"
+    haven::write_xpt(x, f, version = 5)
+  }
+  for (x in list(list(4, "<0.0001"), list(2, "<0.01"))) {
+    t <- rs_table(d, "ref_group: Control", "compare: [Drug X high]", "stats: [rate, pvalue]",
+                  paste0("formats: {pvalue: ", x[[1L]], "}"))$table
+    expect_identical(trimws(t[["Drug X high"]][t$label == "p-value"]), x[[2L]], info = x[[1L]])
+  }
+})
