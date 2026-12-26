@@ -1,4 +1,4 @@
-# A rate at a time after a group's last follow-up: NE alone when that last time was a censoring (nobody is at risk,
+# A rate at a time after a group's last follow-up: NE (NE, NE) when that last time was a censoring (nobody is at risk,
 # the Kaplan-Meier curve says nothing there), the estimate (0) when it was an event; a time exactly at the last
 # follow-up is still its estimate.  Each printed cell against survival::survfit() on the same records
 # (the review of the numbers, part 2).  The ARD keeps what cardx gives.
@@ -24,13 +24,13 @@ ts_late_records <- function(d, control = list(t = c(1, 2, 3, 6), e = c(1L, 1L, 1
   invisible(list(control = control, drugx = drugx))
 }
 
-# the cell survfit's own numbers give: "NE" with nobody at risk and an estimate above 0, else the estimate and limits
+# the cell survfit's own numbers give: "NE (NE, NE)" with nobody at risk and an estimate above 0, else the estimate and limits
 ts_late_expected <- function(g, times) {
   fit <- survival::survfit(survival::Surv(t, e) ~ 1, data = data.frame(t = g$t, e = g$e), conf.type = "log-log")
   s <- summary(fit, times = times, extend = TRUE)
   num <- function(x) if (is.na(x)) "NE" else sprintf("%.1f", x * 100)
   vapply(seq_along(times), function(i) {
-    if (s$n.risk[i] == 0 && s$surv[i] > 0) return("NE")
+    if (s$n.risk[i] == 0 && s$surv[i] > 0) return("NE (NE, NE)")
     paste0(num(s$surv[i]), " (", num(s$lower[i]), ", ", num(s$upper[i]), ")")
   }, "")
 }
@@ -55,12 +55,12 @@ test_that("a rate after a last censored time is NE alone, after a last event it 
   # (Drug X: n.risk 0 after 8 and 8 is a censoring: NE at 12, its estimate at 8, the time of its last follow-up)
   expect_identical(x$cell("Drug X"), ts_late_expected(x$recs$drugx, times))
   expect_identical(x$cell("Control"), ts_late_expected(x$recs$control, times))
-  expect_identical(x$cell("Drug X")[4L], "NE")
-  expect_false(x$cell("Drug X")[3L] == "NE")
+  expect_identical(x$cell("Drug X")[4L], "NE (NE, NE)")
+  expect_false(x$cell("Drug X")[3L] == "NE (NE, NE)")
   # (Control's last time is an event: 0 stays, at 6 and after)
   expect_match(x$cell("Control")[2:4], "^0\\.0 ", all = TRUE)
   # (two groups in one row: NE and a number)
-  expect_true(x$cell("Drug X")[4L] == "NE" && x$cell("Control")[4L] != "NE")
+  expect_true(x$cell("Drug X")[4L] == "NE (NE, NE)" && x$cell("Control")[4L] != "NE (NE, NE)")
 })
 
 test_that("the ARD keeps cardx's numbers: the last estimate with 0 at risk", {
@@ -78,5 +78,5 @@ test_that("a group censored last with ties: one censored subject at the time of 
   g <- list(t = c(2, 4, 5, 5, 7), e = c(1L, 1L, 1L, 0L, 0L))
   x <- ts_late_cells(times, drugx = g)
   expect_identical(x$cell("Drug X"), ts_late_expected(g, times))
-  expect_identical(x$cell("Drug X")[3L], "NE")
+  expect_identical(x$cell("Drug X")[3L], "NE (NE, NE)")
 })

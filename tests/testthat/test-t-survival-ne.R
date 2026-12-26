@@ -34,10 +34,10 @@ test_that("SR1419, SR1429: over many small groups, each cell shows every number 
     x <- rows[[nm]]
     e <- stat(x[[2L]], g, "estimate", x[[3L]]); l <- stat(x[[2L]], g, "conf.low", x[[3L]]); h <- stat(x[[2L]], g, "conf.high", x[[3L]])
     want <- clean(txt(e, l, h, x[[4L]], x[[5L]]))
-    # (a rate with nobody at risk and an estimate above 0: the group's last time was a censoring, NE alone)
+    # (a rate with nobody at risk and an estimate above 0: the group's last time was a censoring, NE (NE, NE))
     if (identical(x[[2L]], "RATE")) {
       nr <- as.numeric(unlist(stat("RATE", g, "n.risk", x[[3L]])))
-      if (length(nr) && nr == 0 && !is.na(e[[1L]]) && as.numeric(e[[1L]][[1L]]) > 0) want <- "NE"
+      if (length(nr) && nr == 0 && !is.na(e[[1L]]) && as.numeric(e[[1L]][[1L]]) > 0) want <- "NE(NE,NE)"
     }
     expect_identical(clean(tab[[g]][x[[1L]]]), want, info = paste(g, nm))
     n_cells <- n_cells + 1L
