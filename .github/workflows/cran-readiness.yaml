@@ -48,6 +48,12 @@ jobs:
       - name: HTML Tidy, for the HTML manual check
         run: sudo apt-get install -y tidy
 
+      # What goes to CRAN: tools/cran-build.R's tarball (the test files of
+      # tests/testthat/cran-files.txt and the fixtures they read), not the whole
+      # package that R-CMD-check.yaml checks
+      - name: The tarball CRAN gets
+        run: Rscript tools/cran-build.R --out="$RUNNER_TEMP"
+
       - name: R CMD check --as-cran, with the manual
         id: check
         continue-on-error: true
@@ -57,7 +63,9 @@ jobs:
           # skip_on_cran() tests are skipped, as on CRAN
           NOT_CRAN: false
         run: |
-          res <- rcmdcheck::rcmdcheck(args = c("--as-cran", "--run-donttest", "--timings"), build_args = "--compact-vignettes=gs+qpdf",
+          tb <- Sys.glob(file.path(Sys.getenv("RUNNER_TEMP"), "tflspec_*.tar.gz"))
+          stopifnot(length(tb) == 1L)
+          res <- rcmdcheck::rcmdcheck(path = tb, args = c("--as-cran", "--run-donttest", "--timings"),
                                       error_on = "never", check_dir = "check")
           out <- c("## R CMD check --as-cran",
                    sprintf("%d error(s), %d warning(s), %d note(s)",

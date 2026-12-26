@@ -105,3 +105,52 @@ jobs:
           testthat::test_dir("tests/testthat", package = pkg, load_package = "installed",
                              reporter = testthat::ProgressReporter$new(show_praise = FALSE),
                              stop_on_failure = TRUE)
+
+  # What CRAN gets, and the guards on it (tools/cran-guard.R): the tarball
+  # tools/cran-build.R makes from tests/testthat/cran-files.txt (the test files
+  # CRAN runs, and the fixtures they read; nothing else of the tests), its size
+  # (at most 3.5 MB) and paths (none over 100 bytes), the CRAN set run from it
+  # as on CRAN (NOT_CRAN unset) in at most 300 s on one core, and every main
+  # exported function called by that set (tools/cran-exports.R names the ones
+  # that are not).  Run twice: with every suggested package installed, and
+  # with the imports only -- a test that needs a suggested package skips there,
+  # it does not fail.  The tests job above runs every test file on the whole
+  # package.
+  cran-set:
+    runs-on: ubuntu-latest
+    name: nightly CRAN set (${{ matrix.libs }})
+
+    strategy:
+      fail-fast: false
+      matrix:
+        libs: [all, imports]
+
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      CRAN_TARBALL_MAX_MB: 3.5
+      CRAN_SET_MAX_SECONDS: 300
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || 'next' }}
+
+      - uses: r-lib/actions/setup-pandoc@v2
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+          use-public-rspm: true
+
+      # `all`: every Suggests (needs: check); `imports`: the imports, and the
+      # test framework (testthat, withr) only
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          dependencies: ${{ matrix.libs == 'imports' && '"Imports"' || '"all"' }}
+          extra-packages: |
+            any::testthat
+            any::withr
+          needs: ${{ matrix.libs == 'all' && 'check' || '' }}
+
+      - name: The guards of the CRAN build
+        run: Rscript tools/cran-guard.R

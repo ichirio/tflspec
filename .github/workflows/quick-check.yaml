@@ -120,6 +120,13 @@ jobs:
             stop("The help pages' usage differs from the code: run devtools::document().")
           }
 
+      # Every main exported function is called by a test file of the CRAN set
+      # (tests/testthat/cran-files.txt), so that a function added meanwhile
+      # cannot be missed: the step names the ones that are not.  Add a call to
+      # tests/testthat/test-cran-exports-smoke.R (or list a test file that has one).
+      - name: The CRAN set calls every main export
+        run: Rscript tools/cran-exports.R --check
+
       # The test files run in 4 R processes side by side (the runner has 4
       # cores), each file in one of them: .github/run-tests.R
       - name: Tests

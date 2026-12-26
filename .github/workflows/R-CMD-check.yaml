@@ -8,6 +8,16 @@
 # main: a version that adds or renames an ard_*() fails
 # test-ard-functions.R until the catalog (inst/ard/functions.csv)
 # describes it.
+# Which check runs on which build:
+# - This workflow checks the WHOLE package: R CMD build of the repository, every
+#   test file and every fixture.  Its "checking for portable file names" NOTE
+#   (about 90 paths over 100 bytes, all of them test fixtures: a study's copy of
+#   the series) is known here and is not a new fault.
+# - What goes to CRAN is not that build but the one tools/cran-build.R makes: the
+#   test files of tests/testthat/cran-files.txt and the fixtures they read, so no
+#   path over 100 bytes and about 3 MB.  cran-readiness.yaml checks that tarball
+#   (R CMD check --as-cran, the PDF manual, the incoming checks), and nightly.yaml's
+#   cran-set job guards its size, its paths and the time of the tests CRAN runs.
 on:
   # (not next: the user, 2026-11-22 -- the full check runs once, when next
   # goes into main; a release from a frozen next is run by hand first)
