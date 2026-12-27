@@ -459,3 +459,9 @@ test_that("the columns named in an analysis's `ards:` list are rows, one that is
   }
   expect_identical(one("method", "g")$kind, "name")
 })
+
+test_that("a call of a function nobody knows is read without a warning", {
+  for (s in c("f(a)", "x$g(1)", "zz_nope(1)", "(function(d) d)(1)", "dplyr::across(a, notafun)")) {
+    expect_no_warning(.text_code_scan(parse(text = s)[[1L]]))
+  }
+})

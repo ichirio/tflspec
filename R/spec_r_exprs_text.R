@@ -369,7 +369,7 @@
     if (!length(a)) return(logical())
     nm <- names(a) %||% rep("", length(a))
     f <- .text_call_fun(e)
-    called <- .text_arg_names(e, if (nrow(t) || any(names(formals(f)) %in% .text_fn_args)) .text_call_methods(e, f))
+    called <- .text_arg_names(e, if (nrow(t) || (is.function(f) && any(names(formals(f)) %in% .text_fn_args))) .text_call_methods(e, f))
     package <- if (is.character(a[["package"]])) a[["package"]] else NA_character_
     if (nrow(t)) for (i in seq_along(a)) {
       v <- a[[i]]
