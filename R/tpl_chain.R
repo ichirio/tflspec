@@ -1430,6 +1430,82 @@
   res
 }
 
+# After the rows are filled: a step of the template that is the same R as one
+# before it in the same `then:` is done once (#1614).  A report that has the
+# template's step written out (a screen wrote the resolved rows into it, or a
+# person did) has it twice: the report's, then "# step of the template ...".
+# The texts are compared as R (comments and layout do not count), only after
+# the template's `{...}` are filled; a step is dropped only when it is the
+# same as an earlier one of the row, or when the template's steps together,
+# in their order, are the same as the report's one step.  Anything else
+# stays (a step that is not the same, one written twice inside one piece).
+.then_ast <- function(code) {
+  e <- tryCatch(parse(text = paste0(code, "\nidentity()"), keep.source = FALSE), error = function(err) NULL)
+  if (is.null(e)) return(NULL)
+  if (length(e) == 1L && is.call(e[[1L]]) && identical(e[[1L]][[1L]], as.name("identity")) && length(e[[1L]]) == 2L) {
+    return(list(ast = e[[1L]][[2L]], pipe = TRUE))
+  }
+  if (length(e) == 2L && identical(e[[2L]], quote(identity()))) return(list(ast = e[[1L]], pipe = FALSE))
+  NULL
+}
+
+.then_pieces <- function(th) {
+  ln <- strsplit(th, "\n", fixed = TRUE)[[1L]]
+  hd <- grep("^# (the report's step|step of the template .*)$", ln)
+  if (!length(hd) || hd[1L] != 1L) return(NULL)
+  end <- c(hd[-1L] - 1L, length(ln))
+  lapply(seq_along(hd), function(i) list(
+    header = ln[hd[i]], code = paste(if (end[i] > hd[i]) ln[(hd[i] + 1L):end[i]], collapse = "\n"),
+    template = grepl("^# step of the template ", ln[hd[i]])))
+}
+
+.then_once_one <- function(th) {
+  pc <- .then_pieces(th)
+  if (length(pc) < 2L) return(th)
+  ast <- lapply(pc, function(z) .then_ast(z$code))
+  keep <- rep(TRUE, length(pc))
+  same <- function(a, b) !is.null(a) && !is.null(b) && identical(a$ast, b$ast)
+  for (k in seq_along(pc)[-1L]) {
+    if (!pc[[k]]$template) next
+    if (any(vapply(which(keep[seq_len(k - 1L)]), function(j) same(ast[[j]], ast[[k]]), NA))) keep[k] <- FALSE
+  }
+  # (the report's one step that is the template's steps together, in their order)
+  tpl <- which(keep & vapply(pc, function(z) z$template, NA))
+  if (length(tpl) > 1L && !is.null(ast[[1L]]) && !any(vapply(ast[tpl], is.null, NA))) {
+    joined <- tryCatch(str2lang(paste(vapply(ast[tpl], function(a) paste(deparse(a$ast, width.cutoff = 500L), collapse = " "), ""),
+                                      collapse = " |> ")), error = function(err) NULL)
+    mine <- if (!is.null(joined)) tryCatch(str2lang(paste(deparse(ast[[1L]]$ast, width.cutoff = 500L), collapse = " ")), error = function(err) NULL)
+    if (!is.null(joined) && identical(joined, mine)) keep[tpl] <- FALSE
+  }
+  if (all(keep)) return(th)
+  out <- pc[keep]
+  txt <- vapply(out, function(z) paste0(z$header, "\n", z$code), "")
+  # (the last piece left has no pipe after it: the one the join put there goes)
+  la <- .then_ast(out[[length(out)]]$code)
+  if (!is.null(la) && isTRUE(la$pipe)) {
+    txt[length(txt)] <- sub("[[:space:]]*[|]>(?=[[:space:]]*(#[^\n]*)?[[:space:]]*$)", "", txt[length(txt)], perl = TRUE)
+  }
+  paste(txt, collapse = "\n")
+}
+
+.rows_then_once <- function(rows) {
+  if (!is.list(rows) || !is.null(names(rows))) return(rows)
+  for (i in seq_along(rows)) {
+    r <- rows[[i]]
+    th <- if (is.list(r)) r[["then"]]
+    if (is.null(th) || !is.character(th)) next
+    txt <- as.character(unclass(th))[1L]
+    if (!grepl("# step of the template ", txt, fixed = TRUE)) next
+    new <- .then_once_one(txt)
+    if (identical(new, txt)) next
+    nth <- th
+    nth[1L] <- new
+    r[["then"]] <- nth
+    rows[[i]] <- r
+  }
+  rows
+}
+
 # After the rows are filled: of the steps of a row's `then:` (the pieces the
 # comments mark), a step that removes or renames a column a later one needs
 .rows_then_check <- function(rows, where) {

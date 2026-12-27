@@ -447,6 +447,8 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   rows <- if (!is.null(names(rows))) fill_row(rows) else lapply(rows, fill_row)
   rows <- .tr_den_keep(rows, env, defs$name)
   rows <- .data_rows_subjects_follow(rows, renamed)
+  # (a step of the template that is the report's, written out: done once, #1614)
+  rows <- .rows_then_once(rows)
   # (a report's `then:` that takes away a column the template's step needs)
   .rows_then_check(rows, paste0(report$id %||% "the report", ": data"))
 
