@@ -53,7 +53,7 @@ test_that("SR0237 `subjects_in: none`, as the sheets carry it, stays every subje
   expect_identical(k$plain, k$shaped)
 })
 
-test_that("SR0237 tfl_check_spec() notes an own figure's records row kept to the subjects, and says how to have every subject", {
+test_that("SR0237 tfl_check_spec() notes a records row kept to the subjects, and says how to have every subject", {
   skip_on_cran()
   skip_if_not_installed("haven")
   d <- asd_study(c("  - {id: adsl_sub, from: ADSL, population: SAF}", "  - {id: adtte_sub, from: ADTTE}"))
@@ -71,7 +71,7 @@ test_that("SR0237 tfl_check_spec() notes an own figure's records row kept to the
   }
 })
 
-test_that("SR0237 the note is for a table of its own code too, not a table of analyses", {
+test_that("SR0237 the note goes by the row: a table's too, and a row beside a template's rows, not the template's own", {
   skip_on_cran()
   skip_if_not_installed("haven")
   d <- asd_study(c("  - {id: adsl_sub, from: ADSL, population: SAF}", "  - {id: adtte_sub, from: ADTTE}"))
@@ -79,4 +79,10 @@ test_that("SR0237 the note is for a table of its own code too, not a table of an
   writeLines(sub("style_figure", "style_table", sub("kind: figure", "kind: table", readLines(f))), f)
   r <- tfl_check_spec(d, adam = FALSE)
   expect_true(any(grepl("kept to the subjects", r$message, fixed = TRUE)))
+  # (a row the person adds beside a template's rows: it, not the template's own rows)
+  row <- function(id, from, ...) list(id = id, from = from, ...)
+  o <- list(kind = "figure", data = list(row("adtte_sub", "ADTTE")))
+  ro <- list(kind = "figure", data = list(row("adsl_sub", "ADSL", population = "SAF"), row("adae_t", "ADAE"), row("adtte_sub", "ADTTE")))
+  n <- .check_subjects_note_rows(o, "F-1", ro)
+  expect_identical(n$item, "data$adtte_sub")
 })
