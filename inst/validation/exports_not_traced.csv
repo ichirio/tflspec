@@ -4,6 +4,7 @@
 "R/ard_adata.R",".adata_dataset"
 "R/ard_adata.R",".adata_of"
 "R/ard_adata.R",".adata_pop"
+"R/ard_adata.R",".adata_subjects_in_default"
 "R/ard_code.R",".items_by_row"
 "R/ard_functions.R",".method_variables"
 "R/ard_spec.R",".ard_read_vars"
