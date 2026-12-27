@@ -26,11 +26,12 @@
       if (!requireNamespace(hit[2L], quietly = TRUE)) return(NULL)
       get0(hit[3L], envir = asNamespace(hit[2L]), mode = "function", inherits = FALSE)
     } else {
-      f <- NULL
-      for (p in c("tflspec", "base", "stats", "utils")) {
-        f <- get0(x, envir = asNamespace(p), mode = "function", inherits = FALSE)
-        if (is.function(f)) break
-      }
+      # (as the text evaluated would have found it: from tflspec's namespace
+      # out through its imports, base and the search path, where a study's or a
+      # company's functions are once loaded; then the study helpers.  Looked
+      # up by the name, never evaluated)
+      f <- get0(x, envir = asNamespace("tflspec"), mode = "function", inherits = TRUE)
+      if (!is.function(f)) f <- .study_helper(x)
       f
     }
   }, error = function(e) NULL)

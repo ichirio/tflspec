@@ -53,7 +53,11 @@
 #'     columns, a data set or an analysis set -- `by`, `variables`, `strata`,
 #'     `groups`, `dataset`, `data`, `population_id`, `from`, `keep` ... --:
 #'     `expr` the names, or `NULL` with an `error` when the text is no plain
-#'     name) or `unreadable` (a place or a file that could not be read);
+#'     name), `param` (a template argument whose declared kind is a number,
+#'     a yes/no or a choice: `expr` `NULL` with an `error` naming the kind
+#'     when the value is not of it; the arguments of every other kind are
+#'     `field` rows, their texts read as R) or `unreadable` (a place or a
+#'     file that could not be read);
 #'   * `text`: the expression's text (a `name` row: the function as
 #'     written);
 #'   * `expr`: a list column, the parsed expressions (a list: the
@@ -243,6 +247,8 @@ tfl_spec_r_exprs <- function(spec, study = NULL, resolved = FALSE) {
   }
   # the fields that name columns, data sets or analysis sets
   rows[[length(rows) + 1L]] <- .r_exprs_column_rows(x, id)
+  # the template's arguments, by the kind it declares for each
+  rows[[length(rows) + 1L]] <- .r_exprs_param_rows(x, id, study_dir)
   do.call(rbind, rows)
 }
 

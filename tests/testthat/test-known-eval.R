@@ -64,3 +64,16 @@ test_that(".known_eval(): a column cannot hide a function, and a method defined 
   r2 <- .known_eval(quote(is.na(K)), df)
   expect_false(file.exists(f))
 })
+
+test_that("a condition with a function not on the list is said once as a note's text", {
+  .not_checked_open()
+  withr::defer(.not_checked_close())
+  expect_null(.known_eval(quote(my_company_fn(AGE) > 3 & toupper(SEX) == "M")))
+  expect_null(.known_eval(quote(other::fn(AGE))))
+  expect_null(.known_eval(quote(my_company_fn(AGE))))
+  expect_equal(.not_checked_take(), c(
+    "arguments of my_company_fn not checked: the function isn't known here",
+    "arguments of other::fn not checked: the function isn't known here"))
+  expect_equal(.known_eval(quote(nchar("abc") > 2 & toupper("a") == "A")), TRUE)
+  expect_length(.not_checked_take(), 0L)
+})

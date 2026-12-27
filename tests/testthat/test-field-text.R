@@ -15,10 +15,6 @@ test_that("a function a field names is looked up by its name, and nothing else i
   expect_true(is.function(.fn_lookup("paste")))
   expect_true(is.function(.fn_lookup("cards::ard_summary")))
   expect_null(.fn_lookup("no_such_function_anywhere"))
-  # (a function of the global environment is not a function a field can name)
-  assign("ft_global_fn", function(x) x, envir = globalenv())
-  withr::defer(rm("ft_global_fn", envir = globalenv()))
-  expect_null(.fn_lookup("ft_global_fn"))
   for (how in c("call", "assign")) {
     expect_null(.fn_lookup(ft_payload(how)))
     expect_null(.method_fun(ft_payload(how)))
@@ -138,4 +134,64 @@ test_that("tfl_spec_r_exprs(resolved = TRUE) reads what a template takes from it
   bad$template$name <- "tflspec_v1/no_such_template"
   r <- tfl_spec_r_exprs(bad, study = st, resolved = TRUE)
   expect_true(any(r$kind == "unreadable" & grepl("could not be resolved", r$error)))
+})
+
+test_that("a name field written with !r is R, not a name row", {
+  d <- withr::local_tempdir()
+  writeLines(c("id: T-1", "kind: table", "template: {name: tflspec_v1/t_summary}", "label: Fictional summary",
+               "data:", "  - id: adae_sub", "    from: ADAE",
+               "analysis:",
+               "  - {id: A1, method: continuous, data: adae_sub, variables: !r starts_with(\"AE\")}"),
+             file.path(d, "T-1.yml"))
+  r <- tfl_spec_r_exprs(d)
+  expect_false(any(r$kind == "column" & grepl("variables", r$item)))
+  expect_true(any(r$kind == "r" & grepl("starts_with", r$text)))
+})
+
+test_that("a function registered with the study is looked up by its bare name, as before", {
+  assign("ard_fld_test_own", function(data, by = NULL) data, envir = globalenv())
+  withr::defer(rm("ard_fld_test_own", envir = globalenv()))
+  expect_true(is.function(.fn_lookup("ard_fld_test_own")))
+  expect_true(is.function(.method_fun("ard_fld_test_own")))
+  expect_null(.fn_lookup("no_such_fld_fn"))
+  expect_null(.fn_lookup("file.create(\"x\")"))
+})
+
+test_that("every param of every shipped template is seen by tfl_spec_r_exprs(), by its declared kind", {
+  skip_on_cran()
+  root <- withr::local_tempdir()
+  d <- ep_study(root)
+  st <- tfl_read_study_spec(d)
+  payload <- "file.create(\"TRACE_every_param\")"
+  n <- 0L
+  for (nm in names(ep_reports)) {
+    tf <- file.path(d, "spec", "series", "tflspec_v1", "templates", paste0(nm, ".yml"))
+    if (!file.exists(tf)) tf <- system.file("series", "tflspec_v1", "templates", paste0(nm, ".yml"), package = "tflspec")
+    if (!file.exists(tf)) next
+    ps <- yaml::read_yaml(tf)$params
+    base <- readLines(file.path(d, "spec", "outputs", paste0("X-", nm, ".yml")), encoding = "UTF-8")
+    for (p in names(ps)) {
+      ty <- if (is.list(ps[[p]])) ps[[p]]$type
+      ty <- if (is.character(ty) && length(ty) == 1L) ty else ""
+      y <- base
+      at <- grep(sprintf("^  %s:", p), y)
+      if (length(at)) y <- y[-at]
+      i <- grep("^template:", y)
+      y <- append(y, sprintf("  %s: '%s'", p, payload), after = i + 1L)
+      f <- file.path(root, "one.yml")
+      writeLines(y, f, useBytes = TRUE)
+      r <- suppressMessages(suppressWarnings(tfl_spec_r_exprs(f, study = st)))
+      hit <- r[grepl("file.create", r$text, fixed = TRUE) | grepl("file.create", r$error, fixed = TRUE), ]
+      scalar_kind <- ty %in% c("number", "integer", "logical", "boolean") || grepl("^enum\\[[^]]*\\]$", ty)
+      info <- paste(nm, p, ty)
+      if (scalar_kind) {
+        expect_true(any(hit$kind == "param"), info = info)
+      } else {
+        expect_true(any(hit$kind %in% c("field", "r", "column", "figure", "param", "unreadable")) ||
+                      any(r$kind == "unreadable"), info = info)
+      }
+      n <- n + 1L
+    }
+  }
+  expect_gt(n, 100L)
 })

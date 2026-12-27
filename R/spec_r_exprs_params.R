@@ -6,6 +6,13 @@
 # Knowledge, not a judgment: a person's own SPEC may keep a column selection
 # there; a check of an AI's draft refuses (R/field_text.R has the kinds).
 
+# The texts of a field, but the `!r` ones (R, read as R at their place)
+.r_exprs_plain_texts <- function(v) {
+  if (inherits(v, "tfl_r")) return(character())
+  if (is.list(v)) v <- Filter(function(z) !inherits(z, "tfl_r"), v)
+  .r_exprs_texts(v)
+}
+
 .r_exprs_column_rows <- function(x, id) {
   rows <- list(.r_exprs_rows())
   one <- function(part, key, f, texts, kind) {
@@ -20,7 +27,7 @@
         .r_exprs_rows(id, part, item, "column", t, expr = lapply(parts, as.name))
       } else {
         .r_exprs_rows(id, part, item, "column", t, error = sprintf(
-          paste("`%s` holds `%s`, and only %s may stand there; R is written as `!r` where a field takes R"),
+          paste("`%s` holds `%s`, and only %s may stand there; R is written as `!r` where a field takes R (a column selection: `!r starts_with(\"AE\")`)"),
           f, gsub("\\s+", " ", t),
           if (kind == "names") "plain column names (letters, digits, `.` and `_`), several joined by `|`"
           else "a plain name (letters, digits, `.` and `_`)"))
@@ -38,7 +45,7 @@
       e <- entries[[i]]
       if (!is.list(e) || inherits(e, "tfl_r")) next
       key <- as.character(unlist(e$id %||% e$analysis_id %||% e$data_id %||% i))[1L]
-      for (f in intersect(names(e), names(kinds))) one(part, key, f, .r_exprs_texts(e[[f]]), kinds[[f]])
+      for (f in intersect(names(e), names(kinds))) one(part, key, f, .r_exprs_plain_texts(e[[f]]), kinds[[f]])
     }
   }
   scan_frame <- function(d, part, sheet, idcol) {
@@ -46,7 +53,7 @@
     kinds <- cols(sheet)
     for (i in seq_len(nrow(d))) {
       key <- as.character(d[[idcol]][i] %||% i)
-      for (f in intersect(names(d), names(kinds))) one(part, key, f, .r_exprs_texts(d[[f]][i]), kinds[[f]])
+      for (f in intersect(names(d), names(kinds))) one(part, key, f, .r_exprs_plain_texts(d[[f]][i]), kinds[[f]])
     }
   }
   # (a report as it is read: its rows in `ard`; as its YAML reads: `analysis:` and `data:`)
@@ -84,4 +91,54 @@
   })
   seen <- paste(written$item, written$kind, written$text, written$error, sep = "\r")
   r[!paste(r$item, r$kind, r$text, r$error, sep = "\r") %in% seen, , drop = FALSE]
+}
+
+# The arguments a report gives its template, by the kind the template declares
+# for each: a number, a yes/no or a choice is that (a value of another kind is a
+# row of kind `param` with the kind named); every other argument's text (a
+# string, a list or map of them, a column, one without a declared kind) may reach
+# the template's R, so each of its texts is a `field` row, read as R
+.r_exprs_param_rows <- function(x, id, study_dir) {
+  tp <- x$template
+  if (!is.list(tp) || inherits(tp, "tfl_r")) return(.r_exprs_rows())
+  args <- if (is.list(tp$args)) tp$args else tp[setdiff(names(tp), c("name", "args", "extends"))]
+  if (!length(args) || is.null(names(args))) return(.r_exprs_rows())
+  nm <- tryCatch(as.character(unlist(tp$name))[1L], error = function(e) NA_character_)
+  def <- if (!is.na(nm)) tryCatch(.tpl_def(nm, study_dir), error = function(e) NULL)
+  if (is.null(def)) {
+    return(.r_exprs_rows(id, "template", "template$name", "unreadable", error = sprintf(
+      "the template `%s` is not found: what its arguments reach cannot be known", nm)))
+  }
+  rows <- list(.r_exprs_rows())
+  for (k in names(args)) {
+    v <- args[[k]]
+    if (inherits(v, "tfl_r") || is.null(v)) next
+    ty <- def$params[[k]]$type
+    ty <- if (is.character(ty) && length(ty) == 1L) ty else ""
+    item <- paste(c("template", "args", k), collapse = "$")
+    texts <- .r_exprs_texts(v)
+    if (is.list(v)) {
+      # (a map's or a list's values, each a text)
+      texts <- .r_exprs_texts(unlist(v, use.names = FALSE))
+    }
+    if (!length(texts)) next
+    bad <- function(what) .r_exprs_rows(id, "template", item, "param", paste(texts, collapse = ", "),
+      error = sprintf("`%s` takes %s; got `%s`", k, what, paste(texts, collapse = ", ")))
+    if (ty %in% c("number", "integer") && !is.list(v)) {
+      if (anyNA(suppressWarnings(as.numeric(texts)))) rows[[length(rows) + 1L]] <- bad("a number")
+    } else if (ty %in% c("logical", "boolean") && !is.list(v)) {
+      if (!all(tolower(texts) %in% c("true", "false", "yes", "no", "t", "f"))) {
+        rows[[length(rows) + 1L]] <- bad("TRUE or FALSE")
+      }
+    } else if (grepl("^enum\\[[^]]*\\]$", ty) && !is.list(v)) {
+      ch <- strsplit(sub("\\]$", "", sub("^enum\\[", "", ty)), "|", fixed = TRUE)[[1L]]
+      if (!all(texts %in% ch)) rows[[length(rows) + 1L]] <- bad(paste("one of", paste(ch, collapse = ", ")))
+    } else {
+      for (t in texts) {
+        rows[[length(rows) + 1L]] <- .r_exprs_leaf_row(list(text = t, kinds = "code", tagged = FALSE),
+                                                        id, "template", item)
+      }
+    }
+  }
+  do.call(rbind, rows)
 }
