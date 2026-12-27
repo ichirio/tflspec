@@ -191,6 +191,9 @@
     .ard_stop("tfl_output_objects(): `output` is a report (tfl_read_output()).")
   }
   tpl <- .obj_template_defs(output)
+  # (a template that makes the report's data or analysis: the names of its stage results are its own; one
+  # that is only a page or a look (page_standard, style_table) makes none)
+  tpl_makes <- !is.null(tpl) && (length(tpl$data) > 0L || length(tpl$analyses) > 0L)
   # (each list's entries are maps, else a plain stop: .obj_entries())
   own <- .obj_own_entries(output)
   data <- .obj_merge(.obj_entries(tpl$data, "data row", output$id, tpl$name), own$data)
@@ -301,7 +304,7 @@
       a_pos[i] <- length(rows)
     }
     if (any(types[top] == "ard")) {
-      row(NA_character_, NA_character_, "ard", "analysis", "ard", "analysis", !is.null(tpl),
+      row(NA_character_, NA_character_, "ard", "analysis", "ard", "analysis", tpl_makes,
           name_source = "default")
     }
   }
@@ -392,7 +395,7 @@
     }
     if (is.na(p$object)) {
       res <- .obj_final_of(p$kind, inherits(ct, "tfl_r"))
-      row(NA_character_, NA_character_, res, "content", res, "content", !is.null(tpl), name_source = "default")
+      row(NA_character_, NA_character_, res, "content", res, "content", tpl_makes, name_source = "default")
     }
   }
 
@@ -690,8 +693,7 @@ tfl_output_rename <- function(output, old, new, study = NULL) {
     if (length(s)) {
       return(.obj_rename_result(output, x, ob[s[1L], ], old, new, who))
     }
-    if (any(ob$code_name == old & is.na(ob$spec_name) & ob$fixed & ob$where %in% c("analysis", "content")) &&
-        !is.null(.obj_template_defs(output))) {
+    if (any(ob$code_name == old & is.na(ob$spec_name) & ob$fixed & ob$where %in% c("analysis", "content"))) {
       .ard_stop(sprintf("%s: %s is the template's name: the report cannot change it.", who, old))
     }
     if (any(ob$code_name == old)) {
