@@ -53,7 +53,8 @@
 #'     columns, a data set or an analysis set -- `by`, `variables`, `strata`,
 #'     `groups`, `dataset`, `data`, `population_id`, `from`, `keep` ... --:
 #'     `expr` the names, or `NULL` with an `error` when the text is no plain
-#'     name), `text` (the code a text stands for where a function looks it
+#'     name; also a name or a number that a card of tflspec's own puts into
+#'     the program as it is, `time` of `km_curves`), `text` (the code a text stands for where a function looks it
 #'     up, parses it or evaluates its braces: `fun: median` in
 #'     `stat_summary()` is `median()`, a facet's `AVISIT`, `"{f(x)}"` in any
 #'     text; `inst/spec/text_code.csv` lists the arguments),
@@ -169,14 +170,18 @@ tfl_spec_r_exprs <- function(spec, study = NULL, resolved = FALSE) {
 }
 
 # The functions of the reports' series, by name: TRUE one with its description
-# (`@section tflspec:`), FALSE one without
+# (`@section tflspec:`), FALSE one without; attribute `wrong`, by its name, what
+# is wrong with a file of the series' R/ that does not read
 .r_exprs_own <- function(outs, study_dir) {
   out <- stats::setNames(logical(), character())
+  wrong <- character()
   for (o in outs) {
     fns <- tryCatch(.series_fns_for(o, study_dir), error = function(e) NULL)
     out[attr(fns, "undefined")] <- FALSE
     out[sub("^.*::", "", names(fns))] <- TRUE
+    wrong[names(attr(fns, "wrong"))] <- unname(attr(fns, "wrong"))
   }
+  if (length(wrong)) attr(out, "wrong") <- wrong
   out
 }
 
@@ -271,6 +276,8 @@ tfl_spec_r_exprs <- function(spec, study = NULL, resolved = FALSE) {
       id, at[1L], paste(at, collapse = "$"), "name", nf$fn, expr = ex, package = package,
       registered = .r_exprs_registered(name, package, nf$method, fns, methods))
   }
+  # the names and numbers a card of tflspec's own puts into the program as they are
+  rows[[length(rows) + 1L]] <- .r_exprs_card_rows(x, id)
   # the fields that name columns, data sets or analysis sets
   rows[[length(rows) + 1L]] <- .r_exprs_column_rows(x, id)
   # the template's arguments, by the kind it declares for each
@@ -306,6 +313,8 @@ tfl_spec_r_exprs <- function(spec, study = NULL, resolved = FALSE) {
       in_fig <- is.call(e)
     }
     nm <- names(v) %||% rep("", length(v))
+    # (a map's names are texts too: `labs: {"{f()}": x}`)
+    if (!in_fig) for (s in nm) see(at, .text_code_scan(s))
     fn <- vapply(v, function(e) if (is.list(e) && is.character(e$fn)) e$fn[1L] else "", "")
     nm[!nzchar(nm)] <- ifelse(nzchar(fn), fn, as.character(seq_along(v)))[!nzchar(nm)]
     for (i in seq_along(v)) scan(v[[i]], c(at, nm[i]), in_fig)
@@ -314,13 +323,26 @@ tfl_spec_r_exprs <- function(spec, study = NULL, resolved = FALSE) {
   for (k in names(x)) scan(x[[k]], k)
   an <- c(if (is.list(x$ard)) x$ard$analyses, if (is.list(x$analysis) && is.null(names(x$analysis))) x$analysis)
   ids <- vapply(an, function(e) as.character(unlist(if (is.list(e)) e$id) %||% NA)[1L], "")
+  # the method an `args` is of: its analysis's, or that of its own row of an open
+  # sheet (`ards:`), which has the analysis's when it writes none
+  method_of <- function(at) {
+    n <- length(at)
+    s <- if (n >= 3L && at[n - 2L] %in% .ard_open_sheets) at[n - 2L]
+    a <- an[match(if (is.null(s)) at[n - 1L] else at[n - 3L], ids)]
+    e <- if (length(a) && is.list(a[[1L]])) a[[1L]]
+    if (is.null(s)) return(e$method)
+    j <- suppressWarnings(as.integer(at[n - 1L]))
+    r <- if (is.null(e)) (if (is.list(x$ard) && !is.data.frame(x$ard[[s]])) x$ard[[s]]) else e[[s]]
+    r <- if (!is.na(j) && j <= length(r)) r[[j]]
+    if (!is.list(r)) return(e$method)
+    r$method %||% e$method %||% (if (length(k <- match(as.character(unlist(r$analysis_id))[1L], ids)) && !is.na(k)) an[[k]]$method)
+  }
   for (lf in leaves) {
     ex <- if (is.null(lf$error) && is.null(lf$lang)) .r_exprs_parse(lf$text, lf$kinds)
     if (!is.list(ex)) next
     mine <- union(made, .text_made_names(ex))
     if ("args" %in% lf$kinds) {
-      k <- match(lf$at[length(lf$at) - 1L], ids)
-      ex <- list(.text_method_call(if (is.na(k)) NULL else an[[k]]$method, ex))
+      ex <- list(.text_method_call(method_of(lf$at), ex))
     }
     for (e in ex) see(lf$at, .text_code_scan(e, mine))
   }
@@ -437,6 +459,50 @@ tfl_spec_r_exprs <- function(spec, study = NULL, resolved = FALSE) {
   out
 }
 
+# The arguments of tflspec's own cards that their writers put into the program
+# as they are (inst/spec/text_code.csv, `column` and `number`), as rows of the
+# kind `column`: the names, or `expr` NULL and an `error` for a text that is no
+# plain name (no number).  A card as it is read, `{fn, args}`, or as its YAML
+# has it, `- km_curves: {time: AVAL}`
+.r_exprs_card_rows <- function(x, id) {
+  rows <- list(.r_exprs_rows())
+  card <- function(fn, a, at) {
+    t <- .text_code_args(.schema_fn_name(fn))
+    t <- t[t$kind %in% c("column", "number"), , drop = FALSE]
+    for (k in intersect(t$arg, names(a))) {
+      v <- a[[k]]
+      if (inherits(v, "tfl_r") || inherits(v, "tfl_unset")) next
+      number <- t$kind[t$arg == k] == "number"
+      for (s in if (!is.null(names(v))) names(v) else .r_exprs_texts(v)) {
+        parts <- if (number) trimws(s) else trimws(strsplit(s, "|", fixed = TRUE)[[1L]])
+        ok <- if (number) !is.na(suppressWarnings(as.numeric(parts))) else grepl(.fld_rx_name, parts)
+        item <- paste(c(at, "args", k), collapse = "$")
+        rows[[length(rows) + 1L]] <<- if (length(ok) && all(ok)) {
+          .r_exprs_rows(id, at[1L], item, "column", s, expr = if (number) list(as.numeric(parts)) else lapply(parts, as.name))
+        } else {
+          .r_exprs_rows(id, at[1L], item, "column", s, error = sprintf(
+            "`%s` holds `%s`, and only %s may stand there", k, gsub("\\s+", " ", s),
+            if (number) "a number" else "a plain name (letters, digits, `.` and `_`)"))
+        }
+      }
+    }
+  }
+  scan <- function(v, at) {
+    if (inherits(v, "tfl_r") || !is.list(v)) return(invisible())
+    if (is.character(v$fn) && length(v$fn) == 1L && is.list(v$args)) card(v$fn, v$args, at)
+    nm <- names(v) %||% rep("", length(v))
+    fn <- vapply(v, function(e) if (is.list(e) && is.character(e$fn)) e$fn[1L] else "", "")
+    for (i in seq_along(v)) {
+      e <- v[[i]]
+      if (nzchar(nm[i]) && is.list(e) && !is.object(e) && !is.null(names(e)) && is.null(e$fn)) card(nm[i], e, c(at, nm[i]))
+      scan(e, c(at, if (nzchar(nm[i])) nm[i] else if (nzchar(fn[i])) fn[i] else i))
+    }
+    invisible()
+  }
+  scan(x$content, "content")
+  do.call(rbind, rows)
+}
+
 # The cards of a figure (an item `{fn, args}` of a figure's function) as
 # the program writes them (.fig_item_lang()): a text of an argument whose
 # type is code (a function by its name, `function(x) ...`, a formula) is
@@ -523,17 +589,28 @@ tfl_spec_r_exprs <- function(spec, study = NULL, resolved = FALSE) {
     invisible()
   }
   for (k in names(x)) scan(x[[k]], k)
+  one <- function(m, at) {
+    if (!is.character(m) || length(m) != 1L || is.na(m) || !nzchar(m) || inherits(m, "tfl_r")) return(invisible())
+    out[[length(out) + 1L]] <<- list(at = c(at, "method"), fn = m, package = NA_character_, method = TRUE)
+  }
   an <- if (is.list(x$ard)) x$ard$analyses
   # (a report as its YAML reads: its `analysis:` rows)
   raw <- is.list(x$analysis) && is.null(names(x$analysis))
   if (raw) an <- x$analysis
   for (i in seq_along(an)) {
     e <- an[[i]]
-    m <- if (is.list(e)) e$method
-    if (!is.character(m) || length(m) != 1L || is.na(m) || !nzchar(m) || inherits(m, "tfl_r")) next
+    if (!is.list(e)) next
     key <- as.character(unlist(e$id %||% i))[1L]
-    out[[length(out) + 1L]] <- list(at = c("analysis", if (!raw) "analyses", key, "method"), fn = m,
-                                    package = NA_character_, method = TRUE)
+    one(e$method, c("analysis", if (!raw) "analyses", key))
+    # (the rows it has of its own)
+    for (s in .ard_open_sheets) for (j in seq_along(e[[s]])) {
+      if (is.list(e[[s]][[j]])) one(e[[s]][[j]]$method, c("analysis", if (!raw) "analyses", key, s, j))
+    }
+  }
+  for (s in .ard_open_sheets) {
+    v <- if (is.list(x$ard)) x$ard[[s]]
+    if (is.data.frame(v)) v <- lapply(seq_len(nrow(v)), function(j) as.list(v[j, , drop = FALSE]))
+    for (j in seq_along(v)) if (is.list(v[[j]])) one(v[[j]]$method, c("analysis", s, j))
   }
   out
 }

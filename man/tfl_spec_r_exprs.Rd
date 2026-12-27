@@ -40,7 +40,8 @@ names a function: a card, a value \verb{\{fn:, package:\}}, an analysis'
 columns, a data set or an analysis set -- \code{by}, \code{variables}, \code{strata},
 \code{groups}, \code{dataset}, \code{data}, \code{population_id}, \code{from}, \code{keep} ... --:
 \code{expr} the names, or \code{NULL} with an \code{error} when the text is no plain
-name), \code{text} (the code a text stands for where a function looks it
+name; also a name or a number that a card of tflspec's own puts into
+the program as it is, \code{time} of \code{km_curves}), \code{text} (the code a text stands for where a function looks it
 up, parses it or evaluates its braces: \code{fun: median} in
 \code{stat_summary()} is \code{median()}, a facet's \code{AVISIT}, \code{"\{f(x)\}"} in any
 text; \code{inst/spec/text_code.csv} lists the arguments),
