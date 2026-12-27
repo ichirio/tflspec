@@ -1049,8 +1049,16 @@ tfl_schema_check <- function(item) {
       if (length(v) != 1L) return(lapply(as.list(v), .schema_value_to_r, ty = ty, strict = strict, a = a))
       if (!isTRUE(.neutral_expr(v))) .ard_stop(.neutral_refusal(v, a))
       v <- tfl_r(v)
+    } else if (is.list(v) && !is.object(v) && !is.null(names(v)) && length(v)) {
+      # (a map of variable and value: its R conditions, each a condition of its own)
+      return(lapply(unname(.where_map_r(v, paste0("`", a, "`"))), function(t) .schema_value_to_r(t, ty, strict, a)))
     } else if (is.list(v) && !is.object(v)) {
-      return(lapply(v, .schema_value_to_r, ty = ty, strict = strict, a = a))
+      out <- list()
+      for (e in v) {
+        r <- .schema_value_to_r(e, ty, strict, a)
+        out <- c(out, if (is.list(e) && !is.object(e) && !is.null(names(e)) && length(e)) r else list(r))
+      }
+      return(out)
     }
   }
   if (inherits(v, "tfl_r")) {

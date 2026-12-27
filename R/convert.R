@@ -25,7 +25,10 @@
 #' it is; a blank cell is its kind's style of the series.  The `@<name>` rows of the page sheets (a
 #' page configuration of the sheets) are an old form and stop.  The `study`
 #' sheet's `rounding` is the study's `spec/options.yml` `rounding:`, which
-#' keeps its `tokens:`.  Loose files (a table and a report workbook alone)
+#' keeps its `tokens:`.  A condition is R text in the sheets, whatever form the
+#' YAML had (a map of variable and value, `{AESER: Y}`, is its R condition
+#' there); written back it is `!r` text, one `!r` for each condition of a list,
+#' not the map.  Loose files (a table and a report workbook alone)
 #' convert too: `from` may be a folder holding them.  A report key the sheets
 #' do not hold -- its `ai:`, the AI's assumptions and points to confirm --
 #' is kept from the report's file in `to` it writes over.
