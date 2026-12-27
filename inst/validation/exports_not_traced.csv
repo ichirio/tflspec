@@ -17,6 +17,8 @@
 "R/check_spec.R","tfl_check_fix_text"
 "R/check_spec.R","tfl_check_reports"
 "R/convert.R",".conv_is_tpl_spec"
+"R/convert.R",".data_items"
+"R/convert.R",".analysis_items"
 "R/define.R",".define_vl_empty"
 "R/fig_call.R",".is_r"
 "R/fig_content.R","tfl_args_from_r"
