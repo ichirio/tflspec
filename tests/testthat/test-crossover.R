@@ -92,6 +92,52 @@ xo_cases <- list(
       "1 (20.0)", "1 (20.0)", "2 (40.0)"),
     Headache = c("0", "0", "1 (20.0)", "1 (25.0)", "1 (25.0)", "0", "1 (20.0)", "0", "1 (20.0)"),
     Nausea = c("1 (20.0)", "1 (20.0)", "0", "0", "0", "1 (25.0)", "1 (20.0)", "1 (20.0)", "1 (20.0)"), head = xo_h3),
+  # (the third tier: the layouts' defaults for one kind of report; the AE tables read the made-up AEREL, AEACN and AESDTH)
+  "t_ae_overview" = xo_case("t_ae_overview", character(),
+    "Any TEAE" = c("3 (60.0)", "3 (75.0)"), "Any treatment-related TEAE" = c("2 (40.0)", "2 (50.0)"),
+    "Any serious TEAE" = c("2 (40.0)", "0"), "Any TEAE leading to discontinuation" = c("1 (20.0)", "1 (25.0)"),
+    "Any TEAE with a fatal outcome" = c("0", "1 (25.0)")),
+  "t_ae_overview total" = xo_case("t_ae_overview", XO_TOTAL,
+    "Any TEAE" = c("3 (60.0)", "3 (75.0)", "4 (80.0)"), "Any treatment-related TEAE" = c("2 (40.0)", "2 (50.0)", "3 (60.0)"),
+    "Any serious TEAE" = c("2 (40.0)", "0", "2 (40.0)"), "Any TEAE leading to discontinuation" = c("1 (20.0)", "1 (25.0)", "2 (40.0)"),
+    "Any TEAE with a fatal outcome" = c("0", "1 (25.0)", "1 (20.0)")),
+  "t_ae_soc_pt" = xo_case("t_ae_soc_pt", character(),
+    "Subjects with at least one TEAE" = c("3 (60.0)", "3 (75.0)"), GASTRO = c("2 (40.0)", "2 (50.0)"),
+    Nausea = c("2 (40.0)", "1 (25.0)"), Vomiting = c("0", "1 (25.0)"), NERVOUS = c("1 (20.0)", "2 (50.0)"),
+    Headache = c("1 (20.0)", "2 (50.0)")),
+  "t_ae_soc_pt total" = xo_case("t_ae_soc_pt", XO_TOTAL,
+    "Subjects with at least one TEAE" = c("3 (60.0)", "3 (75.0)", "4 (80.0)"),
+    GASTRO = c("2 (40.0)", "2 (50.0)", "4 (80.0)"), Nausea = c("2 (40.0)", "1 (25.0)", "3 (60.0)"),
+    Vomiting = c("0", "1 (25.0)", "1 (20.0)"), NERVOUS = c("1 (20.0)", "2 (50.0)", "2 (40.0)"),
+    Headache = c("1 (20.0)", "2 (50.0)", "2 (40.0)")),
+  "t_ae_ser_soc_pt" = xo_case("t_ae_ser_soc_pt", character(),
+    "Subjects with at least one serious TEAE" = c("2 (40.0)", "0"), GASTRO = c("1 (20.0)", "0"),
+    Nausea = c("1 (20.0)", "0"), NERVOUS = c("1 (20.0)", "0"), Headache = c("1 (20.0)", "0")),
+  "t_ae_ser_soc_pt total" = xo_case("t_ae_ser_soc_pt", XO_TOTAL,
+    "Subjects with at least one serious TEAE" = c("2 (40.0)", "0", "2 (40.0)"), GASTRO = c("1 (20.0)", "0", "1 (20.0)"),
+    Nausea = c("1 (20.0)", "0", "1 (20.0)"), NERVOUS = c("1 (20.0)", "0", "1 (20.0)"), Headache = c("1 (20.0)", "0", "1 (20.0)")),
+  "t_ae_related_soc_pt" = xo_case("t_ae_related_soc_pt", character(),
+    "Subjects with at least one treatment-related TEAE" = c("2 (40.0)", "2 (50.0)"), GASTRO = c("1 (20.0)", "0"),
+    Nausea = c("1 (20.0)", "0"), NERVOUS = c("1 (20.0)", "2 (50.0)"), Headache = c("1 (20.0)", "2 (50.0)")),
+  "t_ae_related_soc_pt total" = xo_case("t_ae_related_soc_pt", XO_TOTAL,
+    "Subjects with at least one treatment-related TEAE" = c("2 (40.0)", "2 (50.0)", "3 (60.0)"),
+    GASTRO = c("1 (20.0)", "0", "1 (20.0)"), Nausea = c("1 (20.0)", "0", "1 (20.0)"),
+    NERVOUS = c("1 (20.0)", "2 (50.0)", "2 (40.0)"), Headache = c("1 (20.0)", "2 (50.0)", "2 (40.0)")),
+  "t_ae_disc_soc_pt" = xo_case("t_ae_disc_soc_pt", character(),
+    "Subjects with at least one TEAE leading to discontinuation" = c("1 (20.0)", "1 (25.0)"), GASTRO = c("0", "1 (25.0)"),
+    Nausea = c("0", "1 (25.0)"), NERVOUS = c("1 (20.0)", "0"), Headache = c("1 (20.0)", "0")),
+  "t_ae_disc_soc_pt total" = xo_case("t_ae_disc_soc_pt", XO_TOTAL,
+    "Subjects with at least one TEAE leading to discontinuation" = c("1 (20.0)", "1 (25.0)", "2 (40.0)"),
+    GASTRO = c("0", "1 (25.0)", "1 (20.0)"), Nausea = c("0", "1 (25.0)", "1 (20.0)"),
+    NERVOUS = c("1 (20.0)", "0", "1 (20.0)"), Headache = c("1 (20.0)", "0", "1 (20.0)")),
+  "t_lab_by_visit" = xo_case("t_lab_by_visit", c("  population: SAF", "  param: [ALT]", XO_WEEK1),
+    n = c("5", "5", "4", "4"), Median = c("50.0", "10.0", "55.0", "25.0"), "Min, Max" = c("30, 60", "0, 30", "20, 80", "0, 30")),
+  "t_lab_by_visit total" = xo_case("t_lab_by_visit", c("  population: SAF", "  param: [ALT]", XO_WEEK1, XO_TOTAL),
+    stop = "a Total column of values isn't possible"),
+  "t_vs_by_visit" = xo_case("t_vs_by_visit", c("  population: SAF", "  param: [DIABP]", XO_WEEK1),
+    n = c("5", "5", "4", "4"), Median = c("50.0", "10.0", "55.0", "25.0"), "Min, Max" = c("30, 60", "0, 30", "20, 80", "0, 30")),
+  "t_vs_by_visit total" = xo_case("t_vs_by_visit", c("  population: SAF", "  param: [DIABP]", XO_WEEK1, XO_TOTAL),
+    stop = "a Total column of values isn't possible"),
   "t_by_visit" = xo_case("t_by_visit", c("  from: ADLB", "  population: SAF", "  param: [ALT]", XO_WEEK1),
     n = c("5", "5", "4", "4"),
     "Mean (SD)" = c("44.00 (13.416)", "14.00 (15.166)", "52.50 (25.000)", "20.00 (14.142)"),
@@ -333,6 +379,8 @@ test_that("SR1521: f_rate_plot, a figure of risk differences, stops; two groups 
   one <- s[!duplicated(s$USUBJID), ]
   expect_identical(names(cnt(one)), names(cards::ard_tabulate_value(one, by = G, variables = AT, value = list(AT = TRUE))))
   expect_false("tfl_apart" %in% names(hier(one)))
+  # ... and its difference says nothing of a column that is not there
+  expect_no_warning(e$ard_risk_diff_each(cnt(one), "Placebo"))
 })
 
 test_that("SR1522: a difference of adjusted means without the subject in the model stops and names the way that has it", {
@@ -505,7 +553,7 @@ test_that("SR1499: ADSL itself with a row for each treatment, no `subjects_by`: 
   haven::write_xpt(cbind(adper, adsl[match(adper$USUBJID, adsl$USUBJID), add]), file.path(d, "adam", "adsl.xpt"))
   two <- list(t_summary = "  categorical: [SEX]", t_dm_baseline = c("  continuous: ~", "  categorical: [SEX]"),
               t_disposition = "  categorical: [EOTSTT, DCTREAS]", sample_dm_fn = XO_DM, sample_dm_rows = XO_DM)
-  says <- "report XO: no Total column here: 4 subjects stand under several values of TRTA (the first: S1)"
+  says <- "report XO: no Total column here: 4 subjects stand under several values of TRTA, and the Total would count them"
   own <- "sample_dm_ard_rows(): a Total column isn't possible here: 4 subjects"
   for (t in names(two)) {
     l <- c("spec_version: 3", "kind: table", "label: Crossover", "template:", paste0("  name: tflspec_v1/", t), "  population: SAF",
@@ -552,4 +600,18 @@ test_that("SR1499: one row a subject: the program has no step of a subject under
              xo_lines("t_event", c("  from: ADAE", XO_TOTAL, XO_EVENTS), "rec_sub"))))), f)
   p <- paste(suppressMessages(suppressWarnings(tfl_ard_code(tfl_read_study_spec(d), output_id = "XO", save = FALSE))), collapse = "\n")
   expect_no_match(p, "total_n_once|first_group|paste\\(USUBJID|distinct\\(")
+})
+
+test_that("SR1499 no ARD of a crossover study holds a subject's ID, in a column, an attribute or a function, nor does its file", {
+  skip_on_cran()
+  for (p in c("haven", "ratesci", "cardx")) skip_if_not_installed(p)
+  d <- id_named(xo_study(withr::local_tempdir()))
+  for (n in c("t_event total", "t_event count", "t_hierarchy count total", "t_hierarchy worst total", "t_summary total", "t_dm_baseline", "t_disposition",
+              "t_shift", "t_by_visit", "t_survival", "sample_dm_rows")) {
+    o <- xo_cases[[n]]
+    a <- expect_ard_no_id(d, xo_lines(o$template, o$args, o$row), n)
+    twice <- a[a$stat_name %in% "N_twice", ]
+    expect_equal(unlist(twice$stat), 4, info = n)
+    expect_identical(twice$stat_label, "Subjects in several groups", info = n)
+  }
 })

@@ -114,7 +114,7 @@
 .content_parts_code <- function(content, pipe = NULL) {
   parts <- .content_parts(content)
   unlist(lapply(parts, function(p) {
-    c(sprintf("# the part \"%s\": its rows go under the table's", p$name),
+    c(.as_comment(sprintf("the part \"%s\": its rows go under the table's", p$name)),
       .content_table_code(p$content, data = p$object, plan = p$var, pipe = pipe, kind = "table"), "")
   }))
 }

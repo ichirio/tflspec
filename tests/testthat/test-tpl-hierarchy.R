@@ -1507,3 +1507,62 @@ test_that("SR1524 ard_hierarchical_worst(): the levels are compared as text (the
   ae$GR[c(2, 3)] <- 1
   expect_error(run(worst_levels = c(1, 2)), "1 record has the level 5, which is not in worst_levels (1, 2)", fixed = TRUE)
 })
+
+test_that("SR1464 t_hierarchy: a code list the report gives by reference makes the same difference columns as the list in place", {
+  hier_skip()
+  skip_if_not_installed("ratesci")
+  d <- hier_study3(file.path(tempdir(), "hier-rd-ref"))
+  on.exit(unlink(d, recursive = TRUE), add = TRUE)
+  arms <- c("Control", "Drug X", "Drug Y")
+  rep_of <- function(id, cl, study = NULL) {
+    if (length(study)) writeLines(c("codelists:", study), file.path(d, "spec", "defaults.yml"))
+    c(paste0("id: ", id), "kind: table", "label: Records by hierarchy", "codelists:", cl,
+      "template:", "  name: tflspec_v1/t_hierarchy", "  population: SAF", hier_tpl, "  ref_group: Control",
+      "data:", hier_teae)
+  }
+  pairs <- function(r) sort(unique(as.data.frame(r$ard)$COMPARISON[as.data.frame(r$ard)$analysis_id == "RD_ANY"]))
+  heads <- function(r) {
+    txt <- paste(readLines(r$rtf, warn = FALSE), collapse = "")
+    sort(unique(trimws(regmatches(txt, gregexpr("[A-Za-z ]+ vs [A-Za-z ]+", txt))[[1L]])))
+  }
+  want <- c("Drug X vs Control", "Drug Y vs Control")
+  rows <- c("  TRT01A:", paste0("    - value: ", arms))
+  inplace <- hier_run(d, "RF-1", rep_of("RF-1", rows, "  ARMS: [Control, Drug X, Drug Y]"))
+  expect_setequal(pairs(inplace), want)
+  # (the study's list of another name, by reference: no compare written, no stop)
+  ref <- hier_run(d, "RF-2", rep_of("RF-2", "  TRT01A: {list: ARMS}"))
+  expect_setequal(pairs(ref), want)
+  expect_setequal(heads(ref), want)
+  expect_identical(as.data.frame(ref$ard)$stat, as.data.frame(inplace$ard)$stat)
+  # (the same name, the whole list)
+  same <- hier_run(d, "RF-3", rep_of("RF-3", "  TRT01A: {list: TRT01A}", "  TRT01A: [Control, Drug X, Drug Y]"))
+  expect_setequal(pairs(same), want)
+  # (codes: the columns the report picks, of the study's list of another name and of the same name)
+  for (cl in c("ARMS", "TRT01A")) {
+    pick <- hier_run(d, "RF-4", rep_of("RF-4", paste0("  TRT01A: {list: ", cl, ", codes: [Control, Drug X, Drug Y]}"),
+                                        paste0("  ", cl, ": [Control, Drug X, Drug Y, Drug Z]")), rtf = FALSE)
+    expect_setequal(pairs(pick), want)
+  }
+  # (the sheets keep the reference, not its rows)
+  st <- tfl_read_study_spec(d)
+  sp <- tfl_template_to_spec(tfl_read_output(file.path(d, "spec", "outputs", "RF-4.yml")), st)
+  expect_identical(sp$codelists$TRT01A$list, "TRT01A")
+  # (K31 says nothing of a list the report has)
+  old <- setwd(d)
+  on.exit(setwd(old), add = TRUE)
+  r <- suppressMessages(suppressWarnings(tfl_check_spec(d, adam = TRUE)))
+  expect_identical(nrow(r[r$item %in% c("plan_levels", "codelists") & r$level %in% "warning", , drop = FALSE]), 0L)
+})
+
+test_that("SR1464 t_hierarchy: two groups, by reference or in place: the one difference column as before", {
+  hier_skip()
+  skip_if_not_installed("ratesci")
+  d <- hier_study(file.path(tempdir(), "hier-rd-ref2"))
+  on.exit(unlink(d, recursive = TRUE), add = TRUE)
+  writeLines(c("codelists:", "  ARMS: [Control, Drug X]"), file.path(d, "spec", "defaults.yml"))
+  mk <- function(id, cl) c(paste0("id: ", id), "kind: table", "label: Records by hierarchy", "codelists:", cl,
+    "template:", "  name: tflspec_v1/t_hierarchy", "  population: SAF", hier_tpl, "  ref_group: Control", "data:", hier_teae)
+  a <- hier_run(d, "RF-5", mk("RF-5", c("  TRT01A:", "    - value: Control", "    - value: Drug X")), rtf = FALSE)
+  b <- hier_run(d, "RF-6", mk("RF-6", "  TRT01A: {list: ARMS}"), rtf = FALSE)
+  expect_identical(as.data.frame(b$ard)$stat, as.data.frame(a$ard)$stat)
+})

@@ -159,7 +159,7 @@ tfl_sheets_from_yaml <- function(dir, templates = c("sheet", "expand")) {
                                "put them on the parent."), a$id %||% "?", a$parent))
     }
     a <- .analysis_keys_carried(a, id)
-    m <- lapply(a, cell); m$analysis_id <- m$id; m$id <- NULL
+    m <- .cells_with_where(a, cell); m$analysis_id <- m$id; m$id <- NULL
     if (!is.null(m$population)) { m$population_id <- m$population; m$population <- NULL }
     if (!is.null(a$ref)) note(id, paste0("analyses.", a$id), "a reference to another report's analysis (ref) has no sheet")
     analyses[[length(analyses) + 1L]] <- c(list(output_id = id), m)
@@ -403,11 +403,11 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
   }
   ard$datasets <- .rows_df(lapply(s$data$datasets %||% list(), function(e) lapply(e, cell)), .ard_spec_sheets$datasets)
   ard$populations <- .rows_df(lapply(s$data$populations %||% list(), function(e) {
-    m <- lapply(e, cell); if (!is.null(m$id)) { m$population_id <- m$id; m$id <- NULL }; m
+    m <- .cells_with_where(e, cell); if (!is.null(m$id)) { m$population_id <- m$id; m$id <- NULL }; m
   }), .ard_spec_sheets$populations)
   # named sets of records (data.yml `records:`)
   ard$records <- .rows_df(lapply(s$data$records %||% list(), function(e) {
-    m <- lapply(e, cell); if (!is.null(m$id)) { m$record_id <- m$id; m$id <- NULL }; m
+    m <- .cells_with_where(e, cell); if (!is.null(m$id)) { m$record_id <- m$id; m$id <- NULL }; m
   }), .ard_spec_sheets$records)
   # named values: the study's (data.yml `objects:`), then the reports'
   objs <- lapply(s$data$objects %||% list(), function(e) {
@@ -418,7 +418,7 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
   ard$groups <- .rows_df(unlist(lapply(s$data$groups %||% list(), function(g) {
     lapply(g$levels %||% list(), function(l) {
       list(group_id = cell(g$id), label = cell(g$label), level = cell(l$level),
-           where = cell(l$where))
+           where = if (is.null(l$where)) cell(l$where) else .where_flat(l$where))
     })
   }), recursive = FALSE), .ard_spec_sheets$groups)
   adata <- list(); analyses <- list(); cond_rows <- list(); ards_rows <- list()
@@ -841,6 +841,16 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
   paste(as.character(v), collapse = " | ")
 }
 
+# A map's fields as sheet cells, a `where` as ONE condition (.where_flat():
+# a list of conditions is "and", never the " | " of the lists that mean each)
+.cells_with_where <- function(e, cell) {
+  m <- lapply(e, cell)
+  if (is.list(e) && !is.null(e[["where"]]) && !inherits(e[["where"]], c("tfl_unset", "tfl_call"))) {
+    m["where"] <- list(.where_flat(e[["where"]]))
+  }
+  m
+}
+
 # An item's rows (its conditions: a data frame or a list of maps; its
 # ards: a list of maps) as sheet rows: output_id, analysis_id, row, then
 # the row's cells (`cell`); a row's own analysis_id as row_analysis_id
@@ -854,7 +864,7 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
   }
   if (!is.list(rows) || !is.null(names(rows))) return(list())
   lapply(seq_along(rows), function(k) {
-    m <- lapply(rows[[k]], cell)
+    m <- .cells_with_where(rows[[k]], cell)
     if (!is.null(m$analysis_id)) { m$row_analysis_id <- m$analysis_id; m$analysis_id <- NULL }
     c(list(output_id = output_id, analysis_id = analysis_id, row = as.character(k)), m)
   })
