@@ -102,7 +102,7 @@
 # in its own text
 .r_exprs_tpl_fns <- function(o, study_dir) {
   nm <- tryCatch(as.character(unlist(unclass(o)$template$name))[1L], error = function(e) NA_character_)
-  def <- if (!is.na(nm)) tryCatch(.tpl_def(nm, study_dir), error = function(e) NULL)
+  def <- .r_exprs_tpl_def(nm, study_dir)
   if (is.null(def)) return(character())
   # (its params' words -- label, help -- say nothing: their defaults do)
   dflt <- lapply(def$params, function(p) if (is.list(p)) p$default)
@@ -113,7 +113,11 @@
   m <- unlist(regmatches(txt, gregexpr("[A-Za-z.][A-Za-z0-9._]*(::[A-Za-z.][A-Za-z0-9._]*)?(?=\\()", txt, perl = TRUE)))
   # (and a `pkg::name` it writes as a value)
   v <- unlist(regmatches(txt, gregexpr("[A-Za-z][A-Za-z0-9.]*::[A-Za-z.][A-Za-z0-9._]*", txt, perl = TRUE)))
-  unique(c(m, v))
+  # (and its cards: a figure's `- theme_tfl:` is a call of that name)
+  keys <- function(x) if (is.list(x) && !is.object(x)) c(names(x), unlist(lapply(x, keys), use.names = FALSE))
+  k <- keys(def)
+  k <- k[!is.na(k) & grepl("^[A-Za-z.][A-Za-z0-9._]*$", k)]
+  unique(c(m, v, k))
 }
 
 # `e` with each call of a function in `own` as `c()` of its arguments
@@ -154,16 +158,14 @@
   args <- if (is.list(tp$args)) tp$args else tp[setdiff(names(tp), c("name", "args", "extends"))]
   if (!length(args) || is.null(names(args))) return(.r_exprs_rows())
   nm <- tryCatch(as.character(unlist(tp$name))[1L], error = function(e) NA_character_)
-  def <- if (!is.na(nm)) tryCatch(.tpl_def(nm, study_dir), error = function(e) NULL)
-  if (is.null(def)) {
-    return(.r_exprs_rows(id, "template", "template$name", "unreadable", error = sprintf(
-      "the template `%s` is not found: what its arguments reach cannot be known", nm)))
-  }
+  # (a template not found: its arguments are texts, as no kind is declared; the
+  # resolved read says when the report cannot be made)
+  def <- .r_exprs_tpl_def(nm, study_dir)
   rows <- list(.r_exprs_rows())
   for (k in names(args)) {
     v <- args[[k]]
     if (inherits(v, "tfl_r") || is.null(v)) next
-    ty <- def$params[[k]]$type
+    ty <- if (is.list(def$params[[k]])) def$params[[k]]$type
     ty <- if (is.character(ty) && length(ty) == 1L) ty else ""
     item <- paste(c("template", "args", k), collapse = "$")
     texts <- .r_exprs_texts(v)
@@ -197,4 +199,12 @@
     }
   }
   do.call(rbind, rows)
+}
+
+# The report's template as defined: the study's series, else the one the package ships
+.r_exprs_tpl_def <- function(nm, study_dir) {
+  if (is.na(nm)) return(NULL)
+  tryCatch(.tpl_def(nm, study_dir), error = function(e) {
+    tryCatch(.tpl_def(nm), error = function(e2) NULL)
+  })
 }
