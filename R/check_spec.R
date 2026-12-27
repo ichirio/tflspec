@@ -68,7 +68,11 @@
 #' study's) has (rule `"K36"`): it keeps no row, and the message says which values there are.
 #' Not said for a form other than these, a variable a step of the report makes,
 #' a `Y` where the data has only `N` and blanks, or several values when one is
-#' known.  The packages' installed versions come with it, as an attribute.  A GUI's check button and the AI's run call it.
+#' known.  With `adam`, an `error` (`part` `"ard"`, rule `"K37"`) for a condition, as R or as a
+#' map, that reads a variable the data lack, with the nearest name there is; said only where the
+#' columns are known (no `code`, `then` or `keep` step on the way, nothing outside the data like
+#' `x$y` or `pkg::f`); and a `note` (rule `"K38"`) for a blank asked for (`~`) of a variable that
+#' has none in the data.  The packages' installed versions come with it, as an attribute.  A GUI's check button and the AI's run call it.
 #'
 #' A table's column header N: a header text with `{n}` (and no `values` of
 #' its own) takes each column's N from the report's `BIGN` analysis.  A
@@ -651,6 +655,8 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
   rows[[length(rows) + 1L]] <- .check_no_codelist_rows(study, adam, setdiff(ids, bad), outs, get_df = get_df)
   # (and a condition's value that neither the data nor the code list has, R/check_spec_where_values.R)
   rows[[length(rows) + 1L]] <- .check_where_values_rows(study, adam, setdiff(ids, bad), outs, get_df = get_df)
+  # (and a condition's variable the data lack, a blank asked for where the data have none, R/check_spec_where_columns.R)
+  rows[[length(rows) + 1L]] <- .check_where_columns_rows(study, adam, setdiff(ids, bad), outs, get_df = get_df)
   out <- do.call(rbind, rows)
   out <- out[is.na(out$output_id) | out$output_id %in% ids, , drop = FALSE]
   if (isTRUE(build) && !is.null(study$dir)) {

@@ -340,6 +340,22 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
       val <- NULL
       removed <- c(removed, p)
     }
+    # (an argument that takes a condition: written as a map of variable and
+    # value, it is the R condition from here on, so `{where}` holds R text)
+    if (!is.null(val) && "input" %in% names(defs) && identical(defs$input[[i]], "condition")) {
+      val <- .where_arg_value(val, paste0(who, ", ", template, "'s ", p))
+    }
+    # (a table's column of conditions, t_event's events: each row's cell the same)
+    if (is.list(val) && is.null(names(val)) && "input" %in% names(defs) && identical(defs$input[[i]], "table")) {
+      cc <- tpl$params[[p]][["columns"]]
+      for (cn in names(cc)[vapply(cc, function(z) is.list(z) && identical(z[["input"]], "condition"), NA)]) {
+        for (j in seq_along(val)) {
+          if (is.list(val[[j]]) && !is.null(val[[j]][[cn]])) {
+            val[[j]][cn] <- list(.where_arg_value(val[[j]][[cn]], paste0(who, ", ", template, "'s ", p, ", row ", j, ", ", cn)))
+          }
+        }
+      }
+    }
     if (!is.null(val)) attr(val, "fixed") <- attr(val, "origin") <- attr(val, "origins") <- NULL
     # (a pick that takes a value of its own beside its listed words -- free, not an enum -- is not
     # held to the list: min_pct_in's group name)
@@ -1783,7 +1799,9 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   f <- .tr_fill(it, env, shadow)
   # (the item's `where:` the template's and the report's both wrote: added
   # with "and", as for a data row, SR1379)
-  if ("where" %in% names(f)) f["where"] <- list(.where_join(f[["where"]]))
+  if ("where" %in% names(f)) {
+    f["where"] <- list(.where_join(f[["where"]], paste0("template ", template, ", item ", as.character(unlist(f[["id"]]) %||% "?")[1L], ", `where`")))
+  }
   if ("where" %in% names(f) && is.null(f[["where"]])) f[["where"]] <- NULL
   if (!is.null(f$params)) f$params <- as.character(unlist(f$params))
   # (conditions filled to none, or `!unset`: the argument left out)
@@ -1849,6 +1867,8 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   for (p in c(params, intersect(own, cols))) {
     col <- lapply(rows, function(r) {
       v <- r[[p]]
+      # (a condition written as a map of variable and value: its R, SR1531)
+      if (p %in% .where_keys) v <- .where_arg_value(v, paste0("template ", template, ", item ", id, ", conditions, ", p))
       if (is.null(v)) NA_character_ else if (inherits(v, "tfl_r")) as.character(unclass(v)) else unlist(v)
     })
     if (all(lengths(col) == 1L)) out[[p]] <- unlist(col) else out[[p]] <- I(col)
