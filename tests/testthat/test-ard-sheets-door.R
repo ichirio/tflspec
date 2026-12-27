@@ -86,3 +86,19 @@ test_that("SR0237 the note goes by the row: a table's too, and a row beside a te
   n <- .check_subjects_note_rows(o, "F-1", ro)
   expect_identical(n$item, "data$adtte_sub")
 })
+
+test_that("SR0237 the fingerprint reads the shaped sheet: a blank beside adsl_sub is adsl_sub, `none` is another", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  d <- asd_study(c("  - {id: adsl_sub, from: ADSL, population: SAF}", "  - {id: adtte_sub, from: ADTTE}"))
+  u <- unclass(.ard_spec_of_study(tfl_read_study_spec(d))$spec)
+  attr(u, "tflspec_subjects_in") <- NULL
+  hash <- function(v) {
+    x <- u
+    x$analysis_data$subjects_in[x$analysis_data$data_id == "adtte_sub"] <- v
+    tfl_ard_spec_hash(structure(x, class = "tfl_ard_spec"), "F-1")
+  }
+  expect_identical(hash(NA_character_), hash("adsl_sub"))
+  expect_false(identical(hash(NA_character_), hash("none")))
+  expect_false(identical(hash("adsl_sub"), hash("none")))
+})
