@@ -261,7 +261,7 @@ test_that("an argument that takes a function has its row in the list: a new one 
   }, NA)
   expect_identical(unique(need[!has]), character())
   t <- .text_code_table()
-  expect_setequal(unique(t$kind), c("name", "code", "glue", "message", "bare", "r", "none"))
+  expect_setequal(unique(t$kind), c("name", "code", "glue", "message", "bare", "r", "column", "number", "none"))
   expect_identical(anyDuplicated(t[c("fn", "arg")]), 0L)
 })
 
@@ -293,6 +293,36 @@ test_that("the sample study's reports are read, as written and as their template
   r <- suppressWarnings(tfl_spec_r_exprs(file.path(d, "spec", "outputs"), study = d, resolved = TRUE))
   expect_identical(paste(r$output_id, r$error)[r$kind == "unreadable"], character())
   expect_identical(paste(r$output_id, r$item, r$text)[r$kind == "text" & !is.na(r$error)], character())
+})
+
+test_that("what a card of tflspec's own puts into the program as it is, is a name or a number", {
+  d <- withr::local_tempdir()
+  got <- function(...) {
+    writeLines(c("id: F-1", "kind: figure", "label: Fictional figure",
+                 "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_figure]}", "content:", ...), file.path(d, "F-1.yml"))
+    r <- tfl_spec_r_exprs(d)
+    r[r$kind == "column", ]
+  }
+  r <- got("  - km_curves: {time: AVAL, censor: CNSR, by: TRT01P, x_label: 'g()'}")
+  expect_identical(r$text, c("AVAL", "CNSR", "TRT01P"))
+  expect_true(all(is.na(r$error)))
+  bad <- list(c("km_curves", "time", "AVAL + g()"), c("km_curves", "censor", "g()"), c("km_curves", "by", "{g()}"),
+              c("tfl_risk_panel", "by", "x; g()"), c("tfl_n_panel", "group", "g()"), c("tfl_text_column", "columns", "n | g()"),
+              c("tfl_ard_number", "x", "g()"), c("tfl_ard_number", "size", "3 + g()"))
+  for (b in bad) {
+    r <- got(sprintf("  - %s: {%s: '%s'}", b[1L], b[2L], b[3L]))
+    expect_match(r$error, paste0("^`", b[2L], "` holds"), info = paste(b, collapse = " "))
+  }
+  expect_match(got("  - tfl_ard_number: {group: {'g(), A': x}}")$error, "may stand there")
+  # no such argument is forgotten: the model's of a content function, and those
+  # of our own cards by their types
+  tb <- .fig_content_table()
+  for (f in names(tb)) expect_identical(setdiff(.fig_model_args(tb[[f]]), .text_code_args(f)$arg), character(), info = f)
+  sch <- .schema_all(figure = FALSE)
+  for (f in c("tfl_risk_panel", "tfl_text_column", "tfl_n_panel", "tfl_ard_number")) {
+    a <- names(Filter(function(x) any(grepl("column|object|number", x$type)), sch[[f]]$args))
+    expect_identical(setdiff(a, c(.text_code_args(f)$arg, "level")), character(), info = f)
+  }
 })
 
 test_that("a call in the braces of a map's name is a row, in a figure's card and in a table's", {

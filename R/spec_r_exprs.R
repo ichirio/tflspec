@@ -53,7 +53,8 @@
 #'     columns, a data set or an analysis set -- `by`, `variables`, `strata`,
 #'     `groups`, `dataset`, `data`, `population_id`, `from`, `keep` ... --:
 #'     `expr` the names, or `NULL` with an `error` when the text is no plain
-#'     name), `text` (the code a text stands for where a function looks it
+#'     name; also a name or a number that a card of tflspec's own puts into
+#'     the program as it is, `time` of `km_curves`), `text` (the code a text stands for where a function looks it
 #'     up, parses it or evaluates its braces: `fun: median` in
 #'     `stat_summary()` is `median()`, a facet's `AVISIT`, `"{f(x)}"` in any
 #'     text; `inst/spec/text_code.csv` lists the arguments),
@@ -271,6 +272,8 @@ tfl_spec_r_exprs <- function(spec, study = NULL, resolved = FALSE) {
       id, at[1L], paste(at, collapse = "$"), "name", nf$fn, expr = ex, package = package,
       registered = .r_exprs_registered(name, package, nf$method, fns, methods))
   }
+  # the names and numbers a card of tflspec's own puts into the program as they are
+  rows[[length(rows) + 1L]] <- .r_exprs_card_rows(x, id)
   # the fields that name columns, data sets or analysis sets
   rows[[length(rows) + 1L]] <- .r_exprs_column_rows(x, id)
   # the template's arguments, by the kind it declares for each
@@ -450,6 +453,50 @@ tfl_spec_r_exprs <- function(spec, study = NULL, resolved = FALSE) {
   }
   scan(x$content, "content")
   out
+}
+
+# The arguments of tflspec's own cards that their writers put into the program
+# as they are (inst/spec/text_code.csv, `column` and `number`), as rows of the
+# kind `column`: the names, or `expr` NULL and an `error` for a text that is no
+# plain name (no number).  A card as it is read, `{fn, args}`, or as its YAML
+# has it, `- km_curves: {time: AVAL}`
+.r_exprs_card_rows <- function(x, id) {
+  rows <- list(.r_exprs_rows())
+  card <- function(fn, a, at) {
+    t <- .text_code_args(.schema_fn_name(fn))
+    t <- t[t$kind %in% c("column", "number"), , drop = FALSE]
+    for (k in intersect(t$arg, names(a))) {
+      v <- a[[k]]
+      if (inherits(v, "tfl_r") || inherits(v, "tfl_unset")) next
+      number <- t$kind[t$arg == k] == "number"
+      for (s in if (!is.null(names(v))) names(v) else .r_exprs_texts(v)) {
+        parts <- if (number) trimws(s) else trimws(strsplit(s, "|", fixed = TRUE)[[1L]])
+        ok <- if (number) !is.na(suppressWarnings(as.numeric(parts))) else grepl(.fld_rx_name, parts)
+        item <- paste(c(at, "args", k), collapse = "$")
+        rows[[length(rows) + 1L]] <<- if (length(ok) && all(ok)) {
+          .r_exprs_rows(id, at[1L], item, "column", s, expr = if (number) list(as.numeric(parts)) else lapply(parts, as.name))
+        } else {
+          .r_exprs_rows(id, at[1L], item, "column", s, error = sprintf(
+            "`%s` holds `%s`, and only %s may stand there", k, gsub("\\s+", " ", s),
+            if (number) "a number" else "a plain name (letters, digits, `.` and `_`)"))
+        }
+      }
+    }
+  }
+  scan <- function(v, at) {
+    if (inherits(v, "tfl_r") || !is.list(v)) return(invisible())
+    if (is.character(v$fn) && length(v$fn) == 1L && is.list(v$args)) card(v$fn, v$args, at)
+    nm <- names(v) %||% rep("", length(v))
+    fn <- vapply(v, function(e) if (is.list(e) && is.character(e$fn)) e$fn[1L] else "", "")
+    for (i in seq_along(v)) {
+      e <- v[[i]]
+      if (nzchar(nm[i]) && is.list(e) && !is.object(e) && !is.null(names(e)) && is.null(e$fn)) card(nm[i], e, c(at, nm[i]))
+      scan(e, c(at, if (nzchar(nm[i])) nm[i] else if (nzchar(fn[i])) fn[i] else i))
+    }
+    invisible()
+  }
+  scan(x$content, "content")
+  do.call(rbind, rows)
 }
 
 # The cards of a figure (an item `{fn, args}` of a figure's function) as

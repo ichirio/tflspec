@@ -20,6 +20,9 @@
 #           quoted text stays a text there
 #    r      R itself, pasted into the program: a card's `code` (its rows are
 #           R's own, .r_exprs_card_leaves())
+#    column, number  an argument of a card of tflspec's own that its writer
+#           puts into the program as it is: the name of a column, of a data or
+#           of an object (of a map, its names); a number (.r_exprs_card_rows())
 #    none   looked at: a word of the function's own
 #
 #  `plain`: the words, `|` between them, that the argument takes and that are
@@ -74,7 +77,7 @@
   hit <- which(t$arg == nm)
   if (!length(hit) && nzchar(nm) && !is.null(under)) hit <- which(startsWith(t$arg, nm))
   if (!length(hit)) hit <- which(t$arg == "*")
-  if (!length(hit) || t$kind[hit[1L]] %in% c("none", "r")) return(NULL)
+  if (!length(hit) || t$kind[hit[1L]] %in% c("none", "r", "column", "number")) return(NULL)
   list(kind = t$kind[hit[1L]], plain = t$plain[hit[1L]])
 }
 
