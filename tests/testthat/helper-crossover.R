@@ -54,6 +54,10 @@ xo_study <- function(d, reverse = FALSE) {
               ae("S3", b, "Nausea", "SEVERE"), ae("S3", b, "Nausea", "MILD"), ae("S5", a, "Nausea", "MILD", "Y"))
   ae <- cbind(STUDYID = "XO", ae, AESEQ = seq_len(nrow(ae)), TRTEMFL = "Y",
               AEBODSYS = ifelse(ae$AEDECOD == "Headache", "NERVOUS", "GASTRO"))
+  # (related: records 1 3 6 9; leading to discontinuation: records 2 and 7; fatal: record 7)
+  ae$AEREL <- c("Y", "N", "Y", "N", "N", "Y", "N", "N", "Y")
+  ae$AEACN <- ifelse(seq_len(nrow(ae)) %in% c(2, 7), "DRUG WITHDRAWN", "DOSE NOT CHANGED")
+  ae$AESDTH <- ifelse(seq_len(nrow(ae)) == 7, "Y", "N")
   rec <- per[c("STUDYID", "USUBJID", "TRTA")]
   hi <- function(x) ifelse(x > 45, "HIGH", "NORMAL")
   lb <- cbind(rec, AVISIT = "Week 1", AVISITN = 1, BASE = c(20, 20, 30, 50, 30, 20, 30, 30, 50),
@@ -66,7 +70,8 @@ xo_study <- function(d, reverse = FALSE) {
   rs <- cbind(rec, PARAMCD = "BOR", PARAM = "Best Overall Response", AVALC = c("CR", "PR", "SD", "PD", "SD", "SD", "PR", "SD", "SD"))
   tte <- cbind(rec, PARAMCD = "OS", PARAM = "Overall Survival", AVAL = c(5, 6, 7, 8, 9, 6, 5, 3, 9), AVALU = "MONTHS",
                CNSR = c(0, 1, 0, 1, 0, 0, 1, 0, 1))
-  x <- list(adsl = sl, adper = per, adae = ae, adlb = lb, adpc = pc, adrs = rs, adtte = tte)
+  vs <- transform(lb, PARAMCD = "DIABP", PARAM = "Diastolic Blood Pressure (mmHg)")
+  x <- list(adsl = sl, adper = per, adae = ae, adlb = lb, advs = vs, adpc = pc, adrs = rs, adtte = tte)
   # (`reverse`: the same records in the other order; no number may depend on it)
   if (reverse) x <- lapply(x, function(z) z[rev(seq_len(nrow(z))), , drop = FALSE])
   for (n in names(x)) haven::write_xpt(x[[n]], file.path(d, "adam", paste0(n, ".xpt")))

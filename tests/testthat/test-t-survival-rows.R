@@ -99,3 +99,34 @@ test_that("SR1417 SR1435: the old name `stats` stops and names `rows`", {
   ts_report(d, "T-OLD2", c("population: ITT", "by: TRT01P", "stats: [median]"), name = "t_summary")
   expect_error(ts_build(d, "T-OLD2"), "has no argument stats", fixed = TRUE)
 })
+
+test_that("SR1417: the events and the censored asked for are rows with 0 too: nobody, everybody, one group of two", {
+  skip_if_not_installed("cardx")
+  d <- ts_study()
+  base <- c("param: OS", "by: TRT01P", "population: ITT", "ref_group: Control", "rows: [events, censored, median, hr, pvalue]")
+  run <- function(where, lines = base) {
+    ts_report(d, "S-0", c(lines, paste0("where: !r ", where)))
+    r <- ts_build(d, "S-0")[[1L]]
+    p <- as.data.frame(suppressMessages(rtfreporter::plan_apply(r$plan, "table")))
+    rownames(p) <- make.unique(as.character(p$label))
+    p[c("Control", "Drug X")]
+  }
+  # nobody has an event: nothing to estimate or to test
+  p <- run("CNSR == 1")
+  expect_identical(unname(unlist(p["Events", ])), c("0", "0"))
+  expect_match(unlist(p["Censored", ]), "^[1-9]")
+  expect_identical(unname(unlist(p["Median (95% CI)", ])), c("NE (NE, NE)", "NE (NE, NE)"))
+  expect_identical(trimws(unlist(p["HR (95% CI)", "Drug X"])), "NE (NE, NE)")
+  expect_identical(trimws(unlist(p["p-value", ])), c(Control = "", `Drug X` = "NE"))
+  # everybody has one
+  p <- run("CNSR == 0")
+  expect_identical(unname(unlist(p["Censored", ])), c("0", "0"))
+  expect_match(unlist(p["Events", ]), "^[1-9]")
+  # one group of two has none
+  p <- run("CNSR == 1 | TRT01P == \"Drug X\"")
+  expect_identical(p["Events", "Control"], "0")
+  expect_match(p["Events", "Drug X"], "^[1-9]")
+  # one asked for alone is one row
+  p <- run("CNSR == 1", sub("events, censored", "censored", base))
+  expect_false("Events" %in% rownames(p))
+})
