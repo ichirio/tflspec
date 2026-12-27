@@ -201,3 +201,7 @@ test_that("a function the template itself calls is the template's; what is given
   r <- .r_exprs_neutral(e, own = c("tfl_code_labels", "dplyr::mutate"))
   expect_equal(r, quote(c(file.create("x"), 1) + c(a) + function(z, w = 2) z[, 1]))
 })
+
+test_that("a pkg::name the template writes as a value is the template's", {
+  expect_equal(.r_exprs_neutral(quote(f(ggplot2::.pt, other::x)), own = "ggplot2::.pt"), quote(f(0, other::x)))
+})

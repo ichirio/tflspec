@@ -111,7 +111,9 @@
   txt <- unlist(c(unclass(def), dflt), use.names = FALSE)
   txt <- as.character(txt[vapply(txt, is.character, NA)])
   m <- unlist(regmatches(txt, gregexpr("[A-Za-z.][A-Za-z0-9._]*(::[A-Za-z.][A-Za-z0-9._]*)?(?=\\()", txt, perl = TRUE)))
-  unique(m)
+  # (and a `pkg::name` it writes as a value)
+  v <- unlist(regmatches(txt, gregexpr("[A-Za-z][A-Za-z0-9.]*::[A-Za-z.][A-Za-z0-9._]*", txt, perl = TRUE)))
+  unique(c(m, v))
 }
 
 # `e` with each call of a function in `own` as `c()` of its arguments
@@ -122,6 +124,8 @@
     return(e)
   }
   if (!is.call(e)) return(e)
+  if (identical(e[[1L]], as.name("::")) && length(e) == 3L &&
+      paste0(as.character(e[[2L]]), "::", as.character(e[[3L]])) %in% own) return(0)
   h <- e[[1L]]
   nm <- if (is.name(h)) as.character(h) else if (is.call(h) && length(h) == 3L &&
     identical(h[[1L]], as.name("::"))) paste0(as.character(h[[2L]]), "::", as.character(h[[3L]])) else ""
