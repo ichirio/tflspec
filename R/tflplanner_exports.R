@@ -38,6 +38,7 @@
 #'   .tpl_changed_args .tpl_is_file_name .tpl_is_style_name .tpl_set_arg
 #'   .tpl_source_in .tpl_spec_in .tpl_spec_of .yaml_flow_tags .yaml_handlers
 #'   .yaml_out_handlers .yaml_read .yaml_read_file .yaml_write pp_shape_names
+#'   .where_in .where_to_map .where_to_r
 #' @section .ch_frame() and .ch_lines():
 #' A column header's cells, and the line each cell stands on, for a header card
 #' that locks lines by the rule of `col_header`'s check.
@@ -54,6 +55,21 @@
 #' each key (or `must` column) a cell of the line names, by a span of its
 #' name or `{col}` / `{col1}` in the text; one row with `NA` for a line that
 #' names none.
+#' @section .where_to_r() and .where_to_map():
+#' A condition written as a map of variable and value (`{AESER: Y}`,
+#' `{AESEV: [MODERATE, SEVERE]}`, `~` a blank) and the R it says.
+#' `.where_to_r(map)`: `map` a named list (the YAML map as read: a text, a
+#' number, a list of them, NULL for `~`); the value is the R condition as one
+#' text, the variables joined with `&`; an error with the way to write it for
+#' what a map may not hold.  `.where_to_map(r)`: `r` a condition as R text;
+#' the value is the map it says, or NULL when it does not fit one (a range,
+#' "not", an "or" across variables, a function, one variable twice).  It reads
+#' the blank forms `is.na(X) | X == ""` and `X %in% c("Y", NA, "")`.  A map
+#' made into R and back is the same map (a "007" stays text, 1 a number).
+#' `.where_in(w)`: a data row's `where` as the file writes it (a map, a list of
+#' maps and `!r` texts, one `!r`) as the report holds it: the condition as R, with
+#' the form it was written in beside it, so that the file is written again as a map
+#' while the R is the one the map says; a changed condition is a new value and has no form.
 #' @keywords internal
 #' @rawNamespace export(.adam_meta_used)
 #' @rawNamespace export(.adata_chain)
@@ -186,6 +202,9 @@
 #' @rawNamespace export(.then_made)
 #' @rawNamespace export(.tpl_spec_of)
 #' @rawNamespace export(.yaml_flow_tags)
+#' @rawNamespace export(.where_in)
+#' @rawNamespace export(.where_to_map)
+#' @rawNamespace export(.where_to_r)
 #' @rawNamespace export(.yaml_handlers)
 #' @rawNamespace export(.yaml_out_handlers)
 #' @rawNamespace export(.yaml_read)
