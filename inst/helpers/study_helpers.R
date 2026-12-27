@@ -1504,6 +1504,19 @@ ard_regression_checked <- function(data, formula, ..., .row = NULL, .all = data,
   })
   est <- c("estimate", "std.error", "statistic", "p.value", "conf.low", "conf.high")
   lev <- vapply(out$variable_level, function(x) if (length(x)) as.character(x[[1L]]) else NA_character_, "")
+  # (no event in any arm: cardx leaves out the rows of the estimate, which are there, missing)
+  if (surv && !any(ev == 1L)) {
+    key <- paste(out$variable, lev, sep = "\r")
+    one <- out[out$stat_name %in% "n_event" & !key %in% key[out$stat_name %in% "estimate"], , drop = FALSE]
+    more <- lapply(c("estimate", "conf.low", "conf.high"), function(s) {
+      one$stat_name <- rep(s, nrow(one))
+      one$stat_label <- rep(s, nrow(one))
+      one$stat <- rep(list(NA_real_), nrow(one))
+      one
+    })
+    out <- structure(do.call(rbind, c(list(out), more)), class = class(out))
+    lev <- vapply(out$variable_level, function(x) if (length(x)) as.character(x[[1L]]) else NA_character_, "")
+  }
   for (t in setdiff(names(info), names(info)[few])) {
     i <- info[[t]]
     blank <- if (t %in% bad) rep(TRUE, length(lev)) else lev %in% i$none

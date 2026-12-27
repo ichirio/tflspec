@@ -965,10 +965,12 @@
 }
 
 # The row's variables with no code list (`codelists`: the list of its
-# report, named by variable), the arms apart
+# report, named by variable), the arms apart, and the columns a template makes
+# (tfl_...: their levels are the rows the report asks for, a level no record
+# has too, SR1417)
 .unlisted_vars <- function(r, codelists = NULL) {
   v <- unique(.split_bar(r$variables))
-  setdiff(v[!grepl("^(TRT|ARM|ACTARM)", v)], names(codelists))
+  setdiff(v[!grepl("^(TRT|ARM|ACTARM|tfl_)", v)], names(codelists))
 }
 
 .drop_across <- function(vars, keep = NULL) {

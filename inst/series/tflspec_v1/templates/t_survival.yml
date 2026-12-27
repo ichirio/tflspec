@@ -446,6 +446,7 @@ derive:
     pairs:
       - name: "{lab_pvalue}"
         text:
+          - !r 'is.na(p.value) ~ "NE"'
           - !r 'p.value < 10^-{fm_pvalue} ~ "{p_lt}"'
           - "{{p.value:.{fm_pvalue}f}}"
     key: name
