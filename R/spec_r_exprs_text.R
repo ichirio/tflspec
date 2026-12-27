@@ -169,8 +169,14 @@
   if (length(m) == length(a)) m else a
 }
 
+# Whether a function's name in a text is one of `own` (`pkg::name`)
+.text_is_own <- function(s, own) {
+  s <- trimws(s)
+  s %in% own || (!grepl("::", s, fixed = TRUE) && s %in% sub("^.*::", "", own))
+}
+
 # The rows of one expression: list(at, text, expr | error), `at` the
-# arguments' names down to the text.  `made`: the names the report gives a
+# arguments' names down to the text; `name` TRUE for a function's name.  `made`: the names the report gives a
 # value itself (its objects, an assignment): one in a function's place may
 # hold a text.
 .text_code_scan <- function(e, made = character()) {
@@ -188,7 +194,7 @@
     kind <- row$kind
     if (is.character(v)) {
       for (s in setdiff(v, c(NA, strsplit(row$plain %||% "", "|", fixed = TRUE)[[1L]]))) {
-        if (kind == "name") add(at, s, .text_name_call(s, package))
+        if (kind == "name") add(at, s, c(.text_name_call(s, package), list(name = TRUE)))
         if (kind == "code") {
           r <- .text_parse(s)
           # (its names are columns)
@@ -204,7 +210,7 @@
       if (is.name(v) && as.character(v) %in% made) {
         if (kind %in% c("name", "code")) run_time(at, v, "a value of the report's own in a function's place")
       } else if (kind %in% c("name", "bare") && !.fig_deparse(v) %in% c("T", "F")) {
-        add(at, .fig_deparse(v), .text_name_call(.fig_deparse(v)))
+        add(at, .fig_deparse(v), c(.text_name_call(.fig_deparse(v)), list(name = TRUE)))
       }
       return(invisible())
     }

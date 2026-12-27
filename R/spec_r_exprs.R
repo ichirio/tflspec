@@ -73,7 +73,12 @@
 #'   * `package` (a `name` row: the function's package, `NA` when not
 #'     given) and `registered` (a `name` row: `TRUE` when the study's
 #'     series functions, the function dictionary or the ARD methods hold
-#'     the function, its package matched); `NA` on the other rows.
+#'     the function, its package matched); a `text` row: `TRUE` when the
+#'     text stands where a function's name is taken and names a described
+#'     function of the report's series; `NA` on the other rows.
+#'
+#'   Its attribute `own_functions` has the functions of the reports' series
+#'   by name: `TRUE` one with its description, `FALSE` one without.
 #' @seealso [tfl_check_spec()], which reads the same `!r` values for those
 #'   that do not read.
 #' @examples
@@ -159,6 +164,19 @@ tfl_spec_r_exprs <- function(spec, study = NULL, resolved = FALSE) {
   }
   out <- do.call(rbind, rows)
   rownames(out) <- NULL
+  attr(out, "own_functions") <- .r_exprs_own(outs, study_dir)
+  out
+}
+
+# The functions of the reports' series, by name: TRUE one with its description
+# (`@section tflspec:`), FALSE one without
+.r_exprs_own <- function(outs, study_dir) {
+  out <- stats::setNames(logical(), character())
+  for (o in outs) {
+    fns <- tryCatch(.series_fns_for(o, study_dir), error = function(e) NULL)
+    out[attr(fns, "undefined")] <- FALSE
+    out[sub("^.*::", "", names(fns))] <- TRUE
+  }
   out
 }
 
@@ -238,7 +256,7 @@ tfl_spec_r_exprs <- function(spec, study = NULL, resolved = FALSE) {
     rows[[length(rows) + 1L]] <- .r_exprs_leaf_row(lf, id, at[1L], paste(at, collapse = "$"))
   }
   # the texts a function makes code of (R/spec_r_exprs_text.R)
-  rows <- c(rows, .r_exprs_text_rows(x, id))
+  rows <- c(rows, .r_exprs_text_rows(x, id, names(fns)))
   # the fields that name a function
   seen <- character()
   for (nf in .r_exprs_named(x)) {
@@ -262,8 +280,9 @@ tfl_spec_r_exprs <- function(spec, study = NULL, resolved = FALSE) {
 
 # The rows of a report's texts that become code: in the calls its figure's
 # cards are written as, in its R, and the braces of every other text of it.
-# A text met twice at one place is once.
-.r_exprs_text_rows <- function(x, id) {
+# A text met twice at one place is once.  `own`: the described functions of
+# the report's series
+.r_exprs_text_rows <- function(x, id, own = character()) {
   made <- .r_exprs_ids(x)
   leaves <- .r_exprs_leaves(x)
   # (a text that is R is read as R below, its braces no glue)
@@ -308,7 +327,8 @@ tfl_spec_r_exprs <- function(spec, study = NULL, resolved = FALSE) {
   key <- vapply(found, function(r) paste(c(r$at[1L], r$text, r$error, vapply(r$expr, .fig_deparse, "")), collapse = "\r"), "")
   lapply(found[!duplicated(key)], function(r) {
     at <- .r_exprs_place(r$at)
-    .r_exprs_rows(id, at[1L], paste(at, collapse = "$"), "text", r$text, expr = r$expr, error = r$error %||% NA_character_)
+    .r_exprs_rows(id, at[1L], paste(at, collapse = "$"), "text", r$text, expr = r$expr, error = r$error %||% NA_character_,
+                  registered = if (isTRUE(r$name) && .text_is_own(r$text, own)) TRUE else NA)
   })
 }
 

@@ -67,6 +67,25 @@ test_that("an analysis row's arguments are read as its method's", {
   expect_identical(vapply(r$expr, function(e) .fig_deparse(e[[1L]]), ""), c("survival::coxph()", "g()"))
 })
 
+test_that("a described function of the report's series is said to be registered where a function's name is taken; the series' functions are listed", {
+  root <- withr::local_tempdir()
+  dir.create(file.path(root, "demo_v1", "R"), recursive = TRUE)
+  writeLines(c("name: demo_v1", "package: demoseries"), file.path(root, "demo_v1", "series.yml"))
+  writeLines(c("#' A fictional function", "#' @section tflspec:", "#' ```yaml", "#' description: \"A fictional function.\"",
+               "#' stage: mapping", "#' ```", "own_mean <- function(x) x"), file.path(root, "demo_v1", "R", "own_mean.R"))
+  writeLines("own_fmt <- function(x) x", file.path(root, "demo_v1", "R", "own_fmt.R"))
+  withr::local_options(tflspec.series_dir = root)
+  d <- withr::local_tempdir()
+  writeLines(c("id: F-1", "kind: figure", "label: Fictional figure", "template: {name: demo_v1/demo_figure}", "content:",
+               "  - ggplot: {data: df, mapping: {x: AVISITN, y: AVAL}}",
+               "  - stat_summary: {geom: point, fun: own_mean, fun.min: own_fmt, fun.max: max}",
+               "  - labs: {title: '{own_mean(1)}'}"), file.path(d, "F-1.yml"))
+  r <- tfl_spec_r_exprs(d)
+  t <- r[r$kind == "text", ]
+  expect_identical(stats::setNames(t$registered, t$text), c(own_mean = TRUE, own_fmt = NA, max = NA, "{own_mean(1)}" = NA))
+  expect_identical(attr(r, "own_functions")[c("own_mean", "own_fmt")], c(own_mean = TRUE, own_fmt = FALSE))
+})
+
 test_that("texts by their kind: a name, code, glue, and what is known only when the program runs", {
   expect_identical(.txt_scan(quote(stat_summary(fun = c("mean", "pk::sd")))), c("fun: mean()", "fun: pk::sd()"))
   expect_identical(.txt_scan(quote(stat_summary(fun = mean, fun.max = stats::sd))), c("fun: mean()", "fun.max: stats::sd()"))
@@ -158,6 +177,7 @@ test_that("each row of the list: the text runs where the list says so, and the s
       function(v) bquote(scales::trans_breaks(.(v), "sqrt")(1:3))),
     code = list(
       function(v) fig(bquote(ggplot2::facet_wrap(.(v)))),
+      function(v) fig(bquote(ggplot2::facet_grid(rows = .(paste(v, "~ ."))))),
       function(v) bquote(stats::lm(.(paste("y ~", v)), data = df)),
       function(v) bquote(stats::glm(formula = .(paste("z ~", v)), family = "binomial", data = df)),
       function(v) bquote(nlme::gls(y ~ x, data = df, weights = .(paste("~", v)))),
