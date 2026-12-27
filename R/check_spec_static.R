@@ -183,7 +183,9 @@
 # of), no unread data that has it.  `rows`: the data rows with their sets
 # (.entry_pop_inject())
 .set_unread_text <- function(o, ro, rows, op, id) {
-  if (!is.null(tryCatch(.tpl_spec_of(o), error = function(e) NULL))) return(NULL)
+  # (a template report: its rows are the template's, read by its own cards)
+  tn <- tryCatch(.tpl_spec_of(o)$name, error = function(e) NULL)
+  if (!is.null(tn) && !all(grepl("^(page|style|standard)_", basename(.tpl_name_parts(tn))))) return(NULL)
   read <- .data_rows_read(ro, rows)
   if (is.null(read)) return(NULL)
   ids <- vapply(rows, function(a) .na_scalar(unlist(a[["id"]])), "")
