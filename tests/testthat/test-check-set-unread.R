@@ -1,0 +1,45 @@
+# SR1554: a data row that carries the report's set is a carrier only if something of
+# the report reads it (tfl_check_spec(), .check_set_rows()).  Fictional data only.
+
+su_st <- list(data = list(populations = list(list(id = "SAF"), list(id = "ITT"))))
+su_row <- function(id, from, pop = NULL, ...) Filter(Negate(is.null), list(id = id, from = from, population = pop, ...))
+su_report <- function(rows, analyses, ...) {
+  spec_output("table", "T-U", label = "A table", content = list(tfl_item("table_plan", list(cols = "TRT01A"))),
+              ard = list(analysis_data = rows, analyses = analyses), ...)
+}
+su_an <- function(data) list(id = "BIGN", method = "categorical", data = data, variables = list("TRT01A"))
+su_unread <- function(p) p[grepl("read by nothing", p$message, fixed = TRUE), , drop = FALSE]
+
+test_that("SR1554 the set is carried by a data nothing reads: a warning naming the read data and the unread one", {
+  o <- su_report(list(su_row("adsl_saf", "ADSL"), su_row("adsl_saf_1", "ADSL", "SAF")), list(su_an("adsl_saf")))
+  p <- .check_set_rows(o, "T-U", su_st)
+  w <- su_unread(p)
+  expect_identical(nrow(w), 1L)
+  expect_identical(w$level, "warning")
+  expect_match(w$message, "report T-U: the page names analysis set SAF", fixed = TRUE)
+  expect_match(w$message, "adsl_saf (none: all subjects)", fixed = TRUE)
+  expect_match(w$message, "adsl_saf_1", fixed = TRUE)
+  expect_match(w$message, "Write `population: SAF` on adsl_saf and take adsl_saf_1 away", fixed = TRUE)
+})
+
+test_that("SR1554 a data read through another data (from, subjects_in, join) is read", {
+  o <- su_report(list(su_row("adsl_saf", "ADSL", "SAF"), su_row("ae_all", "ADAE", subjects_in = "adsl_saf")),
+                 list(su_an("ae_all")))
+  expect_identical(nrow(su_unread(.check_set_rows(o, "T-U", su_st))), 0L)
+  o <- su_report(list(su_row("adsl_saf", "ADSL", "SAF"), su_row("sub1", "adsl_saf")), list(su_an("sub1")))
+  expect_identical(nrow(su_unread(.check_set_rows(o, "T-U", su_st))), 0L)
+})
+
+test_that("SR1554 quiet: a read data carries the set; a second set beside it; no analyses; a template report", {
+  # (the set read, and another data of another set beside)
+  o <- su_report(list(su_row("adsl_saf", "ADSL", "SAF"), su_row("adsl_itt", "ADSL", "ITT")),
+                 list(su_an("adsl_saf"), list(id = "X", method = "categorical", data = "adsl_itt", variables = list("TRT01A"))))
+  expect_identical(nrow(su_unread(.check_set_rows(o, "T-U", su_st))), 0L)
+  # (a half written report: no analyses yet)
+  o <- su_report(list(su_row("adsl_saf", "ADSL"), su_row("adsl_saf_1", "ADSL", "SAF")), list())
+  expect_identical(nrow(su_unread(.check_set_rows(o, "T-U", su_st))), 0L)
+  # (a report that is a template's)
+  o <- su_report(list(su_row("adsl_saf", "ADSL"), su_row("adsl_saf_1", "ADSL", "SAF")), list(su_an("adsl_saf")),
+                 template = list(name = "tflspec_v1/t_summary"))
+  expect_identical(nrow(su_unread(.check_set_rows(o, "T-U", su_st))), 0L)
+})
