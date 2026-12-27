@@ -33,7 +33,7 @@ test_that("SR0624 SR0625 a report's first: / last: line overrides and their !uns
   body_no <- rc_after_first()
   expect_identical(hd$line, c("2", "3", body_no))
   expect_identical(hd$left[[2L]], "(none)")
-  expect_identical(ft$line, c("99", "1"))
+  expect_identical(ft$line, c("98", "1"))  # (the last block: the program line is 98, the book page slot 99)
   to <- withr::local_tempdir()
   copy_series_templates(to, series = "tflspec_v1")
   suppressWarnings(suppressMessages(tfl_yaml_from_sheets(sh, to, overwrite = TRUE)))

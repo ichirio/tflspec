@@ -9,7 +9,7 @@ test_that("the figure setup sets the style option: km_curves() takes its treatme
   st <- tfl_fig_style()
   # a treatment palette that is not the built-in one
   pal <- c("#112233", "#AA5500", "#335577", "#779911", "#BB2266", "#4477AA")
-  st$colors$colour[st$colors$palette == "treatment"] <- pal
+  st$colours$colour[st$colours$palette == "treatment"] <- pal
   expect_false(any(pal %in% tfl_fig_palettes()[["treatment"]]))
 
   code <- tfl_fig_setup_code(st)

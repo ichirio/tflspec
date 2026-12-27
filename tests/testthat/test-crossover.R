@@ -521,9 +521,9 @@ test_that("SR1520: a hazard ratio or a log-rank test of a subject's own treatmen
   hr <- "The hazard ratio compares the groups of TRTA as different subjects, and 4 subjects stand in more than one"
   lr <- sub("hazard ratio", "log-rank test", hr, fixed = TRUE)
   ref <- "  ref_group: Drug A"
-  expect_match(run("t_survival", c(ref, "  stats: [events, median, hr]")), hr, fixed = TRUE)
-  expect_match(run("t_survival", c(ref, "  stats: [events, median, pvalue]")), lr, fixed = TRUE)
-  expect_identical(run("t_survival", "  stats: [events, median]"), "made")
+  expect_match(run("t_survival", c(ref, "  rows: [events, median, hr]")), hr, fixed = TRUE)
+  expect_match(run("t_survival", c(ref, "  rows: [events, median, pvalue]")), lr, fixed = TRUE)
+  expect_identical(run("t_survival", "  rows: [events, median]"), "made")
   expect_match(run("f_km", c(ref, "  summary_stats: [n, hr]"), "figure"), hr, fixed = TRUE)
   expect_match(run("f_km", "  summary_stats: [n, pvalue]", "figure"), lr, fixed = TRUE)
   expect_identical(run("f_km", "  summary_stats: [n, events, median]", "figure"), "made")

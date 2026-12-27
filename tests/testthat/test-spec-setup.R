@@ -55,7 +55,12 @@ su_pkg <- function(nm) c(
   "  ),",
   "  drop_empty_rows = TRUE",
   ")",
-  paste0("footer_", nm, " <- rtf_footer(list(c(l = \"{PROGRAM_FULL}       Generated on: {DATETIME}\")))")
+  paste0("footer_", nm, " <- rtf_footer("),
+  "  list(",
+  "    c(l = \"{PROGRAM_FULL}       Generated on: {DATETIME}\"),",
+  "    c(c = \"{BOOK_PAGE}\")",
+  "  )",
+  ")"
 )
 su_others <- su_pkg("page_small")
 

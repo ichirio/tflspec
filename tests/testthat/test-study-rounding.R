@@ -60,7 +60,7 @@ test_that("options.yml takes `rounding`, `tokens` and `options`; a key it does n
   copy_series_templates(d, series = "tflspec_v1")
   e <- tryCatch(tfl_read_study_spec(d), tflspec_spec_keys = function(e) e)
   expect_s3_class(e, "tflspec_spec_keys")
-  expect_match(conditionMessage(e), "options.yml takes `rounding`, `tokens`, `options`", fixed = TRUE)
+  expect_match(conditionMessage(e), "options.yml takes `spec_version`, `rounding`, `tokens`, `options`", fixed = TRUE)
   # the value is sas or r, spelled so
   d2 <- sr_dir(opts = "rounding: iec60559")
   on.exit(unlink(d2, recursive = TRUE), add = TRUE)
@@ -295,7 +295,7 @@ test_that("the writers write options.yml: tfl_write_study_part(), the converter,
   suppressWarnings(suppressMessages(tfl_yaml_from_sheets(sh0, to)))
   expect_null(yaml::read_yaml(file.path(to, "study.yml"))$settings$rounding)
   expect_identical(yaml::read_yaml(file.path(to, "study.yml"))$tokens$COMPANY, "Sample Pharma")
-  expect_identical(yaml::read_yaml(file.path(to, "spec", "options.yml")), list(rounding = "r"))
+  expect_identical(yaml::read_yaml(file.path(to, "spec", "options.yml")), list(spec_version = 3L, rounding = "r"))
   # (the study's default cards, its copy's style_table: no rounding card)
   y <- yaml::read_yaml(file.path(to, "spec", "series", "tflspec_v1", "templates", "style_table.yml"))
   expect_false(any(grepl("rounding", unlist(y$content), fixed = TRUE)))
@@ -304,7 +304,7 @@ test_that("the writers write options.yml: tfl_write_study_part(), the converter,
   writeLines(c("rounding: sas", "tokens:", "  COMPANY: Sample Pharma"), file.path(to, "spec", "options.yml"))
   suppressWarnings(suppressMessages(tfl_yaml_from_sheets(sh, to, overwrite = TRUE)))
   expect_identical(yaml::read_yaml(file.path(to, "spec", "options.yml")),
-                   list(rounding = "r", tokens = list(COMPANY = "Sample Pharma")))
+                   list(spec_version = 3L, rounding = "r", tokens = list(COMPANY = "Sample Pharma")))
   # (the sheets carry the company's tokens: a fresh folder, as a bridge
   # converts into, keeps them out of study.yml too)
   expect_identical(sh$study_options$tokens, list(COMPANY = "Sample Pharma"))
@@ -326,7 +326,7 @@ test_that("the writers write options.yml: tfl_write_study_part(), the converter,
   expect_null(yaml::read_yaml(file.path(ai, "study.yml"))$settings$rounding)
   # (and the core series' tokens, inst/series/tflspec_v1/options.yml)
   expect_identical(yaml::read_yaml(file.path(ai, "spec", "options.yml")),
-                   list(rounding = "sas", tokens = list(COMPANY = "Sample Pharma", STATUS = "DRAFT")))
+                   list(spec_version = 3L, rounding = "sas", tokens = list(COMPANY = "Sample Pharma", STATUS = "DRAFT")))
   expect_identical(tflspec:::.study_rounding(tfl_read_study_spec(ai)), "sas")
 })
 
@@ -338,15 +338,15 @@ test_that("a rounding write keeps options.yml `tokens:`: the internal setter, a 
   expect_null(tflspec:::.options_yml_set_rounding(sp, NULL))
   expect_false(file.exists(file.path(sp, "options.yml")))
   tflspec:::.options_yml_set_rounding(sp, "r")
-  expect_identical(yaml::read_yaml(file.path(sp, "options.yml")), list(rounding = "r"))
+  expect_identical(yaml::read_yaml(file.path(sp, "options.yml")), list(spec_version = 3L, rounding = "r"))
   writeLines(c("rounding: r", "tokens:", "  COMPANY: Sample Pharma", "  STATUS: DRAFT"),
              file.path(sp, "options.yml"))
   tflspec:::.options_yml_set_rounding(sp, "sas")
   expect_identical(yaml::read_yaml(file.path(sp, "options.yml")),
-                   list(rounding = "sas", tokens = list(COMPANY = "Sample Pharma", STATUS = "DRAFT")))
+                   list(spec_version = 3L, rounding = "sas", tokens = list(COMPANY = "Sample Pharma", STATUS = "DRAFT")))
   tflspec:::.options_yml_set_rounding(sp, NULL)
   expect_identical(yaml::read_yaml(file.path(sp, "options.yml")),
-                   list(tokens = list(COMPANY = "Sample Pharma", STATUS = "DRAFT")))
+                   list(spec_version = 3L, tokens = list(COMPANY = "Sample Pharma", STATUS = "DRAFT")))
 })
 
 test_that("the workbook's study rounding: in the setup, not in each table's code", {

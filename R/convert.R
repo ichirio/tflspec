@@ -197,6 +197,10 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
 
   files <- character()
   put <- function(rel, x) {
+    # (data.yml, defaults.yml and toc.yml carry the SPEC's version, SR0011)
+    if (rel %in% .study_path(c("data", "defaults", "toc")) && (is.null(names(x)) || !"spec_version" %in% names(x))) {
+      x <- c(list(spec_version = .spec_version), if (length(x)) x)
+    }
     f <- file.path(to, rel)
     dir.create(dirname(f), recursive = TRUE, showWarnings = FALSE)
     .write_utf8_lf(yaml::as.yaml(x, indent.mapping.sequence = TRUE, handlers = .yaml_out_handlers()), f)
