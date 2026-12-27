@@ -231,7 +231,7 @@
   do.call(rbind, out)
 }
 
-# SR1553 ("K40" until the PM's number): a step of a report's data `then:` that
+# SR1553: a step of a report's data `then:` that
 # is the same R as the template's own step after the template's `{...}` are
 # filled runs twice (the program is made as written).  The resolved `then:`
 # holds each owner's step under a comment line (`# the report's step`,
@@ -247,16 +247,6 @@
   }
   if (length(e) == 2L && identical(e[[2L]], quote(identity()))) return(list(ast = e[[1L]], pipe = FALSE))
   NULL
-}
-
-.then_pieces <- function(th) {
-  ln <- strsplit(th, "\n", fixed = TRUE)[[1L]]
-  hd <- grep("^# (the report's step|step of the template .*)$", ln)
-  if (!length(hd) || hd[1L] != 1L) return(NULL)
-  end <- c(hd[-1L] - 1L, length(ln))
-  lapply(seq_along(hd), function(i) list(
-    header = ln[hd[i]], code = paste(if (end[i] > hd[i]) ln[(hd[i] + 1L):end[i]], collapse = "\n"),
-    template = grepl("^# step of the template ", ln[hd[i]])))
 }
 
 .then_pieces <- function(th) {
