@@ -45,8 +45,7 @@ test_that("the series' page_small: a report on [page_small, style_table] gets it
   expect_identical(r0$page$rtf_page$margin_left_in, 0.75)
   # the same header and footer lines, the sample's tokens filled
   expect_identical(ro$page$header, r0$page$header)
-  # (the program line; the standard page has the book page slot under it)
-  expect_identical(ro$page$footer[["1"]], r0$page$footer[["1"]])
+  expect_identical(ro$page$footer, r0$page$footer)
   code <- paste(tfl_report_code(ro, content = "plan", study = s), collapse = "
 ")
   expect_match(code, "Sample Pharma", fixed = TRUE)

@@ -18,6 +18,12 @@ test_that("the standard page ends its footer with the book page's slot, in the m
   expect_identical(length(r$footer), 2L)
 })
 
+test_that("the small page has the same slot line", {
+  f <- file.path(tfl_series_dir("tflspec_v1"), "templates", "page_small.yml")
+  last <- yaml::read_yaml(f, handlers = list(r = function(x) x))$page$footer$last
+  expect_identical(last[[2L]], list(center = "{BOOK_PAGE}"))
+})
+
 test_that("book_page: false takes the slot's line out; true or absent leaves it; the key is not passed on", {
   pg <- std_page()
   expect_identical(length(.page_resolve(pg, NULL, list(book_page = FALSE))$footer), 1L)

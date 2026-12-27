@@ -14,8 +14,8 @@ test_that("page_standard and page_small end the footer with {PROGRAM_FULL} and t
   inst <- system.file("series", "tflspec_v1", package = "tflspec")
   ext <- system.file("extdata", "spec-yaml", "series", "tflspec_v1", package = "tflspec")
   for (dir in c(inst, ext)) for (nm in c("page_standard", "page_small")) {
-    # (page_standard's last footer lines: the program and time, then the book page's slot, tflspec#1369)
-    expect_identical(pf_last(dir, nm), c(list(list(left = pf_line)), if (nm == "page_standard") list(list(center = "{BOOK_PAGE}"))),
+    # (both pages' last footer lines: the program and time, then the book page's slot, tflspec#1369)
+    expect_identical(pf_last(dir, nm), c(list(list(left = pf_line)), list(list(center = "{BOOK_PAGE}"))),
                      label = paste(dir, nm))
   }
 })

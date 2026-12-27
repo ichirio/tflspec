@@ -894,6 +894,8 @@ tfl_write_study_part <- function(study, part, path = NULL, name = NULL) {
     data = .calls_out(study$data),
     toc = study$toc,
     options = .options_out(study$options))
+  # (a file this writer writes carries the SPEC's version, first: SR0011)
+  if (is.list(y)) y <- c(list(spec_version = .spec_version), y[setdiff(names(y), "spec_version")])
   if (is.null(path)) path <- file.path(.spec_dir(study$dir), paste0(part, ".yml"))
   dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
   txt <- yaml::as.yaml(y, indent.mapping.sequence = TRUE, handlers = .yaml_out_handlers())
