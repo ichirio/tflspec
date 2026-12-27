@@ -55,7 +55,7 @@ test_that("SR1452-SR1455: each template extends its layout and only sets default
   for (n in names(t3_parent)) {
     y <- t3_read(n)
     expect_identical(y$extends, t3_parent[[n]], info = n)
-    expect_true(all(names(y) %in% c("name", "label", "extends", "params", if (n %in% c("t_lab_by_visit", "t_vs_by_visit")) "content")), info = n)
+    expect_true(all(names(y) %in% c("spec_version", "name", "label", "extends", "params", if (n %in% c("t_lab_by_visit", "t_vs_by_visit")) "content")), info = n)
     expect_identical(y$name, n)
     # (a param it names is the layout's: the same name, only a default and its text change)
     kid <- tfl_arg_defs(template = paste0("tflspec_v1/", n))
