@@ -26,13 +26,31 @@ test_that("a set made under the report's own subjects row is read from that row"
   expect_true(any(grepl("^adsl_saf <- ", unlist(sj$code))))
 })
 
-test_that("a set with a condition but no object of its subjects stops, never every subject", {
-  x <- cov_fig_spec(data.frame(population_id = "SAF", dataset = "ADSL", where = "SAFFL == \"Y\""),
-                    adata = data.frame(output_id = "F-1", data_id = "adsl_saf", from = "ADSL",
-                                       population_id = "SAF", where = "AGE > 1"))
-  e <- tryCatch(.fig_subjects_part(x, "F-1", "SAF", data = "adsl_saf"), error = identity)
-  expect_s3_class(e, "tfl_fig_subjects")
-  expect_match(conditionMessage(e), "F-1: the subjects of analysis set SAF are not made by its ARD definition")
+test_that("two rows of the set, each with a condition: the set's subjects are made beside them", {
+  two <- data.frame(output_id = "F-1", data_id = c("adsl_old", "adsl_young"), from = "ADSL",
+                    population_id = "SAF", where = c("AGE >= 65", "AGE < 65"))
+  x <- cov_fig_spec(data.frame(population_id = "SAF", dataset = "ADSL", where = "SAFFL == \"Y\""), adata = two)
+  sj <- .fig_subjects_part(x, "F-1", "SAF", data = two$data_id)
+  expect_false(sj$subjects$object %in% two$data_id)
+  made <- grep(paste0("^", sj$subjects$object, " <- "), unlist(sj$code), value = TRUE)
+  expect_match(paste(made, collapse = " "), "SAFFL == \"Y\"", fixed = TRUE)
+  expect_false(any(grepl("AGE", made)))
+})
+
+test_that("a condition on the report's subjects row: the figure's subjects are those it keeps of the set", {
+  for (where in c("SAFFL == \"Y\"", NA)) {
+    x <- cov_fig_spec(data.frame(population_id = "SAF", dataset = "ADSL", where = where),
+                      adata = data.frame(output_id = "F-1", data_id = "adsl_sub", from = "ADSL",
+                                         population_id = "SAF", where = "AGE >= 65"))
+    sj <- .fig_subjects_part(x, "F-1", "SAF", data = "adsl_sub")
+    expect_identical(sj$subjects$object, "adsl_sub")
+    env <- list2env(list(adsl = data.frame(USUBJID = 1:4, SAFFL = c("Y", "Y", "N", "Y"), AGE = c(70, 50, 80, 66))),
+                    parent = asNamespace("dplyr"))
+    code <- unlist(sj$code)
+    code <- code[!grepl("readRDS", code)]
+    eval(parse(text = code[seq(grep("^adsl_sub <- ", code)[1L], length(code))]), env)
+    expect_identical(env$adsl_sub$USUBJID, if (is.na(where)) c(1L, 3L, 4L) else c(1L, 4L))
+  }
 })
 
 test_that("the subjects part's lines start with no blank line and never two in a row", {
