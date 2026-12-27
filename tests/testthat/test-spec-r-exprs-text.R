@@ -1,0 +1,156 @@
+# The texts a function makes code of (inst/spec/text_code.csv): each is found
+# and given as the code it stands for (spec 5-11-18).  The traces are
+# harmless: a function that writes a file in a temporary folder.
+
+.txt_scan <- function(e, made = character()) {
+  vapply(.text_code_scan(e, made), function(r) paste0(
+    paste(r$at, collapse = "$"), ": ", if (is.null(r$expr)) "(when it runs)" else paste(vapply(r$expr, .fig_deparse, ""), collapse = "; ")), "")
+}
+
+test_that("a text that is code is a row of kind `text`, with its place and the code it stands for", {
+  d <- withr::local_tempdir()
+  writeLines(c("id: F-1", "kind: figure", "label: Fictional figure",
+               "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_figure]}",
+               "data: [{id: adlb_sub, from: ADLB, where: 'AVAL > 1'}]",
+               "content:",
+               "  - ggplot: {data: adlb_sub, mapping: {x: AVISITN, y: AVAL}}",
+               "  - stat_summary: {geom: point, fun: median}",
+               "  - geom_smooth: {method: glm, method.args: {family: binomial}}",
+               "  - facet_wrap: {facets: 'g(PARAMCD)'}",
+               "  - scale_y_continuous: {labels: {fn: label_glue, package: scales, args: {pattern: '{g(x)} mg'}}}",
+               "  - labs: {title: 'Mean of {n} subjects', caption: 'made by {g()}'}"),
+             file.path(d, "F-1.yml"))
+  r <- tfl_spec_r_exprs(d)
+  r <- r[r$kind == "text", ]
+  got <- stats::setNames(vapply(r$expr, function(e) .fig_deparse(e[[1L]]), ""), sub("^content[$]", "", r$item))
+  expect_identical(got[["stat_summary$args$fun"]], "median()")
+  expect_identical(got[["geom_smooth$args$method"]], "glm()")
+  expect_match(got[["geom_smooth$args$method.args$family"]], "^binomial\\(\\)$")
+  expect_identical(got[["facet_wrap$args$facets"]], "vars(g(PARAMCD))")
+  expect_true("g(x)" %in% got && "g()" %in% got)
+  expect_false(any(grepl("n", r$text[r$text == "Mean of {n} subjects"])))
+})
+
+test_that("an analysis row's arguments are read as its method's", {
+  d <- withr::local_tempdir()
+  writeLines(c("id: T-1", "kind: table", "template: {name: tflspec_v1/t_summary}", "label: Fictional table",
+               "analysis:",
+               "  - {id: A1, method: 'cardx::ard_regression', args: 'formula = AVAL ~ TRT01P, method = \"coxph\", package = \"survival\", method.args = list(na.action = \"g\")'}",
+               "  - {id: A2, method: 'cardx::ard_continuous_ci', args: 'method = \"t.test\"'}"),
+             file.path(d, "T-1.yml"))
+  r <- tfl_spec_r_exprs(d)
+  r <- r[r$kind == "text", ]
+  expect_identical(r$item, c("analysis$A1$args$method", "analysis$A1$args$method.args$na.action"))
+  expect_identical(vapply(r$expr, function(e) .fig_deparse(e[[1L]]), ""), c("survival::coxph()", "g()"))
+})
+
+test_that("texts by their kind: a name, code, glue, and what is known only when the program runs", {
+  expect_identical(.txt_scan(quote(stat_summary(fun = c("mean", "pk::sd")))), c("fun: mean()", "fun: pk::sd()"))
+  expect_identical(.txt_scan(quote(stat_summary(fun = mean, fun.max = stats::sd))), c("fun: mean()", "fun.max: stats::sd()"))
+  expect_identical(.txt_scan(quote(geom_line(stat = "summary", fun = function(y) y))), character())
+  expect_identical(.txt_scan(quote(stat_summary(fun = paste0("a", "b")))), "fun: (when it runs)")
+  # a value the report gives a name itself may be a text
+  expect_identical(.txt_scan(quote(stat_summary(fun = f)), "f"), "fun: (when it runs)")
+  expect_identical(.txt_scan(quote(ggplot2::facet_wrap("PARAMCD"))), "facets: vars(PARAMCD)")
+  expect_identical(.txt_scan(quote(facet_wrap(~PARAMCD))), character())
+  # a scale's labels: a function written bare, a quoted text a label
+  expect_identical(.txt_scan(quote(scale_x_discrete(labels = g))), "labels: g()")
+  expect_identical(.txt_scan(quote(scale_x_discrete(labels = c("a", "b")))), character())
+  # a word that is no function
+  expect_identical(.txt_scan(quote(geom_smooth(method = "auto"))), character())
+  # a shortened argument name, as R completes it
+  expect_identical(.txt_scan(quote(geom_smooth(method = "lm", method.args = list(fam = "g")))), c("method: lm()", "method.args$fam: g()"))
+  # braces: in any text, also with a brace in a quoted text; a column's name alone calls nothing
+  expect_identical(.txt_scan("a {g('}')} b"), ": g(\"}\")")
+  expect_identical(.txt_scan("{n} ({p}) {{col1}}"), character())
+  expect_identical(.txt_scan(quote(mutate(x = paste0("{", y, "}")))), "x: (when it runs)")
+  expect_identical(.txt_scan(quote(mutate(x = paste0("{n} ", y)))), character())
+})
+
+test_that("each row of the list: the text runs where the list says so, and the scan gives it", {
+  skip_on_cran()
+  for (p in c("ggplot2", "scales", "dplyr", "cards", "cardx", "survival")) skip_if_not_installed(p)
+  mark <- withr::local_tempfile()
+  name <- "tfl_trace_fn"
+  assign(name, function(...) {
+    file.create(mark)
+    a <- list(...)
+    if (length(a)) a[[1L]] else 1
+  }, envir = globalenv())
+  withr::defer(rm(list = name, envir = globalenv()))
+  withr::local_pdf(NULL)
+  df <- data.frame(x = 1:12 + 0, y = rep(c(1, 3, 2), 4), g = rep(c("a", "b"), 6), z = rep(0:1, 6),
+                   time = 12:1 + 0, stringsAsFactors = FALSE)
+  base <- quote(ggplot2::ggplot(df, ggplot2::aes(x, y)) + ggplot2::geom_point())
+  fig <- function(e) call("+", base, e)
+  model <- function(a, method = "glm", f = quote(z ~ g)) {
+    as.call(c(quote(cardx::ard_regression), list(quote(df), formula = f, method = method), a))
+  }
+  calls <- list(
+    name = list(
+      function(v) fig(bquote(ggplot2::stat_summary(fun = .(v)))),
+      function(v) fig(bquote(ggplot2::stat_summary(fun.data = .(v)))),
+      function(v) fig(bquote(ggplot2::geom_line(stat = "summary", fun.max = .(v)))),
+      function(v) fig(bquote(ggplot2::geom_smooth(method = .(v), formula = y ~ x))),
+      function(v) fig(bquote(ggplot2::geom_smooth(method = "glm", formula = y ~ x, method.args = list(family = .(v))))),
+      function(v) fig(bquote(ggplot2::geom_smooth(method = "lm", formula = y ~ x, method.args = list(na.action = .(v))))),
+      function(v) model(NULL, method = v),
+      function(v) model(list(method.args = call("list", family = v))),
+      function(v) model(list(method.args = call("list", na.action = v))),
+      function(v) model(list(method.args = call("list", contrasts = call("list", g = v)))),
+      function(v) model(list(tidy_fun = v)),
+      function(v) bquote(cards::ard_strata(df, .by = "g", .f = .(v))),
+      function(v) bquote(scales::trans_breaks(.(v), "sqrt")(1:3))),
+    code = list(
+      function(v) fig(bquote(ggplot2::facet_wrap(.(v)))),
+      function(v) fig(bquote(ggplot2::facet_wrap(facets = c("g", .(v))))),
+      function(v) fig(bquote(ggplot2::geom_smooth(method = "lm", formula = .(paste("y ~", v))))),
+      function(v) bquote(cardx::ard_survival_survfit(df[-2], y = .(sprintf("survival::Surv(%s, z)", sub("x", "time", v, fixed = TRUE))), variables = "g", times = 1))),
+    glue = list(
+      function(v) bquote(scales::label_glue(.(v))("a")),
+      function(v) bquote(dplyr::summarise(df, dplyr::across(x, mean, .names = .(v)))),
+      function(v) bquote(cards::ard_summary(df, variables = .(v)))))
+  text <- c(name = name, code = paste0(name, "(x)"), glue = paste0("{", name, "('a')}"))
+  for (k in names(calls)) for (f in calls[[k]]) {
+    e <- f(text[[k]])
+    unlink(mark)
+    try(suppressWarnings(suppressMessages({
+      v <- eval(e)
+      if (inherits(v, "ggplot")) ggplot2::ggplotGrob(v)
+    })), silent = TRUE)
+    info <- .fig_deparse(e)
+    expect_true(file.exists(mark), info = info)
+    found <- unlist(lapply(.text_code_scan(e), function(r) lapply(r$expr, all.names)))
+    expect_true(name %in% found, info = info)
+  }
+})
+
+test_that("an argument that takes a function has its row in the list: a new one is not forgotten", {
+  takes <- function(type) length(type) == 1L && grepl("function|lambda|tilde", type)
+  gg <- .csv_read(system.file("fig", "gg_args.csv", package = "tflspec"), colClasses = "character", na.strings = "")
+  kinds <- c(layer = "geom_x", scale = "scale_x", facet = "facet_x")
+  need <- unlist(lapply(names(kinds), function(k) {
+    a <- gg$arg[gg$kind == k & vapply(gg$type, takes, NA)]
+    if (length(a)) paste(kinds[[k]], a)
+  }))
+  sch <- .schema_all(figure = FALSE)
+  need <- c(need, unlist(lapply(names(sch), function(f) {
+    a <- names(Filter(function(x) takes(x$type), sch[[f]]$args))
+    if (length(a)) paste(f, a)
+  })))
+  # looked at: a value or a layer's data, written as the code it is and read as that
+  seen <- c("data", "panel", "plot", "full", "rows", "n")
+  has <- vapply(strsplit(need, " ", fixed = TRUE), function(x) {
+    x[2L] %in% seen || x[2L] %in% .text_code_args(x[1L])$arg || "*" %in% .text_code_args(x[1L])$arg
+  }, NA)
+  expect_identical(unique(need[!has]), character())
+  t <- .text_code_table()
+  expect_setequal(unique(t$kind), c("name", "code", "glue", "bare", "none"))
+  expect_identical(anyDuplicated(t[c("fn", "arg")]), 0L)
+})
+
+test_that("reading the `geom:` card calls only a layer's function", {
+  skip_if_not_installed("ggplot2")
+  expect_null(.schema_ggplot_entry("base::date"))
+  expect_false(is.null(.schema_ggplot_entry("geom_area")))
+})

@@ -8,12 +8,20 @@
 #  kind `text`: the code as it would run, with its place.  It judges nothing.
 #
 #  inst/spec/text_code.csv is the list, one row a function (`fn`, `*` at its
-#  end for a family) and argument (`arg`, `list$*` for the entries of a list
-#  passed on), with its `kind`:
+#  end for a family) and argument (`arg`; `method.args$family` an entry of a
+#  list passed on, `method.args$*` any), with its `kind`:
 #
 #    name   a function's name, looked up and called: "median" is median()
 #    code   parsed as R and evaluated: a facet's "AVISIT", "~ AVISIT"
 #    glue   what stands in the braces is evaluated
+#    bare   a function written bare (labels: percent), as in a slot `name`; a
+#           quoted text stays a text there
+#    none   looked at: a word of the function's own
+#
+#  `plain`: the words, `|` between them, that the argument takes and that are
+#  no function (method: auto).
+#  R completes a shortened argument name (form = is formula =), so a name is
+#  matched by its beginning.
 #
 #  Braces are looked for in every text of a report, not only in the arguments
 #  of kind `glue`: cards puts a column's name in its messages, which cli
@@ -35,16 +43,32 @@
   .text_code_store$rows
 }
 
-# The kinds of a function's arguments: a named vector, arg -> kind.  The
-# function by its name alone (`pkg::` aside)
+# The arguments of a function that take code as a text: the rows of the table,
+# the function's own before its family's.  By its name alone (`pkg::` aside)
 .text_code_args <- function(fn) {
   t <- .text_code_table()
   fam <- endsWith(t$fn, "*")
   hit <- t$fn == fn | (fam & startsWith(fn, sub("[*]$", "", t$fn)))
-  # (a function's own row before its family's)
   t <- t[hit, , drop = FALSE][order(fam[hit]), , drop = FALSE]
-  t <- t[!duplicated(t$arg), , drop = FALSE]
-  stats::setNames(t$kind, t$arg)
+  t[!duplicated(t$arg), , drop = FALSE]
+}
+
+# The row for the argument `nm` (`under`: of the list argument `under`), or
+# NULL: its own, one it is the beginning of (not for an argument of the
+# function's `own`), else any (`*`)
+.text_code_arg <- function(t, nm, under = NULL, own = character()) {
+  arg <- t$arg
+  if (is.null(under)) {
+    t <- t[!grepl("$", arg, fixed = TRUE), , drop = FALSE]
+  } else {
+    t <- t[startsWith(arg, paste0(under, "$")), , drop = FALSE]
+    t$arg <- substring(t$arg, nchar(under) + 2L)
+  }
+  hit <- which(t$arg == nm)
+  if (!length(hit) && nzchar(nm) && !nm %in% own) hit <- which(startsWith(t$arg, nm))
+  if (!length(hit)) hit <- which(t$arg == "*")
+  if (!length(hit) || t$kind[hit[1L]] == "none") return(NULL)
+  list(kind = t$kind[hit[1L]], plain = t$plain[hit[1L]])
 }
 
 # base's functions that make a text of others: what they give is not known
@@ -89,10 +113,17 @@
     for (j in which(ch == "}")) {
       if (j < i + 3L) next
       e <- tryCatch(parse(text = paste(ch[(i + 1L):(j - 1L)], collapse = ""), keep.source = FALSE), error = function(e) NULL)
-      if (length(e) && any(vapply(e, is.call, NA))) out <- c(out, as.list(e))
+      if (any(vapply(as.list(e), .text_calls_any, NA))) out <- c(out, as.list(e))
     }
   }
   unique(out)
+}
+
+# Whether an expression calls anything: braces and brackets alone, as in
+# `{{col}}`, do not
+.text_calls_any <- function(e) {
+  if (!is.call(e)) return(FALSE)
+  !.text_head(e) %in% c("{", "(") || any(vapply(as.list(e)[-1L], .text_calls_any, NA))
 }
 
 # A text made when the program runs that may hold braces: a piece of it opens
@@ -106,21 +137,32 @@
   any(nchar(gsub("[^{]", "", s)) != nchar(gsub("[^}]", "", s)))
 }
 
-# The arguments of a call by name: those given by position as its function
-# names them, where the package is installed
-.text_call_args <- function(e) {
-  a <- as.list(e)[-1L]
-  nm <- names(a) %||% rep("", length(a))
-  if (all(nzchar(nm))) return(a)
+# The function a call calls, where it is installed, or NULL
+.text_call_fun <- function(e) {
   h <- e[[1L]]
   pk <- if (is.call(h)) as.character(h[[2L]]) else c("ggplot2", "scales", "dplyr", "cards", "cardx", "ggsurvfit", "ggh4x")
   for (p in pk) {
     f <- tryCatch(getExportedValue(p, .text_head(e)), error = function(err) NULL)
-    if (!is.function(f)) next
-    m <- tryCatch(as.list(match.call(f, e, expand.dots = TRUE))[-1L], error = function(err) NULL)
-    if (length(m) == length(a)) return(m)
+    if (is.function(f)) return(f)
   }
-  a
+  NULL
+}
+
+# The names of the arguments of `f`, the function the call `e` calls: a
+# generic's data frame method's too (cards::ard_*)
+.text_own_args <- function(e, f) {
+  if (is.null(f)) return(character())
+  m <- tryCatch(utils::getS3method(.text_head(e), "data.frame", envir = environment(f)), error = function(err) NULL)
+  setdiff(union(names(formals(f)), if (is.function(m)) names(formals(m))), "...")
+}
+
+# The arguments of a call by name: those given by position as its function
+# `f` names them
+.text_call_args <- function(e, f) {
+  a <- as.list(e)[-1L]
+  if (is.null(f) || !length(a) || (!is.null(names(a)) && all(nzchar(names(a))))) return(a)
+  m <- tryCatch(as.list(match.call(f, e, expand.dots = TRUE))[-1L], error = function(err) NULL)
+  if (length(m) == length(a)) m else a
 }
 
 # The rows of one expression: list(at, text, expr | error), `at` the
@@ -137,10 +179,11 @@
     add(at, .fig_deparse(e), list(error = sprintf("%s: it is known only when the program runs", what)))
   }
   # a value in an argument of a kind
-  slot <- function(v, kind, at, package) {
-    if (missing(v) || is.null(v)) return(invisible())
+  slot <- function(v, row, at, package) {
+    if (missing(v) || is.null(v) || is.null(row)) return(invisible())
+    kind <- row$kind
     if (is.character(v)) {
-      for (s in v[!is.na(v)]) {
+      for (s in setdiff(v, c(NA, strsplit(row$plain %||% "", "|", fixed = TRUE)[[1L]]))) {
         if (kind == "name") add(at, s, .text_name_call(s, package))
         if (kind == "code") {
           r <- .text_parse(s)
@@ -151,19 +194,41 @@
       }
       return(invisible())
     }
-    if (is.name(v)) {
-      if (kind != "glue" && as.character(v) %in% made) run_time(at, v, "a value of the report's own in a function's place")
+    # (a function written bare; a name the report gives a value itself may
+    # hold a text)
+    if (is.name(v) || .text_head(v) %in% c("::", ":::")) {
+      if (is.name(v) && as.character(v) %in% made) {
+        if (kind %in% c("name", "code")) run_time(at, v, "a value of the report's own in a function's place")
+      } else if (kind %in% c("name", "bare") && !identical(v, quote(T)) && !identical(v, quote(F))) {
+        add(at, .fig_deparse(v), .text_name_call(.fig_deparse(v)))
+      }
       return(invisible())
     }
     if (!is.call(v)) return(invisible())
     h <- .text_head(v)
     if (h %in% c("c", "list", "if", "ifelse", "(", "{", "alist")) {
       a <- as.list(v)[-1L]
-      for (i in seq_along(a)) if (!(h %in% c("if", "ifelse") && i == 1L)) slot(a[[i]], kind, at, package)
-    } else if (h %in% .text_makers || (kind == "name" && !.text_gives_fn(h))) {
+      for (i in seq_along(a)) if (!(h %in% c("if", "ifelse") && i == 1L)) slot(a[[i]], row, at, package)
+    } else if (kind != "bare" && (h %in% .text_makers || (kind == "name" && !.text_gives_fn(h)))) {
       run_time(at, v, "a text made by a call")
     }
     invisible()
+  }
+  # the entries of a list in an argument, each by its name
+  entries <- function(v, t, under, at) {
+    if (!is.call(v) || !.text_head(v) %in% c("list", "c", "alist", "data.frame", "tribble", "tibble")) {
+      rows <- t[startsWith(t$arg, paste0(under, "$")), , drop = FALSE]
+      return(slot(v, list(kind = if ("name" %in% rows$kind) "name" else rows$kind[1L], plain = NA), at, NA_character_))
+    }
+    w <- as.list(v)[-1L]
+    # (tribble(~a, ~b, 1, 2): its columns by their heads)
+    if (.text_head(v) == "tribble") {
+      head <- vapply(w, function(x) .text_head(x) == "~" && length(x) == 2L, NA)
+      names(w) <- rep(vapply(w[head], function(x) as.character(x[[2L]])[1L], ""), length.out = length(w))
+      w <- w[!head]
+    }
+    nm <- names(w) %||% rep("", length(w))
+    for (i in seq_along(w)) slot(w[[i]], .text_code_arg(t, nm[i], under), c(at, if (nzchar(nm[i])) nm[i]), NA_character_)
   }
   walk <- function(e, at) {
     if (missing(e)) return(invisible())
@@ -177,19 +242,22 @@
     }
     if (!is.call(e)) return(invisible())
     if (.text_makes_braces(e)) run_time(at, e, "a text with braces made by a call")
-    kinds <- .text_code_args(.text_head(e))
-    a <- if (length(kinds)) .text_call_args(e) else as.list(e)[-1L]
+    t <- .text_code_args(.text_head(e))
+    f <- if (nrow(t)) .text_call_fun(e)
+    own <- .text_own_args(e, f)
+    a <- .text_call_args(e, f)
     nm <- names(a) %||% rep("", length(a))
     package <- if (is.character(a[["package"]])) a[["package"]] else NA_character_
     for (i in seq_along(a)) {
       v <- a[[i]]
       if (missing(v)) next
       to <- c(at, if (nzchar(nm[i])) nm[i])
-      k <- if (nm[i] %in% names(kinds)) kinds[[nm[i]]] else if ("*" %in% names(kinds)) kinds[["*"]]
-      if (!is.null(k)) slot(v, k, to, package)
-      # (a list passed on to another function: its entries)
-      sub <- kinds[paste0(nm[i], "$*")]
-      if (nzchar(nm[i]) && !is.na(sub)) slot(v, sub, to, package)
+      if (nrow(t)) slot(v, .text_code_arg(t, nm[i], own = own), to, package)
+      # (a list passed on to another function, or a table: its entries)
+      lists <- unique(sub("[$].*$", "", grep("$", t$arg, fixed = TRUE, value = TRUE)))
+      for (u in lists[nzchar(nm[i]) & (lists == nm[i] | (startsWith(lists, nm[i]) & !nm[i] %in% c(own, t$arg)))]) {
+        entries(v, t, u, to)
+      }
       walk(v, to)
     }
     if (is.call(e[[1L]])) walk(e[[1L]], at)
@@ -200,10 +268,12 @@
 }
 
 # Functions whose value, in a function's place, is a function (or a value
-# that is no text): written out, a formula, `pkg::name`, and ggplot2's and
-# scales' makers of one
+# that is no text): written out, a formula, `pkg::name`, ggplot2's and
+# scales' makers of one, a glm's families
 .text_gives_fn <- function(h) {
-  h %in% c("function", "~", "::", ":::", "labeller", "as_labeller", "waiver", "Negate", "Vectorize") ||
+  h %in% c("function", "~", "::", ":::", "labeller", "as_labeller", "waiver", "Negate", "Vectorize", "binomial",
+           "gaussian", "Gamma", "inverse.gaussian", "poisson", "quasi", "quasibinomial", "quasipoisson",
+           "negative.binomial") ||
     grepl("^(label|format|breaks|pal|transform)_|_(format|pal|trans)$", h)
 }
 
@@ -222,10 +292,14 @@
   unique(out)
 }
 
-# The rows of an analysis row's `args` (`name = value` pieces, as parsed): as
-# the call of its method
+# An analysis row's `args` (`name = value` pieces, as parsed) as the call of
+# its method: a function by its name, or an ARD method's keyword
 .text_method_call <- function(method, args) {
-  f <- if (is.character(method) && length(method) == 1L && !is.na(method)) sub("^.*:::?", "", method) else "ard_"
-  if (!startsWith(f, "ard_")) f <- paste0("ard_", f)
-  as.call(c(list(as.name(f)), args))
+  f <- if (is.character(method) && length(method) == 1L && !is.na(method)) method else "ard_"
+  if (!grepl("::", f, fixed = TRUE)) {
+    m <- tryCatch(tfl_ard_methods(), error = function(e) NULL)
+    f <- c(m$call[match(f, m$method)], f)
+    f <- f[!is.na(f)][1L]
+  }
+  as.call(c(list(as.name(sub("^.*:::?", "", f))), args))
 }
