@@ -4,13 +4,16 @@
 # `subjects_in`, no `population` and no `code` is kept to the subjects of the
 # report's subjects row `adsl_sub`, above it (spec 1-10-3-1 SR0237; every
 # way in sets it, .adata_subjects_in_default()).  A figure that names no
-# template of its own (only styles) says nothing of it where it is read, so
+# template of its own (only styles), or a table of its own R code, says nothing of it where it is read, so
 # tfl_check_spec() says it as a note: which row, whose subjects, and that
 # `subjects_in: none` gives every subject.  It goes when the key is written,
-# either way.  Not for tables, listings, nor a figure of a template.
+# either way.  Not for a table of analyses, a listing, nor a report of a template.
 
 .check_subjects_note_rows <- function(o, id, ro = o) {
-  if (!identical(o[["kind"]], "figure")) return(.check_rows())
+  # (a figure of its own, or a table of its own code -- no analyses: its data are read by its R or
+  # its cards, not by an analysis; a table of analyses and a listing say it elsewhere)
+  own_table <- identical(o[["kind"]], "table") && !length(Filter(is.list, ro[["ard"]][["analyses"]] %||% list()))
+  if (!identical(o[["kind"]], "figure") && !own_table) return(.check_rows())
   tn <- tryCatch(.tpl_spec_of(o)$name, error = function(e) NULL)
   if (!is.null(tn) && !all(grepl("^(page|style|standard)_", basename(.tpl_name_parts(tn))))) return(.check_rows())
   rows <- .data_rows(ro)
