@@ -365,7 +365,7 @@ test_that("options.yml: one form; a value it does not take is the classed stop",
   expect_identical(tfl_study_rounding(s), "r")
   f <- tfl_write_study_part(s, "options")
   expect_identical(basename(f), "options.yml")
-  expect_identical(readLines(f)[1L], tflspec:::.rounding_yaml("r"))
+  expect_identical(readLines(f)[1:2], c("spec_version: 3", tflspec:::.rounding_yaml("r")))
   expect_identical(tfl_study_rounding(tfl_read_study_spec(d)), "r")
   expect_identical(tfl_study_rounding(tfl_study_rounding(s, NULL)), tflspec:::.rounding_default())
   expect_error(tfl_study_rounding(list()), "tfl_read_study_spec")
