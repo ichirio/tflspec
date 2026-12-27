@@ -76,7 +76,7 @@ test_that("SR0237 the note is for a table of its own code too, not a table of an
   skip_if_not_installed("haven")
   d <- asd_study(c("  - {id: adsl_sub, from: ADSL, population: SAF}", "  - {id: adtte_sub, from: ADTTE}"))
   f <- file.path(d, "spec", "outputs", "F-1.yml")
-  writeLines(sub("kind: figure", "kind: table", readLines(f)), f)
+  writeLines(sub("style_figure", "style_table", sub("kind: figure", "kind: table", readLines(f))), f)
   r <- tfl_check_spec(d, adam = FALSE)
   expect_true(any(grepl("kept to the subjects", r$message, fixed = TRUE)))
 })
