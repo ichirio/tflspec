@@ -1670,18 +1670,50 @@ tfl_check_one_record <- function(data, what = "the parameter", id = "USUBJID") {
 # The data as they are when every one of `values` is a value of the variable `var` (a
 # level of its code list, or in the data), else a stop that names the ones there are: a
 # typing mistake (`responders: [CR, Pr]`) would count nobody without a word.  `arg`: the
-# report's argument the values come from.  `zero`: the values of a known scale; one of
-# them that nobody has counts 0, no stop, when the data have another of the scale (in a
-# small study nobody may have a CR).
+# report's argument the values come from.  `zero`: a known scale, the codes named by their
+# long names; one of them that nobody has counts 0, no stop, when the data have another of
+# the scale (in a small study nobody may have a CR).  Two things are not left unsaid then:
+# the data have a category of the scale spelled another way (Pr, " PR", Partial Response):
+# a stop that names both; the data have other values of no category (cPR, NON-CR/NON-PD): a
+# message that they are not counted.
 #   resp_sub |> tfl_check_values("AVALC", c("CR", "PR"), arg = "responders",
-#                                zero = c("CR", "PR", "SD", "PD", "NE"))
+#                                zero = c(CR = "Complete Response", PR = "Partial Response",
+#                                         SD = "Stable Disease", PD = "Progressive Disease",
+#                                         NE = "Not Evaluable"))
 tfl_check_values <- function(data, var, values, arg = "values", zero = character()) {
   x <- data[[var]]
   known <- if (is.factor(x)) levels(x) else sort(unique(x[!is.na(x) & nzchar(x)]))
   # (no value at all: no record, the table prints its sentence)
   if (!length(known) && all(is.na(x) | !nzchar(as.character(x)))) return(data)
   bad <- setdiff(values, known)
-  if (any(zero %in% as.character(x))) bad <- setdiff(bad, zero)
+  scale <- if (is.null(names(zero))) as.character(zero) else names(zero)
+  words <- if (is.null(names(zero))) character() else unname(zero)
+  seen <- as.character(x)
+  nobody <- intersect(bad, scale)
+  if (any(scale %in% seen)) bad <- setdiff(bad, scale)
+  if (length(nobody)) {
+    # a value of the data that is a category of the scale spelled another way: equal but for
+    # capitals and blanks, or the category's long name
+    key <- function(z) toupper(gsub("[[:space:]]+", "", z))
+    other <- setdiff(as.character(known), scale)
+    code <- vapply(other, function(v) {
+      hit <- scale[key(scale) == key(v) | key(words) == key(v)]
+      if (length(hit)) hit[1L] else NA_character_
+    }, "")
+    if (any(!is.na(code))) {
+      alike <- other[!is.na(code)]
+      stop(sprintf(paste0("`%s`: %s is not a value of %s, but the data have %s: a category spelled another way. ",
+                          "Mend the data to the one spelling (%s), or write the value as the data have it in `%s`. ",
+                          "Its values are %s."),
+                   arg, paste(nobody, collapse = ", "), var, paste0(alike, " (", code[!is.na(code)], ")", collapse = ", "),
+                   paste(scale, collapse = ", "), arg, paste(known, collapse = ", ")), call. = FALSE)
+    }
+    rest <- other[is.na(code)]
+    if (length(rest) && !length(bad)) {
+      message(sprintf("`%s`: %s has no record in %s and counts 0; the values %s are no category of %s and are not counted as responders. If they are, write them in `%s`.",
+                      arg, paste(nobody, collapse = ", "), var, paste(rest, collapse = ", "), paste(scale, collapse = ", "), arg))
+    }
+  }
   if (length(bad)) {
     stop(sprintf(paste0("`%s`: %s is not a value of %s; its values are %s. A value no subject has is named ",
                         "in the report's code list (codelists: %s)."),
