@@ -250,6 +250,8 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
                  methods = std$standards$ard_methods %||% .series_part("methods"))
   rows <- list(.check_rows(), key_rows, std$rows)
   if (study_wide) rows[[length(rows) + 1L]] <- .spec_key_type_study_rows(study$dir)
+  # (maps its readers do not close: a row each key, R/spec_keys.R .closed_maps())
+  if (study_wide) rows[[length(rows) + 1L]] <- .closed_maps_study_rows(study$dir)
   add <- function(...) rows[[length(rows) + 1L]] <<- .check_rows(...)
   one <- function(x) .ai_one_line(conditionMessage(x))
 
@@ -509,6 +511,8 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
     rows[[length(rows) + 1L]] <- .check_object_rows(ro, id, study_ds)
     # digits by a value of a variable the ARD does not group its rows by
     rows[[length(rows) + 1L]] <- .check_digit_key_rows(ro, id)
+    # plan_cells() keys that name nothing, and so make no cells (R/check_spec_static.R)
+    rows[[length(rows) + 1L]] <- .check_cell_key_rows(ro, id)
     # a denominator its calls split by a column besides the groups (K27)
     rows[[length(rows) + 1L]] <- .check_den_split_rows(ro, id)
     # a column header's N with no BIGN to take it from (R/check_spec_header_n.R)
@@ -636,6 +640,16 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
   # (and a condition's value that neither the data nor the code list has, R/check_spec_where_values.R)
   rows[[length(rows) + 1L]] <- .check_where_values_rows(study, adam, setdiff(ids, bad), outs, get_df = get_df)
   out <- do.call(rbind, rows)
+  # (a plan_cells() key the schema's check has said is a row's label: that line says more, the key's
+  # own check (R/check_spec_static.R) is left out)
+  lab <- grepl("is a row's label", out$message, fixed = TRUE)
+  if (any(lab)) {
+    key_of <- function(m, rx) ifelse(grepl(rx, m), sub(paste0(".*", rx, ".*"), "\\1", m), NA_character_)
+    said <- paste(out$output_id[lab], key_of(out$message[lab], "plan_cells: `([^`]*)` is a row's label"))
+    dup <- grepl("^plan_cells[(][)] names `", out$message) &
+      paste(out$output_id, key_of(out$message, "^plan_cells[(][)] names `([^`]*)`")) %in% said
+    out <- out[!dup, , drop = FALSE]
+  }
   out <- out[is.na(out$output_id) | out$output_id %in% ids, , drop = FALSE]
   if (isTRUE(build) && !is.null(study$dir)) {
     # the reports the checks pass: built, so that no row means it can be made

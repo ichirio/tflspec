@@ -279,10 +279,10 @@
 }
 
 # A figure style block as a style definition writes it (`figure_style:`,
-# spec/defaults.yml's form: settings, colors, markers as lists of records;
+# spec/defaults.yml's form: settings, colours, markers as lists of records;
 # R/fig_style.R .fig_style_study()) as what differs from tflspec's own (NULL:
 # none): the settings rows whose value differs (a row tflspec has no row of
-# too), and the colors and markers tables whole when they differ (a palette
+# too), and the colours and markers tables whole when they differ (a palette
 # is read by its name, a marker by its label: no row of them is filled in
 # from tflspec's own, as a settings row is, R/fig_style.R .fs_fill()).
 # style_figure holds tflspec's own, so a figure on it differs in none

@@ -107,7 +107,7 @@ test_that("SR0726 a series figure template reads its chain's figure_style:", {
   writeLines(c("name: km_cards", "extends: f_km", "figure_style:", "  settings:",
                "    - {key: base_size, value: \"14\", note: \"\"}"),
              file.path(root, "tflspec_v1", "templates", "km_cards.yml"))
-  writeLines(c("name: km_red", "extends: f_km_fn", "figure_style:", "  colors:",
+  writeLines(c("name: km_red", "extends: f_km_fn", "figure_style:", "  colours:",
                "    - {palette: treatment, colour: red}"),
              file.path(root, "tflspec_v1", "templates", "km_red.yml"))
   withr::local_options(tflspec.series_dir = normalizePath(root, winslash = "/"))
@@ -143,7 +143,7 @@ test_that("SR0726 a series figure template reads its chain's figure_style:", {
   ccode <- tfl_content_code(cards)
   expect_identical(sum(grepl("^tfl_settings", ccode)), 1L)
   expect_false(any(grepl("data.frame(", ccode, fixed = TRUE)))
-  # a colors table that differs stays whole (a palette is read by its name)
+  # a colours table that differs stays whole (a palette is read by its name)
   o2 <- tfl_template_resolve(rep("km_red"), study = list(settings = list()))
   c2 <- tfl_content_code(o2)
   expect_true(any(grepl("^tfl_palettes <- list[(]", c2)))
