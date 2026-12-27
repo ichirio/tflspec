@@ -55,3 +55,60 @@ test_that("SR1539 the message names the lost variables, and the replacing stays 
   o <- tfl_read_output(file.path(d, "spec", "outputs", "T-1.yml"))
   expect_identical(as.character(unclass(tflspec:::.tpl_args_placed(o$template)$args$where)), "AVISIT == \"Week 4\"")
 })
+
+# every shipped template with a default condition (found here, so a new
+# template is covered): the (template, argument, default) triples
+wdr_defaults <- function(d) {
+  st <- tfl_read_study_spec(d)
+  tpls <- sub("[.]yml$", "", list.files(file.path(tfl_series_dir("tflspec_v1"), "templates"), "[.]yml$"))
+  out <- list()
+  for (t in tpls) {
+    dd <- tryCatch(suppressMessages(.tpl_defaults(paste0("tflspec_v1/", t), st)), error = function(e) NULL)
+    if (is.null(dd)) next
+    for (p in dd$defs$name[dd$defs$input %in% "condition"]) {
+      txt <- .dropped_cond_text(dd$defaults[[p]])
+      v <- if (!is.null(txt)) .where_cols_vars(txt)
+      if (length(v)) out[[length(out) + 1L]] <- list(template = t, param = p, default = txt, vars = v)
+    }
+  }
+  out
+}
+
+wdr_one <- function(d, template, param, value, id = "T-1") {
+  writeLines(c("spec_version: 3", paste("id:", id), "kind: table", "label: X", "template:",
+               paste0("  name: tflspec_v1/", template), paste0("  ", param, ": ", value)),
+             file.path(d, "spec", "outputs", paste0(id, ".yml")))
+  wdr_rows(d)
+}
+
+test_that("SR1539 the AE templates: a where that drops TRTEMFL is a warning (the case the row was made for)", {
+  skip_on_cran()
+  d <- wdr_study(withr::local_tempdir())
+  r <- wdr_one(d, "t_ae_sev_soc_pt", "where", "!r 'AESER == \"Y\"'")
+  expect_identical(nrow(r), 1L)
+  expect_match(r$message, "TRTEMFL == \"Y\"", fixed = TRUE)
+  expect_match(r$message, "`TRTEMFL`", fixed = TRUE)
+})
+
+test_that("SR1539 every shipped template with a default condition: a value that drops one of its variables is a warning, as R and as a map", {
+  skip_on_cran()
+  d <- wdr_study(withr::local_tempdir())
+  all <- wdr_defaults(d)
+  have <- vapply(all, function(a) paste(a$template, a$param), "")
+  # (the six known now: the AE tables and the grade shift; a new one is found by itself)
+  expect_true(all(c("t_ae_sev_soc_pt where", "t_ae_soc_pt where", "t_ae_ser_soc_pt where", "t_ae_disc_soc_pt where",
+                    "t_ae_related_soc_pt where", "t_lab_shift_grade where") %in% have))
+  for (a in all) {
+    # a value on a variable the default does not read: every variable of the default is dropped
+    other <- "ZZZVAR"
+    for (w in c(sprintf("!r '%s == \"Y\"'", other), sprintf("{%s: Y}", other))) {
+      r <- wdr_one(d, a$template, a$param, w)
+      expect_identical(nrow(r), 1L, info = paste(a$template, a$param, w))
+      expect_identical(r$level, "warning", info = paste(a$template, a$param, w))
+      expect_match(r$message, a$default, fixed = TRUE, info = paste(a$template, a$param, w))
+    }
+    # a value that reads all of them: none
+    keep <- sprintf("!r '%s'", paste(sprintf("%s == \"Y\"", a$vars), collapse = " & "))
+    expect_identical(nrow(wdr_one(d, a$template, a$param, keep)), 0L, info = paste(a$template, a$param, "all read"))
+  }
+})
