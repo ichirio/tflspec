@@ -1,3 +1,4 @@
+spec_version: 3
 # tflspec_v1/templates/page_standard.yml: the standard page on Letter paper.
 # The series' page styles (canon 12-14) are two, on Letter paper --
 # page_standard, page_small -- the page only (paper, orientation,

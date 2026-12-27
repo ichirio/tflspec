@@ -45,7 +45,7 @@ test_that("SR0310 SR0311 SR0876 the series tflspec_v1 holds table, listing and f
 
 test_that("SR0675 SR0676 SR0679 SR0681 SR0324 series.yml: its keys, a description a value, the code lists", {
   sy <- .series_read_yaml(file.path(v1_dir(), "series.yml"))
-  expect_setequal(names(sy), c("name", "package", "label", "released", "needs", "fixes",
+  expect_setequal(names(sy), c("spec_version", "name", "package", "label", "released", "needs", "fixes",
                                "values", "descriptions", "codelists"))
   expect_identical(sy$package, "tflspecv1")
   expect_setequal(names(sy$descriptions), names(sy$values))
