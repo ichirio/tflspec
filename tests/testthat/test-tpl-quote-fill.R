@@ -70,3 +70,22 @@ test_that("a backslash written before the quote by hand is printed as written, a
   withCallingHandlers(.tr_fill(tfl_r("f(\"{p}\")"), list(p = "a \"b\"")), tfl_hand_escape = function(m) got <<- c(got, "x"))
   expect_length(got, 0L)
 })
+
+test_that("a row's own R fields hold a value inside quotes as text: every column of kind r, from the table of kinds", {
+  keys <- .tr_row_r_keys()
+  expect_true(all(c("derive", "where", "args", "post", "code", "levels", "then", "add", "arrange") %in% keys))
+  expect_false("label" %in% keys)
+  for (v in c("Subject \"A\" group", "5\" or 6'", "C:\\dir")) {
+    for (k in intersect(keys, c("derive", "where", "args", "post", "code", "levels"))) {
+      row <- stats::setNames(list("f(\"{p}\", g('{p}'))"), k)
+      # (a row of an analysis, as the resolver fills it: in_rows)
+      out <- .tr_fill(row, list(p = v), in_rows = TRUE)[[k]]
+      e <- str2lang(as.character(unclass(out)))
+      expect_identical(e[[2L]], v, info = k)
+      expect_identical(e[[3L]][[2L]], v, info = k)
+    }
+  }
+  # (the template's own `derive`, outside rows, is a text maker: as written)
+  out <- .tr_fill(list(derive = "x \"{p}\""), list(p = "a\"b"))
+  expect_identical(out$derive, "x \"a\"b\"")
+})

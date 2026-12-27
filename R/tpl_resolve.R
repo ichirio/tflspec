@@ -443,7 +443,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   # `!unset` -- is no key.  A figure's data map is one such map, filled
   # whole: its `population: "{population}"` with no set is no set)
   fill_row <- function(r) {
-    r <- .tr_fill(r, env)
+    r <- .tr_fill(r, env, in_rows = TRUE)
     if (is.list(r)) r <- r[!vapply(r, function(v) is.null(v) || inherits(v, "tfl_unset"), NA)]
     .data_row_in(r)
   }
@@ -1778,7 +1778,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
     (!length(an) || !is.null(names(an)) && all(names(an) %in% c("per", "ids", "id_prefix")))
   if (per_map) it$analyses <- NULL else an <- NULL
   an <- .tr_fill(an, env, shadow)
-  f <- .tr_fill(it, env, shadow)
+  f <- .tr_fill(it, env, shadow, in_rows = TRUE)
   # (the item's `where:` the template's and the report's both wrote: added
   # with "and", as for a data row, SR1379)
   if ("where" %in% names(f)) f["where"] <- list(.where_join(f[["where"]]))
@@ -1986,6 +1986,13 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
 # The keys of a card, a data or an analysis row whose text is R
 .tr_r_keys <- c("where", "args", "add", "code", "then", "post", "arrange", "expr")
 
+# The keys of a data or analysis row whose text is R: each column of kind `r` in
+# the table of the fields' kinds (.ard_field_kinds), not a list of names
+.tr_row_r_keys <- function() {
+  k <- .ard_field_kinds[c("analyses", "analysis_data")]
+  unique(unlist(lapply(k, function(x) names(x)[x %in% "r"])))
+}
+
 # a value with its "{name}" spots filled in; `r`: the text is R (a `!r`, the value of an R key)
 .tr_fill <- function(x, env, shadow = character(), r = FALSE, in_rows = FALSE) {
   if (is.null(x) || inherits(x, "tfl_unset")) return(x)
@@ -2016,7 +2023,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
     for (k in names(x)) {
       # (the keys whose text is R, a data or analysis row's `derive` among them; a
       # template's own `derive` is a text maker, not R)
-      rk <- if (identical(k, "derive")) in_rows else r || k %in% .tr_r_keys
+      rk <- if (in_rows) r || k %in% c(.tr_r_keys, .tr_row_r_keys()) else if (identical(k, "derive")) FALSE else r || k %in% .tr_r_keys
       v <- .tr_fill(x[[k]], env, shadow, r = rk, in_rows = k %in% c("data", "analysis"))
       if (is.null(v)) out[[k]] <- NULL else out[[k]] <- v
     }
