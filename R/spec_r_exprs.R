@@ -44,14 +44,18 @@
 #'     step's `where`, `expr`, `code`, `args`), `figure` (the code a figure
 #'     card makes of an argument's text, `labels:`), `name` (a field that
 #'     names a function: a card, a value `{fn:, package:}`, an analysis'
-#'     `method`) or `unreadable` (a place or a file that could not be
-#'     read);
+#'     `method`), `text` (the code a text stands for where a function looks
+#'     it up, parses it or evaluates its braces: `fun: median` in
+#'     `stat_summary()` is `median()`, a facet's `AVISIT`, `"{f(x)}"` in any
+#'     text; `inst/spec/text_code.csv` lists the arguments) or `unreadable`
+#'     (a place or a file that could not be read);
 #'   * `text`: the expression's text (a `name` row: the function as
 #'     written);
 #'   * `expr`: a list column, the parsed expressions (a list: the
 #'     statements, or the field's pieces -- `args` and `derive` pieces by
 #'     `|`, `post` steps), never evaluated; `NULL` when it does not read;
-#'   * `error`: why `expr` is `NULL` (the parser's message), else `NA`;
+#'   * `error`: why `expr` is `NULL` (the parser's message; of a `text`
+#'     row, that the text is known only when the program runs), else `NA`;
 #'   * `package` (a `name` row: the function's package, `NA` when not
 #'     given) and `registered` (a `name` row: `TRUE` when the study's
 #'     series functions, the function dictionary or the ARD methods hold
@@ -218,6 +222,8 @@ tfl_spec_r_exprs <- function(spec, study = NULL) {
     at <- .r_exprs_place(lf$at)
     rows[[length(rows) + 1L]] <- .r_exprs_leaf_row(lf, id, at[1L], paste(at, collapse = "$"))
   }
+  # the texts a function makes code of (R/spec_r_exprs_text.R)
+  rows <- c(rows, .r_exprs_text_rows(x, id))
   # the fields that name a function
   seen <- character()
   for (nf in .r_exprs_named(x)) {
@@ -233,6 +239,68 @@ tfl_spec_r_exprs <- function(spec, study = NULL) {
       registered = .r_exprs_registered(name, package, nf$method, fns, methods))
   }
   do.call(rbind, rows)
+}
+
+# The rows of a report's texts that become code: in the calls its figure's
+# cards are written as, in its R, and the braces of every other text of it.
+# A text met twice at one place is once.
+.r_exprs_text_rows <- function(x, id) {
+  made <- .r_exprs_ids(x)
+  found <- list()
+  see <- function(at, rows) {
+    for (r in rows) {
+      r$at <- c(at, r$at)
+      found[[length(found) + 1L]] <<- r
+    }
+  }
+  scan <- function(v, at, in_fig = FALSE) {
+    if (is.character(v) && !inherits(v, "tfl_r")) {
+      for (s in as.character(unclass(v))) see(at, .text_code_scan(s))
+    }
+    if (inherits(v, "tfl_r") || !is.list(v)) return(invisible())
+    if (!in_fig && isTRUE(tryCatch(.fig_is_figure_fn(v$fn), error = function(e) FALSE))) {
+      # (one that cannot be written is a row already, .r_exprs_fig_leaves())
+      e <- tryCatch(suppressWarnings(.fig_item_lang(v)), error = function(e) NULL)
+      if (is.call(e)) see(c(at, "args"), .text_code_scan(e, made))
+      in_fig <- is.call(e)
+    }
+    nm <- names(v) %||% rep("", length(v))
+    fn <- vapply(v, function(e) if (is.list(e) && is.character(e$fn)) e$fn[1L] else "", "")
+    nm[!nzchar(nm)] <- ifelse(nzchar(fn), fn, as.character(seq_along(v)))[!nzchar(nm)]
+    for (i in seq_along(v)) scan(v[[i]], c(at, nm[i]), in_fig)
+    invisible()
+  }
+  for (k in names(x)) scan(x[[k]], k)
+  an <- c(if (is.list(x$ard)) x$ard$analyses, if (is.list(x$analysis) && is.null(names(x$analysis))) x$analysis)
+  ids <- vapply(an, function(e) as.character(unlist(if (is.list(e)) e$id) %||% NA)[1L], "")
+  for (lf in .r_exprs_leaves(x)) {
+    ex <- if (is.null(lf$error) && is.null(lf$lang)) .r_exprs_parse(lf$text, lf$kinds)
+    if (!is.list(ex)) next
+    mine <- union(made, .text_made_names(ex))
+    if ("args" %in% lf$kinds) {
+      k <- match(lf$at[length(lf$at) - 1L], ids)
+      ex <- list(.text_method_call(if (is.na(k)) NULL else an[[k]]$method, ex))
+    }
+    for (e in ex) see(lf$at, .text_code_scan(e, mine))
+  }
+  key <- vapply(found, function(r) paste(c(r$at[1L], r$text, r$error, vapply(r$expr, .fig_deparse, "")), collapse = "\r"), "")
+  lapply(found[!duplicated(key)], function(r) {
+    at <- .r_exprs_place(r$at)
+    .r_exprs_rows(id, at[1L], paste(at, collapse = "$"), "text", r$text, expr = r$expr, error = r$error %||% NA_character_)
+  })
+}
+
+# The names a report gives its own data, objects and content (`id`, `name`)
+.r_exprs_ids <- function(x) {
+  out <- character()
+  scan <- function(v) {
+    if (!is.list(v) || inherits(v, "tfl_r")) return(invisible())
+    for (k in intersect(c("id", "name"), names(v))) if (is.character(v[[k]])) out <<- c(out, v[[k]])
+    lapply(v, scan)
+    invisible()
+  }
+  scan(x[setdiff(names(x), "id")])
+  unique(out)
 }
 
 # A place as the report file writes it: the read report's `analysis:`

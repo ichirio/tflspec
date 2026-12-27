@@ -239,6 +239,8 @@
 .schema_ggplot_entry <- function(fn) {
   pkg <- if (grepl("::", fn, fixed = TRUE)) sub("::.*$", "", fn) else "ggplot2"
   nm <- sub("^.*::", "", fn)
+  # (it is called below to see its layer: only what is named as one)
+  if (!grepl("^(geom|stat|annotation)_[A-Za-z0-9._]+$", nm)) return(NULL)
   if (!requireNamespace(pkg, quietly = TRUE)) return(NULL)
   f <- tryCatch(getExportedValue(pkg, nm), error = function(e) NULL)
   if (!is.function(f)) return(NULL)
