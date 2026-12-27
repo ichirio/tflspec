@@ -944,12 +944,15 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
   d <- d[!duplicated(d[c("variable", "value")]), , drop = FALSE]
   lab <- if (is.null(d$label)) rep(NA_character_, nrow(d)) else as.character(d$label)
   lab[!is.na(lab) & !nzchar(trimws(lab))] <- NA
+  open <- if (is.null(d$open)) rep(NA, nrow(d)) else d$open
   lapply(split(seq_len(nrow(d)), factor(d$variable, levels = unique(d$variable))),
          function(i) {
            v <- as.character(d$value[i])
            l <- lab[i]
-           if (all(is.na(l))) return(v)
-           stats::setNames(ifelse(is.na(l), v, l), v)
+           out <- if (all(is.na(l))) v else stats::setNames(ifelse(is.na(l), v, l), v)
+           # (a list the report did not write, taken by the variable's name: SR1546)
+           if (all(open[i] %in% TRUE)) attr(out, "open") <- TRUE
+           out
          })
 }
 .codelist_memo <- new.env(parent = emptyenv())
@@ -1030,7 +1033,11 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
 # values, and a narrowed list is `intersect(cl_x, c(...))` (.narrow_expr()).
 .codelist_codes_only <- function(levels) {
   if (!length(levels)) return(levels)
-  lapply(levels, function(cl) if (is.null(names(cl))) cl else names(cl))
+  lapply(levels, function(cl) {
+    out <- if (is.null(names(cl))) cl else names(cl)
+    if (isTRUE(attr(cl, "open"))) attr(out, "open") <- TRUE
+    out
+  })
 }
 
 # An analysis row's `missing_under` with each level as its code: the level of
@@ -1562,6 +1569,10 @@ tfl_ard_spec_hash <- function(spec, output_id, dir = ".", codelists = NULL) {
     if (length(lv <- .codelist_codes_only(
       .codelist_levels(codelists, output_id, .ard_read_vars(.item_attach(spec, a))))))
       .fp_lines(lv, "codelists"),
+    # (the lists taken by a variable's name, not written by the report: strict
+    # or open changes the ARD, SR1546)
+    if (length(lv) && any(op <- vapply(lv, function(cl) isTRUE(attr(cl, "open")), NA)))
+      paste("open:", paste(names(lv)[op], collapse = ", ")),
     # (and their `under`, only when some value has one)
     if (length(un <- .codelist_under(codelists, output_id,
                                      .ard_read_vars(.item_attach(spec, a)))))

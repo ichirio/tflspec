@@ -1,0 +1,145 @@
+# The ARD program and the fingerprint of a report that reads a variable the
+# study has a list of in spec/defaults.yml (spec 2-3-11-4 to 2-3-11-6, 3-3-3):
+# the list is taken by the variable's name, unless the report defines the
+# variable itself.  Fictional data only: the package's adsl (Drug X = 1,
+# Control = 2; the data's own order Drug X, Control).
+
+scl_study <- function(lists = c("  TRT01A:", "    - {value: Control, label: Study Comparator}",
+                                 "    - {value: Drug X, label: Study Active}")) {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  d <- file.path(tempfile("scl"), "study")
+  dir.create(file.path(d, "adam"), recursive = TRUE)
+  haven::write_xpt(tflspec:::.ai_chr(tflspec::adsl), file.path(d, "adam", "adsl.xpt"))
+  suppressMessages(.test_study_init(d, adam = "adam", study_id = "SCL-1"))
+  copy_series_templates(d, series = "tflspec_v1")
+  if (length(lists)) writeLines(c("codelists:", lists), file.path(d, "spec", "defaults.yml"))
+  writeLines(c("outputs:", "  - id: T-1", "    kind: table", "    label: A report"), file.path(d, "spec", "toc.yml"))
+  d
+}
+
+scl_table <- function(d, levels = NULL, codelists = NULL) {
+  writeLines(c(
+    "spec_version: 3", "id: T-1", "kind: table", "label: Race by arm",
+    "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}",
+    "data:", paste0("  - {id: adsl_sub, from: ADSL, population: SAF", if (length(levels)) paste0(", levels: ", levels), "}"),
+    if (length(codelists)) c("codelists:", paste0("  ", codelists)),
+    "analysis:",
+    "  - {id: BIGN, method: cards::ard_tabulate, data: adsl_sub, variables: [TRT01A]}",
+    "  - {id: CAT, method: cards::ard_tabulate, data: adsl_sub, by: [TRT01A], variables: [RACE]}",
+    "content:",
+    "  - table_plan: {cols: TRT01A, rows: {group: variable}}",
+    "  - plan_cells: {categorical: '{n}'}"), file.path(d, "spec", "outputs", "T-1.yml"))
+}
+
+scl_levels <- function(d, var = "TRT01A", id = "T-1") {
+  old <- setwd(d)
+  on.exit(setwd(old), add = TRUE)
+  st <- tfl_read_study_spec(d)
+  ard <- suppressWarnings(suppressMessages(tfl_build_ard(st, d, output_id = id, save = FALSE)))
+  ard <- ard[ard$output_id %in% id, , drop = FALSE]
+  col <- if (var == "TRT01A") "group1_level" else "variable_level"
+  lv <- unique(unlist(lapply(ard[[col]][if (var == "TRT01A") TRUE else ard$variable %in% var], as.character)))
+  lv
+}
+
+scl_code <- function(d, id = "T-1") {
+  old <- setwd(d)
+  on.exit(setwd(old), add = TRUE)
+  st <- tfl_read_study_spec(d)
+  paste(suppressWarnings(tfl_ard_code(st, output_id = id, part = "data")), collapse = "\n")
+}
+
+scl_hash <- function(d, id = "T-1") {
+  old <- setwd(d)
+  on.exit(setwd(old), add = TRUE)
+  st <- tfl_read_study_spec(d)
+  x <- suppressWarnings(tflspec:::.ard_spec_of_output(tfl_read_outputs(d)[[id]], st))
+  tfl_ard_spec_hash(x$spec, id, d, x$codelists)
+}
+
+test_that("a study list orders the columns of a report that does not define them (SR1546)", {
+  d <- scl_study()
+  on.exit(unlink(dirname(d), recursive = TRUE))
+  scl_table(d)
+  expect_identical(scl_levels(d), c("Control", "Drug X"))
+})
+
+test_that("the ARD program writes the list and set_study_levels(), not set_levels()", {
+  d <- scl_study()
+  on.exit(unlink(dirname(d), recursive = TRUE))
+  scl_table(d)
+  code <- scl_code(d)
+  expect_match(code, "cl_trt01a <- c(", fixed = TRUE)
+  expect_match(code, "set_study_levels(TRT01A = cl_trt01a)", fixed = TRUE)
+  expect_false(grepl("set_levels(", code, fixed = TRUE))
+  expect_match(code, "spec/defaults.yml", fixed = TRUE)
+})
+
+test_that("a study with no list of that name keeps its program and its fingerprint", {
+  d <- scl_study(lists = character())
+  on.exit(unlink(dirname(d), recursive = TRUE))
+  scl_table(d)
+  code <- scl_code(d)
+  expect_false(grepl("set_study_levels", code, fixed = TRUE))
+  expect_false(grepl("cl_trt01a", code, fixed = TRUE))
+  expect_identical(scl_levels(d), c("Drug X", "Control"))
+  h0 <- scl_hash(d)
+  d2 <- scl_study(lists = c("  SOMETHING_ELSE:", "    - {value: a, label: A}"))
+  on.exit(unlink(dirname(d2), recursive = TRUE), add = TRUE)
+  scl_table(d2)
+  expect_identical(scl_hash(d2), h0)
+})
+
+test_that("a data row's levels: the report defines the variable: no study list is taken (SR1200)", {
+  d <- scl_study()
+  on.exit(unlink(dirname(d), recursive = TRUE))
+  scl_table(d, levels = "{TRT01A: [Drug X, Control]}")
+  expect_false(grepl("cl_trt01a", scl_code(d), fixed = TRUE))
+  expect_identical(scl_levels(d), c("Drug X", "Control"))
+})
+
+test_that("a value the list lacks does not stop the ARD: it comes after the listed ones", {
+  d <- scl_study(lists = c("  TRT01A:", "    - {value: Control, label: Study Comparator}"))
+  on.exit(unlink(dirname(d), recursive = TRUE))
+  scl_table(d)
+  expect_identical(scl_levels(d), c("Control", "Drug X"))
+  # a text variable of the report's rows too (races alphabetical after the listed one)
+  d2 <- scl_study(lists = c("  RACE:", "    - {value: WHITE, label: Study White}"))
+  on.exit(unlink(dirname(d2), recursive = TRUE), add = TRUE)
+  scl_table(d2)
+  expect_identical(scl_levels(d2, "RACE"), c("WHITE", "ASIAN", "BLACK OR AFRICAN AMERICAN", "OTHER"))
+})
+
+test_that("a listed arm with no subject is a column of N = 0", {
+  d <- scl_study(lists = c("  TRT01A:", "    - {value: Control, label: C}", "    - {value: Placebo, label: P}",
+                           "    - {value: Drug X, label: D}"))
+  on.exit(unlink(dirname(d), recursive = TRUE))
+  scl_table(d)
+  expect_identical(scl_levels(d), c("Control", "Placebo", "Drug X"))
+})
+
+test_that("a list with none of the data's values is not applied", {
+  d <- scl_study(lists = c("  TRT01A:", "    - {value: Alpha, label: A}", "    - {value: Beta, label: B}"))
+  on.exit(unlink(dirname(d), recursive = TRUE))
+  scl_table(d)
+  expect_identical(scl_levels(d), c("Drug X", "Control"))
+})
+
+test_that("the fingerprint follows the list's order and its open use, not its labels (SR1546)", {
+  d <- scl_study(); on.exit(unlink(dirname(d), recursive = TRUE))
+  scl_table(d)
+  h <- scl_hash(d)
+  dl <- scl_study(c("  TRT01A:", "    - {value: Control, label: Other words}", "    - {value: Drug X, label: Others}"))
+  on.exit(unlink(dirname(dl), recursive = TRUE), add = TRUE)
+  scl_table(dl)
+  expect_identical(scl_hash(dl), h)
+  do <- scl_study(c("  TRT01A:", "    - {value: Drug X, label: Study Active}", "    - {value: Control, label: Study Comparator}"))
+  on.exit(unlink(dirname(do), recursive = TRUE), add = TRUE)
+  scl_table(do)
+  expect_false(identical(scl_hash(do), h))
+  # the same list written as the report's own: the ARD is the same, the fingerprint is not
+  dr <- scl_study(); on.exit(unlink(dirname(dr), recursive = TRUE), add = TRUE)
+  scl_table(dr, codelists = c("TRT01A: {list: TRT01A}"))
+  expect_false(identical(scl_hash(dr), h))
+})
