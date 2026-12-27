@@ -4,13 +4,16 @@
 # template is filled from a param or a derive of that name (.tr_fill()).  One that
 # is neither is left as written, with no word: a typo prints in the table.  It is a
 # slot of the run when it is a token of the page and the study (`{PAGE}`,
-# `{STUDY_ID}`, the study's own tokens: upper case) or one of a column header's
-# (`{col}`, `{col1}`, `{n}`, `{n1}`: what plan_col_header() fills for each column).
+# `{STUDY_ID}`, the study's own tokens: upper case), one of a column header's (`{col}`, `{col1}`, `{n}`,
+# `{n1}`: what plan_col_header() fills for each column) or a cell's statistic (`{p}`, `{mean}`).
 # The names an `each:` or `pairs:` entry gives its items (`{item}`, `{index}`, the
 # keys of the items) and an analysis row's own `params:` are its own scope.
 
 # the names that are slots of the run, not params
-.tpl_slot_name <- function(nm) grepl("^[A-Z][A-Z0-9_]*$", nm) || grepl("^(col|n)[0-9]*$", nm)
+.tpl_slot_name <- function(nm, stats = character()) {
+  # (a cell's statistics: `{n} ({p})`, `{mean}`, `{p25}`)
+  grepl("^[A-Z][A-Z0-9_]*$", nm) || grepl("^(col|n)[0-9]*$", nm) || nm %in% stats
+}
 
 # the `{name}`s a text writes (a doubled brace is a brace, as .tr_text() reads it)
 .tpl_text_refs <- function(x) {
@@ -78,7 +81,8 @@
 .tpl_undefined <- function(y) {
   have <- c(names(y$params), names(y$derive))
   # (a card's `when:` has its own line, "not a param of the template")
-  hit <- Filter(function(r) !r$name %in% have && !.tpl_slot_name(r$name), .tpl_refs(y, skip = "when"))
+  stats <- tryCatch(as.character(tfl_ard_statistics()$statistic), error = function(e) character())
+  hit <- Filter(function(r) !r$name %in% have && !.tpl_slot_name(r$name, stats), .tpl_refs(y, skip = "when"))
   if (!length(hit)) return(data.frame(name = character(), at = character(), near = character()))
   d <- data.frame(name = vapply(hit, `[[`, "", "name"), at = vapply(hit, function(r) paste(r$at, collapse = ": "), ""),
                   stringsAsFactors = FALSE)

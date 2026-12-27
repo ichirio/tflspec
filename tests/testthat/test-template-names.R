@@ -67,7 +67,7 @@ test_that("the slots of the run, glue and each's own names stay as they are (SR1
   y <- tn_def(
     page = list(footer = list(`1` = list(left = "{STUDY_ID}", right = "Page {PAGE} of {TOTAL_PAGES}", center = "{BOOK_PAGE}"))),
     content = list(list(plan_col_header = list(header = list(list(text = "{col}"), list(text = "({n})"), list(text = "{col1} {n1}")))),
-                   list(plan_cells = list(text = "{{literal}} {by}"))),
+                   list(plan_cells = list(text = "{{literal}} {by} {n} ({p}%) {mean}"))),
     analysis = list(list(id = "HR", params = c("subgroup", "where"), post = "{subgroup}", where = "{where}")))
   y$derive$items <- list(each = "{by}", to = list(fn = "x", args = list(label = "{item}", w = "{width}")))
   expect_identical(nrow(tflspec:::.tpl_undefined(y)), 0L)
