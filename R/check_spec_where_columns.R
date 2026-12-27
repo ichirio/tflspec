@@ -62,6 +62,32 @@
   unique(c(base, .split_bar(r$add), .derive_names(c(r$derive, pd)), .join_names(r$join %||% NA)))
 }
 
+# The conditions a template's arguments carry that no data row or analysis
+# row holds as a condition (`blq`, which a step of the template makes a
+# derive of): each a candidate on the data the argument's choices name
+# (`vars(pc_sub)`), as the report's data row of that id is made
+.where_param_cands <- function(study, ids, outs, ad, have) {
+  cand <- list()
+  for (id in ids) {
+    t <- outs[[id]]$template
+    if (is.null(t) || !.is_tpl_spec(t) || !.tpl_is_file_name(t$name)) next
+    d <- tryCatch(.tpl_defaults(t$name, study), error = function(e) NULL)
+    if (is.null(d)) next
+    given <- tryCatch(.tpl_args_placed(t)$args, error = function(e) list())
+    df <- d$defs[d$defs$input %in% "condition" & grepl("^vars\\(.+\\)$", d$defs$choices %||% NA_character_), , drop = FALSE]
+    for (p in intersect(names(given), df$name)) {
+      txt <- .dropped_cond_text(given[[p]])
+      if (is.null(txt) || paste(id, txt) %in% have) next
+      did <- sub("^vars\\((.+)\\)$", "\\1", df$choices[df$name == p])
+      ds <- tryCatch(.adata_dataset(.adata_of(ad, id), did), error = function(e) NA_character_)
+      if (length(ds) != 1L || is.na(ds)) next
+      cand[[length(cand) + 1L]] <- list(output_id = id, tag = paste0("template `", p, "`"), where = txt,
+                                        dataset = ds, src = "param", row = did)
+    }
+  }
+  cand
+}
+
 .check_where_columns_rows <- function(study, adam, ids, outs, get_df = NULL) {
   if (is.null(adam) || isFALSE(adam) || is.null(study$dir) || !length(ids)) return(.check_rows())
   get_df <- get_df %||% .ne_na_reader(study, adam)
@@ -72,6 +98,7 @@
   an <- x$analyses
   cand <- .check_condition_cands(x, ids, study_rows = FALSE, conditions = TRUE)
   cand <- Filter(function(cd) cd$src %in% c("data", "analysis", "condition", "population", "record"), cand)
+  cand <- c(cand, .where_param_cands(study, ids, outs, ad, vapply(cand, function(cd) paste(cd$output_id, cd$where), "")))
   rows <- list(.check_rows())
   cols_of <- function(cd) {
     if (cd$src %in% c("population", "record")) {
@@ -82,14 +109,14 @@
     }
     if (is.na(cd$output_id)) return(NULL)
     adr <- .adata_of(ad, cd$output_id)
-    id <- if (identical(cd$src, "data")) cd$row else {
+    id <- if (cd$src %in% c("data", "param")) cd$row else {
       k <- match(paste(cd$output_id, cd$row), paste(an$output_id, an$analysis_id))
       dat <- if (is.na(k)) NA_character_ else .data_col(an)[k]
       if (is.na(dat)) cd$dataset else dat
     }
     # (a data row's own condition runs before its `add`, `derive`, `join` and `then`: the
     # columns of what it is made from; those the row brings or makes are let through too)
-    cols <- if (identical(cd$src, "data") && id %in% adr$data_id) .where_cols_row(x, adr, id, get_df) else .sby_columns(x, adr, id, get_df)
+    cols <- if (cd$src %in% c("data", "param") && id %in% adr$data_id) .where_cols_row(x, adr, id, get_df) else .sby_columns(x, adr, id, get_df)
     if (is.null(cols)) return(NULL)
     # (an analysis's own derive: its condition reads the columns after it)
     if (identical(cd$src, "analysis")) {
@@ -108,6 +135,8 @@
     # (what any step of the report writes: a word of its R is let through, it may make the column)
     own <- if (is.na(cd$output_id)) "" else {
       d <- .adata_of(ad, cd$output_id)
+      # (a template argument's condition: the steps of the data row it reads, not of the rows that use it)
+      if (identical(cd$src, "param")) d <- d[d$data_id %in% cd$row, , drop = FALSE]
       paste(unlist(d[intersect(c("add", "derive", "then", "code", "join", "keep"), names(d))]), collapse = "\n")
     }
     word <- function(v) grepl(paste0("(^|[^A-Za-z0-9._])", gsub(".", "[.]", v, fixed = TRUE), "([^A-Za-z0-9._]|$)"), own)

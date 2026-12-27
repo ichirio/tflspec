@@ -108,3 +108,67 @@ test_that("SR1542 SR1543 every bundled template, with the study's data: not one 
   expect_true(any(hit$output_id %in% "X-typo"))
   expect_true(all(hit$output_id %in% "X-typo"))
 })
+
+test_that("SR1542 the same error in subject_where, a used population of data.yml, f_rate_plot and t_ae_overview", {
+  wc_skip()
+  one <- function(d, near, pat = "is not a column of") {
+    r <- wc_rows(d, "K37")
+    expect_identical(nrow(r), 1L)
+    expect_match(r$message, near, fixed = TRUE)
+  }
+  put <- function(d, tpl, kind, lines, id = "T-1") {
+    writeLines(c("spec_version: 3", paste("id:", id), paste("kind:", kind), "label: X", "template:",
+                 paste0("  name: tflspec_v1/", tpl), "  population: SAF", "  from: ADAE", "  subject_from: ADSL",
+                 "  by: TRT01A", lines), file.path(d, "spec", "outputs", paste0(id, ".yml")))
+  }
+  ev <- c("  events:", "    - {id: ANY, label: Any, where: !r 'TRTEMFL == \"Y\"'}")
+  for (w in c("!r 'SAFFLX == \"Y\"'", "{SAFFLX: Y}")) {
+    d <- wc_study(withr::local_tempdir())
+    put(d, "t_event", "table", c(ev, paste0("  subject_where: ", w)))
+    one(d, "`SAFFLX` is not a column of ADSL")
+  }
+  d <- wc_study(withr::local_tempdir())
+  put(d, "f_rate_plot", "figure", c("  ref_group: Placebo", ev, "  where: !r 'AESERR == \"Y\"'"))
+  one(d, "`AESERR` is not a column of ADAE")
+  d <- wc_study(withr::local_tempdir())
+  put(d, "t_ae_overview", "table", "  where: {AESERR: Y}")
+  one(d, "`AESERR` is not a column of ADAE")
+  # a population of data.yml, once a report uses it (its `where` as a map as well as R)
+  for (w in c("{SAFFLX: Y}", "!r 'SAFFLX == \"Y\"'", "{SAFFL: Y}")) {
+    d <- wc_study(withr::local_tempdir())
+    f <- file.path(d, "spec", "data.yml")
+    l <- readLines(f)
+    if (!any(grepl("^populations:", l))) l <- c(l, "populations:")
+    l <- append(l, c("  - id: BADPOP", "    dataset: ADSL", paste0("    where: ", w), "    label: Bad"),
+                after = grep("^populations:", l))
+    writeLines(l, f)
+    put(d, "t_event", "table", ev)
+    s <- readLines(file.path(d, "spec", "outputs", "T-1.yml"))
+    writeLines(sub("population: SAF", "population: BADPOP", s, fixed = TRUE), file.path(d, "spec", "outputs", "T-1.yml"))
+    if (grepl("SAFFL:", w, fixed = TRUE)) expect_identical(nrow(wc_rows(d, "K37")), 0L) else one(d, "population BADPOP: `SAFFLX`")
+  }
+})
+
+test_that("SR1542 blq of t_pk_conc, a condition a step of the template makes a derive of, is read on its records", {
+  wc_skip()
+  for (w in c("!r 'BLQFLX == \"Y\"'", "{BLQFLX: Y}", "!r 'PARAMCD == \"Y\" & BLQFLX == \"Y\"'")) {
+    d <- withr::local_tempdir()
+    tplfig_study(d, c("adsl", "adlb"), "WC-2")
+    writeLines(c("spec_version: 3", "id: T-1", "kind: table", "label: X", "template:", "  name: tflspec_v1/t_pk_conc",
+                 "  population: SAF", "  from: ADLB", "  subject_from: ADSL", "  by: TRT01A",
+                 paste0("  blq: ", w)), file.path(d, "spec", "outputs", "T-1.yml"))
+    r <- wc_rows(d, "K37")
+    expect_identical(nrow(r), 1L, info = w)
+    expect_match(r$message, "`BLQFLX` is not a column of ADLB", fixed = TRUE, info = w)
+  }
+  # a column of the data, and one a step of the report's own pc_sub row makes: no error
+  for (extra in list(character(), c("data:", "  - id: pc_sub", "    then: !r 'dplyr::mutate(BLQFLX = \"Y\")'"))) {
+    d <- withr::local_tempdir()
+    tplfig_study(d, c("adsl", "adlb"), "WC-2")
+    writeLines(c("spec_version: 3", "id: T-1", "kind: table", "label: X", "template:", "  name: tflspec_v1/t_pk_conc",
+                 "  population: SAF", "  from: ADLB", "  subject_from: ADSL", "  by: TRT01A",
+                 paste0("  blq: ", if (length(extra)) "!r 'BLQFLX == \"Y\"'" else "!r 'PARAMCD == \"Y\"'"), extra),
+               file.path(d, "spec", "outputs", "T-1.yml"))
+    expect_identical(nrow(wc_rows(d, "K37")), 0L)
+  }
+})
