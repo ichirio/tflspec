@@ -203,6 +203,7 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
     }
     f <- file.path(to, rel)
     dir.create(dirname(f), recursive = TRUE, showWarnings = FALSE)
+    x <- .write_keep_forms(x, f)
     .write_utf8_lf(yaml::as.yaml(x, indent.mapping.sequence = TRUE, handlers = .yaml_out_handlers()), f)
     files <<- c(files, f)
   }
