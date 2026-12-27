@@ -1,0 +1,38 @@
+# glob	old (literal, pre-rename text)	new	note
+# ---- a4 page styles removed (canon 12-14): prose that listed four page styles
+*tflspec_v1/templates/page_*.yml	# The series' page styles (canon 12-07) are four -- standard_letter,\n# small_letter, standard_a4, small_a4 -- the page only (paper, orientation,	# The series' page styles (canon 12-14) are two, on Letter paper --\n# standard_letter, small_letter -- the page only (paper, orientation,	a4
+dev/adding-a-template.md	page styles `standard_letter`, `small_letter`, `standard_a4` and\n`small_a4` (every page value written,	page styles `standard_letter` and `small_letter` (Letter paper; a report\non A4 sets `paper_size` in its `page:`; every page value written,	a4
+R/series.R	#' page styles `standard_letter`, `small_letter`, `standard_a4`,\n#' `small_a4` and the looks	#' page styles `standard_letter`, `small_letter` and the looks	a4
+man/tfl_series_dir.Rd	page styles \code{standard_letter}, \code{small_letter}, \code{standard_a4},\n\code{small_a4} and the looks	page styles \code{standard_letter}, \code{small_letter} and the looks	a4
+R/series_look.R	its other page styles,\n#'   `small_letter`, `standard_a4`, `small_a4`, are left as they are)	its other page style,\n#'   `small_letter`, is left as it is)	a4
+man/tfl_series_look_from_sheets.Rd	its other page styles,\n\code{small_letter}, \code{standard_a4}, \code{small_a4}, are left as they are)	its other page style,\n\code{small_letter}, is left as it is)	a4
+R/spec_study.R	#' `small_letter`, `standard_a4`, `small_a4` and its looks	#' `small_letter` and its looks	a4
+man/tfl_styles.Rd	\code{small_letter}, \code{standard_a4}, \code{small_a4} and its looks	\code{small_letter} and its looks	a4
+vignettes/articles/series-templates.Rmd	7 pt text), `standard_a4` and `small_a4`. The	7 pt text), both on Letter paper (a report\non A4 sets `paper_size` in its `page:`). The	a4
+tests/testthat/test-series-files.R	the series' styles: four page styles and two looks	the series' styles: two page styles and two looks	a4
+tests/testthat/test-series-files.R	  expect_identical(st[["small_a4.yml"]]$page$rtf_page$paper_size, "A4")		a4: the A4 page style is gone
+tests/testthat/test-spec-setup.R	su_others <- c(su_pkg("small_a4"), su_pkg("small_letter"), su_pkg("standard_a4"))	su_others <- su_pkg("small_letter")	a4
+R/style_page.R	# small_letter, standard_a4 ...; copied by	# small_letter ...; copied by	a4
+inst/ai/tflspec-ai-user-manual.md	(`standard_letter.yml`, `small_letter.yml`,\n`standard_a4.yml`, `small_a4.yml`) and the look	(`standard_letter.yml`, `small_letter.yml`;\na report on A4 sets `paper_size` in its `page:`) and the look	a4
+R/srv_figure_page.R	a style that changes it says so in its name (small_a4).	a report on A4 sets it (paper_size) in its own page.	a4 UI text
+inst/i18n/strings/figure_page.csv	a style that changes it says so in its name (small_a4).","用紙はページのいちばん基本の設定です。用紙を変えるスタイルは、名前でそれを言ってください（small_a4）。"	a report on A4 sets it (paper_size) in its own page.","用紙はページのいちばん基本の設定です。A4 の帳票は、帳票のページで用紙（paper_size）を変えてください。"	a4 UI text
+# ---- a test matching a prefix of an old name (fixed = TRUE)
+tests/testthat/test-check-spec.R	expect_match(r$message, "standard_table", fixed = TRUE)	expect_match(r$message, "style_table", fixed = TRUE)	prefix
+tests/testthat/test-req-report-spec.R	expect_match(conditionMessage(e), "standard_table", fixed = TRUE)	expect_match(conditionMessage(e), "style_table", fixed = TRUE)	prefix
+tests/testthat/test-ai-templates.R	`tflspec_v1/km"	`tflspec_v1/f_km"	prefix (2 lines)
+# ---- a bare name that is the series template in this test (not the R registry / preset / function)
+tests/testthat/test-options-split.R	tfl_template_resolve(rep("km_simple"),	tfl_template_resolve(rep("f_km_fn"),	series
+tests/testthat/test-generated-fns-defined.R	  forest_hr = list("figure",	  f_forest_hr = list("figure",	series: one entry a bundled template
+tests/testthat/test-generated-fns-defined.R	  km_simple = list("figure",	  f_km_fn = list("figure",	series
+tests/testthat/test-every-param-yaml.R	  forest_hr = c("kind: figure",	  f_forest_hr = c("kind: figure",	series
+tests/testthat/test-every-param-yaml.R	  km_simple = c("kind: figure",	  f_km_fn = c("kind: figure",	series
+tests/testthat/test-template-e2e.R	local_test_series(parent.frame(), with = c("km_simple", "forest_hr"))	local_test_series(parent.frame(), with = c("f_km_fn", "f_forest_hr"))	series: tflspec_v1 template files
+tests/testthat/helper-series.R	  stopifnot(length(ok) == 6L, all(ok))	  stopifnot(length(ok) == 4L, all(ok))	a4: the styles are 4 files now
+tests/testthat/test-req-basic-d.R	"^standard.*[.]yml$"	"^(page|style)_.*[.]yml$"	the style files by their name pattern
+tests/testthat/test-no-name-branches.R	'(?<![[:alnum:]_.\\\\])"/?standard_[a-z_]*"',	'(?<![[:alnum:]_.\\\\])"/?(?:standard_[a-z_]*|page_standard|style_table|style_figure)"',	the detector of style-name literals: the new names counted as the old were
+tests/testthat/test-report-tokens.R	"header = header_standard"	"header = header_page_standard"	prefix
+tests/testthat/test-spec-report.R	"header = header_standard"	"header = header_page_standard"	prefix
+tests/testthat/test-styles.R	c("small_a4", "small_letter", "standard_a4", "standard_figure_style",\n                              "standard_letter", "standard_table_style"))	c("small_letter", "standard_letter",\n                              "standard_figure_style", "standard_table_style"))	sorted order of the new names; a4 gone
+tests/testthat/test-series-files.R	if (startsWith(nm, "tflspec_")) {	if (startsWith(nm, "t_")) {	the shipped templates by their prefix
+tests/testthat/test-tpl-required-defaults.R	req_resolve("km_simple",	req_resolve("f_km_fn",	series: pasted after tflspec_v1/ (#1253)
+tests/testthat/test-tpl-required-defaults.R	req_resolve("forest_hr",	req_resolve("f_forest_hr",	series: pasted after tflspec_v1/ (#1253)

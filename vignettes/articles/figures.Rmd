@@ -8,117 +8,31 @@ knitr::opts_template$set(code = list(comment = "", class.output = "r"))
 options(knitr.kable.NA = "")
 ```
 
-A figure is a **design**, kept as a YAML file: one ordered list of steps
-from ADaM to what is drawn (the plot's data, and the objects made from it:
-a Kaplan-Meier fit, summary statistics ...), the figure-wide settings, and
-the layers drawn, in order. `tfl_fig_design_code()` writes the ggplot2 script it stands for.
-The script depends on dplyr and ggplot2 (and ggsurvfit / patchwork where
-a layer needs them), not on tflspec: it is the program a study keeps, to
-read and finish by hand. It is written in the style of a study's other
-programs: it has two sections, `# ---- data ----` (one `|>` pipe an
-object) and `# ---- plot ----` (the palette, then one `+` chain into the
-figure).
+A figure is a report on one of the series' figure templates, with its
+arguments, as a table is. Its content is function calls (`content:`, one
+item a call: `ggplot`, `geom_line`, `scale_colour_tfl`, `labs` ...), and
+its program draws it with ggplot2 (and ggsurvfit / patchwork where an
+item needs them). The program depends on those packages, not on
+tflspec: it is the program a study keeps, to read and finish by hand.
 
 ```{r, message = FALSE}
 library(tflspec)
-adam <- tfl_example_adam()   # simulated ADaM: ADSL, ADTTE, ADRS, ADLB ...
 ```
 
-## Start from a template
+## A ggplot2 script as content
 
-`tfl_fig_templates()` lists the templates, each with its clinical
-category and the data it reads:
+`tfl_fig_content_from_r()` reads a ggplot2 script into a figure's
+content: each call of the plot an item, every other line the data part.
 
 ```{r}
-tp <- tfl_fig_templates()
-knitr::kable(head(tp[, c("template", "category", "data", "label")], 12))
-```
-
-```{r}
-design <- tfl_fig_template("km_risk_table", param = "OS", group = "TRT01P")
-tfl_check_fig_design(design, adam)   # 0 rows: the data has what it reads
-```
-
-## The design as YAML
-
-`tfl_write_fig_design()` writes one `.yml` a figure; `tfl_read_fig_design()`
-reads it back. It reads top to bottom as the figure is made:
-
-```{r, opts.label = "code"}
-yml <- tfl_write_fig_design(design, file.path(tempdir(), "F-14-2-1.yml"))
-cat(readLines(yml), sep = "\n")
-```
-
-- `data` steps: `read`, `join`, `param`, `flag`, `filter`, `derive`,
-  `time_unit`, `levels`, `rank`; the steps that make an object of their
-  own (`name`): `survfit`, `summary`, `summary_by`, `rate`, `count`,
-  `subset`, `ard_stats`; and `code`. A step after one of these changes
-  that object, in its pipe (a design written before 0.0.24.9074, with a
-  `stats:` list, reads as the one list);
-- `layers`: layers of the catalog (`tfl_fig_parts()` lists every piece
-  and field), any `geom` by name, a `call` to any function,
-  `layer_code`;
-- raw R inside a value is the `!r` tag (`tfl_fig_r()` in R).
-
-## The script
-
-```{r, opts.label = "code"}
-code <- tfl_fig_design_code(design, "F-14-2-1")
-cat(code, sep = "\n")
-```
-
-Run it where the datasets are (here, objects named as the datasets in
-lower case), and it draws and saves the figure:
-
-```{r, fig.width = 8, fig.height = 4.6, message = FALSE, warning = FALSE}
-env <- list2env(setNames(adam, tolower(names(adam))))
-old <- setwd(tempdir())
-eval(parse(text = code), envir = env)
-setwd(old)
-env$fig
-```
-
-## In a study's programs
-
-Three arguments fit the script into a study's other programs:
-
-- `setup = TRUE` takes the palette from the study's figure setup
-  (`tfl_colours()`, see *One look for the study* below) instead of
-  writing it in the script;
-- `save = FALSE` leaves out the PNG: a report program places the figure
-  itself;
-- `name` is what the figure is called (`"plot"`, for a report program
-  that hands it to rtfreporter).
-
-```{r, opts.label = "code"}
-code <- tfl_fig_design_code(design, "F-14-2-1", setup = TRUE, save = FALSE,
-                            name = "plot")
-cat(code[grep("tfl_colours|^plot <-|ggsave", code)], sep = "\n")   # no ggsave()
-```
-
-## When the design cannot say it
-
-What a template's fields cannot express is written **in the design**, not
-patched into the script afterwards:
-
-- a `code` step: R that reworks `df` or makes an object of its own;
-- a `layer_code` layer: R added to the plot `p`;
-- `plot.add`: calls written after the figure's settings (`theme()`,
-  `scale_*()`, `facet_*()`);
-- `!r` values: `labels: !r scales::label_percent()`.
-
-Written in the style of the script, with `|>`:
-
-```{r, opts.label = "code"}
-arms <- "df <- df |> mutate(TRT01P = factor(TRT01P, sort(unique(TRT01P))))"
-cutoff <- paste('p <- p + annotate("text", x = 1, y = 0.05,',
-                'label = "Data cut-off: 01JUN2026", hjust = 0, size = 3)')
-design$data <- append(design$data, list(list(step = "code", code = arms)),
-                      after = 3)   # after the read, param and flag steps
-design$layers <- c(design$layers,
-                   list(list(layer = "layer_code", code = cutoff)))
-code <- tfl_fig_design_code(design, "F-14-2-1")
-cat(code[grep("your code|TRT01P = factor|Data cut-off", code)], sep = "\n")
+code <- c(
+  'pd <- position_dodge(width = 0.3)',
+  'p <- ggplot(adlb_mean, aes(AVISITN, mean, colour = TRTA)) +',
+  '  geom_line(position = pd) +',
+  '  geom_errorbar(aes(ymin = mean - se, ymax = mean + se), width = 0.2, position = pd)',
+  'ggsave("f_lab_mean.png", p, width = 16, height = 10, units = "cm", dpi = 300)')
+x <- tfl_fig_content_from_r(code)
+vapply(x$content, function(it) it$fn, "")
 ```
 
 ## One look for the study
@@ -135,10 +49,10 @@ names(tfl_fig_style())
 
 A time on a figure's axis is converted with named constants, not with
 numbers in each program: `days_per_week`, `days_per_month` and
-`days_per_year`. AVAL is converted from each record's unit, AVALU (`DAYS`,
-`WEEKS`, `MONTHS` or `YEARS`; days when the data has no AVALU; a unit
-not one of them stops the program), with `case_when(AVALU == "MONTHS" ~
-days_per_month, ...)`; another time is in days:
+`days_per_year`. AVAL is converted from its unit, AVALU (`DAYS`,
+`WEEKS`, `MONTHS` or `YEARS`; days when the data has no AVALU), by the
+study helper `tte_time("months")`: one unit in the data, a unit not one of
+them or two units stop the program. Another time is in days:
 `mutate(TRTDURD = TRTDURD / days_per_week)`. The study's setup
 sets them; `tfl_fig_setup_code()` defines each one that is not defined
 yet, with the values of `tfl_time_unit_days()`.
@@ -147,29 +61,9 @@ yet, with the values of `tfl_time_unit_days()`.
 tfl_time_unit_days()
 ```
 
-## A forest plot from the figure's own ARD
+## The older figure forms
 
-The `forest_hr` template draws hazard ratios that are statistics of an
-ARD -- one Cox model of all subjects and one within each subgroup,
-made by cards / cardx -- rather than fitting the models in the figure
-program. `tfl_fig_template("forest_hr", subgroups = , comparison = )`
-gives the design, and `attr(design, "analyses")` the analyses the ARD
-needs (`tfl_fig_forest_analyses()`), ready for the ARD spec. Its text
-columns (N, the estimate and its interval) are a panel at the right of
-the plot.
-
-## Composed figures and ggplot2 versions
-
-A design may hold several plots (`plots:`) and a patchwork layout
-(`compose: {layout: km | box}`). `ggplot2_version: "3.5"` or `"4.0"`
-writes the script for that version (`tfl_fig_compat()` lists the
-differences), and `tfl_fig_calls()` lists the extension functions a
-`call` layer may name.
-
-## The older figure spec
-
-The sheet-based figure spec (`tfl_fig_spec()`, `tfl_fig_code()`) and the
-quick figures (`tfl_fig_km()`, `tfl_fig_waterfall()`, ...,
-`tfl_fig_catalog()`) remain while the development team decides between
-the two ([Discussion #63](https://github.com/ichirio/tflspec/discussions/63));
-new work should use the design.
+The sheet-based figure spec (`tfl_fig_spec()`, `tfl_fig_code()`), the
+quick figures, the Excel plot list, the designer's whole-script figure
+types and the figure designer are no longer in the package: the figure
+types they drew are series templates.

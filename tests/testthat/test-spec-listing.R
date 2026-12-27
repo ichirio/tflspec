@@ -3,7 +3,7 @@
 # the listing_spec() a workbook's listing makes.
 
 lst_out <- function() {
-  tfl_output("L-1", "listing", content = list(
+  spec_output("listing", "L-1", content = list(
     tfl_item("plan_listing", list(cols = list(
       tfl_call("listing_col", list(vars = "TRTA", width = 22, label = "Treatment")),
       tfl_call("listing_col", list(vars = "USUBJID", width = 14, label = "Subject",
@@ -31,7 +31,7 @@ test_that("a listing: the code, run, is the plan made directly, and listing_spec
   env <- new.env()
   env$adae <- ae
   eval(parse(text = c("library(rtfreporter)", tfl_content_code(out, data = "adae", pipe = "|>"))), env)
-  direct <- tfl_content_run(out, ae)
+  direct <- spec_content_run(out, ae)
   pages <- function(p) suppressMessages(rtfreporter::plan_apply(p))
   expect_identical(pages(env$plan), pages(direct))
   # what a workbook's listing made before: listing_spec() and as_rtftables()

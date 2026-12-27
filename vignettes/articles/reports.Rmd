@@ -119,9 +119,11 @@ tokens, so that one header serves every report:
   kind from the first letter, the number from the first digit, separators
   made dots); `tokens` rows `OUTPUT_KIND_TABLE` / `_LISTING` / `_FIGURE`
   give other words;
-- `{OUTPUT_TITLE}`, `{OUTPUT_POPULATION}`, `{OUTPUT_SECTION}`, `{STUDY_ID}`
+- `{OUTPUT_TITLE}`, `{OUTPUT_POPULATION}`, `{STUDY_ID}`
   -- blank unless the `tokens` sheet gives them (tflplanner writes them
-  from a TOC).
+  from a TOC);
+- `{OUTPUT_SECTION}` is an ordinary token, not made here: give its value in
+  the `tokens` sheet (a YAML report: its top-level `tokens:` or `tokens =`).
 
 A band line left with nothing but empty tokens (and brackets:
 `<{OUTPUT_POPULATION}>`) is not printed. `tfl_report_tokens()` shows the
@@ -211,7 +213,7 @@ footer, and a PK table that puts its run line under the table instead
 
 ```{r}
 ex <- system.file("extdata", "ard-spec", package = "tflspec")
-rs <- tfl_read_report_spec(file.path(ex, c("report.xlsx", "study.xlsx")))
+rs <- tfl_read_table_spec(file.path(ex, c("report.xlsx", "study.xlsx")))
 rs$report[, c("output_id", "type", "file", "page_footer", "note")]
 ```
 
@@ -244,6 +246,4 @@ attr(sp, "datasets")
 
 The kind of each report comes from its id (`T-`, `L-`, `F-`) when the TOC
 does not say it; a heading row ("14.1 Demographics") is each report's
-section. Write the result with `tfl_write_specs("spec/report.xlsx",
-report = sp)` (or `tfl_write_report_spec()`), and open it in Excel or in
-tflplanner.
+section. Open the result in tflplanner.

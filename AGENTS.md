@@ -8,7 +8,8 @@ into R programs that use rtfreporter. Its exports start with `tfl_`.
 
 | What | Where |
 |------|-------|
-| The code | `R/` (templates: `R/tpl_*.R`; the registry: `R/tpl_registry.R`) |
+| The code | `R/` (`R/tpl_*.R` read, resolve and run templates) |
+| The templates | `inst/series/tflspec_v1/templates/<name>.yml` (YAML only; the old R registry templates are in `attic/`, not built) |
 | Tests | `tests/testthat/` |
 | Help pages | `man/` (made by `devtools::document()`; commit them) |
 | Sample data | `data/` (`adsl`, `adae`, `adlb` ...: fictional) |
@@ -18,7 +19,16 @@ into R programs that use rtfreporter. Its exports start with `tfl_`.
 ## Read these first
 
 - Workflow, checks and rules for a pull request: `CONTRIBUTING.md`.
-- Adding a template, step by step: `dev/adding-a-template.md`.
+- Writing a series or a template: `vignettes/articles/series-authoring.Rmd`.
+- Adding a template to tflspec_v1 itself (copies, tests, the app): `dev/adding-a-template.md`.
+
+Write a template's content with plan cards. Use an R function only for
+something complex that cards cannot do yet. In `tflspec_v1`, a function that
+builds content is a sample, for figures only, and it has a card version of
+the same purpose: `f_km_fn`, `sample_km_fn` and `sample_km_hybrid` are samples;
+use `f_km`. `sample_dm_rows` and `sample_shift_fn` add an analysis function (an
+own statistic); use `t_summary` and `t_shift`. Never build a table's content
+with a function.
 - The git steps (fork, update `main`, rebase): the last section of this file.
 
 ## The three packages
@@ -28,14 +38,35 @@ into R programs that use rtfreporter. Its exports start with `tfl_`.
 - The SPEC mirrors rtfreporter's API and has no shapes of its own. A change of
   shape starts in rtfreporter.
 
+## How an AI agent works here (Copilot, Claude and others)
+
+The main chat belongs to the developer.  Keep it free for talking with them,
+and hand the work to subagents.
+
+- **The main agent coordinates.**  It plans, briefs subagents, reads their
+  results, checks them, and reports to the developer.  It does not spend the
+  main chat on long edits, test runs or searches.
+- **Subagents do the work**: code changes, tests, lint, searches, reviews.
+  In VS Code use subagents (`runSubagent`, or custom agents in
+  `.github/agents/`); in the Copilot app or Copilot CLI use background
+  sessions, each in its own worktree and branch.  Run independent tasks in
+  parallel; give each one its own branch, never two on one branch.
+- **Brief each subagent fully**: the goal, the repository, branch and files,
+  what "done" means (tests, lint), what it must not touch, and
+  where to write its report.  A subagent sees only its brief.
+- **Report briefly**: what was done, what is left, and the questions.  The
+  developer decides design questions and anything that changes behaviour or
+  another person's area; the agent recommends but does not decide them.
+- Check a subagent's result before reporting it (read the diff, run the
+  tests it claims).  One small PR per task.
+
 ## Pull requests
 
 - Branch from `main` and open the pull request against `main`. (The
   maintainers work from `next`; a contributor's pull request does not.)
 - One change per pull request. Do not stack pull requests: do not branch from
   an open pull request's branch.
-- Do not change `Version:` in `DESCRIPTION`, `NEWS.md` or the version line of
-  the AI manuals.
+- Do not change `Version:` in `DESCRIPTION` or `NEWS.md`.
 - When sheet columns, template arguments or the generated code change,
   tflplanner may need a follow-up (a new column needs a translation there).
   Say so in the pull request. The maintainers run tflplanner's tests.
@@ -52,9 +83,9 @@ from the merged PRs at release.  For example:
 ```markdown
 ## User-visible change (for NEWS)
 
-- `tfl_tpl()`'s `ae_pt_freq` takes `min_pct`: a preferred term with less than
-  that percent of subjects in every arm is left out (`min_pct_in` says where
-  the percent must be met).
+- The template `t_hierarchy` takes `min_pct`: a row with less than that
+  percentage is left out (`min_pct_in` says where the percentage must be
+  met).
 
 Breaking: no
 ```

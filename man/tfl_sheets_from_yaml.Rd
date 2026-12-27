@@ -5,12 +5,25 @@
 \alias{tfl_sheets_from_spec}
 \title{The YAML spec as sheets}
 \usage{
-tfl_sheets_from_yaml(dir)
+tfl_sheets_from_yaml(dir, templates = c("sheet", "expand"))
 
-tfl_sheets_from_spec(study, outputs)
+tfl_sheets_from_spec(study, outputs, templates = c("sheet", "expand"))
 }
 \arguments{
 \item{dir}{The study folder (or its \verb{spec/}).}
+
+\item{templates}{What a report written as a template SPEC becomes.
+\code{"sheet"} (the default): one row of the \code{templates} sheet (and its
+\code{template_rows}, and its \code{conditions} as rows of the ARD's
+\code{conditions} sheet with \code{analysis_id} blank), by the template's name
+and arguments, as \code{\link[=tfl_yaml_from_sheets]{tfl_yaml_from_sheets()}} reads them back (an
+argument the cells cannot hold, and the report's own data rows,
+analysis and cards, as YAML: \code{template_maps}); the report's page parts,
+codelists and report row are the other sheets' as for any report. Nothing is expanded; a
+report is written out as its items only by \code{\link[=tfl_template_to_spec]{tfl_template_to_spec()}},
+called on purpose.  \code{"expand"}: the report is expanded first
+(\code{\link[=tfl_template_to_spec]{tfl_template_to_spec()}}) and its items are on the table and ARD
+sheets, for what is made from the items (the ARD, the preview).}
 
 \item{study}{The study's spec, as \code{\link[=tfl_read_study_spec]{tfl_read_study_spec()}} reads it.}
 
@@ -18,29 +31,48 @@ tfl_sheets_from_spec(study, outputs)
 \code{tfl_output} (as written, not resolved), named by id.}
 }
 \value{
-A list: \code{table} (the table and report sheets, with \code{study}),
+A list: \code{table} (the table and report sheets, with \code{study}: its
+key \code{rounding} the study's, \code{spec/options.yml} \verb{rounding:}, which
+\code{\link[=tfl_yaml_from_sheets]{tfl_yaml_from_sheets()}} writes back there),
 \code{planner} (the \verb{_tflplanner} sheet: the report list and the setup),
 \code{ard} (the ARD sheets), \code{listing} (\code{listings}, \code{listing_cols}),
 \code{figures} (a figure's design list, by id), \code{study} (study.yml's
-fields), \code{not_converted} (what the sheets cannot hold).
+fields), \code{templates} and \code{template_rows} (the template reports; with
+\code{templates = "expand"} both are empty), \code{template_maps} (\code{output_id},
+\code{param}: a template report's arguments the other cells cannot hold --
+a map, a list of maps such as \code{col_header}, an explicit \code{~} -- each
+one \code{template_rows} row whose \code{value} is the argument as YAML; and the
+report's own \verb{data:} rows, \verb{analysis:} and \verb{content:} cards, as the
+params \code{.data}, \code{.analysis} and \code{.content}, each its key's YAML),
+\code{study_codelists} (the study's code lists,
+\code{spec/defaults.yml} \verb{codelists:}: \code{name}, \code{value}, \code{label}, \code{order}, a
+code a row, \code{label} blank when the list has none), \code{study_options}
+(\code{tokens}: \code{spec/options.yml}'s company tokens, which the default
+rows show and \code{\link[=tfl_yaml_from_sheets]{tfl_yaml_from_sheets()}} keeps out of study.yml),
+\code{not_converted}
+(what the sheets cannot hold).
 }
 \description{
 \code{tfl_sheets_from_yaml()} reads a study's YAML spec and gives the sheets
 the workbooks held: for the app's grids and for the generators that
-still read sheets.  The study's defaults are the rows with a blank
-\code{output_id}, a pattern's the \verb{@<name>} rows, a report's its own rows (the
-files as written, not layered -- the sheets' readers layer them as they
-always did).  \code{tfl_sheets_from_spec()} does the same from a spec already
-read (or changed in memory, not written yet): \code{tfl_sheets_from_yaml(dir)}
-is \code{tfl_sheets_from_spec(tfl_read_study_spec(dir), tfl_read_outputs(dir))}.
-
-What a report extends: its row on the \code{report} sheet has a \code{pattern} cell
-(the first pattern, \verb{@<name>}), and an \code{extends} cell (\verb{a | b}, or \code{none})
-only when the chain is not \verb{[<pattern>, defaults]} as the \code{pattern} cell
-alone says it: \code{extends: none}, a pattern after the defaults, a pattern
-alone, two patterns.  \code{tfl_yaml_from_sheets()} reads the cell as the chain,
-in its order; an \code{extends} cell whose first pattern is not the \code{pattern}
-cell's is an error (one of the two was edited).
+still read sheets.  The sheets hold reports only: a report's rows are its
+own (the files as written, not layered -- the sheets' readers layer them
+as they always did), and the study's look (its copied series' \code{page_standard}
+page and \code{style_table} cards) is no row with a blank \code{output_id}: a
+look is edited per series, in that series' copy.  (The study's own tokens,
+\code{study.yml}'s \verb{tokens:}, are the \code{tokens} sheet's rows with a blank
+\code{output_id}.)  \code{tfl_sheets_from_spec()} does the same from a spec
+already read (or changed in memory, not written yet):
+\code{tfl_sheets_from_yaml(dir)} is
+\code{tfl_sheets_from_spec(tfl_read_study_spec(dir), tfl_read_outputs(dir))}.
+}
+\details{
+A report written as its own items names the styles of the study's series
+it is written on, its page and its look (\verb{<series>/page_standard | <series>/style_table}, several names by " | "): the
+\code{template} cell of its row on the \code{report} sheet, always filled, which
+\code{tfl_yaml_from_sheets()} writes back (a blank cell: its kind's style of
+the study's series).  A report on another template is a row of the
+\code{templates} sheet.
 }
 \examples{
 d <- system.file("extdata", "spec-yaml", package = "tflspec")

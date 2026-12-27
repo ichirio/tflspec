@@ -4,30 +4,38 @@
 \alias{tfl_report}
 \title{Build a report's RTF document from its definition}
 \usage{
-tfl_report(spec, output_id = NULL, content, study = NULL)
+tfl_report(spec, output_id = NULL, content, study = NULL, tokens = NULL)
 }
 \arguments{
-\item{spec}{A report definition (\code{\link[=tfl_read_report_spec]{tfl_read_report_spec()}}) narrowed to one
-report, or the path(s) to read it from; or a report of the YAML spec
+\item{spec}{A report definition (\code{\link[=tfl_read_table_spec]{tfl_read_table_spec()}}) narrowed to one
+report; or a report of the YAML spec
 (\code{\link[=tfl_output]{tfl_output()}}, resolved: \code{\link[=tfl_resolve_output]{tfl_resolve_output()}}), its \verb{page:} the
-calls -- \code{rtf_page}, \code{rtf_style} (an old \code{rtf_default_format}: its shared level), \code{rtf_document},
+calls -- \code{rtf_page}, \code{rtf_style}, \code{rtf_document},
 \code{rtf_tables} / \code{rtf_figures}, \code{rtf_titles}, \code{rtf_footnotes}, each its
-arguments, and the lines of \code{header}, \code{footer}, \code{titles}, \code{footnotes}
-and the \code{tokens}.}
+arguments, and the lines of \code{header}, \code{footer}, \code{titles} and \code{footnotes}
+(the report's \code{tokens} are its top-level \verb{tokens:}, not part of \verb{page:}).}
 
-\item{output_id}{The report, when \code{spec} is a path or still defines
-several.}
+\item{output_id}{The report, when \code{spec} still defines several.}
 
 \item{content}{The report's content: an \code{\link[rtfreporter:table_plan]{rtfreporter::table_plan()}} or \code{rtftable}
-pages for a table or listing, figures for a \code{type = figure} report.}
+pages for a table or listing, figures for a \code{type = figure} report.  A
+YAML report that places several objects (\verb{page: layout:}): its objects
+by name (\code{\link[=tfl_content_run]{tfl_content_run()}}), each the layout places checked before
+anything is rendered (class \code{tfl_page_layout}).}
 
 \item{study}{For a YAML report: the study (\code{\link[=tfl_read_study_spec]{tfl_read_study_spec()}}), for
 its program (the TOC's \code{program}, else \code{settings: program}, in
-\code{settings: program_dir}), and where the report's titles and footnotes
-print: \code{settings: titles_at} \code{header} (the running header, after the
-study's lines) or \code{titles} (above the table), \code{footnotes_at} \code{footer}
-(the running footer, before the study's lines) or \code{footnotes} (below
-the table); not set, above and below the table.}
+\code{settings: program_dir}).  A report's titles and footnotes print where
+they are written: \code{page: titles} above the table, \code{page: footnotes}
+below it, \code{page: header} / \code{page: footer} in the running header and
+footer (no setting moves them).}
+
+\item{tokens}{A named list of text, \code{list(OUTPUT_SECTION = "Demographics")}:
+tokens of a YAML report's own layer, the same layer as its top-level
+\verb{tokens:} (the two together are the report's tokens, over study.yml's
+and options.yml's).  A name in both the report's \verb{tokens:} and \verb{tokens =}
+stops, naming the token and the report.  For a YAML report
+(\code{\link[=tfl_output]{tfl_output()}}) only.}
 }
 \value{
 An \code{\link[rtfreporter:rtf_document]{rtfreporter::rtf_document()}}.
@@ -43,7 +51,7 @@ writes there; a path given to it wins.  A YAML report's file needs its
 \code{study}.
 }
 \details{
-\if{html}{\out{<div class="sourceCode r">}}\preformatted{spec <- tfl_read_report_spec(c("report.xlsx", "tables.xlsx"), output_id = id)
+\if{html}{\out{<div class="sourceCode r">}}\preformatted{spec <- tfl_read_table_spec(c("report.xlsx", "tables.xlsx"), output_id = id)
 plan <- ard |> normalize_ard() |> tfl_table_plan(spec)
 generate_rtfreport(tfl_report(spec, content = plan))   # to tfl_report_path(spec)
 }\if{html}{\out{</div>}}
@@ -55,5 +63,5 @@ The ARD functions and the plan are rtfreporter's:
 }
 
 \seealso{
-\code{\link[=tfl_read_report_spec]{tfl_read_report_spec()}}, \code{\link[=tfl_report_path]{tfl_report_path()}}
+\code{\link[=tfl_read_table_spec]{tfl_read_table_spec()}}, \code{\link[=tfl_report_path]{tfl_report_path()}}
 }

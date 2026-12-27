@@ -5,7 +5,7 @@ sp_fn <- tflspec:::.spec_part$fn
 sp_yaml <- function() {
   f <- tempfile(fileext = ".yml")
   writeLines(c(
-    "id: T-PK", "kind: table", "label: Concentrations",
+    "id: T-PK", "kind: table", "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}", "label: Concentrations",
     "data: {source: dataset, dataset: ADPC}",
     "content:",
     "  - table_plan:",
@@ -61,13 +61,13 @@ test_that("the run makes the part's plan from its object: its rows under the tab
   skip_if_not_installed("rtfreporter")
   skip_if_not(exists(sp_fn, envir = asNamespace("rtfreporter")), "rtfreporter without the parts verb")
   o <- tfl_read_output(sp_yaml())
-  p <- tfl_content_run(o, sp_data())
+  p <- spec_content_run(o, sp_data())
   t <- as.data.frame(rtfreporter::plan_apply(p, "table"))
   expect_identical(t$label[1:2], c("1001/37/F", "1002/63/F"))
   expect_true("Summary Statistics" %in% t$label)
   expect_identical(t[["4 hr"]][2], "BLQ")
   # its object missing
-  expect_error(tfl_content_run(o, list(data = sp_data()$data)), "no `ard` to make its rows from")
+  expect_error(spec_content_run(o, list(data = sp_data()$data)), "no `ard` to make its rows from")
 })
 
 test_that("a part's object: data's object, the ARD, the dataset in lower case; two parts of one name stop", {
@@ -92,15 +92,16 @@ test_that("in a study: tfl_run_output() builds a table of a listing and its summ
     haven::write_xpt(tflspec:::.ai_chr(getExportedValue("tflspec", x)),
                      file.path(d, "adam", paste0(x, ".xpt")))
   }
-  tfl_ai_study_init(d, adam = "adam", study_id = "SP-1")
+  .test_study_init(d, adam = "adam", study_id = "SP-1")
+  copy_series_templates(d, series = "tflspec_v1")
   keep <- "PARAMCD == \"ALT\" & AVISIT %in% c(\"BASELINE\", \"CYCLE 2 DAY 1\")"
-  o <- tfl_output(
-    "T-LB", "table", population = "SAF", label = "ALT by subject",
+  o <- tfl_set_report_set(spec_output("table",
+    "T-LB", label = "ALT by subject",
     data = list(source = "dataset", dataset = "ADLB", population = "SAF", where = tfl_r(keep)),
     ard = list(
       analysis_data = list(
-        list(id = "adsl_saf", from = "ADSL", population = "SAF"),
-        list(id = "adlb_alt", from = "ADLB", subjects = "adsl_saf", where = tfl_r(keep))),
+        list(id = "adsl_sub", from = "ADSL", population = "SAF"),
+        list(id = "adlb_alt", from = "ADLB", subjects_in = "adsl_sub", where = tfl_r(keep))),
       analyses = list(list(id = "ALT", method = "continuous", data = "adlb_alt",
                            by = "AVISIT", variables = "AVAL", statistics = "N | mean"))),
     content = list(
@@ -110,7 +111,7 @@ test_that("in a study: tfl_run_output() builds a table of a listing and its summ
       tfl_item(sp_fn, list(name = "summary", data = list(source = "ard"), content = list(
         tfl_item("normalize_ard", list()),
         tfl_item("table_plan", list(cols = "AVISIT", rows = list(block = tfl_r("~ \"Summary\"")))),
-        tfl_item("plan_cells", list(continuous = list(N = "{N:.0f}", Mean = "{mean:.2f}"))))))))
+        tfl_item("plan_cells", list(continuous = list(N = "{N:.0f}", Mean = "{mean:.2f}")))))))), "SAF")
   tfl_write_output(o, file.path(d, "spec", "outputs", "T-LB.yml"))
   f <- tfl_run_output("T-LB", dir = d)
   expect_true(file.exists(f))
@@ -137,7 +138,8 @@ test_that("a records table with a part goes to the workbook and back: content_mo
   d <- file.path(withr::local_tempdir(), "study")
   dir.create(file.path(d, "adam"), recursive = TRUE)
   haven::write_xpt(tflspec:::.ai_chr(tflspec::adsl), file.path(d, "adam", "adsl.xpt"))
-  tfl_ai_study_init(d, adam = "adam", study_id = "SP-2")
+  .test_study_init(d, adam = "adam", study_id = "SP-2")
+  copy_series_templates(d, series = "tflspec_v1")
   o <- tfl_read_output(sp_yaml())
   o$data$population <- "SAF"
   tfl_write_output(o, file.path(d, "spec", "outputs", "T-PK.yml"))
@@ -148,6 +150,7 @@ test_that("a records table with a part goes to the workbook and back: content_mo
   expect_match(more, paste0(sp_fn, ":"), fixed = TRUE)
   expect_identical(sh$planner$datasets[sh$planner$output_id %in% "T-PK"], "ADPC")
   out <- withr::local_tempdir()
+  copy_series_templates(out, series = "tflspec_v1")
   suppressMessages(tfl_yaml_from_sheets(sh, out))
   f <- list.files(out, "^T-PK[.]yml$", recursive = TRUE, full.names = TRUE)
   b <- tfl_read_output(f[1L])
@@ -169,11 +172,13 @@ test_that("tfl_data_code(): each object the table and its parts read, a dataset 
   for (x in c("adsl", "adlb")) {
     haven::write_xpt(tflspec:::.ai_chr(getExportedValue("tflspec", x)), file.path(d, "adam", paste0(x, ".xpt")))
   }
-  tfl_ai_study_init(d, adam = "adam", study_id = "SP-3")
+  .test_study_init(d, adam = "adam", study_id = "SP-3")
+  copy_init_series(d)
   st <- tfl_read_study_spec(d)
   keep <- "PARAMCD == \"ALT\""
-  o <- tfl_output("T-LB", "table", population = "SAF",
+  o <- spec_output("table", "T-LB",
     data = list(source = "dataset", dataset = "ADLB", population = "SAF", where = tfl_r(keep)),
+    ard = list(analysis_data = list(list(id = "adsl_sub", from = "ADSL", population = "SAF"))),
     content = list(
       tfl_item("table_plan", list(cols = "AVISIT", rows = list(subject = tfl_r("~ \"{USUBJID}\"")), value = "AVAL")),
       tfl_item(sp_fn, list(name = "summary", data = list(source = "ard"), content = list(
@@ -184,7 +189,8 @@ test_that("tfl_data_code(): each object the table and its parts read, a dataset 
   expect_named(code, c("data", "ard", "adlb"))
   expect_true(any(grepl("^data <- ", code$data)))
   expect_true(any(grepl("^adlb <- ", code$adlb)))
-  expect_true(any(grepl("subset(output_id == \"T-LB\")", code$ard, fixed = TRUE)))
+  # (the table's own ARD file, through the study helpers)
+  expect_true(any(grepl("read_ard(\"T-LB\")", code$ard, fixed = TRUE)))
   # the dataset read once: the part's code does not read ADLB again
   rd <- function(x) sum(grepl("read_xpt", x, fixed = TRUE))
   expect_identical(rd(code$adlb), 0L)
@@ -192,6 +198,31 @@ test_that("tfl_data_code(): each object the table and its parts read, a dataset 
   expect_named(tfl_data_code(o, st, ard = FALSE), c("data", "adlb"))
   # the study as its folder too
   expect_identical(tfl_data_code(o, d), code)
+})
+
+test_that("tfl_data_code() writes the report it is given, not its file: a new listing and an edited one", {
+  skip_if_not_installed("haven")
+  d <- ep_study(withr::local_tempdir())
+  st <- tfl_read_study_spec(d)
+  saved <- tfl_read_outputs(d)[["X-l_records"]]
+  code <- function(o) paste(unlist(tfl_data_code(o, st)), collapse = "\n")
+  before <- code(saved)
+  expect_match(before, "adae", fixed = TRUE)
+  # a report with no file yet: the same data (its own name aside)
+  new <- saved
+  new$id <- "L-NEW"
+  expect_identical(code(new), before)
+  # an edit not saved yet: its condition is in the code, the file as it was
+  edited <- saved
+  edited$template$where <- tfl_r("AESER == \"Y\"")
+  expect_no_match(before, "AESER", fixed = TRUE)
+  expect_match(code(edited), "AESER == \"Y\"", fixed = TRUE)
+  expect_identical(code(saved), before)
+  # ... and in the code of its content, and in its records
+  expect_match(paste(tfl_content_code(tfl_resolve_output(edited, st), study = st), collapse = "\n"),
+               "AESER == \"Y\"", fixed = TRUE)
+  recs <- tflspec:::.listing_data_of(tfl_resolve_output(edited, st), st, d)
+  expect_true(all(recs$AESER == "Y"))
 })
 
 test_that("the schema knows table_plan's value (a records table: the column the cells show)", {

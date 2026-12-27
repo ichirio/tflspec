@@ -4,9 +4,12 @@
 \alias{tflspec_code_options}
 \title{How the generated programs name folders and packages}
 \description{
-Two options make the code tflspec writes fit a study's setup file (such
-as tflplanner's \code{programs/study_setup.R}), which defines the study's
-folders as variables and attaches the packages every program uses.
+Three of the options the code makers read fit the code tflspec writes to a
+study's setup file (such as tflplanner's \code{programs/study_setup.R}), which
+defines the study's folders as variables and attaches the packages every
+program uses; they are described below.  A code context sets or unsets all
+the options marked "Context" in the table "All the options tflspec reads"
+at the end of this page, which lists every option with its default.
 }
 \details{
 \itemize{
@@ -21,15 +24,80 @@ in the program, the code of the spec it carries included (only the
 code: a string or a comment keeps what it says), and an ARD program
 does not write \code{library(cards)} itself.  A package not listed keeps
 its prefix (\verb{cardx::}).
+\item \code{tflspec.study_setup}: \code{TRUE} when the study's setup file sets the
+study-wide options and reads the study's input data -- today the
+rounding, \code{rtfreporter.rounding} and \code{cards.round_type}, the study's
+code lists by name (\code{study$codelists}) and its ADaM metadata
+(\code{study$adam_meta}), and the data catalog's datasets read when
+first used, in two environments: \code{study$adam_org} (as the file has
+them, with the \code{derive}) and \code{study$adam} (blanks as \code{NA}, and the
+levels of the code lists adam_meta maps to their variables unless
+study.yml's \code{settings: adam_levels} is \code{none}), and one object per dataset (\code{adsl}) that is its
+\code{study$adam}'s: the programs always read \code{study$adam},
+written by \code{\link[=tfl_study_setup_code]{tfl_study_setup_code()}} in the common section of
+\code{study_setup.R} (\code{\link[=tfl_setup_program]{tfl_setup_program()}}).  Its ARD section
+(\code{\link[=tfl_ard_code]{tfl_ard_code()}}) and page section (\code{\link[=tfl_report_setup_code]{tfl_report_setup_code()}}) then
+do not write the rounding again; their other options stay.  The
+ARD, listing and figure programs do not read the files: a dataset's
+line becomes its steps on the object (\code{adsl <- adsl |> order_levels(...)}),
+and none when it has no step.  A report's
+\code{plan_digits(rounding = )} that is the study's is left out of its
+program either way.  tflspec's own runs of a program (\code{\link[=tfl_build_ard]{tfl_build_ard()}}
+and the like) do not use the option: they read the files themselves,
+with the blanks as \code{NA} (\code{blank_as_na()}) and the levels of the code
+lists the study's ADaM metadata maps (\code{set_levels(SEX = adam_codes("CL.SEX"))}, after the program's own \code{study$adam_meta}), as
+\code{study$adam} has them.
 }
 
-Unset (the default), the code is as it has always been: literal paths
-and \verb{pkg::} on every call.  The functions that write code read them:
+Unset or \code{FALSE} (the default), the code is as it has always been:
+literal paths, \verb{pkg::} on every call, the rounding in each setup; a
+program reads each dataset itself, with \code{blank_as_na()} after its
+\code{derive} (a blank text value is \code{NA}, as in \code{study$adam}) and, for a YAML
+study under \code{settings: adam_levels: define_xml} (or \code{define_spec}), the levels of the code
+lists its ADaM metadata maps to the dataset's variables (the program
+writes the rows it uses as \code{study$adam_meta} first).  The functions that write code read them:
 \code{\link[=tfl_ard_code]{tfl_ard_code()}}, \code{\link[=tfl_build_ard]{tfl_build_ard()}}, \code{\link[=tfl_table_code]{tfl_table_code()}},
 \code{\link[=tfl_report_code]{tfl_report_code()}}, \code{\link[=tfl_report_setup_code]{tfl_report_setup_code()}}, \code{\link[=tfl_listing_code]{tfl_listing_code()}},
-\code{\link[=tfl_read_data_code]{tfl_read_data_code()}}, \code{\link[=tfl_fig_design_code]{tfl_fig_design_code()}} and
+\code{\link[=tfl_read_data_code]{tfl_read_data_code()}} and
 \code{\link[=tfl_fig_setup_code]{tfl_fig_setup_code()}}.
 }
+\section{All the options tflspec reads}{
+
+The table is the one list (\code{.tflspec_options} in the package source); a
+test keeps it, the code and this page in step.  "Context" marks the options
+the code makers set from their own arguments, and unset otherwise, while
+they write a program (a program's text never depends on what a session
+has set).  Nothing is read from an environment variable: the batch runner
+sets \code{R_LIBS} for the child R it starts and puts it back.\tabular{lcll}{
+   Option \tab Context \tab Default \tab What it is \cr
+   \code{tflspec.paths} \tab yes \tab unset: literal paths \tab Variables for the study's folders, so a path is written through one. \cr
+   \code{tflspec.attached} \tab yes \tab unset: \verb{pkg::} on every call \tab Packages the study's setup attaches; their calls lose the \verb{pkg::}. \cr
+   \code{tflspec.study_setup} \tab yes \tab unset (FALSE): each program sets and reads its own \tab The study's setup file sets the rounding and reads the data. \cr
+   \code{tflspec.series_dir} \tab yes \tab unset: no extra series folder \tab Folders searched for template series before the packages' and tflspec's own. \cr
+   \code{tflspec.series_packages} \tab  \tab unset: no company package \tab Company packages whose \code{inst/series} is searched; a package adds itself in \code{.onLoad()}. \cr
+   \code{tflspec.series_fns} \tab yes \tab unset: no series functions \tab The functions of a report's template series; set per report, read by \code{tfl_schema()}. \cr
+   \code{tflspec.series_env} \tab yes \tab unset: no series functions \tab The environment that holds those functions while a report's code runs in a session; set per report. \cr
+   \code{tflspec.fig_style} \tab yes \tab unset: the built-in figure style \tab The company's figure style (\code{tfl_read_fig_style()}). \cr
+   \code{tflspec.ard_methods} \tab yes \tab unset: the built-in ARD methods \tab The company's ARD methods, on top of the built-in ones. \cr
+   \code{tflspec.ard_statistics} \tab yes \tab unset: the built-in ARD statistics \tab The company's ARD statistics, on top of the built-in ones. \cr
+   \code{tflspec.ard_args} \tab yes \tab unset: the built-in argument catalog \tab The company's hints for ARD function arguments. \cr
+   \code{tflspec.ard_functions} \tab  \tab unset: the built-in function catalog \tab The company's rows of the ARD function catalog. \cr
+   \code{tflspec.ard_passed_args} \tab  \tab unset: the built-in passed-argument catalog \tab The company's rows of the passed-argument catalog. \cr
+   \code{tflspec.ard_model_args} \tab  \tab unset: the built-in model-argument catalog \tab The company's rows of the model-argument catalog. \cr
+   \code{tflspec.ard_sources} \tab  \tab unset: no source files recorded \tab The setup files an ARD is built with (written by the study's setup, read by \code{save_ard()}). \cr
+   \code{tflspec.ggplot2_version} \tab yes \tab unset: the installed ggplot2's major.minor \tab The ggplot2 version the figure code targets. \cr
+   \code{tflspec.outputs_dir} \tab yes \tab unset: \code{spec/outputs} \tab The folder of the report files, relative to the study folder (the AI drafts). \cr
+   \code{tflspec.fig_in_program} \tab  \tab unset (FALSE) \tab Internal: a figure's code is made as part of a program. \cr
+   \code{rtfreporter.ard_pipe} \tab yes \tab \verb{\|>} \tab The pipe the generated ARD code is written with (\verb{\%>\%}, \verb{\|>}, \code{rstudio}). \cr
+   \code{rtfreporter.font_size_half_points} \tab yes \tab 18 \tab The font size a figure's page size is measured in. \cr
+   \code{rtfreporter.font} \tab  \tab unset: rtfreporter's default font \tab The report font; the study's setup code sets it from the page sheet (\code{.page_options}). \cr
+   \code{rtfreporter.font_lang} \tab  \tab unset \tab The language of each font slot; the study's setup code sets it from the page sheet. \cr
+   \code{rtfreporter.rounding} \tab  \tab unset \tab The study's rounding; the study's setup code sets it. \cr
+   \code{cards.round_type} \tab  \tab unset \tab The rounding of cards; the study's setup code sets it. \cr
+   \code{tflplanner.run} \tab  \tab unset: a program always runs \tab Set by tflplanner for a run; the free-code section of a setup program runs once per run. \cr
+}
+}
+
 \examples{
 sp <- tfl_ard_spec(list(
   study = data.frame(key = "id", value = "USUBJID"),

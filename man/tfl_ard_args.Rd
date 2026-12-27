@@ -13,7 +13,12 @@ tfl_ard_args(call)
 A data frame, one row per argument (\code{...} left out, the
 arguments it passes on through \code{...} after its own): \code{arg}, \code{default},
 \code{required}, \code{kind}, \code{hint}, \code{choices}, \code{column}, \code{passed_to} (\code{""} for
-the function's own argument).
+the function's own argument), \code{input} (the GUI type, from \code{kind}:
+\code{pick} for a column, a choice, levels or a flag, \code{text} for a number
+or a text, \code{r} for code and a formula) and \code{tier} (the display
+attribute: \code{required} for an argument with no default, else the
+catalog's \code{tier} column -- \code{key} shown, \code{usual} or \code{other} folded;
+\code{usual} when it gives none).
 }
 \description{
 Read from the function's own \code{formals()} (its data frame method), so it
@@ -45,17 +50,25 @@ expression of the ARD's columns (a \code{post} step's \code{filter}, \code{expr}
 add up to 1), the levels \code{ard_pairwise(include =)} compares (a vector),
 the format of one statistic (\code{add_calculated_row(fmt_fun =)},
 \code{update_ard_fmt_fun(fmt_fun =)}: a whole number of decimals, \code{"xx.x"} /
-\code{"xx.x\%"}, or a function) and the value \code{replace_null_statistic(value =)}
-gives (one value).
+\code{"xx.x\%"}, or a function), the value \code{replace_null_statistic(value =)}
+gives (one value) and tidy_plus_plus()'s
+\code{tidy_post_fun} (a function), \code{group_by} (columns of the tidied table,
+\code{auto_group_by()} or NULL) and \code{group_labels} (labels by name).
 
 A company adds its own rows with \verb{options(tflspec.ard_args = <data frame>)}: \code{call} (or \code{*} for every function), \code{arg}, \code{kind}, \code{hint},
-\code{choices}; a row for the same call and argument wins, and a row for the
+\code{choices}, \code{tier}; a row for the same call and argument wins, and a row for the
 function wins over a \code{*} row.
 
 The arguments a function passes on through \code{...} to the function that
 does the work follow its own, with \code{passed_to} naming that function:
 \code{ard_regression(exponentiate = TRUE)} (hazard or odds ratios, to
-\code{broom.helpers::tidy_plus_plus()}), \code{ard_car_anova(type = "III")} (to
+\code{broom.helpers::tidy_plus_plus()}; so are \code{add_pairwise_contrasts = TRUE}
+with \code{contrasts_adjust = "none"}, each pair of arms compared by emmeans,
+\code{no_reference_row}, \code{add_estimate_to_reference_rows}, \code{emmeans_args},
+\code{term_labels}, \code{categorical_terms_pattern = "{level} vs {reference_level}"}, \code{quiet}, \code{strict},
+\code{relabel_poly}, \code{disambiguate_terms} / \code{disambiguate_sep}, \code{group_by} /
+\code{group_labels}, \code{tidy_post_fun}, \code{model_matrix_attr} and
+\code{instrumental_suffix}), \code{ard_car_anova(type = "III")} (to
 \code{car::Anova()}), \code{ard_stats_t_test(var.equal = TRUE)},
 \code{ard_stats_chisq_test(correct = FALSE)},
 \code{ard_stats_mantelhaen_test(exact = TRUE)} ... (to \code{stats}' tests),
@@ -64,7 +77,9 @@ does the work follow its own, with \code{passed_to} naming that function:
 \code{ard_effectsize_cohens_d(pooled_sd = FALSE)} (to \code{effectsize}),
 \code{ard_survival_survdiff(timefix = FALSE)} (to \code{survival::survdiff()}).  They
 are written in \code{args} like the function's own, and their values are
-checked by their kind.  The catalog is \code{inst/ard/passed_args.csv}
+checked by their kind.  A name neither the function nor the one it
+reaches has is said when the spec is read (\code{exponentaite = TRUE} would
+be ignored by broom's \code{tidy()} method of the model: log hazard ratios).  The catalog is \code{inst/ard/passed_args.csv}
 (\code{call}, \code{arg}, \code{passed_to}, \code{default}, \code{kind}, \code{hint}, \code{choices}); a
 company adds rows with \verb{options(tflspec.ard_passed_args = <data frame>)}.
 

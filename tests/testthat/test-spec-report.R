@@ -16,11 +16,11 @@ rp_sheets <- function() {
                         center = c("Demographics", "<{OUTPUT_POPULATION}>")),
     footnotes = data.frame(output_id = "T-1", line = "1", left = "SD = standard deviation."),
     tokens = data.frame(output_id = NA, name = "COMPANY", value = "Sample Pharma"),
-    study = data.frame(key = "program_dir", value = "programs/tfl"))
+    study = data.frame(key = c("program_dir", "output_path"), value = c("programs/tfl", "output/tfl")))
 }
 
 rp_output <- function() {
-  tfl_output("T-1", "table", page = list(
+  spec_output("table", "T-1", page = list(
     rtf_page = list(orientation = "portrait", margin_top_in = 1),
     rtf_style = list(font_size_half_points = 16L),
     rtf_document = list(font_table = list(list(name = "Arial"))),
@@ -31,14 +31,15 @@ rp_output <- function() {
     footer = list(`1` = list(left = "{PROGRAM}")),
     titles = list(`1` = list(center = "Demographics"),
                   `2` = list(center = "<{OUTPUT_POPULATION}>")),
-    footnotes = list(`1` = list(left = "SD = standard deviation.")),
-    tokens = list(COMPANY = "Sample Pharma")))
+    footnotes = list(`1` = list(left = "SD = standard deviation."))),
+    tokens = list(COMPANY = "Sample Pharma"))
 }
 
-rp_study <- function() {
-  structure(list(study = list(settings = list(program_dir = "programs/tfl",
-                                              program = "{output_id}.R"))),
-            class = "tfl_study_spec")
+# a study whose default configuration (rp) says no page: a report's page is its own
+rp_study <- function(page = list(), tokens = NULL, env = parent.frame()) {
+  series_study(page, tokens %||% list(),
+               settings = list(program_dir = "programs/tfl", program = "{output_id}.R", output_path = "output/tfl"), env = env,
+               study_id = NULL)
 }
 
 test_that("a report's page: writes the code its sheets write", {
@@ -82,16 +83,17 @@ test_that("page:'s calls check against their schema", {
 
 test_that("after the study's setup code, a YAML report says what its sheets say", {
   full <- rp_output()$page
-  study_keys <- c("rtf_page", "rtf_style", "rtf_document", "header", "footer", "tokens")
-  study <- rp_study()
-  study$defaults <- list(page = full[study_keys])
+  cfg <- list(rtf_page = full$rtf_page, rtf_style = full$rtf_style, rtf_document = full$rtf_document,
+              header = list(first = full$header), footer = list(first = full$footer))
+  study <- rp_study(page = cfg, tokens = list(COMPANY = "Sample Pharma"))
   study$patterns <- list()
-  o <- tfl_output("T-1", "table", extends = "defaults",
-                  page = full[setdiff(names(full), study_keys)])
+  o <- spec_output("table", "T-1",
+                  page = full[setdiff(names(full), c("rtf_page", "rtf_style", "rtf_document", "header",
+                                                     "footer"))])
   sheets <- tfl_report_code(rp_sheets(), "T-1", content = "plan", setup = TRUE)
   yaml <- tfl_report_code(o, content = "plan", setup = TRUE, study = study)
   expect_identical(yaml, sheets)
-  expect_true(any(grepl("header = study_header", yaml, fixed = TRUE)))
+  expect_true(any(grepl("header = header_page_standard", yaml, fixed = TRUE)))
   expect_error(tfl_report_code(tfl_resolve_output(o, study), setup = TRUE, study = study),
                "as read")
 })
@@ -121,6 +123,19 @@ test_that("the document says its RTF file: tfl_report_path()'s, in the run and i
   # generate_rtfreport(doc) writes there
   d <- withr::local_tempdir()
   withr::local_dir(d)
+  # (the folder is the caller's: tfl_run_output() and the report program make it)
+  dir.create(dirname(tfl_report_path(o, study = s)), recursive = TRUE, showWarnings = FALSE)
   expect_identical(suppressMessages(rtfreporter::generate_rtfreport(doc)), tfl_report_path(o, study = s))
   expect_true(file.exists(tfl_report_path(o, study = s)))
+})
+
+test_that("a study with no settings: output_path puts its RTFs in output/tfl; its program makes the folder (SR1373)", {
+  y <- system.file("extdata", "spec-yaml", package = "tflspec")
+  s <- tfl_read_study_spec(y)
+  o <- tfl_read_outputs(y)[["T-14-1-1"]]
+  s$study$settings$output_path <- NULL
+  expect_identical(tfl_report_path(o, study = s), file.path("output/tfl", "T-14-1-1.rtf"))
+  # a study that says where: its own folder, as before
+  s$study$settings$output_path <- "out/rtf"
+  expect_identical(tfl_report_path(o, study = s), file.path("out/rtf", "T-14-1-1.rtf"))
 })

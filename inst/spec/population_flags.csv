@@ -1,0 +1,12 @@
+flag,set_id,label,toc_words,order
+SAFFL,SAF,Safety Analysis Set,safety|safety population|safety set|safety analysis set|safety analysis population|saf,1
+ITTFL,ITT,Intention-to-Treat Set,intent-to-treat|intent to treat|intention-to-treat|intention to treat|itt|itt population|itt set,2
+FASFL,FAS,Full Analysis Set,full analysis set|full analysis population|fas,3
+PPROTFL,PPS,Per Protocol Set,per-protocol|per protocol|per-protocol set|per-protocol population|per protocol set|per protocol population|pp|pps,4
+RANDFL,RAND,Randomized Set,randomized|randomised|randomized set|randomized population|all randomized,5
+ENRLFL,ENRL,Enrolled Set,enrolled|enrolled set|enrolled population|all enrolled,6
+COMPLFL,COMPL,Completers Set,,7
+PPSFL,PPS,Per Protocol Set,,
+MITTFL,MITT,Modified Intention-to-Treat Set,,
+EFFFL,EFF,Efficacy Analysis Set,efficacy|efficacy population|efficacy set|efficacy analysis set,
+PKFL,PK,Pharmacokinetic Analysis Set,,

@@ -17,8 +17,8 @@ tflspec      specs -> objects and code (needs rtfreporter, cards at run time)
 rtfreporter  the RTF renderer; usable on its own
 ```
 
-Working with an AI assistant? Attach `tflspec_ai_manual()` (the manual of
-the version you have installed) to the chat session.
+Working with an AI assistant? The AI kit (its manual, `tflplanner::tflplanner_ai_manual()`,
+and the `tfl_ai_*()` functions) is in the tflplanner package.
 
 The examples use the package's oncology sample study, XYZ-ONC-01 (Drug X
 vs Control): simulated ADaM datasets `adsl`, `adex`, `adae`, `adlb`,
@@ -89,7 +89,7 @@ ICH E9 and the CDISC Analysis Results Standard call an analysis set:
 | T-14-2-2 | KM | cardx::ard_survival_survfit | ADTTE | ITT | | TRT01P | y = "survival::Surv(AVAL, 1 - CNSR)", times = c(6, 12) |
 
 ```r
-spec <- tfl_read_ard_spec("spec/ard_spec.xlsx")
+spec <- tfl_ard_spec(sheets)            # the sheets, a list of data frames
 cat(tfl_ard_code(spec), sep = "\n")     # the cards / cardx program
 ard  <- tfl_build_ard(spec)             # or run it: one study ARD
 ```
@@ -106,13 +106,10 @@ The table's roles and the rtfreporter plan verbs, one sheet a grain:
 `col_header`.
 
 ```r
-spec <- tfl_read_report_spec(c("report.xlsx", "tables.xlsx"), output_id = "DM")
+spec <- tfl_table_spec(sheets)          # the table and report sheets
 plan <- tfl_table_plan(normalize_ard(tfl_ard_for(ard, "DM")), spec)
 tfl_table_code(spec)                     # or the program: table_plan() |> plan_*()
 ```
-
-A plan written in code goes back to a workbook with `tfl_as_table_spec()`,
-which names what a sheet cannot carry and compares the RTF.
 
 ## Report spec
 
@@ -132,34 +129,22 @@ Two sheets keyed by `output_id`: `listings` (the dataset, `where`, `sort`,
 rows a page) and `listing_cols` (one row a printed column).
 
 ```r
-spec  <- tfl_read_listing_spec("spec/listing_figure_spec.xlsx")
+spec  <- tfl_listing_spec(listings, listing_cols)
 tfl_listing_code(spec, "L-16-2-7", datasets = catalog)   # the program
-pages <- tfl_listing(adae, spec, "L-16-2-7")             # or the pages
 ```
 
-`tfl_as_listing_spec()` writes a listing coded with rtfreporter back as a
-spec.
+## Figures
 
-## Figure design
-
-A figure is a YAML design -- its data steps, statistics and layers -- that
-`tfl_fig_design_code()` writes as a ggplot2 script depending only on dplyr
-and ggplot2 (+ ggsurvfit / patchwork). Start from one of 38 templates:
-
-```r
-d <- tfl_fig_template("km_risk_table", param = "OS", group = "TRT01P")
-tfl_check_fig_design(d, adam)
-cat(tfl_fig_design_code(d), sep = "\n")
-```
+A figure is a report on one of the series' figure templates, with its
+arguments; its content is function calls (`content:`), and its program
+draws it with ggplot2 (+ ggsurvfit / patchwork). A ggplot2 script becomes
+a figure's content with `tfl_fig_content_from_r()`.
 
 | KM with the number at risk | forest plot | mean by visit |
 |---|---|---|
 | ![A Kaplan-Meier plot by arm with the number at risk under the x axis](man/figures/quick_km_risk.png) | ![A forest plot of hazard ratios by subgroup with their intervals](man/figures/type_forest_hr.png) | ![Mean and standard error by visit, one line per arm, with n under the axis](man/figures/type_mean_se_n.png) |
 
 `tfl_fig_style()` holds every look-and-feel value of a study's figures.
-The older sheet-based figure spec and its quick figures (`tfl_fig_km()`,
-`tfl_fig_waterfall()`, ... `tfl_fig_catalog()`) remain while the
-development team decides between the two.
 
 ## CDISC ARS
 

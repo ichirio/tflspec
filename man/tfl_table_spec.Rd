@@ -31,7 +31,7 @@ tfl_table_spec(
 vector such as \code{c(rounding = "sas")}.}
 
 \item{report, page, header, footer, titles, footnotes, tokens}{The report sheets, as
-data frames with the columns \code{\link[=tfl_read_report_spec]{tfl_read_report_spec()}} describes.  \code{tables} may instead be a named list of the
+data frames with the columns \code{\link[=tfl_spec_columns]{tfl_spec_columns()}} lists.  \code{tables} may instead be a named list of the
 sheets, or an \code{tfl_table_spec} (returned as it is).}
 }
 \value{
@@ -69,8 +69,9 @@ written after it still wins.
 What is \strong{one for the whole study} by definition, as \code{key} / \code{value}
 rows.  Today that is \code{rounding} --- \code{r} (half to even) or \code{sas} (half
 away from zero), see \code{\link[rtfreporter:round_num]{rtfreporter::round_num()}} --- so that no two tables of one
-study can round differently.  Blank leaves it to
-\code{getOption("rtfreporter.rounding")}.
+study can round differently.  Blank is \code{r} (rtfreporter's own default, unless
+\code{getOption("rtfreporter.rounding")} says otherwise); \code{sas} is the choice for
+numbers that are compared with SAS output.
 }
 
 \section{One rule on the other sheets}{
@@ -125,7 +126,7 @@ frequency order (\code{\link[rtfreporter:plan_sort]{rtfreporter::plan_sort()}}'s
 \item{\code{sep}}{What joins several column keys into one column's name
 (\code{Placebo____n} by default; \verb{_} gives \code{Placebo_n}), the name the
 \code{columns} sheet refers to (\code{\link[rtfreporter:plan_columns]{rtfreporter::plan_columns()}}'s \code{sep}).}
-\item{\code{header_n}}{Which population a \code{col_header} text's \code{{n}} is,
+\item{\code{col_header_values}}{Which population a \code{col_header} text's \code{{n}} is,
 on pages split by a group value: \code{page} (each page's own --- the
 subjects with that lab test) or \code{table} (the analysis set, the
 ARD rows without the page key).  Several at once name their
@@ -190,7 +191,7 @@ The key \code{.stat_group} then names them in \code{cols} (\code{TRT01A | .stat_
 \item{\code{order}}{Number; the order the variables appear in
 (\code{plan_levels(variable = c("AGE", "SEX"))}: the values of the ARD's
 \code{variable} column; one not numbered comes after, in the ARD's order).}
-\item{\code{levels}}{The order of its values: \verb{Grade 0 | Grade 1 | Total};
+\item{\code{levels}}{The order of its values (the codes the ARD holds): \verb{Grade 0 | Grade 1 | Total};
 \code{F = Female | M = Male} gives each value its text too (a named order,
 \code{plan_levels(SEX = c(F = "Female", M = "Male"))}).}
 \item{\code{empty_levels}}{\code{show} (blank, the default) or \code{hide}: whether
@@ -327,7 +328,8 @@ One row per report, each column an argument of
 \code{cell_padding_top_twips}, \code{cell_padding_bottom_twips}, \code{cell_valign},
 \code{table_align}, \code{markup}, \code{blank_row_normalize}, and the rules of one
 kind of row, \code{border_header}, \code{border_spanning}, \code{border_body},
-\code{border_first_row}, \code{border_last_row}: the sides drawn (\code{top | bottom})
+\code{border_first_row}, \code{border_last_row}, \code{border_group} (the rule under
+each row group's last row): the sides drawn (\code{top | bottom})
 or \code{none}, as \code{\link[rtfreporter:rtf_border]{rtfreporter::rtf_border()}} takes them.  \code{border} and the
 \verb{border_*} columns are one or the other.  The table's default look,
 \code{header_align}, \code{header_bold}, \code{header_italic}, \code{align}, \code{bold},
@@ -354,7 +356,7 @@ whose column key \code{KEY} has that value (\code{variable = n}).}
 \item{\code{span}}{Blank: one cell over all of \code{cols}.  \code{each}: one cell
 per column.  A column key (\code{TRTA}): one cell per value of that
 key, over its columns --- an arm's spanner, however many arms.}
-\item{\code{text}}{The label.  A line break is Alt+Enter or \verb{\\\\n}.  The
+\item{\code{text}}{The label.  A line break is Alt+Enter or \verb{\\n}.  The
 tokens of \code{\link[rtfreporter:plan_col_header]{rtfreporter::plan_col_header()}} work: \code{{col}} (the column's own
 value), \code{{col1}}, \code{{col2}} (its keys, outermost first), \code{{n}} (the
 population of what the cell stands for: its column, or over an
@@ -385,5 +387,5 @@ The ARD functions and the plan are rtfreporter's:
 }
 
 \seealso{
-\code{\link[=tfl_read_table_spec]{tfl_read_table_spec()}}, \code{\link[=tfl_write_table_spec]{tfl_write_table_spec()}}, \code{\link[=tfl_table_spec_template]{tfl_table_spec_template()}}
+\code{\link[=tfl_read_table_spec]{tfl_read_table_spec()}}
 }

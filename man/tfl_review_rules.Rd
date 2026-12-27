@@ -14,11 +14,11 @@ A data frame: \code{rule}, \code{level}, \code{area}, \code{needs}, \code{checke
 The catalog of what \code{\link[=tfl_review_spec]{tfl_review_spec()}} checks: each rule's id, its
 level (\code{error}: the definition cannot be used; \code{check}: valid, probably
 wrong; \code{hand}: something the rules require is missing, to be set by
-hand), its area, what it needs (\code{spec}, \code{catalog}, \code{ard}: what the
-report's ARD holds, \code{data}: the facts of the data), which package runs
-it (\code{tflspec}, or \code{tflplanner} for what needs a study folder: the report
-list, the files), the message (a template: \verb{\%s} filled in) and a hint.
-A rule that is not in the catalog does not exist.
+hand), its area, what it needs (\code{spec}: the definition, \code{catalog}: the
+methods and statistics), which package runs it (\code{tflspec}), the message
+(a template: \verb{\%s} filled in) and a hint.  A rule that is not in the
+catalog does not exist.  The rules of the study review (the report list,
+the files, the data, the ARD run) are tflplanner's own catalog.
 }
 \examples{
 r <- tfl_review_rules()

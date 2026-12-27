@@ -31,7 +31,7 @@ fmt_text <- function(a) {
 
 # the same spec with every format after the call
 fmt_after <- function(sp, dir, ...) {
-  testthat::local_mocked_bindings(.takes_fmt_fun = function(fn) FALSE,
+  testthat::local_mocked_bindings(.takes_fmt_fun = function(fn, form = "") FALSE,
                                   .package = "tflspec")
   code <- tfl_ard_code(sp, save = FALSE, ...)
   expect_false(any(!startsWith(code, "#") & grepl("~ (fmt_default|modifyList)", code)))
@@ -196,7 +196,8 @@ test_that("an analysis's formats are in its cards call; the rest after it", {
   expect_match(txt, "list(p = label_round(0, scale = 100))", fixed = TRUE)
   expect_match(txt, paste0(
     "  mutate(ANYSER = USUBJID %in% adae_sub$USUBJID) |>\n",
-    "  ard_tabulate_value(\n",
+    "  ard_or_none(\n",
+    "    ard_tabulate_value,\n",
     "    by = TRT01A,\n",
     "    variables = ANYSER,\n",
     "    value = list(ANYSER = TRUE),\n",
@@ -240,7 +241,7 @@ test_that("an analysis's formats are in its cards call; the rest after it", {
     "  ) |>\n",
     "  tag_ard(report_id, \"H2\", population = \"SAF\")"), fixed = TRUE)
   expect_match(txt, paste0(
-    "ard_rows <- adae_sub2 |>\n",
+    ".ard_rows <- adae_sub2 |>\n",
     "  ard_tabulate_rows(\n",
     "    by = TRTA,\n",
     "    fmt_fun = everything() ~ modifyList(fmt_default, list(n = 2L))\n",
@@ -268,7 +269,7 @@ test_that("a format times a number: a rate per 1,000 (cards::label_round(scale =
   # the check says the format
   expect_error(fmt_spec(list(list(analysis_id = "A", method = "continuous",
                                  variables = "AGE", formats = "mean=xx.x*"))),
-               "xx.x*1000, a number of decimals or pvalue (mean)", fixed = TRUE)
+               "xx.x*1000, a number of decimals, significant digits (4s) or pvalue (mean)", fixed = TRUE)
   skip_on_cran()
   skip_if_not_installed("cardx")
   adam <- exact_data()

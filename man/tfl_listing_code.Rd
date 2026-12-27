@@ -16,27 +16,33 @@ tfl_listing_code(
 )
 }
 \arguments{
-\item{spec}{A \code{\link[=tfl_listing_spec]{tfl_listing_spec()}}, or the path of its workbook.}
+\item{spec}{A \code{\link[=tfl_listing_spec]{tfl_listing_spec()}}.}
 
 \item{output_id}{The listing; may be left out when the definition has one.}
 
 \item{datasets}{The data catalog (see \code{\link[=tfl_read_data_code]{tfl_read_data_code()}}); \code{NULL}:
 \code{ard}'s.}
 
-\item{rework}{Code run on \code{data} before it is sorted, or \code{NULL}.}
+\item{rework}{Code run on \code{data} before it is sorted, or \code{NULL}.  One
+expression is written as it is; code of several runs in a scope of its
+own, \code{data <- local({ ...; data })}, so only \code{data} comes out of it.}
 
 \item{type}{The listing type when the listing's \code{type} is blank (one of
 rtfreporter's \code{listing_spec()} types).}
 
 \item{codelists}{The reports' code lists (a table definition's
 \code{codelists} sheet, or a data frame with \code{output_id}, \code{variable},
-\code{value}, \code{label}, \code{order}): the listing's rows of the columns it shows
-or sorts by are put on its data after its condition (\verb{cl_<variable>}
-and \code{set_levels()}, see \code{\link[=tfl_helpers_code]{tfl_helpers_code()}}) -- each such column a
-factor in its list's order (it sorts so), its values as the list has
-them.  Before them the arms are put in their numeric order by
+\code{value}, \code{label}, \code{order}): the listing's rows are put on its data
+after its condition (\verb{cl_<variable>} and \code{set_levels()}, see
+\code{\link[=tfl_helpers_code]{tfl_helpers_code()}}) -- each column of its records that has a list
+(shown, sorted by, or one a column across or a row of a table of the
+records is made from) a factor in its list's order (it sorts so), its
+values as the list has them; a list of a column the records do not
+have changes nothing.  Before them the arms are put in their numeric order by
 \code{order_levels()} (\code{TRT01A} by \code{TRT01AN}; a list wins), so a sort on
-an arm sorts so.}
+an arm sorts so.  The columns are factors of the codes, in the list's
+order (for sorting); a label, when the display needs one, goes in the
+listing's \code{rework} code, e.g. \code{SEX = unname(cl_sex[as.character(SEX)])}.}
 
 \item{part}{\code{"all"} (the whole of it), \code{"data"} (the data, up to its
 order: what a report's content step of its own code reads as \code{data})
@@ -60,7 +66,4 @@ Writes the part of a listing program that reads the data, subsets,
 reworks and sorts it, and lays it out:
 \code{content <- as_rtftables(data, listing = lst)}.  The program's setup
 (\code{library(rtfreporter)}) and its report are the caller's.
-}
-\seealso{
-\code{\link[=tfl_listing]{tfl_listing()}} for the pages themselves.
 }

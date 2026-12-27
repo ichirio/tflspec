@@ -36,6 +36,15 @@ the variables its \code{cells} name are analysed, and the statistics its
 templates read (\code{{mean}}, \code{{n:d}}) are there.
 }
 }
+\examples{
+if (requireNamespace("cards", quietly = TRUE)) {
+  ard <- cards::ard_summary(cards::ADSL, by = ARM, variables = AGE)
+  # the ARD's shape only: no rows when it is fine
+  tfl_check_ard(ard)
+  # without its `stat_name` column
+  tfl_check_ard(data.frame(variable = "AGE", stat = 1))
+}
+}
 \seealso{
 \code{\link[=tfl_read_ard]{tfl_read_ard()}}, \code{\link[=tfl_write_ard]{tfl_write_ard()}}
 }

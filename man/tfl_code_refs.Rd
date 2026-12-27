@@ -29,3 +29,4 @@ tfl_code_refs(c(where = "AGE >= 65 & USUBJID \%in\% adsl_sub$USUBJID",
                 derive = "n_jp / 2"),
               c("adsl_sub", "n_jp", "adae_sub"))
 }
+\keyword{internal}

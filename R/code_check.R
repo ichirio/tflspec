@@ -26,7 +26,8 @@
 #' @param code The code: a string (lines joined by newlines) or a
 #'   character vector of lines.
 #' @param step `"data"` or `"content"`.
-#' @param type The report's type: `"table"`, `"listing"` or `"figure"`.
+#' @param type The report's type: `"table"` (the default), `"listing"` or
+#'   `"figure"` (a kind of tflspec's `spec/kinds.yml`).
 #' @param datasets The datasets the report registers (any case).
 #' @param catalog The datasets of the study's catalog (any case): a name
 #'   of these the code uses and does not make itself must be registered.
@@ -39,15 +40,15 @@
 #' code <- "df <- advs |> dplyr::filter(PARAMCD == 'SYSBP')"
 #' r <- tfl_check_code(code, "data", "figure", datasets = "ADSL",
 #'                     catalog = c("ADSL", "ADVS"), output_id = "F-1")
-#' r[, c("rule", "level", "message")]
+#' as.data.frame(r)[, c("rule", "level", "message")]
 #' attr(r, "datasets")
 #' @export
 tfl_check_code <- function(code, step = c("data", "content"),
-                           type = c("table", "listing", "figure"),
+                           type = "table",
                            datasets = character(), catalog = character(),
                            ard = FALSE, output_id = NA_character_) {
   step <- match.arg(step)
-  type <- match.arg(type)
+  type <- match.arg(type, .kinds())
   field <- paste0(step, "_code")
   code <- paste(as.character(code %||% ""), collapse = "\n")
   rows <- list()

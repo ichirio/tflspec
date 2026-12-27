@@ -27,6 +27,9 @@ The sum of diameters of target lesions of the simulated study
 XYZ-ONC-01 (see \link{adsl}) at baseline (at randomisation) and at each
 assessment, every 6 weeks until progression, death or the cut-off: the
 data of a waterfall or spider plot.
+The best response in \link{adrs} is the confirmed one, so a subject with SD can
+have a sum 30\% or more below baseline once.  A progression can come by a new
+lesion, which no dataset lists, at any sum.
 }
 \seealso{
 Other oncology sample data:

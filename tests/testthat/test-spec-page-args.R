@@ -2,7 +2,7 @@
 # program, as rtfreporter's function takes it -- none dropped (#444).
 
 pa_code <- function(page, kind = "table", content = NULL) {
-  o <- tfl_output("T-1", kind, page = c(page, list(titles = list(`1` = list(center = "Table 1")),
+  o <- spec_output(kind, "T-1", page = c(page, list(titles = list(`1` = list(center = "Table 1")),
                                                    footnotes = list(`1` = list(left = "Note.")))))
   if (!is.null(content)) o$content <- content
   paste(tfl_report_code(o, content = "plan"), collapse = "\n")
@@ -28,12 +28,21 @@ test_that("rtf_figures: align as the page says it", {
 })
 
 test_that("rtf_tables: a font size left on the page (a content of R code) is not written", {
-  o <- tfl_output("T-1", "table", page = list(rtf_tables = list(font_size_half_points = 16L)))
+  o <- spec_output("table", "T-1", page = list(rtf_tables = list(font_size_half_points = 16L)))
   o$content <- structure(list(code = "plan <- data.frame(a = 1)"), class = "tfl_r")
   o <- tflspec:::.page_font_to_plan(o)
   expect_null(o$page$rtf_tables$font_size_half_points)
   code <- paste(tfl_report_code(o, content = "plan"), collapse = "\n")
   expect_false(grepl("font_size_half_points", code, fixed = TRUE))
+})
+
+test_that("SR1270: a page's name prints where the plan says, not at the page style's place too", {
+  plan <- function(at) list(tfl_item("plan_paginate_group", list(col = "param", heading_at = at)))
+  code <- function(at, ...) pa_code(list(rtf_tables = list(...)), content = plan(at))
+  expect_false(grepl("auto_section", code("title", auto_section = TRUE), fixed = TRUE))
+  expect_match(code("section", auto_section = TRUE), "auto_section = TRUE", fixed = TRUE)
+  expect_match(code(NULL, auto_section = TRUE), "auto_section = TRUE", fixed = TRUE)
+  expect_match(code("section", auto_section = FALSE), "auto_section = FALSE", fixed = TRUE)
 })
 
 test_that("rtf_tables: the arguments rtfreporter 0.9.0 removed are errors naming where they went", {
@@ -51,7 +60,7 @@ test_that("rtf_tables: the arguments rtfreporter 0.9.0 removed are errors naming
 
 test_that("markup takes rtfreporter's words, not TRUE / FALSE", {
   ok <- function(fn, v) nrow(tfl_schema_check(tfl_item(fn, list(markup = v)))) == 0L
-  for (fn in c("rtf_style", "rtf_default_format", "rtf_titles", "rtf_footnotes")) {
+  for (fn in c("rtf_style", "rtf_titles", "rtf_footnotes")) {
     expect_true(ok(fn, "script"), info = fn)
     expect_true(ok(fn, "none"), info = fn)
     expect_true(ok(fn, c("script", "relational")), info = fn)
@@ -63,7 +72,7 @@ test_that("the written calls run in rtfreporter", {
   skip_if_not_installed("rtfreporter")
   st <- list(font_size_half_points = 20L, row_height_twips = 300L, markup = "none",
              font = "Arial", align = "left")
-  o <- tfl_output("T-1", "table", page = list(
+  o <- spec_output("table", "T-1", page = list(
     rtf_titles = st, rtf_footnotes = st,
     titles = list(`1` = list(center = "Table 1")), footnotes = list(`1` = list(left = "Note."))))
   content <- rtfreporter::as_rtftables(data.frame(a = "1"))
@@ -85,7 +94,7 @@ test_that("rtf_document's watermark: a word, or its look as an rtf_watermark() c
   expect_false(ok(tfl_call("rtf_border", list(top = TRUE))))
   # and it runs: the document carries the watermark's look
   skip_if_not_installed("rtfreporter")
-  o <- tfl_output("T-1", "table", page = list(rtf_document = list(watermark = wm)))
+  o <- spec_output("table", "T-1", page = list(rtf_document = list(watermark = wm)))
   env <- list2env(list(content = rtfreporter::as_rtftables(data.frame(a = "1"))),
                   parent = asNamespace("rtfreporter"))
   doc <- eval(parse(text = tfl_report_code(o, content = "content")), env)
@@ -107,7 +116,7 @@ test_that("rtf_document's color_table: colours declared ahead, in the document's
   expect_false(ok(tfl_call("rtf_border", list(top = TRUE))))
   # and it runs: the colour is in the RTF's colour table
   skip_if_not_installed("rtfreporter")
-  o <- tfl_output("T-1", "table", page = list(rtf_document = list(color_table = list("#003366"))))
+  o <- spec_output("table", "T-1", page = list(rtf_document = list(color_table = list("#003366"))))
   env <- list2env(list(content = rtfreporter::as_rtftables(data.frame(a = "1"))),
                   parent = asNamespace("rtfreporter"))
   doc <- eval(parse(text = tfl_report_code(o, content = "content")), env)

@@ -1,0 +1,29 @@
+# Extends base: a default only (the type stays), a type changed, a param
+# removed and one added; a data row's key rewritten and a row removed; an
+# analysis row's key rewritten and a row appended.
+name: child
+label: Child
+extends: base
+params:
+  total: {default: true}
+  heading: {type: "enum[Characteristic|Parameter]"}
+  note: !unset
+  extra:
+    type: string
+    input: text
+    default: from child
+    step: content
+    tier: other
+    description: A text the child adds.
+data:
+  - id: adsl_sub
+    where: !r AGE >= 18
+  - !unset {id: adae_sub}
+analysis:
+  - id: CAT
+    variables: [SEX, RACE]
+  - id: AGE
+    method: continuous
+    data: adsl_sub
+    by: ["{by}"]
+    variables: [AGE]

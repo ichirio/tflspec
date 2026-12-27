@@ -9,7 +9,7 @@ figures, turned into R programs that use rtfreporter. Exports start with `tfl_`.
   rtfreporter. tflspec can write every rtfreporter feature.
 
 ## Pull requests
-- Do not change `Version`, `NEWS.md` or the AI manuals' version line in a PR.
+- Do not change `Version` or `NEWS.md` in a PR.
   Put the NEWS point in the PR description; the version is bumped only for a
   tagged snapshot or a CRAN submission.
 - Maintainers branch from `next` and open PRs against it; outside contributors

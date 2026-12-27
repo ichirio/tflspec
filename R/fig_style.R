@@ -32,6 +32,8 @@
     # ---- every figure
     s(NA, "base_size", "10", "base font size (pt) of the theme"),
     s(NA, "axis_title_size", "10", "axis titles (pt)"),
+    s(NA, "axis_title_width", "50",
+      "characters after which an axis title wraps onto a new line (a template's axis_title_width)"),
     s(NA, "axis_text_size", "8", "axis tick labels (pt)"),
     s(NA, "legend_text_size", "9", "legend text (pt)"),
     s(NA, "legend_key_size", "0.7", "legend key size (lines)"),
@@ -62,14 +64,27 @@
     s("km", "censor_shape", "plus", "censor mark"),
     s("km", "censor_size", "3", ""),
     s("km", "censor_stroke", "0.6", ""),
-    s("km", "median_linetype", "twodash", "the 50% line"),
+    s("km", "median_linetype", "dashed", "the 50% line"),
     s("km", "median_colour", "grey50", ""),
     s("km", "median_line_width", "0.3", ""),
     s("km", "y_by", "0.2", "survival axis breaks"),
     s("km", "risk_title", "Number of Patients at Risk", "number at risk panel"),
     s("km", "risk_height", "0.167", "number at risk panel / curve height (1:6)"),
+    s("km", "risk_text_size", "3.5", "number at risk text (ggsurvfit's default)"),
     s("km", "width", "8.33", "2500 x 1438 px at 300 dpi"),
     s("km", "height", "4.79", ""),
+    # ---- forest plot
+    s("forest", "point_shape", "solid_square", "the estimate's point"),
+    s("forest", "point_size", "2.5", ""),
+    s("forest", "errorbar_width", "0.25", "the ends of an interval (rows)"),
+    s("forest", "line_width", "0.5", "the interval (mm)"),
+    s("forest", "ref_line_colour", "grey50", "the line at 1"),
+    # ---- an estimate over x (trend), boxes (box)
+    s("trend", "errorbar_width", "0.2", "the ends of the limits (x's units)"),
+    s("trend", "band_alpha", "0.2", "the limits as a band: its opacity"),
+    s("box", "mean_shape", "5", "the mean's point"),
+    s("box", "point_size", "1", "all the records' points"),
+    s("box", "point_alpha", "0.4", "their opacity"),
     # ---- waterfall
     s("waterfall", "bar_width", "0.8", ""),
     s("waterfall", "ref_lines", "20,-30", "threshold lines (%)"),
@@ -139,9 +154,9 @@
 #' Every look-and-feel value of a figure -- font sizes, line widths, tick
 #' lengths, reference lines, the censor mark, colour palettes, event
 #' markers, the output size -- in one catalog, so every figure of a study
-#' looks the same, whoever (or whatever) writes its code.  The [tfl_fig_km()] /
-#' [tfl_fig_waterfall()] / [tfl_fig_swimmer()] generators take their defaults from it,
-#' and [tfl_fig_setup_code()] writes it into a helper script for figure programs
+#' looks the same, whoever (or whatever) writes its code.  The figure
+#' designer's templates take their defaults from it, and
+#' [tfl_fig_setup_code()] writes it into a helper script for figure programs
 #' written by hand.
 #'
 #' The built-in catalog is taken from the sample programs the generators were
@@ -151,7 +166,8 @@
 #'
 #' * `settings` (`type`, `key`, `value`): one value per key; `type` blank
 #'   applies to every figure, `km` / `waterfall` / `swimmer` to that type
-#'   (and wins over the blank row).
+#'   (and wins over the blank row).  A key the style has no row of takes the
+#'   built-in row.
 #' * `colors` (`palette`, `value`, `colour`): a palette whose rows name a
 #'   data `value` colours that value (`response`: CR, PR ...); one whose
 #'   `value` is blank is used in order (`treatment`): **the order of its
@@ -165,6 +181,12 @@
 #'   by default): the arms' point shapes (`16, 17, 15`) and line types
 #'   (`solid, dashed, dotted`) in the same order, for print in black and
 #'   white; a designed figure that colours by the arms maps them too.
+#' * `settings` `axis_title_width` (`50`): the number of characters after
+#'   which an axis title wraps onto a new line, at the spaces between
+#'   words; the default of a figure template's `axis_title_width` and of
+#'   a designed figure's (its `plot` setting `axis_title_width`; `!unset`
+#'   there: no wrap).  The program shows
+#'   the wrapped title.
 #' * `markers` (`marker`, `shape`, `fill`, `colour`, `size`): event markers
 #'   by label (a swimmer event named `Death` takes the `Death` row) and the
 #'   figures' own symbols (`censor`, `assessment`).
@@ -174,11 +196,31 @@
 #'   `tfl_fig_style_template()`: `path`, invisibly.
 #' @export
 tfl_fig_style <- function() {
-  s <- getOption("tflspec.fig_style")
+  s <- .ctx("fig_style")
   if (is.null(s)) return(.fig_style_builtin())
   b <- .fig_style_builtin()
   for (k in names(b)) if (is.null(s[[k]])) s[[k]] <- b[[k]]
-  s
+  .fs_fill(s)
+}
+
+# A style with the settings it does not know: a company's or a study's copy
+# of the catalog written before tflspec had a key gets tflspec's row of it
+# (SR1251), so a figure never reads an NA.  Only a key with no row at all for
+# the type: the style's own row for every type goes before tflspec's row of
+# one, and a row with no value (blank on purpose) stays.
+.fs_fill <- function(style) {
+  s <- style$settings
+  if (!is.data.frame(s) || !all(c("type", "key", "value") %in% names(s))) return(style)
+  b <- .fig_style_builtin()$settings
+  new <- !vapply(seq_len(nrow(b)), function(i) {
+    any(s$key %in% b$key[i] & (s$type %in% b$type[i] | is.na(s$type)))
+  }, NA)
+  if (!any(new)) return(style)
+  add <- b[new, , drop = FALSE]
+  for (cn in setdiff(names(s), names(add))) add[[cn]] <- NA
+  style$settings <- rbind(s, add[names(s)])
+  rownames(style$settings) <- NULL
+  style
 }
 
 #' @rdname tfl_fig_style
@@ -238,9 +280,159 @@ tfl_read_fig_style <- function(path) {
   out
 }
 
-# A marker row by label (case-insensitive), or NULL.
-.fs_marker <- function(label, style = tfl_fig_style()) {
-  m <- style$markers
-  i <- match(tolower(label), tolower(m$marker))
-  if (is.na(i)) NULL else as.list(m[i, ])
+# ---- the study's copy (spec/defaults.yml's `figure_style:`) ----------------------
+
+# The figure style standard a study keeps: spec/defaults.yml's
+# `figure_style:`, the catalog's three tables as lists of records
+#
+#   figure_style:
+#     settings:
+#       - {type: km, key: theme, value: classic}
+#     colors: [...]   # palette, value, colour
+#     markers: [...]  # marker, shape, fill, colour, size
+#
+# (tflplanner copies the company's at the study's start, as it does the
+# rest of the defaults).  A table the study gives is the study's whole
+# table, as tfl_read_fig_style() reads a workbook's sheet; one it does not
+# give is tflspec's built-in one, and so is the row of a key its settings
+# do not have (.fs_fill()).  NULL part: the built-in style itself.
+.fig_style_study <- function(figure_style = NULL) {
+  if (!length(figure_style)) return(.fig_style_builtin())
+  # (the same for the same standard: kept by it, tflspec#1392 -- each
+  # report of a study read it again)
+  .keep_pure("fig_style_study", figure_style, function() .fig_style_study_now(figure_style))
+}
+.fig_style_study_now <- function(figure_style) {
+  b <- .fig_style_builtin()
+  for (k in intersect(names(b), names(figure_style))) {
+    rows <- figure_style[[k]]
+    if (!is.list(rows) || !length(rows)) next
+    cols <- names(b[[k]])
+    one <- function(r) {
+      v <- lapply(cols, function(cn) {
+        x <- r[[cn]]
+        if (is.null(x) || !length(x)) NA_character_ else as.character(x[[1L]])
+      })
+      .fs_df(stats::setNames(v, cols))
+    }
+    b[[k]] <- do.call(rbind, lapply(rows, one))
+  }
+  .fs_fill(b)
+}
+
+# A `figure_style.<key>` (or `figure_style.<type>.<key>`) reference's
+# value: the study's figure style, else tflspec's built-in one; NULL when
+# neither has it
+.tpl_fig_style_read <- function(path, study = NULL) {
+  if (!length(path) || length(path) > 2L) return(NULL)
+  key <- path[length(path)]
+  type <- if (length(path) == 2L) path[1L] else NA
+  v <- .fs_get(key, type, .fig_style_study(study$figure_style))
+  if (is.na(v)) v <- .fs_get(key, type, .fig_style_builtin())
+  if (is.na(v)) return(NULL)
+  # (the catalog keeps text: a number's text is the number, as a
+  # parameter of type number takes it -- "50" is 50)
+  n <- suppressWarnings(as.numeric(v))
+  if (!is.na(n) && grepl("^\\s*[-+]?[0-9.]+([eE][-+]?[0-9]+)?\\s*$", v)) n else v
+}
+
+# ---- axis titles: wrapped at a width -----------------------------------------------
+
+# The width an axis title wraps at when a figure content function is not
+# given one (km_curves(), forest_hr(): their `axis_title_width`), and the
+# built-in figure style's `axis_title_width`
+.fig_title_width_default <- 50
+
+# An axis title on lines of at most `width` characters: broken with "\n"
+# at the spaces between words, the one rule of every writer of an axis
+# title (the design's labs(), km_curves(), forest_hr(), the programs that
+# call them -- they write the wrapped text, not a step that wraps it).  A
+# "\n" in the text is a line break, kept; a line no longer than the width
+# is kept as written; a word longer than the width stays whole, on a line
+# of its own (a text with no spaces, as Japanese, is not broken); a line
+# laid out with a run of two or more spaces (the forest's "<- Favours A
+# ...  Favours B ->") is kept whole.  Text that is NULL, NA, empty or not
+# plain text (R code), and a width that is NULL, NA or `!unset` (no wrap),
+# give the text back unchanged.  `fill`, placeholders and their values
+# (c("{time_unit}" = "Days")): the lengths are those of the text as drawn,
+# with the values in, and the text comes back with its placeholders.
+.fig_wrap_title <- function(text, width, fill = NULL) {
+  if (.fig_no_wrap(width)) return(text)
+  w <- if (is.character(width)) suppressWarnings(as.numeric(width)) else width
+  if (!is.numeric(w) || length(w) != 1L || is.na(w) || w < 1 || w != round(w)) {
+    stop(sprintf(paste0("axis_title_width: the number of characters after which an axis title ",
+                        "wraps, a positive whole number (50); `!unset` for no wrap. Got %s."),
+                 paste(format(width), collapse = " ")), call. = FALSE)
+  }
+  if (is.null(text) || is.object(text) || !is.character(text) || length(text) != 1L ||
+      is.na(text) || !nzchar(text)) {
+    return(text)
+  }
+  lines <- strsplit(text, "\n", fixed = TRUE)[[1L]]
+  if (endsWith(text, "\n")) lines <- c(lines, "")
+  len <- function(x) {
+    for (k in names(fill)) x <- gsub(k, fill[[k]], x, fixed = TRUE)
+    nchar(x)
+  }
+  long <- len(lines) > w & !grepl("  ", lines, fixed = TRUE)
+  if (!any(long)) return(text)
+  lines[long] <- vapply(lines[long], .fig_wrap_line, "", width = w, len = len, USE.NAMES = FALSE)
+  paste(lines, collapse = "\n")
+}
+
+# Whether an axis_title_width says "no wrap": NULL, NA (also "NA", as an
+# options sheet writes it) or `!unset`
+.fig_no_wrap <- function(width) {
+  is.null(width) || inherits(width, "tfl_unset") ||
+    (length(width) == 1L && !is.object(width) &&
+       (is.na(width) || identical(toupper(trimws(as.character(width))), "NA")))
+}
+
+# One line wrapped: words joined while the line holds them (the spaces
+# between two words kept as written, those at a break dropped); `len`, a
+# text's length as drawn
+.fig_wrap_line <- function(line, width, len = nchar) {
+  out <- character()
+  cur <- NULL
+  for (tok in strsplit(line, " ", fixed = TRUE)[[1L]]) {
+    if (is.null(cur)) {
+      if (nzchar(tok)) cur <- tok
+    } else if (len(cur) + 1L + len(tok) <= width) {
+      cur <- paste0(cur, " ", tok)
+    } else {
+      out <- c(out, sub(" +$", "", cur))
+      cur <- if (nzchar(tok)) tok
+    }
+  }
+  if (!is.null(cur)) out <- c(out, sub(" +$", "", cur))
+  paste(out, collapse = "\n")
+}
+
+# ---- the figure presets the designer and the AI kit read ----
+
+pp_themes <- c("boxed", "L_axis", "minimal", "classic")
+
+#' Colour palette presets
+#'
+#' Named palettes (e.g. `response`) are matched to data values by name;
+#' unnamed palettes are assigned to values in order.
+#' @return A named list of character vectors.
+#' @export
+tfl_fig_palettes <- function() .fs_palettes()
+
+# Shape names accepted in the spec, mapped to ggplot2 point shapes.
+pp_shape_names <- c(
+  circle = 21, square = 22, diamond = 23, triangle = 24, triangle_down = 25,
+  x = 4, plus = 3, dot = 16, solid_square = 15, solid_triangle = 17,
+  star = 8, open_circle = 1
+)
+
+# A figure kind's option values: the figure style standard's (tfl_fig_style();
+# a type's rows over the blank-type rows), a blank one "".
+pp_default_options <- function(type = NA) {
+  base <- lapply(.fs_all(type), function(v) if (is.na(v)) "" else v)
+  # (a company's style with no axis_title_width row: the option is still
+  # one, blank -- the built-in width then applies)
+  if (is.null(base$axis_title_width)) base$axis_title_width <- ""
+  base
 }

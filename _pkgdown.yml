@@ -32,6 +32,12 @@ navbar:
           href: articles/table-spec.html
         - text: "Reports: headers, footers, titles, footnotes and tokens"
           href: articles/reports.html
+        - text: "Writing a SPEC: data lines, analyses, study data and figures"
+          href: articles/spec-rules.html
+        - text: "Series base templates"
+          href: articles/series-templates.html
+        - text: "Writing a series"
+          href: articles/series-authoring.html
         - text: -------
         - text: "Listings, figures and ARS"
         - text: "Listings"
@@ -40,10 +46,6 @@ navbar:
           href: articles/figures.html
         - text: "CDISC ARS export and import"
           href: articles/ars.html
-        - text: -------
-        - text: "Drafting with an AI chat"
-        - text: "Drafting tables' code spec with an AI chat"
-          href: articles/ai-table-drafting.html
 
 # The articles follow the one workflow: the ARD spec, the table spec, the
 # report around it; then listings, figures and ARS.  "Get started" is
@@ -56,32 +58,19 @@ articles:
       - articles/ard-spec
       - articles/table-spec
       - articles/reports
+      - articles/spec-rules
+      - articles/series-templates
+      - articles/series-authoring
   - title: Listings, figures and ARS
     navbar: Listings, figures and ARS
     contents:
       - articles/listings
       - articles/figures
       - articles/ars
-  - title: Drafting with an AI chat
-    navbar: Drafting with an AI chat
-    desc: >
-      The article opens in English with an "In Japanese" toggle at the top.
-    contents:
-      - articles/ai-table-drafting
-
-  # As rtfreporter: a Japanese article is reached from the toggle at the
-  # top of its English page, not from the navbar menu.
-  - title: 日本語の記事 / Japanese
-    desc: >
-      Japanese versions, reachable from the "In Japanese" toggle at the top
-      of each English page.  英語の記事の頭の切り替えから開く日本語版です。
-    navbar: ~
-    contents:
-      - articles/ai-table-drafting-ja
 
 # Grouped by the workflow: ARD spec -> ARD code, the data, table spec ->
 # table plan, report spec, listings, figures, ARS; then the workbooks, the
-# checks, the review, the AI manual and helpers.  Each help page is listed once.
+# checks, the review and helpers.  Each help page is listed once.
 reference:
   - title: ARD spec and ARD code
     desc: >
@@ -90,7 +79,7 @@ reference:
       the short R program it stands for (`tfl_ard_code()`), or that program
       run (`tfl_build_ard()`): one study ARD.
     contents:
-      - tfl_read_ard_spec
+      - tfl_ard_spec
       - tfl_ard_spec_template
       - tfl_ard_code
       - tfl_ard_data_names
@@ -105,12 +94,14 @@ reference:
     contents:
       - tfl_ard_methods
       - tfl_ard_statistics
+      - tfl_read_ard_methods
+      - tfl_read_code_templates
+      - tfl_formats
       - tfl_ard_functions
       - tfl_ard_args
       - tfl_ard_model_args
       - tfl_ard_as_custom
       - tfl_ard_function_template
-      - tfl_ard_function_info
   - title: The functions the programs call
     desc: >
       The code of the functions the generated programs call as they run (the
@@ -119,11 +110,12 @@ reference:
       tflspec.
     contents:
       - tfl_helpers_code
+      - tfl_study_layout
   - title: Data, analysis data and populations
     desc: >
       The `datasets`, `populations` and `analysis_data` sheets of the ARD
       spec say what is read and how the analysis data are made (see
-      `tfl_read_ard_spec()`); these write the line that reads a dataset
+      `tfl_ard_spec()`); these write the line that reads a dataset
       and give data to try things on.
     contents:
       - tfl_read_data_code
@@ -163,28 +155,34 @@ reference:
       - tfl_read_study_spec
       - tfl_read_output
       - tfl_resolve_output
+      - tfl_page_origins
+      - tfl_set_report_set
+      - tfl_styles
       - tfl_run_output
-      - tfl_output_contents
-      - tfl_output_data_names
-      - tfl_code_refs
+      - tfl_output_objects
+      - tfl_default_name
       - tfl_write_study_part
-      - tfl_item_code
+      - tfl_study_rounding
+      - tfl_study_fields
       - tfl_schema
+      - tfl_arg_defs
+      - tfl_choice_sources
       - tfl_args_to_r
       - tfl_schema_check
       - tfl_check_spec
-      - tfl_check_build
-      - tfl_check_reports
-      - tfl_check_fix_text
+      - tfl_check_findings
+      - tfl_spec_r_exprs
+      - tfl_study_refs
+      - tfl_check_study_refs
       - tfl_data_code
       - tfl_schema_help
       - tfl_content_code
       - tfl_content_run
+      - tfl_content_source
+      - tfl_bign_values
       - tfl_convert_sheets_to_yaml
       - tfl_write_spec_xlsx
-      - tfl_import_spec_xlsx
       - tfl_sheets_from_yaml
-      - tfl_report_codelists
   - title: Table spec and table plan
     desc: >
       A table as a workbook: its roles and the rtfreporter plan verbs it
@@ -192,120 +190,71 @@ reference:
       (`tfl_table_code()`); a plan written in code back to a workbook.
     contents:
       - tfl_table_spec
-      - tfl_table_spec_template
       - tfl_table_plan
       - tfl_normalize_code
       - tfl_table_code
-      - tfl_as_table_spec
+      - tfl_fill_widths
+      - tfl_col_header_auto
+      - tfl_col_header_fit
+      - tfl_col_header_unedited
   - title: Template SPEC
     desc: >
-      A report kind from a few parameters: one definition gives the table
-      plan (`tpl_*()`, the A use) and the report's items
-      (`tfl_template_expand()`, the B use).  Layout templates (`summary`)
-      and display templates on them (`demog`).  A report's YAML file may be
-      a template SPEC, `template: {name, args}`: `tfl_resolve_output()`
-      resolves it, its program is the template's call, and
-      `tfl_template_to_spec()` writes it out as its items.  The items of
-      other collections -- FDA's Standard Safety Tables and Figures IG v2,
-      PhUSE CSS's white papers, CDISC ARS's examples -- are aliases of the
-      templates (`tfl_templates(source = )`, whose page cites the
-      publications); the templates are tflspec's, not endorsed by FDA,
-      PhUSE or CDISC.
+      A report's YAML file may be a template SPEC, `template: {name, args}`,
+      naming a template of a series: `tfl_resolve_output()` resolves it and
+      `tfl_template_to_spec()` writes it out as its items.
     contents:
-      - tfl_tpl
-      - tfl_templates
-      - tfl_template_expand
       - tfl_template_to_spec
-      - tpl_demog
-      - tpl_summary
-      - tpl_ae_soc_pt
-      - tpl_ae_pt_freq
-      - tpl_ae_max_grade
-      - tpl_hierarchical
-      - tpl_disposition
-      - tpl_shift
-      - tpl_listing
-      - tpl_km_table
-      - tpl_param_change
-      - tpl_lab_abnormal
-      - tpl_ae_eair
-      - tpl_ancova
-      - tpl_mean_se
-      - tpl_mean_ci
-      - tpl_waterfall
-      - tpl_forest_hr
-      - tpl_forest_layout
-      - tpl_orr
-      - tpl_stat_block
-      - tpl_ae_overview
-      - tpl_pk_conc
-      - tfl_read_template_sheets
-      - tfl_write_template_yaml
-  - title: Template SPEC, a company's templates
+      - tfl_template_resolve
+  - title: Template SPEC, series
     desc: >
-      A company's templates are an R package of its own: it registers them
-      when it is loaded (`tfl_template()`, usually a tflspec template with
-      the company's defaults), exports the function its reports' programs
-      call (`tfl_template_run()`) and tests that no parameter is the look
-      (`tfl_test_templates()`).  `tfl_use_company_templates()` writes one to
-      start from.
+      A series is a versioned folder of template SPECs (`tflspec_v1`, ...)
+      with its common values in `series.yml`.  A study copies the series and
+      the templates its reports use into `spec/series/<series>/`
+      (tflplanner's `tfl_copy_templates()`), reads only its copy and
+      changes it there.
     contents:
-      - tfl_template
-      - tfl_param
-      - tfl_template_params
-      - tfl_template_variant
-      - tfl_template_run
-      - tfl_test_templates
-      - tfl_use_company_templates
-  - title: Template SPEC, a template's help
-    desc: >
-      A template's parameters by tier (required, usual, other): the value
-      in effect and where it is from -- the study standard, a variant, the
-      layout (`tfl_tpl_args()`, `tfl_tpl_help()`) -- and each table and
-      listing template's page and the Kaplan-Meier report types'
-      (`km_survival`, `km_cumulative`), `?tfl_tpl_<name>`, made from the
-      registry.
-    contents:
-      - tfl_tpl_args
-      - tfl_tpl_help
-      - has_concept("template pages")
+      - tfl_series_dir
+      - tfl_series_look_from_sheets
   - title: Report spec, titles, footnotes, headers and tokens
     desc: >
       The page, the running header and footer, the titles and footnotes,
       the tokens: the document around a table, a listing or a figure.
     contents:
-      - tfl_read_report_spec
       - tfl_report
       - tfl_report_code
       - tfl_report_setup_code
+      - tfl_study_setup_code
       - tfl_report_tokens
-      - tfl_report_overwrite
       - tfl_report_path
+      - tfl_combine_rtf
   - title: Listings
     desc: Two sheets keyed by `output_id`, the pages and the program.
     contents:
       - tfl_listing_spec
-      - tfl_listing
       - tfl_listing_code
-      - tfl_as_listing_spec
   - title: Figures
     desc: >
-      A figure as a YAML design -- its data steps, statistics and layers --
-      and the ggplot2 script it stands for.
+      A figure report's content: function calls, and the ggplot2 script it
+      stands for.
     contents:
-      - tfl_fig_design
-      - tfl_fig_content_from_design
-      - tfl_fig_forest_analyses
-      - tfl_fig_templates
-      - tfl_fig_parts
-      - tfl_fig_objects
+      - tfl_fig_content_from_r
       - tfl_fig_page_size
-      - tfl_fig_uses_ard
-      - tfl_fig_add_layer
-      - tfl_fig_calls
-      - tfl_fig_compat
-      - tfl_fig_data_name
       - tfl_r
+  - subtitle: Figure content functions
+    desc: >
+      The ggplot a figure template names in its `figure:` key, drawn from
+      what the template's analysis makes (a model, the ARD).
+    contents:
+      - km_curves
+      - forest_hr
+      - rate_plot
+      - tfl_km_summary
+      - tfl_legend_n
+      - tfl_code_labels
+      - tfl_group_keys
+      - tfl_scatter_points
+      - tfl_check_groups
+      - tfl_check_ref
   - subtitle: Figure style
     desc: Every look-and-feel value of a study's figures, in one place.
     contents:
@@ -313,44 +262,12 @@ reference:
       - tfl_fig_setup_code
       - tfl_time_unit_days
       - tfl_fig_palettes
-  - subtitle: Figure spec (sheets) and quick figures
+  - subtitle: Figure types
     desc: >
-      The older sheet-based figure spec and its quick figures, kept while
-      the design is decided
-      ([Discussion #63](https://github.com/ichirio/tflspec/discussions/63)).
+      The catalogue of figure types.
     contents:
-      - tfl_fig_spec
-      - tfl_fig_spec_template
-      - tfl_read_fig_spec
-      - tfl_example_fig_spec
-      - tfl_fig_code
-      - tfl_write_fig_code
-      - tfl_fig_schema
       - tfl_fig_types
       - tfl_fig_catalog
-      - tfl_fig_list_template
-      - tfl_fig_list_code
-      - tfl_fig_km
-      - tfl_fig_waterfall
-      - tfl_fig_swimmer
-      - tfl_fig_forest
-      - tfl_fig_mean
-      - tfl_fig_box
-      - tfl_fig_bar
-      - tfl_fig_scatter
-      - tfl_fig_individual
-      - tfl_fig_pk
-      - tfl_fig_ae_dot
-      - tfl_fig_butterfly
-      - tfl_fig_edish
-      - tfl_fig_sankey
-      - tfl_fig_sunburst
-  - subtitle: Sankey diagrams and sunbursts
-    contents:
-      - tfl_plot_sankey
-      - tfl_plot_sankey_batch
-      - tfl_sankey_data
-      - tfl_plot_sunburst
   - title: CDISC ARS export and import
     desc: >
       The specs as CDISC's Analysis Results Standard (JSON, and CDISC's
@@ -372,23 +289,19 @@ reference:
       the flat view as a workbook.
     contents:
       - tfl_output
+      - tfl_report_params
       - tfl_plot
       - tfl_read_output
       - tfl_read_study_spec
       - tfl_resolve_output
       - tfl_convert_sheets_to_yaml
       - tfl_write_spec_xlsx
-      - tfl_import_spec_xlsx
   - title: Reading and writing workbooks, the TOC
     desc: >
-      Each spec has its own reader and writer; several specs may share one
-      workbook. A company's table of contents becomes report specs, and an
-      ARD a JSON / YAML / XPT copy.
+      An old table definition workbook is read; a company's table of
+      contents becomes report specs, and an ARD a JSON / YAML / XPT copy.
     contents:
-      - tfl_write_ard_spec
       - tfl_read_table_spec
-      - tfl_write_table_spec
-      - tfl_write_specs
       - tfl_spec_columns
       - tfl_read_toc
       - tfl_write_ard
@@ -404,8 +317,6 @@ reference:
       - tfl_check_ard_function
       - tfl_ard_conditions
       - tfl_check_ars
-      - tfl_fig_advice
-      - tfl_check_fig_spec
   - title: Review of the whole definition
     desc: >
       Every report's problems at once, one row each: what cannot be used,
@@ -415,65 +326,6 @@ reference:
       - tfl_review_spec
       - tfl_review_rules
       - tfl_review_templates
-      - tfl_data_facts
-      - tfl_ard_facts
-  - title: AI manual and kit
-    desc: >
-      The manual of the installed version, and the kit to attach to a chat
-      that drafts a study's specs from its TOC and shells; each file it
-      returns reviewed, what the AI can correct apart from what the person
-      decides.
-    contents:
-      - tflspec_ai_manual
-      - tfl_ai_unpack
-      - tfl_adam_metadata
-      - tfl_ai_review
-  - title: AI-assisted drafting
-    desc: >
-      A prompt for an AI chat that drafts tables' report files (the code
-      spec) from a company's TOC / SHELL workbook and an ADaM summary, the
-      study's TOC, or a figure design; the answer read and checked by
-      tflspec's own checks, and written as files or shown as what it
-      changes; nothing is sent anywhere.
-    contents:
-      - tfl_ai_read_shell
-      - tfl_ai_adam_summary
-      - tfl_ai_doc_text
-      - tfl_ai_batches
-      - tfl_ai_write_requests
-      - tfl_ai_prepare
-      - tfl_ai_prepare_settings
-      - tfl_ai_refresh_agents
-      - tfl_ai_collect_answers
-      - tfl_ai_adopt
-      - tfl_ai_adopted_diff
-      - tfl_ai_style_prompt
-      - tfl_ai_style_read
-      - tfl_ai_style_diff
-      - tfl_ai_style_adopt
-      - tfl_ai_reference_build
-      - tfl_rtf_style_scan
-      - tfl_rtf_style_tables
-      - tfl_ai_migrate
-      - tfl_ai_outputs
-      - tfl_ai_assumptions
-      - tfl_ai_requests
-      - tfl_ai_decisions_read
-      - tfl_ai_decisions_write
-      - tfl_ai_confirm
-      - tfl_fill_widths
-      - tfl_ai_run
-      - tfl_ai_compare
-      - tfl_ai_study_init
-      - tfl_ai_sample_study
-      - tfl_ai_tasks
-      - tfl_ai_context
-      - tfl_ai_schema
-      - tfl_ai_prompt
-      - tfl_ai_parse
-      - tfl_ai_check
-      - tfl_ai_repair_prompt
-      - tfl_ai_diff
   - title: Helpers
     contents:
       - tflspec_code_options

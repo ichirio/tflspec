@@ -2,7 +2,7 @@
 % Please edit documentation in R/catalog.R
 \name{tfl_fig_types}
 \alias{tfl_fig_types}
-\title{Styles of the quick API}
+\title{Figure types and styles}
 \usage{
 tfl_fig_types()
 }
@@ -10,5 +10,9 @@ tfl_fig_types()
 A data frame: \code{type}, \code{style}, \code{default}, \code{description}.
 }
 \description{
-The implemented rows of \code{\link[=tfl_fig_catalog]{tfl_fig_catalog()}}.
+The implemented rows of \code{\link[=tfl_fig_catalog]{tfl_fig_catalog()}}: the types and styles the
+figure templates draw.
+}
+\examples{
+head(tfl_fig_types())
 }

@@ -13,23 +13,6 @@ test_that("the figure designer's layers are in the schema", {
   expect_true(all(layers %in% names(tfl_schema())))
 })
 
-test_that("a figure report's code is its design's", {
-  design <- list(
-    data = list(list(step = "read", dataset = "ADSL")),
-    layers = list(list(layer = "point", x = "AGE", y = "WEIGHTBL")))
-  out <- tfl_output("F-1", "figure",
-                    data = list(source = "code", steps = design$data),
-                    content = list(tfl_item("point", list(x = "AGE", y = "WEIGHTBL"))))
-  expect_identical(tfl_content_code(out),
-                   as.character(tfl_fig_design_code(design, plot_id = "F-1",
-                                                    save = FALSE, name = "content",
-                                                    order_arms = TRUE)))
-  skip_if_not_installed("ggplot2")
-  skip_if_not_installed("cards")
-  p <- tfl_content_run(out, list(adsl = cards::ADSL))
-  expect_s3_class(p, "ggplot")
-})
-
 test_that("a ggplot2 layer the figure names itself checks against ggplot2", {
   skip_if_not_installed("ggplot2")
   ent <- tfl_schema("geom_point")

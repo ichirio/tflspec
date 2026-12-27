@@ -14,7 +14,8 @@ tfl_ard_spec_hash(spec, output_id, dir = ".", codelists = NULL)
 \item{dir}{The study folder, which \code{source} files are relative to.}
 
 \item{codelists}{As \code{\link[=tfl_ard_code]{tfl_ard_code()}}: they change the ARD, so they are
-part of the fingerprint (only when there are some).}
+part of the fingerprint (only when there are some): their codes, order
+and \code{under}, not their labels.}
 }
 \value{
 A single string.
@@ -26,5 +27,21 @@ function files (the study key \code{source}; a file not there counts as
 \code{"missing"}).  An ARD built from a definition whose fingerprint differs
 from the one now is outdated.  A column blank in every analysis row of
 the output does not count, so a column added to the definition later
-leaves the fingerprints as they were.
+leaves the fingerprints as they were.  The study key \code{adam_levels}
+(study.yml's \code{settings: adam_levels}, which \code{\link[=tfl_sheets_from_spec]{tfl_sheets_from_spec()}} puts
+on the \code{study} sheet when it is \code{none}) counts: \code{none} gives another
+fingerprint than \code{codelists}, the default, which leaves it as it was.
+Under \code{codelists}, the study's ADaM metadata (\code{spec$adam_meta}, which a
+YAML study's ARD definition carries: \code{\link[=tfl_read_study_spec]{tfl_read_study_spec()}}'s
+\code{adam_meta} for the study's datasets) counts too, for the datasets the
+output reads: each variable it maps and the codes it puts on it, in
+order.  A study whose adam_meta maps none of them keeps its fingerprints.
+}
+\details{
+The fingerprint is the same on every platform, in every locale and at
+every console width: its text is a fixed serialisation of the values (not
+their printed form), hashed as UTF-8 bytes with \verb{\\n} line ends; the
+analyses are in the C locale's order of \code{analysis_id}; a function file
+is read with its line ends as \verb{\\n} (checked out as CRLF or LF, the same
+file) and its path with \code{/} (\verb{R\\fns.R} and \code{R/fns.R} the same file).
 }

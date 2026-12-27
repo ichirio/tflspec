@@ -4,37 +4,34 @@
 \alias{tfl_write_study_part}
 \title{Write one part of a study's YAML spec}
 \usage{
-tfl_write_study_part(
-  study,
-  part = c("defaults", "patterns", "data", "toc"),
-  path = NULL,
-  name = NULL
-)
+tfl_write_study_part(study, part, path = NULL, name = NULL)
 }
 \arguments{
 \item{study}{A \code{tfl_study_spec}.}
 
-\item{part}{\code{"defaults"}, \code{"patterns"} (one, by \code{name}),
-\code{"data"} or \code{"toc"}.}
+\item{part}{\code{"data"}, \code{"toc"} or \code{"options"} (\code{spec/options.yml}: the
+rounding and the company's tokens).  (\code{"defaults"} and \code{"patterns"}
+stop.)}
 
-\item{path}{The file; \code{NULL}: the study's own (\code{spec/defaults.yml},
-\verb{spec/patterns/<name>.yml} ...).}
+\item{path}{The file; \code{NULL}: the study's own (\code{spec/defaults.yml} ...).}
 
-\item{name}{For \code{part = "patterns"}: the pattern.}
+\item{name}{Removed with \code{part = "patterns"}; a value stops.}
 }
 \value{
 \code{path}, invisibly.
 }
 \description{
 Writes the study-level file of one part of a \code{\link[=tfl_read_study_spec]{tfl_read_study_spec()}}
-result -- what a builder changes for the whole study (the rounding of
-every table, a pattern) -- in the form the reader reads.
+result -- what a builder changes for the whole study (the rounding every
+report uses, \code{study$options}) -- in the form the reader reads.
+\code{"defaults"} stops: \code{spec/defaults.yml} holds the whole study's code
+lists, ADaM metadata and figure style, which no builder
+writes here, and the study's page and content defaults are its copy of
+the series (\verb{spec/series/<series>/templates/standard*.yml}).
 }
 \examples{
 d <- system.file("extdata", "spec-yaml", package = "tflspec")
 s <- tfl_read_study_spec(d)
 f <- tempfile(fileext = ".yml")
-tfl_write_study_part(s, "defaults", f)
-identical(tfl_read_study_spec(d)$defaults$content[[1]]$fn,
-          yaml::read_yaml(f)$content[[1]] |> names())
+tfl_write_study_part(s, "toc", f)
 }

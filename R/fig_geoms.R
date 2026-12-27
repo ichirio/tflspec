@@ -6,18 +6,17 @@
 # maps (`aes`) and the settings it takes (`param`), each with its kind,
 # default and choices.  One generic writer turns any of them into
 # `p <- p + fn(data = ..., aes(...), ...)`, so a geom is added by adding
-# rows, and a GUI shows its form from the same rows.  tfl_fig_add_layer()
-# adds one for the session (a company's own layer, a package not listed).
+# rows, and a GUI shows its form from the same rows.
 # Layers that are more than one call (the KM curves, the number at risk)
 # stay pieces of their own (R/fig_model.R).
 
 .fig_registry <- new.env(parent = emptyenv())
 
 # A value built from the catalog and the figure style standard, kept until
-# either changes: tfl_fig_add_layer() bumps the registry's version, and a
-# new style (options(tflspec.fig_style =)) is a new key.
+# the style changes: a new style (options(tflspec.fig_style =)) is a new key; so are a company's
+# ARD methods (options(tflspec.ard_methods =)), whose KM default a piece reads.
 .fig_cached <- function(what, build) {
-  key <- list(.fig_registry$version %||% 0L, getOption("tflspec.fig_style"))
+  key <- list(.ctx("fig_style"), .ctx("ard_methods"))
   hit <- .fig_registry$cache[[what]]
   if (!is.null(hit) && identical(hit$key, key)) return(hit$value)
   value <- build()
@@ -28,9 +27,9 @@
 
 .fig_catalog <- function() {
   if (is.null(.fig_registry$geoms)) {
-    rd <- function(f) utils::read.csv(
+    rd <- function(f) .csv_read(
       system.file("fig", f, package = "tflspec", mustWork = TRUE),
-      stringsAsFactors = FALSE, na.strings = "", encoding = "UTF-8")
+      stringsAsFactors = FALSE, na.strings = "")
     .fig_registry$geoms <- rd("geoms.csv")
     fl <- rd("geom_fields.csv")
     fl$required <- as.logical(fl$required)
@@ -97,56 +96,4 @@
             if (.lgl(v("dodge"))) "position = pd")
   list(code = c(title, sprintf("p <- p + %s(%s)", fn, paste(args, collapse = ", "))),
        package = g$package)
-}
-
-#' Add a layer to the figure designs' catalog
-#'
-#' The layers a figure design draws are a catalog: each geom's function and
-#' package, the aesthetics it maps and the settings it takes.  tflspec
-#' lists ggplot2's common geoms and some of extension packages; this adds
-#' one more for the session -- another package's geom, or a company's own
-#' layer function -- which [tfl_fig_parts()], [tfl_fig_design_code()] and
-#' a GUI then offer like the others.
-#'
-#' @param layer The layer's name in a design (`layer: <name>`).
-#' @param fn,package The function and its package.
-#' @param label The name shown.
-#' @param aes The aesthetics it maps: a character vector (names = the
-#'   aesthetic, values = labels), or a data frame with `field`, `kind`,
-#'   `label`, `default`, `choices`, `required`, `help`.
-#' @param params The settings, as `aes`; `kind` is one of `number`, `text`,
-#'   `choice`, `logical`, `shape`, `values` (several numbers), `expr` (R).
-#' @param position `"dodge"` when it can be dodged.
-#' @param help A line on what it draws.
-#' @return The layer's name, invisibly.
-#' @examples
-#' tfl_fig_add_layer("beeswarm", "geom_beeswarm", "ggbeeswarm", "Beeswarm",
-#'                   aes = c(x = "X", y = "Y", colour = "Colour by"),
-#'                   params = data.frame(field = "size", kind = "number",
-#'                                       label = "Size", default = "1.5"))
-#' @export
-tfl_fig_add_layer <- function(layer, fn, package, label = fn, aes = character(),
-                              params = NULL, position = NA, help = NA) {
-  cat <- .fig_catalog()
-  as_fields <- function(x, role) {
-    if (is.null(x) || !length(x)) return(NULL)
-    if (!is.data.frame(x)) {
-      x <- data.frame(field = names(x), kind = if (role == "aes") "variable" else "text",
-                      label = unname(x), stringsAsFactors = FALSE)
-    }
-    for (col in c("default", "choices", "help")) if (is.null(x[[col]])) x[[col]] <- NA
-    if (is.null(x$kind)) x$kind <- if (role == "aes") "variable" else "text"
-    if (is.null(x$required)) x$required <- FALSE
-    data.frame(layer = layer, field = x$field, role = role, kind = x$kind,
-               label = x$label, default = as.character(x$default),
-               choices = as.character(x$choices), required = as.logical(x$required),
-               help = as.character(x$help), stringsAsFactors = FALSE)
-  }
-  g <- data.frame(layer = layer, fn = fn, package = package, label = label,
-                  position = position, help = help, stringsAsFactors = FALSE)
-  .fig_registry$version <- (.fig_registry$version %||% 0L) + 1L
-  .fig_registry$geoms <- rbind(cat$geoms[cat$geoms$layer != layer, ], g)
-  .fig_registry$fields <- rbind(cat$fields[cat$fields$layer != layer, ],
-                                as_fields(aes, "aes"), as_fields(params, "param"))
-  invisible(layer)
 }

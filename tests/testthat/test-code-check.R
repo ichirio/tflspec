@@ -14,7 +14,7 @@ test_that("good code passes, and says the datasets it uses", {
   expect_identical(nrow(tfl_check_code("  ", "content", "table")), 0L)
 })
 
-test_that("U01: code that does not read as R, with its line", {
+test_that("SR0429 SR0430 U01: code that does not read as R, with its line", {
   r <- tfl_check_code(c("content <- 1", "x <- (2"), "content", "table", output_id = "T-1")
   expect_identical(r$rule, "U01")
   expect_identical(r$level, "error")

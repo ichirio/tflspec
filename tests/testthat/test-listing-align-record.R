@@ -31,15 +31,18 @@ test_that("YAML <-> sheets: plan_listing()'s align and record are the listings r
   content <- list(tfl_item("plan_listing", list(
     cols = list(tfl_call("listing_col", list(vars = list("USUBJID"), width = 12L))),
     align = "right", record = FALSE)))
-  o <- tfl_output("L-1", "listing", label = "AEs", extends = "none",
-                  data = list(source = "dataset", dataset = "ADAE"), content = content)
+  o <- spec_output("listing", "L-1", label = "AEs",
+                  data = list(source = "dataset", data = "adae_sub"),
+                  ard = list(analysis_data = list(list(id = "adae_sub", from = "ADAE"))), content = content)
   tfl_write_output(o, file.path(d, "spec", "outputs", "L-1.yml"))
+  copy_series_templates(d, series = "tflspec_v1")
   sh <- tfl_sheets_from_yaml(d)
   ls <- sh$listing$listings
   expect_identical(ls$align[ls$output_id %in% "L-1"], "right")
   expect_identical(ls$record[ls$output_id %in% "L-1"], "FALSE")
   expect_true(is.na(ls$content_more[ls$output_id %in% "L-1"]))
   to <- withr::local_tempdir()
+  copy_series_templates(to, series = "tflspec_v1")
   suppressMessages(tfl_yaml_from_sheets(sh, to))
   f <- list.files(to, "^L-1[.]yml$", recursive = TRUE, full.names = TRUE)
   pl <- Filter(function(it) identical(it$fn, "plan_listing"), tfl_read_output(f[1L])$content)[[1L]]
@@ -50,11 +53,11 @@ test_that("YAML <-> sheets: plan_listing()'s align and record are the listings r
 test_that("a YAML listing's plan_listing(align, record) runs in rtfreporter", {
   skip_if_not("record" %in% names(formals(rtfreporter::plan_listing)))
   d <- data.frame(USUBJID = c("S-1", "S-2"), AEDECOD = c("A", "B"), stringsAsFactors = FALSE)
-  o <- tfl_output("L-1", "listing", content = list(tfl_item("plan_listing", list(
+  o <- spec_output("listing", "L-1", content = list(tfl_item("plan_listing", list(
     cols = list(tfl_call("listing_col", list(vars = list("USUBJID"), width = 12L)),
                 tfl_call("listing_col", list(vars = list("AEDECOD"), width = 12L))),
     align = "center", record = FALSE))))
-  got <- suppressMessages(rtfreporter::plan_apply(tfl_content_run(o, d)))
+  got <- suppressMessages(rtfreporter::plan_apply(spec_content_run(o, d)))
   ref <- rtfreporter::as_rtftables(d, listing = rtfreporter::listing_spec(
     list(rtfreporter::listing_col("USUBJID", width = 12), rtfreporter::listing_col("AEDECOD", width = 12)),
     align = "center", record = FALSE))

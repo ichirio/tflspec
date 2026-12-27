@@ -5,14 +5,15 @@
 # each key one function and its arguments:
 #
 #   rtf_page, rtf_style               the page and the document's style,
-#                                     rtf_document()'s page and style (an
-#                                     old rtf_default_format: its shared level)
+#                                     rtf_document()'s page and style
 #   rtf_document                      font_table, watermark, program ...
 #   rtf_tables / rtf_figures          the content's own arguments
 #   rtf_titles / rtf_footnotes        their font size ...
 #   header, footer, titles, footnotes the lines, by their number: each
 #                                     {left, center, right}
-#   tokens                            {NAME: value}, the text of {NAME}
+#
+# (the report's tokens, {NAME: value}, are its top-level `tokens:`, the
+# resolved report's `$tokens`: not part of `page:`)
 #
 # .page_report_steps() makes the same calls .report_spec_steps() makes from
 # the report sheets: rtf_document() |> rtf_section() |> rtf_tables() (or
@@ -26,10 +27,16 @@
   if (!isTRUE(attr(output, "resolved")) && !is.null(study)) {
     output <- tfl_resolve_output(output, study)
   }
-  pg <- .page_place(output$page %||% list(), study$study$settings, output$id)
+  pg <- output$page %||% list()
   id <- output$id %||% NA_character_
   kind <- output$kind %||% "table"
-  tokens <- .page_tokens(pg, id, kind, .page_own_tokens(output, study))
+  # (a token with no value stops, as tfl_check_spec() says it; a report
+  # that was not resolved has not got its study's tokens to say)
+  if (isTRUE(attr(output, "resolved"))) {
+    miss <- .page_missing_tokens(pg, output$tokens, .report_page_value_cols(output))
+    if (nrow(miss)) stop(paste(.page_missing_text(miss, id), collapse = "\n"), call. = FALSE)
+  }
+  tokens <- .page_tokens(output$tokens, pg, id, kind, .page_own_tokens(output, study))
   args_of <- function(fn) .page_args(pg[[fn]])
   doc_a <- args_of("rtf_document")
   fmt <- .page_style(pg)
@@ -53,13 +60,11 @@
   # "{output_id}.R"), in the study's program folder; with none, the
   # report's ID is rtfreporter's last resort (program_fallback)
   entry <- .page_toc_entry(study, id)
-  prog <- .ard_spec_fill_id(entry[["program"]] %||% study$study$settings[["program"]], id)
+  # (the page's own rtf_document: program / program_fallback first)
+  prog <- .ard_spec_fill_id(doc_a[["program"]] %||% entry[["program"]] %||%
+                              study$study$settings[["program"]], id)
   dir <- study$study$settings$program_dir %||% NA_character_
-  in_dir <- function(p) {
-    if (is.null(p) || is.na(dir)) return(p)
-    sep <- if (grepl("\\", dir, fixed = TRUE)) "\\" else "/"
-    paste(sub("[\\\\/]+$", "", dir), p, sep = sep)
-  }
+  in_dir <- function(p) .program_in_dir(dir, p)
   # the RTF file the document is written to (tfl_report_path()), with a study
   file <- if (inherits(study, "tfl_study_spec")) .rtf_file_said(.output_rtf_path(output, study))
   doc <- .spec_sym("doc")
@@ -74,7 +79,8 @@
                         color_table = if (length(doc_a$color_table))
                           as.character(unlist(doc_a$color_table)),
                         program = in_dir(prog),
-                        program_fallback = if (is.null(prog) && !is.na(id)) in_dir(id),
+                        program_fallback = if (is.null(prog) && !is.na(id))
+                          in_dir(doc_a[["program_fallback"]] %||% id),
                         tokens = doc_tokens,
                         file = file))
   hdr <- .page_section_band(pg, "header", tokens, split)
@@ -85,10 +91,11 @@
   tt <- .page_band(pg, "titles", tokens)
   fn <- .page_band(pg, "footnotes", tokens)
   flow <- .page_flow_args
-  # several objects (contents:): each its own call, the output's titles
-  # above the first, its footnotes below the last
-  if (!is.null(output$contents)) {
-    return(c(st, .page_contents_steps(output, pg, tokens, tt, fn, content, args_of)))
+  # several objects placed by `page: layout:` (R/page_objects.R): each its
+  # own call, the output's titles above the first, its footnotes below the
+  # last
+  if (.has_layout(output)) {
+    return(c(st, .page_layout_steps(output, pg, tokens, tt, fn, content, args_of)))
   }
   if (identical(kind, "figure")) {
     fa <- args_of("rtf_figures")
@@ -96,18 +103,24 @@
     # rtf_tables; the figure's own win)
     ft <- args_of("rtf_tables")
     fa <- c(fa, ft[setdiff(intersect(c("page_break", "space_before"), names(ft)), names(fa))])
-    # a figure of items: its image is its tfl_image item (R/fig_content.R)
+    # a figure of items: its image is its rtfplot item (R/fig_content.R)
     img <- if (.fig_new_content(output$content)) .fig_split_content(output$content)$image
     # its size on the page: inches as twips, or the page's body (fit)
     # worked out from the page; blank, the figure's own size
-    sz <- .fig_image_size(img, pg, length(tt) + length(fn))
+    # (a size that fills the page: the page's other lines counted, the long
+    # ones as they wrap)
+    running <- length(.page_band(pg, "header", tokens)) + length(.page_band(pg, "footer", tokens))
+    sz <- .fig_image_size(img, pg, function(w) .fig_fit_lines(tt, fn, pg, running, w))
     twips <- function(v) as.integer(round(v * 1440))
     if (!is.null(img)) {
       # drawn at its size on the page, at its resolution: what the page
       # shows is the plot as drawn, never stretched into the box
-      fig <- .spec_call("rtfplot", .spec_sym(content),
+      # (a plot function that gives a list of plots, a page each -- the rate
+      # plot -- is drawn by fig_rtfplots(), R/fig_paginate.R: one rtfplot() a
+      # page, all drawn alike; any other figure keeps its rtfplot() call)
+      fig <- .spec_call(if (.fig_paged_content(output$content)) "fig_rtfplots" else "rtfplot", .spec_sym(content),
                         render_width = sz$width_in, render_height = sz$height_in,
-                        render_dpi = as.numeric(img$dpi %||% 300), png_device = fa$png_device)
+                        render_dpi = as.numeric(img$render_dpi %||% 300), png_device = fa$png_device)
       st[[length(st) + 1L]] <- do.call(.spec_call, c(list("rtf_figures", doc, fig, align = fa$align), flow(fa)))
     } else {
       st[[length(st) + 1L]] <- do.call(.spec_call, c(list("rtf_figures", doc, .spec_sym(content),
@@ -117,7 +130,7 @@
         render_dpi = fa$render_dpi, png_device = fa$png_device), flow(fa)))
     }
   } else {
-    ta <- args_of("rtf_tables")
+    ta <- .page_name_once(args_of("rtf_tables"), output$content)
     st[[length(st) + 1L]] <- do.call(.spec_call, c(list("rtf_tables", doc, .spec_sym(content)),
       ta[intersect(c("auto_section", "section_label_align", "auto_title",
                      "title_label_align"), names(ta))], flow(ta)))
@@ -128,8 +141,9 @@
   if (length(tt)) {
     a <- args_of("rtf_titles")
     if (!is.null(a[["font"]])) a[["font"]] <- .font_slots_value(a[["font"]])
+    if (!is.null(a[["border"]])) a[["border"]] <- .page_call_value(a[["border"]])
     st[[length(st) + 1L]] <- do.call(.spec_call, c(list("rtf_titles", doc, list(tt)),
-                                                   a[intersect(band_style, names(a))]))
+                                                   a[intersect(c(band_style, "border"), names(a))]))
   }
   if (length(fn)) {
     a <- args_of("rtf_footnotes")
@@ -141,97 +155,47 @@
   st
 }
 
-# A report of several objects: an rtf_tables() / rtf_figures() call each,
-# in its layout's order, with the row's place (page_break -- each after the
-# first goes on under the one before unless it says TRUE --, space_before,
-# first_rows, cont_title; a figure's width_in / height_in) and titles /
-# footnotes: the output's titles above the first object (over the row's),
-# its footnotes below the last.  rtf_titles() / rtf_footnotes() are not
-# used: they would take every object's.  `content`: each object's name in
-# the program, named by the object (else the object's name).
-.page_contents_steps <- function(output, pg, tokens, tt, fn, content, args_of) {
-  lay <- .contents_layout(output)
+# A report of several objects (`page: layout:`): an rtf_tables() call each,
+# in its layout's order (.page_layout_rows(): the one placement rule), with
+# the row's place -- page_break (not written: a new page, TRUE, as
+# rtfreporter's; `false` goes on under the object before), space_before,
+# first_rows, cont_title -- and titles / footnotes: the output's titles
+# above the first object (over the row's), its footnotes below the last.
+# rtf_titles() / rtf_footnotes() are not used: they would take every
+# object's.  `content`: each object's name in the program, named by the
+# object (else the object's own name).  Tables and listings (phase 1; a
+# figure stops before, .layout_objects_check()).
+.page_layout_steps <- function(output, pg, tokens, tt, fn, content, args_of) {
+  lay <- .page_layout_rows(output)
   nms <- names(lay)
   doc <- .spec_sym("doc")
-  ta <- args_of("rtf_tables")
-  fa <- args_of("rtf_figures")
-  twips <- function(v) as.integer(round(as.numeric(v) * 1440))
+  ta <- .page_name_once(args_of("rtf_tables"), output$content)
   steps <- list()
   for (k in seq_along(nms)) {
     nm <- nms[k]
     row <- lay[[nm]]
     sym <- if (!is.null(names(content)) && nm %in% names(content)) content[[nm]] else nm
-    kind <- .object_kind(output$contents[[nm]])
     rt <- .page_band(list(titles = row$titles), "titles", tokens)
     rf <- .page_band(list(footnotes = row$footnotes), "footnotes", tokens)
     titles <- c(if (k == 1L) tt, rt)
     foot <- c(rf, if (k == length(nms)) fn)
-    pb <- if (k == 1L) TRUE else isTRUE(row$page_break)
+    pb <- k == 1L || !isFALSE(row$page_break)
     flow <- .page_flow_args(c(list(page_break = pb),
                               row[intersect(c("space_before", "first_rows", "cont_title"), names(row))]))
     tb <- if (length(titles)) list(titles)
     fb <- if (length(foot)) list(foot)
-    if (identical(kind, "figure")) {
-      steps[[k]] <- do.call(.spec_call, c(list("rtf_figures", doc, .spec_sym(sym),
-        width_twips = if (!is.null(row$width_in)) twips(row$width_in),
-        height_twips = if (!is.null(row$height_in)) twips(row$height_in),
-        align = fa$align, titles = tb, footnotes = fb),
-        flow[intersect(c("page_break", "space_before"), names(flow))]))
-    } else {
-      steps[[k]] <- do.call(.spec_call, c(list("rtf_tables", doc, .spec_sym(sym)),
-        ta[intersect(c("auto_section", "section_label_align", "auto_title",
-                       "title_label_align"), names(ta))],
-        list(titles = tb, footnotes = fb), flow))
-    }
+    steps[[k]] <- do.call(.spec_call, c(list("rtf_tables", doc, .spec_sym(sym)),
+      ta[intersect(c("auto_section", "section_label_align", "auto_title",
+                     "title_label_align"), names(ta))],
+      list(titles = tb, footnotes = fb), flow))
   }
   steps
 }
 
-# Where a report's titles and footnotes print: the study's settings
-# `titles_at: header | titles` and `footnotes_at: footer | footnotes`
-# (decided 10/17).  The words are the report's, in its `page.titles` /
-# `page.footnotes`; `header` puts the titles' lines in the running header
-# after the study's lines, `footer` the footnotes' lines in the running
-# footer before them; `titles` / `footnotes` (and no setting) keep them
-# above and below the table (rtf_titles(), rtf_footnotes()).
-.page_place <- function(pg, settings, id = NA_character_) {
-  at <- function(key, ok) {
-    v <- settings[[key]]
-    if (is.null(v)) return(NULL)
-    if (!is.character(v) || length(v) != 1L || !v %in% ok) {
-      .ard_stop(sprintf("study.yml's settings: %s is %s.", key,
-                        paste(sprintf("\"%s\"", ok), collapse = " or ")))
-    }
-    v
-  }
-  move <- function(pg, from, to, after) {
-    lines <- .page_args(pg[[from]])
-    if (!length(lines)) return(pg)
-    lines <- lines[order(suppressWarnings(as.numeric(names(lines))))]
-    band <- .page_args(pg[[to]])
-    num <- suppressWarnings(as.numeric(names(band)))
-    num <- num[!is.na(num)]
-    keys <- if (after) max(c(0, num)) + seq_along(lines)
-            else min(c(1, num)) - rev(seq_along(lines)) / (length(lines) + 1)
-    pg[[to]] <- c(band, stats::setNames(unname(lines), format(keys, trim = TRUE)))
-    pg[[from]] <- NULL
-    pg
-  }
-  if (identical(at("titles_at", c("header", "titles")), "header")) {
-    pg <- move(pg, "titles", "header", after = TRUE)
-  }
-  if (identical(at("footnotes_at", c("footer", "footnotes")), "footer")) {
-    pg <- move(pg, "footnotes", "footer", after = FALSE)
-  }
-  pg
-}
-
 # The running header or footer as rtf_section() takes it: rtf_header(lines).
-# After the study's setup code (`split`), a report without lines of its
-# own says the study's by name (study_header); one whose own lines come
-# before or after the study's, the study's by the name of their lines
-# (study_header_lines) -- when they are the study's lines as the setup
-# writes them.
+# After the study's setup code (`split`), a report whose band is its
+# configuration's lines as they are (no body line, no line changed) says the
+# configuration's by name (header_<name>, footer_<name>).
 .page_section_band <- function(pg, band, tokens, split = NULL) {
   b <- .page_band(pg, band, tokens)
   if (!length(b)) return(NULL)
@@ -240,27 +204,11 @@
   # page says them (page.rtf_header, page.rtf_footer)
   style <- .band_style(pg, band)
   call <- function(lines) do.call(.spec_call, c(list(fn, lines), style))
-  if (is.null(split)) return(call(b))
-  nm <- .setup_band_names[[band]]
-  study_lines <- split$bands_study[[band]]
-  # (the study's band by name only when its look is the study's too)
-  same_look <- identical(style, split$band_style_study[[band]] %||% list())
-  if (!same_look) return(call(b))
-  if (!isTRUE(split$bands_own[[band]]) && length(study_lines)) return(.spec_sym(nm))
-  if (length(study_lines)) {
-    st <- stats::setNames(list(study_lines), band)
-    sb <- .page_band(st, band, tokens)
-    n <- length(sb)
-    if (n && length(b) > n && identical(sb, .page_band(st, band, NULL))) {
-      lines <- .spec_sym(paste0(nm, "_lines"))
-      if (identical(utils::tail(b, n), sb)) {
-        return(call(.spec_call("c", utils::head(b, -n), lines)))
-      }
-      if (identical(utils::head(b, n), sb)) {
-        return(call(.spec_call("c", lines, utils::tail(b, -n))))
-      }
-    }
-  }
+  nm <- split$band_obj[[band]]
+  if (is.null(nm)) return(call(b))
+  # (the configuration's band by name only when its look is the configuration's too)
+  same_look <- identical(style, split$band_style_cfg[[band]] %||% list())
+  if (same_look && identical(b, .page_band(split$cfg_flat, band, tokens))) return(.spec_sym(nm))
   call(b)
 }
 
@@ -287,74 +235,29 @@
 
 # The document's style as the page says it: rtfreporter's rtf_style()
 # arguments (page.rtf_style: its shared keys, and its sections table,
-# titles, footnotes, header, footer, each a map), over an old SPEC's
-# page.rtf_default_format, which is rtf_style()'s shared level
-# (rtfreporter#804: rtf_default_format() is deprecated)
+# titles, footnotes, header, footer, each a map)
 .page_style <- function(pg) {
-  old <- .page_args(pg$rtf_default_format)
-  new <- .page_args(pg$rtf_style)
-  for (s in intersect(.page_style_sections, names(new))) {
-    new[[s]] <- lapply(.page_args(new[[s]]), .page_call_value)
+  .page_old_format_check(pg)
+  out <- .page_args(pg$rtf_style)
+  for (s in intersect(.page_style_sections, names(out))) {
+    out[[s]] <- lapply(.page_args(out[[s]]), .page_call_value)
   }
-  out <- utils::modifyList(old, new)
   if (!is.null(out[["font"]])) out[["font"]] <- .font_slots_value(out[["font"]])
   out
 }
 .page_style_sections <- c("table", "titles", "footnotes", "header", "footer")
 
-# An old SPEC's page.rtf_default_format moved into page.rtf_style, as its
-# shared level (rtf_style's own keys win): what the sheets write
-.page_style_norm <- function(page) {
-  old <- page$rtf_default_format
-  if (!is.list(old) || inherits(old, "tfl_unset") || !length(old)) return(page)
-  page$rtf_style <- utils::modifyList(as.list(old), as.list(page$rtf_style %||% list()))
-  page$rtf_default_format <- NULL
+# A page (`page`, a map of its keys; `who` names it) that still holds the
+# old key `rtf_default_format` stops: an old form, its keys are rtf_style's
+.page_old_format_check <- function(page, who = "page") {
+  if (is.list(page) && "rtf_default_format" %in% names(page)) {
+    .old_form_stop("page_rtf_default_format", who)
+  }
   page
 }
 
-# The study's and the report's parts of a report's page (the report as
-# read, before its layers are put together): the study's is its defaults,
-# the report's its pattern and its own.  `page_study`: the study's font
-# and size the report does not say; `tokens_study`: the study's tokens the
-# report does not say; `bands_own`: the report has lines of its own in its
-# header or footer (an !unset line too); `bands_study`: the study's lines
-# the report's do not replace.
-.page_split <- function(output, study) {
-  if (isTRUE(attr(output, "resolved")) || is.null(study)) {
-    .ard_stop(paste0("tfl_report_code(setup = TRUE): give the report as read ",
-                     "(tfl_read_output(), not resolved) and its `study`."))
-  }
-  chain <- output$extends
-  if (identical(chain, "none")) chain <- character()
-  study_pg <- if ("defaults" %in% chain) study$defaults$page %||% list() else list()
-  layers <- c(lapply(setdiff(chain, "defaults"), function(nm) .layer_of(nm, study)$page),
-              list(output$page))
-  said <- function(key, sub = NULL) any(vapply(layers, function(l) {
-    v <- l[[key]]
-    if (!is.null(sub)) v <- if (.is_map(v)) v[[sub]] else NULL
-    !is.null(v) && length(v) > 0L
-  }, NA))
-  font_said <- function(p) length(p$rtf_document$font_table %||% list()) > 0L
-  lang_said <- function(p) length(p$rtf_document$font_lang %||% list()) > 0L
-  size_said <- function(p) !is.null(.page_style(p)$font_size_half_points)
-  page_study <- c(if (font_said(study_pg) && !said("rtf_document", "font_table")) "font",
-                  if (lang_said(study_pg) && !said("rtf_document", "font_lang")) "font_lang",
-                  if (size_said(study_pg) && !said("rtf_style", "font_size_half_points") &&
-                      !said("rtf_default_format", "font_size_half_points"))
-                    "font_size_half_points")
-  own_tokens <- unique(unlist(lapply(layers, function(l) names(l$tokens))))
-  tokens_study <- setdiff(names(.page_args(study_pg$tokens)), own_tokens)
-  bands_own <- c(header = said("header"), footer = said("footer"))
-  bands_study <- lapply(c(header = "header", footer = "footer"), function(b) {
-    own_keys <- unique(unlist(lapply(layers, function(l) names(l[[b]]))))
-    m <- .page_args(study_pg[[b]])
-    m[setdiff(names(m), own_keys)]
-  })
-  band_style_study <- lapply(c(header = "header", footer = "footer"),
-                             function(b) .band_style(study_pg, b))
-  list(page_study = page_study, tokens_study = tokens_study,
-       bands_own = bands_own, bands_study = bands_study, band_style_study = band_style_study)
-}
+# the object the setup code gives a configuration's header or footer
+.setup_band_object <- function(band, name) paste0(band, "_", gsub("[^A-Za-z0-9_.]", "_", name))
 
 # A content's place on the page, as rtfreporter's rtf_tables() /
 # rtf_figures() take it: on the page of the content before it
@@ -391,12 +294,16 @@
 # The report's own values for the bands' tokens besides its id and label:
 # its title (`label:`) and its analysis set's label (data.yml's), so that
 # a study header printing {OUTPUT_TITLE} / {OUTPUT_POPULATION} shows them
-# without `page: tokens` (#518)
+# without the report's `tokens:` (#518)
 .page_own_tokens <- function(output, study = NULL) {
   own <- list()
   lab <- output$label
   if (is.character(lab) && length(lab) == 1L && !is.na(lab) && nzchar(lab)) own$OUTPUT_TITLE <- lab
-  pop <- output$population
+  # (the report's analysis set as its data says it, .report_set(): a
+  # template report read as written, its set argument; P8: the one set its
+  # merged data rows carry -- two or more distinct sets give no value, the
+  # report writes `tokens:`, canon 12-01 :533)
+  pop <- if (length(.rows_sets(.data_rows(output))) > 1L) NA_character_ else .report_set(output, study$dir)
   if (is.character(pop) && length(pop) == 1L && !is.na(pop) && nzchar(pop)) {
     def <- Filter(function(p) identical(p$id, pop), study$data$populations %||% list())
     pl <- if (length(def)) def[[1L]]$label
@@ -427,15 +334,15 @@
   if (is.na(n)) v else n / 1440
 }
 
-# A figure's size on the page (inches): its tfl_image's width_in /
-# height_in (a number, or fit: the page's body), else the page's
+# A figure's size on the page (inches): its rtfplot item's render_width /
+# render_height (a number, or fit: the page's body), else the page's
 # rtf_figures (twips), else the figure's own; `page` the report's page:
 # (resolved), `lines` its titles' and footnotes' lines
 .fig_image_size <- function(img, page, lines = 0L) {
   fa <- .page_args(page$rtf_figures)
   pg <- c(.page_args(page$rtf_page), .page_style(page))
-  r <- list(figure_width_in = img$width_in %||% .page_twips_in(fa$width_twips),
-            figure_height_in = img$height_in %||% .page_twips_in(fa$height_twips))
+  r <- list(figure_width_in = img$render_width %||% .page_twips_in(fa$width_twips),
+            figure_height_in = img$render_height %||% .page_twips_in(fa$height_twips))
   .fig_page_size(r, pg, lines)
 }
 
@@ -445,11 +352,12 @@
   list()
 }
 
-# The report's tokens, as rtf_document() takes them: page:'s, then the
-# report's own (OUTPUT_ID, OUTPUT_LABEL) when its lines say them -- as
-# .ard_spec_tokens() gives them from the tokens sheet.
-.page_tokens <- function(pg, id, kind, own = list()) {
-  tk <- .page_args(pg$tokens)
+# The report's tokens, as rtf_document() takes them: the report's `tokens:`
+# (`tokens`, the resolved report's `$tokens`), then the report's own
+# (OUTPUT_ID, OUTPUT_LABEL) when its lines say them -- as .ard_spec_tokens()
+# gives them from the tokens sheet.
+.page_tokens <- function(tokens, pg, id, kind, own = list()) {
+  tk <- .page_args(tokens)
   out <- lapply(tk, function(v) if (is.na(v)) "" else as.character(v))
   used <- unlist(lapply(c("header", "footer", "titles", "footnotes"), function(s)
     unlist(.page_args(pg[[s]]))))
@@ -472,6 +380,95 @@
   out
 }
 
+# The tokens a resolved page's bands say that have no value: one row a token
+# and line -- `token`, `band`, `line`.  `tokens`, the resolved report's.  A token is `{NAME}` in a line of the
+# page's header, footer, titles or footnotes with NAME upper case (a letter,
+# then letters, digits or _): the cells of a table (`{N}`, `{mean}`, `{n}`
+# of plan_cells and a column header) are not in these bands, and rtfreporter's
+# own tokens (`{PAGE}`, `{PROGRAM}` ... .ard_spec_rtf_tokens; `{DATETIME:fmt}`
+# has a `:`) and the report's own (OUTPUT_*, .ard_spec_output_tokens) are
+# values, and so are `extra`, the columns the report pages on (rtfreporter
+# fills `{<column>}` with each page's value: .report_page_value_cols()).
+# `''` is a value.
+.page_missing_tokens <- function(pg, tokens, extra = character()) {
+  have <- c(names(.page_args(tokens)), .rtf_own_tokens(), .ard_spec_output_tokens, extra)
+  rx <- "(?<=\\{)[A-Z][A-Z0-9_]*(?=\\})"
+  out <- list()
+  for (band in c("header", "footer", "titles", "footnotes")) {
+    m <- .page_args(pg[[band]])
+    for (ln in names(m)) {
+      txt <- as.character(unlist(.page_args(m[[ln]])))
+      txt <- txt[!is.na(txt)]
+      tok <- unique(unlist(regmatches(txt, gregexpr(rx, txt, perl = TRUE))))
+      for (t in setdiff(tok, have)) out[[length(out) + 1L]] <- data.frame(
+        token = t, band = band, line = ln, stringsAsFactors = FALSE)
+    }
+  }
+  if (!length(out)) return(data.frame(token = character(), band = character(),
+                                      line = character(), stringsAsFactors = FALSE))
+  do.call(rbind, out)
+}
+
+# The columns a resolved report pages on: rtfreporter fills `{<column>}` of a
+# title, footnote, header or footer with the page's value of each (the "Page
+# values" of rtf_tables()).  They are the values of the content's arguments
+# whose schema entry says `page_value: true` (plan_paginate_group's `col`,
+# plan_paginate_rows's `page_by`, inst/spec/schema.yml): the rule is in the
+# definitions, not here.
+.report_page_value_cols <- function(output) {
+  cols <- character()
+  walk <- function(items) {
+    if (inherits(items, "tfl_r") || !is.list(items)) return(items)
+    for (it in items) {
+      fn <- .schema_fn_name(as.character(it$fn %||% ""))
+      for (a in .schema_page_value_args(fn)) cols <<- c(cols, as.character(unlist(it$args[[a]])))
+    }
+    items
+  }
+  .cards_apply(output$content, output$kind, walk)
+  unique(cols[!is.na(cols) & nzchar(cols)])
+}
+
+# The tokens `{NAME}` the page's bands (`pg`) print
+.page_tokens_printed <- function(pg) {
+  txt <- unlist(lapply(c("header", "footer", "titles", "footnotes"), function(band) {
+    m <- .page_args(pg[[band]])
+    unlist(lapply(m, function(ln) as.character(unlist(.page_args(ln)))))
+  }))
+  txt <- txt[!is.na(txt)]
+  unique(unlist(regmatches(txt, gregexpr("(?<=\\{)[A-Z][A-Z0-9_]*(?=\\})", txt, perl = TRUE))))
+}
+
+# A resolved report (`ro`) whose page prints COMPANY with the value the series
+# gives as a sample (its options.yml `tokens:`: Sample Pharma in tflspec_v1):
+# the study gave none of its own.  A warning, SR1369 (K29); the series' own
+# default is what it is compared with.  (Not STATUS: its sample word, DRAFT,
+# is what a real study prints until it is final.)
+.page_sample_token_rows <- function(ro, study, id) {
+  dflt <- .page_args(study$series_tokens)
+  have <- .page_args(ro$tokens)
+  out <- .check_rows()
+  for (tk in intersect("COMPANY", .page_tokens_printed(ro$page %||% list()))) {
+    v <- as.character(unlist(have[[tk]]))[1L]
+    d <- as.character(unlist(dflt[[tk]]))[1L]
+    if (is.na(v) || is.na(d) || !identical(v, d)) next
+    out <- rbind(out, .check_rows(rule = "K29",
+      output_id = id, part = "page", item = paste0("{", tk, "}"), level = "warning",
+      message = sprintf(paste0("{%s} prints \"%s\", the series' sample value. Give the real one in the ",
+                               "study's spec/options.yml (`tokens:`), or in the report's `tokens:`."),
+                        tk, v)))
+  }
+  out
+}
+
+# What to say of a token with no value (a row of .page_missing_tokens()), one
+# line each; `id`, the report, when the line names it
+.page_missing_text <- function(miss, id = NULL) {
+  sprintf("{%s} has no value (%s line %s%s): give it in the report's `tokens:` (or `tokens =`), or under `tokens:` in study.yml or options.yml (`''` prints empty)",
+          miss$token, miss$band, miss$line,
+          if (is.null(id)) "" else paste0(" of report ", id))
+}
+
 # A band's lines in their order, each c(l =, c =, r =) as rtf_header() and
 # rtf_titles() take them: a line its tokens leave empty is left out, a
 # blank line is centred.
@@ -482,7 +479,10 @@
   m <- lapply(m, .page_args)
   lines <- lapply(m, function(cells) {
     v <- c(l = cells$left %||% NA, c = cells$center %||% NA, r = cells$right %||% NA)
-    v[!is.na(v)]
+    v <- v[!is.na(v)]
+    # (a written `\n` is a line break, as the finished RTF has it: .listing_label())
+    v[] <- .listing_label(v)
+    v
   })
   keep <- !vapply(lines, function(v) .ard_spec_empty_line(v, tokens), NA)
   if (!any(keep)) return(NULL)
@@ -520,4 +520,19 @@
   list(text = unname(cells[[1L]]),
        align = c(l = "left", c = "center", r = "right")[[names(cells)]],
        row_height_twips = h)
+}
+
+# A page's name prints in one place: where the content says (`heading_at`,
+# a template's "title").  The page style's word for the other place
+# (`auto_section: true`) is for the reports whose content says none
+.page_name_once <- function(ta, content) {
+  at <- .content_heading_at(content)
+  if ("title" %in% at && !"section" %in% at && isTRUE(ta[["auto_section"]])) ta[["auto_section"]] <- NULL
+  if ("section" %in% at && !"title" %in% at && isTRUE(ta[["auto_title"]])) ta[["auto_title"]] <- NULL
+  ta
+}
+.content_heading_at <- function(x) {
+  if (!is.list(x)) return(NULL)
+  at <- x[["heading_at"]]
+  c(if (is.character(at)) at, unlist(lapply(unname(x), .content_heading_at)))
 }

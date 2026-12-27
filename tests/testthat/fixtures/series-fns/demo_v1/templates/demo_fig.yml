@@ -1,0 +1,29 @@
+# demo_v1/templates/demo_fig.yml: a figure of one card, the series' own
+# function (tflspec#1096 tests).  Fictional.
+name: demo_fig
+label: Demo curves
+params:
+  by:
+    type: column
+    input: pick
+    choices: vars(ADTTE)
+    default: TRT01A
+    step: content
+    tier: usual
+    description: The groups, one curve a group.
+  risktable:
+    type: logical
+    input: pick
+    choices: fixed
+    default: true
+    step: content
+    tier: usual
+    description: Whether the risk table is shown.
+data:
+  - {id: adsl_sub, from: ADSL, population: SAF}
+  - {id: adtte_sub, from: ADTTE, subjects_in: adsl_sub}
+content:
+  - demo_curves: {data: adtte_sub, strata: "{by}", risktable: "{risktable}", linewidth: !series line_width}
+page:
+  titles: ~
+  footnotes: ~

@@ -12,6 +12,7 @@
 \item{AVISIT, AVISITN, ADT, ADY}{visit (\verb{WEEK 6}, ...; \code{OVERALL} for
 BOR), date, study day}
 \item{AVALC, AVAL}{response (CR, PR, SD, PD, NE) and its code 1-5}
+\item{AVALCAT1}{\code{Response} (CR or PR) or \code{Non-response}}
 \item{ANL01FL}{analysis flag}
 }
 }
@@ -29,6 +30,9 @@ the sum of diameters is 0 mm, PR at least 30\% below baseline, PD at
 least 20\% and 5 mm above the nadir or a new lesion, else SD) and the
 best confirmed overall response (\code{BOR}: CR / PR confirmed by the next
 assessment; NE without a post-baseline assessment), one per subject.
+The best response is the confirmed one: a CR or PR seen at one assessment
+only counts as SD, whatever the size then.  A progression can come by a new
+lesion, which no dataset lists.
 }
 \seealso{
 Other oncology sample data:

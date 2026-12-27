@@ -33,6 +33,21 @@
 #' @return A `tfl_ars`.  Its profile is `"siera"` when its methods carry
 #'   siera code templates, else `"cdisc"`.
 #' @seealso [tfl_ars_to_specs()], [tfl_check_ars()]
+#' @examples
+#' sp <- tfl_ard_spec(list(
+#'   study = data.frame(key = "id", value = "USUBJID"),
+#'   datasets = data.frame(dataset = "ADSL", path = "adam/ADSL.rds"),
+#'   populations = data.frame(population_id = "SAF", dataset = "ADSL",
+#'                            where = "SAFFL == \"Y\""),
+#'   analyses = data.frame(output_id = "T1", analysis_id = "AGE",
+#'                         method = "continuous", population_id = "SAF",
+#'                         by = "TRT01A", variables = "AGE")))
+#' f <- tempfile(fileext = ".json")
+#' ars <- tfl_ars(sp, study_id = "XMP-1", purpose = "PRIMARY OUTCOME MEASURE")
+#' tfl_write_ars_json(ars, f)
+#' ars <- tfl_read_ars_json(f)
+#' class(ars)
+#' unlink(f)
 #' @export
 tfl_read_ars_json <- function(path) {
   if (!is.character(path) || length(path) != 1L || !file.exists(path)) {
@@ -71,7 +86,7 @@ tfl_read_ars_json <- function(path) {
 .ars_r_value <- function(v) {
   v <- as.character(unlist(v))
   num <- grepl("^-?[0-9]+(\\.[0-9]+)?$", v)
-  ifelse(num, v, encodeString(v, quote = "\""))
+  ifelse(num, v, q(v))
 }
 
 .ars_r_cond <- function(w, top = TRUE) {
@@ -223,6 +238,22 @@ tfl_read_ars_json <- function(path) {
 #'   holding the report sheets) and, with `table = TRUE`, `table`.
 #'   Attribute `unmapped`: a data frame `where`, `item`, `reason`.
 #' @seealso [tfl_read_ars_json()], [tfl_ars()]
+#' @examples
+#' sp <- tfl_ard_spec(list(
+#'   study = data.frame(key = "id", value = "USUBJID"),
+#'   datasets = data.frame(dataset = "ADSL", path = "adam/ADSL.rds"),
+#'   populations = data.frame(population_id = "SAF", dataset = "ADSL",
+#'                            where = "SAFFL == \"Y\""),
+#'   analyses = data.frame(output_id = "T1", analysis_id = "AGE",
+#'                         method = "continuous", population_id = "SAF",
+#'                         by = "TRT01A", variables = "AGE")))
+#' f <- tempfile(fileext = ".json")
+#' ars <- tfl_ars(sp, study_id = "XMP-1", purpose = "PRIMARY OUTCOME MEASURE")
+#' tfl_write_ars_json(ars, f)
+#' specs <- suppressWarnings(tfl_ars_to_specs(tfl_read_ars_json(f)))
+#' names(specs)
+#' specs$ard$analyses
+#' unlink(f)
 #' @export
 tfl_ars_to_specs <- function(ars, table = FALSE) {
   if (!inherits(ars, "tfl_ars")) {
@@ -245,9 +276,9 @@ tfl_ars_to_specs <- function(ars, table = FALSE) {
 
   # the subject key: the variable of the counts (USUBJID unless said)
   vv <- vapply(ans, function(a) a$variable %||% "", "")
-  subj <- if ("USUBJID" %in% vv) "USUBJID" else {
+  subj <- if (.subject_key() %in% vv) .subject_key() else {
     t <- table(vv[grepl("SUBJ|^ID$", vv)])
-    if (length(t)) names(t)[which.max(t)] else "USUBJID"
+    if (length(t)) names(t)[which.max(t)] else .subject_key()
   }
 
   # populations
@@ -317,11 +348,12 @@ tfl_ars_to_specs <- function(ars, table = FALSE) {
       own <- if (startsWith(aid, pre)) substring(aid, nchar(pre) + 1L) else aid
       tfl_made <- !identical(own, aid)
       # the subject count tfl_ars() added for a percentage's denominator
-      if (tfl_made && grepl("^GROUPN_", own) &&
-          sub("_[0-9]+$", "", sub("^GROUPN_", "", own)) %in%
-          c(if (length(gv)) paste(gv, collapse = "_") else "ALL")) {
+      if (tfl_made && grepl("^BIGN(_[0-9]+)?$", own) &&
+          identical(a$description, .ars_added_bign)) {
         next
       }
+      # the non-missing count tfl_ars() added for a percentage's denominator
+      if (tfl_made && grepl("_NONMISS$", own)) next
       if (is.na(mm$method)) {
         miss(tag, "method", sprintf(
           "method %s: tflspec has no keyword for what it computes",
@@ -402,7 +434,7 @@ tfl_ars_to_specs <- function(ars, table = FALSE) {
       }
       args <- NA_character_
       if (m == "proportion_ci" && !is.null(mm$opt)) {
-        args <- sprintf("method = \"%s\"", mm$opt)
+        args <- paste("method =", q(mm$opt))
       }
       rows[[length(rows) + 1L]] <- list(
         output_id = o, analysis_id = own, ars_id = aid, method = m,

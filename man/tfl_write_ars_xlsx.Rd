@@ -28,6 +28,21 @@ Results (\code{AnalysisResults}) are not written: a reporting event of
 \code{\link[=tfl_ars]{tfl_ars()}} has none.  A display without sections has no row in the
 template: its name is written as its one title line.
 }
+\examples{
+sp <- tfl_ard_spec(list(
+  study = data.frame(key = "id", value = "USUBJID"),
+  datasets = data.frame(dataset = "ADSL", path = "adam/ADSL.rds"),
+  populations = data.frame(population_id = "SAF", dataset = "ADSL",
+                           where = "SAFFL == \"Y\""),
+  analyses = data.frame(output_id = "T1", analysis_id = "AGE",
+                        method = "continuous", population_id = "SAF",
+                        by = "TRT01A", variables = "AGE")))
+f <- tempfile(fileext = ".xlsx")
+ars <- tfl_ars(sp, study_id = "XMP-1", purpose = "PRIMARY OUTCOME MEASURE")
+tfl_write_ars_xlsx(ars, f)
+openxlsx::getSheetNames(f)
+unlink(f)
+}
 \seealso{
 \code{\link[=tfl_write_ars_json]{tfl_write_ars_json()}}
 }

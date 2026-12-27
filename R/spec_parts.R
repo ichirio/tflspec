@@ -36,7 +36,8 @@
 # A part item as read from YAML: its content as items, its data as a
 # report's data
 .part_in <- function(args) {
-  if (!is.null(args$content)) {
+  # (`content: !unset`: the layers' part content taken away, as it is)
+  if (!is.null(args$content) && !inherits(args$content, "tfl_unset")) {
     if (!is.list(args$content) || !is.null(names(args$content))) {
       .ard_stop(sprintf("%s: `content` is a sequence of items (`- fn: {args}`).", .spec_part$fn))
     }
@@ -56,7 +57,11 @@
 .part_out <- function(args) {
   out <- .calls_out(args[setdiff(names(args), c("content", "data"))])
   if (!is.null(args$data)) out$data <- .calls_out(args$data)
-  if (!is.null(args$content)) out$content <- .items_to_list(.part_items(args$content))
+  if (inherits(args$content, "tfl_unset")) {
+    out$content <- args$content
+  } else if (!is.null(args$content)) {
+    out$content <- .items_to_list(.part_items(args$content))
+  }
   out[c(intersect(c("name", "absent", "data"), names(out)),
         setdiff(names(out), c("name", "absent", "data", "content")),
         intersect("content", names(out)))]
@@ -177,8 +182,8 @@
 #' code that makes each of them, as the report's program has it before the
 #' content's code ([tfl_content_code()]): a dataset's records as a listing's
 #' data part ([tfl_listing_code()] `part = "data"`: read, the analysis
-#' set's subjects, the condition), the ARD as the study ARD's rows of the
-#' report.  A statement two objects share (a dataset read once) is written
+#' set's subjects, the condition), the ARD as the report's own file
+#' (`read_ard()`).  A statement two objects share (a dataset read once) is written
 #' once, with the first.
 #'
 #' @param output A report ([tfl_output()]) or its id.
@@ -189,7 +194,8 @@
 #'   object), each its lines of code.
 #' @examples
 #' o <- tfl_output("T-1", "table", content = list(
-#'   tfl_item("table_plan", list(cols = "TRT01A"))))
+#'   tfl_item("table_plan", list(cols = "TRT01A"))),
+#'   template = list(name = c("tflspec_v1/page_standard", "tflspec_v1/style_table")))
 #' st <- tfl_read_study_spec(system.file("extdata", "spec-yaml", package = "tflspec"))
 #' tfl_data_code(o, st)
 #' @export
@@ -200,7 +206,7 @@ tfl_data_code <- function(output, study, ard = TRUE) {
   ro <- tfl_resolve_output(output, study)
   own <- ro$data %||% list(source = "ard")
   objs <- list()
-  if (identical(own$source, "dataset") && ro$kind %in% c("table", "listing")) objs$data <- own
+  if (identical(own$source, "dataset") && ro$kind %in% .kind_tabular()) objs$data <- own
   else objs[[as.character(own$object %||% "ard")]] <- list(source = "ard")
   for (p in .content_parts(ro$content)) {
     if (is.null(objs[[p$object]])) objs[[p$object]] <- p$data %||% list(source = "ard")
@@ -212,11 +218,11 @@ tfl_data_code <- function(output, study, ard = TRUE) {
     d <- objs[[nm]]
     lines <- if (identical(d$source %||% "ard", "ard")) {
       if (!isTRUE(ard)) next
-      c("# the study ARD's rows of this report",
-        sprintf("%s <- readRDS(\"output/ard/ard.rds\") |>\n  subset(output_id == \"%s\")", nm, ro$id))
+      c("# this report's ARD, its own file",
+        sprintf("%s <- read_ard(%s)", nm, q(ro$id)))
     } else {
-      if (is.null(spec)) spec <- .ard_spec_of_study(study, output_id = ro$id)$spec
-      .records_code(ro, d, nm, spec)
+      if (is.null(spec)) spec <- .ard_spec_of_output(output, study)
+      .records_code(ro, d, nm, spec$spec, spec$codelists)
     }
     stmt <- !grepl("^#", lines) & nzchar(lines)
     lines <- lines[!(stmt & lines %in% seen)]
@@ -235,19 +241,25 @@ tfl_data_code <- function(output, study, ard = TRUE) {
   if (length(s)) s
 }
 
-.records_code <- function(o, data, name, ard_spec) {
+.records_code <- function(o, data, name, ard_spec, codelists = NULL) {
+  # (a listing's own records, its printed row: as the listing sheets say
+  # records when it says no more, the program it made as a data map)
+  if (is.null(data[["dataset"]]) && identical(data[["data"]], o$data[["data"]])) {
+    data <- .listing_map_of(o) %||% data
+  }
   txt <- function(x) {
     v <- unlist(lapply(x, as.character))
     if (!length(v)) NA_character_ else paste(v, collapse = " | ")
   }
   # (a resolved report with no analysis set has NA)
-  pop <- Filter(Negate(is.na), as.list(data[["population"]] %||% o$population))
+  pop <- Filter(Negate(is.na), as.list(.data_population(data, o)))
   l <- data.frame(output_id = o$id, dataset = txt(data[["dataset"]]), data = txt(data[["data"]]),
                   population_id = txt(pop),
                   where = txt(data[["where"]]), sort = txt(data[["sort"]]), stringsAsFactors = FALSE)
-  sp <- tfl_listing_spec(l, data.frame(output_id = o$id, vars = "USUBJID"), check = FALSE)
-  code <- tfl_listing_code(sp, o$id, ard = ard_spec, part = "data",
-                           rework = .records_rework(data))
+  sp <- tfl_listing_spec(l, data.frame(output_id = o$id, vars = .subject_key(ard_spec)), check = FALSE)
+  # (a table of the records: its code lists as its filter leaves them)
+  code <- .listing_code(sp, o$id, NULL, .records_rework(data), "multiline", codelists, "data",
+                        ard_spec, narrow = identical(o$kind, "table"))
   at <- grep("^data <- ", code)
   if (length(at)) code[at] <- sub("^data <- ", paste0(name, " <- "), code[at])
   code

@@ -1,0 +1,9 @@
+# Extends child: the nearest default wins; a data row with `code:` replaces
+# the row whole.
+name: grandchild
+extends: child
+params:
+  extra: {default: from grandchild}
+data:
+  - id: adsl_sub
+    code: !r dplyr::filter(ADSL, SAFFL == "Y")

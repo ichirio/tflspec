@@ -1,0 +1,45 @@
+# T-14-3-1 written as a template SPEC: tflspec_v1/t_hierarchy, whose
+# ARD is the code SPEC's (T-14-3-1C: tflplanner's SAMPLE-01 T-14-3-1 with
+# the canon ids).  The report gives what the retired ae_soc_pt template
+# fixed: the dataset and levels, the records kept (rec_sub's where), the
+# ids AE_ANY / AE_L1 / AE_L2, the first row's label and the heading, and
+# its row order (SOC by name) as a plan_sort card after the template's;
+# and max_rows (22, the series' 30).
+id: T-14-3-1T
+kind: table
+label: TEAEs by SOC / PT
+codelists:
+  TRT01A:
+    - value: Drug X
+    - value: Control
+data:
+  - id: rec_sub
+    where: !r TRTEMFL == "Y"
+template:
+  population: SAF
+  name: tflspec_v1/t_hierarchy
+  from: ADAE
+  by: [TRT01A]
+  hierarchy: [AEBODSYS, AEDECOD]
+  analysis_ids: {ANY: AE_ANY, L1: AE_L1, L2: AE_L2}
+  any_row_label: Any TEAE
+  col_header:
+    - {line: '1', cols: row_label}
+    - {line: '1', cols: .values, span: each, text: "{col}\n(N={n})\nn (%)"}
+    - {line: '2', cols: row_label, text: "System Organ Class\n   Preferred Term"}
+    - {line: '2', cols: .values}
+  max_rows: 22
+content:
+  - plan_sort: {keys: [.overall, group1, .depth, -n, label]}
+tokens:
+  OUTPUT_TITLE: Treatment-Emergent Adverse Events by System Organ Class and Preferred
+    Term
+  OUTPUT_POPULATION: Safety Analysis Set
+page:
+  rtf_page: {margin_top_in: 0.5, margin_bottom_in: 0.5, margin_left_in: 0.5, margin_right_in: 0.5}
+  rtf_style: {font_size_half_points: 16}
+  footer:
+    '1':
+      left: Subjects are counted once per system organ class and once per preferred
+        term.
+note: TEAE by SOC / PT, frequency descending

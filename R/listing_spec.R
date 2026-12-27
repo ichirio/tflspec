@@ -10,9 +10,9 @@
 #  output_id -- the sheets tflplanner's listing_figure_spec.xlsx has.
 #
 #  From it, tfl_listing_code() writes the program (read the data, subset,
-#  rework, sort, lay out with rtfreporter's listing_spec() / as_rtftables())
-#  and tfl_listing() makes the same pages from data in hand.  How a listing
-#  is laid out on the page stays rtfreporter's; this only calls it.
+#  rework, sort, lay out with rtfreporter's listing_spec() / as_rtftables()).
+#  How a listing is laid out on the page stays rtfreporter's; this only
+#  calls it.
 # ============================================================================
 
 #' The code that reads one dataset of a data catalog
@@ -20,25 +20,43 @@
 #' Writes `adsl <- haven::read_xpt("data/adam/adsl.xpt")` (the reader follows
 #' the file's extension: `.rds`, `.xpt`, `.sas7bdat`, `.csv`, `.parquet`, and `.rda` /
 #' `.RData` holding one dataset)
-#' into an object named after the dataset, and its derived columns.
+#' into an object named after the dataset, its derived columns, and
+#' `adsl <- blank_as_na(adsl)` (a blank text value is `NA`, as in the
+#' study's `study$adam`; `blank_as_na()` is a study helper,
+#' [tfl_helpers_code()]); with `adam_meta`, then the levels of the code
+#' lists it maps to the dataset's variables, as `study$adam` has them:
+#' `adsl <- set_levels(adsl, SEX = adam_codes("CL.SEX"))` (the program
+#' writes `study$adam_meta` before it, [tfl_listing_code()]).
 #'
 #' @param datasets The data catalog: a data frame with `dataset`, `path`
 #'   and `derive` (`NAME = R expression`, `|` between them), as the
 #'   `datasets` sheet of an [tfl_ard_spec()].
 #' @param dataset The dataset to read.
+#' @param adam_meta The study's ADaM metadata whose levels the read puts on
+#'   (an ARD definition's `adam_meta`, which a YAML study's carries under
+#'   `settings: adam_levels: define_xml` or `define_spec`); `NULL` (default): none.
 #' @return The code, one element per line.  A dataset the catalog does not
 #'   have gives a `stop()` line, so the program says so when it runs.
 #' @export
-tfl_read_data_code <- function(datasets, dataset) {
+tfl_read_data_code <- function(datasets, dataset, adam_meta = NULL) {
   r <- datasets[!is.na(datasets$dataset) & datasets$dataset == dataset, ,
                 drop = FALSE]
   if (!nrow(r) || is.na(r$path[1L])) {
     return(sprintf("stop(\"tflspec: dataset %s is not in the data catalog.\")",
                    dataset))
   }
+  # (the study's setup file has read it, with its derive: tflspec.study_setup)
+  if (isTRUE(.ctx("study_setup"))) return(character())
   obj <- .r_name(dataset)
+  # (the blanks as NA after the derive, then adam_meta's levels, as
+  # study$adam has them)
+  lv <- .adam_meta_step(adam_meta, dataset)
   .drop_attached_ns(c(sprintf("%s <- %s", obj, .reader(r$path[1L])),
-                      .derive_code(obj, r$derive[1L])))
+                      .derive_code(obj, r$derive[1L]),
+                      sprintf("%s <- blank_as_na(%s)", obj, obj),
+                      if (!is.null(lv)) {
+                        paste(obj, "<-", .lay(.cl(lv$fn, c(list(obj), lv$args)), lead = nchar(obj) + 4L))
+                      }))
 }
 
 .r_sort <- function(sort) {
@@ -53,7 +71,7 @@ tfl_read_data_code <- function(datasets, dataset) {
 # a label as the sheet writes it: `\n` (two characters) is a line break
 .listing_label <- function(x) gsub("\\n", "\n", x, fixed = TRUE)
 
-.r_label <- function(x) encodeString(.listing_label(x), quote = "\"")
+.r_label <- function(x) q(.listing_label(x))
 
 # ---- the definition --------------------------------------------------------
 
@@ -71,15 +89,18 @@ tfl_read_data_code <- function(datasets, dataset) {
 
 # what the sheets' columns cannot say, as YAML text for a cell: content
 # items (`- fn: {args}`), or a column's other arguments (a map); and back.
-# The listings' content_more / more and the tables' content_more (#447, #448)
+# The listings' content_more / more and the tables' content_more (#447, #448).
+# `!sheet`: an argument whose value is on the sheets in another form
+# (.sheet_mark(), R/sheets_check.R)
 .sheet_more_out <- function(x, items = FALSE) {
   y <- if (items) .items_to_list(x) else .calls_out(x)
-  txt <- yaml::as.yaml(y, indent.mapping.sequence = TRUE, handlers = .yaml_out_handlers())
+  h <- c(.yaml_out_handlers(), list(tfl_sheet = .sheet_mark_out))
+  txt <- yaml::as.yaml(y, indent.mapping.sequence = TRUE, handlers = h)
   sub("\n$", "", txt)
 }
 .sheet_more_in <- function(txt, items = FALSE) {
   if (is.null(txt) || is.na(txt) || !nzchar(trimws(txt))) return(if (items) list() else NULL)
-  y <- yaml::yaml.load(txt, handlers = .yaml_handlers())
+  y <- yaml::yaml.load(txt, handlers = c(.yaml_handlers(), list(sheet = .sheet_mark_in)))
   if (items) lapply(y, .item_from_list) else .calls_in(y)
 }
 
@@ -123,10 +144,7 @@ tfl_read_data_code <- function(datasets, dataset) {
 #'
 #' `tfl_listing_spec()` makes the definition from those two data frames (or a
 #' list holding them, as a GUI keeps them; other elements are ignored) and
-#' checks it.  `tfl_read_listing_spec()` reads it from a workbook -- other
-#' sheets, such as tflplanner's `figures`, are ignored -- and
-#' `tfl_write_listing_spec()` writes it; `tfl_write_listing_spec(tfl_listing_spec(),
-#' path)` gives an empty workbook to fill in.
+#' checks it.
 #'
 #' @param listings The `listings` sheet (a data frame), or a list with
 #'   `listings` and `listing_cols`, or a `tfl_listing_spec`.
@@ -134,7 +152,7 @@ tfl_read_data_code <- function(datasets, dataset) {
 #' @param check `FALSE` keeps a definition still being written (a listing
 #'   with no dataset yet, a column with no variable) without refusing it.
 #' @return A `tfl_listing_spec`: a list of the two sheets, all text.
-#' @seealso [tfl_listing_code()] (the program), [tfl_listing()] (the pages).
+#' @seealso [tfl_listing_code()] (the program).
 #' @examples
 #' spec <- tfl_listing_spec(
 #'   listings = data.frame(output_id = "L-16-2-7", dataset = "ADAE",
@@ -205,12 +223,8 @@ tfl_listing_spec <- function(listings = NULL, listing_cols = NULL,
     r$population_id <- r$population_id %||% NA_character_
     if (is.na(r$dataset) && is.na(r$data)) add_l(i, "dataset", sprintf("%s: no `dataset`", who(r$output_id)))
     if (!is.na(r$data)) {
-      both <- c("dataset", "population_id")[!is.na(c(r$dataset, r$population_id))]
-      if (length(both)) {
-        add_l(i, "data", sprintf(paste(
-          "%s: a listing reads its `data` or a %s; not both (the analysis",
-          "data has them)"), who(r$output_id), paste0("`", both, "`", collapse = " and ")))
-      }
+      both <- .data_both(r$data, r$dataset, r$population_id, c("dataset", "population_id"))
+      if (length(both)) add_l(i, "data", sprintf("%s: a listing %s", who(r$output_id), .data_both_text(both)))
       if (!.adata_name_ok(r$data)) {
         add_l(i, "data", sprintf("%s: `data` is the data_id of an analysis data, not %s",
                                  who(r$output_id), r$data))
@@ -278,52 +292,6 @@ tfl_listing_spec <- function(listings = NULL, listing_cols = NULL,
   p
 }
 
-#' @rdname tfl_listing_spec
-#' @param path The workbook (`.xlsx`).
-#' @param output_id Only these listings; `NULL` for all.
-#' @export
-tfl_read_listing_spec <- function(path, output_id = NULL, check = TRUE) {
-  if (!file.exists(path)) .stop_no_file(path, "tfl_read_listing_spec")
-  sheets <- readxl::excel_sheets(path)
-  if (!"listings" %in% sheets) {
-    .ard_stop(sprintf("%s has no `listings` sheet.", path))
-  }
-  x <- lapply(names(.listing_sheets), function(s) {
-    if (!s %in% sheets) return(NULL)
-    d <- .xlsx_text(path, s)
-    bad <- setdiff(names(d), c(.listing_sheets[[s]], "note"))
-    if (length(bad)) {
-      .ard_stop("Sheet `", s, "` has columns it does not read: ",
-                paste(bad, collapse = ", "))
-    }
-    d
-  })
-  names(x) <- names(.listing_sheets)
-  spec <- tfl_listing_spec(x, check = FALSE)
-  if (!is.null(output_id)) {
-    miss <- setdiff(output_id, spec$listings$output_id)
-    if (length(miss)) {
-      .ard_stop(sprintf("No listing %s in %s.", paste(miss, collapse = ", "),
-                        path))
-    }
-    spec$listings <- spec$listings[spec$listings$output_id %in% output_id, ,
-                                   drop = FALSE]
-    spec$listing_cols <- spec$listing_cols[
-      spec$listing_cols$output_id %in% output_id, , drop = FALSE]
-  }
-  if (check) .listing_check(spec)
-  spec
-}
-
-#' @rdname tfl_listing_spec
-#' @param spec A `tfl_listing_spec`.
-#' @return `tfl_write_listing_spec()`: `path`, invisibly.
-#' @export
-tfl_write_listing_spec <- function(spec, path) {
-  spec <- tfl_listing_spec(spec, check = FALSE)
-  .write_spec_book(unclass(spec)[names(.listing_sheets)], path)
-}
-
 #' @export
 print.tfl_listing_spec <- function(x, ...) {
   l <- x$listings
@@ -341,9 +309,10 @@ print.tfl_listing_spec <- function(x, ...) {
   invisible(x)
 }
 
-# one listing of a definition (or of the workbook at `spec`)
-.listing_one <- function(spec, output_id, fn = "tfl_listing") {
-  spec <- .as_spec(spec, "listing", fn, output_id = output_id)
+# one listing of a definition
+.listing_one <- function(spec, output_id) {
+  fn <- "tfl_listing_code"
+  spec <- .as_spec(spec, "listing", fn)
   ids <- spec$listings$output_id
   if (is.null(output_id)) {
     if (length(ids) != 1L) {
@@ -389,22 +358,28 @@ print.tfl_listing_spec <- function(x, ...) {
 #' `content <- as_rtftables(data, listing = lst)`.  The program's setup
 #' (`library(rtfreporter)`) and its report are the caller's.
 #'
-#' @param spec A [tfl_listing_spec()], or the path of its workbook.
+#' @param spec A [tfl_listing_spec()].
 #' @param output_id The listing; may be left out when the definition has one.
 #' @param datasets The data catalog (see [tfl_read_data_code()]); `NULL`:
 #'   `ard`'s.
-#' @param rework Code run on `data` before it is sorted, or `NULL`.
+#' @param rework Code run on `data` before it is sorted, or `NULL`.  One
+#'   expression is written as it is; code of several runs in a scope of its
+#'   own, `data <- local({ ...; data })`, so only `data` comes out of it.
 #' @param type The listing type when the listing's `type` is blank (one of
 #'   rtfreporter's `listing_spec()` types).
 #' @param codelists The reports' code lists (a table definition's
 #'   `codelists` sheet, or a data frame with `output_id`, `variable`,
-#'   `value`, `label`, `order`): the listing's rows of the columns it shows
-#'   or sorts by are put on its data after its condition (`cl_<variable>`
-#'   and `set_levels()`, see [tfl_helpers_code()]) -- each such column a
-#'   factor in its list's order (it sorts so), its values as the list has
-#'   them.  Before them the arms are put in their numeric order by
+#'   `value`, `label`, `order`): the listing's rows are put on its data
+#'   after its condition (`cl_<variable>` and `set_levels()`, see
+#'   [tfl_helpers_code()]) -- each column of its records that has a list
+#'   (shown, sorted by, or one a column across or a row of a table of the
+#'   records is made from) a factor in its list's order (it sorts so), its
+#'   values as the list has them; a list of a column the records do not
+#'   have changes nothing.  Before them the arms are put in their numeric order by
 #'   `order_levels()` (`TRT01A` by `TRT01AN`; a list wins), so a sort on
-#'   an arm sorts so.
+#'   an arm sorts so.  The columns are factors of the codes, in the list's
+#'   order (for sorting); a label, when the display needs one, goes in the
+#'   listing's `rework` code, e.g. `SEX = unname(cl_sex[as.character(SEX)])`.
 #' @param part `"all"` (the whole of it), `"data"` (the data, up to its
 #'   order: what a report's content step of its own code reads as `data`)
 #'   or `"content"` (the listing laid out from a `data` made before -- by a
@@ -418,14 +393,22 @@ print.tfl_listing_spec <- function(x, ...) {
 #'   makes.
 #' @return The code, one element per line; `NULL` when the listing names no
 #'   dataset yet (`part = "content"`: no columns yet).
-#' @seealso [tfl_listing()] for the pages themselves.
 #' @export
 tfl_listing_code <- function(spec, output_id = NULL, datasets = NULL,
                              rework = NULL, type = "multiline",
                              codelists = NULL,
                              part = c("all", "data", "content"), ard = NULL) {
-  part <- match.arg(part)
-  x <- .listing_one(spec, output_id, "tfl_listing_code")
+  .listing_code(spec, output_id, datasets, rework, type, codelists,
+                match.arg(part), ard)
+}
+
+# tfl_listing_code(); `narrow`: the code lists as the data's filter leaves
+# them (.levels_put()) -- for the records of a table, whose columns across
+# are its code list's values (a value its filter leaves out is no column) --
+# not whole, as a listing's are
+.listing_code <- function(spec, output_id, datasets, rework, type, codelists,
+                          part, ard, narrow = FALSE) {
+  x <- .listing_one(spec, output_id)
   l <- x$listing
   cols <- x$cols
   l_data <- l$data %||% NA_character_
@@ -444,49 +427,61 @@ tfl_listing_code <- function(spec, output_id = NULL, datasets = NULL,
                       if (!is.na(l_data)) paste("analysis data", l_data) else
                         paste("the subjects of", l_pop)))
   }
+  # the data part of the ARD program (R/ard_code.R): the datasets, the analysis
+  # set (the object <dataset>_sub), the analysis data
+  made <- if (own && !identical(part, "content")) {
+    .ard_data_part(ard, l$output_id, data = if (!is.na(l_data)) l_data else character(),
+                   population_id = if (is.na(l_data)) l_pop,
+                   dataset = if (is.na(l_data)) l$dataset)
+  }
   obj <- if (!is.na(l_data)) l_data else .r_name(l$dataset)
   join <- NULL
   if (is.na(l_data) && !is.na(l_pop)) {
-    pop <- paste0("pop_", .r_name(l_pop))
     pop_ds <- ard$populations$dataset[ard$populations$population_id %in% l_pop][1L]
+    # (the set's object as the data part names it; the dataset itself when the
+    # set has no condition)
+    pop <- unname(attr(made, "renamed")[paste0("pop_", .r_name(l_pop))])
+    if (!length(pop) || is.na(pop)) pop <- .r_name(pop_ds)
     if (identical(pop_ds, l$dataset)) obj <- pop else
-      join <- .subjects_join(pop, .study_value(ard, "id", "USUBJID"))
+      join <- .subjects_join(pop, .subject_key(ard))
   }
   col_code <- vapply(seq_len(nrow(cols)), function(i) {
     c <- cols[i, ]
     v <- .split_bar(c$vars)
-    vv <- if (length(v) == 1L) encodeString(v, quote = "\"") else
-      sprintf("c(%s)", paste(encodeString(v, quote = "\""), collapse = ", "))
+    vv <- if (length(v) == 1L) q(v) else
+      sprintf("c(%s)", paste(q(v), collapse = ", "))
     a <- c(vv,
            if (!is.na(c$width)) paste("width =", c$width),
            if (!is.na(c$label)) paste("label =", .r_label(c$label)),
            if (!is.na(c$sep)) paste("sep =", .r_label(.ard_spec_unquote(c$sep))),
-           if (!is.na(c$align)) paste("align =", encodeString(c$align, quote = "\"")),
+           if (!is.na(c$align)) paste("align =", q(c$align)),
            if (identical(toupper(c$collapse_repeats), "TRUE"))
              "collapse_repeats = TRUE")
     sprintf("listing_col(%s)", paste(a, collapse = ", "))
   }, "")
   type <- if (is.na(l$type)) type else l$type
-  # the code lists of the columns it shows or sorts by
-  shown <- unique(c(unlist(lapply(cols$vars, .split_bar)),
-                    sub("^-", "", .split_bar(l$sort))))
-  lv <- .codelist_levels(codelists, l$output_id, shown)
+  # its code lists: every column of its records with one (not only the
+  # columns it shows or sorts by: a table of the records makes its columns
+  # across and its rows of others), as the ARD's analyses have them
+  lv <- .codelist_levels(codelists, l$output_id)
   # the records its condition keeps, its code lists, its order -- in one
   # statement; a rework (code of its own) before the order
   sort <- .r_sort(l$sort)
   # dates as they print: a column of dates becomes its text
   dates <- paste0("dplyr::mutate(dplyr::across(dplyr::where(~ inherits(.x, c(",
                   "\"Date\", \"POSIXt\"", "))), format))")
+  # (`narrow`: the lists' step is marked, and written below with each list as
+  # the data's filter leaves it, .levels_put())
   steps <- c(join, if (!is.na(l$where)) sprintf("dplyr::filter(%s)", l$where),
-             if (length(lv)) .levels_call(lv),
+             if (length(lv)) if (narrow) .levels_step else .levels_call(lv),
              if (is.null(rework)) c(sort, dates))
   # the columns it prints: listing_spec(list(listing_col(...), ...), type =)
   spec <- .cl("listing_spec", c(
     list(.cl("list", lapply(col_code, .step_cl))),
-    list(type = encodeString(type, quote = "\"")),
+    list(type = q(type)),
     if (!is.na(l$blank_row)) list(blank_row = toupper(l$blank_row)),
     if (!is.na(l$wrap)) list(wrap = as.character(l$wrap)),
-    if (!is.na(l$align %||% NA)) list(align = encodeString(l$align, quote = "\"")),
+    if (!is.na(l$align %||% NA)) list(align = q(l$align)),
     if (!is.na(l$record %||% NA)) list(record = .listing_record_code(l$record))))
   lay_out <- c(
     "",
@@ -515,112 +510,39 @@ tfl_listing_code <- function(spec, output_id = NULL, datasets = NULL,
   # by ADSL's, when ADSL is read too.  (An own data went through it in the
   # ARD program's data part.)
   if (!own) {
-    from <- if (toupper(l$dataset) != "ADSL" && "ADSL" %in% toupper(also)) .r_name("ADSL")
+    subj_ds <- .subject_data()
+    from <- if (toupper(l$dataset) != subj_ds && subj_ds %in% toupper(also)) .r_name(subj_ds)
     steps <- c(.order_levels_step(NULL, from), steps)
   }
+  # one section, `# ---- data ----`: the datasets, the analysis set, the
+  # records; the program's own reads (without the study's setup) before it
   read <- if (own) {
-    made <- .ard_data_part(ard, l$output_id, data = if (!is.na(l_data)) l_data else character(),
-                           population_id = if (is.na(l_data)) l_pop,
-                           dataset = if (is.na(l_data)) l$dataset)
     also <- setdiff(also, ard$datasets$dataset[.r_name(ard$datasets$dataset) %in%
                                                  sub(" <-.*", "", made)])
     c(made, "", if (length(also)) paste0("# also: ", paste(also, collapse = ", "), " (data catalog)"))
-  } else c(paste0("# the data: ", paste(c(l$dataset, also), collapse = ", "), " (data catalog)"),
-           tfl_read_data_code(datasets, l$dataset))
-  c(if (length(lv)) .codelists_head(lv),
+  } else {
+    meta <- ard$adam_meta
+    inputs <- c(tfl_read_data_code(datasets, l$dataset, meta),
+                unlist(lapply(also, function(d) tfl_read_data_code(datasets, d, meta))))
+    ds_read <- c(l$dataset, also)
+    also <- character()
+    c(if (length(inputs)) c(.adam_meta_block(meta, ds_read), "# ---- input data ----", inputs, ""),
+      "# ---- data ----")
+  }
+  code <- c(if (length(lv)) .codelists_head(lv),
     read,
     unlist(lapply(also, function(d) tfl_read_data_code(datasets, d))),
     if (is.null(rework)) "# its records, in its order; dates as they print",
     .make_code("data", obj, steps),
-    if (!is.null(rework)) c("", "# rework", rework, "", "# in its order; dates as they print",
+    if (!is.null(rework)) c("", "# rework", .content_steps_code(rework), "",
+                            "# in its order; dates as they print",
                             .make_code("data", "data", c(sort, dates))),
-    if (identical(part, "all")) lay_out) |>
-    .drop_attached_ns()
+    if (identical(part, "all")) lay_out)
+  if (narrow) code <- .levels_put(code, lv)
+  .drop_attached_ns(code)
 }
 
 # ---- the pages -------------------------------------------------------------
-
-#' A listing's pages from its definition
-#'
-#' What the program [tfl_listing_code()] writes does, done on data in hand:
-#' keep the rows `where` says, sort them, print dates as text, and lay them
-#' out with rtfreporter's `listing_spec()` / `as_rtftables()`.  The pages go
-#' to [tfl_report()] or `rtf_tables()` like a table's.
-#'
-#' The data comes first, as in [tfl_table_plan()], so a listing can be
-#' piped from its data.  (Before 0.0.24.9015 the spec came first; a call in
-#' that order stops, saying so.)
-#'
-#' @param data The listing's dataset (already read, and reworked if it
-#'   needs to be).
-#' @inheritParams tfl_listing_code
-#' @return A list of `rtftable` pages.
-#' @examples
-#' spec <- tfl_listing_spec(
-#'   listings = data.frame(output_id = "L-1", dataset = "ADSL",
-#'                         sort = "-AGE", max_rows = "10"),
-#'   listing_cols = data.frame(output_id = "L-1",
-#'                             vars = c("USUBJID", "AGE | SEX"),
-#'                             label = c("Subject", "Age / Sex")))
-#' adsl <- data.frame(USUBJID = sprintf("S-%02d", 1:12),
-#'                    AGE = 40 + 1:12, SEX = rep(c("F", "M"), 6))
-#' pages <- tfl_listing(adsl, spec)
-#' length(pages)
-#' @export
-tfl_listing <- function(data, spec, output_id = NULL, type = "multiline") {
-  # the order before 0.0.24.9015 was (spec, data): say so, not a puzzle
-  if (inherits(data, "tfl_listing_spec") ||
-      (is.data.frame(spec) && !is.data.frame(data))) {
-    .ard_stop(paste0(
-      "tfl_listing(): the order of the arguments changed: ",
-      "tfl_listing(data, spec).\n  The data comes first, as in ",
-      "tfl_table_plan(data, spec)."))
-  }
-  x <- .listing_one(spec, output_id, "tfl_listing")
-  l <- x$listing
-  cols <- x$cols
-  data <- as.data.frame(data, stringsAsFactors = FALSE)
-  if (!is.na(l$where)) {
-    keep <- eval(str2lang(l$where), data, parent.frame())
-    data <- data[!is.na(keep) & keep, , drop = FALSE]
-  }
-  s <- .split_bar(l$sort)
-  if (length(s)) {
-    keys <- lapply(s, function(k) {
-      desc <- startsWith(k, "-")
-      v <- sub("^-", "", k)
-      if (!v %in% names(data)) {
-        .ard_stop(sprintf("Listing %s sorts by %s, which the data has not.",
-                          l$output_id, v))
-      }
-      if (desc) -xtfrm(data[[v]]) else data[[v]]
-    })
-    data <- data[do.call(order, unname(keys)), , drop = FALSE]
-  }
-  data[] <- lapply(data, function(v)
-    if (inherits(v, c("Date", "POSIXt"))) format(v) else v)
-  lcols <- lapply(seq_len(nrow(cols)), function(i) {
-    c <- cols[i, ]
-    a <- list(.split_bar(c$vars))
-    if (!is.na(c$width)) a$width <- as.numeric(c$width)
-    if (!is.na(c$label)) a$label <- .listing_label(c$label)
-    if (!is.na(c$sep)) a$sep <- .listing_label(.ard_spec_unquote(c$sep))
-    if (!is.na(c$align)) a$align <- c$align
-    if (identical(toupper(c$collapse_repeats), "TRUE")) a$collapse_repeats <- TRUE
-    do.call(rtfreporter::listing_col, a)
-  })
-  la <- list(lcols, type = if (is.na(l$type)) type else l$type)
-  if (!is.na(l$blank_row)) la$blank_row <- toupper(l$blank_row) == "TRUE"
-  if (!is.na(l$wrap)) {
-    la$wrap <- eval(str2lang(l$wrap), parent.frame())
-  }
-  if (!is.na(l$align %||% NA)) la$align <- l$align
-  if (!is.na(l$record %||% NA)) la$record <- .listing_record_value(l$record)
-  lst <- do.call(rtfreporter::listing_spec, la)
-  args <- list(data, listing = lst)
-  if (!is.na(l$max_rows)) args$max_rows <- as.numeric(l$max_rows)
-  do.call(rtfreporter::as_rtftables, args)
-}
 
 # A listing's `record` cell (listing_spec(record = )): TRUE / FALSE, or the
 # hidden record column's name
@@ -630,5 +552,5 @@ tfl_listing <- function(data, spec, output_id = NULL, type = "multiline") {
 }
 .listing_record_code <- function(x) {
   v <- .listing_record_value(x)
-  if (is.logical(v)) toupper(as.character(v)) else encodeString(v, quote = "\"")
+  if (is.logical(v)) toupper(as.character(v)) else q(v)
 }

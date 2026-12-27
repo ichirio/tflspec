@@ -1,4 +1,4 @@
-# The table definition as a plan: tfl_table_plan() / tfl_as_table_spec().
+# The table definition as a plan: tfl_table_plan().
 # (The plan engine's own tests moved to rtfreporter with it.)
 # Tests for the DEFERRED, LAST-WINS plan spike (#474).
 # This whole file belongs to R/ard-plan-spike.R and is deleted with it.
@@ -23,13 +23,6 @@ plan_ard <- function() {
       statistic = ~ cards::continuous_summary_fns(c("N", "mean", "sd"))),
     cards::ard_categorical(variables = SEX, statistic = ~ c("n", "p")),
     .total_n = TRUE)
-}
-
-base_plan <- function(ard = plan_ard()) {
-  table_plan(nz(ard), cols = "TRT", rows = c(group = "variable")) |>
-    plan_cells(continuous  = c("n"         = "{N:d}",
-                               "Mean (SD)" = "{mean} ({sd})"),
-               categorical = "{n:d} ({p:.1f%})")
 }
 
 # --------------------------------------------------------------- the rule
@@ -81,46 +74,6 @@ disp_plan <- function(ard = plan_ard()) {
                categorical = "{n:.0f} ({p:.1f%})", notes = FALSE)
 }
 
-
-test_that("plan_cell_style() by place is style_header() / style_cols(), declared", {
-  skip_if_no_cards2()
-  p <- base_plan() |>
-    plan_col_header(rtf_col_header(c("", "", "{col}")))
-  arms <- c("Placebo", "Xanomeline High Dose", "Xanomeline Low Dose")
-  by_hand <- as_rtftables(p) |>
-    style_header(bold = TRUE, align = "center") |>
-    style_cols(cols = arms, align = "center")
-  # the value columns by name (`.values`), and by their own names
-  for (cols in list(".values", arms)) {
-    by_decl <- as_rtftables(p |>
-      plan_cell_style(header = TRUE, bold = TRUE, align = "center") |>
-      plan_cell_style(cols = cols, align = "center"))
-    expect_identical(by_decl, by_hand)
-  }
-  # the workbook's cell_styles sheet says it
-  sp <- suppressMessages(tfl_as_table_spec(
-    plan_cell_style(p, header = TRUE, bold = TRUE)))
-  expect_identical(sp$cell_styles$header, "TRUE")
-  expect_identical(sp$cell_styles$bold, "TRUE")
-  expect_true(attr(sp, "same_pages"))
-})
-
-test_that("the style sheet's border_* columns are plan_style()'s rules of a row", {
-  skip_if_no_cards2()
-  p <- base_plan()
-  by_code <- plan_apply(plan_style(p, border_header = rtf_border(top = TRUE,
-                                                                 bottom = TRUE),
-                                   border_last_row = rtf_border(bottom = TRUE)),
-                        "pages")
-  sp <- suppressMessages(tfl_as_table_spec(
-    plan_style(p, border_header = rtf_border(top = TRUE, bottom = TRUE),
-               border_last_row = rtf_border(bottom = TRUE))))
-  expect_identical(sp$style$border_header, "top | bottom")
-  expect_identical(sp$style$border_last_row, "bottom")
-  expect_true(isTRUE(attr(sp, "same_pages")))
-  expect_error(tfl_table_spec(style = data.frame(border_body = "middle")),
-               "top \\| bottom \\| left \\| right, or none")
-})
 
 # ------------------------------------------------- conditional cell styles
 
@@ -288,30 +241,6 @@ test_that("layout / columns / style give the pages the verbs give", {
                  plan_cells(notes = FALSE), "pages"), by_code)))
 })
 
-test_that("blank rows at positions: whole numbers to plan_blanks(), and back", {
-  d <- spec_pages_ard()
-  lay <- function(where) tfl_table_spec(
-    tables = data.frame(cols = "TRT", rows = "group = variable"),
-    layout = data.frame(blank_where = where))
-  sp <- lay("0 | -1")
-  expect_identical(sp$layout$blank_where[[1L]], "0 | -1")
-  by_spec <- plan_apply(tfl_table_plan(d, sp), "pages")
-  by_code <- table_plan(d, cols = "TRT", rows = c(group = "variable")) |>
-    plan_blanks(where = c(0L, -1L)) |>
-    plan_apply("pages")
-  expect_equal(by_spec, by_code)
-  # written as a person writes them
-  expect_true(any(grepl("plan_blanks(where = c(0, -1))",
-                        tfl_table_code(sp, "T1"), fixed = TRUE)))
-  # a plan's positions back to the sheet
-  back <- suppressMessages(tfl_as_table_spec(
-    table_plan(d, cols = "TRT", rows = c(group = "variable")) |>
-      plan_blanks(where = c(0L, -1L)), "T1"))
-  expect_identical(back$layout$blank_where[[1L]], "0 | -1")
-  # neither a rule nor positions
-  expect_error(lay("between_groups | 2"), "row positions")
-})
-
 test_that("a verb written after tfl_table_plan() still wins", {
   skip_if_no_cards2()
   d <- spec_pages_ard()
@@ -355,6 +284,20 @@ test_that("group_collapse alone does not become the grouping column", {
   g <- rtfreporter:::.plan_merge(rtfreporter:::.plan_of(p, "group"))
   expect_null(g$group_col)
   expect_identical(g$collapse_repeats, 1L)
+})
+
+test_that("group_collapse TRUE: the outer row key by its column name (rtfreporter takes names)", {
+  expect_identical(tflspec:::.spec_outer_row_key(list(rows = c(Analyte = "ANALYTE"))), "Analyte")
+  expect_identical(tflspec:::.spec_outer_row_key(list(rows = "variable")), "variable")
+  expect_null(tflspec:::.spec_outer_row_key(list(cols = "TRT")))
+  skip_if_no_cards2()
+  sp <- tfl_table_spec(tables = data.frame(cols = "TRT", rows = "group = variable"),
+                       layout = data.frame(group_collapse = "TRUE"))
+  p <- tfl_table_plan(spec_pages_ard(), sp) |>
+         plan_cells(notes = FALSE)
+  g <- rtfreporter:::.plan_merge(rtfreporter:::.plan_of(p, "group"))
+  expect_identical(g$collapse_repeats, "group")
+  expect_true(any(grepl("collapse = \"group\"", tfl_table_code(sp), fixed = TRUE)))
 })
 
 test_that("stats = rows formats come from `cells` rows with no template", {
@@ -496,87 +439,6 @@ test_that("col_header refuses what it cannot place", {
 
 # ------------------------------------------------ plan -> workbook
 
-code_plan <- function(d = spec_pages_ard()) {
-  table_plan(d, cols = "TRT", rows = c(group = "variable")) |>
-    plan_cells(notes = FALSE) |>
-    plan_labels(AGE = "Age (years)", SEX = "Sex") |>
-    plan_cells(continuous  = c("n" = "{N:d}", "Mean (SD)" = "{mean} ({sd})"),
-               categorical = "{n:d} ({p:.1f%})") |>
-    plan_digits(1, rounding = "sas") |>
-    plan_stub(name = "row_label", before = TRUE) |>
-    plan_blanks(where = "between_groups", first = TRUE) |>
-    plan_paginate_rows(max_rows = 6, split = "group_safe") |>
-    plan_columns(widths = c(4, 2)) |>
-    plan_style(align_count_pct = TRUE) |>
-    plan_col_header(values = list(n = TRUE), rtf_col_header(c("", "{col}"),
-                                             c("Characteristic", "(N={n})")))
-}
-
-
-test_that("tfl_as_table_spec() writes a plan as a workbook that gives its pages", {
-  skip_if_no_cards2()
-  p <- code_plan()
-  sp <- tfl_as_table_spec(p, output_id = "T1")
-  expect_s3_class(sp, "tfl_table_spec")
-  expect_true(attr(sp, "same_pages"))
-  expect_length(attr(sp, "not_converted"), 0L)
-  expect_identical(sp$tables$cols, "TRT")
-  expect_identical(tflspec:::.ard_spec_study_value(sp, "rounding"), "sas")
-  expect_identical(sp$layout$pages_max_rows, "6")
-  # widths by name, the value columns as one `.values`
-  expect_identical(sp$columns$column, c("row_label", ".values"))
-  # the header came back as tokens and spans, not as this study's numbers
-  expect_true(any(sp$col_header$text %in% "(N={n})"))
-  expect_true(all(sp$col_header$span[sp$col_header$cols == ".values"] == "each"))
-
-  skip_if_not_installed("writexl"); skip_if_not_installed("readxl")
-  f <- tempfile(fileext = ".xlsx"); on.exit(unlink(f), add = TRUE)
-  tfl_write_table_spec(sp, f)
-  back <- plan_apply(
-    tfl_table_plan(p$data, tfl_read_table_spec(f, output_id = "T1")) |>
-      plan_cells(notes = FALSE), "pages")
-  expect_equal(back, plan_apply(p, "pages"))
-})
-
-test_that("what a workbook cannot say is listed, and the check says so", {
-  skip_if_no_cards2()
-  p <- code_plan() |> plan_after(function(x) x)
-  expect_message(sp <- tfl_as_table_spec(p), "plan_after\\(\\) step stays in code")
-  expect_true(any(grepl("plan_after", attr(sp, "not_converted"))))
-  expect_true(attr(sp, "same_pages"))      # an identity step changed nothing
-  p2 <- code_plan() |> plan_after(function(x) { x[[1L]]$data[1, 1] <- "X"; x })
-  sp2 <- suppressMessages(tfl_as_table_spec(p2))
-  expect_false(attr(sp2, "same_pages"))
-})
-
-test_that("a named list of plans is one study workbook", {
-  skip_if_no_cards2()
-  sp <- tfl_as_table_spec(list(DM = code_plan(), DM2 = code_plan()))
-  expect_setequal(unique(sp$tables$output_id), c("DM", "DM2"))
-  expect_identical(unname(attr(sp, "same_pages")), c(TRUE, TRUE))
-  expect_error(tfl_as_table_spec(list(code_plan(), code_plan())), "unique names")
-})
-
-test_that("a one-arm spanner comes back as one spanner per arm", {
-  skip_if_no_cards2()
-  adsl <- cards::ADSL
-  adsl$TRT <- "ONLY"
-  adsl$GRP <- ifelse(adsl$AGE < 70, "Young", "Old")
-  d <- normalize_ard(cards::ard_stack(
-    adsl, .by = c(TRT, GRP),
-    cards::ard_categorical(variables = SEX, statistic = ~ c("n", "p"))))
-  p <- table_plan(d, cols = c("TRT", "GRP"), rows = c(group = "variable")) |>
-         plan_cells(notes = FALSE) |>
-    plan_stub(name = "row_label", before = TRUE) |>
-    plan_col_header(rtf_col_header(
-      list(col_cell(1, ""), col_cell(c(2, 3), "ONLY")),
-      c("Sex", "{col2}")))
-  sp <- tfl_as_table_spec(p)
-  expect_true(attr(sp, "same_pages"))
-  top <- sp$col_header[sp$col_header$line == "1" & sp$col_header$cols == ".values", ]
-  expect_identical(top$text, "{col1}")
-  expect_identical(top$span, "TRT")
-})
 
 # ------------------------------- the header N, level by level (#482) --
 
@@ -679,7 +541,7 @@ test_that("both populations in one header, from code and from a workbook", {
   sp <- tfl_table_spec(
     tables = data.frame(cols = "BGRADE", rows = "PARAM = PARAM",
                         label = "label = .label",
-                        header_n = "n = page | N = table"),
+                        col_header_values = "n = page | N = table"),
     cells = data.frame(template = "{n}"),
     layout = data.frame(group_page = "TRUE", group_keep = "FALSE"),
     col_header = data.frame(
@@ -695,76 +557,20 @@ test_that("both populations in one header, from code and from a workbook", {
   }, "")
   expect_identical(unname(lab), want)
   expect_error(tfl_table_spec(tables = data.frame(
-    cols = "BGRADE", header_n = "tested")) |>
+    cols = "BGRADE", col_header_values = "tested")) |>
       tflspec:::.ard_spec_table_args(), "not a population")
   expect_error(rtfreporter:::.plan_n_values(two_pop_plan(x$d, "x"), "x"),
                "a population is")
 })
 
-test_that("tfl_as_table_spec() writes the population to tables$header_n", {
+test_that("the population's scope reads as tables$col_header_values text and back", {
   expect_identical(rtfreporter:::.plan_scope_text("table"), "table")
   expect_identical(rtfreporter:::.plan_scope_text(
     list(n = "page", N = "table")), "n = page | N = table")
   expect_null(rtfreporter:::.plan_scope_text(TRUE))
   expect_null(rtfreporter:::.plan_scope_text(c(A = 86)))
-  expect_identical(tflspec:::.ard_spec_header_n("n = page | N = table"),
+  expect_identical(tflspec:::.ard_spec_col_header_values("n = page | N = table"),
                    list(n = "page", N = "table"))
-})
-
-test_that("a plan's titles and footnotes go to the titles / footnotes sheets", {
-  skip_if_no_cards2()
-  p <- code_plan() |>
-    plan_titles("Table 14.1.1", "Demographics") |>
-    plan_footnotes("N: subjects in the population.")
-  sp <- tfl_as_table_spec(p, output_id = "T1")
-  expect_true(attr(sp, "same_pages"))
-  expect_length(attr(sp, "not_converted"), 0L)
-  expect_identical(sp$titles$center, c("Table 14.1.1", "Demographics"))
-  expect_equal(as.integer(sp$titles$line), c(1L, 2L))
-  expect_identical(sp$footnotes$left, "N: subjects in the population.")
-  # titles that differ by page cannot be one sheet: said, not dropped
-  p2 <- code_plan() |> plan_paginate_rows(max_rows = 100) |>
-    plan_titles(pages = list(c("Table 1", "Part A")))
-  sp2 <- suppressMessages(tfl_as_table_spec(p2, output_id = "T1"))
-  expect_true(any(grepl("differ by page", attr(sp2, "not_converted"))))
-})
-
-test_that("cell styles are a sheet, both ways, and give the same pages", {
-  skip_if_no_cards2()
-  p <- code_plan() |>
-    plan_cell_style(cols = "row_label", bold = TRUE) |>
-    plan_cell_style(header = TRUE, italic = TRUE) |>
-    plan_cell_style(where = ~ row_label == "Sex", background = "#EEEEEE",
-                    bold = TRUE)
-  # `plan_cell_style(header = TRUE)` on a header of several label rows makes
-  # rtfreporter say that the look is shared by all of them; that is its
-  # message, not what this test is about
-  sp <- suppressWarnings(tfl_as_table_spec(p, output_id = "T1"))
-  expect_true(attr(sp, "same_pages"))
-  expect_length(attr(sp, "not_converted"), 0L)
-  cs <- sp$cell_styles
-  expect_identical(nrow(cs), 4L)
-  expect_identical(cs$where[!is.na(cs$where)], rep("row_label == \"Sex\"", 2L))
-  expect_identical(cs$header[!is.na(cs$header)], "TRUE")
-  # the code writes one plan_cell_style() a row, `where` as a formula
-  code <- paste(tfl_table_code(sp), collapse = "\n")
-  expect_match(code, "plan_cell_style(where = ~ row_label == \"Sex\", bold = TRUE)",
-               fixed = TRUE)
-  # through the workbook
-  skip_if_not_installed("writexl"); skip_if_not_installed("readxl")
-  f <- tempfile(fileext = ".xlsx"); on.exit(unlink(f), add = TRUE)
-  tfl_write_table_spec(sp, f)
-  back <- suppressWarnings(plan_apply(
-    tfl_table_plan(p$data, tfl_read_table_spec(f, output_id = "T1")) |>
-      plan_cells(notes = FALSE), "pages"))
-  expect_equal(back, suppressWarnings(plan_apply(p, "pages")))
-})
-
-test_that("a look computed row by row is said, not dropped", {
-  skip_if_no_cards2()
-  p <- code_plan() |> plan_cell_style(bold = ~ row_label == "Sex")
-  sp <- suppressMessages(tfl_as_table_spec(p, output_id = "T1"))
-  expect_true(any(grepl("computed row by row", attr(sp, "not_converted"))))
 })
 
 test_that("the cell_styles sheet is checked", {
@@ -781,57 +587,14 @@ test_that("the cell_styles sheet is checked", {
     "one conditional rule per look")
 })
 
-test_that("break_before, cut_by, fit and allow_span_break are layout keys", {
-  skip_if_no_cards2()
-  p <- table_plan(spec_pages_ard(), cols = "TRT",
-                  rows = c(group = "variable")) |>
-    plan_cells(notes = FALSE) |>
-    plan_cells(continuous  = c("n" = "{N:d}", "Mean (SD)" = "{mean} ({sd})"),
-               categorical = "{n:d} ({p:.1f%})") |>
-    plan_paginate_rows(split = "rows", break_before = 4L) |>
-    plan_paginate_cols(every = 2, fit = FALSE, allow_span_break = FALSE)
-  sp <- tfl_as_table_spec(p, output_id = "T1")
-  expect_true(attr(sp, "same_pages"))
-  expect_length(attr(sp, "not_converted"), 0L)
-  expect_identical(sp$layout$pages_break_before, "4")
-  expect_identical(sp$layout$colpages_fit, "FALSE")
-  expect_identical(sp$layout$colpages_allow_span_break, "FALSE")
-  code <- paste(tfl_table_code(sp), collapse = "\n")
-  expect_match(code, "break_before = 4", fixed = TRUE)
-  # a separator in the column names
-  p2 <- code_plan() |> plan_paginate_cols(cut_by = "____")
-  sp2 <- suppressMessages(tfl_as_table_spec(p2, output_id = "T1",
-                                            compare = FALSE))
-  expect_identical(sp2$layout$colpages_cut_by, "____")
-})
-
-test_that("a style that is not one value is said, not written twice", {
-  skip_if_no_cards2()
-  p <- code_plan() |> plan_style(border = rtfreporter::rtf_border(top = TRUE))
-  sp <- suppressMessages(tfl_as_table_spec(p, output_id = "T1"))
-  expect_lte(nrow(sp$style), 1L)
-  expect_true(any(grepl("plan_style(border", attr(sp, "not_converted"),
-                        fixed = TRUE)))
-})
-
-test_that("cell styles convert in a plan with no plan_style()", {
-  skip_if_no_cards2()
-  p <- base_plan() |> plan_stub(name = "row_label", before = TRUE) |>
-    plan_cell_style(where = ~ row_label == "Sex", bold = TRUE)
-  sp <- tfl_as_table_spec(p, output_id = "T1")
-  expect_length(attr(sp, "not_converted"), 0L)
-  expect_true(attr(sp, "same_pages"))
-  expect_identical(nrow(sp$style), 0L)
-})
-
-test_that("the codelists sheet: the values' place, as the ARD has them (plan_levels)", {
+test_that("the codelists sheet: the values' place (plan_levels) and text (plan_labels), the ARD holding the codes", {
   skip_if_not_installed("cards")
   skip_if(utils::packageVersion("rtfreporter") < "0.8.2.9004")
   adsl <- cards::ADSL
   adsl$TRT <- as.character(adsl$ARM)
-  # the ARD program puts the code lists' labels on the data (set_levels())
-  adsl$SEX <- c(F = "Female", M = "Male")[as.character(adsl$SEX)]
-  adsl$AGEGR1 <- ifelse(adsl$AGEGR1 == "<65", "Under 65", as.character(adsl$AGEGR1))
+  # the ARD holds the codes (set_levels() makes factors of them): "F", "<65"
+  adsl$SEX <- as.character(adsl$SEX)
+  adsl$AGEGR1 <- as.character(adsl$AGEGR1)
   ard <- cards::ard_stack(adsl, .by = TRT,
     cards::ard_categorical(variables = c(SEX, AGEGR1), statistic = ~ c("n", "p")))
   d <- suppressMessages(rtfreporter::normalize_ard(ard))
@@ -839,7 +602,7 @@ test_that("the codelists sheet: the values' place, as the ARD has them (plan_lev
     tables = data.frame(output_id = "T1", cols = "TRT", rows = "group = variable"),
     variables = data.frame(output_id = NA, variable = c("SEX", "AGEGR1"),
                            label = c("Sex", "Age group"), order = c("1", "2"),
-                           levels = c(NA, "Under 65 | 65-80 | >80")),
+                           levels = c(NA, "<65 | 65-80 | >80")),
     codelists = data.frame(output_id = "T1", variable = c("SEX", "SEX", "AGEGR1"),
                            value = c("F", "M", "<65"),
                            label = c("Female", "Male", "Under 65"),
@@ -850,18 +613,24 @@ test_that("the codelists sheet: the values' place, as the ARD has them (plan_lev
     if (is.data.frame(x)) x else if (inherits(x, "rtftable")) x$data else x[[1L]]$data
   }
   x <- page(suppressMessages(tfl_table_plan(d, sp, output_id = "T1")))
-  # the code list's order, of the ARD's values (its labels); the variables
-  # sheet's levels win
+  # the code list's order of the ARD's codes, the text from plan_labels();
+  # the variables sheet's levels win
   expect_identical(as.character(x$label),
                    c("Male", "Female", "Under 65", "65-80", ">80"))
   expect_identical(unique(as.character(x$group)), c("Sex", "Age group"))
   code <- tfl_table_code(sp, output_id = "T1")
-  # the levels as code lists at the head, plan_levels() naming them
-  expect_true('cl_sex <- c("Male", "Female")' %in% code)
-  expect_true(any(grepl("SEX = cl_sex", code, fixed = TRUE)))
-  # plan_labels(): the variables' headings only -- the values' text is the ARD's
-  expect_true(any(grepl('plan_labels(variable = c(SEX = "Sex", AGEGR1 = "Age group"))', code, fixed = TRUE)))
-  e <- new.env()
+  # the code lists at the head, each code named by its label, plan_levels()
+  # naming the codes and plan_labels() the labels (one call, the variables'
+  # headings with them)
+  expect_true('cl_sex <- c(M = "Male", F = "Female")' %in% code)
+  expect_true(any(grepl("SEX = names(cl_sex)", code, fixed = TRUE)))
+  pl <- paste(code, collapse = "
+")
+  expect_match(pl, 'variable = c(SEX = "Sex", AGEGR1 = "Age group")', fixed = TRUE)
+  expect_match(pl, 'SEX = c(M = "Male", F = "Female")', fixed = TRUE)
+  expect_match(pl, 'AGEGR1 = c("<65" = "Under 65")', fixed = TRUE)
+  expect_identical(lengths(regmatches(pl, gregexpr("plan_labels(", pl, fixed = TRUE))), 1L)
+  e <- study_env()
   e$data <- d
   suppressMessages(eval(parse(text = code), envir = e))
   expect_identical(page(e$plan), x)

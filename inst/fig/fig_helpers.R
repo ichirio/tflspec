@@ -235,8 +235,9 @@ tfl_check <- function(plot, levels = NULL, quiet = FALSE) {
 # (cardx::ard_survival_survfit(times = ) -- e.g. its rows of the study ARD),
 # so the figure and the table agree.  With `fit`, the curve's own count at
 # the same times is checked against it (a warning when they differ).
-# `divisor` turns the ARD's time unit into the axis's (30.4375: days to
-# months).  A data frame: time, strata, n_risk.
+# The ARD's times are in the analysis data's unit; `divisor` turns them into
+# the axis's (1 when they already are, e.g. when the table's data was
+# converted by tte_time()).  A data frame: time, strata, n_risk.
 tfl_km_risk <- function(ard, fit = NULL, divisor = 1) {
   a <- ard[ard$variable == "time" & ard$stat_name == "n.risk", , drop = FALSE]
   strata <- if ("group1_level" %in% names(a)) {
@@ -260,4 +261,46 @@ tfl_km_risk <- function(ard, fit = NULL, divisor = 1) {
     }
   }
   risk
+}
+
+# The ticks of a time axis, in the unit of the time (SR1392): without `x_breaks`
+# a KM figure's axis and its number at risk stand at every 3 months, 4 weeks,
+# 1 year or 7 days, from 0 (or `x_min`) to the end.  `time_breaks(unit, end,
+# x_min, x_max)` gives the ticks: `end` is the data's last time.  The axis ends
+# at `x_max` when given, else at `end` with the last tick within 5% of it taken
+# in (the number at risk's last column is not cut).  More than 12 steps drawn:
+# the shortest longer step that draws 12 or fewer (months 6, 12, 24; weeks 8,
+# 12, 24, 52; years 2, 5; days 14 ... 336); an axis shorter than two usual
+# steps (the data's end, before the reach): a finer one (months 1, weeks 2 from
+# 6 weeks else 1, years 0.5).  One computation: the step is worked out from the
+# shown range alone.  The ticks are numbers, as `x_breaks` are, so the axis, its
+# limits and the number at risk (`times =`) are given the same ones.
+#   time_breaks("months", 23.92)   # 0 3 6 ... 24
+time_breaks <- function(unit = "months", end = NULL, x_min = NULL, x_max = NULL) {
+  unit <- if (length(unit) && is.character(unit) && !is.na(unit[1L])) tolower(unit[1L]) else ""
+  steps <- switch(unit, days = c(7, 14, 28, 56, 84, 168, 336), weeks = c(4, 8, 12, 24, 52, 104),
+                  months = c(3, 6, 12, 24, 48), years = c(1, 2, 5, 10, 20))
+  num <- function(x) if (length(x) && is.numeric(x) && is.finite(x[1L])) x[1L]
+  lo <- if (is.null(num(x_min))) 0 else num(x_min)
+  hi <- num(x_max)
+  data_end <- num(end)
+  # (a unit the rule does not know, or no end: ggplot2's own ticks)
+  if (is.null(steps) || (is.null(hi) && is.null(data_end))) return(ggplot2::waiver())
+  eps <- 1e-9
+  shown <- if (is.null(hi)) data_end else hi
+  top <- if (is.null(hi)) data_end + 0.05 * (data_end - lo) else hi
+  if (!is.finite(top) || top <= lo) return(ggplot2::waiver())
+  drawn <- function(s) floor(top / s + eps) - ceiling(lo / s - eps)
+  step <- if (shown - lo < 2 * steps[1L]) {
+    switch(unit, months = 1, years = 0.5, weeks = if (shown - lo >= 6) 2 else 1, steps[1L])
+  } else {
+    s <- steps[1L]
+    for (k in seq_along(steps)) {
+      s <- steps[k]
+      if (drawn(s) <= 12) break
+      if (k == length(steps)) { while (drawn(s) > 12) s <- s * 2 }
+    }
+    s
+  }
+  seq(ceiling(lo / step - eps) * step, floor(top / step + eps) * step, by = step)
 }

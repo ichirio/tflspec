@@ -1,0 +1,6 @@
+"output_id","line","left","center","right"
+NA,"1","{COMPANY}",NA,"{STATUS}"
+NA,"2","Protocol: {STUDY_ID}",NA,"Page {PAGE} of {TOTAL_PAGES}"
+NA,"3",NA,"{OUTPUT_LABEL}",NA
+NA,"4",NA,"{OUTPUT_TITLE}",NA
+NA,"5",NA,"<{OUTPUT_POPULATION}>",NA

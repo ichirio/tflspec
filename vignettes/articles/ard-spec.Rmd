@@ -8,7 +8,7 @@ knitr::opts_template$set(code = list(comment = "", class.output = "r"))
 options(knitr.kable.NA = "")
 ```
 
-The ARD spec is the study's analyses as a workbook. `tfl_ard_code()`
+The ARD spec is the study's analyses as sheets. `tfl_ard_code()`
 writes the R program it stands for -- cards / cardx calls, one per
 analysis row -- and `tfl_build_ard()` runs that program and saves one
 **study ARD** (analysis results data) that every table then reads.
@@ -36,28 +36,24 @@ df <- function(...) data.frame(..., stringsAsFactors = FALSE)
 | `study` | key | `id` (the subject key), `output` (where the ARD goes), `source` (R files of the study's own functions) |
 | `datasets` | dataset | `dataset`, `level`, `path` (relative to the study folder), `derive` (columns made on reading) |
 | `populations` | analysis set | `population_id`, `dataset`, `where`, `derive` |
-| `analysis_data` | named data of a report | `output_id`, `data_id`, `label`, `from`, `population_id`, `subjects`, `where`, `add`, `derive`, `keep`, `distinct`, `code` |
+| `analysis_data` | named data of a report | `output_id`, `data_id`, `from`, `population_id`, `subjects_in`, `where`, `add`, `join`, `derive`, `arrange`, `keep`, `distinct`, `levels`, `then`, `code` |
 | `analyses` | analysis | `output_id`, `analysis_id`, `method`, `data` or `dataset` + `population_id`, `where`, `by`, `strata`, `variables`, `statistics`, `denominator`, `formats`, `args`, `code`, `parent`, `post`, ... |
 
-Every column is described on its header cell's comment in the workbook,
-and by `tfl_spec_columns()`:
+Every column is described by `tfl_spec_columns()`:
 
 ```{r}
 cols <- tfl_spec_columns("analysis_data")
 knitr::kable(cols[!is.na(cols$column), c("column", "description")])
 ```
 
-A new workbook starts from `tfl_ard_spec_template()`; it is read with
-`tfl_read_ard_spec()` and written with `tfl_write_ard_spec()`. The
-examples below build the sheets in R with `tfl_ard_spec()`, which checks
-them exactly as the reader does.
+A new definition starts from `tfl_ard_spec_template()`. The examples
+below build the sheets in R with `tfl_ard_spec()`, which checks them.
 
 ## Datasets and populations
 
 ```{r}
 base <- list(
-  study = df(key = c("id", "output"),
-             value = c("USUBJID", "output/ard/ard.rds")),
+  study = df(key = "id", value = "USUBJID"),
   datasets = df(dataset = c("ADSL", "ADAE"),
                 path = c("data/adsl.rds", "data/adae.rds")),
   populations = df(population_id = "SAF", dataset = "ADSL",
@@ -82,7 +78,7 @@ When several analyses read the same data -- treatment-emergent events of
 the safety set, say -- the sheet `analysis_data` names it once.
 
 **An analysis data is a report's**: `output_id` says whose, and it is
-required. A row's `from` and `subjects` name only its own report's rows
+required. A row's `from` and `subjects_in` name only its own report's rows
 above it, and an analysis reads only its own report's data. So the same
 `data_id` may mean something else in another report -- the safety set of
 a Phase I table and of a Phase II one -- and a data two reports use is
@@ -92,13 +88,16 @@ Each row makes one data, in this order:
 
 1. `from` a dataset or an analysis data above it;
 2. kept to the subjects of a population (`population_id`) **or** of an
-   analysis data above (`subjects`: the numerator kept to the
+   analysis data above (`subjects_in`: the numerator kept to the
    denominator's subjects);
 3. the records `where` keeps;
-4. columns of the population's data added by the subject key (`add`);
-5. columns derived (`derive`), and the columns kept (`keep`; with
-   `derive`, a `transmute()`);
-6. one row per set of values (`distinct`).
+4. columns of the population's data added by the subject key (`add`), and
+   columns of an analysis data above added by its key (`join`);
+5. columns derived (`derive`), the rows put in order (`arrange`), and the
+   columns kept (`keep`, after `derive`: a derived column may be named);
+6. one row per set of values (`distinct`);
+7. columns made factors of the values given (`levels`), then the R of
+   `then`.
 
 `data_id` is the object's name in the program. An analysis names it in
 its `data` column instead of `dataset` / `population_id`.
@@ -106,11 +105,10 @@ its `data` column instead of `dataset` / `population_id`.
 ```{r}
 adata <- df(
   output_id = "T-14-3-1",
-  data_id = c("adsl_saf", "adae_teae", "adae_ser"),
-  label = c("Safety set", "TEAEs of the safety set", "Serious TEAEs"),
+  data_id = c("adsl_sub", "adae_teae", "adae_ser"),
   from = c("ADSL", "ADAE", "adae_teae"),
   population_id = c("SAF", NA, NA),
-  subjects = c(NA, "adsl_saf", NA),
+  subjects_in = c(NA, "adsl_sub", NA),
   where = c(NA, 'TRTEMFL == "Y"', 'AESER == "Y"'),
   keep = c(NA, "AEBODSYS | AEDECOD | AESER | TRT01A", NA))
 
@@ -121,13 +119,43 @@ analyses <- df(
   data = c("adae_teae", "adae_ser"),
   by = "TRT01A",
   variables = c("AEBODSYS | AEDECOD", "AEDECOD"),
-  denominator = "adsl_saf")
+  denominator = "adsl_sub")
 
 spec <- tfl_ard_spec(c(base, list(analysis_data = adata, analyses = analyses)))
 ```
 
 ```{r, opts.label = "code"}
 cat(tfl_ard_code(spec, part = "body"), sep = "\n")
+```
+
+### Columns of another data, and the order of a column's values
+
+`join` adds columns of an analysis data above it:
+`join(<data>, <new name> = <column>, by = <key>)`. Without `by` the key is
+the subject's. The joined data must have one row for each key, and the new
+name must be free. If not, the program stops and names the data and the
+column.
+
+`levels` makes a column a factor of the values you write, in that order,
+or in the order of another column (`order_by()`). The report then puts no
+code list on that column. A value you did not write stops the program;
+leave it out with `where`.
+
+```{r, opts.label = "code"}
+adata3 <- df(
+  output_id = "T-14-3-3",
+  data_id = c("ae_first", "adsl_ae"),
+  from = c("ADAE", "ADSL"),
+  population_id = "SAF",
+  where = c("AESEQ == 1", NA),
+  join = c(NA, "join(ae_first, FIRSTSEV = AESEV)"),
+  levels = c(NA, 'FIRSTSEV = c("MILD", "MODERATE", "SEVERE")'))
+spec3 <- tfl_ard_spec(c(base, list(
+  analysis_data = adata3,
+  analyses = df(output_id = "T-14-3-3", analysis_id = "SEV",
+                method = "categorical", data = "adsl_ae",
+                by = "TRT01A", variables = "FIRSTSEV"))))
+cat(tfl_ard_code(spec3, part = "body"), sep = "\n")
 ```
 
 ### What the columns cannot say: `code`
@@ -142,8 +170,8 @@ adata2 <- adata[1:2, ]
 adata2$output_id <- "T-14-3-2"     # its own copy of the two data
 adata2 <- rbind(adata2, df(
   output_id = "T-14-3-2",
-  data_id = "adae_first", label = "First TEAE of each subject and term",
-  from = "adae_teae", population_id = NA, subjects = NA, where = NA,
+  data_id = "adae_first",
+  from = "adae_teae", population_id = NA, subjects_in = NA, where = NA,
   keep = NA))
 adata2$code <- c(NA, NA, paste(
   "adae_teae <- adae_teae[order(adae_teae$USUBJID, adae_teae$AEDECOD), ]",
@@ -201,8 +229,10 @@ knitr::kable(a[, c("arg", "column", "choices")])
 
 What no column can say is written as R in `code`, with `method` `custom`.
 In the code `data` is the analysis data and `population` the analysis
-set's subjects. `tfl_ard_as_custom()` writes an existing row as that code
-(the same ARD), as a starting point:
+set's subjects; its last value is the analysis's ARD, bound with the
+report's others into `ard`, the one object of a report that joins the
+study ARD. `tfl_ard_as_custom()` writes an existing row as that code (the
+same ARD), as a starting point:
 
 ```{r, opts.label = "code"}
 cat(tfl_ard_as_custom(spec, "T-14-3-1", "SER")$code, sep = "\n")
@@ -212,21 +242,25 @@ cat(tfl_ard_as_custom(spec, "T-14-3-1", "SER")$code, sep = "\n")
 
 A table spec's `codelists` sheet (one row a value: `output_id`,
 `variable`, `value`, `label`, `order`) gives the order of a variable's
-values and what each value is in the data the report's program makes
-(`label`; blank: the value itself). **A code list is a report's**: every
+values and the text the table's display shows for each (`label`; blank:
+the value itself; the data and the ARD hold the value). **A code list is a report's**: every
 row names its report, and a blank `output_id` is an error (a code list two
 reports use is copied into each; the same arm may print one way in one
 table and another way in the next).
 
 Handed to the ARD program, a report's code lists of the variables its
 analyses read (`by`, `strata`, `variables`, and the names in `args`,
-`code` and `post`) are written at the program's head (`cl_sex <- c(F =
-"Female", M = "Male")`) and put on those columns before any analysis
-(`set_levels(SEX = cl_sex)`): each becomes a factor in the list's order
-with the labels as its values, so **the ARD holds "Female"**, keeps the
-order and **counts a value no record has** (`n = 0`). A value the list
-does not have stops the program, naming the column and the value; a
-condition on such a column is written in its labels (`SEX == "Female"`).
+`code` and `post`) are written at the program's head, codes only
+(`cl_sex <- c("F", "M")`), and put on those columns before any analysis
+(`set_levels(SEX = cl_sex)`): each becomes a factor of the codes in the
+list's order, so **the ARD holds "F"**, keeps the order and **counts a
+value no record has** (`n = 0`); the factor is made after the analysis's
+filter, its levels narrowed to the values the filter's simple conditions
+leave. A value the list does not have stops the program, naming the
+column and the value; a condition on such a column is written in codes
+(`SEX == "F"`; a label stops it). The labels are the table plan's
+(`plan_labels()`, in the report program), not the ARD's: a change of
+labels alone leaves the ARD program and its fingerprint as they were.
 A variable the table only prints is not made a factor. A data made from
 another -- an analysis set, an analysis data, an analysis's own subset --
 is made factors again as its last step (`|> .levels()`): a value the list

@@ -12,7 +12,10 @@ here (their package installed); \code{FALSE} every row of the catalog.}
 }
 \value{
 A data frame: \code{call}, \code{category}, \code{label}, \code{description},
-\code{shape}, \code{replaced_by}, \code{offered}, \code{installed}, \code{in_catalog}.
+\code{shape}, \code{replaced_by}, \code{offered}, \code{program_call} (the function a
+report program calls instead, e.g. the study helper
+\code{ard_hierarchical_or_none} for \code{cards::ard_stack_hierarchical}; blank:
+the function itself), \code{installed}, \code{in_catalog}.
 }
 \description{
 Every \verb{ard_*()} of cards and cardx that is installed, with what a person
@@ -40,10 +43,10 @@ label.  \code{replaced_by} names the new name of an old one.  \code{offered} is
 functions not offered by design (below); a screen lists them only for
 an analysis that already names one.
 
-The versions it is written for: cards >= 0.8.0 and cardx >= 0.3.1 (the
+The versions it is written for: cards >= 0.8.0 and cardx >= 0.3.4 (the
 oldest are tested, and every week what CRAN has now).
 }
-\section{Not offered, by design (decided 2026-10-04)}{
+\section{Not offered, by design}{
 
 Listed, but not for an analysis row:
 \itemize{

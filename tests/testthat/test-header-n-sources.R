@@ -1,0 +1,92 @@
+# No built-in template makes an ARD with two different counts for one column
+# at the same level (rtfreporter#944: the column header stops with "the ARD
+# states two different counts for a column's N").  Each table template is
+# built on the example study with the variations that change its ARD (total,
+# stack, header_n, denominator, subset), through the ARD and the table step.
+
+hn_skip <- function() {
+  skip_on_cran()
+  skip_if_not_installed("cards")
+  skip_if_not_installed("cardx")
+  skip_if_not_installed("haven")
+  skip_if_not_installed("rtfreporter")
+}
+
+# the example study, written once for the file (the datasets the templates read)
+hn_env <- new.env(parent = emptyenv())
+hn_study <- function() {
+  if (is.null(hn_env$dir)) {
+    d <- tempfile("tflspec-hn")
+    dir.create(file.path(d, "adam"), recursive = TRUE)
+    for (x in c("adsl", "adae", "adex", "adlb", "advs", "adrs", "adtte")) {
+      haven::write_xpt(tflspec:::.ai_chr(getExportedValue("tflspec", x)),
+                       file.path(d, "adam", paste0(x, ".xpt")))
+    }
+    .test_study_init(d, adam = "adam", study_id = "HN-1")
+    copy_init_series(d)
+    hn_env$dir <- d
+  }
+  hn_env$dir
+}
+withr::defer(if (!is.null(hn_env$dir)) unlink(hn_env$dir, recursive = TRUE),
+             testthat::teardown_env())
+
+# a template's own arguments on the example study; a call changes them
+hn_base <- list(
+  hierarchical = list(hierarchy = c("AEBODSYS", "AEDECOD")),
+  # (the forms the removed ae_* templates had: `hierarchical` with their arguments)
+  ae_soc_pt = ae_soc_args(),
+  ae_ser_soc_pt = ae_ser_args(),
+  ae_disc_soc_pt = ae_disc_args(),
+  ae_max_grade = list(grade_levels = c("MILD", "MODERATE", "SEVERE")),
+  ae_pt_freq = list(min_pct = 5),
+  lab_abnormal = list(levels = c("LOW", "HIGH"), where = "ONTRTFL == \"Y\""),
+  lab_shift = list(visit = "CYCLE 2 DAY 1", params = c("ALT", "AST")),
+  shift = list(data_id = "adlb_shift", by_levels = c("Drug X", "Control")),
+  param_change = list(by = "TRT01A", data = "ADLB", params = c("ALT", "AST"), where = "ONTRTFL == \"Y\""),
+  ancova = list(data = "ADVS", param = "SYSBP", visit = "CYCLE 2 DAY 1"),
+  summary = list(by = "TRT01A", continuous = "AGE"),
+  disposition = list(by = "TRT01A", categorical = "EOSSTT"),
+  ae_overview = list(by = "TRT01A"),
+  demog = list(by = "TRT01A", continuous = "AGE", categorical = c("AGEGR1", "SEX")),
+  stf_t02_demog = list(by = "TRT01A", continuous = "AGE", categorical = c("SEX", "AGEGR1")))
+
+# the report: its template built to the table step; NULL, or what stopped it
+hn_try <- function(tpl, ..., pop = "SAF") {
+  args <- utils::modifyList(as.list(hn_base[[tpl]]), list(...))
+  if (tpl %in% c("ae_soc_pt", "ae_ser_soc_pt", "ae_disc_soc_pt")) tpl <- "hierarchical"
+  d <- hn_study()
+  o <- tfl_set_report_set(tfl_output("T-1", "table", label = "T-1",
+                  template = c(list(name = tpl), args)), pop)
+  tfl_write_output(o, file.path(d, "spec", "outputs", "T-1.yml"))
+  owd <- setwd(d)
+  on.exit(setwd(owd), add = TRUE)
+  st <- tfl_read_study_spec(".")
+  tryCatch({
+    p <- suppressWarnings(suppressMessages(tflspec:::.output_build_content(o, st)))
+    suppressWarnings(suppressMessages(rtfreporter::plan_apply(p)))
+    NULL
+  }, error = function(e) conditionMessage(e))
+}
+
+hn_expect_ok <- function(tpl, ..., label = tpl) {
+  msg <- hn_try(tpl, ...)
+  expect_null(msg, info = label)
+  invisible(msg)
+}
+
+test_that("the check itself: two tabulations of one arm over different subjects do stop", {
+  hn_skip()
+  adsl <- tflspec::adsl
+  everyone <- cards::ard_tabulate(adsl, variables = TRT01A)
+  everyone$analysis_id <- "BIGN_ALL"
+  women <- cards::ard_tabulate(adsl[adsl$SEX == "F", ], variables = TRT01A)
+  women$analysis_id <- "BIGN_F"
+  body <- cards::ard_summary(adsl, by = TRT01A, variables = AGE,
+                             statistic = ~ cards::continuous_summary_fns("mean"))
+  ard <- dplyr::bind_rows(everyone, women, body)
+  p <- rtfreporter::table_plan(rtfreporter::normalize_ard(ard), cols = "TRT01A")
+  p <- rtfreporter::plan_col_header(p, "{col} (N={n})", values = list(n = TRUE))
+  expect_error(suppressWarnings(suppressMessages(rtfreporter::plan_apply(p))),
+               "two different counts")
+})

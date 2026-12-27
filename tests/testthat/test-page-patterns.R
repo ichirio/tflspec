@@ -67,7 +67,10 @@ test_that("a report with no pattern is as before: Standard, its study parts left
   expect_identical(tfl_report_code(tfl_table_spec(pattern_spec()), "T2"),
                    tfl_report_code(tfl_table_spec(sp), "T2"))
   # the study's setup is Standard's only
-  expect_false(any(grepl("PK", tfl_report_setup_code(s))))
+  # (and the pattern's configuration has an object of its own, after Standard's)
+  code <- tfl_report_setup_code(s)
+  expect_false(any(grepl("PK", code[seq_len(min(grep("^header_Compact", code)) - 1L)])))
+  expect_true(any(grepl("PK", code)))
 })
 
 test_that("the patterns are not reports", {
@@ -96,4 +99,13 @@ test_that("a pattern's problems: unknown, misnamed, on the wrong sheet or row", 
   sp <- pattern_spec()
   sp$tables <- data.frame(output_id = "@Compact", cols = "TRT01A", rows = "group = variable")
   expect_error(tfl_table_spec(sp), "a pattern has rows of report, page")
+})
+
+test_that("SR0627 a header row with no text is printed as an empty line", {
+  sp <- pattern_spec()
+  sp$header <- rbind(sp$header, data.frame(output_id = NA, line = "3", left = NA))
+  code <- tfl_report_code(tfl_table_spec(sp), "T2")
+  hdr <- grep("header = rtf_header", code, value = TRUE)
+  # the two lines with text, then the empty one
+  expect_identical(hdr, "    header = rtf_header(list(c(l = \"ACME\"), c(l = \"{STUDY}\"), c(c = \"\")))")
 })

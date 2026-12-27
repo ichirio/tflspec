@@ -11,7 +11,8 @@ tfl_ard_statistics(kind = NULL)
 }
 \value{
 A data frame: \code{statistic}, \code{kind}, \code{group}, \code{label}, \code{fmt},
-\code{fun}, \code{note}.
+\code{fun}, \code{note}, \code{min_n} (the values the statistic needs: fewer
+non-missing values give missing, never an error or NaN; blank: no limit).
 }
 \description{
 Each statistic's \code{kind} -- which methods give it: \code{continuous},
@@ -30,7 +31,12 @@ with that many decimals: a rate per 1,000 person-years written from a
 rate per person-year), a number of decimals, or \code{pvalue} (\verb{<0.001}, else
 3 decimals).
 
-The catalog is the built-in one unless
-\code{options(tflspec.ard_statistics = )} holds another, or a function that
-uses it is given \verb{statistics =}.
+The catalog is the core series' (\code{ard_statistics.yml} of the series
+\code{tflspec_v1}, \code{\link[=tfl_series_dir]{tfl_series_dir()}}: tflspec has no catalog of its own)
+unless a function that uses it is given \verb{statistics =}: a data frame, or
+the path of its part file (\code{\link[=tfl_read_ard_statistics]{tfl_read_ard_statistics()}}).  A study reads
+its own copy of the series' file.
+}
+\examples{
+head(tfl_ard_statistics("continuous"))
 }

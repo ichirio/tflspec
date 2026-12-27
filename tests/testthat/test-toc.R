@@ -82,22 +82,15 @@ test_that("what does not fit says so", {
                "no field 'heading'")
 })
 
-test_that("the TOC's specs are written and read back", {
-  f <- toc_csv(c("No.,Kind,Title,Footnotes",
-                 "T-14-1-1,Table,Demographics,N: subjects",
-                 "F-14-2-1,Figure,SBP,"))
-  sp <- tfl_read_toc(f, map = c(output_id = "No.", type = "Kind", title = "Title",
-                                footnote = "Footnotes"))
-  x <- withr::local_tempfile(fileext = ".xlsx")
-  tfl_write_specs(x, report = sp)
-  back <- tfl_read_report_spec(x, output_id = "F-14-2-1")
-  expect_identical(back$report$type[back$report$output_id %in% "F-14-2-1"], "figure")
-  expect_identical(back$titles$center, "SBP")
-})
-
-test_that("the synthetic TOC of ydisctools' SAP pipeline reads", {
-  f <- "C:/Yrepo/Rrepo/ydisctools/inst/sap-pipeline/01_toc/TOC_STUDY01.xlsx"
-  skip_if_not(file.exists(f), "ydisctools' sample TOC not here")
+test_that("a fictional study's TOC workbook reads", {
+  skip_if_not_installed("writexl")
+  d <- data.frame(
+    output_id = sprintf("T-14-1-%d", 1:10),
+    title = paste("Summary of Fictional Measure", 1:10),
+    display_type = "table",
+    stringsAsFactors = FALSE)
+  f <- withr::local_tempfile(fileext = ".xlsx")
+  writexl::write_xlsx(list(TOC = d), f)
   sp <- tfl_read_toc(f, sheet = "TOC",
                      map = c(output_id = "output_id", title = "title",
                              note = "display_type"))

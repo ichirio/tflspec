@@ -23,10 +23,9 @@
       fold <- dirname(full)
       has <- if (dir.exists(fold)) list.files(fold, ignore.case = TRUE) else character()
       has <- has[tolower(tools::file_path_sans_ext(has)) == tolower(stem) &
-                   tolower(tools::file_ext(has)) %in% c("sas7bdat", "xpt", "rds", "parquet", "csv")]
+                   tolower(tools::file_ext(has)) %in% .data_exts]
       if (length(has)) {
-        has <- has[order(match(tolower(tools::file_ext(has)),
-                               c("sas7bdat", "xpt", "rds", "parquet", "csv")))]
+        has <- has[order(match(tolower(tools::file_ext(has)), .data_exts))]
         out$other[i] <- sub(basename(p), has[1L], p, fixed = TRUE)
       }
     }
@@ -152,13 +151,18 @@
     }
     # (a template puts its `where` in the program it writes: the report has it)
     o <- Filter(function(x) identical(x$id, oid), outs)
-    targs <- if (length(o)) o[[1L]]$template$args else NULL
+    targs <- if (length(o)) {
+      tryCatch(.tpl_spec_of(o[[1L]])$args, error = function(e) NULL) %||% o[[1L]]$template$args
+    }
     if (!length(stats::na.omit(where)) && !is.null(targs$where)) {
       where <- paste(as.character(targs$where), collapse = " ")
     }
     if (is.na(ds_name) && !is.null(targs$data)) ds_name <- as.character(targs$data)[1L]
     if (is.na(pop) && !is.null(targs$population)) pop <- as.character(targs$population)[1L]
+    # (an analysis's `where` of its conditions' params, `{where}`, is one
+    # condition a row, filled when it runs: no condition of the data, not said)
     where <- unique(stats::na.omit(where))
+    where <- where[!grepl("\\{[A-Za-z.][A-Za-z0-9._]*\\}", where)]
     pop_where <- if (!is.na(pop)) first(pops$where[pops$population_id %in% pop])
     out <- paste0(
       sprintf("The report %s%s reads no records: its data %s is empty", oid,
@@ -167,10 +171,7 @@
       if (!is.na(pop)) sprintf(", analysis set %s%s", pop,
                                if (is.na(pop_where)) "" else sprintf(" [%s]", pop_where)),
       if (length(where)) sprintf(", where %s", paste(where, collapse = " & ")),
-      "). The analysis set and the `where` leave no record; compare them with the data.",
-      if (any(grepl("is.na(", where, fixed = TRUE)))
-        paste0(" A dataset read from a transport file holds \"\" for no value, so is.na()",
-               " finds none of them: use == \"\" or != \"Y\"."))
+      "). The analysis set and the `where` leave no record; compare them with the data.")
   }
   out
 }
@@ -183,16 +184,16 @@
   .ard_stop(msg)
 }
 
-# tfl_ai_prepare(): spec/data.yml's paths against the ADaM files given
+# tflplanner::tfl_ai_prepare(): spec/data.yml's paths against the ADaM files given
 # (the folder `adam_dir`): per dataset of data.yml its `in_data_yml` path,
-# the `given` file (the one tfl_ai_adam_summary() reads: .sas7bdat, .xpt,
+# the `given` file (the one tflplanner::tfl_ai_adam_summary() reads: .sas7bdat, .xpt,
 # .rds, .parquet in that order; `NA` none), whether the data.yml's file
 # `exists` and `differs` -- the given file is another file or type than
 # data.yml's.  NULL when there is no data.yml.
 .ai_data_paths <- function(dir, adam_dir) {
   f <- file.path(dir, "spec", "data.yml")
   if (!file.exists(f)) return(NULL)
-  y <- tryCatch(yaml::read_yaml(f), error = function(e) NULL)
+  y <- tryCatch(.yaml_read(f), error = function(e) NULL)
   ds <- if (is.list(y)) y$datasets else NULL
   if (!length(ds)) return(NULL)
   chk <- .data_paths_check(ds, dir)

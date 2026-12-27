@@ -11,7 +11,7 @@ tfl_fig_catalog(status = NULL)
 }
 \value{
 A data frame: \code{category}, \code{type}, \code{style}, \code{default}, \code{status},
-\code{fun} (quick function), \code{engine}, \code{data} (default input), \code{subtypes}
+\code{engine}, \code{data} (default input), \code{subtypes}
 (argument-level variants) and \code{description}.
 }
 \description{

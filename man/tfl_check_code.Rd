@@ -7,7 +7,7 @@
 tfl_check_code(
   code,
   step = c("data", "content"),
-  type = c("table", "listing", "figure"),
+  type = "table",
   datasets = character(),
   catalog = character(),
   ard = FALSE,
@@ -20,7 +20,8 @@ character vector of lines.}
 
 \item{step}{\code{"data"} or \code{"content"}.}
 
-\item{type}{The report's type: \code{"table"}, \code{"listing"} or \code{"figure"}.}
+\item{type}{The report's type: \code{"table"} (the default), \code{"listing"} or
+\code{"figure"} (a kind of tflspec's \code{spec/kinds.yml}).}
 
 \item{datasets}{The datasets the report registers (any case).}
 
@@ -66,6 +67,6 @@ session (\code{readRDS()}, \code{haven::read_xpt()}, \code{library()}, \code{set
 code <- "df <- advs |> dplyr::filter(PARAMCD == 'SYSBP')"
 r <- tfl_check_code(code, "data", "figure", datasets = "ADSL",
                     catalog = c("ADSL", "ADVS"), output_id = "F-1")
-r[, c("rule", "level", "message")]
+as.data.frame(r)[, c("rule", "level", "message")]
 attr(r, "datasets")
 }

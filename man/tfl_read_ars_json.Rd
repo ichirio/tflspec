@@ -20,6 +20,22 @@ names nothing (a method, an analysis set, a grouping ...) stops it; a
 missing purpose or reason is warned about.  \code{\link[=tfl_ars_to_specs]{tfl_ars_to_specs()}} turns
 it into specs.
 }
+\examples{
+sp <- tfl_ard_spec(list(
+  study = data.frame(key = "id", value = "USUBJID"),
+  datasets = data.frame(dataset = "ADSL", path = "adam/ADSL.rds"),
+  populations = data.frame(population_id = "SAF", dataset = "ADSL",
+                           where = "SAFFL == \"Y\""),
+  analyses = data.frame(output_id = "T1", analysis_id = "AGE",
+                        method = "continuous", population_id = "SAF",
+                        by = "TRT01A", variables = "AGE")))
+f <- tempfile(fileext = ".json")
+ars <- tfl_ars(sp, study_id = "XMP-1", purpose = "PRIMARY OUTCOME MEASURE")
+tfl_write_ars_json(ars, f)
+ars <- tfl_read_ars_json(f)
+class(ars)
+unlink(f)
+}
 \seealso{
 \code{\link[=tfl_ars_to_specs]{tfl_ars_to_specs()}}, \code{\link[=tfl_check_ars]{tfl_check_ars()}}
 }

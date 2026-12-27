@@ -14,21 +14,23 @@ tfl_unset()
 
 tfl_call(fn, args = list(), package = NULL)
 
-tfl_item(fn, args = list(), from = "own")
+tfl_item(fn, args = list(), from = "own", when = NULL)
 
 tfl_output(
   id,
-  kind = c("table", "figure", "listing"),
+  kind = "table",
   label = NA_character_,
-  population = NA_character_,
-  extends = "defaults",
+  common = NULL,
   data = NULL,
   codelists = list(),
   content = list(),
   page = list(),
   ard = NULL,
-  template = NULL,
-  style = NULL
+  template,
+  population = NULL,
+  tokens = list(),
+  study = NULL,
+  ...
 )
 }
 \arguments{
@@ -42,23 +44,38 @@ tfl_output(
 \item{package}{The package \code{fn} is in, when its name does not say.}
 
 \item{from}{Where an item came from: \code{"own"}, \code{"defaults"},
-\code{"pattern:<name>"}, \code{"style:<name>"}, \code{"template:<name>"}.}
+\code{"pattern:<name>"}, \code{"style:<name>"}, \code{"template:<name>"}, \code{"force"}
+(the study's rounding, \code{spec/options.yml} \verb{rounding:}).}
+
+\item{when}{A template report's own card only: the card's \verb{when:},
+placed when the template's param holds.  \code{"{x}"} or a named list of one
+(\code{list(x = value)}), as written; \code{tfl_template_resolve()} checks it.}
 
 \item{id}{The report's id (letters, digits, \code{.}, \verb{_}, \code{-}); the file is
 \verb{spec/outputs/<id>.yml}.}
 
-\item{kind}{\code{"table"}, \code{"figure"} or \code{"listing"}.}
+\item{kind}{\code{"table"} (the default), \code{"listing"} or \code{"figure"}: a kind
+of tflspec's \code{spec/kinds.yml}.}
 
-\item{label, population}{The report's label and analysis set (\code{NA}: none).}
+\item{label}{The report's label (\code{NA}: none).}
 
-\item{extends}{The files layered under this one, nearest first
-(\code{"defaults"}, \code{"patterns/<name>"}); \code{"none"} for none.}
+\item{common}{Removed: a report has no \verb{common:}; its set
+is the data's (\code{\link[=tfl_set_report_set]{tfl_set_report_set()}}), its set's label the report's
+\code{tokens = list(OUTPUT_POPULATION = )}.  Given, it stops.}
 
-\item{data}{What the report reads, its step 1 (a list: \code{source} --
-\code{"ard"}, \code{"code"} or \code{"dataset"} -- and \code{object}, \code{steps}, \code{code},
-\code{dataset} ...).}
+\item{data}{What the report reads, its step 1: a list of definitions
+(\code{id}, \code{from}, \code{subjects_in}, \code{where} ..., one dataset each; in a YAML file
+the report's flat \verb{data:} list) in the report's built data (a records
+table that still has the map: a list, \code{source = "dataset"} and
+\code{dataset}).  A figure's data is its data rows only: its old
+map (\code{source = "code"} with \code{steps} ...) stops.  A listing's records are a definition
+(\code{list(id = "adae_sub", from = "ADAE", population = "SAF", where = ..., arrange = ...)}): it prints the last one.  Its old map (\code{source = "dataset"} with \code{dataset}, \code{population}, \code{where}, \code{sort} or \code{steps})
+stops.}
 
-\item{codelists}{The report's code lists, by variable.}
+\item{codelists}{The report's code lists, by variable: each a list of
+\verb{\{value, label\}} entries, or a reference to one of the study's lists,
+\code{list(list = "SEX")} or \code{list(list = "SEX", codes = list("M", "F"))}
+(\code{\link[=tfl_read_study_spec]{tfl_read_study_spec()}}).}
 
 \item{content}{The layers, a list of \code{tfl_item}.}
 
@@ -66,16 +83,36 @@ tfl_output(
 (maps by line), \code{tokens}, and the \verb{rtf_*} calls' arguments.}
 
 \item{ard}{The report's part of the study ARD, made in the ARD stage
-before any report (a list: \code{analysis_data}, \code{analyses}); \code{NULL} none.}
+before any report (a list: \code{analyses}, and \code{analysis_data} for a figure);
+\code{NULL} none.  A table's or listing's definitions are \verb{data:} in a file.}
 
-\item{template}{A template SPEC, \code{list(name = , args = )}: the report
-is the template's items (\code{\link[=tfl_templates]{tfl_templates()}}) with \code{ard}, \code{data} and
-\code{content} adding to them or changing them (\code{\link[=tfl_resolve_output]{tfl_resolve_output()}},
-\code{\link[=tfl_template_to_spec]{tfl_template_to_spec()}}); \code{NULL} none.}
+\item{template}{The report's template, required:
+\verb{list(name = , <argument> = ...)}, its name a series' definition
+(\code{"tflspec_v1/t_summary"}, \verb{<series>/<name>}: a layout or a
+style; several definitions of one series as a vector, a page style
+and a look: \code{c("tflspec_v1/page_standard", "tflspec_v1/style_table")}) or another template's, its arguments beside the name (or
+as \code{args = list(...)}).  The report is the
+template's chain folded with the report's own \code{data}, \code{analysis},
+\code{content} and \code{page} over it (\code{\link[=tfl_resolve_output]{tfl_resolve_output()}},
+\code{\link[=tfl_template_to_spec]{tfl_template_to_spec()}}).  \code{NULL}: none, a report built in R that is
+not resolved against a study.  A report's old \verb{extends =} and
+\verb{style =} stop: its template names its style.  The template's source
+dataset (its argument that picks one of the study's datasets, \code{from})
+is written with its default when not given, so the report says which
+dataset it reads.}
 
-\item{style}{The study's style the report picks (\code{"compact"}: a set of
-\code{defaults.yml}'s \verb{styles:}, its look -- page and table details);
-\code{NULL}: \code{standard}.}
+\item{population}{Removed: the set is the data's (\code{\link[=tfl_set_report_set]{tfl_set_report_set()}}).}
+
+\item{tokens}{A named list of text (\code{list(OUTPUT_SECTION = "Demographics")}):
+the report's own tokens, written as its top-level \verb{tokens:}.}
+
+\item{study}{The study the report is for, whose copy of the template
+gives that default: a \code{\link[=tfl_read_study_spec]{tfl_read_study_spec()}} or the study folder;
+\code{NULL}: the series folders (\code{\link[=tfl_series_dir]{tfl_series_dir()}}).}
+
+\item{...}{Nothing is read here: an old report key (\code{extends}, \code{style},
+\code{settings}, \code{layers}, \code{last_step} ...) stops with its old-form line, any
+other name stops "no argument".}
 }
 \value{
 \code{tfl_r()}: a string of class \code{tfl_r}; \code{tfl_unset()}: an object
@@ -90,7 +127,7 @@ report is made of:
 \itemize{
 \item \code{tfl_r()}: a string of R code, written as the \code{!r} tag (\verb{where: !r "p > 0.5"}); kept as it is and put into the program unquoted.  A
 condition in a language-neutral subset (column names, numbers,
-strings, \verb{== != < <= > >=}, \verb{& | !}, \verb{\%in\% c(...)}, \verb{is.na()},
+strings, \verb{== != < <= > >=}, \verb{& | !}, \verb{\%in\% c(...)}, \code{is.na()},
 parentheses) is written, and read, without the tag in a slot that
 takes only R (\code{plan_filter(where)}): a Python reader can parse it
 without R.  \code{!r} stays for the rest of R (\code{between()}), and is still
@@ -103,13 +140,14 @@ for an argument that is itself a constructor's result.
 \item \code{tfl_item()}: one layer of \verb{content:} -- a function (\code{fn}), its
 arguments by name (\code{args}), and where it came from (\code{from}: \code{"own"},
 \code{"defaults"} or \code{"pattern:<name>"}).
-\item \code{tfl_output()}: one report: \code{id}, \code{kind}, \code{label}, \code{population},
-\code{extends}, \code{data}, \code{codelists}, \code{content} (a list of \code{tfl_item}) and
+\item \code{tfl_output()}: one report: \code{id}, \code{kind}, \code{label},
+\code{data}, \code{codelists}, \code{content} (a list of \code{tfl_item}) and
 \code{page}.
 }
 }
 \examples{
 it <- tfl_item("plan_cells", list(continuous = list(n = "{N}")))
-out <- tfl_output("T-1", "table", content = list(it))
+out <- tfl_output("T-1", "table", content = list(it),
+                  template = list(name = c("tflspec_v1/page_standard", "tflspec_v1/style_table")))
 out$content[[1]]$fn
 }

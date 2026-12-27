@@ -4,7 +4,14 @@
 \alias{tfl_check_spec}
 \title{Check a study's SPEC against the packages installed: one call}
 \usage{
-tfl_check_spec(study, output_id = NULL, build = FALSE)
+tfl_check_spec(
+  study,
+  output_id = NULL,
+  build = FALSE,
+  adam = TRUE,
+  tokens = NULL,
+  standards = NULL
+)
 }
 \arguments{
 \item{study}{A study read with \code{\link[=tfl_read_study_spec]{tfl_read_study_spec()}}, or its folder.}
@@ -12,19 +19,84 @@ tfl_check_spec(study, output_id = NULL, build = FALSE)
 \item{output_id}{The reports to check; \code{NULL} for every report.}
 
 \item{build}{\code{TRUE}: each report the checks above pass is also built
-(\code{\link[=tfl_check_build]{tfl_check_build()}}) -- its data read, its ARD made, its table,
-listing or figure object made, no RTF -- so that a report with no
+-- its data read, its ARD made, its table,
+listing or figure object made and laid out as \code{\link[=tfl_run_output]{tfl_run_output()}}
+does, into a temporary RTF that is removed -- so that a report with no
 row can be made; one that cannot has an \code{error} row, \code{part}
-\code{"build"}.  A few seconds a report.  \code{FALSE} (default): the checks
-above only.}
+\code{"build"}.  A data row whose conditions (the template's and the
+report's, added together) leave no record is a \code{warning} row, item
+\code{"data.where"}, with the conditions and whose each is.  A few seconds a
+report.  \code{FALSE} (default): the checks above only.}
+
+\item{adam}{Where the data for the data check come from.  \code{TRUE}
+(default): the study's own datasets, from the paths of \code{spec/data.yml}
+(from the study folder), read as the study's program reads them and
+only when needed: a study with no \code{!=} condition and no n of subjects
+reads no data, and a dataset is read once.  \code{FALSE} (or \code{NULL}): no data check.  Or the ADaM
+data (\code{\link[=tfl_read_adam]{tfl_read_adam()}}: a folder or a named list of data frames).  The check: a condition of the
+ARD definition (a \code{where} of the populations, records, analysis data or
+analyses) that holds \code{var != value} is looked at in the dataset it
+applies to: where \code{var} has NA there, the condition drops those rows (a
+filter keeps only TRUE), and a \code{warning} row (\code{part} \code{"ard"}) gives the
+count and the form that keeps them, \code{!var \%in\% value}.  No study
+folder, a dataset whose file is not there or is not listed, or a
+variable not in the dataset: no row.  The generated code is not changed.
+The same data check a table's header N (its \code{BIGN} analysis, from
+whatever data or population it names) against its counts: an analysis
+that groups by BIGN's variable and reads another dataset, whose data
+does not take the variable from the subjects (\code{add}), gives a \code{warning}
+row when the two data carry the variable and its value differs for a
+subject (the subject counted under one group in the N, another in the
+rows).  Only a table whose header shows the N (\code{{n}} in a column
+header that gives no values of its own) is looked at, and only the
+datasets of such tables are read.  And an analysis whose n is a count
+of subjects (\code{continuous}, \code{categorical}, \code{dichotomous}, \code{missing},
+\code{mean_ci}, \code{proportion_ci}): after its data's steps that can be run
+here (the conditions, a \code{derive} of \code{NAME = expression}, \code{arrange},
+\code{distinct}), a group of its by, strata or per where a subject has more
+than one record gives a \code{warning} row with the number of such groups,
+one of them, and what to check (the subject variable, the group
+variables, the data row's where, duplicates in the data).  Not for the
+methods that count records or events or each subject once themselves,
+data with no subject variable, or a step that cannot be run here
+(\code{then}, \code{code}, condition rows).  And a data row's \code{subjects_by}: a
+column of it that is not in the row's data or in the data
+of its \code{subjects_in}, where the columns are known here, is an \code{error}
+row naming the data row.
+
+A key a file does not take (\code{study.yml}, a report file, \code{defaults.yml}'s
+\code{options.yml}: the closed list) is an \code{error} row of part
+\code{"file"}, its item the file and the key's path (\code{study.yml: settings: rouding}), its message what to write instead; the study is checked as
+read without it, and a report with one is not checked further.}
+
+\item{tokens}{A named list of text, \code{list(OUTPUT_SECTION = "Demographics")}:
+tokens of every report's own layer, the same layer as its top-level
+\verb{tokens:} (see \code{\link[=tfl_report]{tfl_report()}}).  A name in both a report's \verb{tokens:} and
+\verb{tokens =} is an \code{error} row of that report.}
+
+\item{standards}{The company's inputs the reports are checked with, as
+\code{\link[=tfl_ard_program]{tfl_ard_program()}} takes them: a list with any of \code{ard_methods},
+\code{ard_statistics}, \code{code_templates} (each a data frame or the path of its
+part file) and \code{settings}; one left out is tflspec's own (\code{list()}: all
+of them).  \code{NULL} (default): the study's copied standard, the part files
+of its series' copy (\verb{spec/series/<series>/ard_methods.yml} ...).  Each
+part file is read against its keys: one that does not read is an
+\code{error} row of part \code{"file"} (\code{output_id} \code{NA}, \code{item} the file), and the
+reports are checked with tflspec's own for that part.  The
+\code{options.yml} of the study's series copies is checked against its keys
+too.  A report's analysis may name a method the standard's
+\code{ard_methods} defines.}
 }
 \value{
 A data frame, one row a problem: \code{output_id} (\code{NA} for the
-study's ARD definition as a whole), \code{part} (\code{"file"}, \code{"ard"},
-\code{"content"}, \code{"program"}, \code{"figure"}, \code{"build"}), \code{item} (the file, the
-analysis, the function and argument, or the figure's part and
-field), \code{level} (\code{"error"}, \code{"warning"}, \code{"note"}, \code{"check"}) and
-\code{message}.  Its attributes: \code{versions}, a data frame of the key
+study's ARD definition as a whole and the study's own rows), \code{part}
+(\code{"file"}, \code{"study"}, \code{"ard"}, \code{"content"}, \code{"program"}, \code{"figure"},
+\code{"codelists"}, \code{"build"}), \code{item} (the file, the
+analysis, the function and argument, the figure's part and
+field, or the code list's column), \code{level} (\code{"error"}, \code{"warning"}, \code{"note"}, \code{"check"}),
+\code{message} and \code{settled_by}: \code{"user"} for a row only the user can settle (the company's
+own \code{COMPANY} still the series' sample word, say), \code{""} for every row a
+rewritten report can settle.  Its attributes: \code{versions}, a data frame of the key
 packages (\code{package}, \code{installed}, \code{NA} when not installed); \code{ids}, the
 reports checked (the OK ones too); \code{kinds}, each report's kind, named
 by id; \code{outputs_dir}, the folder the report files are in, from the
@@ -32,8 +104,7 @@ study folder.
 }
 \description{
 Everything tflspec can say about a study's reports before their programs
-run, in one table, each row at one of three levels -- the person's
-definition of 2026-10-29:
+run, in one table, each row at one of three levels:
 }
 \details{
 \itemize{
@@ -42,14 +113,20 @@ value the schema does not have, an analysis the ARD definition
 refuses): the report cannot be copied into the study;
 \item \code{warning}: the SPEC reads, but a program that runs cannot be written
 from it (the ARD program or the table's code stops; a content
-function the installed rtfreporter does not have yet);
+function the installed rtfreporter does not have yet; with \code{adam}, a
+\code{!=} condition that drops the rows where its variable is NA; a
+table whose header N and counts give a subject different groups; a
+report's own code list, for a column the study's \code{adam_meta} maps,
+with a code the define's code list does not have, \code{part}
+\code{"codelists"} -- codes compared, not labels);
 \item \code{note}: the program is written all the same -- an argument the
 installed cards / cardx does not know, a version to look at.
 }
 
-A report with no \code{error} and no \code{warning} row is OK: its code is
-written (whether the report is right is another matter).  What the AI
-marked to confirm (\code{ai: confirm}, \code{\link[=tfl_ai_confirm]{tfl_ai_confirm()}}) is a row of level
+A report with no \code{error} and no \code{warning} row has its program written
+(with \code{build = FALSE} the check does not run it, and does not read the
+data: a wrong variable or value shows only in a build, \code{build = TRUE}).  What the AI
+marked to confirm (\code{ai: confirm}, \code{tflplanner::tfl_ai_confirm()}) is a row of level
 \code{check}, apart from the three: it does not keep a report from being
 adopted.  \code{\link[=tfl_check_reports]{tfl_check_reports()}} gives the three levels a report at a
 time, with its confirms; \code{\link[=tfl_check_fix_text]{tfl_check_fix_text()}} writes, for a report at
@@ -62,9 +139,66 @@ cardx (\code{\link[=tfl_ard_spec]{tfl_ard_spec()}}, written as its program, \cod
 content items against the schema and the installed rtfreporter
 (\code{\link[=tfl_schema_check]{tfl_schema_check()}}, the items of an appended part too; its code
 written, \code{\link[=tfl_content_code]{tfl_content_code()}}), and a figure's design against the
-installed ggplot2 and the version it is written for
-(\code{\link[=tfl_check_fig_design]{tfl_check_fig_design()}}).  The packages' installed versions come with
-it, as an attribute.  A GUI's check button and the AI's run call it.
+installed ggplot2 and the version it is written for, and the names its fields give
+(\code{\link[=tfl_output_objects]{tfl_output_objects()}}): a field that names an object made below it,
+a figure's field that names an object nothing above its content makes
+(\code{wrap_plots}'s \code{plots}, \code{ggsurvfit}'s \code{x}, a \code{data} or a \code{fit}), and a
+name given twice in a report or that is a study dataset's or a
+function's are errors (\code{part} \code{"names"} for the last two); an object
+the report names and nothing uses is a note.  The study's code lists a
+report names itself (\code{\link[=tfl_study_refs]{tfl_study_refs()}}: a code list \code{{list: X}}, a code
+its \verb{codes:} picks, a \code{study$codelists$X} in its own R text) are looked
+up in the study's (\code{spec/defaults.yml} \verb{codelists:}): one the study has
+not got is an \code{error}, \code{part} \code{"codelists"}, \code{item} the variable or the
+place of the R text; a report whose code lists name one gets no other
+check (each would stop on it).  A template's default reference is not
+the report's and is not checked: a list the study has not got is left
+out of it.  A list the study has with no code is empty: a reference to
+it is an error too, saying so.  The study's lists themselves (when
+every report is checked; \code{output_id} \code{NA}, \code{part} \code{"study"}, \code{item}
+\code{"codelists: <list>"}): a code twice is an \code{error} (the study reads its
+first label and still opens), a code that is a number in the YAML (an
+unquoted \code{01}) a \code{warning} to quote it.  With \code{adam}, a report that uses
+text variables the study has no code list of (an analysis's \code{by}, a
+categorical analysis's \code{variables}) and no number variable for (\code{SEXN} for
+\code{SEX}) gets one \code{note}, \code{part} \code{"codelists"}, \code{item} the variables: their
+order is not set by a code list.  One more \code{note} for the study (\code{output_id}
+\code{NA}, \code{part} \code{"study"}, \code{item} \code{"codelists: <variables>"}) names all the
+variables the checked reports use with no list, those with a number
+variable too: a value nobody has does not appear.  No note for a number, a
+factor, or a variable with a list of the study, the series, the report or
+the define.  With \code{adam}, a \code{warning} (\code{part} \code{"ard"}) for a condition of a
+data row, an analysis or a row of \code{t_event}'s \code{events} (a template's default
+too) that compares a text variable with \code{==}, \code{!=} or \code{\%in\%} and whose values
+neither the data nor the variable's code list (the report's, else the
+study's) has (rule \code{"K36"}): it keeps no row, and the message says which values there are.
+Not said for a form other than these, a variable a step of the report makes,
+a \code{Y} where the data has only \code{N} and blanks, or several values when one is
+known.  The packages' installed versions come with it, as an attribute.  A GUI's check button and the AI's run call it.
+
+A table's column header N: a header text with \code{{n}} (and no \code{values} of
+its own) takes each column's N from the report's \code{BIGN} analysis.  A
+report with no \code{BIGN}, or whose \code{BIGN} counts by no column variable of
+the table, is a \code{warning} (\code{part} \code{"content"}, item
+\code{"plan_col_header(header)"}): its header would print \code{N=NA}.
+
+Every \code{!r} value of the SPEC is read as R once, by one walker; one that
+does not read is an \code{error}, with the parser's message.  It is read, not
+run, by the kind of slot it fills: an item's argument by the schema's
+kind (a guard takes \code{condition ~ text}), the fields of R of the ARD and
+of data.yml by their own (\code{where} one condition, \code{args} a call's
+arguments, \code{derive} pieces \code{name = expression} and \code{post} steps between
+\code{|}, \code{code} and \code{then} R code); those fields are R whether or not they
+are written \code{!r}.  A report's value: \code{part} the report's key it is under
+(\code{content}, \code{template}, \code{ard} ...), \code{item} its place
+(\code{"content$plan_filter$args$where"}, \code{"ard$analyses$HR$code"}).  The
+study's own (study.yml \code{setup}, defaults.yml, data.yml's populations,
+records and datasets), on a check of every report only: \code{output_id} NA,
+\code{part} \code{"study"}, \code{item} the file and the place
+(\code{"data.yml: populations$SAF$where"}).  The ARD check's row and the
+\code{program} warning for the same value are not given twice.  A report's
+own program (a file, not a SPEC value) is read by \code{\link[=tfl_check_code]{tfl_check_code()}}
+(rule U01) on the review path.
 }
 \examples{
 if (requireNamespace("haven", quietly = TRUE)) {
@@ -73,10 +207,21 @@ if (requireNamespace("haven", quietly = TRUE)) {
   dir.create(file.path(d, "adam"), recursive = TRUE)
   chr <- function(x) if (is.factor(x)) as.character(x) else x
   haven::write_xpt(as.data.frame(lapply(adsl, chr)), file.path(d, "adam", "adsl.xpt"))
-  tfl_ai_study_init(d, adam = "adam", study_id = "EX-1")
+  dir.create(file.path(d, "spec", "outputs"), recursive = TRUE, showWarnings = FALSE)
+  writeLines(c("spec_version: 3", "study_id: STUDY", "title: Example study",
+             "settings:", "  output_path: output/tfl", "  program_dir: programs/tfl",
+             "  file: '{output_id}.rtf'",
+             "keys: {id: USUBJID}"), file.path(d, "study.yml"))
+  writeLines(c("datasets:", "  - {dataset: ADSL, level: ADaM, path: adam/adsl.xpt}",
+             "populations:", "  - id: SAF", "    dataset: ADSL",
+             "    where: !r SAFFL == \"Y\""),
+             file.path(d, "spec", "data.yml"))
+  writeLines(c("rounding: sas", "tokens: {COMPANY: Sample Pharma, STATUS: DRAFT}"),
+             file.path(d, "spec", "options.yml"))
   tfl_write_output(
-    tfl_output("T-DM", "table", population = "SAF",
-               template = list(name = "demog", args = list(population = "SAF"))),
+    tfl_output("T-DM", "table",
+               template = list(name = "tflspec_v1/t_summary", population = "SAF",
+                               by = "TRT01A", continuous = "AGE")),
     file.path(d, "spec", "outputs", "T-DM.yml"))
   p <- tfl_check_spec(d)
   p
@@ -86,5 +231,5 @@ if (requireNamespace("haven", quietly = TRUE)) {
 }
 \seealso{
 \code{\link[=tfl_check_reports]{tfl_check_reports()}}, \code{\link[=tfl_check_fix_text]{tfl_check_fix_text()}}, \code{\link[=tfl_ard_spec]{tfl_ard_spec()}},
-\code{\link[=tfl_schema_check]{tfl_schema_check()}}, \code{\link[=tfl_check_fig_design]{tfl_check_fig_design()}}
+\code{\link[=tfl_schema_check]{tfl_schema_check()}}, \code{\link[=tfl_study_refs]{tfl_study_refs()}}
 }
