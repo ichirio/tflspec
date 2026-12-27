@@ -20,7 +20,11 @@ pkg <- read.dcf("DESCRIPTION", fields = "Package")[1L, 1L]
 tdir <- "tests/testthat"
 script <- normalizePath(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)[1L]))
 
-one_line <- function(x) trimws(gsub("[\r\n\t]+", " | ", paste(x, collapse = " ")))
+# (a text with bytes that aren't valid UTF-8 is shown with <xx>: gsub() stops at it and the worker died)
+one_line <- function(x) {
+  x <- iconv(paste(x, collapse = " "), "", "UTF-8", sub = "byte")
+  trimws(gsub("[\r\n\t]+", " | ", x))
+}
 
 # ---- a worker --------------------------------------------------------------
 # (a function of its own, and the global environment empty before the first
