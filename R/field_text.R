@@ -70,7 +70,9 @@
   ards = c(output_id = "id", analysis_id = "id", row = "words", by = "words"))
 
 # The problems of the fields of an ARD definition's sheets whose text must be
-# a name: one row each, with the sheet, the row and what may stand there
+# a name: one row each, with the sheet, the row and what may stand there.
+# Knowledge, not a stop: a person's own SPEC keeps what it does (a column
+# selection in `by:` is still R's); the check of an AI's draft refuses
 .ard_field_problems <- function(x) {
   out <- list(.spec_problems_empty())
   # (the words a name column also takes)

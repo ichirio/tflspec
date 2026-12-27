@@ -58,7 +58,7 @@ ft_spec <- function(sheet = "analyses", col = NULL, value = NULL) {
   sp
 }
 
-test_that("a name field holds a name: a call in it is a stop with its place, and nothing runs", {
+test_that("a name field holds a name: a call in it is a problem row with its place, and nothing runs", {
   skip_if_not_installed("cards")
   for (sheet in c("analyses", "analysis_data", "datasets", "populations")) {
     kinds <- .ard_field_kinds[[sheet]]
@@ -66,9 +66,8 @@ test_that("a name field holds a name: a call in it is a stop with its place, and
       for (how in c("call", "assign")) {
         unlink(ft_trace())
         sp <- ft_spec(sheet, col, ft_payload(how))
-        err <- tryCatch(tfl_ard_spec(sp), error = function(e) e)
-        expect_s3_class(err, "tflspec_ard_spec_error")
-        expect_true(any(err$problems$field == col & err$problems$sheet == sheet), info = paste(sheet, col))
+        p <- .ard_field_problems(sp)
+        expect_true(any(p$field == col & p$sheet == sheet), info = paste(sheet, col))
         expect_false(file.exists(ft_trace()), info = paste(sheet, col, how))
       }
     }
@@ -89,4 +88,54 @@ test_that("a field of R is not run by reading the definition or writing its prog
       expect_false(file.exists(ft_trace()), info = paste(sheet, col))
     }
   }
+})
+
+test_that("tfl_spec_r_exprs() gives the fields that name columns as rows, a call in one as an error", {
+  d <- withr::local_tempdir()
+  y <- c("id: T-1", "kind: table", "template: {name: tflspec_v1/t_summary}", "label: Fictional summary",
+         "data:", "  - id: adae_sub", "    from: ADAE", "    keep: 'AEBODSYS | file.create(\"x\")'",
+         "analysis:",
+         "  - {id: A1, method: continuous, data: adae_sub, variables: [AGE, BMIBL], by: TRT01A}",
+         "  - {id: A2, method: continuous, data: adae_sub, variables: 'file.create(\"x\")', strata: SEX}")
+  writeLines(y, file.path(d, "T-1.yml"))
+  r <- tfl_spec_r_exprs(d)
+  col <- r[r$kind == "column", ]
+  good <- col[is.na(col$error), ]
+  expect_true(all(c("analysis$A1$variables", "analysis$A1$by", "analysis$A2$strata") %in% good$item))
+  expect_true(all(vapply(good$expr, function(e) all(vapply(e, is.name, NA)), NA)))
+  bad <- col[!is.na(col$error), ]
+  expect_setequal(bad$item, c("data$adae_sub$keep", "analysis$A2$variables"))
+  expect_true(all(vapply(bad$expr, is.null, NA)))
+  expect_match(bad$error[1L], "only a plain name|only plain column names")
+})
+
+test_that("tfl_spec_r_exprs(resolved = TRUE) reads what a template takes from its arguments, where it lands", {
+  skip_on_cran()
+  src <- system.file("sample", "DMY-001-SAMPLE", package = "tflspec")
+  skip_if(!nzchar(src))
+  d <- file.path(withr::local_tempdir(), "st")
+  dir.create(dirname(d), showWarnings = FALSE)
+  file.copy(src, dirname(d), recursive = TRUE)
+  file.rename(file.path(dirname(d), "DMY-001-SAMPLE"), d)
+  f <- file.path(d, "spec", "outputs", "14.1.6.yml")
+  trace <- ft_trace()
+  unlink(trace)
+  y <- readLines(f, encoding = "UTF-8")
+  y <- sub("^  where: ~", sprintf("  where: 'file.create(\"%s\") | TRUE'", trace), y)
+  y <- sub("^  by: TRT01P", sprintf("  by: 'file.create(\"%s\")'", trace), y)
+  writeLines(y, f, useBytes = TRUE)
+  st <- tfl_read_study_spec(d)
+  o <- tfl_read_output(f)
+  written <- tfl_spec_r_exprs(o, study = st)
+  expect_false(any(grepl("file.create", written$text)))
+  both <- tfl_spec_r_exprs(o, study = st, resolved = TRUE)
+  hit <- both[grepl("file.create", both$text), ]
+  expect_true(any(hit$kind == "field" & hit$item == "data$adsl_sub$where"))
+  expect_true(any(hit$kind == "column" & !is.na(hit$error)))
+  expect_false(file.exists(trace))
+  # a report that cannot be resolved is a row, not a pass
+  bad <- tfl_read_output(f)
+  bad$template$name <- "tflspec_v1/no_such_template"
+  r <- tfl_spec_r_exprs(bad, study = st, resolved = TRUE)
+  expect_true(any(r$kind == "unreadable" & grepl("could not be resolved", r$error)))
 })

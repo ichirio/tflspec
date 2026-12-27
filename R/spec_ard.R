@@ -140,12 +140,6 @@
       ard[[s]] <- d[is.na(d$output_id) | d$output_id %in% output_id, , drop = FALSE]
     }
   }
-  # (what a field holds, before anything reads a function a field names)
-  p <- .ard_field_problems(ard)
-  if (nrow(p)) {
-    .spec_stop(paste(c("The ARD definition is not valid:", p$message), collapse = "\n  "),
-               p, "tflspec_ard_spec_error")
-  }
   # a table's analyses have its columns' by
   p <- .by_needed_problems(.normalize_ard_sheet(ard$analyses, "analyses"), b$table$tables,
                             ards = ard$ards)

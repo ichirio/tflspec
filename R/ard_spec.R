@@ -512,7 +512,7 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
   if (any(dup)) add(which(dup)[1L], "analysis_id", sprintf(
     "output_id / analysis_id repeated: %s",
     paste(unique(paste(a$output_id, a$analysis_id)[dup]), collapse = ", ")))
-  pr <- c(pr, list(.ard_field_problems(x), .ard_parent_problems(a), .adata_problems(x, a), .ard_groups_problems(x, a)))
+  pr <- c(pr, list(.ard_parent_problems(a), .adata_problems(x, a), .ard_groups_problems(x, a)))
   for (i in which(!is.na(a$post %||% rep(NA, nrow(a))))) {
     tag <- paste(a$output_id[i], a$analysis_id[i], sep = " / ")
     if (!is.na(a$parent[i] %||% NA)) {
