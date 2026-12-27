@@ -922,7 +922,8 @@
   # call of its own helper, nor a stack's part (no data of its own), nor
   # a call in ard_strata()'s .f (.x, the records of one stratum)
   none <- isTRUE(program) && !guard && !nzchar(instead) &&
-    kind %in% c("continuous", "categorical", "missing") &&
+    (kind %in% c("continuous", "categorical", "missing") ||
+       (identical(fn, "cardx::ard_survival_survfit") && !has("x"))) &&
     !is.null(first) && !identical(first, "NULL") && !identical(first, ".x")
   .cl(if (guard) "tfl_ard_min_n" else if (none) "ard_or_none" else call_as, c(
     if (inherits(first, "tfl_cl")) list(first) else as.list(first),

@@ -561,6 +561,8 @@ tfl_check_groups <- function(data, by, min = 2, why = NULL) {
   if (!is.character(by) || length(by) != 1L || !by %in% names(data)) {
     stop("tfl_check_groups(): `by` is the name of a column of `data`.", call. = FALSE)
   }
+  # (no record: the data row's empty-data stop says it, or the table its sentence)
+  if (!nrow(data)) return(data)
   g <- unique(as.character(data[[by]]))
   g <- g[!is.na(g)]
   if (length(g) < min) {
@@ -583,7 +585,7 @@ tfl_check_ref <- function(data, by, ref, arg = "ref", what = "reference group", 
   if (!is.character(by) || length(by) != 1L || !by %in% names(data)) {
     stop("tfl_check_ref(): `by` is the name of a column of `data`.", call. = FALSE)
   }
-  # (no record: the data row's empty-data stop says it)
+  # (no record: the data row's empty-data stop says it, or the table its sentence)
   if (!nrow(data)) return(data)
   g <- unique(as.character(data[[by]]))
   g <- g[!is.na(g)]
@@ -1553,6 +1555,7 @@ apart_subjects <- function(data, formula, what, dots = character(), ref = NULL) 
 # `ref_level`.  No adjustment for the several tests.
 #   data |> ard_survdiff_pairs(formula = Surv(AVAL, CNSR == 0) ~ TRT01P, .pairs = "Placebo")
 ard_survdiff_pairs <- function(data, formula, ..., .pairs = NULL) {
+  if (!nrow(data)) return(.ard_no_rows())
   apart_subjects(data, formula, "The log-rank test", names(substitute(list(...))), .pairs)
   fit <- function(d) cardx::ard_survival_survdiff(d, formula = formula, ...)
   if (!length(.pairs)) return(fit(data))
@@ -1609,6 +1612,8 @@ in_group_column <- function(ard, by, ref_group, name) {
 #   resp_sub |> ard_by_pair("TRT01P", "Placebo", fn = \(d)
 #     cardx::ard_stats_fisher_test(d, by = TRT01P, variables = tfl_resp))
 ard_by_pair <- function(data, by, ref_group, compare = NULL, fn) {
+  # (no subject at all: the table prints its sentence)
+  if (!nrow(data)) return(.ard_no_rows())
   g <- as.character(data[[by]])
   have <- if (is.factor(data[[by]])) intersect(levels(data[[by]]), g) else sort(unique(g[!is.na(g)]))
   if (!ref_group %in% have) {
@@ -1658,6 +1663,8 @@ tfl_check_one_record <- function(data, what = "the parameter", id = "USUBJID") {
 tfl_check_values <- function(data, var, values, arg = "values") {
   x <- data[[var]]
   known <- if (is.factor(x)) levels(x) else sort(unique(x[!is.na(x) & nzchar(x)]))
+  # (no value at all: no record, the table prints its sentence)
+  if (!length(known) && all(is.na(x) | !nzchar(as.character(x)))) return(data)
   bad <- setdiff(values, known)
   if (length(bad)) {
     stop(sprintf(paste0("`%s`: %s is not a value of %s; its values are %s. A value no subject has is named ",
@@ -2000,9 +2007,14 @@ relevel_ard <- function(ard, ...) {
 # count is 0 with its N and a summary's N 0, its other statistics missing
 # (NA, not NaN); a variable whose values only the records give (text, a
 # factor with no level) has no row; a `by` like that, no row at all.
+# cardx::ard_survival_survfit (Kaplan-Meier, its groups in `variables`) the
+# same way: its ARD, and none when survival has no record to fit.
 #   adlb_sub |> ard_or_none(cards::ard_tabulate, by = TRT01A, variables = BNRIND)
 ard_or_none <- function(data, fn, by = NULL, variables = NULL, ...) {
   pick <- function(q) names(tidyselect::eval_select(q, data))
+  # (cardx's survfit: its data are `x`, it has no `by`)
+  fit <- "x" %in% names(formals(fn))[1L]
+  if (fit) return(if (nrow(data)) rlang::inject(fn(data, variables = {{ variables }}, ...)) else .ard_no_rows())
   if (nrow(data)) {
     ard <- rlang::inject(fn(data, by = {{ by }}, variables = {{ variables }}, ...))
     # (the subjects that stand under several values of the variable: tag_ard() keeps
@@ -2021,19 +2033,7 @@ ard_or_none <- function(data, fn, by = NULL, variables = NULL, ...) {
   vars <- vars[vapply(vars, function(v) known(v) || (is.numeric(data[[v]]) &&
                                                       !is.factor(data[[v]])), NA)]
   if (!all(vapply(by, known, NA)) || !length(vars)) {
-    # (an ARD of no row with a card's columns and its groups', which the
-    # steps after it read)
-    e <- cards::ard_tabulate(data.frame(.x = factor("a")), variables = ".x")[0L, ]
-    g <- list()
-    for (i in seq_along(by)) {
-      g[[paste0("group", i)]] <- character()
-      g[[paste0("group", i, "_level")]] <- list()
-    }
-    if (length(g)) {
-      e <- dplyr::bind_cols(dplyr::as_tibble(g), e)
-      class(e) <- c("card", setdiff(class(e), "card"))
-    }
-    return(e)
+    return(.ard_no_rows(length(by)))
   }
   ard <- if (length(by)) fn(data, by = dplyr::all_of(by), variables = dplyr::all_of(vars), ...) else
     fn(data, variables = dplyr::all_of(vars), ...)
@@ -2041,6 +2041,22 @@ ard_or_none <- function(data, fn, by = NULL, variables = NULL, ...) {
   nan <- vapply(ard$stat, function(s) length(s) == 1L && is.double(s) && is.nan(s), NA)
   ard$stat[nan] <- list(NA_real_)
   ard
+}
+
+# An ARD of no row with a card's columns and those of `groups` groups, which
+# the steps after it read
+.ard_no_rows <- function(groups = 1L) {
+  e <- cards::ard_tabulate(data.frame(.x = factor("a")), variables = ".x")[0L, ]
+  g <- list()
+  for (i in seq_len(groups)) {
+    g[[paste0("group", i)]] <- character()
+    g[[paste0("group", i, "_level")]] <- list()
+  }
+  if (length(g)) {
+    e <- dplyr::bind_cols(dplyr::as_tibble(g), e)
+    class(e) <- c("card", setdiff(class(e), "card"))
+  }
+  e
 }
 
 # cards::ard_stack_hierarchical(), and the ARD of no records: cards stops
