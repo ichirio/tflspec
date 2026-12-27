@@ -11,19 +11,23 @@ rz_study <- function(change, env = parent.frame()) {
     x <- as.data.frame(haven::read_xpt(f))
     if (n == "adsl") arm <- stats::setNames(as.character(x$TRT01P), x$USUBJID)
     else x$AVALC[x$PARAMCD %in% "BOR"] <- change(x$AVALC[x$PARAMCD %in% "BOR"], arm[x$USUBJID[x$PARAMCD %in% "BOR"]])
-    haven::write_xpt(x, f, version = 5)
+    suppressWarnings(haven::write_xpt(x, f, version = 5))
   }
   suppressMessages(copy_series_templates(d, "tflspec_v1/t_response"))
   d
 }
-rz_run <- function(d, ..., codelist = NULL) {
+rz_run <- function(d, ..., codelist = NULL, say = NULL) {
   f <- file.path(d, "spec", "outputs", "R-1.yml")
   writeLines(c("id: R-1", "kind: table", "label: Response",
                if (length(codelist)) c("codelists:", "  AVALC:", paste0("    - {value: ", codelist, "}")),
                "template:", "  name: tflspec_v1/t_response", "  param: BOR", "  by: TRT01P", "  population: ITT",
                "  ref_group: Control", paste0("  ", c(...))), f)
   st <- tfl_read_study_spec(d)
-  a <- suppressWarnings(suppressMessages(tfl_build_ard(st, dir = d, output_id = "R-1", save = FALSE)))
+  a <- suppressWarnings(withCallingHandlers(tfl_build_ard(st, dir = d, output_id = "R-1", save = FALSE),
+    message = function(m) {
+      if (!is.null(say)) say$text <- c(say$text, conditionMessage(m))
+      invokeRestart("muffleMessage")
+    }))
   o <- tfl_resolve_output(tfl_read_output(f), st)
   p <- tfl_content_run(o, a[setdiff(names(a), c("output_id", "population_id"))], study = st)
   t <- as.data.frame(suppressMessages(rtfreporter::plan_apply(p, "table")))
@@ -89,4 +93,68 @@ test_that("SR1472: a value of no scale stops as before, and so does RECIST's whe
   expect_identical(says(d), 0L)
   expect_identical(says(d, "responders: [CR, Pr]"), 1L)
   expect_identical(says(words), 1L)
+})
+
+# SR1550: a responder that counts 0 while the data have the category spelled another way stops,
+# naming both; other values that are no category are said, not counted
+rz_map <- function(...) {
+  m <- c(...)
+  function(x, arm) { y <- unname(m[x]); ifelse(is.na(y), x, y) }
+}
+rz_say <- function(d, ...) {
+  say <- new.env()
+  t <- rz_run(d, rz_all, ..., say = say)
+  list(table = t, text = say$text)
+}
+
+test_that("SR1550: a category in another spelling stops, naming both", {
+  skip_if_not_installed("cardx")
+  skip_if_not_installed("haven")
+  # Pr, SD, PD
+  e <- rz_stop(rz_study(rz_map(CR = "SD", PR = "Pr", NE = "PD")), rz_all)
+  expect_match(e, "`responders`: CR, PR is not a value of AVALC, but the data have \"Pr\" (PR): a category spelled another way.", fixed = TRUE)
+  expect_match(e, "write the value as the data have it in `responders`", fixed = TRUE)
+  expect_match(e, "Its values are \"PD\", \"Pr\", \"SD\".", fixed = TRUE)
+  # a blank in front
+  expect_match(rz_stop(rz_study(rz_map(CR = "SD", PR = " PR", NE = "PD")), rz_all), "but the data have \" PR\" (PR)", fixed = TRUE)
+  # the long name, with SD
+  expect_match(rz_stop(rz_study(rz_map(CR = "SD", PR = "Partial Response", PD = "SD", NE = "SD")), rz_all),
+               "but the data have \"Partial Response\" (PR)", fixed = TRUE)
+  # the long name of a category that is no responder
+  expect_match(rz_stop(rz_study(rz_map(SD = "Stable Disease", CR = "PD", PR = "PD", NE = "PD")), rz_all),
+               "but the data have \"Stable Disease\" (SD)", fixed = TRUE)
+  # CR and SD, no PR, but Pr
+  expect_match(rz_stop(rz_study(rz_map(PR = "Pr", PD = "SD", NE = "SD")), rz_all), "PR is not a value of AVALC, but the data have \"Pr\" (PR)", fixed = TRUE)
+  # the report's own responders: the value as written counts them
+  d <- rz_study(rz_map(CR = "SD", PR = "Pr", NE = "PD"))
+  expect_match(rz_run(d, rz_all, "responders: [Pr]")["Responders, n (%)", "Drug X"], "^[1-9]")
+  # the check that builds the report says what the run says
+  d2 <- rz_study(rz_map(CR = "SD", PR = "Pr", NE = "PD"))
+  stop <- rz_stop(d2, rz_all)
+  p <- suppressWarnings(suppressMessages(tfl_check_spec(d2, "R-1", build = TRUE)))
+  p <- p$message[p$level %in% "error"]
+  expect_length(p, 1L)
+  expect_true(endsWith(p, stop))
+})
+
+test_that("SR1550: other values of no category count 0 with a message; none when every responder is there", {
+  skip_if_not_installed("cardx")
+  skip_if_not_installed("haven")
+  for (v in c("cPR", "PR confirmed")) {
+    r <- rz_say(rz_study(rz_map(CR = "SD", PR = v, NE = "SD")))
+    expect_identical(r$table["Responders, n (%)", "Drug X"], "0")
+    expect_length(r$text, 1L)
+    expect_match(r$text, v, fixed = TRUE)
+    expect_match(r$text, "not counted as responders", fixed = TRUE)
+  }
+  r <- rz_say(rz_study(rz_map(CR = "NON-CR/NON-PD", PR = "NON-CR/NON-PD", SD = "PD", NE = "PD")))
+  expect_identical(r$table["Responders, n (%)", "Control"], "0")
+  expect_match(r$text, "NON-CR/NON-PD", fixed = TRUE)
+  # PR and SD, no CR: a number and no word
+  r <- rz_say(rz_study(rz_no_cr))
+  expect_match(r$table["Responders, n (%)", "Drug X"], "^[1-9]")
+  expect_null(r$text)
+  # CR and PR both there, and NON-CR/NON-PD: no word
+  r <- rz_say(rz_study(rz_map(NE = "NON-CR/NON-PD")))
+  expect_null(r$text)
 })
