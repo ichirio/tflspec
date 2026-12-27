@@ -174,7 +174,11 @@ neither the data nor the variable's code list (the report's, else the
 study's) has (rule \code{"K36"}): it keeps no row, and the message says which values there are.
 Not said for a form other than these, a variable a step of the report makes,
 a \code{Y} where the data has only \code{N} and blanks, or several values when one is
-known.  The packages' installed versions come with it, as an attribute.  A GUI's check button and the AI's run call it.
+known.  With \code{adam}, an \code{error} (\code{part} \code{"ard"}, rule \code{"K37"}) for a condition, as R or as a
+map, that reads a variable the data lack, with the nearest name there is; said only where the
+columns are known (no \code{code}, \code{then} or \code{keep} step on the way, nothing outside the data like
+\code{x$y} or \code{pkg::f}); and a \code{note} (rule \code{"K38"}) for a blank asked for (\code{~}) of a variable that
+has none in the data.  The packages' installed versions come with it, as an attribute.  A GUI's check button and the AI's run call it.
 
 A table's column header N: a header text with \code{{n}} (and no \code{values} of
 its own) takes each column's N from the report's \code{BIGN} analysis.  A
