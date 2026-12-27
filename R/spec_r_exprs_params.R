@@ -90,7 +90,43 @@
       "the R of the resolved report could not be read:", .ai_one_line(conditionMessage(e))))
   })
   seen <- paste(written$item, written$kind, written$text, written$error, sep = "\r")
-  r[!paste(r$item, r$kind, r$text, r$error, sep = "\r") %in% seen, , drop = FALSE]
+  r <- r[!paste(r$item, r$kind, r$text, r$error, sep = "\r") %in% seen, , drop = FALSE]
+  # (the template's own functions are the template's: a call of one stands as
+  # `c()` of its arguments, so that what is given to it is read and it is not)
+  own <- .r_exprs_tpl_fns(o, study_dir)
+  if (length(own) && nrow(r)) r$expr <- lapply(r$expr, .r_exprs_neutral, own = own)
+  r
+}
+
+# The names of the functions the report's template (and what it extends) writes
+# in its own text
+.r_exprs_tpl_fns <- function(o, study_dir) {
+  nm <- tryCatch(as.character(unlist(unclass(o)$template$name))[1L], error = function(e) NA_character_)
+  def <- if (!is.na(nm)) tryCatch(.tpl_def(nm, study_dir), error = function(e) NULL)
+  if (is.null(def)) return(character())
+  # (its params' words -- label, help -- say nothing: their defaults do)
+  dflt <- lapply(def$params, function(p) if (is.list(p)) p$default)
+  def$params <- NULL
+  def$label <- NULL
+  txt <- unlist(c(unclass(def), dflt), use.names = FALSE)
+  txt <- as.character(txt[vapply(txt, is.character, NA)])
+  m <- unlist(regmatches(txt, gregexpr("[A-Za-z.][A-Za-z0-9._]*(::[A-Za-z.][A-Za-z0-9._]*)?(?=\\()", txt, perl = TRUE)))
+  unique(m)
+}
+
+# `e` with each call of a function in `own` as `c()` of its arguments
+.r_exprs_neutral <- function(e, own) {
+  if (is.null(e)) return(NULL)
+  if (is.list(e) && !is.call(e)) return(lapply(e, .r_exprs_neutral, own = own))
+  if (!is.call(e)) return(e)
+  h <- e[[1L]]
+  nm <- if (is.name(h)) as.character(h) else if (is.call(h) && length(h) == 3L &&
+    identical(h[[1L]], as.name("::"))) paste0(as.character(h[[2L]]), "::", as.character(h[[3L]])) else ""
+  for (i in seq_along(e)[-1L]) {
+    if (!identical(e[[i]], quote(expr = ))) e[[i]] <- .r_exprs_neutral(e[[i]], own)
+  }
+  if (nzchar(nm) && nm %in% own) e[[1L]] <- as.name("c")
+  e
 }
 
 # The arguments a report gives its template, by the kind the template declares
