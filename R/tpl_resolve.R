@@ -1617,7 +1617,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
     was <- !is.na(was) & unname(.tpl_renamed_args[bad]) %in% names_ok
     if (any(was)) {
       b <- bad[was][1L]
-      stop(who, ": ", template, "'s argument `", b, "` is no longer read; write `", .tpl_renamed_args[[b]], "` (the same list).",
+      stop(who, ": ", template, "'s argument `", b, "` is no longer read: write `", .tpl_renamed_args[[b]], "` (the same list).",
            call. = FALSE)
     }
     stop(who, ": ", template, " has no argument ", paste0(bad, say, collapse = ", "),

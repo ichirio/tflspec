@@ -95,7 +95,7 @@ test_that("SR1488: formats and conf_level change the decimals and the interval's
 test_that("SR1417 SR1435: the old name `stats` stops and names `rows`", {
   d <- ts_study()
   ts_report(d, "T-OLD", c(ts_args, "stats: [median]"))
-  expect_error(ts_build(d, "T-OLD"), "`stats` is no longer read; write `rows`", fixed = TRUE)
+  expect_error(ts_build(d, "T-OLD"), "`stats` is no longer read: write `rows`", fixed = TRUE)
   ts_report(d, "T-OLD2", c("population: ITT", "by: TRT01P", "stats: [median]"), name = "t_summary")
   expect_error(ts_build(d, "T-OLD2"), "has no argument stats", fixed = TRUE)
 })
