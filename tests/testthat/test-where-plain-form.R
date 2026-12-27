@@ -143,30 +143,25 @@ test_that("SR1531 t_event's rows: a row's where as a map is the R condition of t
   expect_true(any(w %in% 'AESER == "Y" & AESEV %in% c("MODERATE", "SEVERE")'))
 })
 
-test_that("SR1535 an unchanged condition keeps its form: a map stays a map, `!r` stays `!r`, a changed one is its new R", {
-  keep <- tflspec:::.where_keep_forms
-  old <- list(populations = list(
-    list(id = "SAF", where = list(SAFFL = "Y", AGE = 65L)),
-    list(id = "ITT", where = tfl_r('ITTFL == "Y"')),
-    list(id = "X", where = list(SEX = "F")),
-    list(id = "Y", where = list(list(SEX = "F"), tfl_r("AGE > 60")))))
-  new <- list(populations = list(
-    list(id = "Y", where = list(tfl_r("AGE > 60"), tfl_r('SEX == "F"'))),
-    list(id = "SAF", where = list(tfl_r('SAFFL == "Y"'), tfl_r("AGE == 65"))),
-    list(id = "ITT", where = tfl_r('ITTFL == "Y"')),
-    list(id = "X", where = tfl_r('SEX == "M"')),
-    list(id = "NEW", where = tfl_r('SEX == "F"'))))
-  r <- keep(new, old)$populations
-  by_id <- setNames(r, vapply(r, function(p) p$id, ""))
-  expect_identical(by_id$SAF$where, list(SAFFL = "Y", AGE = 65L))
-  expect_identical(by_id$ITT$where, tfl_r('ITTFL == "Y"'))
-  expect_identical(by_id$X$where, tfl_r('SEX == "M"'))
-  expect_identical(by_id$NEW$where, tfl_r('SEX == "F"'))
-  expect_identical(by_id$Y$where, list(tfl_r("AGE > 60"), list(SEX = "F")))
-  # (one text for a map: the sheets' joined form; a nested report's data row, by its id)
-  old2 <- list(id = "T-1", data = list(list(id = "a", where = list(AESER = "Y", TRTEMFL = "Y"))))
-  new2 <- list(id = "T-1", data = list(list(id = "a", where = tfl_r('AESER == "Y" & TRTEMFL == "Y"'))))
-  expect_identical(keep(new2, old2)$data[[1L]]$where, list(AESER = "Y", TRTEMFL = "Y"))
-  # (a value that was written 007 stays the text)
-  expect_identical(keep(list(where = tfl_r('SITEID == "007"')), list(where = list(SITEID = "007")))$where, list(SITEID = "007"))
+test_that("SR1535 a data row's condition keeps the form it was read in: a map beside its R, written again while the R is the same", {
+  row <- function(w) tflspec:::.data_row_in(list(id = "a", from = "ADAE", where = w))
+  m <- row(list(AESER = "Y", TRTEMFL = "Y"))
+  expect_identical(as.character(unclass(m$where)), 'AESER == "Y" & TRTEMFL == "Y"')
+  expect_identical(tflspec:::.data_row_out(m)$where, list(AESER = "Y", TRTEMFL = "Y"))
+  # a list of a map and an `!r`: both as written
+  l <- row(list(list(SEX = "F"), tfl_r("AGE > 60")))
+  expect_identical(tflspec:::.data_row_out(l)$where, list(list(SEX = "F"), tfl_r("AGE > 60")))
+  # an `!r` was no map: stays `!r`
+  r <- row(tfl_r('AESER == "Y"'))
+  expect_identical(tflspec:::.data_row_out(r)$where, tfl_r('AESER == "Y"'))
+  # a changed condition is a new value: its R, no map
+  m$where <- tfl_r('AESER == "N"')
+  expect_identical(tflspec:::.data_row_out(m)$where, tfl_r('AESER == "N"'))
+  # the R of the map changed in the object (the attribute copied along): the R is written, not the old map
+  m2 <- row(list(SITEID = "007"))
+  w <- m2$where
+  w[1L] <- 'SITEID == "008"'
+  expect_false(is.list(tflspec:::.data_row_out(list(id = "a", where = w))$where))
+  # the helper the app calls makes the same
+  expect_identical(attr(tflspec::.where_in(list(SEX = "F")), "tfl_where_form")$form, list(SEX = "F"))
 })

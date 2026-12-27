@@ -17,7 +17,7 @@ wk_report <- function(d, id = "T-1") {
   invisible(d)
 }
 
-test_that("SR1535 tfl_write_output() over a file keeps a map, an !r and a list of values; a changed condition is written as it now is", {
+test_that("SR1535 tfl_write_output() writes a map, an !r and a list of values; a changed condition is written as it now is", {
   f <- tempfile(fileext = ".yml")
   on.exit(unlink(f), add = TRUE)
   writeLines(c("spec_version: 3", "id: T-1", "kind: table", "label: X", "template:",
@@ -80,7 +80,7 @@ test_that("SR1535 tfl_fill_widths() writes the report's file with its conditions
   expect_false(grepl("%in%", x, fixed = TRUE))
 })
 
-test_that("SR1535 tfl_write_study_part() over data.yml keeps a population's map and an !r, a changed one is its new R", {
+test_that("SR1535 tfl_write_study_part() writes data.yml with a population's map and an !r, a changed one is its new R", {
   d <- withr::local_tempdir()
   dir.create(file.path(d, "spec"), recursive = TRUE)
   f <- file.path(d, "spec", "data.yml")
@@ -94,4 +94,36 @@ test_that("SR1535 tfl_write_study_part() over data.yml keeps a population's map 
   expect_match(x, "where: !r ITTFL == \"Y\"", fixed = TRUE)
   expect_match(x, "SAFFL:\\s*\\n\\s*- '?Y'?\\s*\\n\\s*- '?N'?|SAFFL: \\[Y, N\\]")
   expect_false(grepl("%in%", x, fixed = TRUE))
+})
+
+test_that("SR1535 a report read and written to a new file (a copy, a renamed report) keeps a data row's map and an !r", {
+  f <- tempfile(fileext = ".yml")
+  g <- tempfile(fileext = ".yml")
+  on.exit(unlink(c(f, g)), add = TRUE)
+  writeLines(c("spec_version: 3", "id: T-1", "kind: table", "label: X", "template:",
+               "  name: tflspec_v1/t_event", "  population: SAF", "  from: ADAE", "  subject_from: ADSL", "  by: TRT01A",
+               "data:", "  - id: adae_sub", "    where: {AESER: Y}",
+               "  - id: adsl_sub", "    where: [{SAFFL: Y}, !r 'AGE > 18']",
+               "  - id: other", "    where: !r AESEV == \"MILD\"",
+               "content:", "  - plan_filter:", "      where: {AESEV: MILD}"), f)
+  o <- tfl_read_output(f)
+  tfl_write_output(o, g)
+  x <- paste(readLines(g, encoding = "UTF-8"), collapse = "\n")
+  expect_match(x, "where: \\{AESER: '?Y'?\\}|AESER: '?Y'?")
+  expect_match(x, "SAFFL: '?Y'?")
+  expect_match(x, "where: !r AGE > 18|!r AGE > 18", fixed = FALSE)
+  expect_match(x, "where: !r AESEV == \"MILD\"", fixed = TRUE)
+  expect_match(x, "AESEV: '?MILD'?")
+  expect_false(grepl("AESER == ", x, fixed = TRUE))
+  # copied from the copy: the same
+  h <- tempfile(fileext = ".yml")
+  on.exit(unlink(h), add = TRUE)
+  tfl_write_output(tfl_read_output(g), h)
+  expect_identical(readLines(h), readLines(g))
+  # one data row's condition changed: its R, the others stand
+  o$ard$analysis_data[[1L]]$where <- tfl_r('AESER == "N"')
+  tfl_write_output(o, h)
+  y <- paste(readLines(h, encoding = "UTF-8"), collapse = "\n")
+  expect_match(y, "where: !r AESER == \"N\"", fixed = TRUE)
+  expect_match(y, "SAFFL: '?Y'?")
 })

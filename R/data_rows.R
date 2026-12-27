@@ -57,6 +57,7 @@
 # A row's `where` as the report holds it: a list joined (NULL when no item
 # is left), anything else as it is
 .where_join <- function(w, place = NULL) {
+  w0 <- w
   w <- .where_norm(w, place)
   if (!is.list(w) || inherits(w, c("tfl_r", "tfl_unset")) || !is.null(names(w))) return(w)
   keep <- Filter(function(v) {
@@ -88,7 +89,21 @@
   if (length(items) > 1L) attr(out, "tfl_where_items") <- unname(items)
   # (whose each condition is, for a screen: the template's and the report's apart)
   if (length(items) > 1L && any(!is.na(owner))) attr(out, "tfl_where_owners") <- unname(owner)
+  # (a condition the file wrote with a map: the map stays beside its R, and is
+  # written again while the R is the one it says -- a changed condition is a new
+  # value, which has none; SR1535)
+  if (.where_has_map(w0)) attr(out, "tfl_where_form") <- list(form = w0, r = as.character(unclass(out))[1L])
   out
+}
+
+# (the app's: a condition as the file writes it, as the report holds it)
+.where_in <- function(w, place = NULL) .where_join(w, place)
+
+# Does a `where` as the file wrote it hold a map (alone or in a list)?
+.where_has_map <- function(w) {
+  is_map <- function(v) is.list(v) && !is.null(names(v)) && length(v) > 0L &&
+    !inherits(v, c("tfl_r", "tfl_unset", "tfl_empty", "tfl_call"))
+  is_map(w) || (is.list(w) && is.null(names(w)) && !inherits(w, c("tfl_r", "tfl_unset")) && any(vapply(w, .where_has_map, NA)))
 }
 
 # the conditions joined as .tpl_and() does, each after a comment of whose it is
@@ -150,6 +165,8 @@
 
 # ... and as the file writes it: a joined list as its items (each `!r`)
 .where_split <- function(w) {
+  f <- attr(w, "tfl_where_form")
+  if (!is.null(f) && is.character(w) && length(w) == 1L && !is.na(w) && .r_same(w, f$r)) return(f$form)
   items <- attr(w, "tfl_where_items")
   if (is.null(items)) items <- .where_cell_items(w)
   if (is.null(items)) return(w)

@@ -892,7 +892,6 @@ tfl_write_study_part <- function(study, part, path = NULL, name = NULL) {
     options = .options_out(study$options))
   if (is.null(path)) path <- file.path(.spec_dir(study$dir), paste0(part, ".yml"))
   dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
-  y <- .write_keep_forms(y, path)
   txt <- yaml::as.yaml(y, indent.mapping.sequence = TRUE, handlers = .yaml_out_handlers())
   .write_utf8_lf(txt, path)
   invisible(path)
