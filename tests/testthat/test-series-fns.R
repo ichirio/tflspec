@@ -323,7 +323,7 @@ fns_three <- function(d) {
   fns_write(d, "demo_v1/R/gamma_fn.R", desc("gamma_fn"))
 }
 
-test_that("#1618 a wrong file does not end the read: the other files' functions stay known, its words come when asked", {
+test_that("SR1555 #1618 a wrong file does not end the read: the other files' functions stay known, its words come when asked", {
   d <- fns_series_dir()
   fns_three(d)
   fns <- tfl_series_read("demo_v1", dir = d)$functions
@@ -345,7 +345,7 @@ test_that("#1618 a wrong file does not end the read: the other files' functions 
   expect_match(attr(fns, "wrong")[["alpha_fn"]], "named after its function")
 })
 
-test_that("#1618 tfl_check_spec() gives one error row a wrong file, also when no report uses it", {
+test_that("SR1555 #1618 tfl_check_spec() gives one error row a wrong file, also when no report uses it", {
   d <- fns_study()
   fns_three(file.path(d, "spec", "series"))
   r <- tfl_check_spec(d, adam = FALSE)

@@ -111,6 +111,12 @@
       if (length(row_sets)) paste("its rows' sets:", paste(row_sets, collapse = ", ")) else "its rows name none",
       op))
   }
+  # (SR1554: the set is carried by a data row, but one nothing reads: the analyses read
+  # another of the same dataset with no set, so the numbers are of every subject)
+  if (!is.na(op) && length(data_rows) && op %in% row_sets) {
+    m <- .set_unread_text(o, ro, data_rows, op)
+    if (!is.null(m)) add(part = "data", item = "data$population", level = "warning", message = m)
+  }
   toc <- Filter(function(e) identical(e$id, id), study$toc$outputs %||% list())
   tp <- if (length(toc)) .na_scalar(unlist(toc[[1L]][["population"]])) else NA_character_
   if (!is.na(tp) && !is.na(op) && !identical(tp, op)) {
@@ -129,6 +135,104 @@
       tp, tp))
   }
   do.call(rbind, rows)
+}
+
+# The data rows of a report something reads (SR1554): an analysis (`data:`, a
+# `denominator`, the `ards:` entries and conditions it holds), content or a
+# data map that names a data, and the data a read data is made of -- its
+# `from`, `subjects_in`, `join`, the data its code names (.adata_used(), the
+# one reader the ARD program takes its rows by).  `rows`: the report's data
+# rows (lists with `id`); the ids read, in the rows' order; NULL when nothing
+# of the report names a data (a report half written: no analyses yet)
+.data_rows_read <- function(ro, rows) {
+  ids <- vapply(rows, function(a) .na_scalar(unlist(a[["id"]])), "")
+  if (!length(rows) || anyNA(ids)) return(NULL)
+  named <- function(x) {
+    if (!is.list(x)) return(character())
+    nm <- names(x) %||% rep("", length(x))
+    unlist(lapply(seq_along(x), function(i) {
+      if (nm[[i]] %in% c("data", "denominator")) {
+        v <- unlist(x[[i]], use.names = FALSE)
+        c(if (is.character(v)) as.character(v), named(x[[i]]))
+      } else named(x[[i]])
+    }))
+  }
+  d <- ro[["data"]]
+  roots <- unique(c(named(ro[["ard"]][["analyses"]]), named(ro[["content"]]),
+                    if (is.list(d) && !is.null(names(d))) unlist(d[["data"]]), named(ro[["ards"]])))
+  # (and a data named in R text: a `!r` value, a `rework:`, code that reads it
+  # by its id; any text of the report outside its own data rows that parses as
+  # R and holds the id as a name -- a read the ARD's reader cannot see)
+  texts <- function(x) {
+    if (is.character(x)) return(as.character(x))
+    if (is.list(x)) return(unlist(lapply(x, texts), use.names = FALSE))
+    character()
+  }
+  rest <- ro[setdiff(names(ro), c("data", "id", "kind", "label", "template", "page", "tokens"))]
+  rest[["ard"]] <- rest[["ard"]][setdiff(names(rest[["ard"]]), "analysis_data")]
+  code <- unique(c(texts(rest), if (is.list(d) && !is.null(names(d))) texts(d)))
+  code <- code[nzchar(code)]
+  nm <- unlist(lapply(code, function(x) tryCatch(all.names(parse(text = x, keep.source = FALSE)),
+                                                 error = function(e) character())))
+  roots <- intersect(unique(c(roots, nm, code)), ids)
+  if (!length(roots)) return(NULL)
+  col <- function(k) vapply(rows, function(a) .na_scalar(unlist(a[[k]])), "")
+  join <- vapply(rows, function(a) {
+    j <- a[["join"]]
+    if (is.character(j)) paste(j, collapse = "|") else if (is.list(j)) {
+      paste0("join(", vapply(j, function(e) .na_scalar(unlist(e[["data"]])), ""), ", x)", collapse = "|")
+    } else NA_character_
+  }, "")
+  ad <- data.frame(data_id = ids, from = col("from"), population_id = col("population"),
+                   subjects_in = col("subjects_in"), join = join, code = col("code"),
+                   then = col("then"), stringsAsFactors = FALSE)
+  .adata_used(ad, data.frame(data = roots, stringsAsFactors = FALSE))
+}
+
+# The warning (SR1554) for a report whose page names set `op` that a data row
+# carries and nothing reads: the data the analyses read carry none of it, so
+# the numbers are of every subject of the dataset.  NULL when the report is
+# quiet: a template report, a report whose analyses read no data row of its
+# own, a read data that carries the set (itself or in the data it is made
+# of), no unread data that has it.  `rows`: the data rows with their sets
+# (.entry_pop_inject())
+.set_unread_text <- function(o, ro, rows, op) {
+  # (a template report: its rows are the template's, read by its own cards)
+  tn <- tryCatch(.tpl_spec_of(o)$name, error = function(e) NULL)
+  if (!is.null(tn) && !all(grepl("^(page|style|standard)_", basename(.tpl_name_parts(tn))))) return(NULL)
+  read <- .data_rows_read(ro, rows)
+  if (is.null(read)) return(NULL)
+  ids <- vapply(rows, function(a) .na_scalar(unlist(a[["id"]])), "")
+  own <- vapply(rows, function(a) .na_scalar(unlist(a[["population"]])), "")
+  names(own) <- ids
+  ad <- data.frame(data_id = ids, from = vapply(rows, function(a) .na_scalar(unlist(a[["from"]])), ""),
+                   population_id = unname(own),
+                   subjects_in = vapply(rows, function(a) .na_scalar(unlist(a[["subjects_in"]])), ""),
+                   stringsAsFactors = FALSE)
+  # (a read data carries the set when its own or the data it keeps subjects of does)
+  if (any(vapply(read, function(r) identical(.adata_pop(ad, r), op), NA))) return(NULL)
+  # (an analysis of its own set, no analysis data: carries it)
+  an <- Filter(is.list, ro[["ard"]][["analyses"]] %||% list())
+  if (any(vapply(an, function(a) identical(.na_scalar(unlist(a[["population"]])), op), NA))) return(NULL)
+  unread <- setdiff(ids[!is.na(own) & own == op & vapply(rows, .set_row_carries, NA)], read)
+  if (!length(unread)) return(NULL)
+  # (the set each read data counts: its own, or its subjects')
+  eff <- vapply(read, function(r) .adata_pop(ad, r), "")
+  shown <- sprintf("%s (%s)", read, ifelse(is.na(eff), "none: all subjects", paste("set", eff)))
+  sets <- unique(eff[!is.na(eff)])
+  counted <- if (length(sets)) sprintf("of the set %s", paste(sets, collapse = ", ")) else
+    "of every subject of the dataset"
+  # (the data to change: the one made of the unread one's dataset with no set;
+  # none or several: the data the analyses read)
+  from <- vapply(rows, function(a) .na_scalar(unlist(a[["from"]])), "")
+  names(from) <- ids
+  same <- read[is.na(eff) & from[read] %in% from[unread[[1L]]]]
+  target <- if (length(same) == 1L) same else "the data the analyses read"
+  sprintf(paste0("the page names analysis set %s, but the data the report's analyses read carry none of it: ",
+                 "%s. The data with the set, %s, is read by nothing, so the numbers are %s, not of %s. ",
+                 "Write `population: %s` on %s and take %s away."),
+          op, paste(shown, collapse = ", "), paste(unread, collapse = ", "), counted, op, op, target,
+          paste(unread, collapse = ", "))
 }
 
 # Every text in a report's content and template arguments, with where it is
