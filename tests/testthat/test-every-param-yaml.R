@@ -100,7 +100,6 @@ ep_with <- list(
 # A param whose value changes nothing in the code, and why (one a line;
 # `template.param`, or `template.param=value` for one value).
 ep_allow <- c(
-  l_records.formats = "a listing counts nothing: formats is kept as every template has it",
   "f_box.x_angle=\"0\"" = "the default, level",
   "f_trend.x_angle=\"0\"" = "the default, level",
   t_hierarchy.risk_diff_method = "newcombe is the one method: its only value is the default",

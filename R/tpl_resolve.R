@@ -281,7 +281,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   dflt_was <- lapply(tpl$params, function(p) p$default)
   if (length(follow)) tpl <- .tpl_follow_rename(tpl, follow)
 
-  given <- .tr_given(report$template, defs$name, template, who)
+  given <- .tr_given(report$template, defs$name, template, who, kind = .tpl_kind_of(def))
   # the set parameter (the one its subjects row's `population: "{...}"`
   # names, a figure's data map's, A2-T): the report's set when it does not
   # give it (.tr_report_set(), .tpl_set_fill()); its data map is no rows
@@ -1598,13 +1598,26 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
        call. = FALSE)
 }
 
+# An argument a kind of template no longer has, with what to do about it
+# (SR1551): by the argument's name, then by the kind of the template.  A
+# listing prints the data's values, so it has no statistics to format.
+.tpl_removed_args <- list(
+  formats = c(listing = "a listing prints no statistics, so it has no formats: remove `formats`")
+)
+
 # The report's arguments: `template:` without `name`, its step sections
 # (data, analysis, content, page) and a flat `args:` read as one map
 # (.tpl_args_placed(), the one rule of where an argument sits)
-.tr_given <- function(t, names_ok, template, who) {
+.tr_given <- function(t, names_ok, template, who, kind = NA_character_) {
   out <- .tpl_args_placed(t, own = names_ok, name = template)$args
   bad <- setdiff(names(out), names_ok)
   .tpl_compare_names_stop(out, bad, names_ok, template, who)
+  gone <- bad[bad %in% names(.tpl_removed_args) & !is.na(kind) &
+                vapply(bad, function(b) kind %in% names(.tpl_removed_args[[b]]), NA)]
+  if (length(gone)) {
+    stop(who, ": ", template, "'s argument `", gone[1L], "` is no longer read: ",
+         .tpl_removed_args[[gone[1L]]][[kind]], ".", call. = FALSE)
+  }
   if (length(bad)) {
     near <- vapply(bad, function(b) .near_name(b, names_ok), "")
     say <- ifelse(is.na(near), "", sprintf(" (did you mean `%s`?)", near))
