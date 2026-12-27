@@ -213,7 +213,11 @@ tfl_read_study_spec <- function(dir) {
     adam_meta = .adam_meta_read(dflt$adam_meta, .study_file("defaults")),
     # the figure style standard the study keeps (defaults.yml's figure_style:)
     figure_style = dflt$figure_style %||% list(),
-    toc = rd(file.path(spec, .study_file("toc"))) %||% list(),
+    toc = {
+      toc <- rd(file.path(spec, .study_file("toc"))) %||% list()
+      .spec_keys_raise(.spec_version_rows(toc, file.path("spec", .study_file("toc"))))
+      toc
+    },
     dir = normalizePath(dir, "/", mustWork = FALSE)),
     class = "tfl_study_spec")
   out

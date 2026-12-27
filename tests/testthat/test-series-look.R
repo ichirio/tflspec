@@ -135,6 +135,7 @@ test_that("a workbook's study-wide rows give the program the old path gave", {
   rd <- function(d, f) {
     y <- tflspec:::.series_read_yaml(file.path(tflspec:::.study_series_root(d), "tflspec_v1", "templates", f))
     y$label <- NULL
+    y$spec_version <- NULL
     y
   }
   expect_identical(rd(new, "page_standard.yml"), rd(old, "page_standard.yml"))
