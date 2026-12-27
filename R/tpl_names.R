@@ -20,7 +20,7 @@
 }
 
 # the refs of a value, each with its place: list(name, at)
-.tpl_refs_of <- function(x, at, scope = character()) {
+.tpl_refs_of <- function(x, at, scope = character(), skip = character()) {
   out <- list()
   if (is.character(x)) {
     for (r in setdiff(.tpl_text_refs(x), scope)) out[[length(out) + 1L]] <- list(name = r, at = at)
@@ -30,10 +30,10 @@
     own <- if (!is.null(nms) && "params" %in% nms && is.character(x[["params"]])) x[["params"]] else character()
     for (i in seq_along(x)) {
       k <- if (!is.null(nms) && nzchar(nms[i])) nms[i] else NA_character_
-      if (!is.na(k) && k %in% c("description", "help", "params")) next
+      if (!is.na(k) && k %in% c("description", "help", "params", skip)) next
       lab <- if (!is.na(k)) k else NULL
       if (is.null(lab) && is.list(x[[i]]) && length(names(x[[i]])) == 1L) lab <- names(x[[i]])
-      out <- c(out, .tpl_refs_of(x[[i]], c(at, lab %||% sprintf("[%d]", i)), c(scope, own)))
+      out <- c(out, .tpl_refs_of(x[[i]], c(at, lab %||% sprintf("[%d]", i)), c(scope, own), skip))
     }
   }
   out
@@ -42,7 +42,7 @@
 # Every `{name}` of a definition that a card, derive, check, data row, analysis row
 # or the page writes, with its place; a derive entry that gives its items names
 # (`each:`, `pairs:`) is read for its `each:` / `pairs:` list only
-.tpl_refs <- function(y, derive = TRUE) {
+.tpl_refs <- function(y, derive = TRUE, skip = character()) {
   out <- list()
   for (k in setdiff(names(y), c("name", "label", "ai", "extends", "groups", "description", "params", "derive"))) {
     parts <- y[[k]]
@@ -57,17 +57,18 @@
         sc <- if (is.list(card) && is.character(card[["params"]])) card[["params"]] else character()
         for (j in seq_along(card)) {
           kj <- if (is.list(card) && !is.null(names(card))) names(card)[j] else NA_character_
-          out <- c(out, .tpl_refs_of(card[[j]], if (!is.na(kj) && identical(kj, what)) at else c(at, kj %||% sprintf("[%d]", j)), sc))
+          if (!is.na(kj) && kj %in% skip) next
+          out <- c(out, .tpl_refs_of(card[[j]], if (!is.na(kj) && identical(kj, what)) at else c(at, kj %||% sprintf("[%d]", j)), sc, skip))
         }
       }
     } else {
-      out <- c(out, .tpl_refs_of(parts, k))
+      out <- c(out, .tpl_refs_of(parts, k, skip = skip))
     }
   }
   for (d in if (derive) names(y$derive)) {
     e <- y$derive[[d]]
     if (is.list(e) && any(c("each", "pairs") %in% names(e))) e <- e[intersect(c("each", "pairs"), names(e))]
-    out <- c(out, .tpl_refs_of(e, paste0("derive ", d)))
+    out <- c(out, .tpl_refs_of(e, paste0("derive ", d), skip = skip))
   }
   out
 }
@@ -76,7 +77,8 @@
 # a data frame of name, at, near
 .tpl_undefined <- function(y) {
   have <- c(names(y$params), names(y$derive))
-  hit <- Filter(function(r) !r$name %in% have && !.tpl_slot_name(r$name), .tpl_refs(y))
+  # (a card's `when:` has its own line, "not a param of the template")
+  hit <- Filter(function(r) !r$name %in% have && !.tpl_slot_name(r$name), .tpl_refs(y, skip = "when"))
   if (!length(hit)) return(data.frame(name = character(), at = character(), near = character()))
   d <- data.frame(name = vapply(hit, `[[`, "", "name"), at = vapply(hit, function(r) paste(r$at, collapse = ": "), ""),
                   stringsAsFactors = FALSE)
