@@ -1705,8 +1705,8 @@ tfl_check_values <- function(data, var, values, arg = "values", zero = character
       stop(sprintf(paste0("`%s`: %s is not a value of %s, but the data have %s: a category spelled another way. ",
                           "Mend the data to the one spelling (%s), or write the value as the data have it in `%s`. ",
                           "Its values are %s."),
-                   arg, paste(nobody, collapse = ", "), var, paste0(alike, " (", code[!is.na(code)], ")", collapse = ", "),
-                   paste(scale, collapse = ", "), arg, paste(known, collapse = ", ")), call. = FALSE)
+                   arg, paste(nobody, collapse = ", "), var, paste0("\"", alike, "\" (", code[!is.na(code)], ")", collapse = ", "),
+                   paste(scale, collapse = ", "), arg, paste0("\"", known, "\"", collapse = ", ")), call. = FALSE)
     }
     rest <- other[is.na(code)]
     if (length(rest) && !length(bad)) {
