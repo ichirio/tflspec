@@ -34,7 +34,7 @@ rz_stop <- function(...) tryCatch({
   rz_run(...)
   "no stop"
 }, error = conditionMessage)
-rz_all <- "stats: [rate, diff, odds_ratio, pvalue]"
+rz_all <- "rows: [rate, diff, odds_ratio, pvalue]"
 rz_no_cr <- function(x, arm) ifelse(x == "CR", "PR", x)
 rz_nobody <- function(x, arm) ifelse(x %in% c("CR", "PR"), "PD", ifelse(x == "NE", "SD", x))
 
@@ -76,7 +76,7 @@ test_that("SR1472: a value of no scale stops as before, and so does RECIST's whe
   expect_match(rz_stop(d, "responders: [CR, Pr]"), "`responders`: Pr is not a value of AVALC; its values are NE, PD, PR, SD.",
                fixed = TRUE)
   # a code list that names the category: 0, its row among the categories, as before
-  t <- rz_run(d, "stats: [rate, categories]", codelist = c("CR", "PR", "SD", "PD", "NE"))
+  t <- rz_run(d, "rows: [rate, categories]", codelist = c("CR", "PR", "SD", "PD", "NE"))
   expect_identical(t["CR", "Drug X"], "0")
   # the check that builds the report says what the run says
   says <- function(...) {
