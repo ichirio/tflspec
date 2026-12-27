@@ -640,6 +640,16 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
   # (and a condition's value that neither the data nor the code list has, R/check_spec_where_values.R)
   rows[[length(rows) + 1L]] <- .check_where_values_rows(study, adam, setdiff(ids, bad), outs, get_df = get_df)
   out <- do.call(rbind, rows)
+  # (a plan_cells() key the schema's check has said is a row's label: that line says more, the key's
+  # own check (R/check_spec_static.R) is left out)
+  lab <- grepl("is a row's label", out$message, fixed = TRUE)
+  if (any(lab)) {
+    key_of <- function(m, rx) ifelse(grepl(rx, m), sub(paste0(".*", rx, ".*"), "\\1", m), NA_character_)
+    said <- paste(out$output_id[lab], key_of(out$message[lab], "plan_cells: `([^`]*)` is a row's label"))
+    dup <- grepl("^plan_cells[(][)] names `", out$message) &
+      paste(out$output_id, key_of(out$message, "^plan_cells[(][)] names `([^`]*)`")) %in% said
+    out <- out[!dup, , drop = FALSE]
+  }
   out <- out[is.na(out$output_id) | out$output_id %in% ids, , drop = FALSE]
   if (isTRUE(build) && !is.null(study$dir)) {
     # the reports the checks pass: built, so that no row means it can be made
