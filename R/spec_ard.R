@@ -256,7 +256,11 @@
   add <- list()
   for (id in intersect(unique(a$output_id), ids)) {
     r <- a[a$output_id %in% id, , drop = FALSE]
-    if (.any_record_id %in% r$analysis_id) {
+    # (a template that counts them itself: where its analyses' data are the
+    # set's subjects, with a record or without (t_response), the records are another data row)
+    mine <- r[r$analysis_id %in% .any_record_id, , drop = FALSE]
+    if (nrow(mine) == 1L && mine$method %in% "subjects") next
+    if (nrow(mine)) {
       .ard_stop(sprintf(paste0("report %s: the analysis id %s is reserved for the subjects ",
                                "with a record, which tflspec adds to every table's ARD; ",
                                "give the analysis another id."), id, .any_record_id))

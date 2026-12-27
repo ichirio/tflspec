@@ -156,8 +156,9 @@
 #' @return A data frame: `call`, `category`, `label`, `description`,
 #'   `shape`, `replaced_by`, `offered`, `program_call` (the function a
 #'   report program calls instead, e.g. the study helper
-#'   `ard_hierarchical_or_none` for `cards::ard_stack_hierarchical`; blank:
-#'   the function itself), `installed`, `in_catalog`.
+#'   `ard_hierarchical_or_none` for `cards::ard_stack_hierarchical`;
+#'   `ard_or_none`: the function through that helper; blank: the function
+#'   itself), `installed`, `in_catalog`.
 #' @seealso [tfl_ard_args()] for one function's arguments;
 #'   [tfl_ard_methods()] for the keywords an analysis may name.
 #' @examples
