@@ -301,7 +301,8 @@
       a_pos[i] <- length(rows)
     }
     if (any(types[top] == "ard")) {
-      row(NA_character_, NA_character_, "ard", "analysis", "ard", "analysis", FALSE, name_source = "default")
+      row(NA_character_, NA_character_, "ard", "analysis", "ard", "analysis", !is.null(tpl),
+          name_source = "default")
     }
   }
   for (i in seq_along(an)) {
@@ -391,7 +392,7 @@
     }
     if (is.na(p$object)) {
       res <- .obj_final_of(p$kind, inherits(ct, "tfl_r"))
-      row(NA_character_, NA_character_, res, "content", res, "content", FALSE, name_source = "default")
+      row(NA_character_, NA_character_, res, "content", res, "content", !is.null(tpl), name_source = "default")
     }
   }
 
@@ -688,6 +689,10 @@ tfl_output_rename <- function(output, old, new, study = NULL) {
                  ob$where %in% c("analysis", "content"))
     if (length(s)) {
       return(.obj_rename_result(output, x, ob[s[1L], ], old, new, who))
+    }
+    if (any(ob$code_name == old & is.na(ob$spec_name) & ob$fixed & ob$where %in% c("analysis", "content")) &&
+        !is.null(.obj_template_defs(output))) {
+      .ard_stop(sprintf("%s: %s is the template's name: the report cannot change it.", who, old))
     }
     if (any(ob$code_name == old)) {
       .ard_stop(sprintf("%s: %s cannot be renamed: it is the page's or the program's own.",
