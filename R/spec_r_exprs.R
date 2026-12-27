@@ -368,10 +368,42 @@ tfl_spec_r_exprs <- function(spec, study = NULL, resolved = FALSE) {
       }
     }
   }
-  lv <- c(lv, .r_exprs_fig_leaves(x))
+  lv <- c(lv, .r_exprs_card_leaves(x), .r_exprs_fig_leaves(x))
   key <- vapply(lv, function(l) paste(c(l$at, l$text, l$error, if (!is.null(l$lang)) deparse(l$lang)),
                                       collapse = "\r"), "")
   lv[!duplicated(key)]
+}
+
+# The texts of a report's content the program pastes in as code, `!r` or not:
+# a card of R code (`layer_code: {code}`, an item that is R), and the name of
+# the data it starts from (`rework: {object}`, a named object's `from:`) or
+# of a named object, where it is no plain name
+.r_exprs_card_leaves <- function(x) {
+  out <- list()
+  add <- function(at, v, name = FALSE) {
+    for (t in .r_exprs_texts(v)) {
+      if (name && grepl(.fld_rx_name, trimws(t))) next
+      out[[length(out) + 1L]] <<- list(at = at, text = t, kinds = "code", tagged = inherits(v, "tfl_r"))
+    }
+  }
+  if (is.list(x$data) && !is.null(names(x$data))) add(c("data", "object"), x$data$object, name = TRUE)
+  scan <- function(v, at) {
+    if (inherits(v, "tfl_r") || !is.list(v)) return(invisible())
+    fn <- if (is.character(v$fn)) .schema_fn_name(v$fn[1L]) else ""
+    a <- if (is.list(v$args)) v$args else list()
+    if (fn %in% c("layer_code", ".r")) add(c(at, "args", "code"), a$code)
+    if (is.list(v$items)) {
+      add(c(at, "from"), v[["input"]], name = TRUE)
+      add(at, v$fn, name = TRUE)
+    }
+    nm <- names(v) %||% rep("", length(v))
+    f <- vapply(v, function(e) if (is.list(e) && is.character(e$fn)) e$fn[1L] else "", "")
+    nm[!nzchar(nm)] <- ifelse(nzchar(f), f, as.character(seq_along(v)))[!nzchar(nm)]
+    for (i in seq_along(v)) scan(v[[i]], c(at, nm[i]))
+    invisible()
+  }
+  scan(x$content, "content")
+  out
 }
 
 # The cards of a figure (an item `{fn, args}` of a figure's function) as

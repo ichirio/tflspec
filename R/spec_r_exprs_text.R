@@ -236,6 +236,13 @@
       for (s in e) for (b in .text_braces(s)) add(at, s, list(expr = list(b)))
       return(invisible())
     }
+    # (a name that holds code, `f(x)`: a layer's `data:` text, which the program
+    # writes bare on a line of its own)
+    if (is.name(e)) {
+      s <- as.character(e)
+      if (grepl("(", s, fixed = TRUE) && length((r <- .text_parse(s))$expr)) add(at, s, r)
+      return(invisible())
+    }
     if (is.pairlist(e)) {
       for (x in as.list(e)) walk(x, at)
       return(invisible())
