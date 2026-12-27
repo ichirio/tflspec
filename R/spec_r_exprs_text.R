@@ -219,7 +219,7 @@
     if (h %in% c("c", "list", "if", "ifelse", "(", "{", "alist")) {
       a <- as.list(v)[-1L]
       for (i in seq_along(a)) if (!(h %in% c("if", "ifelse") && i == 1L)) slot(a[[i]], row, at, package)
-    } else if (kind != "bare" && (h %in% .text_makers || (kind == "name" && !.text_gives_fn(h)))) {
+    } else if (switch(kind, bare = FALSE, name = !.text_gives_fn(h), code = !.text_gives_formula(v, made), h %in% .text_makers)) {
       run_time(at, v, "a text made by a call")
     }
     invisible()
@@ -291,6 +291,17 @@
            "gaussian", "Gamma", "inverse.gaussian", "poisson", "quasi", "quasibinomial", "quasipoisson",
            "negative.binomial") ||
     grepl("^(label|format|breaks|pal|transform)_|_(format|pal|trans)$", h)
+}
+
+# Whether the value of the call `v`, where a formula or columns are taken, is no
+# text: a formula, vars(), a survival outcome, nlme's variances, arithmetic, or
+# a column of the data (`df$W`, of a name the report does not give a value).
+# Any other call may give one: unique("AGE ~ f()"), list(a = "~ f()")$a
+.text_gives_formula <- function(v, made = character()) {
+  h <- .text_head(v)
+  if (h == "$") return(is.name(v[[2L]]) && !as.character(v[[2L]]) %in% made)
+  h %in% c("~", "vars", "Surv", "Surv_CNSR", "waiver", "+", "-", "*", "/", "^", "==", "!=", "<", ">", "<=", ">=", "&", "|", "!") ||
+    grepl("^(var|pd|cor)[A-Z]", h)
 }
 
 # The names expressions give a value that is not a function written out

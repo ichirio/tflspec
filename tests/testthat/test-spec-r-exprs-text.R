@@ -106,6 +106,19 @@ test_that("texts by their kind: a name, code, glue, and what is known only when 
   expect_identical(.txt_scan(quote(lm("y ~ g(x)", data = df))), "formula: vars(y ~ g(x))")
   expect_identical(.txt_scan(quote(coxph(formula = "Surv(t, e) ~ g(x)"))), "formula: vars(Surv(t, e) ~ g(x))")
   expect_identical(.txt_scan(quote(lm(y ~ x, weights = w, subset = "a"))), character())
+  # behind another call it is known only when the program runs, whatever the call
+  for (x in expression(lm(unique("y ~ g()")), lm(sort("y ~ g()")), lm(setdiff("y ~ g()", "a")), lm(c("a", "y ~ g()")[2]), lm(max("a", "y ~ g()")),
+                       lm(coalesce(NA, "y ~ g()")), lm(list(a = "y ~ g()")$a), lm(if_else(TRUE, "y ~ g()", "a")), lm(formula = rev("y ~ g()")),
+                       facet_wrap(unique("g()")), facet_grid(rows = pk::h("g() ~ ."), cols = vars(a)), gls(y ~ x, weights = h("~ g()")))) {
+    expect_true(any(grepl("(when it runs)", .txt_scan(x), fixed = TRUE)), info = .fig_deparse(x))
+  }
+  expect_identical(.txt_scan(quote(lm(d$f)), "d"), "formula: (when it runs)")
+  # what gives no text stays
+  for (x in expression(lm(y ~ g + x), lm(y ~ x, weights = 1 / w), lm(y ~ x, weights = df$w), facet_grid(rows = vars(a), cols = vars(b)),
+                       ggplot2::facet_wrap(ggplot2::vars(a, b)), coxph(survival::Surv(t, e) ~ g), gls(y ~ x, weights = varIdent(form = ~ 1 | v)),
+                       ard_survival_survfit(y = survival::Surv(t, e == 0), variables = "g"), lme(y ~ x, random = list(id = ~ 1)))) {
+    expect_identical(.txt_scan(x), character(), info = .fig_deparse(x))
+  }
   # braces: in any text, also with a brace in a quoted text; a column's name alone calls nothing
   expect_identical(.txt_scan("a {g('}')} b"), ": g(\"}\")")
   expect_identical(.txt_scan("{n} ({p}) {{col1}}"), character())
@@ -245,4 +258,21 @@ test_that("the check of a `geom:` card calls only what is named as a layer; anot
   expect_gt(NROW(tfl_schema_check(tfl_item("geom", list(geom = "nobodys_band")))), 0L)
   expect_false(is.null(.schema_ggplot_entry("geom_area")))
   expect_null(.schema_ggplot_entry("base::date"))
+})
+
+test_that("the columns named in an analysis's `ards:` list are rows, one that is no plain name an error", {
+  d <- withr::local_tempdir()
+  row <- function(by) {
+    writeLines(c("id: T-1", "kind: table", "template: {name: tflspec_v1/t_summary}", "label: Fictional table",
+                 "analysis:", sprintf("  - {id: A1, method: continuous, variables: [AGE], ards: [{by: TRT01A}, {by: '%s'}]}", by)),
+               file.path(d, "T-1.yml"))
+    r <- tfl_spec_r_exprs(d)
+    r[grepl("ards", r$item, fixed = TRUE), ]
+  }
+  r <- row("SEX | TRT01A")
+  expect_identical(r$kind, c("column", "column"))
+  expect_true(all(is.na(r$error)))
+  r <- row("x <- g()")
+  expect_identical(which(!is.na(r$error)), 2L)
+  expect_match(r$error[2L], "`by` holds `x <- g()`", fixed = TRUE)
 })
