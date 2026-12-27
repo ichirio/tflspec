@@ -1024,7 +1024,7 @@
       keys <- unique(keys)
       p <- .spec_keys_find(m, "closed", file, at, ok = keys, label = en$label)
       # (the old name of the colour table: its own line, below)
-      if (identical(en$path, "figure_style")) p <- p[p$key != "colors", , drop = FALSE]
+      if (identical(en$path, "figure_style")) p <- p[!grepl("(^|: )colors$", p$key), , drop = FALSE]
       if (!NROW(p)) next
       near <- p$kind == "typo"
       pre <- if (length(at)) paste0(paste(at, collapse = ": "), ": ") else ""
