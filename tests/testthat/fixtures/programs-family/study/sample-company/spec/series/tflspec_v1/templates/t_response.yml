@@ -290,7 +290,7 @@ params:
     default: !series empty_text
     step: content
     tier: usual
-    description: The sentence shown in place of the rows when no subject has a record of the parameter; empty for the rows as they are without records.
+    description: The sentence shown in place of the rows when the parameter has no record; empty for the rows as they are without records.
 derive:
   # the blocks asked for (SR1435): a comparison only with its control group
   st_rate: {if: "{stats}", has: rate, then: true}
