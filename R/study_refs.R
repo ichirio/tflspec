@@ -95,10 +95,12 @@
   assign("study", list(codelists = .helpers_env()$codelists_exact(lists %||% list())), envir = env)
   one <- function(v) {
     if (.has_study_ref(v)) {
-      # (only a reference alone or among plain values and a few pure functions is
-      # worked out here; any other !r text stays as it is, for the program)
+      # (the runner puts in the value of whatever the text is, as the program's setup
+      # would: the report is the person's own at their own press, and a draft comes
+      # here only after the app's list took it; the check that only looks does not
+      # come here, it works the few pure functions out, .check_pure_eval())
       e <- tryCatch(str2lang(as.character(unclass(v))), error = function(err) NULL)
-      return(if (!is.null(e) && .study_ref_plain(e)) eval(e, env) else v)
+      return(if (is.null(e)) v else eval(e, env))
     }
     if (is.list(v) && !is.object(v)) {
       out <- lapply(v, one)
