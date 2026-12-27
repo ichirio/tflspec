@@ -38,14 +38,16 @@
     k <- .ard_field_kinds[[sheet]]
     k[k %in% c("name", "names")]
   }
-  scan_list <- function(entries, part, sheet) {
+  scan_list <- function(entries, part, sheet, under = NULL) {
     if (!is.list(entries) || !length(entries) || !is.null(names(entries))) return(invisible())
     kinds <- cols(sheet)
     for (i in seq_along(entries)) {
       e <- entries[[i]]
       if (!is.list(e) || inherits(e, "tfl_r")) next
-      key <- as.character(unlist(e$id %||% e$analysis_id %||% e$data_id %||% i))[1L]
+      key <- if (is.null(under)) as.character(unlist(e$id %||% e$analysis_id %||% e$data_id %||% i))[1L] else c(under, i)
       for (f in intersect(names(e), names(kinds))) one(part, key, f, .r_exprs_plain_texts(e[[f]]), kinds[[f]])
+      # (the ARDs one analysis makes, a list of its own in it: `ards: [{by: ...}]`)
+      if (identical(sheet, "analyses")) scan_list(e$ards, part, "ards", c(key, "ards"))
     }
   }
   scan_frame <- function(d, part, sheet, idcol) {
@@ -62,6 +64,8 @@
     if (is.data.frame(v)) scan_frame(v, part, sheet, idcol) else scan_list(v, part, sheet)
   }
   rows_of(x$analysis, "analyses", "analysis", "analyses", "analysis_id")
+  if (is.list(x$ard) && is.data.frame(x$ard$ards)) scan_frame(x$ard$ards, "analysis", "ards", "analysis_id") else
+    if (is.list(x$ard)) scan_list(x$ard$ards, "analysis", "ards")
   rows_of(x$data, "analysis_data", "data", "analysis_data", "data_id")
   do.call(rbind, rows)
 }
