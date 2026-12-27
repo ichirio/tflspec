@@ -30,8 +30,8 @@ test_that("SR0236 a check: item's args: that names no param of the template stop
   rbl_template(root, "chk_base", c(
     "extends: demog", "check:",
     "  - fail: {if: \"{total}\", then: true}", "    message: Total is on.",
-    "    args: [missing_label, total]"))
-  rbl_template(root, "chk_child", c("extends: chk_base", "params:", "  missing_label: !unset"))
+    "    args: [value_labels, total]"))
+  rbl_template(root, "chk_child", c("extends: chk_base", "params:", "  value_labels: !unset"))
   expect_s3_class(tfl_template_resolve(rbl_report("chk_child"), study = rbl_study()), "tfl_output")
 })
 

@@ -265,6 +265,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   tf <- attr(def, "file")
   series <- .tr_series(template, tf, study_dir, who)
   tpl <- .series_resolve(def, series, study, template)
+  .tpl_undefined_stop(def, template, who)
   .tr_no_tokens(tpl, template, who)
   torig <- attr(tpl, "origins")
   # (the report's template: as written, its tags not yet resolved: a value
@@ -454,6 +455,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   an_rows <- tpl$analysis %||% list()
   own_an <- if (is.list(report$analysis)) report$analysis[["analyses"]]
   if (length(own_an)) {
+    .tr_own_name_stop(an_rows, own_an, report$id %||% "the report")
     an_rows <- .rows_over(an_rows, own_an, "report",
                           where = paste0(report$id %||% "the report", ": analysis"),
                           needs = c("method", "data", "variables"))$rows
@@ -2009,4 +2011,24 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
     if (all(keep)) out[[k]] <- v else if (any(keep)) out[[k]] <- w[keep]
   }
   if (length(out)) out
+}
+
+# A report's analysis row of a template item's id says the item's object name
+# (`name:`): the template names its objects, a report does not change them
+# (SR1538).  A row of an id the template has not is the report's own item and
+# keeps any name; so does a `name:` the template's item has itself.
+.tr_own_name_stop <- function(tpl_rows, own_rows, who) {
+  id_of <- function(e) if (is.list(e) && !is.object(e)) as.character(unlist(e[["id"]]) %||% NA_character_)[1L] else NA_character_
+  tpl_ids <- vapply(tpl_rows, id_of, "")
+  for (r in own_rows) {
+    id <- id_of(r)
+    if (is.na(id) || !id %in% tpl_ids || !is.list(r) || is.null(r[["name"]]) || .tpl_is_unset(r[["name"]])) next
+    mine <- paste(as.character(unlist(r[["name"]])), collapse = ", ")
+    theirs <- tpl_rows[[match(id, tpl_ids)]][["name"]]
+    if (identical(mine, paste(as.character(unlist(theirs)), collapse = ", "))) next
+    stop(sprintf(paste0("%s: analysis %s is the template's: its name is the template's ",
+                        "(remove `name: %s`, or give your own card another id)."), who, id, mine),
+         call. = FALSE)
+  }
+  invisible()
 }
