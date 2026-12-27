@@ -1398,11 +1398,26 @@ tfl_write_output <- function(x, path) {
   if (is.list(x$content) && !inherits(x$content, "tfl_r")) x$content <- .neutral_out_items(x$content)
   # (the file's form first, spec SR0011)
   y <- c(list(spec_version = .spec_version), .output_to_list(x))
+  y <- .write_keep_forms(y, path)
   txt <- yaml::as.yaml(y, indent.mapping.sequence = TRUE, handlers = .yaml_out_handlers())
   txt <- .tpl_name_flow(txt)
   dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
   .write_utf8_lf(txt, path)
   invisible(path)
+}
+
+# A file written over keeps the form of its conditions (SR1535): a condition
+# that was a map and says the same R now is that map again, an old `!r`
+# stays, a changed one is what the report says.  Every writer of a report's
+# file (the widths, the sheets, the template's items, the app) goes through
+# tfl_write_output(), so each keeps the forms.  `y`: the report as it is
+# written, `path`: the file it goes over (none, or one that does not read:
+# `y` as it is).
+.write_keep_forms <- function(y, path) {
+  if (!is.character(path) || length(path) != 1L || !file.exists(path)) return(y)
+  old <- tryCatch(.yaml_read_file(path, handlers = .yaml_handlers()), error = function(e) NULL)
+  if (!is.list(old)) return(y)
+  tryCatch(.where_keep_forms(y, old), error = function(e) y)
 }
 
 # A report's several templates written as a report file writes them, on
