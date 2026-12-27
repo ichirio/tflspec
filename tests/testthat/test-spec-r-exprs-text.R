@@ -313,6 +313,16 @@ test_that("what a card of tflspec's own puts into the program as it is, is a nam
   r <- got("  - km_curves: {time: AVAL, censor: CNSR, by: TRT01P, x_label: 'g()'}")
   expect_identical(r$text, c("AVAL", "CNSR", "TRT01P"))
   expect_true(all(is.na(r$error)))
+  # the content functions are cards like the dictionary's
+  for (f in names(.fig_content_table())) {
+    writeLines(c("id: F-1", "kind: figure", "label: Fictional figure",
+                 "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_figure]}", "content:",
+                 sprintf("  - %s: {x_label: 'by {g()}', hr_cell: '{estimate:.2f}'}", f)), file.path(d, "F-1.yml"))
+    x <- tfl_spec_r_exprs(d)
+    expect_true(x$registered[x$kind == "name" & x$text == f], info = f)
+    # (its texts are read as any other's)
+    expect_identical(vapply(x$expr[x$kind == "text"], function(e) .fig_deparse(e[[1L]]), ""), "g()", info = f)
+  }
   bad <- list(c("km_curves", "time", "AVAL + g()"), c("km_curves", "censor", "g()"), c("km_curves", "by", "{g()}"),
               c("tfl_risk_panel", "by", "x; g()"), c("tfl_n_panel", "group", "g()"), c("tfl_text_column", "columns", "n | g()"),
               c("tfl_ard_number", "x", "g()"), c("tfl_ard_number", "size", "3 + g()"))
