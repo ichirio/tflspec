@@ -84,6 +84,13 @@ test_that("a described function of the report's series is said to be registered 
   t <- r[r$kind == "text", ]
   expect_identical(stats::setNames(t$registered, t$text), c(own_mean = TRUE, own_fmt = NA, max = NA, "{own_mean(1)}" = NA))
   expect_identical(attr(r, "own_functions")[c("own_mean", "own_fmt")], c(own_mean = TRUE, own_fmt = FALSE))
+  # a file of the series that does not read: its own words by its name
+  local_mocked_bindings(.series_fns_for = function(...) {
+    structure(list("demoseries::own_mean" = list()), undefined = "own_two", wrong = c(own_two = "it defines 2 functions"))
+  })
+  own <- .r_exprs_own(list(NULL), NULL)
+  expect_identical(own[["own_two"]], FALSE)
+  expect_identical(attr(own, "wrong"), c(own_two = "it defines 2 functions"))
 })
 
 test_that("texts by their kind: a name, code, glue, and what is known only when the program runs", {

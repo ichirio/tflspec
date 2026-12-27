@@ -170,14 +170,18 @@ tfl_spec_r_exprs <- function(spec, study = NULL, resolved = FALSE) {
 }
 
 # The functions of the reports' series, by name: TRUE one with its description
-# (`@section tflspec:`), FALSE one without
+# (`@section tflspec:`), FALSE one without; attribute `wrong`, by its name, what
+# is wrong with a file of the series' R/ that does not read
 .r_exprs_own <- function(outs, study_dir) {
   out <- stats::setNames(logical(), character())
+  wrong <- character()
   for (o in outs) {
     fns <- tryCatch(.series_fns_for(o, study_dir), error = function(e) NULL)
     out[attr(fns, "undefined")] <- FALSE
     out[sub("^.*::", "", names(fns))] <- TRUE
+    wrong[names(attr(fns, "wrong"))] <- unname(attr(fns, "wrong"))
   }
+  if (length(wrong)) attr(out, "wrong") <- wrong
   out
 }
 
