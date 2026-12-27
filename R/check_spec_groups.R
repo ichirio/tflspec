@@ -56,10 +56,12 @@
 
 # The values of `v` the report's analyses count (by `v`), as the data hold
 # them; NULL when none can be known here
-.groups_in_data <- function(x, ad, ao, v, get_df, subj) {
+.groups_in_data <- function(x, ad, ao, v, get_df, subj, anywhere = FALSE) {
   have <- NULL
   used <- character()
-  for (i in which(vapply(seq_len(nrow(ao)), function(k) v %in% .split_bar(ao$by[k]), NA))) {
+  # (`anywhere`: a variable the analysis counts, not only one it splits by)
+  reads <- function(k) c(.split_bar(ao$by[k]), if (anywhere) c(.split_bar(ao$strata[k]), .split_bar(ao$variables[k])))
+  for (i in which(vapply(seq_len(nrow(ao)), function(k) v %in% reads(k), NA))) {
     if (!length(.n_known_vars(ad, ao[i, ], v, counts = FALSE))) next
     ds <- .n_rows_from(x, ad, ao[i, ])
     if (is.na(ds)) next
@@ -110,6 +112,33 @@
                             l$what,
                             if (length(none)) sprintf(" (it lists %s, which no record has)", paste(none, collapse = ", ")) else "",
                             l$now))
+    }
+  }
+  out
+}
+
+# SR1547: the study's own lists a report takes by a variable's name
+# (.fold_open_codelists(), attribute `open`): a value the data of the analysis
+# set have that the list lacks (it comes after the listed ones: a warning with
+# the variable and the values), and a list with none of the data's values (it
+# is not applied: a note).  Returns the sentences by level.
+.open_lists_report <- function(id, o, x, ao, ad, get_df, subj) {
+  out <- list(warning = character(), note = character())
+  for (v in names(o$codelists)) {
+    cl <- o$codelists[[v]]
+    if (!isTRUE(attr(cl, "open"))) next
+    have <- .groups_in_data(x, ad, ao, v, get_df, subj, anywhere = TRUE)
+    if (!length(have)) next
+    codes <- vapply(cl, function(r) as.character(r$value), "")
+    if (!length(intersect(have, codes))) {
+      out$note <- c(out$note, sprintf("%s: the study's code list %s (spec/defaults.yml) has none of the data's values (%s); it is not applied.",
+                                      v, v, paste(utils::head(have, 5L), collapse = ", ")))
+      next
+    }
+    miss <- setdiff(have, codes)
+    if (length(miss)) {
+      out$warning <- c(out$warning, sprintf("%s: the data have %s that the study's code list %s (spec/defaults.yml) does not list; they come after the listed ones.",
+                                            v, paste(miss, collapse = ", "), v))
     }
   }
   out
@@ -172,6 +201,15 @@
     if (length(cmp)) {
       rows[[length(rows) + 1L]] <- .check_rows(rule = "K31", output_id = id, part = "template", item = "compare",
                                                level = "error", message = paste(cmp, collapse = " "))
+    }
+    ol <- tryCatch(.open_lists_report(id, o, x, a[a$output_id %in% id, , drop = FALSE],
+                                      .adata_of(ads, id), get_df, subj),
+                   error = function(e) list(warning = character(), note = character()))
+    for (lv in c("warning", "note")) {
+      if (length(ol[[lv]])) {
+        rows[[length(rows) + 1L]] <- .check_rows(rule = "K31", output_id = id, part = "content", item = "codelists",
+                                                 level = lv, message = paste(ol[[lv]], collapse = " "))
+      }
     }
     if (!length(msg)) next
     rows[[length(rows) + 1L]] <- .check_rows(rule = "K31", output_id = id, part = "content", item = "plan_levels",
