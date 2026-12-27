@@ -187,7 +187,7 @@ test_that("every param of every shipped template is seen by tfl_spec_r_exprs(), 
       if (scalar_kind) {
         expect_true(any(hit$kind == "param"), info = info)
       } else {
-        expect_true(any(hit$kind %in% c("field", "r", "column", "figure", "param", "unreadable")) ||
+        expect_true(any(hit$kind %in% c("field", "r", "column", "figure", "param", "plain", "unreadable")) ||
                       any(r$kind == "unreadable"), info = info)
       }
       n <- n + 1L

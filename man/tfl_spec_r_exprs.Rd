@@ -42,8 +42,9 @@ columns, a data set or an analysis set -- \code{by}, \code{variables}, \code{str
 \code{expr} the names, or \code{NULL} with an \code{error} when the text is no plain
 name), \code{param} (a template argument whose declared kind is a number,
 a yes/no or a choice: \code{expr} \code{NULL} with an \code{error} naming the kind
-when the value is not of it; the arguments of every other kind are
-\code{field} rows, their texts read as R) or \code{unreadable} (a place or a
+when the value is not of it; an argument of kind \code{r} is a \code{field} row,
+read as R; every other is a \code{plain} row, its text, which the resolved
+read finds again where the template puts it into its R) or \code{unreadable} (a place or a
 file that could not be read);
 \item \code{text}: the expression's text (a \code{name} row: the function as
 written);

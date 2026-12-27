@@ -97,7 +97,7 @@
 # for each: a number, a yes/no or a choice is that (a value of another kind is a
 # row of kind `param` with the kind named); every other argument's text (a
 # string, a list or map of them, a column, one without a declared kind) may reach
-# the template's R, so each of its texts is a `field` row, read as R
+# a template's own R)
 .r_exprs_param_rows <- function(x, id, study_dir) {
   tp <- x$template
   if (!is.list(tp) || inherits(tp, "tfl_r")) return(.r_exprs_rows())
@@ -133,11 +133,17 @@
     } else if (grepl("^enum\\[[^]]*\\]$", ty) && !is.list(v)) {
       ch <- strsplit(sub("\\]$", "", sub("^enum\\[", "", ty)), "|", fixed = TRUE)[[1L]]
       if (!all(texts %in% ch)) rows[[length(rows) + 1L]] <- bad(paste("one of", paste(ch, collapse = ", ")))
-    } else {
+    } else if (identical(ty, "r")) {
+      # (R: parsed as R, where the template puts it)
       for (t in texts) {
         rows[[length(rows) + 1L]] <- .r_exprs_leaf_row(list(text = t, kinds = "code", tagged = FALSE),
                                                         id, "template", item)
       }
+    } else {
+      # (a string, a list or map of them, a column, one with no kind: text of
+      # the report, listed so that none is forgotten; where the template puts it
+      # into its R the resolved read has it as R)
+      rows[[length(rows) + 1L]] <- .r_exprs_rows(id, "template", item, "plain", texts)
     }
   }
   do.call(rbind, rows)
