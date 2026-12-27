@@ -97,9 +97,11 @@
        call. = FALSE)
 }
 
-# The params tflspec's own code reads by their name, with no `{name}` in a card: demog's
-# `value_labels` is merged into `labels` (.tr_merge_labels()).  One list.
-.tpl_params_read_by_code <- "value_labels"
+# The params tflspec's own code reads by their name, with no `{name}` in a card: `value_labels`
+# is merged into `labels` (.tr_merge_labels()), `formats` is pruned of the statistics the report
+# does not use (.fmtset_std_prune()), in every template that has them.  One list.  (l_records has
+# `formats` and no analysis to give them to: the read is all it has.)
+.tpl_params_read_by_code <- c("value_labels", "formats")
 
 # The names of params that a template names without `{name}`: a card's `when: {param: value}`,
 # a check's `args:`, and a param's `only_with:` / `member_of:` / `passes_to:` / `maps_to:`

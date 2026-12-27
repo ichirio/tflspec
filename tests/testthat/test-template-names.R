@@ -119,7 +119,7 @@ test_that("a param a `when:`, a check's `args:` names, or tflspec reads by itsel
   expect_setequal(tflspec:::.tpl_unused_params(y), c("total_label", "by"))
 })
 
-test_that("the shipped templates have no param nobody reads, but l_records' `formats`, a finding for the series' author (SR1537)", {
+test_that("the shipped templates have no param nobody reads (SR1537)", {
   skip_on_cran()
   dir <- system.file("series", "tflspec_v1", "templates", package = "tflspec")
   unused <- list()
@@ -128,8 +128,7 @@ test_that("the shipped templates have no param nobody reads, but l_records' `for
     u <- tflspec:::.tpl_unused_params(y)
     if (length(u)) unused[[sub("[.]yml$", "", f)]] <- u
   }
-  # (a listing counts nothing: its `formats` says so in its own description, and does nothing)
-  expect_identical(unused, list(l_records = "formats"))
+  expect_identical(unused, list())
 })
 
 test_that("tfl_check_spec() notes an unused param once, on the template of the study's series (SR1537)", {
