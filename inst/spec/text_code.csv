@@ -101,7 +101,7 @@ ard_*,method.args$method,name,,
 ard_*,method.args$contrasts,name,,
 ard_*,method.args$formula,code,,
 ard_survival_survfit,y,code,,
-ard_*,*,glue,,"a column's name stands in cards' messages, which cli evaluates"
+ard_*,*,message,,"a column's name stands in cards' messages, which cli evaluates"
 sample_shift_ard,defs$where,code,,
 lm,family,name,,
 lm,na.action,name,,
@@ -249,3 +249,4 @@ geom_*,method.args$weights,code,,
 stat_*,method.args$weights,code,,
 annotate,method.args$weights,code,,
 ard_*,method.args$weights,code,,
+across,.unpack,glue,,

@@ -70,6 +70,15 @@
   conditions = c(output_id = "id", analysis_id = "id", row = "words"),
   ards = c(output_id = "id", analysis_id = "id", row = "words", by = "names"))
 
+# The kinds of a sheet's columns.  A row of an open sheet (`ards`, `conditions`:
+# .ard_open_sheets) takes any field of its analysis: the analysis's kinds, but
+# for its own columns
+.ard_row_kinds <- function(sheet) {
+  own <- .ard_field_kinds[[sheet]]
+  if (!sheet %in% .ard_open_sheets) return(own)
+  c(own, .ard_field_kinds$analyses[setdiff(names(.ard_field_kinds$analyses), names(own))])
+}
+
 # The problems of the fields of an ARD definition's sheets whose text must be
 # a name: one row each, with the sheet, the row and what may stand there.
 # Knowledge, not a stop: a person's own SPEC keeps what it does (a column

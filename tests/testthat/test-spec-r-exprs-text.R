@@ -113,8 +113,33 @@ test_that("texts by their kind: a name, code, glue, and what is known only when 
     expect_true(any(grepl("(when it runs)", .txt_scan(x), fixed = TRUE)), info = .fig_deparse(x))
   }
   expect_identical(.txt_scan(quote(lm(d$f)), "d"), "formula: (when it runs)")
+  # a name there may hold a text, and so may a column
+  for (x in expression(lm(fml), lm(formula = df$w), facet_wrap(cols), facet_grid(rows = sort("~ g()")), facet_wrap(list(a = "g()")$a),
+                       summarise(across(x, mean, .names = nm)), summarise(across(x, mean, .names = unique("{.col}_a"))),
+                       summarise(across(x, h, .unpack = nm)), scales::label_glue(p), add_pvalue(caption = unique("{p.value}")))) {
+    expect_true(any(grepl("(when it runs)", .txt_scan(x), fixed = TRUE)), info = .fig_deparse(x))
+  }
+  expect_identical(.txt_scan(quote(summarise(across(x, ~ .x, .unpack = "{g()}")))), ".unpack: g()")
+  # the name of an argument or of an entry, and one in backticks
+  expect_identical(.txt_scan(as.call(list(quote(labs), "{g()}" = "a"))), ": g()")
+  expect_identical(.txt_scan(quote(mutate(d, z = list("{g()}" = 1)))), "z: g()")
+  expect_identical(.txt_scan(call("vars", as.name("{g()}"))), ": g()")
+  # a helper's own `method`, a word, is not the beginning of `method.args`
+  expect_identical(.txt_scan(quote(ard_own_difference(d, by = "ARM", method = "newcombe"))), character())
+  expect_identical(.txt_scan(quote(lm(form = "y ~ g()", d))), "formula: vars(y ~ g())")
+  # an empty argument keeps the others' places; a generic's by each of its methods
+  expect_identical(.txt_scan(quote(lm("y ~ g()", d, ))), "formula: vars(y ~ g())")
+  expect_identical(.txt_scan(quote(glm("y ~ g()", , d))), "formula: vars(y ~ g())")
+  expect_identical(.txt_scan(quote(glm(y ~ x, "g", d))), "family: g()")
+  expect_identical(.txt_scan(quote(aov(y ~ s, d, , , list(s = "g")))), "contrasts: g()")
+  expect_identical(.txt_scan(quote(cards::ard_strata(d, SEX, , "g"))), ".f: g()")
+  expect_true("method: g()" %in% .txt_scan(quote(cardx::ard_regression(d, y ~ x, "g"))))
+  expect_true("tidy_fun: g()" %in% .txt_scan(quote(cardx::ard_regression(m, "g"))))
+  expect_identical(.txt_scan(quote(ard_survival_survfit(d, y = unique("g()"), variables = "a"))), "y: (when it runs)")
+  expect_identical(.txt_scan(quote(ard_pairwise(d, variable = ARM, .f = \(df) lm("y ~ g()", df)))), ".f$formula: vars(y ~ g())")
   # what gives no text stays
-  for (x in expression(lm(y ~ g + x), lm(y ~ x, weights = 1 / w), lm(y ~ x, weights = df$w), facet_grid(rows = vars(a), cols = vars(b)),
+  for (x in expression(lm(y ~ g + x), lm(y ~ x, weights = 1 / w), lm(y ~ x, weights = df$w), summarise(across(x, ~ .x, .names = "{.col}_m")),
+                       summarise(across(x, ~ .x, .unpack = TRUE)), ard_summary(d, by = nm), facet_grid(rows = vars(a), cols = vars(b)),
                        ggplot2::facet_wrap(ggplot2::vars(a, b)), coxph(survival::Surv(t, e) ~ g), gls(y ~ x, weights = varIdent(form = ~ 1 | v)),
                        ard_survival_survfit(y = survival::Surv(t, e == 0), variables = "g"), lme(y ~ x, random = list(id = ~ 1)))) {
     expect_identical(.txt_scan(x), character(), info = .fig_deparse(x))
@@ -236,7 +261,7 @@ test_that("an argument that takes a function has its row in the list: a new one 
   }, NA)
   expect_identical(unique(need[!has]), character())
   t <- .text_code_table()
-  expect_setequal(unique(t$kind), c("name", "code", "glue", "bare", "r", "none"))
+  expect_setequal(unique(t$kind), c("name", "code", "glue", "message", "bare", "r", "none"))
   expect_identical(anyDuplicated(t[c("fn", "arg")]), 0L)
 })
 
@@ -260,6 +285,32 @@ test_that("the check of a `geom:` card calls only what is named as a layer; anot
   expect_null(.schema_ggplot_entry("base::date"))
 })
 
+test_that("the sample study's reports are read, as written and as their templates make them, and no text of them is refused as unknown", {
+  skip_on_cran()
+  # (a list passed on given as one text: read as a function's name)
+  expect_identical(.txt_scan(quote(geom_smooth(method = "lm", method.args = "g"))), c("method: lm()", "method.args: g()"))
+  d <- test_path("fixtures", "programs-family", "study", "sample")
+  r <- suppressWarnings(tfl_spec_r_exprs(file.path(d, "spec", "outputs"), study = d, resolved = TRUE))
+  expect_identical(paste(r$output_id, r$error)[r$kind == "unreadable"], character())
+  expect_identical(paste(r$output_id, r$item, r$text)[r$kind == "text" & !is.na(r$error)], character())
+})
+
+test_that("a call in the braces of a map's name is a row, in a figure's card and in a table's", {
+  d <- withr::local_tempdir()
+  got <- function(...) {
+    writeLines(c("id: T-1", "label: Fictional report", ...), file.path(d, "T-1.yml"))
+    r <- tfl_spec_r_exprs(d)
+    r <- r[r$kind == "text", ]
+    vapply(r$expr, function(e) .fig_deparse(e[[1L]]), "")
+  }
+  fig <- c("kind: figure", "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_figure]}", "content:",
+           "  - ggplot: {data: df, mapping: {x: AVISITN, y: AVAL}}")
+  expect_true("g()" %in% got(fig, "  - labs: {'{g()}': Fictional}"))
+  expect_true("g()" %in% got("kind: table", "template: {name: tflspec_v1/t_summary}", "content:", "  - plan_labels: {'{g()}': Fictional}"))
+  expect_identical(got("kind: table", "template: {name: tflspec_v1/t_summary}", "content:", "  - plan_labels: {'{n}': Fictional, AGE: Age}"),
+                   character())
+})
+
 test_that("the columns named in an analysis's `ards:` list are rows, one that is no plain name an error", {
   d <- withr::local_tempdir()
   row <- function(by) {
@@ -275,4 +326,18 @@ test_that("the columns named in an analysis's `ards:` list are rows, one that is
   r <- row("x <- g()")
   expect_identical(which(!is.na(r$error)), 2L)
   expect_match(r$error[2L], "`by` holds `x <- g()`", fixed = TRUE)
+  # every field of its analysis, by the same kinds
+  one <- function(field, v) {
+    writeLines(c("id: T-1", "kind: table", "template: {name: tflspec_v1/t_summary}", "label: Fictional table", "analysis:",
+                 "  - id: A1", "    method: continuous", "    variables: [AGE]", "    ards:", "      - by: SEX",
+                 sprintf("        %s: '%s'", field, v)), file.path(d, "T-1.yml"))
+    r <- tfl_spec_r_exprs(d)
+    r[grepl(paste0("ards.*", field), r$item), ]
+  }
+  for (k in c("variables", "strata", "data")) expect_false(anyNA(one(k, "x <- g()")$error), info = k)
+  for (k in c("args", "where", "derive", "post", "code")) {
+    v <- one(k, if (k %in% c("args", "derive")) "a = g()" else "g()")
+    expect_true(nrow(v) > 0L && "g" %in% unlist(lapply(v$expr[[1L]], all.names)), info = k)
+  }
+  expect_identical(one("method", "g")$kind, "name")
 })

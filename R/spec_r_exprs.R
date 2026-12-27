@@ -306,6 +306,8 @@ tfl_spec_r_exprs <- function(spec, study = NULL, resolved = FALSE) {
       in_fig <- is.call(e)
     }
     nm <- names(v) %||% rep("", length(v))
+    # (a map's names are texts too: `labs: {"{f()}": x}`)
+    if (!in_fig) for (s in nm) see(at, .text_code_scan(s))
     fn <- vapply(v, function(e) if (is.list(e) && is.character(e$fn)) e$fn[1L] else "", "")
     nm[!nzchar(nm)] <- ifelse(nzchar(fn), fn, as.character(seq_along(v)))[!nzchar(nm)]
     for (i in seq_along(v)) scan(v[[i]], c(at, nm[i]), in_fig)
@@ -314,13 +316,26 @@ tfl_spec_r_exprs <- function(spec, study = NULL, resolved = FALSE) {
   for (k in names(x)) scan(x[[k]], k)
   an <- c(if (is.list(x$ard)) x$ard$analyses, if (is.list(x$analysis) && is.null(names(x$analysis))) x$analysis)
   ids <- vapply(an, function(e) as.character(unlist(if (is.list(e)) e$id) %||% NA)[1L], "")
+  # the method an `args` is of: its analysis's, or that of its own row of an open
+  # sheet (`ards:`), which has the analysis's when it writes none
+  method_of <- function(at) {
+    n <- length(at)
+    s <- if (n >= 3L && at[n - 2L] %in% .ard_open_sheets) at[n - 2L]
+    a <- an[match(if (is.null(s)) at[n - 1L] else at[n - 3L], ids)]
+    e <- if (length(a) && is.list(a[[1L]])) a[[1L]]
+    if (is.null(s)) return(e$method)
+    j <- suppressWarnings(as.integer(at[n - 1L]))
+    r <- if (is.null(e)) (if (is.list(x$ard) && !is.data.frame(x$ard[[s]])) x$ard[[s]]) else e[[s]]
+    r <- if (!is.na(j) && j <= length(r)) r[[j]]
+    if (!is.list(r)) return(e$method)
+    r$method %||% e$method %||% (if (length(k <- match(as.character(unlist(r$analysis_id))[1L], ids)) && !is.na(k)) an[[k]]$method)
+  }
   for (lf in leaves) {
     ex <- if (is.null(lf$error) && is.null(lf$lang)) .r_exprs_parse(lf$text, lf$kinds)
     if (!is.list(ex)) next
     mine <- union(made, .text_made_names(ex))
     if ("args" %in% lf$kinds) {
-      k <- match(lf$at[length(lf$at) - 1L], ids)
-      ex <- list(.text_method_call(if (is.na(k)) NULL else an[[k]]$method, ex))
+      ex <- list(.text_method_call(method_of(lf$at), ex))
     }
     for (e in ex) see(lf$at, .text_code_scan(e, mine))
   }
@@ -523,17 +538,28 @@ tfl_spec_r_exprs <- function(spec, study = NULL, resolved = FALSE) {
     invisible()
   }
   for (k in names(x)) scan(x[[k]], k)
+  one <- function(m, at) {
+    if (!is.character(m) || length(m) != 1L || is.na(m) || !nzchar(m) || inherits(m, "tfl_r")) return(invisible())
+    out[[length(out) + 1L]] <<- list(at = c(at, "method"), fn = m, package = NA_character_, method = TRUE)
+  }
   an <- if (is.list(x$ard)) x$ard$analyses
   # (a report as its YAML reads: its `analysis:` rows)
   raw <- is.list(x$analysis) && is.null(names(x$analysis))
   if (raw) an <- x$analysis
   for (i in seq_along(an)) {
     e <- an[[i]]
-    m <- if (is.list(e)) e$method
-    if (!is.character(m) || length(m) != 1L || is.na(m) || !nzchar(m) || inherits(m, "tfl_r")) next
+    if (!is.list(e)) next
     key <- as.character(unlist(e$id %||% i))[1L]
-    out[[length(out) + 1L]] <- list(at = c("analysis", if (!raw) "analyses", key, "method"), fn = m,
-                                    package = NA_character_, method = TRUE)
+    one(e$method, c("analysis", if (!raw) "analyses", key))
+    # (the rows it has of its own)
+    for (s in .ard_open_sheets) for (j in seq_along(e[[s]])) {
+      if (is.list(e[[s]][[j]])) one(e[[s]][[j]]$method, c("analysis", if (!raw) "analyses", key, s, j))
+    }
+  }
+  for (s in .ard_open_sheets) {
+    v <- if (is.list(x$ard)) x$ard[[s]]
+    if (is.data.frame(v)) v <- lapply(seq_len(nrow(v)), function(j) as.list(v[j, , drop = FALSE]))
+    for (j in seq_along(v)) if (is.list(v[[j]])) one(v[[j]]$method, c("analysis", s, j))
   }
   out
 }
