@@ -233,11 +233,30 @@
     ex <- as.character(unlist(y$extends))
     if (length(ex)) todo <- c(todo, ifelse(grepl("/", ex, fixed = TRUE), ex, paste0(sub("/.*$", "", t), "/", ex)))
   }
-  names_in <- function(x) unique(unlist(regmatches(x, gregexpr("(?<=\\{)[A-Za-z.][A-Za-z0-9._]*", x, perl = TRUE))))
-  # (a text is R when it is `!r`, or when it stands in a field of R of a data or
-  # analysis row, or of a card: `where`, `args`, `add`, `code`, `then`, `post`,
-  # `arrange`, `expr`, the `conditions` rows, and a row's `derive`)
-  r_keys <- c("where", "args", "add", "code", "then", "post", "arrange", "expr", "conditions")
+  .tpl_reach_core(srcs)
+}
+
+# The names that reach R in definitions (the template's and what it extends,
+# as lists): a `{name}` that stands, outside quotes, in an R text -- a `!r`, or
+# a field of R of a data or analysis row or of a card -- and, through a derived
+# name that reaches R, the names that derived value is made of.  A `{name}` in
+# quotes ("{empty_text}") is a text: the filling holds it by escaping what is
+# in it (.r_text_escape()).
+.tpl_reach_core <- function(srcs) {
+  # (the names of the spots outside quotes)
+  names_in <- function(x) {
+    out <- character()
+    for (t in x) {
+      m <- gregexpr("(?<=\\{)[A-Za-z.][A-Za-z0-9._]*(?=\\})", t, perl = TRUE)[[1L]]
+      if (m[1L] < 1L) next
+      nm <- regmatches(t, list(m))[[1L]]
+      at <- as.integer(m) - 1L
+      ctx <- .r_text_ctx(t, at)
+      out <- c(out, nm[ctx == "code"])
+    }
+    unique(out)
+  }
+  r_keys <- .tr_r_keys
   leaves <- function(x, tagged = FALSE, top = "") {
     if (inherits(x, "tfl_r") && is.character(x)) return(list(list(t = as.character(unclass(x)), tagged = TRUE)))
     if (is.character(x)) return(lapply(x, function(z) list(t = z, tagged = tagged)))
@@ -255,18 +274,50 @@
   }
   reach <- character()
   edges <- list()
+  # (a derived value is made of what its operation puts together, not of what
+  # it asks: `if`, `is`, `has`)
+  made_of <- function(d) {
+    if (!is.list(d)) return(d)
+    d[setdiff(names(d), c("if", "is", "has", "sep", "else_if"))]
+  }
   for (src in srcs) {
     if (!is.list(src)) next
-    for (lf in leaves(src[setdiff(names(src), c("params", "label"))])) {
+    for (lf in leaves(src[setdiff(names(src), c("params", "label", "derive"))])) {
       if (isTRUE(lf$tagged)) reach <- c(reach, names_in(lf$t))
     }
     for (dn in names(src$derive)) {
-      edges[[length(edges) + 1L]] <- list(to = dn, from = unique(unlist(lapply(leaves(src$derive[[dn]]), function(l) names_in(l$t)))))
+      # (what the derived name is made of, all its text: it is R when the name reaches R)
+      txt <- unlist(lapply(leaves(made_of(src$derive[[dn]])), function(l) l$t))
+      edges[[length(edges) + 1L]] <- list(to = dn, from = names_in(txt))
     }
   }
+  # (a cell of an item's `conditions` is what a param of the item is: R when that param stands in R)
+  cond_edges <- function(x) {
+    if (!is.list(x)) return(NULL)
+    out <- list()
+    nms <- names(x)
+    for (i in seq_along(x)) {
+      k <- if (!is.null(nms) && nzchar(nms[i])) nms[i] else ""
+      if (identical(k, "conditions") && is.list(x[[i]])) {
+        # (a list of rows given whole, "{conditions}": its cells reach R when a param of the item does)
+        ip <- if (!is.null(x$params)) as.character(unlist(x$params)) else NULL
+        for (row in x[[i]]) if (is.character(row) && length(row) == 1L) {
+          out[[length(out) + 1L]] <- list(to = ip, always = is.null(ip), from = unique(unlist(regmatches(
+            row, gregexpr("(?<=\\{)[A-Za-z.][A-Za-z0-9._]*(?=\\})", row, perl = TRUE)))))
+        }
+        for (row in x[[i]]) if (is.list(row)) for (col in names(row)) {
+          if (!nzchar(col) || col %in% c("analysis_id", "data")) next
+          txt <- unlist(lapply(leaves(row[[col]]), function(l) l$t))
+          out[[length(out) + 1L]] <- list(to = col, from = unique(unlist(regmatches(txt, gregexpr("(?<=\\{)[A-Za-z.][A-Za-z0-9._]*(?=\\})", txt, perl = TRUE)))))
+        }
+      } else out <- c(out, cond_edges(x[[i]]))
+    }
+    out
+  }
+  for (src in srcs) if (is.list(src)) edges <- c(edges, cond_edges(src[setdiff(names(src), c("params", "label"))]))
   repeat {
     before <- length(reach)
-    for (e in edges) if (e$to %in% reach) reach <- unique(c(reach, e$from))
+    for (e in edges) if (isTRUE(e$always) || any(e$to %in% reach)) reach <- unique(c(reach, e$from))
     if (length(reach) == before) break
   }
   unique(reach)
