@@ -286,3 +286,61 @@
        "Put the list back on the study_codelists sheet, or remove the reference from the codelists ",
        "sheet's `list` cell of the report.", call. = FALSE)
 }
+
+# ---- the study's own lists by a variable's name (SR1546 to SR1548) --------------
+
+# The study's own lists (spec/defaults.yml `codelists:`, never a series')
+# that a report takes by the name of a variable it reads, when it did not
+# define the variable itself: not `own` (its `codelists:`, whole), not
+# `levels_vars` (a data row's `levels:`, SR1200), not `define_vars` (a
+# variable adam_levels puts a define list on: that list goes first).
+# Returns the lists by name, in the study's order.
+.cl_implicit <- function(study_cl, vars, own = character(), levels_vars = character(),
+                         define_vars = character()) {
+  mine <- .study_own_codelists(study_cl %||% list())
+  take <- setdiff(intersect(names(mine), vars), c(own, levels_vars, define_vars))
+  mine[take[lengths(mine[take]) > 0L]]
+}
+
+# A list's rows for the report `id`, as a list written in place has them, flagged
+# `open` (taken by the variable's name, not written by the report)
+.cl_open_rows <- function(cl, v, id) {
+  codes <- .study_list_codes(cl)
+  lab <- if (is.null(names(cl))) rep(NA_character_, length(codes)) else as.character(unname(cl))
+  data.frame(output_id = id, variable = v, value = codes, label = lab,
+             order = as.character(seq_along(codes)), under = NA_character_, list = NA_character_,
+             open = TRUE, stringsAsFactors = FALSE)
+}
+
+# The study's own lists a report takes by a variable's name, as the resolved
+# report's `codelists` hold a written list (rows of {value, label}): what the
+# labels and the order of its table, listing or figure are made from (SR1546).
+# The variables are those the report's analyses read; the lists are those
+# .cl_implicit() gives, the one rule the ARD program follows too.
+.fold_open_codelists <- function(out, study) {
+  cl <- out$codelists %||% list()
+  if (!length(study$codelists)) return(cl)
+  an <- out$ard$analyses
+  if (!is.list(an) || !length(an)) return(cl)
+  # (the sheet's cells: one text a row, `a | b` for several, NA for none)
+  cell <- function(cn) vapply(an, function(i) {
+    x <- as.character(unlist(i[[cn]]))
+    if (length(x)) paste(x, collapse = " | ") else NA_character_
+  }, "")
+  a <- list(by = cell("by"), strata = cell("strata"), variables = cell("variables"),
+            ards = lapply(an, function(i) i[["ards"]]),
+            args = cell("args"), code = cell("code"), post = cell("post"))
+  vars <- .ard_read_vars(a)
+  lv <- .levels_vars(lapply(.output_data_rows(out), function(r) r[["levels"]]))
+  meta <- study$adam_meta
+  define <- if (!identical(.study_adam_levels(study), "none") && length(meta$variables)) {
+    as.character(meta$variables$variable[!is.na(meta$variables$codelist)])
+  }
+  open <- .cl_implicit(study$codelists, vars, names(cl), lv, define)
+  for (v in names(open)) {
+    codes <- .study_list_codes(open[[v]])
+    lab <- if (is.null(names(open[[v]]))) rep(NA_character_, length(codes)) else as.character(unname(open[[v]]))
+    cl[[v]] <- structure(lapply(seq_along(codes), function(k) list(value = codes[k], label = lab[k])), open = TRUE)
+  }
+  cl
+}

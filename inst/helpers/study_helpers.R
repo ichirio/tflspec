@@ -44,6 +44,40 @@ set_levels <- function(data, ...) {
   data
 }
 
+# The study's code lists on a data, where the report itself did not define
+# the variable: each listed text column a factor whose levels are the CODES,
+# the listed ones first in the list's order.  A value the data have and the
+# list lacks does not stop the program: it comes after the listed ones, in
+# the column's own factor order when it is a factor (order_levels() has put
+# an arm in its numeric pair's order), else alphabetically.  A blank is a
+# missing value.  A numeric column is left alone, and so is a column that
+# has none of the list's codes (a list of another dataset's variable of the
+# same name).  `drop_empty`: the variables whose listed value with no
+# record is not a level (the rows of a by-visit table: a parameter the
+# report's data do not have is no row).  set_levels() is the stricter step,
+# for the lists a report names.
+#   set_study_levels(adsl, TRT01A = cl_trt01a, drop_empty = "PARAMCD")
+set_study_levels <- function(data, ..., drop_empty = NULL) {
+  lists <- list(...)
+  for (v in intersect(names(lists), names(data))) {
+    if (is.numeric(data[[v]])) next
+    values <- codelist_codes(lists[[v]])
+    x <- as.character(data[[v]])
+    x[!is.na(x) & !nzchar(trimws(x))] <- NA
+    have <- unique(x[!is.na(x)])
+    if (!length(intersect(have, values))) next
+    extra <- setdiff(have, values)
+    if (length(extra)) {
+      extra <- if (is.factor(data[[v]])) {
+        c(intersect(levels(data[[v]]), extra), sort(setdiff(extra, levels(data[[v]]))))
+      } else sort(extra, method = "radix")
+    }
+    keep <- if (v %in% drop_empty) intersect(values, have) else values
+    data[[v]] <- structure(factor(x, levels = c(keep, extra)), codelist = TRUE)
+  }
+  data
+}
+
 # The study's code lists read by their exact name: `study$codelists$X` for a
 # list the study has not got stops, naming X, the lists there are and where to
 # write one, where a plain list gives NULL -- or, for RACE, the list RACEGR1
