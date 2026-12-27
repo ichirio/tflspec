@@ -46,7 +46,7 @@ ard_adjusted_means,Models,Adjusted means and differences,"Adjusted means of the 
 cardx::ard_car_anova,Models,ANOVA of a model (car),Type II / III ANOVA of a fitted model (car::Anova()).,model,,TRUE,
 cardx::ard_car_vif,Models,Variance inflation factors,VIF of a fitted model (car::vif()).,model,,TRUE,
 cardx::ard_aod_wald_test,Models,Wald test of a model,Wald test of a fitted model's coefficients (aod).,model,,TRUE,
-cardx::ard_survival_survfit,Survival,Kaplan-Meier estimates,"Survival at times, or survival quantiles (median), from a Kaplan-Meier fit.",formula,,TRUE,
+cardx::ard_survival_survfit,Survival,Kaplan-Meier estimates,"Survival at times, or survival quantiles (median), from a Kaplan-Meier fit.",formula,,TRUE,ard_or_none
 cardx::ard_survival_survfit_diff,Survival,Difference in survival,Difference in Kaplan-Meier survival between groups at times.,model,,TRUE,
 cardx::ard_survival_survdiff,Survival,Log-rank test,Log-rank (and G-rho family) test of survival curves.,formula,,TRUE,ard_survdiff_pairs
 cards::ard_stack,Run several together,Several analyses on the same data,Runs several analyses with the same data and by variables; adds the by variable's counts and the total N.,wrapper,,TRUE,
