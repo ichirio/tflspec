@@ -1148,8 +1148,12 @@
   for (v in intersect(names(narrow), names(args))) args[[v]] <- narrow[[v]]
   open <- vapply(levels, function(cl) isTRUE(attr(cl, "open")), NA)
   one <- function(fn, a) gsub("\n", "\n  ", .lay(.cl(fn, a), lead = 2L), fixed = TRUE)
+  # (an item's, a visit's listed value no record has is no row: drop_empty, SR1548)
+  gone <- names(levels)[open & vapply(levels, function(cl) isTRUE(attr(cl, "drop_empty")), NA)]
+  oargs <- args[open]
+  if (length(gone)) oargs$drop_empty <- sprintf("c(%s)", paste0("\"", gone, "\"", collapse = ", "))
   steps <- c(if (any(!open)) one("set_levels", args[!open]),
-             if (any(open)) one("set_study_levels", args[open]))
+             if (any(open)) one("set_study_levels", oargs))
   paste(steps, collapse = " |>\n  ")
 }
 

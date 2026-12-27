@@ -442,6 +442,7 @@ tfl_report_codelists <- function(study, outputs = NULL, rows = NULL) {
   }
   # (each report's own rows; no layer gives a list)
   own$open <- rep(NA, nrow(own))
+  own$drop_empty <- rep(NA, nrow(own))
   made <- lapply(seq_along(outputs), function(i) own[own$output_id == ids[i], , drop = FALSE])
   # (the study's own lists by a variable's name, where the report did not define the
   # variable: rows flagged `open`, SR1546; only where the ARD definition is known)
@@ -475,6 +476,13 @@ tfl_report_codelists <- function(study, outputs = NULL, rows = NULL) {
   cls <- .cl_implicit(study$codelists, vars, c(made$variable, names(o$codelists)), lv, define)
   if (!length(cls)) return(none)
   rows <- do.call(rbind, lapply(names(cls), function(v) .cl_open_rows(cls[[v]], v, o$id)))
+  # (a value of an item or a visit -- a variable the analyses only split by, that is no
+  # column of the table -- with no record is no row; a group's column is N = 0 and a
+  # category's row 0, SR1548)
+  ao <- a[a$output_id %in% o$id, , drop = FALSE]
+  by <- unlist(lapply(c(ao$by, ao$strata), .split_bar))
+  cols <- tryCatch(.header_n_cols(tfl_resolve_output(o, study)$content), error = function(e) character())
+  rows$drop_empty <- length(cols) > 0L & rows$variable %in% setdiff(by, c(cols, unlist(lapply(ao$variables, .split_bar))))
   for (cn in setdiff(names(made), names(rows))) rows[[cn]] <- rep(made[[cn]][NA_integer_], nrow(rows))
   rows[names(made)]
 }

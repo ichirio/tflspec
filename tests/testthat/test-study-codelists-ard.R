@@ -143,3 +143,55 @@ test_that("the fingerprint follows the list's order and its open use, not its la
   scl_table(dr, codelists = c("TRT01A: {list: TRT01A}"))
   expect_false(identical(scl_hash(dr), h))
 })
+
+scl_table_by <- function(d) {
+  writeLines(c(
+    "spec_version: 3", "id: T-1", "kind: table", "label: Sex by race and arm",
+    "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}",
+    "data:", "  - {id: adsl_sub, from: ADSL, population: SAF}",
+    "analysis:",
+    "  - {id: BIGN, method: cards::ard_tabulate, data: adsl_sub, variables: [TRT01A]}",
+    "  - {id: CAT, method: cards::ard_tabulate, data: adsl_sub, by: [TRT01A, RACE], variables: [SEX]}",
+    "content:",
+    "  - table_plan: {cols: TRT01A, rows: {group: variable}}",
+    "  - plan_cells: {categorical: '{n}'}"), file.path(d, "spec", "outputs", "T-1.yml"))
+}
+
+test_that("a listed value with no record is a row of a category (0), no row of an item, a visit or a split (SR1548)", {
+  lists <- c("  RACE:", "    - {value: WHITE, label: Study White}", "    - {value: NATIVE, label: Study Native}",
+             "    - {value: ASIAN, label: Study Asian}")
+  d <- scl_study(lists = lists)
+  on.exit(unlink(dirname(d), recursive = TRUE))
+  scl_table(d)
+  # (RACE is the variable the rows count: the listed value no record has stays, with 0)
+  expect_false(grepl("drop_empty", scl_code(d), fixed = TRUE))
+  expect_true("NATIVE" %in% scl_levels(d, "RACE"))
+  d2 <- scl_study(lists = lists)
+  on.exit(unlink(dirname(d2), recursive = TRUE), add = TRUE)
+  scl_table_by(d2)
+  # (RACE only splits the counts: its listed value no record has is no level)
+  expect_match(scl_code(d2), "drop_empty = c(\"RACE\")", fixed = TRUE)
+  expect_false("NATIVE" %in% scl_levels(d2, "RACE"))
+})
+
+test_that("a table shows the study's labels of a variable the report did not define, and N = 0 and 0 rows for the listed (SR1546, SR1548)", {
+  d <- scl_study(lists = c("  TRT01A:", "    - {value: Control, label: Study Comparator}",
+                           "    - {value: Placebo, label: Study Placebo}", "    - {value: Drug X, label: Study Active}",
+                           "  RACE:", "    - {value: WHITE, label: Study White}", "    - {value: NATIVE, label: Study Native}"))
+  on.exit(unlink(dirname(d), recursive = TRUE))
+  scl_table(d)
+  old <- setwd(d)
+  on.exit(setwd(old), add = TRUE)
+  st <- tfl_read_study_spec(d)
+  code <- paste(tfl_content_code(suppressWarnings(tfl_resolve_output(tfl_read_output(file.path(d, "spec", "outputs", "T-1.yml")), st))), collapse = "\n")
+  expect_match(code, "plan_labels(", fixed = TRUE)
+  expect_match(code, "Control = \"Study Comparator\"", fixed = TRUE)
+  expect_match(code, "NATIVE = \"Study Native\"", fixed = TRUE)
+  f <- suppressWarnings(suppressMessages(tfl_run_output("T-1", dir = d)))
+  rtf <- paste(readLines(f, warn = FALSE, encoding = "UTF-8"), collapse = "\n")
+  expect_match(rtf, "Study Placebo", fixed = TRUE)
+  expect_match(rtf, "(N=0)", fixed = TRUE)
+  expect_match(rtf, "Study Native", fixed = TRUE)
+  # (the listed first, a value the list lacks after them)
+  expect_lt(regexpr("Study White", rtf, fixed = TRUE), regexpr("BLACK OR AFRICAN AMERICAN", rtf, fixed = TRUE))
+})

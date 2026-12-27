@@ -945,6 +945,7 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
   lab <- if (is.null(d$label)) rep(NA_character_, nrow(d)) else as.character(d$label)
   lab[!is.na(lab) & !nzchar(trimws(lab))] <- NA
   open <- if (is.null(d$open)) rep(NA, nrow(d)) else d$open
+  drop <- if (is.null(d$drop_empty)) rep(NA, nrow(d)) else d$drop_empty
   lapply(split(seq_len(nrow(d)), factor(d$variable, levels = unique(d$variable))),
          function(i) {
            v <- as.character(d$value[i])
@@ -952,6 +953,7 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
            out <- if (all(is.na(l))) v else stats::setNames(ifelse(is.na(l), v, l), v)
            # (a list the report did not write, taken by the variable's name: SR1546)
            if (all(open[i] %in% TRUE)) attr(out, "open") <- TRUE
+           if (all(open[i] %in% TRUE) && all(drop[i] %in% TRUE)) attr(out, "drop_empty") <- TRUE
            out
          })
 }
@@ -1036,6 +1038,7 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
   lapply(levels, function(cl) {
     out <- if (is.null(names(cl))) cl else names(cl)
     if (isTRUE(attr(cl, "open"))) attr(out, "open") <- TRUE
+    if (isTRUE(attr(cl, "drop_empty"))) attr(out, "drop_empty") <- TRUE
     out
   })
 }
@@ -1573,6 +1576,8 @@ tfl_ard_spec_hash <- function(spec, output_id, dir = ".", codelists = NULL) {
     # or open changes the ARD, SR1546)
     if (length(lv) && any(op <- vapply(lv, function(cl) isTRUE(attr(cl, "open")), NA)))
       paste("open:", paste(names(lv)[op], collapse = ", ")),
+    if (length(lv) && any(dr <- vapply(lv, function(cl) isTRUE(attr(cl, "drop_empty")), NA)))
+      paste("drop_empty:", paste(names(lv)[dr], collapse = ", ")),
     # (and their `under`, only when some value has one)
     if (length(un <- .codelist_under(codelists, output_id,
                                      .ard_read_vars(.item_attach(spec, a)))))
