@@ -27,7 +27,7 @@
     g <- tryCatch(.args_list(a$args[i]), error = function(e) NULL)
     w <- if (!is.null(g)) tryCatch(all.vars(g$worst), error = function(e) character())
     if (length(w) != 1L) next
-    levs <- tryCatch(as.character(eval(g$worst_levels, baseenv())), error = function(e) NULL)
+    levs <- tryCatch(as.character(.known_eval(g$worst_levels)), error = function(e) NULL)
     ad <- .adata_of(.adata_sheet(x), a$output_id[i])
     ds <- .n_rows_from(x, ad, a[i, ])
     df <- if (!is.na(ds)) get_df(ds)

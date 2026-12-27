@@ -278,7 +278,7 @@
     nm <- names(x) %||% rep("", length(x))
     v <- vapply(seq_along(x), function(i) {
       e <- x[[i]]
-      if (inherits(e, "formula")) paste0("\"", eval(e[[2L]], baseenv()), "\"")
+      if (inherits(e, "formula")) paste0("\"", .known_eval(e[[2L]]), "\"")
       else as.character(e)
     }, "")
     bar(ifelse(nzchar(nm) & nm != v, paste(nm, "=", v), v))
@@ -305,7 +305,7 @@
         op <- options(scipen = 100L)
         cond <- paste(deparse(e[[2L]]), collapse = " ")
         options(op)
-        cell(variable, context, row, cond, eval(e[[3L]], baseenv()))
+        cell(variable, context, row, cond, .known_eval(e[[3L]]))
       } else if (is.character(e) && length(e) == 1L) {
         cell(variable, context, row, template = e)
       } else {
