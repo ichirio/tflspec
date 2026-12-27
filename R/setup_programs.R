@@ -26,7 +26,7 @@
 
 # the company's inputs the setup programs read (the company standards'
 # tables; the ARD catalogs as tfl_ard_program() takes them)
-.setup_standard_keys <- c("about", "setup_code", "figure_settings", "figure_colors",
+.setup_standard_keys <- c("about", "setup_code", "figure_settings", "figure_colours",
                           "figure_markers", "ard_statistics", "ard_methods")
 
 # The sections of study_setup.R, each starting with a line of its own (its
@@ -181,7 +181,7 @@ tfl_builtin_standards <- function() {
 #'   `NA` or `NULL`: none.
 #' @param standards The company's inputs: a list with any of `about`,
 #'   `setup_code` (a data frame or the path of its part file,
-#'   [tfl_read_setup_code()]), `figure_settings`, `figure_colors` and
+#'   [tfl_read_setup_code()]), `figure_settings`, `figure_colours` and
 #'   `figure_markers`, the company standards' tables, and `ard_statistics` and `ard_methods`,
 #'   the ARD catalogs (as [tfl_ard_program()] takes them, a data frame or
 #'   the path of its part file: `study_setup.R`'s `tfl_stats` and
@@ -241,6 +241,9 @@ tfl_setup_program <- function(file, meta = list(), study = NULL, ard = NULL,
   if (!is.character(file) || length(file) != 1L || !file %in% names(.setup_file_names)) {
     stop(fn, ": `file` is one of ", paste(names(.setup_file_names), collapse = ", "), ".",
          call. = FALSE)
+  }
+  if (is.list(standards) && "figure_colors" %in% names(standards)) {
+    stop(fn, ": ", .fig_style_colors_text("`standards$figure_colors`", "`figure_colours`"), call. = FALSE)
   }
   if (!is.list(standards) || (length(standards) &&
       (is.null(names(standards)) || !all(names(standards) %in% .setup_standard_keys)))) {
@@ -539,7 +542,7 @@ tfl_setup_program <- function(file, meta = list(), study = NULL, ard = NULL,
     if (key %in% names(standards)) standards[[key]] else tfl_fig_style()[[part]]
   }
   style <- list(settings = pick("figure_settings", "settings"),
-                colors = pick("figure_colors", "colors"),
+                colours = pick("figure_colours", "colours"),
                 markers = pick("figure_markers", "markers"))
   code <- tfl_fig_setup_code(style, date = date)
   # after its banner (the comment lines it starts with)
