@@ -318,6 +318,8 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
     outs[names(ov)] <- ov
     bad <- setdiff(bad, names(ov))
   }
+  # (the study's series copies' R/ files: a wrong file is a row, its functions' siblings stay known, #1618)
+  rows[[length(rows) + 1L]] <- .series_fn_check_rows(study$dir)
   ids <- output_id %||% c(names(outs), bad)
   miss <- setdiff(ids, c(names(outs), bad))
   if (length(miss)) {
