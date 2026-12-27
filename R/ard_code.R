@@ -1118,6 +1118,19 @@
 }
 
 # The code lists' head of a program: a heading, a line, `cl_<variable>`
+# The code lists' lines of a program, the ones the report wrote under `head`
+# (and `note`, its lines under it), the study's own taken by a variable's name
+# -- attribute `open` -- under theirs (SR1546): listed values first
+.codelists_block <- function(levels, head, note = NULL) {
+  open <- vapply(levels, function(cl) isTRUE(attr(cl, "open")), NA)
+  c(if (any(!open)) c(head, note, .codelists_lines(levels[!open])),
+    if (any(!open) && any(open)) "",
+    if (any(open)) c("# ---- the study's code lists of these columns (spec/defaults.yml): listed values first ----",
+                     "# (a value a list lacks comes after them; tfl_check_spec() says which)",
+                     .codelists_lines(levels[open])),
+    "")
+}
+
 .codelists_head <- function(levels) {
   c("# ---- code lists: each value in its order, as it is in the data ----",
     "# (a value a list does not have stops the program: add it to the list)",
@@ -1128,11 +1141,16 @@
 # set_levels(SEX = cl_sex, ...), laid out as a step of a pipe
 # (`narrow`: a variable's expression, the list narrowed -- `cl_x[c("A")]` --
 # in place of its `cl_<variable>`)
+# (a list the report did not write, taken by the variable's name -- attribute
+# `open` -- goes in set_study_levels(): a value it lacks does not stop)
 .levels_call <- function(levels, narrow = list()) {
   args <- stats::setNames(as.list(.cl_name(names(levels))), names(levels))
   for (v in intersect(names(narrow), names(args))) args[[v]] <- narrow[[v]]
-  step <- .lay(.cl("set_levels", args), lead = 2L)
-  gsub("\n", "\n  ", step, fixed = TRUE)
+  open <- vapply(levels, function(cl) isTRUE(attr(cl, "open")), NA)
+  one <- function(fn, a) gsub("\n", "\n  ", .lay(.cl(fn, a), lead = 2L), fixed = TRUE)
+  steps <- c(if (any(!open)) one("set_levels", args[!open]),
+             if (any(open)) one("set_study_levels", args[open]))
+  paste(steps, collapse = " |>\n  ")
 }
 
 # a report's code (`code`) with the mark of the code lists' step replaced, in
@@ -1417,9 +1435,8 @@
             if (length(ob$lines)) c("", ob$lines))
   code <- .pop_identity(.pop_as_adata(code, ids))
   # (the code lists' step, with each data's lists as its filter leaves them)
-  code <- .levels_put(c(if (length(levels)) c(
-      "# ---- code lists: each value in its order ----",
-      .codelists_lines(levels), ""), code), levels)
+  code <- .levels_put(c(if (length(levels)) .codelists_block(
+      levels, "# ---- code lists: each value in its order ----"), code), levels)
   code <- .adam_narrow_put(code, x$adam_meta, c(names(levels), .levels_vars(ad_o$levels)))
   # (a data row's name is the row's, whether this part makes it or a session
   # made it before)
@@ -1704,10 +1721,9 @@
     ob1 <- c(ob_study, if (!several) ob_report(outs[1L]))
     code <- c(code,
               if (!setup) .adam_meta_block(x$adam_meta, used_ds),
-              if (length(lv1)) c(
-                "# ---- code lists: each value in its order, as it is in the ARD ----",
-                "# (a value a list does not have stops the program: add it to the list)",
-                .codelists_lines(lv1), ""),
+              if (length(lv1)) .codelists_block(
+                lv1, "# ---- code lists: each value in its order, as it is in the ARD ----",
+                "# (a value a list does not have stops the program: add it to the list)"),
               if (length(dl$data) && !setup) c("# ---- input data ----", dl$data, ""),
               if (length(ob1)) c("# ---- objects ----", ob1, ""),
               if (!several || (setup && length(dl$data))) "# ---- data ----",
