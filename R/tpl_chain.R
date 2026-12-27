@@ -311,7 +311,7 @@
 # page_small ...): a page, its cards (a study's copy of style_table
 # holds the study's, plan 23 P4), a figure's style, its name and the one
 # it extends -- no params, data or analysis rows (a layout's)
-.tpl_style_keys <- c("name", "label", "extends", "page", "content", "figure_style")
+.tpl_style_keys <- c("spec_version", "name", "label", "extends", "page", "content", "figure_style")
 
 # Does a definition as read (`y`) hold a style's keys only?
 .tpl_is_style_def <- function(y) is.list(y) && all(names(y) %in% .tpl_style_keys)
@@ -389,7 +389,7 @@
 .tpl_def_check <- function(y, stem, file, study_dir = NULL, template = NULL) {
   if (!is.null(study_dir) && !is.null(template)) {
     # (a study's copy made before this tflspec holds the old keys: copy again)
-    tryCatch(.spec_keys_raise(.spec_keys_find(y, "template", file)),
+    tryCatch(.spec_keys_raise(.spec_keys_bind(.spec_keys_find(y, "template", file), .spec_version_rows(y, file))),
              tflspec_spec_keys = function(e) {
                if (any(!is.na(e$problems$form))) {
                  e$message <- paste0(conditionMessage(e), "
@@ -399,7 +399,7 @@
                stop(e)
              })
   } else {
-    .spec_keys_raise(.spec_keys_find(y, "template", file))
+    .spec_keys_raise(.spec_keys_bind(.spec_keys_find(y, "template", file), .spec_version_rows(y, file)))
   }
   .spec_keys_raise(.page_key_problems(y[["page"]], file))
   nm <- y[["name"]]

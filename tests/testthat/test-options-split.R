@@ -53,7 +53,7 @@ test_that("options.yml `options:` is read; the setup writes it, after the font a
   f <- tempfile(fileext = ".yml")
   on.exit(unlink(f), add = TRUE)
   tfl_write_study_part(st, "options", f)
-  expect_identical(names(yaml::read_yaml(f)), c("rounding", "options"))
+  expect_identical(names(yaml::read_yaml(f)), c("spec_version", "rounding", "options"))
   expect_identical(yaml::read_yaml(f)$options$rtfreporter.png_device, "ragg")
   # no file, none
   expect_identical(tfl_read_study_spec(os_dir())$options$options, list())

@@ -55,19 +55,19 @@
     # spec/defaults.yml: the whole study's things; its page and content
     # defaults are the study's copy of the series (plan 23, P4), its ARD
     # statistics the part file ard_statistics.yml (T1 2a)
-    part("defaults", c("codelists", "adam_meta", "figure_style")),
+    part("defaults", c("spec_version", "codelists", "adam_meta", "figure_style")),
     # spec/options.yml (review doc section 3): the study's rounding, the
     # company's tokens and the options that are not a look (plan 21.12)
-    part("options", c("rounding", "tokens", "options")),
+    part("options", c("spec_version", "rounding", "tokens", "options")),
     # a template definition (R/tpl_chain.R; plan 21): it extends its style
     # (`style:` an old form); its kinds come from its blocks and cards
     # (inst/spec/kinds.yml), `kind:` an old form; `ai: false` keeps it out of
     # the AI's candidates (a sample: tflspec 1-5-8, SR1198)
-    part("template", c("name", "label", "ai", "extends", "params", "groups", "derive", "check", "data",
+    part("template", c("spec_version", "name", "label", "ai", "extends", "params", "groups", "derive", "check", "data",
                        "analysis", "content", "page", "figure_style")),
     # spec/data.yml (the data catalog: its sheets' columns, `id` for the
     # sets' own id) and a series' series.yml: closed lists (SR0004)
-    part("data_yml", c("datasets", "populations", "records", "objects", "groups")),
+    part("data_yml", c("spec_version", "datasets", "populations", "records", "objects", "groups")),
     part("data_datasets", c("dataset", "level", "path", "derive")),
     part("data_populations", c("id", "dataset", "where", "derive", "label")),
     part("data_records", c("id", "dataset", "where", "label", "any_label")),
@@ -201,6 +201,23 @@
              more = rep_len(more, n), takes = rep_len(takes, n), stringsAsFactors = FALSE)
 }
 
+# A definition's, options.yml's or data.yml's `spec_version` (SR0011): none is allowed (the
+# file is read as of the current form); one is checked by the one rule every file has
+# (.spec_version_check): a number, not below the first form, not above this tflspec's.
+.spec_version_rows <- function(x, file) {
+  if (!is.list(x) || is.null(names(x)) || !"spec_version" %in% names(x)) return(.spec_keys_rows())
+  chk <- .spec_version_check(x[["spec_version"]])
+  txt <- switch(chk$state,
+    bad = "is not one number: write `spec_version: %d` at the top.",
+    old = sprintf("is %d, below the form this tflspec reads: write `spec_version: %d` (an old form the file has is said then).",
+                  chk$n, .spec_version),
+    new = sprintf("is %d; this tflspec reads up to %d. Update tflspec.", chk$n, .spec_version),
+    NULL)
+  if (is.null(txt)) return(.spec_keys_rows())
+  if (chk$state == "bad") txt <- sprintf(txt, .spec_version)
+  .spec_keys_rows(file, "spec_version", "version", txt)
+}
+
 # Keys still read but no longer written, by part: never in the list of the
 # keys a map takes (a draft is told the form to write).  None now.
 .spec_keys_unlisted <- list()
@@ -317,8 +334,9 @@
     more <- vapply(q$more, function(m) if (nzchar(m)) {
       paste0("\n", paste0("      ", strsplit(m, "\n", fixed = TRUE)[[1L]], collapse = "\n"))
     } else "", "")
-    c(sprintf("%s: %s it does not take:", f,
-              if (nrow(q) == 1L) "a key" else sprintf("%d keys", nrow(q))),
+    c(if (all(q$kind %in% "version")) sprintf("%s: its spec_version does not read:", f) else
+        sprintf("%s: %s it does not take:", f,
+                if (nrow(q) == 1L) "a key" else sprintf("%d keys", nrow(q))),
       sprintf("  - `%s`: %s%s", q$key, q$text, more),
       if (length(takes)) paste0("  ", takes),
       # (a file written by a newer tflspec: its keys may be this one's to come)
@@ -464,7 +482,7 @@
 # .spec_keys_rows() naming the copied series' file that holds it now
 .defaults_yml_key_problems <- function(y, file = "spec/defaults.yml") {
   if (!is.list(y) || is.null(names(y))) return(.spec_keys_rows())
-  .spec_keys_find(y, "defaults", file)
+  .spec_keys_bind(.spec_keys_find(y, "defaults", file), .spec_version_rows(y, file))
 }
 
 # `y` (spec/defaults.yml read as a list) without the keys of the problems
@@ -752,7 +770,7 @@
 # (.series_styles_read()), not a key problem.
 .data_yml_key_problems <- function(y, file = "spec/data.yml") {
   if (!is.list(y) || is.null(names(y))) return(.spec_keys_rows())
-  p <- .spec_keys_find(y, "data_yml", file)
+  p <- .spec_keys_bind(.spec_keys_find(y, "data_yml", file), .spec_version_rows(y, file))
   rows <- function(part, top, row_part = part) {
     x <- y[[top]]
     if (!is.list(x) || !is.null(names(x))) return(.spec_keys_rows())
@@ -805,7 +823,7 @@
 # A series.yml (`y`, read as a list) and the keys it does not take
 .series_yml_key_problems <- function(y, file = "series.yml") {
   if (!is.list(y) || is.null(names(y))) return(.spec_keys_rows())
-  .spec_keys_find(y, "series_yml", file)
+  .spec_keys_bind(.spec_keys_find(y, "series_yml", file), .spec_version_rows(y, file))
 }
 
 # The arguments a `page:` call (`rtf_page: {...}`) takes: the schema's, with
@@ -841,6 +859,10 @@
       p$text[i] <- sprintf(paste0("`%s` is a code list (rows of value / label), not a key of `page:`: ",
                                   "put it under `codelists:` (`codelists: {%s: [...]}`)."), k, k)
     }
+  }
+  if ("book_page" %in% names(pg) && !(is.logical(pg$book_page) && length(pg$book_page) == 1L && !is.na(pg$book_page))) {
+    p <- .spec_keys_bind(p, .spec_keys_rows(file, paste(c(path, "book_page"), collapse = ": "), "value",
+                                            "is true or false: `false` takes the book page's line out of the page."))
   }
   for (fn in intersect(.page_call_fns(), names(pg))) {
     if (.is_map(pg[[fn]])) {
