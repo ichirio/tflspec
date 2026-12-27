@@ -1,6 +1,6 @@
 test_that("the built-in style carries the sample programs' values", {
   s <- tfl_fig_style()
-  expect_named(s, c("settings", "colors", "markers"))
+  expect_named(s, c("settings", "colours", "markers"))
   expect_equal(tflspec:::.fs_get("censor_size", "km"), "3")
   expect_equal(tflspec:::.fs_get("bar_width", "waterfall"), "0.8")
   expect_equal(tflspec:::.fs_get("theme", "swimmer"), "L_axis")
