@@ -463,6 +463,10 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   for (it in an_rows) {
     items <- c(items, .tr_item(it, env, template))
   }
+  # (an analysis the report wrote out whole -- a screen writes the resolved
+  # rows into the report -- stands in the place of the template's analysis of
+  # the same id, when they are the same but for the label, #1614)
+  if (length(own_an)) items <- .items_written_out(items)
   # a denominator that is an item (BIGN, canon 23a41ff): that item's data
   ids <- vapply(items, function(a) a$id %||% NA_character_, "")
   for (i in seq_along(items)) {
@@ -1997,4 +2001,26 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
     if (all(keep)) out[[k]] <- v else if (any(keep)) out[[k]] <- w[keep]
   }
   if (length(out)) out
+}
+
+# Items of one id twice, the later the report's written-out copy of the
+# template's: the later takes the earlier's place when every key but `label`
+# is the same (the id is then one analysis, with the report's label); any
+# other pair stays as it is, the repeated id said later as before
+.items_written_out <- function(items) {
+  ids <- vapply(items, function(a) as.character(a$id %||% NA_character_)[1L], "")
+  drop <- integer()
+  for (i in which(!is.na(ids) & duplicated(ids))) {
+    j <- match(ids[i], ids)
+    if (j %in% drop || !is.list(items[[i]]) || !is.list(items[[j]])) next
+    a <- items[[j]]
+    b <- items[[i]]
+    a$label <- NULL
+    b$label <- NULL
+    if (identical(a[order(names(a))], b[order(names(b))])) {
+      items[[j]] <- items[[i]]
+      drop <- c(drop, i)
+    }
+  }
+  if (length(drop)) items[-drop] else items
 }
