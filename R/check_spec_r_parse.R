@@ -203,7 +203,9 @@
         out[[length(out) + 1L]] <- list(at = c(at, key, fs[j]), text = as.character(unclass(v)),
                                         kinds = unname(.r_ard_kinds[fs[j]]),
                                         tagged = inherits(v, "tfl_r"))
-      } else if (strict && fs[j] %in% names(.r_ard_kinds) && (is.character(v) || is.list(v))) {
+      } else if (strict && fs[j] %in% names(.r_ard_kinds) && (is.character(v) || (is.list(v) && !identical(fs[j], "levels")))) {
+        # (a `levels:` written as a list or a map is values -- `[Week 1, Week 2]`, `{M: 男性}` --
+        # which the program quotes; only its text form is R)
         # (a list of strings in a field of R: the program pastes each)
         for (t in .r_exprs_texts(v)) {
           out[[length(out) + 1L]] <- list(at = c(at, key, fs[j]), text = t,
