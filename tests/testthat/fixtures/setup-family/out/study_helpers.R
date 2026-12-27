@@ -228,6 +228,28 @@ one_record_each <- function(data, param_var = "PARAMCD", key = "USUBJID") {
                as.character(pairs[[key]][1L]), as.character(pairs[[param_var]][1L])), call. = FALSE)
 }
 
+# One record with a value for each row and column of a listing: the data as it is, or an
+# error that says how many subjects have more, in which columns, and what to write (the
+# listing shows an equal value once, its summary would count each record).  `row`: the
+# variables of the row's text, `by`: the page's.  No subject is named.
+#   rec |> one_value_each("AVAL", "PARAMCD", by = c("PARCAT1", "TRT01A"))
+one_value_each <- function(data, value, across, by = NULL, row = NULL, id = "USUBJID") {
+  d <- as.data.frame(data)[c(value, intersect(unique(c(id, row, by, across)), names(data)))]
+  d <- d[!is.na(d[[value]]), , drop = FALSE]
+  more <- duplicated(d[-1L])
+  if (!any(more)) return(data)
+  who <- tapply(as.character(d[[id]])[more], as.character(d[[across]])[more], function(x) length(unique(x)))
+  who <- sort(who, decreasing = TRUE)
+  subjects <- function(n) paste(n, if (n == 1L) "subject" else "subjects")
+  n <- length(unique(d[[id]][more]))
+  stop(sprintf(paste0("%s %s more than one record with a value in one column of %s (%s%s).  The listing shows an equal value ",
+                      "once and its summary would count each record: give a condition in `where` that picks one, for example ",
+                      "ANL01FL == \"Y\"."),
+               subjects(n), if (n == 1L) "has" else "have", across,
+               paste0(names(who)[seq_len(min(3L, length(who)))], ": ", vapply(who[seq_len(min(3L, length(who)))], subjects, ""), collapse = ", "),
+               if (length(who) > 3L) sprintf(", and %d more columns", length(who) - 3L) else ""), call. = FALSE)
+}
+
 # The reference range categories of a shift table: Low, Normal and High, in
 # this order, also with nobody in them.  A column with the study's or the
 # report's code list (set_levels()) has that list alone, its codes in its
