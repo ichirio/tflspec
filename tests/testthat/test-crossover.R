@@ -333,6 +333,8 @@ test_that("SR1521: f_rate_plot, a figure of risk differences, stops; two groups 
   one <- s[!duplicated(s$USUBJID), ]
   expect_identical(names(cnt(one)), names(cards::ard_tabulate_value(one, by = G, variables = AT, value = list(AT = TRUE))))
   expect_false("tfl_apart" %in% names(hier(one)))
+  # ... and its difference says nothing of a column that is not there
+  expect_no_warning(e$ard_risk_diff_each(cnt(one), "Placebo"))
 })
 
 test_that("SR1522: a difference of adjusted means without the subject in the model stops and names the way that has it", {
