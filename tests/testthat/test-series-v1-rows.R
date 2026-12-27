@@ -152,13 +152,13 @@ test_that("SR0721 SR0722 SR0723 SR0724 SR0727 style_figure: the three tables of 
   expect_null(s$extends)
   expect_null(s$page)
   expect_null(s$params)
-  expect_setequal(names(s$figure_style), c("settings", "colors", "markers"))
+  expect_setequal(names(s$figure_style), c("settings", "colours", "markers"))
   st <- s$figure_style$settings
   expect_true(all(c("key", "value", "note") %in% unique(unlist(lapply(st, names)))))
   ty <- unique(unlist(lapply(st, `[[`, "type")))
   # (a row of one kind of figure carries its type; the file also has box, forest and trend rows)
   expect_true(all(c("km", "waterfall", "swimmer") %in% ty))
-  expect_true(all(vapply(s$figure_style$colors, function(r) "colour" %in% names(r), NA)))
+  expect_true(all(vapply(s$figure_style$colours, function(r) "colour" %in% names(r), NA)))
 })
 
 test_that("SR0729 a figure report names a page style and style_figure: the page of the first, the figure style of the second", {

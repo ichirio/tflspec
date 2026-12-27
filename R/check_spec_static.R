@@ -344,3 +344,151 @@
   }
   do.call(rbind, out)
 }
+
+# plan_cells() keys that name nothing (spec 9-1-1-11, SR1526; `contnuous:`): rtfreporter
+# matches a key to an analysis variable, a stat group, an ARD context, a kind
+# (`continuous`, `categorical`) or `default`; a key that is none matches nothing, so its
+# cells are not made and no message says so (the run goes on; the whole
+# continuous block was gone from the RTF).  An error here, with the near name.
+# Where the names cannot be known -- the data steps are R, the data is a dataset or code, an
+# analysis is code, a card is the study's own function -- a warning.  No data
+# is needed: the names the report writes (every name and word of its
+# analyses, data rows, data and the other cards) are the names it knows.
+.cell_key_fixed <- c("default", "continuous", "categorical")
+# the verbs whose `...` takes cell templates by name: the schema's dots that take `cell_rows()`
+# (plan_cells), not a branch on the verb's name (F12)
+.cell_fns <- function() names(Filter(function(s) grepl("call<cell_rows>", s$dots$type %||% "", fixed = TRUE), tfl_schema()))
+# the contexts the ARD may name (cards' contexts, rtfreporter's table, and the methods' names)
+.cell_key_contexts <- function() {
+  c("attributes", "categorical", "continuous", "dichotomous", "hierarchical", "missing", "total_n",
+    "tabulate", "summary", "risk_diff", "survival", "stat_groups",
+    tryCatch(as.character(tfl_ard_methods()$method), error = function(e) character()))
+}
+# every name and word a piece of a report writes
+.cell_vocab <- function(x) {
+  out <- character()
+  walk <- function(v) {
+    if (inherits(v, "tfl_unset")) return(invisible())
+    if (is.list(v)) {
+      out <<- c(out, names(v))
+      for (e in v) walk(e)
+    } else if (is.character(v)) {
+      out <<- c(out, unlist(strsplit(v, "[^A-Za-z0-9_.]+")))
+    }
+    invisible()
+  }
+  walk(x)
+  unique(out[nzchar(out)])
+}
+# the plan_cells() items of `content` (a part's too): list(item, own: names the part brings)
+.cell_items <- function(content, part_fn = .spec_part$fn) {
+  out <- list()
+  for (it in if (is.list(content) && !inherits(content, "tfl_r")) content) {
+    if (!is.list(it)) next
+    if (isTRUE(it$fn %in% .cell_fns())) out[[length(out) + 1L]] <- list(it = it, part = NULL)
+    if (identical(it$fn, part_fn) && is.list(it$args$content)) {
+      for (q in .cell_items(it$args$content, part_fn)) {
+        out[[length(out) + 1L]] <- list(it = q$it, part = it)
+      }
+    }
+  }
+  out
+}
+# the rows of one plan_cells() item: `keys` its names, `vocab` what the report knows,
+# `unknown` why the names cannot be known (NULL: they can)
+.cell_key_rows_of <- function(keys, vocab, unknown, id, where) {
+  keys <- setdiff(keys, c("", "stats", "value", "na", "notes", .cell_key_fixed))
+  keys <- keys[!grepl("[{]", keys)]
+  known <- unique(c(.cell_key_fixed, vocab, .cell_key_contexts()))
+  bad <- setdiff(keys, known)
+  if (!length(bad)) return(NULL)
+  rows <- lapply(bad, function(k) {
+    near <- .near_name(k, c(.cell_key_fixed, vocab))
+    .check_rows(output_id = id, part = "content", item = sprintf("plan_cells(%s)", k),
+                level = if (is.null(unknown)) "error" else "warning",
+                message = paste0(
+                  sprintf("%s names `%s`: that is none of an analysis variable, a stat group, an ARD context, a kind (%s) or `default`%s, so it matches nothing and its cells are not made; the run goes on and says nothing.",
+                          where, k, paste0("`", setdiff(.cell_key_fixed, "default"), "`", collapse = ", "),
+                          if (is.null(unknown)) " of this report" else ""),
+                  if (!is.na(near)) sprintf(" Did you mean `%s`?", near) else "",
+                  if (!is.null(unknown)) paste0(" (A warning: ", unknown, ", so the names cannot be known here.)") else ""))
+  })
+  do.call(rbind, rows)
+}
+.check_cell_key_rows <- function(ro, id) {
+  if (!identical(ro$kind %||% "table", "table") || !is.list(ro$content) || inherits(ro$content, "tfl_r")) return(NULL)
+  items <- .cell_items(ro$content)
+  if (!length(items)) return(NULL)
+  an <- ro$ard$analyses
+  unknown <- NULL
+  if (!identical((if (is.list(ro$data)) ro$data$source) %||% "ard", "ard")) {
+    unknown <- "the report's data is a dataset or its own code"
+  } else if (length(tryCatch(.content_r_steps(ro), error = function(e) "x"))) {
+    unknown <- "the report reworks its data with R"
+  } else if (inherits(an, "tfl_r") || (length(an) && any(vapply(an, function(a)
+      !is.list(a) || identical(a$method, "custom") || !is.null(a$code), NA)))) {
+    unknown <- "an analysis is code"
+  } else if (!length(an) && !length(.data_rows(ro))) {
+    unknown <- "the report's analyses are not in the file"
+  } else {
+    own <- setdiff(unique(vapply(ro$content, function(i) as.character(i$fn %||% ""), "")), "")
+    if (any(!own %in% names(tfl_schema()))) unknown <- "a card is the study's own function"
+  }
+  strip <- function(content) {
+    content <- Filter(function(i) !(is.list(i) && isTRUE(i$fn %in% .cell_fns())), content)
+    lapply(content, function(i) {
+      if (is.list(i) && identical(i$fn, .spec_part$fn) && is.list(i$args$content)) i$args$content <- strip(i$args$content)
+      i
+    })
+  }
+  others <- strip(ro$content)
+  vocab <- .cell_vocab(list(ro$ard, .data_rows(ro), ro$data, others))
+  out <- lapply(items, function(z) {
+    pv <- if (!is.null(z$part)) .cell_vocab(list(z$part$args$data, z$part$args$name)) else character()
+    pu <- unknown %||% if (!is.null(z$part) && !identical((z$part$args$data$source %||% "ard"), "ard"))
+      "the part's data is a dataset or its own code"
+    .cell_key_rows_of(names(z$it$args), c(vocab, pv), pu, id, "plan_cells()")
+  })
+  do.call(rbind, out)
+}
+
+# A template's own plan_cells() keys (the template as written: its params' names
+# and defaults, derive, analysis, data and the other cards are what it knows;
+# a key with a `{param}` is the user's)
+.check_cell_key_template_rows <- function(y, file) {
+  if (!is.list(y) || !is.list(y$content)) return(NULL)
+  cf <- .cell_fns()
+  has <- function(i) is.list(i) && any(names(i) %in% cf)
+  cells_of <- function(i) i[[intersect(names(i), cf)[1L]]]
+  walk <- function(content) {
+    out <- list()
+    for (it in content) {
+      if (!is.list(it)) next
+      if (has(it) && is.list(cells_of(it))) out[[length(out) + 1L]] <- names(cells_of(it))
+      pa <- it[[.spec_part$fn]]
+      if (is.list(pa) && is.list(pa$content)) out <- c(out, walk(pa$content))
+    }
+    out
+  }
+  keysets <- walk(y$content)
+  if (!length(keysets)) return(NULL)
+  strip <- function(content) {
+    content <- Filter(function(i) !has(i), content)
+    lapply(content, function(i) {
+      pa <- if (is.list(i)) i[[.spec_part$fn]]
+      if (is.list(pa) && is.list(pa$content)) i[[.spec_part$fn]]$content <- strip(pa$content)
+      i
+    })
+  }
+  others <- strip(y$content)
+  vocab <- .cell_vocab(list(y[setdiff(names(y), "content")], others))
+  unknown <- if (!is.null(y$data$steps) || identical(y$data$source, "code") || !is.null(y$analysis$code)) {
+    "the template reworks its data with R"
+  }
+  rows <- lapply(keysets, function(k) .cell_key_rows_of(k, vocab, unknown, NA_character_, "plan_cells()"))
+  r <- do.call(rbind, rows)
+  if (is.null(r)) return(NULL)
+  r$part <- "file"
+  r$item <- paste0(basename(file), ": ", r$item)
+  r
+}
