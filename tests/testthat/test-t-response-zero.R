@@ -112,18 +112,19 @@ test_that("SR1550: a category in another spelling stops, naming both", {
   skip_if_not_installed("haven")
   # Pr, SD, PD
   e <- rz_stop(rz_study(rz_map(CR = "SD", PR = "Pr", NE = "PD")), rz_all)
-  expect_match(e, "`responders`: CR, PR is not a value of AVALC, but the data have Pr (PR): a category spelled another way.", fixed = TRUE)
+  expect_match(e, "`responders`: CR, PR is not a value of AVALC, but the data have \"Pr\" (PR): a category spelled another way.", fixed = TRUE)
   expect_match(e, "write the value as the data have it in `responders`", fixed = TRUE)
+  expect_match(e, "Its values are \"PD\", \"Pr\", \"SD\".", fixed = TRUE)
   # a blank in front
-  expect_match(rz_stop(rz_study(rz_map(CR = "SD", PR = " PR", NE = "PD")), rz_all), "but the data have  PR (PR)", fixed = TRUE)
+  expect_match(rz_stop(rz_study(rz_map(CR = "SD", PR = " PR", NE = "PD")), rz_all), "but the data have \" PR\" (PR)", fixed = TRUE)
   # the long name, with SD
   expect_match(rz_stop(rz_study(rz_map(CR = "SD", PR = "Partial Response", PD = "SD", NE = "SD")), rz_all),
-               "but the data have Partial Response (PR)", fixed = TRUE)
+               "but the data have \"Partial Response\" (PR)", fixed = TRUE)
   # the long name of a category that is no responder
   expect_match(rz_stop(rz_study(rz_map(SD = "Stable Disease", CR = "PD", PR = "PD", NE = "PD")), rz_all),
-               "but the data have Stable Disease (SD)", fixed = TRUE)
+               "but the data have \"Stable Disease\" (SD)", fixed = TRUE)
   # CR and SD, no PR, but Pr
-  expect_match(rz_stop(rz_study(rz_map(PR = "Pr", PD = "SD", NE = "SD")), rz_all), "PR is not a value of AVALC, but the data have Pr (PR)", fixed = TRUE)
+  expect_match(rz_stop(rz_study(rz_map(PR = "Pr", PD = "SD", NE = "SD")), rz_all), "PR is not a value of AVALC, but the data have \"Pr\" (PR)", fixed = TRUE)
   # the report's own responders: the value as written counts them
   d <- rz_study(rz_map(CR = "SD", PR = "Pr", NE = "PD"))
   expect_match(rz_run(d, rz_all, "responders: [Pr]")["Responders, n (%)", "Drug X"], "^[1-9]")
