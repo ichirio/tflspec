@@ -1670,15 +1670,19 @@ tfl_check_one_record <- function(data, what = "the parameter", id = "USUBJID") {
 # The data as they are when every one of `values` is a value of the variable `var` (a
 # level of its code list, or in the data), else a stop that names the ones there are: a
 # typing mistake (`responders: [CR, Pr]`) would count nobody without a word.  `arg`: the
-# report's argument the values come from.
-#   resp_sub |> tfl_check_values("AVALC", c("CR", "PR"), arg = "responders")
+# report's argument the values come from.  `zero`: the values of a known scale; one of
+# them that nobody has counts 0, no stop, when the data have another of the scale (in a
+# small study nobody may have a CR).
+#   resp_sub |> tfl_check_values("AVALC", c("CR", "PR"), arg = "responders",
+#                                zero = c("CR", "PR", "SD", "PD", "NE"))
 # adds-no-column: a step that keeps every column and adds none (the data check reads this)
-tfl_check_values <- function(data, var, values, arg = "values") {
+tfl_check_values <- function(data, var, values, arg = "values", zero = character()) {
   x <- data[[var]]
   known <- if (is.factor(x)) levels(x) else sort(unique(x[!is.na(x) & nzchar(x)]))
   # (no value at all: no record, the table prints its sentence)
   if (!length(known) && all(is.na(x) | !nzchar(as.character(x)))) return(data)
   bad <- setdiff(values, known)
+  if (any(zero %in% as.character(x))) bad <- setdiff(bad, zero)
   if (length(bad)) {
     stop(sprintf(paste0("`%s`: %s is not a value of %s; its values are %s. A value no subject has is named ",
                         "in the report's code list (codelists: %s)."),
