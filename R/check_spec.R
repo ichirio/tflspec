@@ -72,7 +72,10 @@
 #' map, that reads a variable the data lack, with the nearest name there is; said only where the
 #' columns are known (no `code`, `then` or `keep` step on the way, nothing outside the data like
 #' `x$y` or `pkg::f`); and a `note` (rule `"K38"`) for a blank asked for (`~`) of a variable that
-#' has none in the data.  The packages' installed versions come with it, as an attribute.  A GUI's check button and the AI's run call it.
+#' has none in the data.  A report that gives a value to a condition argument of its template
+#' (`where`, `subject_where`, every `input: condition`) and does not read a variable the template's
+#' own default condition reads gets a `warning` (`part` `"template"`, rule `"K39"`) that shows the
+#' default no longer applied (`TRTEMFL == "Y"`); the replacing itself stays.  The packages' installed versions come with it, as an attribute.  A GUI's check button and the AI's run call it.
 #'
 #' A table's column header N: a header text with `{n}` (and no `values` of
 #' its own) takes each column's N from the report's `BIGN` analysis.  A
@@ -641,6 +644,8 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
   rows[[length(rows) + 1L]] <- .check_where_values_rows(study, adam, setdiff(ids, bad), outs, get_df = get_df)
   # (and a condition's variable the data lack, a blank asked for where the data have none, R/check_spec_where_columns.R)
   rows[[length(rows) + 1L]] <- .check_where_columns_rows(study, adam, setdiff(ids, bad), outs, get_df = get_df)
+  # (and a template's default condition a report's own value replaces and no longer reads, R/check_spec_where_dropped.R)
+  rows[[length(rows) + 1L]] <- .check_where_dropped_rows(study, setdiff(ids, bad), outs)
   out <- do.call(rbind, rows)
   out <- out[is.na(out$output_id) | out$output_id %in% ids, , drop = FALSE]
   if (isTRUE(build) && !is.null(study$dir)) {

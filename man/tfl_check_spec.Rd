@@ -178,7 +178,10 @@ known.  With \code{adam}, an \code{error} (\code{part} \code{"ard"}, rule \code{
 map, that reads a variable the data lack, with the nearest name there is; said only where the
 columns are known (no \code{code}, \code{then} or \code{keep} step on the way, nothing outside the data like
 \code{x$y} or \code{pkg::f}); and a \code{note} (rule \code{"K38"}) for a blank asked for (\code{~}) of a variable that
-has none in the data.  The packages' installed versions come with it, as an attribute.  A GUI's check button and the AI's run call it.
+has none in the data.  A report that gives a value to a condition argument of its template
+(\code{where}, \code{subject_where}, every \code{input: condition}) and does not read a variable the template's
+own default condition reads gets a \code{warning} (\code{part} \code{"template"}, rule \code{"K39"}) that shows the
+default no longer applied (\code{TRTEMFL == "Y"}); the replacing itself stays.  The packages' installed versions come with it, as an attribute.  A GUI's check button and the AI's run call it.
 
 A table's column header N: a header text with \code{{n}} (and no \code{values} of
 its own) takes each column's N from the report's \code{BIGN} analysis.  A
