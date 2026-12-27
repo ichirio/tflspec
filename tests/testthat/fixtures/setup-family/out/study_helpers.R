@@ -2555,7 +2555,7 @@ ard_risk_diff <- function(ard, ref_group, compare = NULL, method = "newcombe", c
     d <- d[arm %in% arms, , drop = FALSE]
     arm <- arm[arm %in% arms]
     # (a subject of both arms, .mark_apart(): the interval takes them as different ones)
-    both <- Reduce(intersect, lapply(arms, function(a) unique(unlist(d$tfl_apart[arm == a]))))
+    both <- Reduce(intersect, lapply(arms, function(a) unique(unlist(d[["tfl_apart"]][arm == a]))))
     both <- unique(sub("^.*\r", "", both[startsWith(as.character(both), paste0(byname[1L], "\r"))]))
     if (length(both)) {
       .stop_apart("The risk difference", byname[1L], both, "interval would be wrong",
