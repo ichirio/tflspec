@@ -19,7 +19,10 @@
   "median", "sd", "var", "quantile", "min", "max", "length", "rev", "sort", "unique", "seq_len", "seq_along", "rep",
   "ifelse", "any", "all", "which", "nlevels", "levels", "factor", "is.numeric", "is.character",
   "xor", "any", "range", "pmin", "pmax", "setdiff", "union", "intersect", "match", "rank", "order",
-  "cumsum", "diff", "table", "names", "seq", "numeric", "character", "logical")
+  "cumsum", "diff", "table", "names", "seq", "numeric", "character", "logical",
+  "as.Date", "sprintf", "format", "is.null", "nzchar", "duplicated", "{", "$")
+# values a condition may name besides the data's columns
+.known_values <- list(T = TRUE, F = FALSE, pi = pi, LETTERS = LETTERS, letters = letters)
 .known_pkg_fns <- list(
   base = .known_fns,
   stats = c("median", "sd", "var", "quantile"),
@@ -44,6 +47,18 @@
 
 .known_memo <- new.env(parent = emptyenv())
 
+.known_plain_data <- function(data) {
+  if (!is.data.frame(data) && !is.list(data)) return(data)
+  out <- lapply(data, function(x) {
+    if (is.object(x) && !inherits(x, c("Date", "factor"))) {
+      x <- tryCatch(as.vector(unclass(x)), error = function(e) NA)
+    }
+    x
+  })
+  tryCatch(as.data.frame(out, stringsAsFactors = FALSE, check.names = FALSE, optional = TRUE),
+           error = function(e) out)
+}
+
 # the environment the condition runs in: the known functions, parent empty
 .known_env <- function() {
   env <- .known_memo$env
@@ -54,6 +69,7 @@
       assign(f, fn, envir = env)
     }
     assign("::", get("::", envir = baseenv()), envir = env)
+    for (v in names(.known_values)) assign(v, .known_values[[v]], envir = env)
     .known_memo$env <- env
   }
   env
@@ -67,6 +83,9 @@
     return(NULL)
   }
   env <- .known_env()
+  # (the columns as their base type, a Date or a factor as it is: a method of the
+  # global environment for another class is not reached through sort(), %in% ...)
+  if (!is.null(data)) data <- .known_plain_data(data)
   tryCatch(if (is.null(data)) eval(e, env) else eval(e, data, env), error = function(err) NULL)
 }
 

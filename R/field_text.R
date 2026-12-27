@@ -58,17 +58,17 @@
   analysis_data = c(output_id = "id", data_id = "name", from = "name", population_id = "name",
                     subjects_in = "words", where = "r", add = "r", derive = "r", arrange = "r",
                     keep = "names", distinct = "names", code = "r", then = "r",
-                    subjects_by = "names", join = "words", levels = "words", new_id = "id"),
+                    subjects_by = "names", join = "words", levels = "r", new_id = "id"),
   analyses = c(output_id = "id", analysis_id = "id", parent = "id", label = "text", method = "fn",
                data = "name", dataset = "name", records = "name", population_id = "name",
                where = "r", by = "names", overall = "words", strata = "names", groups = "names",
                variables = "names", optional = "words", statistics = "words", denominator = "words",
                formats = "words", args = "r", post = "r", code = "r", purpose = "text",
-               reason = "text", type = "words", params = "r", derive = "r", levels = "words",
+               reason = "text", type = "words", params = "r", derive = "r", levels = "r",
                missing_row = "words", missing_label = "text", analysis_per = "words",
                name = "id", from = "name", missing_under = "words"),
   conditions = c(output_id = "id", analysis_id = "id", row = "words"),
-  ards = c(output_id = "id", analysis_id = "id", row = "words", by = "words"))
+  ards = c(output_id = "id", analysis_id = "id", row = "words", by = "names"))
 
 # The problems of the fields of an ARD definition's sheets whose text must be
 # a name: one row each, with the sheet, the row and what may stand there.
@@ -77,7 +77,7 @@
 .ard_field_problems <- function(x) {
   out <- list(.spec_problems_empty())
   # (the words a name column also takes)
-  extra <- list(analyses = list(by = "(none)"))
+  extra <- list(analyses = list(by = "(none)"), ards = list(by = "(none)"))
   for (sheet in names(.ard_field_kinds)) {
     d <- x[[sheet]]
     if (!is.data.frame(d) || !nrow(d)) next

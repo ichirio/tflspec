@@ -157,7 +157,7 @@ test_that("a function registered with the study is looked up by its bare name, a
   expect_null(.fn_lookup("file.create(\"x\")"))
 })
 
-test_that("every param of every shipped template is seen by tfl_spec_r_exprs(), by its declared kind", {
+test_that("every param of every shipped template, with those of what it extends, is seen by its declared kind; a map's names too", {
   skip_on_cran()
   root <- withr::local_tempdir()
   d <- ep_study(root)
@@ -165,32 +165,33 @@ test_that("every param of every shipped template is seen by tfl_spec_r_exprs(), 
   payload <- "file.create(\"TRACE_every_param\")"
   n <- 0L
   for (nm in names(ep_reports)) {
-    tf <- file.path(d, "spec", "series", "tflspec_v1", "templates", paste0(nm, ".yml"))
-    if (!file.exists(tf)) tf <- system.file("series", "tflspec_v1", "templates", paste0(nm, ".yml"), package = "tflspec")
-    if (!file.exists(tf)) next
-    ps <- yaml::read_yaml(tf)$params
+    ps <- tryCatch(.tpl_def(paste0("tflspec_v1/", nm), d)$params, error = function(e) NULL)
+    if (is.null(ps)) next
     base <- readLines(file.path(d, "spec", "outputs", paste0("X-", nm, ".yml")), encoding = "UTF-8")
     for (p in names(ps)) {
       ty <- if (is.list(ps[[p]])) ps[[p]]$type
       ty <- if (is.character(ty) && length(ty) == 1L) ty else ""
-      y <- base
-      at <- grep(sprintf("^  %s:", p), y)
-      if (length(at)) y <- y[-at]
-      i <- grep("^template:", y)
-      y <- append(y, sprintf("  %s: '%s'", p, payload), after = i + 1L)
-      f <- file.path(root, "one.yml")
-      writeLines(y, f, useBytes = TRUE)
-      r <- suppressMessages(suppressWarnings(tfl_spec_r_exprs(f, study = st)))
-      hit <- r[grepl("file.create", r$text, fixed = TRUE) | grepl("file.create", r$error, fixed = TRUE), ]
       scalar_kind <- ty %in% c("number", "integer", "logical", "boolean") || grepl("^enum\\[[^]]*\\]$", ty)
-      info <- paste(nm, p, ty)
-      if (scalar_kind) {
-        expect_true(any(hit$kind == "param"), info = info)
-      } else {
-        expect_true(any(hit$kind %in% c("field", "r", "column", "figure", "param", "plain", "unreadable")) ||
-                      any(r$kind == "unreadable"), info = info)
+      forms <- c(sprintf("  %s: '%s'", p, payload),
+                 if (grepl("^map", ty)) sprintf("  %s: {'%s': x}", p, payload))
+      for (line in forms) {
+        y <- base
+        at <- grep(sprintf("^  %s:", p), y)
+        if (length(at)) y <- y[-at]
+        i <- grep("^template:", y)
+        y <- append(y, line, after = i + 1L)
+        f <- file.path(root, "one.yml")
+        writeLines(y, f, useBytes = TRUE)
+        r <- suppressMessages(suppressWarnings(tfl_spec_r_exprs(f, study = st)))
+        hit <- r[grepl("file.create", r$text, fixed = TRUE) | grepl("file.create", r$error, fixed = TRUE), ]
+        info <- paste(nm, p, ty, line)
+        if (scalar_kind && !grepl("^map", ty)) {
+          expect_true(any(hit$kind == "param"), info = info)
+        } else {
+          expect_true(nrow(hit) > 0L || any(r$kind == "unreadable"), info = info)
+        }
+        n <- n + 1L
       }
-      n <- n + 1L
     }
   }
   expect_gt(n, 100L)
