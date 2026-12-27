@@ -860,6 +860,10 @@
                                   "put it under `codelists:` (`codelists: {%s: [...]}`)."), k, k)
     }
   }
+  if ("book_page" %in% names(pg) && !(is.logical(pg$book_page) && length(pg$book_page) == 1L && !is.na(pg$book_page))) {
+    p <- .spec_keys_bind(p, .spec_keys_rows(file, paste(c(path, "book_page"), collapse = ": "), "value",
+                                            "is true or false: `false` takes the book page's line out of the page."))
+  }
   for (fn in intersect(.page_call_fns(), names(pg))) {
     if (.is_map(pg[[fn]])) {
       p <- .spec_keys_bind(p, .spec_keys_find(pg[[fn]], "page", file, c(path, fn),
