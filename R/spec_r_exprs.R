@@ -649,6 +649,8 @@ tfl_spec_r_exprs <- function(spec, study = NULL, resolved = FALSE) {
   if (full %in% methods) return(TRUE)
   ent <- .schema_all()[[name]]
   if (!is.null(ent) && (is.na(package) || identical(package, ent$package %||% "rtfreporter"))) return(TRUE)
+  # (a figure's content function: `- km_curves: {time: AVAL, by: TRT01A}`)
+  if (!method && name %in% names(.fig_content_table()) && package %in% c(NA, "tflspec")) return(TRUE)
   if (length(fns)) {
     k <- names(fns)
     if (full %in% k || (is.na(package) && name %in% sub("^.*::", "", k))) return(TRUE)
