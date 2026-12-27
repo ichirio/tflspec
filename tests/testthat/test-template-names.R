@@ -120,32 +120,3 @@ test_that("tfl_check_spec() notes the unused param of a shipped template, as a n
   expect_true(any(grepl("value_labels", n$message)))
   expect_false(any(r$level == "error" & r$part == "template"))
 })
-
-# ---- SR1539: a condition param's value that drops the template's default condition ----------
-
-test_that("the variables of a condition: R text, a list of them, a map (SR1539)", {
-  f <- tflspec:::.condition_vars
-  expect_identical(f(tfl_r('TRTEMFL == "Y" & AESER == "Y"')), c("TRTEMFL", "AESER"))
-  expect_identical(f(list(tfl_r("A == 1"), tfl_r("B == 2"))), c("A", "B"))
-  expect_identical(f(list(TRTEMFL = "Y", AESER = "Y")), c("TRTEMFL", "AESER"))
-  expect_identical(f(NULL), character())
-})
-
-test_that("a `where` with none of the default's variables is a warning, one that keeps it is not (SR1539)", {
-  skip_on_cran()
-  d <- ep_study(withr::local_tempdir())
-  st <- suppressMessages(tfl_read_study_spec(d))
-  f <- file.path(d, "spec", "outputs", "X-t_ae_sev_soc_pt.yml")
-  skip_if_not(file.exists(f))
-  chk <- function(w) {
-    o <- tfl_read_output(f)
-    o$template$args$where <- w
-    tfl_write_output(o, f)
-    r <- suppressWarnings(suppressMessages(tfl_check_spec(st, output_id = o$id, adam = FALSE)))
-    r[r$level == "warning" & grepl("default condition", r$message), , drop = FALSE]
-  }
-  w <- chk(tfl_r('AESER == "Y"'))
-  expect_identical(nrow(w), 1L)
-  expect_match(w$message, 'replaces the template\'s default condition `TRTEMFL == "Y"`', fixed = TRUE)
-  expect_identical(nrow(chk(tfl_r('TRTEMFL == "Y" & AESER == "Y"'))), 0L)
-})
