@@ -93,6 +93,11 @@ test_that("SR0237 the fingerprint reads the shaped sheet: a blank beside adsl_su
   d <- asd_study(c("  - {id: adsl_sub, from: ADSL, population: SAF}", "  - {id: adtte_sub, from: ADTTE}"))
   u <- unclass(.ard_spec_of_study(tfl_read_study_spec(d))$spec)
   attr(u, "tflspec_subjects_in") <- NULL
+  # (an analysis reads adtte_sub: only the data an analysis reads is in the fingerprint)
+  a <- u$analyses[NA_integer_[0L], , drop = FALSE]
+  a[1L, ] <- NA_character_
+  a$output_id <- "F-1"; a$analysis_id <- "A1"; a$method <- "summary"; a$data <- "adtte_sub"; a$variables <- "AVAL"
+  u$analyses <- a
   hash <- function(v) {
     x <- u
     x$analysis_data$subjects_in[x$analysis_data$data_id == "adtte_sub"] <- v
