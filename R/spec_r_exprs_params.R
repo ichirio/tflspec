@@ -171,7 +171,9 @@
     texts <- .r_exprs_texts(v)
     if (is.list(v)) {
       # (a map's or a list's values, each a text)
-      texts <- .r_exprs_texts(unlist(v, use.names = FALSE))
+      # (and its names: a map's keys are text too)
+      nms <- function(z) if (is.list(z)) c(names(z), unlist(lapply(z, nms), use.names = FALSE))
+      texts <- c(.r_exprs_texts(unlist(v, use.names = FALSE)), .r_exprs_texts(nms(v)))
     }
     if (!length(texts)) next
     bad <- function(what) .r_exprs_rows(id, "template", item, "param", paste(texts, collapse = ", "),
@@ -195,7 +197,7 @@
       # (a string, a list or map of them, a column, one with no kind: text of
       # the report, listed so that none is forgotten; where the template puts it
       # into its R the resolved read has it as R)
-      rows[[length(rows) + 1L]] <- .r_exprs_rows(id, "template", item, "plain", texts)
+      rows[[length(rows) + 1L]] <- .r_exprs_rows(id, "template", rep(item, length(texts)), "plain", texts)
     }
   }
   do.call(rbind, rows)
