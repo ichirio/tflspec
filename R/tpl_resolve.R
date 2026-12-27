@@ -265,6 +265,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   tf <- attr(def, "file")
   series <- .tr_series(template, tf, study_dir, who)
   tpl <- .series_resolve(def, series, study, template)
+  .tpl_undefined_stop(def, template, who)
   .tr_no_tokens(tpl, template, who)
   torig <- attr(tpl, "origins")
   # (the report's template: as written, its tags not yet resolved: a value

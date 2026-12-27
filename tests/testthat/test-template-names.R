@@ -47,3 +47,53 @@ test_that("a template report's stage results are the template's names; a code re
   r <- tfl_output_rename(code, "km", "km_os")
   expect_identical(r$content[[3L]]$args$plots[[1L]], "km_os")
 })
+
+# ---- SR1536: a `{name}` no param, derive or slot gives -------------------------------------
+
+tn_def <- function(...) c(list(params = list(total_label = list(type = "string"), by = list(type = "string")),
+                               derive = list(head = list(value = "{by}"))), list(...))
+
+test_that("a `{name}` with no param, derive or slot is found, with the step and the nearest name (SR1536)", {
+  y <- tn_def(content = list(list(plan_cells = list(text = "{totl_label}"), id = "cells")))
+  d <- tflspec:::.tpl_undefined(y)
+  expect_identical(d$name, "totl_label")
+  expect_identical(d$near, "total_label")
+  expect_match(d$at, "content step `cells` (plan_cells): text", fixed = TRUE)
+  e <- expect_error(tflspec:::.tpl_undefined_stop(y, "tflspec_v1/t_x", "tfl_resolve_output()"), "tflspec_v1/t_x writes")
+  expect_match(conditionMessage(e), "{totl_label} in content step `cells` (plan_cells): text (did you mean {total_label}?)", fixed = TRUE)
+})
+
+test_that("the slots of the run, glue and each's own names stay as they are (SR1536)", {
+  y <- tn_def(
+    page = list(footer = list(`1` = list(left = "{STUDY_ID}", right = "Page {PAGE} of {TOTAL_PAGES}", center = "{BOOK_PAGE}"))),
+    content = list(list(plan_col_header = list(header = list(list(text = "{col}"), list(text = "({n})"), list(text = "{col1} {n1}")))),
+                   list(plan_cells = list(text = "{{literal}} {by}"))),
+    analysis = list(list(id = "HR", params = c("subgroup", "where"), post = "{subgroup}", where = "{where}")))
+  y$derive$items <- list(each = "{by}", to = list(fn = "x", args = list(label = "{item}", w = "{width}")))
+  expect_identical(nrow(tflspec:::.tpl_undefined(y)), 0L)
+})
+
+test_that("no shipped template has a `{name}` without a param, derive or slot (SR1536)", {
+  skip_on_cran()
+  dir <- system.file("series", "tflspec_v1", "templates", package = "tflspec")
+  expect_true(nzchar(dir))
+  for (f in list.files(dir, "[.]yml$")) {
+    y <- tflspec:::.tpl_def(paste0("tflspec_v1/", sub("[.]yml$", "", f)))
+    expect_identical(tflspec:::.tpl_undefined(y)$name, character(), info = f)
+  }
+})
+
+test_that("a report of a template with a `{name}` nothing gives stops, naming template and step (SR1536)", {
+  skip_on_cran()
+  root <- withr::local_tempdir()
+  d <- ep_study(root)
+  f <- file.path(d, "spec", "series", "tflspec_v1", "templates", "t_summary.yml")
+  skip_if_not(file.exists(f))
+  txt <- readLines(f, warn = FALSE)
+  at <- grep("col_header_off:", txt, fixed = TRUE)[1L]
+  txt[at] <- sub("{total_label}", "{totl_label}", txt[at], fixed = TRUE)
+  writeLines(txt, f)
+  st <- suppressMessages(tfl_read_study_spec(d))
+  o <- tfl_read_output(file.path(d, "spec", "outputs", "X-t_summary.yml"))
+  expect_error(tfl_resolve_output(o, st), "totl_label")
+})
