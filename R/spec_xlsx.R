@@ -53,7 +53,7 @@ tfl_write_spec_xlsx <- function(dir, path) {
   add_rows("toc", lapply(s$toc$outputs %||% list(), function(e) .flat_map(e, "toc", NA, note)))
   # the data catalog
   add_rows("datasets", lapply(s$data$datasets %||% list(), function(e) .flat_map(e, "datasets", NA, note)))
-  add_rows("populations", lapply(s$data$populations %||% list(), function(e) .flat_map(e, "populations", NA, note)))
+  add_rows("populations", lapply(s$data$populations %||% list(), function(e) .flat_map(.where_of(e), "populations", NA, note)))
   add_rows("records", .flat_records_rows(s, note))
   add_rows("objects", .flat_study_objects_rows(s, note))
   # (condition-defined groups have no sheet in this workbook: said, not dropped, #689)
@@ -79,6 +79,7 @@ tfl_write_spec_xlsx <- function(dir, path) {
     for (e in o$ard$analyses %||% list()) {
       if (!is.null(e$denominator)) e$denominator <- .den_cell(e$denominator)
       if ("by" %in% names(e) && !length(e$by)) e$by <- tfl_unset()
+      e <- .where_of(e)
       add_rows("analyses", list(.flat_map(c(list(output_id = id), e), "analyses", id, note)))
     }
     if (!is.null(o$data)) {
@@ -134,9 +135,14 @@ tfl_write_spec_xlsx <- function(dir, path) {
 
 # the rows the records and objects sheets are written from (also what the
 # import compares an edited sheet with, tfl_import_spec_xlsx())
+# a map whose `where` is one condition text (a list of conditions is "and")
+.where_of <- function(e) {
+  if (is.list(e) && !is.null(e[["where"]]) && !inherits(e[["where"]], c("tfl_unset", "tfl_call"))) e[["where"]] <- .where_flat(e[["where"]])
+  e
+}
 .flat_records_rows <- function(s, note) {
   lapply(s$data$records %||% list(), function(e) {
-    m <- .flat_map(e, "records", NA, note); m$record_id <- m$id; m$id <- NULL; m
+    m <- .flat_map(.where_of(e), "records", NA, note); m$record_id <- m$id; m$id <- NULL; m
   })
 }
 .flat_study_objects_rows <- function(s, note) {

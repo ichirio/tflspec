@@ -301,7 +301,14 @@ tfl_template_to_spec <- function(output, study) {
 # the style its template's chain folds on (`attr(, "style")` of the chain;
 # a chain with no style: its kind's standard_<kind>)
 .to_spec_series_tpl <- function(output, study) {
-  out <- .tr_resolve_of(output, study)
+  # (a code list the report gives as a reference to the study's, `{list: ARMS}`
+  # or `{list: ARMS, codes: [...]}`: its rows to the resolver, as the report's
+  # fold gives them, so the ARD compares the groups the table has; the sheets
+  # keep the reference itself)
+  rows <- output
+  rows$codelists <- .codelists_refs(output$codelists, study$codelists, output$id, "tfl_template_to_spec()")
+  out <- .tr_resolve_of(rows, study)
+  if (!is.null(output$codelists)) out$codelists <- output$codelists
   # a figure template's content function card (`- km_curves: {...}`): its
   # arguments as the call takes them (an `!unset` one the function reads as
   # NULL written NULL, .fig_content_key())

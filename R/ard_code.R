@@ -305,7 +305,7 @@
                        "drop_unused_levels", "in_group", "level_rows", "in_group_column",
                        "ard_by_pair", "tfl_check_one_record", "tfl_check_values",
                        "ard_odds_ratio", "range_marks", "lab_grade_shift", "group_n_labels",
-                       "one_record_each", "range_levels", "status_levels", "ard_adjusted_means",
+                       "one_record_each", "one_value_each", "range_levels", "status_levels", "ard_adjusted_means",
                        "values_one_group", "one_category", "apart_subjects", "means_apart")
 
 # The event of a time to event, as every writer writes it: CNSR 0 is the
@@ -2160,7 +2160,7 @@
              list(.fmt_step(fmt, !is.null(fmt_fun))), ps$after, .relevel_step(x, r),
              list(.tag_step(r$analysis_id, pid)))
   # every analysis says its id above it; its label too when it has one
-  comment <- if (!is.na(r$label)) sprintf("# %s: %s", r$analysis_id, r$label) else
+  comment <- if (!is.na(r$label)) .as_comment(sprintf("%s: %s", r$analysis_id, r$label)) else
     sprintf("# %s", r$analysis_id)
   if (total) comment <- c(comment, "# (and the Total column: the same call without `by`)")
   if (identical(form, "subjects")) {
@@ -2479,8 +2479,8 @@
                             skip = if (stack && in_call) skip)),
              ps$after, .relevel_step(x, r), list(tag))
   lbl <- if (!is.na(r$label)) paste0(": ", r$label) else ""
-  c(sprintf("# %s%s (runs %s)", r$analysis_id, lbl,
-            paste(kids$analysis_id, collapse = ", ")),
+  c(.as_comment(sprintf("%s%s (runs %s)", r$analysis_id, lbl,
+                        paste(kids$analysis_id, collapse = ", "))),
     .data_pipe(name, node, data, steps))
 }
 

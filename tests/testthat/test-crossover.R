@@ -551,7 +551,7 @@ test_that("SR1499: ADSL itself with a row for each treatment, no `subjects_by`: 
   haven::write_xpt(cbind(adper, adsl[match(adper$USUBJID, adsl$USUBJID), add]), file.path(d, "adam", "adsl.xpt"))
   two <- list(t_summary = "  categorical: [SEX]", t_dm_baseline = c("  continuous: ~", "  categorical: [SEX]"),
               t_disposition = "  categorical: [EOTSTT, DCTREAS]", sample_dm_fn = XO_DM, sample_dm_rows = XO_DM)
-  says <- "report XO: no Total column here: 4 subjects stand under several values of TRTA (the first: S1)"
+  says <- "report XO: no Total column here: 4 subjects stand under several values of TRTA, and the Total would count them"
   own <- "sample_dm_ard_rows(): a Total column isn't possible here: 4 subjects"
   for (t in names(two)) {
     l <- c("spec_version: 3", "kind: table", "label: Crossover", "template:", paste0("  name: tflspec_v1/", t), "  population: SAF",
@@ -598,4 +598,18 @@ test_that("SR1499: one row a subject: the program has no step of a subject under
              xo_lines("t_event", c("  from: ADAE", XO_TOTAL, XO_EVENTS), "rec_sub"))))), f)
   p <- paste(suppressMessages(suppressWarnings(tfl_ard_code(tfl_read_study_spec(d), output_id = "XO", save = FALSE))), collapse = "\n")
   expect_no_match(p, "total_n_once|first_group|paste\\(USUBJID|distinct\\(")
+})
+
+test_that("SR1499 no ARD of a crossover study holds a subject's ID, in a column, an attribute or a function, nor does its file", {
+  skip_on_cran()
+  for (p in c("haven", "ratesci", "cardx")) skip_if_not_installed(p)
+  d <- id_named(xo_study(withr::local_tempdir()))
+  for (n in c("t_event total", "t_event count", "t_hierarchy count total", "t_hierarchy worst total", "t_summary total", "t_dm_baseline", "t_disposition",
+              "t_shift", "t_by_visit", "t_survival", "sample_dm_rows")) {
+    o <- xo_cases[[n]]
+    a <- expect_ard_no_id(d, xo_lines(o$template, o$args, o$row), n)
+    twice <- a[a$stat_name %in% "N_twice", ]
+    expect_equal(unlist(twice$stat), 4, info = n)
+    expect_identical(twice$stat_label, "Subjects in several groups", info = n)
+  }
 })

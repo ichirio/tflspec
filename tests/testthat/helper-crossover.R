@@ -89,3 +89,29 @@ xo_templates <- function() {
 tfl_series_dir_v1 <- function() {
   system.file("series", "tflspec_v1", "templates", package = "tflspec", mustWork = TRUE)
 }
+
+# A study's subjects under an ID nothing else can hold, in every dataset
+id_named <- function(d) {
+  for (f in list.files(file.path(d, "adam"), "[.]xpt$", full.names = TRUE)) {
+    x <- haven::read_xpt(f)
+    for (v in intersect(c("USUBJID", "SUBJID"), names(x))) x[[v]] <- paste0("NOBODY-", x[[v]])
+    haven::write_xpt(x, f)
+  }
+  d
+}
+# Does an object hold such an ID: all of it, its attributes and its functions with what they carry
+id_in <- function(x) length(grepRaw("NOBODY-", serialize(x, NULL), fixed = TRUE)) > 0L
+
+# The report's ARD, made and saved: no ID in it, nor in any file it was saved in, read again
+expect_ard_no_id <- function(d, lines, info) {
+  expect_true(id_in(structure(1, a = "NOBODY-S1")))
+  writeLines(c("id: XO", lines), file.path(d, "spec", "outputs", "XO.yml"))
+  a <- suppressMessages(suppressWarnings(tfl_build_ard(tfl_read_study_spec(d), dir = d, output_id = "XO", save = TRUE)))
+  expect_false(id_in(a), info = info)
+  files <- setdiff(list.files(d, recursive = TRUE, full.names = TRUE), list.files(file.path(d, "adam"), full.names = TRUE))
+  saved <- grep("[.]rds$", files, value = TRUE, ignore.case = TRUE)
+  expect_gt(length(saved), 0L)
+  for (f in files) expect_length(grepRaw("NOBODY-", readBin(f, "raw", file.size(f)), fixed = TRUE), 0L)
+  for (f in saved) expect_false(id_in(readRDS(f)), info = paste(info, basename(f)))
+  as.data.frame(a)
+}
