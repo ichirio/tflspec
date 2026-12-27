@@ -181,7 +181,7 @@ test_that("a blank runs on every kind of column: text, factor, number, Date, dat
   expect_identical(tflspec:::.blank_text_found(r), list())
 })
 
-test_that("a blank in a neutral condition: `%in% c(NA, "")` is one a reader without R can read", {
+test_that("a blank in a neutral condition: a %in% of NA and the empty text is one a reader without R can read", {
   expect_true(isTRUE(tflspec:::.neutral_expr('AESER %in% c("Y", NA, "")')))
   expect_true(isTRUE(tflspec:::.neutral_expr('AESER %in% c(NA, "")')))
   expect_false(isTRUE(tflspec:::.neutral_expr("AESER == NA")))
