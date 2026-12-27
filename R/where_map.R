@@ -81,9 +81,11 @@
       q <- c(q, r)
     }
     nmk <- .wm_name(k)
-    one <- if (length(q) == 1L) sprintf("%s == %s", nmk, q)
-           else if (length(q) > 1L) sprintf("%s %%in%% c(%s)", nmk, paste(q, collapse = ", "))
-    out[[k]] <- paste(c(one, if (blank) c(sprintf("is.na(%s)", nmk), sprintf("%s == \"\"", nmk))), collapse = " | ")
+    # (a blank is `NA` and `""` in one `%in%`: it runs on text, a factor, a number, a Date
+    # and a date-time alike, where `is.na(X) | X == ""` stops on a date-time)
+    out[[k]] <- if (blank) sprintf("%s %%in%% c(%s)", nmk, paste(c(q, "NA", "\"\""), collapse = ", "))
+                else if (length(q) == 1L) sprintf("%s == %s", nmk, q)
+                else if (length(q) > 1L) sprintf("%s %%in%% c(%s)", nmk, paste(q, collapse = ", "))
   }
   out
 }

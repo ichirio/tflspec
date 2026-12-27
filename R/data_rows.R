@@ -86,7 +86,9 @@
   txt <- do.call(.tpl_and, as.list(items))
   if (length(items) > 1L && any(!is.na(owner))) txt <- .tpl_and_owned(items, owner)
   out <- if (any(vapply(keep, inherits, NA, "tfl_r"))) tfl_r(txt) else txt
-  if (length(items) > 1L) attr(out, "tfl_where_items") <- unname(items)
+  # (a map of several variables is ONE condition, not a list of them: no items to pick from)
+  one_map <- is.list(w0) && !is.null(names(w0)) && !inherits(w0, c("tfl_r", "tfl_unset"))
+  if (length(items) > 1L && !one_map) attr(out, "tfl_where_items") <- unname(items)
   # (whose each condition is, for a screen: the template's and the report's apart)
   if (length(items) > 1L && any(!is.na(owner))) attr(out, "tfl_where_owners") <- unname(owner)
   # (a condition the file wrote with a map: the map stays beside its R, and is

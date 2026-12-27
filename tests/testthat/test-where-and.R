@@ -23,7 +23,7 @@ wa_forms <- list(
 
 # (the map form, SR1531: the same conditions as a map of variable and value)
 wa_c3 <- 'SAFFL == "Y"'
-wa_c_blank <- 'SEX == "F" | is.na(SEX) | SEX == ""'
+wa_c_blank <- 'SEX %in% c("F", NA, "")'
 wa_forms_map <- list(
   map_one = list(yaml = "{SEX: F}", items = wa_c1),
   map_values = list(yaml = "{RACE: [WHITE, ASIAN]}", items = 'RACE %in% c("WHITE", "ASIAN")'),
@@ -194,7 +194,7 @@ test_that("SR1531 a template's own row and its `where` argument: a map is added 
 test_that("SR1532 a blank joined with another condition by & keeps the records the brackets say, not the text only", {
   d <- data.frame(S = c("F", "M", NA, "", "F", NA), A = c(1, 1, 1, 1, 0, 0), stringsAsFactors = FALSE)
   j <- tflspec:::.where_to_r(list(S = list("F", NULL), A = 1L))
-  expect_identical(j, '(S == "F" | is.na(S) | S == "") & A == 1')
+  expect_identical(j, 'S %in% c("F", NA, "") & A == 1')
   expect_identical(sum(eval(parse(text = j), d)), 3L)
   # (without the brackets the second condition would fall into the "or": 5 records)
   expect_identical(sum(eval(parse(text = 'S == "F" | is.na(S) | S == "" & A == 1'), d)), 5L)

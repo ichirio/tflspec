@@ -37,9 +37,9 @@ test_that("SR1531 a map is the R condition: one value, several values, two varia
 })
 
 test_that("SR1532 a blank is NA or empty: `~` alone, with values", {
-  expect_identical(unname(wpf_map(AESER = NULL)), 'is.na(AESER) | AESER == ""')
-  expect_identical(unname(wpf_map(AESER = list("Y", NULL))), 'AESER == "Y" | is.na(AESER) | AESER == ""')
-  expect_identical(unname(wpf_map(AESEV = list("A", "B", NULL))), 'AESEV %in% c("A", "B") | is.na(AESEV) | AESEV == ""')
+  expect_identical(unname(wpf_map(AESER = NULL)), 'AESER %in% c(NA, "")')
+  expect_identical(unname(wpf_map(AESER = list("Y", NULL))), 'AESER %in% c("Y", NA, "")')
+  expect_identical(unname(wpf_map(AESEV = list("A", "B", NULL))), 'AESEV %in% c("A", "B", NA, "")')
 })
 
 test_that("SR1534 what is refused: no value, an empty list or map, true / false, a map as value, a key that is no variable name", {
@@ -87,7 +87,7 @@ test_that("SR1531 the helpers the app calls: map -> R -> map is the same map, 00
     back <- tflspec:::.where_to_map(r)
     expect_identical(back, m, info = r)
   }
-  expect_identical(tflspec:::.where_to_r(list(AESER = list("Y", NULL), X = 1L)), '(AESER == "Y" | is.na(AESER) | AESER == "") & X == 1')
+  expect_identical(tflspec:::.where_to_r(list(AESER = list("Y", NULL), X = 1L)), 'AESER %in% c("Y", NA, "") & X == 1')
 })
 
 test_that("SR1531 the helpers: what does not fit a map is NULL; older blank forms are read", {
@@ -164,4 +164,19 @@ test_that("SR1535 a data row's condition keeps the form it was read in: a map be
   expect_false(is.list(tflspec:::.data_row_out(list(id = "a", where = w))$where))
   # the helper the app calls makes the same
   expect_identical(attr(tflspec::.where_in(list(SEX = "F")), "tfl_where_form")$form, list(SEX = "F"))
+})
+
+test_that("a blank runs on every kind of column: text, factor, number, Date, date-time, hms (SR1535)", {
+  r <- tflspec:::.where_to_r(list(X = NULL))
+  expect_identical(r, 'X %in% c(NA, "")')
+  cols <- list(chr = c("a", NA, ""), fct = factor(c("a", NA, "b")), num = c(1, NA, 2), date = as.Date(c("2026-01-01", NA, "2026-02-01")),
+               dtm = as.POSIXct(c("2026-01-01 10:00:00", NA, "2026-02-01 10:00:00"), tz = "UTC"),
+               hms = as.difftime(c(1, NA, 2), units = "hours"))
+  for (k in names(cols)) {
+    d <- data.frame(X = cols[[k]])
+    expect_identical(sum(eval(parse(text = r), d)), if (k == "chr") 2L else 1L, info = k)
+    expect_identical(sum(eval(parse(text = tflspec:::.where_to_r(list(X = list("a", NULL)))), d)), if (k == "chr") 3L else 1L, info = k)
+  }
+  # no note about a blank text: nobody wrote one
+  expect_identical(tflspec:::.blank_text_found(r), list())
 })
