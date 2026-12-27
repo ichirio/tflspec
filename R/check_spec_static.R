@@ -160,7 +160,21 @@
   d <- ro[["data"]]
   roots <- unique(c(named(ro[["ard"]][["analyses"]]), named(ro[["content"]]),
                     if (is.list(d) && !is.null(names(d))) unlist(d[["data"]]), named(ro[["ards"]])))
-  roots <- intersect(roots, ids)
+  # (and a data named in R text: a `!r` value, a `rework:`, code that reads it
+  # by its id; any text of the report outside its own data rows that parses as
+  # R and holds the id as a name -- a read the ARD's reader cannot see)
+  texts <- function(x) {
+    if (is.character(x)) return(as.character(x))
+    if (is.list(x)) return(unlist(lapply(x, texts), use.names = FALSE))
+    character()
+  }
+  rest <- ro[setdiff(names(ro), c("data", "id", "kind", "label", "template", "page", "tokens"))]
+  rest[["ard"]] <- rest[["ard"]][setdiff(names(rest[["ard"]]), "analysis_data")]
+  code <- unique(c(texts(rest), if (is.list(d) && !is.null(names(d))) texts(d)))
+  code <- code[nzchar(code)]
+  nm <- unlist(lapply(code, function(x) tryCatch(all.names(parse(text = x, keep.source = FALSE)),
+                                                 error = function(e) character())))
+  roots <- intersect(unique(c(roots, nm, code)), ids)
   if (!length(roots)) return(NULL)
   col <- function(k) vapply(rows, function(a) .na_scalar(unlist(a[[k]])), "")
   join <- vapply(rows, function(a) {

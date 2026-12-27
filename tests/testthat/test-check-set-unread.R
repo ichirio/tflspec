@@ -43,3 +43,14 @@ test_that("SR1554 quiet: a read data carries the set; a second set beside it; no
                  template = list(name = "tflspec_v1/t_summary"))
   expect_identical(nrow(su_unread(.check_set_rows(o, "T-U", su_st))), 0L)
 })
+
+test_that("SR1554 quiet: the data is read only from R text (content `!r`, rework, plan_layers)", {
+  rows <- list(su_row("adsl_saf", "ADSL"), su_row("adsl_saf_1", "ADSL", "SAF"))
+  o <- su_report(rows, list(su_an("adsl_saf")))
+  # (an analysis of no data of the rows, the content reads adsl_saf_1 in R)
+  o$ard$analyses <- list()
+  o$content <- list(tfl_item("table_plan", list(cols = "TRT01A", rework = tfl_r("adsl_saf_1 |> head()"))))
+  expect_identical(nrow(su_unread(.check_set_rows(o, "T-U", su_st))), 0L)
+  o$content <- list(list(plan_layers = list(data = tfl_r("study$adam$ADSL[adsl_saf_1$USUBJID, ]"))))
+  expect_identical(nrow(su_unread(.check_set_rows(o, "T-U", su_st))), 0L)
+})
