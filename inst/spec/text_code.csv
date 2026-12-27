@@ -280,3 +280,69 @@ ard_or_none,fn,name,,
 tfl_ard_min_n,fn,name,,
 ard_by_pair,fn,name,,
 tfl_min_n,f,name,,
+lm,weights,none,,a column of the data
+glm,weights,none,,a column of the data
+glm.nb,weights,none,,a column of the data
+geeglm,weights,none,,a column of the data
+coxph,weights,none,,a column of the data
+survfit,weights,none,,a column of the data
+survreg,weights,none,,a column of the data
+aov,weights,none,,a column of the data
+loess,weights,none,,a column of the data
+polr,family,name,,
+polr,na.action,name,,
+polr,contrasts,name,,
+polr,formula,code,,
+polr,method,none,,a word
+polr,weights,none,,a column of the data
+geeglm,corstr,none,,a word
+emmeans,specs,code,,
+emmeans,by,code,,
+emmeans,nuisance,code,,
+emmeans,non.nuisance,code,,
+emmeans,nesting,code,,
+emmeans,calc,code,,
+emmeans,cov.reduce,name,,
+emmeans,vcov.,name,,
+emmeans,weights,none,,a word
+emmeans,tran,none,,a word
+mmrm,covariance,code,,
+corSymm,form,code,,
+corCompSymm,form,code,,
+corAR1,form,code,,
+corCAR1,form,code,,
+corARMA,form,code,,
+corExp,form,code,,
+corGaus,form,code,,
+corLin,form,code,,
+corRatio,form,code,,
+corSpher,form,code,,
+varIdent,form,code,,
+varPower,form,code,,
+varExp,form,code,,
+varConstPower,form,code,,
+varConstProp,form,code,,
+varFixed,value,code,,
+pdDiag,form,code,,
+pdDiag,value,code,,
+pdSymm,form,code,,
+pdSymm,value,code,,
+pdCompSymm,form,code,,
+pdCompSymm,value,code,,
+pdIdent,form,code,,
+pdIdent,value,code,,
+pdLogChol,form,code,,
+pdLogChol,value,code,,
+pdNatural,form,code,,
+pdNatural,value,code,,
+pdBlocked,form,code,,
+pdBlocked,value,code,,
+add_calculated_row,expr,none,,read as R where it stands: a text there is only a text
+filter_ard_hierarchical,filter,none,,read as R where it stands: a text there is only a text
+replace_null_statistic,rows,none,,read as R where it stands: a text there is only a text
+update_ard_fmt_fun,filter,none,,read as R where it stands: a text there is only a text
+update_ard_stat_label,filter,none,,read as R where it stands: a text there is only a text
+add_calculated_row,fmt_fun,bare,,
+update_ard_fmt_fun,fmt_fun,bare,,
+alias_as_fmt_fun,x,bare,,
+replace_null_statistic,value,none,,a value

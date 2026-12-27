@@ -61,7 +61,8 @@ statements, or the field's pieces -- \code{args} and \code{derive} pieces by
 row, that the text is known only when the program runs), else \code{NA};
 \item \code{package} (a \code{name} row: the function's package, \code{NA} when not
 given) and \code{registered} (a \code{name} row: \code{TRUE} when the study's
-series functions, the function dictionary or the ARD methods hold
+series functions, or the function dictionary or the ARD methods
+tflspec ships (not one a study or an option adds), hold
 the function, its package matched); a \code{text} row: \code{TRUE} when the
 text stands where a function's name is taken and names a described
 function of the report's series; \code{NA} on the other rows.

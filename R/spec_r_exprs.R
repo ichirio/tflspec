@@ -74,7 +74,8 @@
 #'     row, that the text is known only when the program runs), else `NA`;
 #'   * `package` (a `name` row: the function's package, `NA` when not
 #'     given) and `registered` (a `name` row: `TRUE` when the study's
-#'     series functions, the function dictionary or the ARD methods hold
+#'     series functions, or the function dictionary or the ARD methods
+#'     tflspec ships (not one a study or an option adds), hold
 #'     the function, its package matched); a `text` row: `TRUE` when the
 #'     text stands where a function's name is taken and names a described
 #'     function of the report's series; `NA` on the other rows.
@@ -233,21 +234,24 @@ tfl_spec_r_exprs <- function(spec, study = NULL, resolved = FALSE) {
   do.call(rbind, rows)
 }
 
-# The ARD methods an analysis may name: the study's copied standard's
-# (`study_dir`), else the catalog in use (tfl_ard_methods()); their keywords
-# and calls, and the calls of the ARD functions' catalog
+# The ARD methods and functions that count as registered: those tflspec ships,
+# its methods' keywords (the core series') and its function dictionary.  What a
+# study, a series or an option adds to these tables registers nothing: a study's
+# keyword counts when it calls a shipped function, a shipped keyword that a study
+# has call another one does not.  (A function of the study's own series counts by
+# its description, .series_fns_for(), and so does a keyword that calls it.)
 .r_exprs_methods <- function(study_dir) {
-  m <- NULL
-  if (!is.null(study_dir)) {
-    std <- tryCatch(.study_standards(study_dir)$ard_methods, error = function(e) NULL)
-    if (!is.null(std) && !inherits(std, "condition")) {
-      m <- tryCatch(.spec_part_file(std, "methods"), error = function(e) NULL)
-    }
+  ship <- function(d) .spec_part_file(d, "methods")[c("method", "call")]
+  m <- ship(system.file("series", "tflspec_v1", "ard_methods.yml", package = "tflspec", mustWork = TRUE))
+  fns <- unique(c(m$call, .ard_catalog_csv("functions.csv")$call))
+  fns <- fns[!is.na(fns) & nzchar(fns)]
+  own <- if (!is.null(study_dir)) {
+    tryCatch(ship(.study_standards(study_dir)$ard_methods), error = function(e) NULL)
   }
-  if (!is.data.frame(m)) m <- tryCatch(tfl_ard_methods(), error = function(e) NULL)
-  fns <- tryCatch(.ard_catalog_rows("functions.csv", "tflspec.ard_functions", "call")$call,
-                  error = function(e) character())
-  unique(c(as.character(m$method), as.character(m$call), fns))
+  if (is.data.frame(own)) m <- rbind(m[!m$method %in% own$method, , drop = FALSE], own)
+  ok <- m$call %in% fns
+  # (`calls`: the other keywords' functions, for one the series itself describes)
+  structure(unique(c(as.character(m$method)[ok], fns)), calls = stats::setNames(as.character(m$call), m$method)[!ok])
 }
 
 # One report's rows
@@ -654,6 +658,7 @@ tfl_spec_r_exprs <- function(spec, study = NULL, resolved = FALSE) {
   if (length(fns)) {
     k <- names(fns)
     if (full %in% k || (is.na(package) && name %in% sub("^.*::", "", k))) return(TRUE)
+    if (method && is.na(package) && isTRUE(attr(methods, "calls")[name] %in% k)) return(TRUE)
   }
   FALSE
 }

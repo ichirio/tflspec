@@ -465,3 +465,47 @@ test_that("a call of a function nobody knows is read without a warning", {
     expect_no_warning(.text_code_scan(parse(text = s)[[1L]]))
   }
 })
+
+test_that("an entry of method.args is read by the model beside it; a weight that is a column is no text", {
+  expect_identical(.txt_scan(quote(ard_regression(d, formula = AVAL ~ TRT01A, method = "mmrm", package = "mmrm",
+                                                  method.args = list(method = "Satterthwaite", weights = WTS))))[-1L],
+                   "method.args$weights: (when it runs)")
+  # (the family's row, where the model is not said: a function's name)
+  expect_match(.txt_scan(quote(ard_x(d, method.args = list(method = "g")))), "g()", fixed = TRUE)
+  expect_match(.txt_scan(quote(ard_regression(d, method = "glm", method.args = list(method = "g")))), "g()", fixed = TRUE, all = FALSE)
+  for (m in c("lm", "glm", "glm.nb", "geeglm", "polr", "coxph", "survfit", "survreg")) {
+    e <- bquote(ard_regression(d, method = .(m), method.args = list(weights = WTS)))
+    expect_no_match(.txt_scan(e), "weights", info = m)
+  }
+  # gls and lme take a text for their variances
+  expect_match(.txt_scan(quote(ard_regression(d, method = "gls", method.args = list(weights = "~ g(x)")))), "g(x)", fixed = TRUE, all = FALSE)
+  # the formula in a text of nlme's structures, and of emmeans
+  expect_match(.txt_scan(quote(varIdent(form = "~ g(x)"))), "g(x)", fixed = TRUE)
+  expect_match(.txt_scan(quote(corAR1(0.1, "~ g(x)"))), "g(x)", fixed = TRUE)
+  expect_match(.txt_scan(quote(emmeans(m, "g(x)"))), "g(x)", fixed = TRUE)
+  expect_identical(.txt_scan(quote(varIdent(form = ~ 1 | AVISIT))), character())
+  # a step on the ARD: its expressions are R as they stand, its format a function
+  expect_identical(.txt_scan(quote(add_calculated_row(expr = sd / sqrt(N), stat_name = "se"))), character())
+  expect_match(.txt_scan(quote(add_calculated_row(expr = mean, stat_name = "m", fmt_fun = g))), "^fmt_fun: g\\(\\)$")
+})
+
+test_that("only the dictionary and the methods tflspec ships register a method: not one a study or an option brings", {
+  st <- withr::local_tempdir()
+  file.copy(test_path("fixtures", "programs-family", "study", "sample"), st, recursive = TRUE)
+  st <- file.path(st, "sample")
+  has <- function() .r_exprs_methods(st)
+  shipped <- has()
+  expect_true(all(c("continuous", "cards::ard_summary", "cardx::ard_regression") %in% shipped))
+  dir.create(file.path(st, "spec", "series", "tflspec_v1"), recursive = TRUE, showWarnings = FALSE)
+  local_mocked_bindings(.study_standards = function(...) list(ard_methods = file.path(st, "own_methods.yml")))
+  writeLines(c("spec_version: 3", "methods:",
+               "  - {method: own_kind, label: Own, call: 'fictional::run', kind: continuous}",
+               "  - {method: own_words, label: Own, call: 'cards::ard_summary', kind: continuous}",
+               "  - {method: categorical, label: Counts, call: 'fictional::run', kind: categorical}"),
+             file.path(st, "own_methods.yml"))
+  withr::local_options(tflspec.ard_functions = data.frame(call = "fictional::other"),
+                       tflspec.ard_methods = data.frame(method = "opt", call = "fictional::opt"))
+  now <- has()
+  expect_false(any(c("own_kind", "fictional::run", "fictional::other", "opt", "fictional::opt", "categorical") %in% now))
+  expect_true(all(c("own_words", "continuous", "cards::ard_summary") %in% now))
+})

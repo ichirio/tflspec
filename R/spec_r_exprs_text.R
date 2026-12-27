@@ -336,7 +336,9 @@
     invisible()
   }
   # the entries of a list in an argument, each by its name
-  entries <- function(v, t, under, at) {
+  # (`model`: the model it is handed to, when the call names one: its own rows
+  # say more than the family's -- mmrm's `method` is a word, lm's a function)
+  entries <- function(v, t, under, at, model = NULL) {
     if (!is.call(v) || !.text_head(v) %in% c("list", "c", "alist", "data.frame", "tribble", "tibble")) {
       rows <- t[startsWith(t$arg, paste0(under, "$")), , drop = FALSE]
       return(slot(v, list(kind = if ("name" %in% rows$kind) "name" else rows$kind[1L], plain = NA_character_), at, NA_character_))
@@ -349,7 +351,11 @@
       w <- w[!head]
     }
     nm <- names(w) %||% rep("", length(w))
-    for (i in seq_along(w)) slot(w[[i]], .text_code_arg(t, nm[i], under), c(at, if (nzchar(nm[i])) nm[i]), NA_character_)
+    mine <- if (!is.null(model)) .text_code_args(model)
+    for (i in seq_along(w)) {
+      row <- if (nzchar(nm[i]) && nm[i] %in% mine$arg) .text_code_arg(mine, nm[i]) else .text_code_arg(t, nm[i], under)
+      slot(w[[i]], row, c(at, if (nzchar(nm[i])) nm[i]), NA_character_)
+    }
   }
   braces <- function(s, at) {
     for (x in s) for (b in .text_braces(x)) add(at, x, list(expr = list(b)))
@@ -371,6 +377,12 @@
     f <- .text_call_fun(e)
     called <- .text_arg_names(e, if (nrow(t) || (is.function(f) && any(names(formals(f)) %in% .text_fn_args))) .text_call_methods(e, f))
     package <- if (is.character(a[["package"]])) a[["package"]] else NA_character_
+    # (the model its slot `model` names, written out and once)
+    of <- which(vapply(called, function(n) length(n) == 1L && identical(.text_code_arg(t, n)$kind, "model"), NA))
+    model <- if (length(of) == 1L && (is.character(a[[of]]) || is.name(a[[of]]) || .text_head(a[[of]]) == "::")) {
+      m <- .text_named_fns(a[[of]])
+      if (length(m) == 1L) .text_head(as.call(list(m[[1L]])))
+    }
     if (nrow(t)) for (i in seq_along(a)) {
       v <- a[[i]]
       if (missing(v)) next
@@ -388,7 +400,7 @@
         slot(v, .text_code_arg(t, n), here, package)
         # (a list passed on to another function, or a table: its entries)
         lists <- unique(sub("[$].*$", "", grep("$", t$arg, fixed = TRUE, value = TRUE)))
-        for (u in lists[lists == n]) entries(v, t, u, here)
+        for (u in lists[lists == n]) entries(v, t, u, here, model)
       }
     }
     handed <- .text_handed_on(e, called)
@@ -447,7 +459,7 @@
 # the data (df$W), list(a = "~ f()")$a
 .text_gives_formula <- function(h) {
   h %in% c("~", "vars", "Surv", "Surv_CNSR", "waiver", "+", "-", "*", "/", "^", "==", "!=", "<", ">", "<=", ">=", "&", "|", "!") ||
-    grepl("^(var|pd|cor)[A-Z]", h)
+    h == "cov_struct" || grepl("^(var|pd|cor)[A-Z]", h)
 }
 
 # The names expressions give a value that is not a function written out
