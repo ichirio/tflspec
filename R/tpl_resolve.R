@@ -1596,6 +1596,12 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
        call. = FALSE)
 }
 
+# The arguments a template renamed: the old name by the new one (an old form: the
+# report that writes it stops and is told the new name).  `stats` of t_response and
+# t_survival is `rows` (the blocks of rows); another template's `stats` is not this
+# one's, so it counts only where the template has the new name
+.tpl_renamed_args <- c(stats = "rows")
+
 # The report's arguments: `template:` without `name`, its step sections
 # (data, analysis, content, page) and a flat `args:` read as one map
 # (.tpl_args_placed(), the one rule of where an argument sits)
@@ -1606,6 +1612,14 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   if (length(bad)) {
     near <- vapply(bad, function(b) .near_name(b, names_ok), "")
     say <- ifelse(is.na(near), "", sprintf(" (did you mean `%s`?)", near))
+    # (an argument that was renamed: the old name is an old form, and the stop names the new one)
+    was <- .tpl_renamed_args[bad]
+    was <- !is.na(was) & unname(.tpl_renamed_args[bad]) %in% names_ok
+    if (any(was)) {
+      b <- bad[was][1L]
+      stop(who, ": ", template, "'s argument `", b, "` is no longer read: write `", .tpl_renamed_args[[b]], "` (the same list).",
+           call. = FALSE)
+    }
     stop(who, ": ", template, " has no argument ", paste0(bad, say, collapse = ", "),
          "; its arguments: ", paste(names_ok, collapse = ", "), ".", call. = FALSE)
   }
