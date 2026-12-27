@@ -354,7 +354,7 @@
 # study_spec(): spec/patterns/"); `was` and `instead` replace the table's
 # text where the place knows better (a series by name); `more`, lines
 # printed under the one line (the YAML to write, indented)
-.old_form_stop <- function(id, where, was = NULL, instead = NULL, more = NULL) {
+.old_form_stop <- function(id, where, was = NULL, instead = NULL, more = NULL, key = NULL, write = NULL) {
   f <- .old_forms()
   r <- f[f$id == id, , drop = FALSE]
   if (!nrow(r)) stop(".old_form_stop(): no old form ", id, call. = FALSE)
@@ -363,7 +363,9 @@
   if (length(more)) msg <- paste(c(msg, paste0("  ", more)), collapse = "
 ")
   stop(structure(class = c("tflspec_old_form", "tflspec_spec_form", "error", "condition"),
-                 list(message = msg, call = NULL, form = id, where = where)))
+                 list(message = msg, call = NULL, form = id, where = where,
+                      key = key, write = if (is.null(write)) NA_character_ else write, take_out = FALSE,
+                      under = NA_character_)))
 }
 
 # A figure's content item `tfl_image` (its old name) -> rtfplot (canon 11-29,
@@ -568,8 +570,10 @@
   rd <- if (any(c("risk_diff", "risk_diff_arms") %in% old)) {
     "; `ref_group` switches the risk difference on, the difference is `compare` minus `ref_group`" } else ""
   off <- identical(old, "risk_diff") && isFALSE(as.logical(given[["risk_diff"]])[1L])
+  # (the fields: the word of the report's file, and the one to write where it is a plain rename)
   .old_form_stop("template_compare_args", paste0(who, ": ", template),
                  was = paste0("`", old, "`", collapse = ", "),
                  instead = if (off) "leave it out (`ref_group` not written: no risk difference)" else
-                   paste0("write ", paste(lines, collapse = " and "), rd))
+                   paste0("write ", paste(lines, collapse = " and "), rd),
+                 key = old[[1L]], write = if (identical(old[[1L]], "ref")) "ref_group")
 }
