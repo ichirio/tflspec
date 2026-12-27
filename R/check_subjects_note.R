@@ -22,6 +22,8 @@
   ad <- data.frame(output_id = id, data_id = col("id"), from = col("from"), population_id = col("population"),
                    code = col("code"), subjects_in = col("subjects_in"), stringsAsFactors = FALSE)
   if (anyNA(ad$data_id)) return(.check_rows())
+  # (a resolved report holds its rows once in `data:` and once in its ARD: each row once)
+  ad <- ad[!duplicated(ad$data_id), , drop = FALSE]
   made <- .adata_subjects_in_default(ad)
   hit <- which(is.na(ad$subjects_in) & !is.na(made$subjects_in))
   if (!length(hit)) return(.check_rows())
