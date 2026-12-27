@@ -156,7 +156,7 @@
   # analysis's formats reads, R/format_sets.R)
   ard$format_sets <- .study_format_sets(study)
   spec <- .tfl_ard_spec(ard, blank_notes = FALSE)
-  codelists <- .report_codelists(study, outs, b$table$codelists, output_id)
+  codelists <- .report_codelists(study, outs, b$table$codelists, output_id, spec = spec)
   # (a nested variable's missing row: the parent's level as the table prints it,
   # as the code the data hold)
   if ("missing_under" %in% names(spec$analyses)) {
@@ -406,7 +406,7 @@ tfl_report_codelists <- function(study, outputs = NULL, rows = NULL) {
 }
 
 # (`rows`: the reports' own code list rows; `output_id`: only these reports')
-.report_codelists <- function(study, outputs, rows, output_id = NULL) {
+.report_codelists <- function(study, outputs, rows, output_id = NULL, spec = NULL) {
   own <- rows
   if (is.data.frame(own) && nrow(own) && "output_id" %in% names(own)) own <- own[!is.na(own$output_id), , drop = FALSE]
   if (is.null(own)) own <- data.frame(output_id = character())
@@ -437,7 +437,13 @@ tfl_report_codelists <- function(study, outputs = NULL, rows = NULL) {
     }
   }
   # (each report's own rows; no layer gives a list)
+  own$open <- rep(NA, nrow(own))
   made <- lapply(seq_along(outputs), function(i) own[own$output_id == ids[i], , drop = FALSE])
+  # (the study's own lists by a variable's name, where the report did not define the
+  # variable: rows flagged `open`, SR1546; only where the ARD definition is known)
+  if (!is.null(spec)) {
+    made <- lapply(seq_along(made), function(i) rbind(made[[i]], .report_open_rows(study, spec, outputs[[i]], made[[i]])))
+  }
   # (a report of the rows that is not among the outputs: kept, last)
   rest <- own[!own$output_id %in% ids_all & (is.null(output_id) | own$output_id %in% output_id), , drop = FALSE]
   out <- do.call(rbind, c(list(own[0L, , drop = FALSE]), made, list(rest)))
@@ -446,4 +452,25 @@ tfl_report_codelists <- function(study, outputs = NULL, rows = NULL) {
   # say; a list or code the study has not got stops, naming it: the sheets
   # keep its cell with no code, the programs written from these rows stop)
   .cl_rows_from_study(out, study$codelists %||% list(), "tfl_report_codelists()")
+}
+
+# The `open` rows of one report: each of the study's own lists named like a
+# variable the report's analyses read, unless the report defines the variable
+# (`codelists:`, a data row's `levels:`) or adam_levels puts a define list on it
+.report_open_rows <- function(study, spec, o, made) {
+  a <- spec$analyses
+  none <- made[0L, , drop = FALSE]
+  if (is.null(a) || !nrow(a) || !length(study$codelists)) return(none)
+  vars <- .ard_read_vars(a[a$output_id %in% o$id, , drop = FALSE])
+  ad <- .adata_sheet(spec)
+  lv <- if (nrow(ad)) .levels_vars(.adata_of(ad, o$id)$levels)
+  meta <- study$adam_meta
+  define <- if (!identical(.study_adam_levels(study), "none") && length(meta$variables)) {
+    as.character(meta$variables$variable[!is.na(meta$variables$codelist)])
+  }
+  cls <- .cl_implicit(study$codelists, vars, c(made$variable, names(o$codelists)), lv, define)
+  if (!length(cls)) return(none)
+  rows <- do.call(rbind, lapply(names(cls), function(v) .cl_open_rows(cls[[v]], v, o$id)))
+  for (cn in setdiff(names(made), names(rows))) rows[[cn]] <- rep(made[[cn]][NA_integer_], nrow(rows))
+  rows[names(made)]
 }
