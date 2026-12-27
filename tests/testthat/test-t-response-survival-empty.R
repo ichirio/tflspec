@@ -25,7 +25,7 @@ test_that("SR1544: t_response of no record of the parameter, or no subject, prin
   rse_skip()
   d <- ts_study()
   base <- c("param: BOR", "by: TRT01P", "population: ITT")
-  cmp <- c("ref_group: Control", "stats: [rate, diff, odds_ratio, pvalue, categories]")
+  cmp <- c("ref_group: Control", "rows: [rate, diff, odds_ratio, pvalue, categories]")
   for (w in names(rse_none)) for (cl in list(character(), c(rse_groups, rse_resp))) {
     r <- rse_run(d, "R-1", "t_response", c(base, rse_none[[w]], cmp), cl)
     expect_true(r$sentence, info = w)
@@ -63,7 +63,7 @@ test_that("SR1545: t_survival of no record of the parameter, or no subject, prin
   rse_skip()
   d <- ts_study()
   base <- c("param: OS", "by: TRT01P", "population: ITT")
-  cmp <- c("ref_group: Control", "times: [6, 12]", "stats: [events, censored, median, quartiles, range, rate, hr, pvalue]")
+  cmp <- c("ref_group: Control", "times: [6, 12]", "rows: [events, censored, median, quartiles, range, rate, hr, pvalue]")
   for (w in names(rse_none)) for (cl in list(character(), rse_groups)) {
     r <- rse_run(d, "S-1", "t_survival", c(base, rse_none[[w]], cmp), cl)
     expect_true(r$sentence, info = w)
