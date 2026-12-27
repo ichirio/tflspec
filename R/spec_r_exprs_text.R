@@ -199,7 +199,7 @@
     if (is.name(v) || .text_head(v) %in% c("::", ":::")) {
       if (is.name(v) && as.character(v) %in% made) {
         if (kind %in% c("name", "code")) run_time(at, v, "a value of the report's own in a function's place")
-      } else if (kind %in% c("name", "bare") && !identical(v, quote(T)) && !identical(v, quote(F))) {
+      } else if (kind %in% c("name", "bare") && !.fig_deparse(v) %in% c("T", "F")) {
         add(at, .fig_deparse(v), .text_name_call(.fig_deparse(v)))
       }
       return(invisible())
