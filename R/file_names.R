@@ -40,7 +40,7 @@
 # that says which, the fields it takes and, for a field written in the wrong
 # case (`{OUTPUT_ID}`, the form page lines take), the right spelling
 .file_name_unknown <- function(x) {
-  if (is.null(x) || length(x) != 1L || is.na(x)) return(NULL)
+  if (!is.character(x) || length(x) != 1L || is.na(x)) return(NULL)
   m <- gregexpr("\\{[A-Za-z_]+(:[0-9]+)?\\}", x)[[1L]]
   if (m[1L] < 0L) return(NULL)
   got <- substring(x, m + 1L, m + attr(m, "match.length") - 2L)
