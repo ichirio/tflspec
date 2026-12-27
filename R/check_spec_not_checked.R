@@ -44,7 +44,8 @@
   groups = "group levels",
   columns = "datasets and columns",
   no_codelist = "variables with no code list",
-  where_values = "values of a condition")
+  where_values = "values of a condition",
+  where_columns = "variables of a condition")
 
 .nc_add <- function(kind, id, what = "", why = "", gone = NA_character_) {
   if (is.null(.nc$items)) return(invisible(NULL))
