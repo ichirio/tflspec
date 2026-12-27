@@ -94,7 +94,12 @@
   # (by exact name, as the program reads them: a list the study has not got stops)
   assign("study", list(codelists = .helpers_env()$codelists_exact(lists %||% list())), envir = env)
   one <- function(v) {
-    if (.has_study_ref(v)) return(eval(str2lang(as.character(unclass(v))), env))
+    if (.has_study_ref(v)) {
+      # (only a reference alone or among plain values and a few pure functions is
+      # worked out here; any other !r text stays as it is, for the program)
+      e <- tryCatch(str2lang(as.character(unclass(v))), error = function(err) NULL)
+      return(if (!is.null(e) && .study_ref_plain(e)) eval(e, env) else v)
+    }
     if (is.list(v) && !is.object(v)) {
       out <- lapply(v, one)
       return(out[!vapply(out, is.null, NA)])

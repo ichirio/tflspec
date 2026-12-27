@@ -1,0 +1,87 @@
+# The fields of a report's data and analysis rows that name columns, data
+# sets or analysis sets, as rows of tfl_spec_r_exprs() (kind `column`): the
+# text of each name, with its parse as names -- or, when the text is no
+# plain name (a call, a function written in place), `expr` NULL and an
+# `error` that says what may stand there, so that a caller fails closed.
+# Knowledge, not a judgment: a person's own SPEC may keep a column selection
+# there; a check of an AI's draft refuses (R/field_text.R has the kinds).
+
+.r_exprs_column_rows <- function(x, id) {
+  rows <- list(.r_exprs_rows())
+  one <- function(part, key, f, texts, kind) {
+    for (t in texts) {
+      parts <- if (kind == "names") trimws(strsplit(t, "|", fixed = TRUE)[[1L]]) else trimws(t)
+      parts <- parts[nzchar(parts)]
+      if (identical(f, "by")) parts <- setdiff(parts, "(none)")
+      if (!length(parts)) next
+      ok <- grepl(.fld_rx_name, parts)
+      item <- paste(c(part, key, f), collapse = "$")
+      rows[[length(rows) + 1L]] <<- if (all(ok)) {
+        .r_exprs_rows(id, part, item, "column", t, expr = lapply(parts, as.name))
+      } else {
+        .r_exprs_rows(id, part, item, "column", t, error = sprintf(
+          paste("`%s` holds `%s`, and only %s may stand there; R is written as `!r` where a field takes R"),
+          f, gsub("\\s+", " ", t),
+          if (kind == "names") "plain column names (letters, digits, `.` and `_`), several joined by `|`"
+          else "a plain name (letters, digits, `.` and `_`)"))
+      }
+    }
+  }
+  cols <- function(sheet) {
+    k <- .ard_field_kinds[[sheet]]
+    k[k %in% c("name", "names")]
+  }
+  scan_list <- function(entries, part, sheet) {
+    if (!is.list(entries) || !length(entries) || !is.null(names(entries))) return(invisible())
+    kinds <- cols(sheet)
+    for (i in seq_along(entries)) {
+      e <- entries[[i]]
+      if (!is.list(e) || inherits(e, "tfl_r")) next
+      key <- as.character(unlist(e$id %||% e$analysis_id %||% e$data_id %||% i))[1L]
+      for (f in intersect(names(e), names(kinds))) one(part, key, f, .r_exprs_texts(e[[f]]), kinds[[f]])
+    }
+  }
+  scan_frame <- function(d, part, sheet, idcol) {
+    if (!is.data.frame(d) || !nrow(d)) return(invisible())
+    kinds <- cols(sheet)
+    for (i in seq_len(nrow(d))) {
+      key <- as.character(d[[idcol]][i] %||% i)
+      for (f in intersect(names(d), names(kinds))) one(part, key, f, .r_exprs_texts(d[[f]][i]), kinds[[f]])
+    }
+  }
+  # (a report as it is read: its rows in `ard`; as its YAML reads: `analysis:` and `data:`)
+  rows_of <- function(raw, read, part, sheet, idcol) {
+    v <- if (is.list(raw) && is.null(names(raw))) raw else if (is.list(x$ard)) x$ard[[read]]
+    if (is.data.frame(v)) scan_frame(v, part, sheet, idcol) else scan_list(v, part, sheet)
+  }
+  rows_of(x$analysis, "analyses", "analysis", "analyses", "analysis_id")
+  rows_of(x$data, "analysis_data", "data", "analysis_data", "data_id")
+  do.call(rbind, rows)
+}
+
+# A report's rows as its template makes it (tfl_resolve_output(), which
+# evaluates nothing): what a template takes from its arguments lands in its
+# own R texts, and is read at the place it lands.  The rows `written` (the
+# report as written) are not given twice.  A report that cannot be resolved
+# is a row of its own, so a caller fails closed.
+.r_exprs_resolved <- function(o, id, study, study_dir, methods, written) {
+  st <- if (inherits(study, "tfl_study_spec")) study else if (!is.null(study_dir)) {
+    tryCatch(tfl_read_study_spec(study_dir), error = function(e) e)
+  }
+  if (is.null(st) || inherits(st, "error")) {
+    return(.r_exprs_rows(id, "file", id, "unreadable", error = paste(
+      "the report could not be read as its template makes it: the study is needed",
+      if (inherits(st, "error")) .ai_one_line(conditionMessage(st)) else "(none given)")))
+  }
+  res <- tryCatch(tfl_resolve_output(o, st), error = function(e) e)
+  if (inherits(res, "error")) {
+    return(.r_exprs_rows(id, "file", id, "unreadable", error = paste(
+      "the report could not be resolved:", .ai_one_line(conditionMessage(res)))))
+  }
+  r <- tryCatch(.r_exprs_report(res, id, study_dir, methods), error = function(e) {
+    .r_exprs_rows(id, "file", id, "unreadable", error = paste(
+      "the R of the resolved report could not be read:", .ai_one_line(conditionMessage(e))))
+  })
+  seen <- paste(written$item, written$kind, written$text, written$error, sep = "\r")
+  r[!paste(r$item, r$kind, r$text, r$error, sep = "\r") %in% seen, , drop = FALSE]
+}

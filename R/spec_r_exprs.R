@@ -33,6 +33,11 @@
 #'   series registers and its ARD methods (column `registered`); its own
 #'   files are not read.  `NULL`: `spec` when it is a study, else the
 #'   series' search folders and the core series' methods.
+#' @param resolved `TRUE`: each report is also read as its template makes it
+#'   (the report resolved, [tfl_resolve_output()], which evaluates nothing),
+#'   so that the text a template takes from its arguments and puts into its
+#'   own R is a row at the place it lands.  A report that cannot be resolved
+#'   is a row `unreadable`.  Needs `study`.  Default `FALSE`.
 #' @return A data frame, one row an expression (a string of a list of
 #'   strings is a row):
 #'   * `output_id`: the report (`NA` for the study's own files);
@@ -44,8 +49,12 @@
 #'     step's `where`, `expr`, `code`, `args`), `figure` (the code a figure
 #'     card makes of an argument's text, `labels:`), `name` (a field that
 #'     names a function: a card, a value `{fn:, package:}`, an analysis'
-#'     `method`), `text` (the code a text stands for where a function looks
-#'     it up, parses it or evaluates its braces: `fun: median` in
+#'     `method`), `column` (a field of a data or analysis row that names
+#'     columns, a data set or an analysis set -- `by`, `variables`, `strata`,
+#'     `groups`, `dataset`, `data`, `population_id`, `from`, `keep` ... --:
+#'     `expr` the names, or `NULL` with an `error` when the text is no plain
+#'     name), `text` (the code a text stands for where a function looks it
+#'     up, parses it or evaluates its braces: `fun: median` in
 #'     `stat_summary()` is `median()`, a facet's `AVISIT`, `"{f(x)}"` in any
 #'     text; `inst/spec/text_code.csv` lists the arguments) or `unreadable`
 #'     (a place or a file that could not be read);
@@ -80,7 +89,7 @@
 #'   file.path(d, "T-1.yml"))
 #' tfl_spec_r_exprs(d)[, c("item", "kind", "text", "registered")]
 #' @export
-tfl_spec_r_exprs <- function(spec, study = NULL) {
+tfl_spec_r_exprs <- function(spec, study = NULL, resolved = FALSE) {
   rows <- list(.r_exprs_rows())
   outs <- list()
   st <- NULL
@@ -141,6 +150,7 @@ tfl_spec_r_exprs <- function(spec, study = NULL) {
       .r_exprs_report(o, id, study_dir, methods),
       error = function(e) .r_exprs_rows(id, "file", id, "unreadable", error = paste(
         "the R of the report could not be read:", .ai_one_line(conditionMessage(e)))))
+    if (isTRUE(resolved)) rows[[length(rows) + 1L]] <- .r_exprs_resolved(o, id, study, study_dir, methods, rows[[length(rows)]])
   }
   out <- do.call(rbind, rows)
   rownames(out) <- NULL
@@ -238,6 +248,8 @@ tfl_spec_r_exprs <- function(spec, study = NULL) {
       id, at[1L], paste(at, collapse = "$"), "name", nf$fn, expr = ex, package = package,
       registered = .r_exprs_registered(name, package, nf$method, fns, methods))
   }
+  # the fields that name columns, data sets or analysis sets
+  rows[[length(rows) + 1L]] <- .r_exprs_column_rows(x, id)
   do.call(rbind, rows)
 }
 
