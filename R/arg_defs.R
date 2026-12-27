@@ -380,16 +380,15 @@
   nr
 }
 
-# A passes_to as written (`passes_to:`, or `maps_to:` in a template, the
-# same thing): where the value goes, "<fn>.<arg>" or "<fn>.<arg>.<name>"
+# A passes_to as written (`passes_to:`; `maps_to:` is an old form, an error that
+# says to write passes_to:): where the value goes, "<fn>.<arg>" or "<fn>.<arg>.<name>"
 # (the study keys' grammar), one or a list.  character() for none.
 .arg_passes_re <- "^[A-Za-z][A-Za-z0-9_]*[.][.]?[A-Za-z_][A-Za-z0-9_]*([.][A-Za-z0-9_]+)?$"
 .arg_passes_to <- function(d, where) {
-  if (!is.null(d[["passes_to"]]) && !is.null(d[["maps_to"]])) {
-    stop(sprintf("%s: passes_to: and maps_to: say the same; write passes_to: only.", where),
-         call. = FALSE)
+  if (!is.null(d[["maps_to"]])) {
+    stop(sprintf("%s: `maps_to:` is no longer read; write `passes_to:`.", where), call. = FALSE)
   }
-  x <- d[["passes_to"]] %||% d[["maps_to"]]
+  x <- d[["passes_to"]]
   if (is.null(x)) return(character())
   ok <- (is.character(x) || (is.list(x) && all(vapply(x, function(v) is.character(v) && length(v) == 1L, NA)))) &&
     length(x) > 0L
@@ -1005,7 +1004,7 @@
 #'       function's argument in its `visible:` list or marked `main: true` is
 #'       `key`.}
 #'     \item{passes_to}{(a list column) where the value goes, as written in
-#'       `passes_to:` (a template's `maps_to:` is the same):
+#'       `passes_to:`:
 #'       `"<fn>.<arg>"` or `"<fn>.<arg>.<name>"`, the study keys' grammar,
 #'       one or several; empty for none.}
 #'     \item{member_of}{the list argument it is a member of (written
