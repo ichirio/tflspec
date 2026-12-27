@@ -934,7 +934,7 @@
   "choices", "default", "free", "input", "ordered", "required", "step", "tier", "type", "columns",
   "description", "dots_key", "dots_map", "dots_style", "editor", "group", "help", "label", "labels",
   "member_of", "new_row", "placeholders", "role", "sample", "unset", "values", "min", "max",
-  "instead_of", "only_with", "passes_to", "maps_to",
+  "instead_of", "only_with", "passes_to",
   # R/check_spec_ard_arg.R (the argument linked to an analysis argument), R/tpl_resolve.R
   # (`missing:`, what to say when it is not given)
   "ard_arg", "missing",
