@@ -968,11 +968,11 @@
                                        "population_label"), "error", "R/ard_reads.R, R/convert.R", "`page: report:`"),
     # R/fig_style.R .fig_style_study_now(): the parts and the columns of each part's rows
     e("defaults", "figure_style", function(m, at) names(fs()), "warning", "R/fig_style.R", "`figure_style:`"),
-    e("defaults", c("figure_style", "colors", "[]"), function(m, at) names(fs()$colors), "warning", "R/fig_style.R", "a colour"),
+    e("defaults", c("figure_style", "colours", "[]"), function(m, at) names(fs()$colours), "warning", "R/fig_style.R", "a colour"),
     e("defaults", c("figure_style", "markers", "[]"), function(m, at) names(fs()$markers), "warning", "R/fig_style.R", "a marker"),
     e("defaults", c("figure_style", "settings", "[]"), function(m, at) names(fs()$settings), "error", "R/fig_style.R", "a figure setting"),
     e("template", "figure_style", function(m, at) names(fs()), "warning", "R/fig_style.R, R/tpl_chain.R", "`figure_style:`"),
-    e("template", c("figure_style", "colors", "[]"), function(m, at) names(fs()$colors), "warning", "R/fig_style.R", "a colour"),
+    e("template", c("figure_style", "colours", "[]"), function(m, at) names(fs()$colours), "warning", "R/fig_style.R", "a colour"),
     e("template", c("figure_style", "markers", "[]"), function(m, at) names(fs()$markers), "warning", "R/fig_style.R", "a marker"),
     e("template", c("figure_style", "settings", "[]"), function(m, at) names(fs()$settings), "error", "R/fig_style.R", "a figure setting"),
     # R/adam_meta.R .adam_meta_parts(): the parts and each part's columns
@@ -1023,6 +1023,8 @@
       at <- if (length(o$at)) o$at else character()
       keys <- unique(keys)
       p <- .spec_keys_find(m, "closed", file, at, ok = keys, label = en$label)
+      # (the old name of the colour table: its own line, below)
+      if (identical(en$path, "figure_style")) p <- p[!grepl("(^|: )colors$", p$key), , drop = FALSE]
       if (!NROW(p)) next
       near <- p$kind == "typo"
       pre <- if (length(at)) paste0(paste(at, collapse = ": "), ": ") else ""
@@ -1039,6 +1041,12 @@
         output_id = output_id, part = "file", item = paste0(basename(file), ": ", p$key), level = en$level,
         message = paste0("`", p$key, "`: ", p$text), rule = NA_character_, stringsAsFactors = FALSE)
     }
+  }
+  # (`figure_style: colors:` is the old name of `colours:`, SR0723: it is not read)
+  if (kind %in% c("defaults", "template") && .is_map(y[["figure_style"]]) && "colors" %in% names(y[["figure_style"]])) {
+    rows[[length(rows) + 1L]] <- .check_rows(
+      output_id = output_id, part = "file", item = paste0(basename(file), ": figure_style: colors"), level = "error",
+      message = .fig_style_colors_text())
   }
   if (kind %in% c("report", "template")) rows[[length(rows) + 1L]] <- .closed_page_lines_rows(y[["page"]], file, output_id)
   # (plan_cells() keys that name nothing: R/check_spec_static.R)

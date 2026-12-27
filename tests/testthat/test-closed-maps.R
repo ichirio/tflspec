@@ -57,9 +57,29 @@ test_that("each entry says a wrong key at its level, with the near key and the k
   r <- tflspec:::.closed_maps_rows(list(page = list(footer = list(`1` = list(left = "a"), zzz = 1))), "T-1.yml", "report")
   expect_identical(r$level, "error")
   expect_match(r$message, "`page: footer: zzz`: a line of `page:` is a map of cells", fixed = TRUE)
-  r <- tflspec:::.closed_maps_rows(list(figure_style = list(colors = list(list(naem = "a")),
+  r <- tflspec:::.closed_maps_rows(list(figure_style = list(colours = list(list(naem = "a")),
                                                             settings = list(list(kye = "a")))), "defaults.yml", "defaults")
   expect_identical(r$level, c("warning", "error"))
+})
+
+test_that("a figure style's old `colors:` stops and names `colours:` (SR0723)", {
+  y <- list(figure_style = list(colors = list(list(palette = "p", colour = "red"))))
+  for (kind in c("defaults", "template")) {
+    r <- tflspec:::.closed_maps_rows(y, "x.yml", kind)
+    expect_identical(r$level, "error")
+    expect_match(r$message, "old name of the colour table: write `figure_style: colours:`", fixed = TRUE)
+  }
+  expect_error(tflspec:::.fig_style_study(y$figure_style), "write `figure_style: colours:`", fixed = TRUE)
+  expect_error(tfl_setup_program("fig_setup", standards = list(figure_colors = data.frame())), "`figure_colours`", fixed = TRUE)
+})
+
+test_that("`like:` in a param is not a key: an error, with the keys a param takes (SR1525)", {
+  y <- yaml::yaml.load(paste(c("params:", "  p: {type: string, input: text, like: q}", "  q: {type: string, input: text}"),
+                             collapse = "\n"))
+  r <- tflspec:::.closed_maps_rows(y, "t.yml", "template")
+  expect_identical(r$level, "error")
+  expect_match(r$message, "`params: p: like`: is not a key of a param", fixed = TRUE)
+  expect_false("like" %in% tflspec:::.closed_param_keys)
 })
 
 test_that("the study still opens: a wrong key in these maps is read, tfl_check_spec() says it (SR1525)", {

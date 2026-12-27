@@ -38,7 +38,7 @@ set it with \code{options(tflspec.fig_style = tfl_read_fig_style(path))}.
 applies to every figure, \code{km} / \code{waterfall} / \code{swimmer} to that type
 (and wins over the blank row).  A key the style has no row of takes the
 built-in row.
-\item \code{colors} (\code{palette}, \code{value}, \code{colour}): a palette whose rows name a
+\item \code{colours} (\code{palette}, \code{value}, \code{colour}): a palette whose rows name a
 data \code{value} colours that value (\code{response}: CR, PR ...); one whose
 \code{value} is blank is used in order (\code{treatment}): \strong{the order of its
 rows is the arms' colour order} -- the first row colours the first

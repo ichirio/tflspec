@@ -391,7 +391,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   }
   # (a header's cells the report gives, col_header: their {name}s of the
   # template's arguments filled, as the written-out default's span: "{by}")
-  for (p in defs$name[defs$type %in% .tr_header_cells_type & defs$name %in% changed]) {
+  for (p in defs$name[.tr_is_header_cells(defs$type) & defs$name %in% changed]) {
     env[p] <- list(.tr_fill(env[[p]], env[setdiff(names(env), p)]))
   }
   .tr_header_cells(env, defs, given, template, who)
@@ -1423,16 +1423,21 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
 }
 
 # The type of a header's cells (col_header): the tables sheet's col_header
-# columns, plan_col_header(header = )
-.tr_header_cells_type <- "rows<line, cols, span, text>"
+# columns, plan_col_header(header = ).  A type is one of them by its start (a
+# row of line, cols, span and text, then the keys the template adds: align,
+# bold ...), not by its whole text, which changes with the keys; the keys a
+# cell may have are those the type names (.tr_header_cells_keys()).
+.tr_header_cells_start <- "rows<line, cols, span, text"
+.tr_is_header_cells <- function(type) !is.na(type) & startsWith(as.character(type), .tr_header_cells_start)
+.tr_header_cells_keys <- function(type) trimws(strsplit(sub("^rows<(.*)>$", "\\1", type), ",", fixed = TRUE)[[1L]])
 
 # A header's cells the report gives: each a map of line, cols, span and
 # text, with a line and cols.  The old row form of t_summary's
 # col_header ({row_label: , .values: }, plan_col_header(lines = )) stops,
 # saying how a cell is written (canon 11-28: no alias for the old shape)
 .tr_header_cells <- function(env, defs, given, template, who) {
-  ok <- c("line", "cols", "span", "text")
-  for (p in defs$name[defs$type %in% .tr_header_cells_type & defs$name %in% names(given)]) {
+  for (p in defs$name[.tr_is_header_cells(defs$type) & defs$name %in% names(given)]) {
+    ok <- .tr_header_cells_keys(defs$type[match(p, defs$name)])
     v <- env[[p]]
     if (is.null(v) || is.object(v)) next
     rows <- if (is.list(v) && is.null(names(v))) v else list(v)
