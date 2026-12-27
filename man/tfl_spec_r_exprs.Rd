@@ -44,7 +44,8 @@ name; also a name or a number that a card of tflspec's own puts into
 the program as it is, \code{time} of \code{km_curves}), \code{text} (the code a text stands for where a function looks it
 up, parses it or evaluates its braces: \code{fun: median} in
 \code{stat_summary()} is \code{median()}, a facet's \code{AVISIT}, \code{"\{f(x)\}"} in any
-text; \code{inst/spec/text_code.csv} lists the arguments),
+text; \code{inst/spec/text_code.csv} lists the arguments), \code{object} (the
+name the report gives a data row or an object of its own),
 \code{param} (a template argument whose declared kind is a number,
 a yes/no or a choice: \code{expr} \code{NULL} with an \code{error} naming the kind
 when the value is not of it; an argument of kind \code{r} is a \code{field} row,

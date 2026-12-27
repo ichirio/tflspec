@@ -268,7 +268,7 @@ test_that("an argument that takes a function has its row in the list: a new one 
   }, NA)
   expect_identical(unique(need[!has]), character())
   t <- .text_code_table()
-  expect_setequal(unique(t$kind), c("name", "code", "glue", "message", "bare", "r", "column", "number", "none"))
+  expect_setequal(unique(t$kind), c("name", "model", "code", "glue", "message", "bare", "r", "column", "number", "none"))
   expect_identical(anyDuplicated(t[c("fn", "arg")]), 0L)
 })
 
@@ -330,6 +330,77 @@ test_that("what a card of tflspec's own puts into the program as it is, is a nam
     a <- names(Filter(function(x) any(grepl("column|object|number", x$type)), sch[[f]]$args))
     expect_identical(setdiff(a, c(.text_code_args(f)$arg, "level")), character(), info = f)
   }
+})
+
+test_that("what a call hands on to a function given as a value is read as that function's own call", {
+  has <- function(e, x) expect_true(x %in% .txt_scan(e), info = .fig_deparse(e))
+  # by name, in `...`
+  has(quote(cards::ard_strata(d, .by = SEX, .f = cardx::ard_regression, formula = a ~ b, method = "g")), "method: g()")
+  has(quote(tfl_ard_min_n(d, fn = cardx::ard_regression, min_n = 2, method = "g")), "method: g()")
+  has(quote(ard_or_none(d, cardx::ard_regression, method.args = list(family = "g"))), "method.args$family: g()")
+  has(quote(dplyr::across(x, stats::lm, formula = "y ~ g()", data = d)), "formula: vars(y ~ g())")
+  has(quote(dplyr::across(x, list(a = mean, b = lm), formula = "y ~ g()")), "formula: vars(y ~ g())")
+  # in a list
+  has(quote(stat_manual(fun = stats::lm, args = list(formula = "y ~ g()"))), "formula: vars(y ~ g())")
+  has(quote(stat_function(fun = glm, args = list(family = "g"))), "family: g()")
+  has(quote(stat_summary(fun = "lm", fun.args = list(formula = "y ~ g()"))), "formula: vars(y ~ g())")
+  has(quote(do.call("lm", list("y ~ g()", d))), "formula: vars(y ~ g())")
+  # by position, whatever the call gives it first
+  has(quote(Map(cardx::ard_regression, list(d), list(a ~ b), "g")), "method: g()")
+  has(quote(purrr::map2(l, m, cardx::ard_regression, "g")), "method: g()")
+  has(quote(lapply(l, cardx::ard_regression, a ~ b, "g")), "method: g()")
+  # a list that is not written out
+  has(quote(stat_summary(fun = lm, fun.args = lst)), ": (when it runs)")
+  # what hands on nothing that is code
+  expect_identical(.txt_scan(quote(stat_summary(fun = mean, fun.args = list(na.rm = TRUE)))), "fun: mean()")
+  expect_identical(.txt_scan(quote(across(c(a, b), mean, na.rm = TRUE))), ".fns: mean()")
+  expect_identical(.txt_scan(quote(ard_or_none(d, cards::ard_summary, by = ARM, variables = AGE))), "fn: cards::ard_summary()")
+  expect_identical(.txt_scan(quote(ard_by_pair(d, by = "ARM", ref_group = "A", fn = function(d) cards::ard_tabulate(d, by = ARM)))), character())
+  # each of the study's helpers that takes a function has its row (`what` is a wording there)
+  h <- .helpers_env()
+  for (f in ls(h)) for (a in setdiff(intersect(names(formals(h[[f]])), .text_fn_args), "what")) {
+    if (is.function(h[[f]]) && !grepl("^[.]", f)) expect_true(a %in% .text_code_args(f)$arg, info = paste(f, a))
+  }
+})
+
+test_that("a function that reads a text as code is no value, but in a slot of a model's", {
+  no <- function(e, x) {
+    r <- .text_code_scan(e)
+    said <- vapply(r, function(k) k$text, "")[vapply(r, function(k) identical(k$error, .text_reads_code_words), NA)]
+    expect_true(x %in% said, info = .fig_deparse(e))
+  }
+  # a text of the data would be its formula
+  no(quote(across(W, stats::lm, data = d)), "stats::lm")
+  no(quote(across(W, list(a = mean, b = lm))), "lm")
+  no(quote(scale_x_continuous(labels = stats::lm)), "stats::lm")
+  no(quote(scale_x_continuous(breaks = glm)), "glm")
+  no(quote(facet_wrap(~a, labeller = lm)), "lm")
+  no(quote(stat_summary(fun = "lm")), "lm")
+  no(quote(cards::ard_strata(d, .by = a, .f = cardx::ard_regression)), "cardx::ard_regression")
+  no(quote(ard_summary(d, statistic = ~ list(m = lm))), "lm")
+  no(quote(f <- survival::coxph), "survival::coxph")
+  no(quote(function(x, g = lm) g(x)), "lm")
+  no(quote(stats::lm), "stats::lm")
+  # where the formula stands beside it, called with its formula, and any other function
+  for (e in expression(geom_smooth(method = stats::lm, formula = y ~ x), geom_smooth(method = "lm"), cardx::ard_regression(d, y ~ x, method = lm),
+                       ard_strata(d, .by = a, .f = function(x) stats::lm(y ~ x, x)), ard_strata(d, .by = a, .f = ~ stats::lm(y ~ x, .x)),
+                       cardx::ard_regression(d, y ~ x, method = "lm", tidy_fun = broom::tidy), d$lm,
+                       cards::ard_summary(d, statistic = ~ cards::continuous_summary_fns("mean")), across(a, stats::median))) {
+    r <- .text_code_scan(e)
+    expect_false(any(vapply(r, function(k) !is.null(k$error), NA)), info = .fig_deparse(e))
+  }
+})
+
+test_that("the names a report gives its data and its own objects are rows", {
+  d <- withr::local_tempdir()
+  writeLines(c("id: F-1", "kind: figure", "label: Fictional figure",
+               "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_figure]}",
+               "data: [{id: range_levels, from: ADSL}, {id: adsl_sub, from: ADSL}]",
+               "analysis: [{id: med, type: value, code: !r 'stats::median(adsl_sub$AGE)'}]",
+               "content:", "  - ggplot: {data: adsl_sub, mapping: {x: AGE, y: AGE}}"), file.path(d, "F-1.yml"))
+  r <- tfl_spec_r_exprs(d)
+  r <- r[r$kind == "object", ]
+  expect_identical(stats::setNames(r$text, r$item), c("data$range_levels$id" = "range_levels", "data$adsl_sub$id" = "adsl_sub", "analysis$med$id" = "med"))
 })
 
 test_that("a call in the braces of a map's name is a row, in a figure's card and in a table's", {

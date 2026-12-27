@@ -57,7 +57,8 @@
 #'     the program as it is, `time` of `km_curves`), `text` (the code a text stands for where a function looks it
 #'     up, parses it or evaluates its braces: `fun: median` in
 #'     `stat_summary()` is `median()`, a facet's `AVISIT`, `"{f(x)}"` in any
-#'     text; `inst/spec/text_code.csv` lists the arguments),
+#'     text; `inst/spec/text_code.csv` lists the arguments), `object` (the
+#'     name the report gives a data row or an object of its own),
 #'     `param` (a template argument whose declared kind is a number,
 #'     a yes/no or a choice: `expr` `NULL` with an `error` naming the kind
 #'     when the value is not of it; an argument of kind `r` is a `field` row,
@@ -276,6 +277,8 @@ tfl_spec_r_exprs <- function(spec, study = NULL, resolved = FALSE) {
       id, at[1L], paste(at, collapse = "$"), "name", nf$fn, expr = ex, package = package,
       registered = .r_exprs_registered(name, package, nf$method, fns, methods))
   }
+  # the names the report gives its own data and objects
+  rows[[length(rows) + 1L]] <- .r_exprs_object_rows(x, id)
   # the names and numbers a card of tflspec's own puts into the program as they are
   rows[[length(rows) + 1L]] <- .r_exprs_card_rows(x, id)
   # the fields that name columns, data sets or analysis sets
@@ -457,6 +460,27 @@ tfl_spec_r_exprs <- function(spec, study = NULL, resolved = FALSE) {
   }
   scan(x$content, "content")
   out
+}
+
+# The names of the program's own objects a report gives, as rows of the kind
+# `object`: a data row's `id` (and `new_id`), an analysis row's `name`, and its
+# `id` where it is a value or a model, a named object of the content.  One that
+# is a function's name would stand for it in the R after it
+.r_exprs_object_rows <- function(x, id) {
+  rows <- list(.r_exprs_rows())
+  add <- function(at, v) {
+    if (!is.character(v) || length(v) != 1L || is.na(v) || !nzchar(v) || inherits(v, "tfl_r")) return(invisible())
+    rows[[length(rows) + 1L]] <<- .r_exprs_rows(id, at[1L], paste(at, collapse = "$"), "object", v, expr = list(as.name(v)))
+  }
+  each <- function(l, f) if (is.list(l) && is.null(names(l))) for (e in l) if (is.list(e) && !inherits(e, "tfl_r")) f(e, as.character(unlist(e$id %||% ""))[1L])
+  for (l in list(x$data, if (is.list(x$ard)) x$ard$analysis_data)) each(l, function(e, k) for (f in c("id", "new_id")) add(c("data", k, f), e[[f]]))
+  for (l in list(x$analysis, if (is.list(x$ard)) x$ard$analyses)) each(l, function(e, k) {
+    add(c("analysis", k, "name"), e$name)
+    if (is.character(e$type) && !e$type[1L] %in% "ard") add(c("analysis", k, "id"), e$id)
+  })
+  each(x$content, function(e, k) if (is.list(e$items)) add(c("content", as.character(e$fn)[1L]), e$fn))
+  out <- do.call(rbind, rows)
+  out[!duplicated(out[c("item", "text")]), , drop = FALSE]
 }
 
 # The arguments of tflspec's own cards that their writers put into the program
