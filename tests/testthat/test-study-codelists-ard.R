@@ -195,3 +195,27 @@ test_that("a table shows the study's labels of a variable the report did not def
   # (the listed first, a value the list lacks after them)
   expect_lt(regexpr("Study White", rtf, fixed = TRUE), regexpr("BLACK OR AFRICAN AMERICAN", rtf, fixed = TRUE))
 })
+
+test_that("tfl_check_spec(adam =) warns of a value the list lacks and notes a list with none of the data's (SR1547)", {
+  skip_if_not_installed("haven")
+  d <- scl_study(lists = c("  RACE:", "    - {value: WHITE, label: Study White}"))
+  on.exit(unlink(dirname(d), recursive = TRUE))
+  scl_table(d)
+  r <- suppressWarnings(suppressMessages(tfl_check_spec(d, adam = TRUE)))
+  r <- r[r$item %in% "codelists" & r$part %in% "content", , drop = FALSE]
+  expect_identical(r$level, "warning")
+  expect_match(r$message, "RACE: the data have ASIAN, BLACK OR AFRICAN AMERICAN, OTHER that the study's code list RACE", fixed = TRUE)
+  d2 <- scl_study(lists = c("  RACE:", "    - {value: Alpha, label: A}", "    - {value: Beta, label: B}"))
+  on.exit(unlink(dirname(d2), recursive = TRUE), add = TRUE)
+  scl_table(d2)
+  r2 <- suppressWarnings(suppressMessages(tfl_check_spec(d2, adam = TRUE)))
+  r2 <- r2[r2$item %in% "codelists" & r2$part %in% "content", , drop = FALSE]
+  expect_identical(r2$level, "note")
+  expect_match(r2$message, "has none of the data's values", fixed = TRUE)
+  d3 <- scl_study(lists = c("  RACE:", "    - {value: WHITE, label: W}", "    - {value: ASIAN, label: A}",
+                            "    - {value: BLACK OR AFRICAN AMERICAN, label: B}", "    - {value: OTHER, label: O}"))
+  on.exit(unlink(dirname(d3), recursive = TRUE), add = TRUE)
+  scl_table(d3)
+  r3 <- suppressWarnings(suppressMessages(tfl_check_spec(d3, adam = TRUE)))
+  expect_false(any(r3$item %in% "codelists" & r3$part %in% "content"))
+})
