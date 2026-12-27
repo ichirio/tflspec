@@ -227,5 +227,82 @@
                         a, from_row, if (length(holders) > 1L) "steps are" else "step is",
                         paste(says, collapse = " and "), to_row, to_row, from_row))
   }
+  out[[length(out) + 1L]] <- .then_twice_rows(res, id)
+  do.call(rbind, out)
+}
+
+# SR1553 ("K40" until the PM's number): a step of a report's data `then:` that
+# is the same R as the template's own step after the template's `{...}` are
+# filled runs twice (the program is made as written).  The resolved `then:`
+# holds each owner's step under a comment line (`# the report's step`,
+# `# step of the template <name>`); the steps are compared as R, whoever wrote
+# the file.  No warning for a different step, a step repeated inside one piece
+# of the report's, or a step equal before the filling (that is counted once
+# by the resolver already).
+.then_ast <- function(code) {
+  e <- tryCatch(parse(text = paste0(code, "\nidentity()"), keep.source = FALSE), error = function(err) NULL)
+  if (is.null(e)) return(NULL)
+  if (length(e) == 1L && is.call(e[[1L]]) && identical(e[[1L]][[1L]], as.name("identity")) && length(e[[1L]]) == 2L) {
+    return(list(ast = e[[1L]][[2L]], pipe = TRUE))
+  }
+  if (length(e) == 2L && identical(e[[2L]], quote(identity()))) return(list(ast = e[[1L]], pipe = FALSE))
+  NULL
+}
+
+.then_pieces <- function(th) {
+  ln <- strsplit(th, "\n", fixed = TRUE)[[1L]]
+  hd <- grep("^# (the report's step|step of the template .*)$", ln)
+  if (!length(hd) || hd[1L] != 1L) return(NULL)
+  end <- c(hd[-1L] - 1L, length(ln))
+  lapply(seq_along(hd), function(i) list(
+    header = ln[hd[i]], code = paste(if (end[i] > hd[i]) ln[(hd[i] + 1L):end[i]], collapse = "\n"),
+    template = grepl("^# step of the template ", ln[hd[i]])))
+}
+
+.then_pieces <- function(th) {
+  ln <- strsplit(th, "\n", fixed = TRUE)[[1L]]
+  hd <- grep("^# (the report's step|step of the template .*)$", ln)
+  if (!length(hd) || hd[1L] != 1L) return(NULL)
+  end <- c(hd[-1L] - 1L, length(ln))
+  lapply(seq_along(hd), function(i) list(
+    header = ln[hd[i]], code = paste(if (end[i] > hd[i]) ln[(hd[i] + 1L):end[i]], collapse = "\n"),
+    template = grepl("^# step of the template ", ln[hd[i]])))
+}
+
+.then_twice_rows <- function(res, id) {
+  rows <- c(.dr_rows(res), if (is.list(res$data) && is.null(names(res$data))) Filter(function(r) is.list(r) && length(r[["id"]]) == 1L, res$data))
+  out <- list(.check_rows())
+  for (r in rows) {
+    th <- r[["then"]]
+    if (is.null(th) || !is.character(th)) next
+    th <- as.character(unclass(th))[1L]
+    if (!grepl("# step of the template ", th, fixed = TRUE)) next
+    pc <- .then_pieces(th)
+    if (length(pc) < 2L) next
+    ast <- lapply(pc, function(z) .then_ast(z$code))
+    dep <- function(a) paste(deparse(a$ast, width.cutoff = 500L), collapse = " ")
+    twice <- rep(FALSE, length(pc))
+    for (k in seq_along(pc)[-1L]) {
+      if (!pc[[k]]$template || is.null(ast[[k]])) next
+      twice[k] <- any(vapply(seq_len(k - 1L), function(j) !is.null(ast[[j]]) && identical(ast[[j]]$ast, ast[[k]]$ast), NA))
+    }
+    # (the report's one step that is the template's steps together, in their order)
+    tpl <- which(vapply(pc, function(z) z$template, NA) & !twice)
+    if (length(tpl) > 1L && !is.null(ast[[1L]]) && !pc[[1L]]$template && !any(vapply(ast[tpl], is.null, NA))) {
+      joined <- tryCatch(str2lang(paste(vapply(ast[tpl], dep, ""), collapse = " |> ")), error = function(err) NULL)
+      mine <- tryCatch(str2lang(dep(ast[[1L]])), error = function(err) NULL)
+      if (!is.null(joined) && identical(joined, mine)) twice[tpl] <- TRUE
+    }
+    for (k in which(twice)) {
+      owner <- sub("^# step of the template ", "", pc[[k]]$header)
+      step <- gsub("\\s+", " ", trimws(sub("[[:space:]]*[|]>[[:space:]]*$", "", pc[[k]]$code)))
+      out[[length(out) + 1L]] <- .check_rows(
+        rule = "K40",
+        output_id = id, part = "template", item = paste0("data: ", as.character(r[["id"]]), ": then"), level = "warning",
+        message = sprintf(paste0("the report's `then:` of the data row `%s` has the step of the template %s, `%s`, written out: it runs twice ",
+                                 "(the program is made as written). Take it out of the report's `then:`, or leave it if it is meant twice."),
+                          as.character(r[["id"]]), owner, step))
+    }
+  }
   do.call(rbind, out)
 }
