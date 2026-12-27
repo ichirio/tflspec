@@ -415,6 +415,19 @@ test_that("SR1129 SR1161 the argument tables: the names in the file's order, the
   }
 })
 
+test_that("SR1551 l_records has no `formats`: written in a report, it stops and says a listing prints no statistics", {
+  cols <- "columns: [{vars: [USUBJID], label: Subject, width: 12}, {vars: [AETERM], width: 30}]"
+  expect_false("formats" %in% v1_params("l_records"))
+  # a template that does count keeps it
+  expect_true("formats" %in% v1_params("t_summary"))
+  e <- tryCatch(v1_resolve("tflspec_v1/l_records", c("from: ADAE", cols, "formats: {mean: 2}"), kind = "listing"),
+                error = conditionMessage)
+  expect_match(e, "`formats` is no longer read: a listing prints no statistics", fixed = TRUE)
+  expect_match(e, "remove `formats`", fixed = TRUE)
+  # (the report without `formats` is as before)
+  expect_no_error(v1_resolve("tflspec_v1/l_records", c("from: ADAE", cols), kind = "listing"))
+})
+
 test_that("SR0796 SR0798 l_records: by_break block with two by variables, and by_break or by_heading without by, stop", {
   cols <- "columns: [{vars: [USUBJID]}]"
   res <- function(...) v1_resolve("tflspec_v1/l_records", c("from: ADAE", cols, ...), kind = "listing")
