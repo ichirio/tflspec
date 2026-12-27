@@ -19,6 +19,13 @@ gf_reports <- list(
   t_dm_baseline = list("table", list(continuous = list("AGE"), categorical = list("SEX"))),
   t_ae_sev_soc_pt = list("table", list()),
   t_disposition = list("table", list(population = "SAF")),
+  t_ae_overview = list("table", list()),
+  t_ae_soc_pt = list("table", list()),
+  t_ae_ser_soc_pt = list("table", list()),
+  t_lab_by_visit = list("table", list(param = list("ALT"))),
+  t_ae_related_soc_pt = list("table", list()),
+  t_ae_disc_soc_pt = list("table", list()),
+  t_vs_by_visit = list("table", list(param = list("DIABP"))),
   t_lab_shift = list("table", list(param = list("ALT"), where = tfl_r("AVISIT == \"WORST POST-BASELINE\""))),
   t_lab_shift_grade = list("table", list(param = list("ALT"), direction = "high")),
   f_forest_hr = list("figure", list(param = "OS", ref_group = "Control", subgroup_vars = list("SEX"), by = "TRT01A", conditions = list(
@@ -108,7 +115,7 @@ gf_templates <- function() {
 gf_study <- function(root) {
   d <- file.path(root, "study")
   dir.create(file.path(d, "adam"), recursive = TRUE)
-  for (x in c("adsl", "adae", "adlb", "adtte", "adrs")) {
+  for (x in c("adsl", "adae", "adlb", "adtte", "adrs", "advs")) {
     haven::write_xpt(tflspec:::.ai_chr(getExportedValue("tflspec", x)),
                      file.path(d, "adam", paste0(x, ".xpt")))
   }
