@@ -192,6 +192,43 @@ test_that("SR1435 SR1437 SR1439: with ref_group alone the difference is shown, n
                                             "PR", "SD", "PD", "NE"))
 })
 
+test_that("SR1440: nobody, or everybody, responds in both groups: the p-value's cell is NE as the odds ratio's, the other group's is its own", {
+  skip_on_cran()
+  for (p in c("cardx", "haven", "ratesci")) skip_if_not_installed(p)
+  d <- rs_study()
+  f <- list.files(d, "^adrs[.]xpt$", recursive = TRUE, full.names = TRUE)
+  base <- as.data.frame(haven::read_xpt(f))
+  s <- rs_data(d)
+  # (a record for each subject, so that everybody can respond)
+  lack <- s[!s$USUBJID %in% base$USUBJID[base$PARAMCD == "BOR"], ]
+  if (nrow(lack)) {
+    add <- base[rep(which(base$PARAMCD == "BOR")[1L], nrow(lack)), ]
+    add[c("USUBJID", "TRT01P")] <- lack[c("USUBJID", "TRT01P")]
+    base <- rbind(base, add)
+  }
+  tests <- list(fisher = "test: fisher", chisq = "test: chisq", cmh = c("test: cmh", "strata: [SEX]"))
+  for (all in c("PD", "CR")) {
+    x <- base
+    x$AVALC[x$PARAMCD == "BOR" & x$TRT01P %in% rs_groups[1:2]] <- all
+    haven::write_xpt(x, f, version = 5)
+    s <- rs_data(d)
+    two <- s[s$TRT01P %in% rs_groups[c(1L, 3L)], ]
+    for (n in names(tests)) {
+      t <- suppressWarnings(rs_table(d, "ref_group: Control", "stats: [odds_ratio, pvalue]", tests[[n]]))$table
+      cell <- function(row, g) trimws(as.character(t[t$label == row, g]))
+      info <- paste(all, n)
+      expect_identical(cell("p-value", rs_groups[2L]), "NE", info = info)
+      expect_identical(cell("Odds ratio (95% CI)", rs_groups[2L]), "NE", info = info)
+      expect_identical(cell("p-value", rs_groups[1L]), "", info = info)
+      p <- switch(n,
+        fisher = stats::fisher.test(two$TRT01P, two$resp)$p.value,
+        chisq = stats::chisq.test(two$TRT01P, two$resp)$p.value,
+        cmh = stats::mantelhaen.test(table(two$TRT01P, two$resp, two$SEX), correct = FALSE)$p.value)
+      expect_identical(cell("p-value", rs_groups[3L]), if (p < 1e-4) "<0.0001" else sprintf("%.4f", p), info = info)
+    }
+  }
+})
+
 test_that("t_response prints a p-value below the last decimal as <0.0001 and <0.01 as well", {
   skip_if_not_installed("cardx")
   skip_if_not_installed("haven")

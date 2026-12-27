@@ -222,6 +222,29 @@ one_record_each <- function(data, param_var = "PARAMCD", key = "USUBJID") {
                as.character(pairs[[key]][1L]), as.character(pairs[[param_var]][1L])), call. = FALSE)
 }
 
+# One record with a value for each row and column of a listing: the data as it is, or an
+# error that says how many subjects have more, in which columns, and what to write (the
+# listing shows an equal value once, its summary would count each record).  `row`: the
+# variables of the row's text, `by`: the page's.  No subject is named.
+#   rec |> one_value_each("AVAL", "PARAMCD", by = c("PARCAT1", "TRT01A"))
+# adds-no-column: a step that keeps every column and adds none (the data check reads this)
+one_value_each <- function(data, value, across, by = NULL, row = NULL, id = "USUBJID") {
+  d <- as.data.frame(data)[c(value, intersect(unique(c(id, row, by, across)), names(data)))]
+  d <- d[!is.na(d[[value]]), , drop = FALSE]
+  more <- duplicated(d[-1L])
+  if (!any(more)) return(data)
+  who <- tapply(as.character(d[[id]])[more], as.character(d[[across]])[more], function(x) length(unique(x)))
+  who <- sort(who, decreasing = TRUE)
+  subjects <- function(n) paste(n, if (n == 1L) "subject" else "subjects")
+  n <- length(unique(d[[id]][more]))
+  stop(sprintf(paste0("%s %s more than one record with a value in one column of %s (%s%s).  The listing shows an equal value ",
+                      "once and its summary would count each record: give a condition in `where` that picks one, for example ",
+                      "ANL01FL == \"Y\"."),
+               subjects(n), if (n == 1L) "has" else "have", across,
+               paste0(names(who)[seq_len(min(3L, length(who)))], ": ", vapply(who[seq_len(min(3L, length(who)))], subjects, ""), collapse = ", "),
+               if (length(who) > 3L) sprintf(", and %d more columns", length(who) - 3L) else ""), call. = FALSE)
+}
+
 # The reference range categories of a shift table: Low, Normal and High, in
 # this order, also with nobody in them.  A column with the study's or the
 # report's code list (set_levels()) has that list alone, its codes in its
@@ -1095,10 +1118,11 @@ tag_ard <- function(ard, report_id, analysis_id, population = NA_character_,
   if (inherits(ard, "card")) {
     twice <- attr(ard, "tfl_twice", exact = TRUE)
     if (identical(analysis_id, "BIGN") && length(twice) && any(ard$stat_name %in% "n")) {
-      # (only for data with a subject in several groups: the statistic N_twice, how many)
+      # (only for data with a subject in several groups: the statistic N_twice, how many, and
+      # no subject's ID: the ARD is kept in a file)
       add <- ard[which(ard$stat_name %in% "n")[1L], , drop = FALSE]
       add$stat_name <- "N_twice"
-      add$stat_label <- twice[1L]
+      add$stat_label <- "Subjects in several groups"
       add$stat <- list(length(twice))
       ard <- structure(dplyr::bind_rows(ard, add), class = class(ard))
     }
@@ -1106,6 +1130,7 @@ tag_ard <- function(ard, report_id, analysis_id, population = NA_character_,
     return(dplyr::mutate(ard, output_id = report_id, analysis_id = analysis_id,
                          population_id = population, .before = 1L))
   }
+  attr(ard, "tfl_twice") <- NULL
   ard <- as.data.frame(ard)
   cbind(output_id = report_id, analysis_id = analysis_id,
         population_id = population, ard, stringsAsFactors = FALSE)
@@ -2760,10 +2785,10 @@ bign_values <- function(ard, labels = NULL, total = NULL, page = NULL) {
   if (nrow(again) && !nrow(once) && is.character(total) && length(total) == 1L && !is.na(total) && nzchar(total) &&
         has_total_rows(ard, as.character(again$variable)[1L])) {
     n2 <- as.numeric(unlist(again$stat))[1L]
-    stop(sprintf(paste0("report %s: no Total column here: %d subject%s under several values of %s (the first: %s), and the ",
+    stop(sprintf(paste0("report %s: no Total column here: %d subject%s under several values of %s, and the ",
                         "Total would count %s once for each; leave out total: true."),
                  if ("output_id" %in% names(again)) as.character(again$output_id)[1L] else "", n2, if (n2 == 1) " stands" else "s stand",
-                 as.character(again$variable)[1L], as.character(again$stat_label)[1L], if (n2 == 1) "it" else "them"), call. = FALSE)
+                 as.character(again$variable)[1L], if (n2 == 1) "it" else "them"), call. = FALSE)
   }
   # (several column variables, by: [TRT01A, SEX]: BIGN tabulates each; the
   # headings' N are the first one's groups -- the others' rows would add
