@@ -1005,7 +1005,7 @@
     e("report", c("codelists", "*", "[]"), c("value", "label", "order"), "warning", "R/codelist_ref.R", "a code list entry"),
     e("defaults", c("codelists", "*", "[]"), c("value", "label", "order"), "warning", "R/codelist_ref.R", "a code list entry"),
     # R/spec_study.R, R/combine_rtf.R, R/spec_report.R (the TOC's entry)
-    e("toc", character(), "outputs", "warning", "R/spec_study.R", "toc.yml"),
+    e("toc", character(), c("spec_version", "outputs"), "warning", "R/spec_study.R", "toc.yml"),
     e("toc", c("outputs", "[]"), c("id", "kind", "label", "section", "population", "datasets", "sets", "shell_code", "file", "title"),
       "warning", "R/spec_ard.R, R/combine_rtf.R, R/spec_report.R; tflplanner R/ai_agent.R, R/template_new_report.R (section, shell_code)", "a TOC entry"))
 }

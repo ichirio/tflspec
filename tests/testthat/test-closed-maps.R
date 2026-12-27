@@ -208,3 +208,24 @@ test_that("the names a method makes itself are no unknown plan_cells() key (SR15
   r <- tflspec:::.cell_key_rows_of("adj_mena", character(), NULL, "T-1", "plan_cells()")
   expect_match(r$message, "Did you mean `adj_mean`?", fixed = TRUE)
 })
+
+test_that("SR0011 spec_version stands first in every file kind the closed maps read, with no finding of its own", {
+  skip_if_not_installed("haven")
+  d <- as_study(withr::local_tempdir())
+  sp <- file.path(d, "spec")
+  writeLines(c("outputs:", "  - {id: T-1, kind: table, label: Demographics}"), file.path(sp, "toc.yml"))
+  before <- tfl_check_spec(d, adam = FALSE)
+  # every file kind that takes it: the first line `spec_version: 3` where it is not there
+  files <- c(file.path(d, "study.yml"), list.files(sp, "[.]ya?ml$", full.names = TRUE),
+             list.files(file.path(sp, "outputs"), "[.]ya?ml$", full.names = TRUE),
+             file.path(sp, "series", "tflspec_v1", c("series.yml", "options.yml")),
+             list.files(file.path(sp, "series", "tflspec_v1", "templates"), "[.]yml$", full.names = TRUE))
+  for (f in files) {
+    x <- readLines(f, warn = FALSE)
+    if (!any(grepl("^spec_version:", x))) writeLines(c("spec_version: 3", x), f)
+  }
+  after <- tfl_check_spec(d, adam = FALSE)
+  mine <- function(r) paste(r$part, r$item, r$message)
+  expect_false(any(grepl("spec_version", mine(after))))
+  expect_setequal(mine(after), mine(before))
+})
