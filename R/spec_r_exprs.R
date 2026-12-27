@@ -56,8 +56,13 @@
 #'     name), `text` (the code a text stands for where a function looks it
 #'     up, parses it or evaluates its braces: `fun: median` in
 #'     `stat_summary()` is `median()`, a facet's `AVISIT`, `"{f(x)}"` in any
-#'     text; `inst/spec/text_code.csv` lists the arguments) or `unreadable`
-#'     (a place or a file that could not be read);
+#'     text; `inst/spec/text_code.csv` lists the arguments),
+#'     `param` (a template argument whose declared kind is a number,
+#'     a yes/no or a choice: `expr` `NULL` with an `error` naming the kind
+#'     when the value is not of it; an argument of kind `r` is a `field` row,
+#'     read as R; every other is a `plain` row, its text, which the resolved
+#'     read finds again where the template puts it into its R) or `unreadable` (a place or a
+#'     file that could not be read);
 #'   * `text`: the expression's text (a `name` row: the function as
 #'     written);
 #'   * `expr`: a list column, the parsed expressions (a list: the
@@ -250,6 +255,8 @@ tfl_spec_r_exprs <- function(spec, study = NULL, resolved = FALSE) {
   }
   # the fields that name columns, data sets or analysis sets
   rows[[length(rows) + 1L]] <- .r_exprs_column_rows(x, id)
+  # the template's arguments, by the kind it declares for each
+  rows[[length(rows) + 1L]] <- .r_exprs_param_rows(x, id, study_dir)
   do.call(rbind, rows)
 }
 

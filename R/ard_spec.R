@@ -1118,7 +1118,9 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
   fn <- if (is.na(k)) m else keys$call[k]
   # (no method: a value or a model its code makes)
   if (is.na(fn) || startsWith(fn, "(")) return(NULL)
-  .fn_lookup(fn)
+  f <- .fn_lookup(fn)
+  if (is.null(f) && grepl("::", fn, fixed = TRUE)) .not_checked_add(fn)
+  f
 }
 
 # Why `pkg::fn` cannot be called: its package is installed but has no such

@@ -62,7 +62,51 @@
 # The value of the condition `e` (a call, a name or a constant, as parse() gives it) on `data` (a data frame; none for a
 # constant), or NULL when it is not counted: a function that is not on the list, or an error
 .known_eval <- function(e, data = NULL) {
-  if (!.known_ok(e)) return(NULL)
+  if (!.known_ok(e)) {
+    .not_checked_add(.known_unknown_fns(e))
+    return(NULL)
+  }
   env <- .known_env()
   tryCatch(if (is.null(data)) eval(e, env) else eval(e, data, env), error = function(err) NULL)
+}
+
+# The functions of `e` that are not on the list
+.known_unknown_fns <- function(e) {
+  if (is.expression(e)) return(unique(unlist(lapply(as.list(e), .known_unknown_fns))))
+  if (!is.call(e)) return(character())
+  h <- e[[1L]]
+  own <- if (is.name(h)) {
+    if (as.character(h) %in% .known_fns) character() else as.character(h)
+  } else if (is.call(h) && identical(h[[1L]], as.name("::")) && length(h) == 3L &&
+             is.name(h[[2L]]) && is.name(h[[3L]])) {
+    if (as.character(h[[3L]]) %in% .known_pkg_fns[[as.character(h[[2L]])]]) character()
+    else paste0(as.character(h[[2L]]), "::", as.character(h[[3L]]))
+  } else "(a computed function)"
+  unique(c(own, unlist(lapply(as.list(e)[-1L], function(a) {
+    if (missing(a)) character() else .known_unknown_fns(a)
+  }))))
+}
+
+# What a check could not look at: the functions a condition or a method names
+# that are not known here, said once for each report as a note,
+# "arguments of <name> not checked: the function isn't known here".  The
+# check opens it (.not_checked_open()), a report at a time.
+.not_checked <- new.env(parent = emptyenv())
+.not_checked_open <- function() {
+  .not_checked$on <- TRUE
+  .not_checked$seen <- character()
+}
+.not_checked_close <- function() .not_checked$on <- FALSE
+.not_checked_add <- function(fns) {
+  if (isTRUE(.not_checked$on) && length(fns)) {
+    .not_checked$seen <- unique(c(.not_checked$seen, fns))
+  }
+  invisible()
+}
+# the names seen since the last call, as the notes' texts
+.not_checked_take <- function() {
+  s <- .not_checked$seen
+  .not_checked$seen <- character()
+  if (!length(s)) return(character())
+  sprintf("arguments of %s not checked: the function isn't known here", s)
 }

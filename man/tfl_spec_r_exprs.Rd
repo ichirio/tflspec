@@ -43,8 +43,13 @@ columns, a data set or an analysis set -- \code{by}, \code{variables}, \code{str
 name), \code{text} (the code a text stands for where a function looks it
 up, parses it or evaluates its braces: \code{fun: median} in
 \code{stat_summary()} is \code{median()}, a facet's \code{AVISIT}, \code{"\{f(x)\}"} in any
-text; \code{inst/spec/text_code.csv} lists the arguments) or \code{unreadable}
-(a place or a file that could not be read);
+text; \code{inst/spec/text_code.csv} lists the arguments),
+\code{param} (a template argument whose declared kind is a number,
+a yes/no or a choice: \code{expr} \code{NULL} with an \code{error} naming the kind
+when the value is not of it; an argument of kind \code{r} is a \code{field} row,
+read as R; every other is a \code{plain} row, its text, which the resolved
+read finds again where the template puts it into its R) or \code{unreadable} (a place or a
+file that could not be read);
 \item \code{text}: the expression's text (a \code{name} row: the function as
 written);
 \item \code{expr}: a list column, the parsed expressions (a list: the
