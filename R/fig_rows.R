@@ -50,8 +50,10 @@
 # layer of their own (the forest plot's `ref_x`).
 # `by_group` TRUE: the intervals and points are drawn by `pts$grp`, each group
 # its own colour and marker shape (the caller adds the two scales, see
-# .fig_group_style()); the points' shape is then the group's
-.fig_interval_layers <- function(g, pts, ref, opt, size_by_n = FALSE, ref_more = NULL, by_group = FALSE) {
+# .fig_group_style()); the points' shape is then the group's.  `all_groups` TRUE: the
+# legend has a key for a group with no mark too (nothing could be estimated)
+.fig_interval_layers <- function(g, pts, ref, opt, size_by_n = FALSE, ref_more = NULL, by_group = FALSE,
+                                 all_groups = FALSE) {
   line_width <- as.numeric(opt("line_width", 0.5))
   shape <- pp_shape_code(opt("point_shape", "solid_square"))
   g <- g +
@@ -70,10 +72,12 @@
     orientation = "y", width = as.numeric(opt("errorbar_width", 0.25)),
     linewidth = line_width, na.rm = TRUE)
   g <- g + if (by_group && isTRUE(size_by_n)) {
-    ggplot2::geom_point(ggplot2::aes(colour = .data$grp, shape = .data$grp, size = .data$n_obs), na.rm = TRUE)
+    ggplot2::geom_point(ggplot2::aes(colour = .data$grp, shape = .data$grp, size = .data$n_obs), na.rm = TRUE,
+                        show.legend = if (all_groups) TRUE else NA)
   } else if (by_group) {
     ggplot2::geom_point(ggplot2::aes(colour = .data$grp, shape = .data$grp),
-                        size = as.numeric(opt("point_size", 2.5)), na.rm = TRUE)
+                        size = as.numeric(opt("point_size", 2.5)), na.rm = TRUE,
+                        show.legend = if (all_groups) TRUE else NA)
   } else if (isTRUE(size_by_n)) {
     ggplot2::geom_point(ggplot2::aes(size = .data$n_obs), shape = shape, na.rm = TRUE)
   } else {
