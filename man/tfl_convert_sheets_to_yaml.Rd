@@ -87,7 +87,10 @@ its row on the \code{report} sheet (\code{tflspec_v1/page_small | tflspec_v1/sty
 it is; a blank cell is its kind's style of the series.  The \verb{@<name>} rows of the page sheets (a
 page configuration of the sheets) are an old form and stop.  The \code{study}
 sheet's \code{rounding} is the study's \code{spec/options.yml} \verb{rounding:}, which
-keeps its \verb{tokens:}.  Loose files (a table and a report workbook alone)
+keeps its \verb{tokens:}.  A condition is R text in the sheets, whatever form the
+YAML had (a map of variable and value, \verb{\{AESER: Y\}}, is its R condition
+there); written back it is \verb{!r} text, one \verb{!r} for each condition of a list,
+not the map.  Loose files (a table and a report workbook alone)
 convert too: \code{from} may be a folder holding them.  A report key the sheets
 do not hold -- its \verb{ai:}, the AI's assumptions and points to confirm --
 is kept from the report's file in \code{to} it writes over.

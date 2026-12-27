@@ -205,7 +205,7 @@
                                         tagged = inherits(v, "tfl_r"))
       } else if (strict && fs[j] %in% names(.r_ard_kinds) && (is.character(v) || is.list(v))) {
         # (a list of strings in a field of R: the program pastes each)
-        for (t in .r_exprs_texts(v)) {
+        for (t in if (identical(fs[j], "where")) .r_where_texts(v) else .r_exprs_texts(v)) {
           out[[length(out) + 1L]] <- list(at = c(at, key, fs[j]), text = t,
                                           kinds = unname(.r_ard_kinds[fs[j]]), tagged = inherits(v, "tfl_r"))
         }

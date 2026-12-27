@@ -68,7 +68,11 @@
 #' study's) has (rule `"K36"`): it keeps no row, and the message says which values there are.
 #' Not said for a form other than these, a variable a step of the report makes,
 #' a `Y` where the data has only `N` and blanks, or several values when one is
-#' known.  The packages' installed versions come with it, as an attribute.  A GUI's check button and the AI's run call it.
+#' known.  With `adam`, an `error` (`part` `"ard"`, rule `"K37"`) for a condition, as R or as a
+#' map, that reads a variable the data lack, with the nearest name there is; said only where the
+#' columns are known (no `code`, `then` or `keep` step on the way, nothing outside the data like
+#' `x$y` or `pkg::f`); and a `note` (rule `"K38"`) for a blank asked for (`~`) of a variable that
+#' has none in the data.  The packages' installed versions come with it, as an attribute.  A GUI's check button and the AI's run call it.
 #'
 #' A table's column header N: a header text with `{n}` (and no `values` of
 #' its own) takes each column's N from the report's `BIGN` analysis.  A
@@ -250,6 +254,8 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
                  methods = std$standards$ard_methods %||% .series_part("methods"))
   rows <- list(.check_rows(), key_rows, std$rows)
   if (study_wide) rows[[length(rows) + 1L]] <- .spec_key_type_study_rows(study$dir)
+  # (maps its readers do not close: a row each key, R/spec_keys.R .closed_maps())
+  if (study_wide) rows[[length(rows) + 1L]] <- .closed_maps_study_rows(study$dir)
   add <- function(...) rows[[length(rows) + 1L]] <<- .check_rows(...)
   one <- function(x) .ai_one_line(conditionMessage(x))
 
@@ -361,6 +367,18 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
       add(output_id = NA_character_, part = "study",
           item = paste0("codelists: ", if (is.na(sp$list[i])) "" else sp$list[i], src),
           level = sp$level[i], message = sp$message[i])
+    }
+    # a file name pattern (the study's `settings: file` / `program`, a TOC
+    # entry's own `file` / `program`) with a `{...}` that is not one of its fields:
+    # the name would be written as it stands for every report
+    pats <- list(list(NA_character_, study$study$settings$file, "settings: file"),
+                 list(NA_character_, study$study$settings$program, "settings: program"))
+    for (e in study$toc$outputs %||% list()) {
+      for (k in c("file", "program")) pats[[length(pats) + 1L]] <- list(e$id %||% NA_character_, e[[k]], paste0("toc: ", k))
+    }
+    for (pt in pats) {
+      msg <- .file_name_unknown(pt[[2L]])
+      if (!is.null(msg)) add(output_id = pt[[1L]], part = "study", item = pt[[3L]], level = "error", message = msg)
     }
     # a study code list named like an ADaM column adam_meta does not map:
     # study$adam has no levels of it (the name is not a mapping).  It reads the
@@ -509,6 +527,8 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
     rows[[length(rows) + 1L]] <- .check_object_rows(ro, id, study_ds)
     # digits by a value of a variable the ARD does not group its rows by
     rows[[length(rows) + 1L]] <- .check_digit_key_rows(ro, id)
+    # plan_cells() keys that name nothing, and so make no cells (R/check_spec_static.R)
+    rows[[length(rows) + 1L]] <- .check_cell_key_rows(ro, id)
     # a denominator its calls split by a column besides the groups (K27)
     rows[[length(rows) + 1L]] <- .check_den_split_rows(ro, id)
     # a column header's N with no BIGN to take it from (R/check_spec_header_n.R)
@@ -635,6 +655,8 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
   rows[[length(rows) + 1L]] <- .check_no_codelist_rows(study, adam, setdiff(ids, bad), outs, get_df = get_df)
   # (and a condition's value that neither the data nor the code list has, R/check_spec_where_values.R)
   rows[[length(rows) + 1L]] <- .check_where_values_rows(study, adam, setdiff(ids, bad), outs, get_df = get_df)
+  # (and a condition's variable the data lack, a blank asked for where the data have none, R/check_spec_where_columns.R)
+  rows[[length(rows) + 1L]] <- .check_where_columns_rows(study, adam, setdiff(ids, bad), outs, get_df = get_df)
   out <- do.call(rbind, rows)
   out <- out[is.na(out$output_id) | out$output_id %in% ids, , drop = FALSE]
   if (isTRUE(build) && !is.null(study$dir)) {

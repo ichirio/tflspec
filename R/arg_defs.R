@@ -380,16 +380,15 @@
   nr
 }
 
-# A passes_to as written (`passes_to:`, or `maps_to:` in a template, the
-# same thing): where the value goes, "<fn>.<arg>" or "<fn>.<arg>.<name>"
+# A passes_to as written (`passes_to:`; `maps_to:` is an old form, an error that
+# says to write passes_to:): where the value goes, "<fn>.<arg>" or "<fn>.<arg>.<name>"
 # (the study keys' grammar), one or a list.  character() for none.
 .arg_passes_re <- "^[A-Za-z][A-Za-z0-9_]*[.][.]?[A-Za-z_][A-Za-z0-9_]*([.][A-Za-z0-9_]+)?$"
 .arg_passes_to <- function(d, where) {
-  if (!is.null(d[["passes_to"]]) && !is.null(d[["maps_to"]])) {
-    stop(sprintf("%s: passes_to: and maps_to: say the same; write passes_to: only.", where),
-         call. = FALSE)
+  if (!is.null(d[["maps_to"]])) {
+    stop(sprintf("%s: `maps_to:` is no longer read; write `passes_to:`.", where), call. = FALSE)
   }
-  x <- d[["passes_to"]] %||% d[["maps_to"]]
+  x <- d[["passes_to"]]
   if (is.null(x)) return(character())
   ok <- (is.character(x) || (is.list(x) && all(vapply(x, function(v) is.character(v) && length(v) == 1L, NA)))) &&
     length(x) > 0L
@@ -660,7 +659,8 @@
                        default = .arg_tagged("study")(list(key = "keys.id", fallback = "USUBJID")),
                        description = "The columns the subjects of subjects_in are kept by (default: USUBJID)."),
     where = list(rows = "all", type = "r", input = "condition", choices = "vars(from_args(from))",
-                 tier = "key", description = "The records kept."),
+                 tier = "key",
+                 description = "The records kept: R (`!r AESER == \"Y\"`), or a map of variable and value (`{AESER: Y}`, `{AESEV: [MODERATE, SEVERE]}`, `~` a blank)."),
     add = list(rows = "records", type = "list<column>", input = "pick", choices = "vars(from_args(subjects_in))",
                tier = "key", description = "Columns of the subjects' row added by USUBJID."),
     join = list(rows = "all", type = "map<string,string>", input = "table", tier = "other",
@@ -1005,7 +1005,7 @@
 #'       function's argument in its `visible:` list or marked `main: true` is
 #'       `key`.}
 #'     \item{passes_to}{(a list column) where the value goes, as written in
-#'       `passes_to:` (a template's `maps_to:` is the same):
+#'       `passes_to:`:
 #'       `"<fn>.<arg>"` or `"<fn>.<arg>.<name>"`, the study keys' grammar,
 #'       one or several; empty for none.}
 #'     \item{member_of}{the list argument it is a member of (written
@@ -1124,12 +1124,23 @@ tfl_arg_defs <- function(fn = NULL, template = NULL, study_dir = NULL) {
   out
 }
 
+# The names a report's `template:` map keeps for itself
+.template_reserved_params <- c("name", "args", "version", "series")
+
 # A template's argument table (tfl_arg_defs(template = )): `y` its definition
 # (.template_read()), `groups` its card's groups
 .arg_defs_template <- function(template, y, groups) {
   defs <- y$params %||% list()
   if (!is.list(defs) || (length(defs) && is.null(names(defs)))) {
     stop(sprintf("template %s: params: is a map of argument definitions.", template),
+         call. = FALSE)
+  }
+  # (a report's `template:` holds `name:` and the arguments side by side, and
+  # its old `args:` form is refused: an argument of these names could never be given)
+  reserved <- intersect(names(defs), .template_reserved_params)
+  if (length(reserved)) {
+    stop(sprintf("template %s: params: `%s` cannot be an argument's name: a report's `template:` takes %s as its own keys, beside the arguments. Name it otherwise.",
+                 template, reserved[[1L]], paste0("`", .template_reserved_params, ":`", collapse = ", ")),
          call. = FALSE)
   }
   out <- .arg_table(defs, "analysis", sprintf("template %s", template), groups)

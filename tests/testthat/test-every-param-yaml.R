@@ -88,8 +88,8 @@ ep_with <- list(
   # (the response table's comparison: with its control group; the test with its p-value)
   t_response.compare = list(list("analysis", "ref_group", "Control")),
   t_response.risk_diff_method = list(list("analysis", "ref_group", "Control")),
-  t_response.test = list(list("analysis", "ref_group", "Control"), list("content", "stats", c("rate", "pvalue"))),
-  t_response.strata = list(list("analysis", "ref_group", "Control"), list("content", "stats", c("rate", "pvalue")),
+  t_response.test = list(list("analysis", "ref_group", "Control"), list("content", "rows", c("rate", "pvalue"))),
+  t_response.strata = list(list("analysis", "ref_group", "Control"), list("content", "rows", c("rate", "pvalue")),
                            list("analysis", "test", "cmh")),
   # (the comparisons' params: with a control group)
   t_survival.compare = list(list("analysis", "ref_group", "Control")),

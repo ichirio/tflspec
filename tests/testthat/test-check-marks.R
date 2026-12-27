@@ -81,7 +81,7 @@ test_that("SR1509 a conflict between two fields is a plain stop, never the 'give
     chm_stop("tflspec_v1/t_response", population = "SAF", param = "AVAL", by = "TRT01A", from = "ADRS",
              strata = "SEX", test = "chisq"),
     chm_stop("tflspec_v1/t_response", population = "SAF", param = "AVAL", by = "TRT01A", from = "ADRS",
-             strata = "SEX", stats = "rate"),
+             strata = "SEX", rows = "rate"),
     chm_stop("tflspec_v1/t_hierarchy", population = "SAF", by = c("TRT01A", "SEX"), ref_group = "Placebo",
              hierarchy = c("AEBODSYS", "AEDECOD"), from = "ADAE"),
     chm_stop("tflspec_v1/f_rate_plot", kind = "figure", population = "SAF", row_var = "AEBODSYS",
@@ -95,7 +95,7 @@ test_that("SR1509 a conflict between two fields is a plain stop, never the 'give
 
 test_that("SR1509 a field a rule needs and the report leaves out is still the note to fill it in", {
   e <- chm_stop("tflspec_v1/t_response", population = "SAF", param = "AVAL", by = "TRT01A", from = "ADRS",
-                stats = c("rate", "diff"))
+                rows = c("rate", "diff"))
   expect_s3_class(e, "tflspec_template_args_missing")
   expect_identical(e$args, "ref_group")
   e <- chm_stop("tflspec_v1/t_summary", population = "SAF", by = "TRT01A")

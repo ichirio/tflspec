@@ -13,7 +13,7 @@ ts_small_p <- function(dec, slower = TRUE) {
     adtte$AVAL <- stats::rexp(nrow(adtte), 0.1)
   }
   haven::write_xpt(adtte, file.path(d, "adam", "adtte.xpt"))
-  ts_report(d, "T-SP", c("param: PFS", "by: TRT01P", "population: ITT", "ref_group: Control", "stats: [hr, pvalue]",
+  ts_report(d, "T-SP", c("param: PFS", "by: TRT01P", "population: ITT", "ref_group: Control", "rows: [hr, pvalue]",
                          paste0("formats: {pvalue: ", dec, "}")))
   r <- ts_build(d, "T-SP")[[1L]]
   tab <- as.data.frame(rtfreporter::plan_apply(r$plan, "table"))
