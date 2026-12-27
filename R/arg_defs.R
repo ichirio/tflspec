@@ -1123,12 +1123,23 @@ tfl_arg_defs <- function(fn = NULL, template = NULL, study_dir = NULL) {
   out
 }
 
+# The names a report's `template:` map keeps for itself
+.template_reserved_params <- c("name", "args", "version", "series")
+
 # A template's argument table (tfl_arg_defs(template = )): `y` its definition
 # (.template_read()), `groups` its card's groups
 .arg_defs_template <- function(template, y, groups) {
   defs <- y$params %||% list()
   if (!is.list(defs) || (length(defs) && is.null(names(defs)))) {
     stop(sprintf("template %s: params: is a map of argument definitions.", template),
+         call. = FALSE)
+  }
+  # (a report's `template:` holds `name:` and the arguments side by side, and
+  # its old `args:` form is refused: an argument of these names could never be given)
+  reserved <- intersect(names(defs), .template_reserved_params)
+  if (length(reserved)) {
+    stop(sprintf("template %s: params: `%s` cannot be an argument's name: a report's `template:` takes %s as its own keys, beside the arguments. Name it otherwise.",
+                 template, reserved[[1L]], paste0("`", .template_reserved_params, ":`", collapse = ", ")),
          call. = FALSE)
   }
   out <- .arg_table(defs, "analysis", sprintf("template %s", template), groups)

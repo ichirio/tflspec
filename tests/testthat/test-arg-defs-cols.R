@@ -362,3 +362,13 @@ test_that("figure_style(<palette|marker>) is a choice word", {
   expect_error(.arg_check_choices("figure_style", "x"), "figure_style\\(<kind>\\)")
   expect_error(.arg_check_choices("figure_styles(palette)", "x"), "unknown choice source")
 })
+
+test_that("a template's argument cannot be called name, args, version or series (SR1541)", {
+  for (nm in c("name", "args", "version", "series")) {
+    y <- list(params = stats::setNames(list(list(type = "string", default = "x")), nm))
+    expect_error(tflspec:::.arg_defs_template("t_x", y, NULL),
+                 sprintf("`%s` cannot be an argument's name", nm), fixed = TRUE)
+  }
+  y <- list(params = list(label_x = list(type = "string", default = "x")))
+  expect_identical(tflspec:::.arg_defs_template("t_x", y, NULL)$name, "label_x")
+})
