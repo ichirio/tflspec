@@ -140,7 +140,7 @@ test_that("a template's groups:, labels, help, unset, passes_to and member_of", 
     "    default: true",
     "    tier: key",
     "    group: look",
-    "    maps_to: plan_blanks.where",
+    "    passes_to: plan_blanks.where",
     "  heading:",
     "    type: string",
     "    unset: stop",
@@ -193,7 +193,7 @@ test_that("a template's groups:, labels, help, unset, passes_to and member_of", 
   expect_identical(d$unset[r("by")], "stop")
   expect_identical(d$unset[r("blanks")], "omit")
   expect_identical(d$unset[r("heading")], "stop")
-  # maps_to is read as passes_to
+  # passes_to
   expect_identical(d$passes_to[[r("blanks")]], "plan_blanks.where")
   expect_identical(d$passes_to[[r("heading")]], c("plan_stub.heading", "plan_col_header.header.stub"))
   expect_identical(d$passes_to[[r("by")]], character())
@@ -278,7 +278,9 @@ test_that("a bad tier, unset, group, member_of, passes_to or label stops", {
   expect_identical(t1(list(unset = "step_off"))$unset, "step_off")
   expect_error(t1(list(passes_to = "plan_blanks")), "passes_to: is")
   expect_error(t1(list(passes_to = "plan blanks.where")), "passes_to: is")
-  expect_error(t1(list(passes_to = "a.b", maps_to = "a.b")), "write passes_to: only")
+  # maps_to is an old form: an error that says to write passes_to
+  expect_error(t1(list(maps_to = "a.b")), "`maps_to:` is no longer read; write `passes_to:`")
+  expect_error(t1(list(passes_to = "a.b", maps_to = "a.b")), "write `passes_to:`")
   expect_error(t1(list(member_of = "nope")), "member_of \"nope\" is not another argument")
   expect_error(t1(list(member_of = "a")), "not another argument")
   expect_error(t1(list(label = list(en = "A", de = "B"))), "label is a text or")
@@ -359,4 +361,14 @@ test_that("figure_style(<palette|marker>) is a choice word", {
   expect_error(.arg_check_choices("figure_style(fonts)", "x"), "figure_style\\(<kind>\\)")
   expect_error(.arg_check_choices("figure_style", "x"), "figure_style\\(<kind>\\)")
   expect_error(.arg_check_choices("figure_styles(palette)", "x"), "unknown choice source")
+})
+
+test_that("a template's argument cannot be called name, args, version or series (SR1541)", {
+  for (nm in c("name", "args", "version", "series")) {
+    y <- list(params = stats::setNames(list(list(type = "string", default = "x")), nm))
+    expect_error(tflspec:::.arg_defs_template("t_x", y, NULL),
+                 sprintf("`%s` cannot be an argument's name", nm), fixed = TRUE)
+  }
+  y <- list(params = list(label_x = list(type = "string", default = "x")))
+  expect_identical(tflspec:::.arg_defs_template("t_x", y, NULL)$name, "label_x")
 })

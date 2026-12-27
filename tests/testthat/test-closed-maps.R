@@ -19,10 +19,10 @@ test_that("a param's keys: every key the readers read is in the table (SR1525)",
   read <- keys_read_by(c(".arg_row", ".arg_values", ".arg_range", ".arg_names_key", ".arg_passes_to",
                          ".arg_placeholders", ".arg_columns"), "d")
   read <- c(read, keys_read_by(".arg_columns", "cd"))
-  read <- setdiff(read, c("data", "label_en", "label_ja", "help_en", "help_ja"))   # (`d$data`: a variable; the rest: what .arg_columns() writes)
+  read <- setdiff(read, c("data", "label_en", "label_ja", "help_en", "help_ja", "maps_to"))   # (`d$data`: a variable; the rest: what .arg_columns() writes; `maps_to`: an old form, read to be refused)
   expect_true(length(read) > 20L)
   expect_identical(setdiff(read, tflspec:::.closed_param_keys), character())
-  expect_true(all(c("ard_arg", "missing", "item_id", "only_with", "maps_to") %in% tflspec:::.closed_param_keys))
+  expect_true(all(c("ard_arg", "missing", "item_id", "only_with", "passes_to") %in% tflspec:::.closed_param_keys))
 })
 
 test_that("a derive entry takes its operation's options, from .tr_derive_ops (SR1525)", {

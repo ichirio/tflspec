@@ -364,6 +364,18 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
           item = paste0("codelists: ", if (is.na(sp$list[i])) "" else sp$list[i], src),
           level = sp$level[i], message = sp$message[i])
     }
+    # a file name pattern (the study's `settings: file` / `program`, a TOC
+    # entry's own `file` / `program`) with a `{...}` that is not one of its fields:
+    # the name would be written as it stands for every report
+    pats <- list(list(NA_character_, study$study$settings$file, "settings: file"),
+                 list(NA_character_, study$study$settings$program, "settings: program"))
+    for (e in study$toc$outputs %||% list()) {
+      for (k in c("file", "program")) pats[[length(pats) + 1L]] <- list(e$id %||% NA_character_, e[[k]], paste0("toc: ", k))
+    }
+    for (pt in pats) {
+      msg <- .file_name_unknown(pt[[2L]])
+      if (!is.null(msg)) add(output_id = pt[[1L]], part = "study", item = pt[[3L]], level = "error", message = msg)
+    }
     # a study code list named like an ADaM column adam_meta does not map:
     # study$adam has no levels of it (the name is not a mapping).  It reads the
     # datasets' columns: not with `adam = FALSE`, which reads no data

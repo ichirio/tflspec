@@ -105,7 +105,7 @@ folded).  A schema
 function's argument in its \verb{visible:} list or marked \code{main: true} is
 \code{key}.}
 \item{passes_to}{(a list column) where the value goes, as written in
-\verb{passes_to:} (a template's \verb{maps_to:} is the same):
+\verb{passes_to:}:
 \code{"<fn>.<arg>"} or \code{"<fn>.<arg>.<name>"}, the study keys' grammar,
 one or several; empty for none.}
 \item{member_of}{the list argument it is a member of (written

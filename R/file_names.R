@@ -33,11 +33,35 @@
   f
 }
 
+# The fields a pattern takes, as written in it (`{num:N}` for any N)
+.file_name_known <- c("output_id", "type", "num", "num:N", "part", "part_no", "shell_code")
+
+# The `{...}` of a pattern that is no field of it (NULL: none), as a sentence
+# that says which, the fields it takes and, for a field written in the wrong
+# case (`{OUTPUT_ID}`, the form page lines take), the right spelling
+.file_name_unknown <- function(x) {
+  if (is.null(x) || length(x) != 1L || is.na(x)) return(NULL)
+  m <- gregexpr("\\{[A-Za-z_]+(:[0-9]+)?\\}", x)[[1L]]
+  if (m[1L] < 0L) return(NULL)
+  got <- substring(x, m + 1L, m + attr(m, "match.length") - 2L)
+  bad <- unique(got[!(sub("^num:[0-9]+$", "num:N", got) %in% .file_name_known)])
+  if (!length(bad)) return(NULL)
+  right <- vapply(bad, function(b) {
+    k <- .file_name_known[tolower(.file_name_known) == tolower(sub("^num:[0-9]+$", "num:N", b, ignore.case = TRUE))]
+    if (length(k)) k[1L] else NA_character_
+  }, "")
+  say <- paste0("`{", bad, "}`", ifelse(is.na(right), "", paste0(" (write `{", sub("N$", "2", right), "}`, in lower case)")))
+  sprintf("a file name pattern (`%s`) has %s that is not a field of it. It takes %s.", x,
+          paste(say, collapse = ", "),
+          paste0("`{", .file_name_known, "}`", collapse = ", "))
+}
+
 # The pattern filled: each `{field}` (`{num:N}` the number's first N
 # levels), a `[ ... ]` dropped when a field in it is empty; a value's
 # characters a file name cannot hold made `_`
 .file_name_fill <- function(x, id, entry = list()) {
   if (is.null(x) || is.na(id)) return(x)
+  if (!is.null(msg <- .file_name_unknown(x))) stop(msg, call. = FALSE)
   f <- .file_name_fields(id, entry)
   value <- function(name) {
     if (grepl("^num:[0-9]+$", name)) {
