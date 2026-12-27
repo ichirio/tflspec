@@ -186,3 +186,11 @@ test_that("a blank in a neutral condition: `%in% c(NA, "")` is one a reader with
   expect_true(isTRUE(tflspec:::.neutral_expr('AESER %in% c(NA, "")')))
   expect_false(isTRUE(tflspec:::.neutral_expr("AESER == NA")))
 })
+
+test_that("`where: {}` says the sentence for an empty map, `{X: [~]}` reads as a blank", {
+  f <- tempfile(fileext = ".yml")
+  on.exit(unlink(f))
+  rd <- function(t) { writeLines(t, f); tflspec:::.yaml_read_file(f, handlers = tflspec:::.yaml_handlers())$where }
+  expect_error(tflspec:::.where_norm(rd("where: {}")), "the map is empty")
+  expect_identical(tflspec:::.where_to_r(rd("where: {X: [~]}")), 'X %in% c(NA, "")')
+})

@@ -42,6 +42,8 @@
   # (a map of variable and value: its conditions, one a variable, R/where_map.R)
   is_map <- function(v) is.list(v) && !is.null(names(v)) && length(v) > 0L && !inherits(v, c("tfl_r", "tfl_unset", "tfl_empty", "tfl_call"))
   if (is_map(w)) return(lapply(unname(.where_map_r(w, place)), tfl_r))
+  # (`where: {}`: an empty map is no condition and says so, it does not go by itself)
+  if (is.list(w) && !is.object(w) && !length(w) && identical(names(w), character(0))) .where_map_r(w, place)
   one <- function(v) {
     if (is_map(v)) return(lapply(unname(.where_map_r(v, place)), tfl_r))
     if (is.list(v) && is.null(names(v)) && !inherits(v, c("tfl_r", "tfl_unset"))) return(unlist(lapply(v, one), recursive = FALSE))
