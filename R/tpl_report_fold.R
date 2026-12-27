@@ -208,6 +208,9 @@
          "`codelists:`. Keep one: `codelists:` for the order and the labels, `levels:` for the order alone.",
          call. = FALSE)
   }
+  # (the study's own lists by a variable's name, where the report did not define the
+  # variable: the labels and the order of the report's rows, SR1546)
+  out$codelists <- .fold_open_codelists(out, study)
   attr(out, "from") <- from
   attr(out, "resolved") <- TRUE
   out
