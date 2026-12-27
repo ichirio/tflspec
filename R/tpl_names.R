@@ -97,41 +97,71 @@
        call. = FALSE)
 }
 
-# The params no card uses: a card, a derive, a check, a data or analysis row or the
-# page writes no `{name}` of it, directly or by a derive that does
+# The params tflspec's own code reads by their name, with no `{name}` in a card: demog's
+# `value_labels` is merged into `labels` (.tr_merge_labels()).  One list.
+.tpl_params_read_by_code <- "value_labels"
+
+# The names of params that a template names without `{name}`: a card's `when: {param: value}`,
+# a check's `args:`, and a param's `only_with:` / `member_of:` / `passes_to:` / `maps_to:`
+.tpl_named_params <- function(y) {
+  out <- character()
+  walk <- function(x) {
+    if (!is.list(x) || inherits(x, "tfl_unset")) return(invisible())
+    nm <- names(x)
+    if (!is.null(nm)) {
+      if (is.list(x[["when"]])) out <<- c(out, names(x[["when"]]))
+      if (is.character(x[["args"]]) && !inherits(x[["args"]], "tfl_r")) out <<- c(out, x[["args"]])
+    }
+    for (e in x) walk(e)
+  }
+  walk(y[setdiff(names(y), "params")])
+  for (p in y$params) {
+    if (!is.list(p)) next
+    for (k in c("only_with", "member_of", "passes_to", "maps_to")) {
+      v <- p[[k]]
+      if (is.character(v)) out <- c(out, sub("[.:].*$", "", v))
+    }
+  }
+  unique(out)
+}
+
+# The params no card uses: a card, a derive, a check, a data or analysis row or the page
+# writes no `{name}` of it (directly or by a derive that is used), no `when:` or `args:`
+# names it, and tflspec does not read it by itself
 .tpl_unused_params <- function(y) {
   if (!length(y$params)) return(character())
   used <- vapply(.tpl_refs(y, derive = FALSE), `[[`, "", "name")
   # (a param's default or another param's text may name it too: it is then read)
   inner <- lapply(y$params, function(p) if (is.list(p)) .tpl_refs_of(p[setdiff(names(p), c("description", "help", "label", "sample", "columns"))], "p"))
-  used <- c(used, unlist(lapply(inner, function(l) vapply(l, `[[`, "", "name"))))
+  used <- c(used, unlist(lapply(inner, function(l) vapply(l, `[[`, "", "name"))), .tpl_named_params(y),
+            .tpl_params_read_by_code)
   # (a derive that is used makes its own refs used)
   repeat {
     d <- intersect(unique(used), names(y$derive))
-    more <- unlist(lapply(d, function(n) vapply(.tpl_refs_of(y$derive[[n]], n), `[[`, "", "name")))
-    more <- as.character(more)
+    more <- as.character(unlist(lapply(d, function(n) vapply(.tpl_refs_of(y$derive[[n]], n), `[[`, "", "name"))))
     if (!length(setdiff(more, used))) break
     used <- c(used, more)
   }
   setdiff(names(y$params), used)
 }
 
-# tfl_check_spec(): the params of a report's template that no card uses, a note each
-# (spec 1-8-2-2, SR1537): params are the template designer's to give, so it is no error
-.check_unused_param_rows <- function(study, ids, outs) {
+# tfl_check_spec(): the params of each template of the study's series folder that nothing uses, a
+# note each, once for the template (spec 1-8-2-2, SR1537): params are the template designer's
+# to give, so it is no error
+.check_unused_param_rows <- function(dir) {
+  sd <- .study_path("series", dir)
   rows <- list(.check_rows())
-  for (id in ids) {
-    o <- outs[[id]]
-    nm <- tryCatch(.tpl_name_in(o$template$name), error = function(e) NULL)
-    if (is.null(nm) || !length(nm) || is.na(nm)) next
-    y <- tryCatch(.tpl_def(nm, study$dir), error = function(e) NULL)
+  for (f in if (dir.exists(sd)) list.files(sd, "[.]ya?ml$", recursive = TRUE, full.names = TRUE)) {
+    if (basename(dirname(f)) != "templates") next
+    nm <- paste0(basename(dirname(dirname(f))), "/", sub("[.]ya?ml$", "", basename(f)))
+    y <- tryCatch(.tpl_def(nm, dir), error = function(e) NULL)
     if (is.null(y)) next
     un <- .tpl_unused_params(y)
     if (!length(un)) next
     rows[[length(rows) + 1L]] <- .check_rows(
-      output_id = id, part = "template", item = paste0(nm, ": ", un), level = "note",
-      message = sprintf(paste0("%s: the template's param `%s` is used by no card, derive, check or row of %s: ",
-                               "giving it changes nothing."), id, un, nm))
+      output_id = NA_character_, part = "file", item = paste0(basename(f), ": ", un), level = "note",
+      message = sprintf(paste0("`%s`: the param `%s` is used by no card, derive, check or row of the template, ",
+                               "and tflspec does not read it by itself: giving it changes nothing."), un, un))
   }
   do.call(rbind, rows)
 }

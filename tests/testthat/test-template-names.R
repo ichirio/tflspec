@@ -110,13 +110,41 @@ test_that("a param that no card, derive or row uses is found; one a used derive 
   expect_setequal(tflspec:::.tpl_unused_params(y), c("by", "total_label", "spare"))
 })
 
-test_that("tfl_check_spec() notes the unused param of a shipped template, as a note and no more (SR1537)", {
+test_that("a param a `when:`, a check's `args:` names, or tflspec reads by itself is used (SR1537)", {
+  y <- tn_def(content = list(list(plan_cells = list(text = "x"), when = list(spare = "on"))))
+  y$params$spare <- list(type = "string")
+  y$params$value_labels <- list(type = "map")
+  y$params$checked <- list(type = "string")
+  y$check <- list(list(fail = list(`if` = "x", `else` = TRUE), args = c("checked")))
+  expect_setequal(tflspec:::.tpl_unused_params(y), c("total_label", "by"))
+})
+
+test_that("the shipped templates have no param nobody reads, but l_records' `formats`, a finding for the series' author (SR1537)", {
+  skip_on_cran()
+  dir <- system.file("series", "tflspec_v1", "templates", package = "tflspec")
+  unused <- list()
+  for (f in list.files(dir, "[.]yml$")) {
+    y <- tflspec:::.tpl_def(paste0("tflspec_v1/", sub("[.]yml$", "", f)))
+    u <- tflspec:::.tpl_unused_params(y)
+    if (length(u)) unused[[sub("[.]yml$", "", f)]] <- u
+  }
+  # (a listing counts nothing: its `formats` says so in its own description, and does nothing)
+  expect_identical(unused, list(l_records = "formats"))
+})
+
+test_that("tfl_check_spec() notes an unused param once, on the template of the study's series (SR1537)", {
   skip_on_cran()
   d <- ep_study(withr::local_tempdir())
+  f <- file.path(d, "spec", "series", "tflspec_v1", "templates", "t_summary.yml")
+  skip_if_not(file.exists(f))
+  txt <- readLines(f, warn = FALSE)
+  at <- grep("^params:", txt)[1L]
+  txt <- append(txt, c("  spare_param:", "    type: string", "    input: text", "    description: nothing reads it."), after = at)
+  writeLines(txt, f)
   st <- suppressMessages(tfl_read_study_spec(d))
-  id <- tfl_read_output(file.path(d, "spec", "outputs", "X-t_summary.yml"))$id
-  r <- suppressWarnings(suppressMessages(tfl_check_spec(st, output_id = id, adam = FALSE)))
-  n <- r[r$part == "template" & r$level == "note", , drop = FALSE]
-  expect_true(any(grepl("value_labels", n$message)))
-  expect_false(any(r$level == "error" & r$part == "template"))
+  r <- suppressWarnings(suppressMessages(tfl_check_spec(st, adam = FALSE)))
+  n <- r[r$level == "note" & grepl("spare_param", r$item), , drop = FALSE]
+  expect_identical(nrow(n), 1L)
+  expect_match(n$item, "t_summary.yml: spare_param", fixed = TRUE)
+  expect_false(any(grepl("value_labels", r$item)))
 })
