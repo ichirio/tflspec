@@ -125,6 +125,49 @@ study on that variable. A value that is not listed stops the program; a
 missing or blank one is `NA`. A report that gives one variable both
 `levels:` and `codelists:` is an error: keep one.
 
+### `where:` as a variable and a value
+
+A condition is R (`where: !r AESER == "Y"`), or a map of a variable and its value
+-- the form most conditions of a study are:
+
+```yaml
+data:
+  - id: aes
+    from: ADAE
+    where: {AESER: Y, AESEV: [MODERATE, SEVERE]}
+```
+
+One value is "equal", a list of values is "one of", two variables are "both".
+`~` is a blank (`NA` or empty text). In a list of conditions the map is one
+more condition (all hold): `where: [{AESER: Y}, !r 'AESTDY > 1']`. A
+range, "not", an "or" between two variables and a function stay `!r`. The
+same form is taken everywhere a condition is: a template's lines and its
+arguments that take a condition, analysis items, the populations, record
+sets and group levels of `data.yml`, and `plan_filter()` (there the
+variables are the ARD's columns).
+
+| the SPEC | the program's `filter()` |
+|---|---|
+| `{AESER: Y}` | `filter(AESER == "Y")` |
+| `{AESEV: [MODERATE, SEVERE]}` | `filter(AESEV %in% c("MODERATE", "SEVERE"))` |
+| `{AESER: Y, TRTEMFL: Y}` | `filter(AESER == "Y", TRTEMFL == "Y")` |
+| `{AVISITN: [1, 2]}` | `filter(AVISITN %in% c(1, 2))` |
+| `{SITEID: 001}` | `filter(SITEID == "001")` |
+| `{AESER: [Y, ~]}` | `filter(AESER == "Y" \| is.na(AESER) \| AESER == "")` |
+
+Values are read as they stand, without quotes: `Y`, `N`, `ON`, `OFF` are text,
+a number that begins with `0` (`001`) is the text as written, any other
+number is a number. `true` and `false` unquoted are YAML's yes and no, not
+text: write `'true'` in quotes, or the condition as R. A forgotten value
+(`{AESER: }`), an empty list, a map as a value (`{AESER: {not: Y}}`) and a
+key that is no variable name (`{'AGE >= 65': 1}`) are errors that say how
+to write them.
+
+The SPEC file keeps a condition as it was written. The sheets (Excel) hold
+the R condition; written back to YAML from the sheets, each condition is `!r`
+text, not the map (tflplanner keeps the form of a condition the person did
+not change).
+
 ### `then:` is R at the end of the line
 
 `then:` is R that is piped onto the end of the line's data. It runs after
