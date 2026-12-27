@@ -162,6 +162,8 @@
   # resolved read says when the report cannot be made)
   def <- .r_exprs_tpl_def(nm, study_dir)
   rows <- list(.r_exprs_rows())
+  # (the params the template's text reads into R, placed or not: judged as R always)
+  reaches <- .r_exprs_tpl_reaches(nm, study_dir, def)
   for (k in names(args)) {
     v <- args[[k]]
     if (inherits(v, "tfl_r") || is.null(v)) next
@@ -187,7 +189,7 @@
     } else if (grepl("^enum\\[[^]]*\\]$", ty) && !is.list(v)) {
       ch <- strsplit(sub("\\]$", "", sub("^enum\\[", "", ty)), "|", fixed = TRUE)[[1L]]
       if (!all(texts %in% ch)) rows[[length(rows) + 1L]] <- bad(paste("one of", paste(ch, collapse = ", ")))
-    } else if (identical(ty, "r")) {
+    } else if (identical(ty, "r") || k %in% reaches) {
       # (R: parsed as R, where the template puts it)
       for (t in texts) {
         rows[[length(rows) + 1L]] <- .r_exprs_leaf_row(list(text = t, kinds = "code", tagged = FALSE),
@@ -209,4 +211,63 @@
   tryCatch(.tpl_def(nm, study_dir), error = function(e) {
     tryCatch(.tpl_def(nm), error = function(e2) NULL)
   })
+}
+
+# The names that reach R in a template's text: a `{name}` in any `!r` text of the
+# template or of any template it extends (placed or not, under any `when:`), and
+# through a derived name that reaches R, the names its operation reads.  A reading
+# of the text; nothing is resolved.
+.r_exprs_tpl_reaches <- function(nm, study_dir, def = NULL) {
+  srcs <- list(def)
+  seen <- character()
+  todo <- nm
+  while (length(todo) && length(seen) < 40L) {
+    t <- todo[[1L]]; todo <- todo[-1L]
+    if (is.na(t) || t %in% seen) next
+    seen <- c(seen, t)
+    f <- tryCatch(.template_file(t, study_dir), error = function(e) NULL)
+    if (is.null(f) || !file.exists(f)) next
+    y <- tryCatch(.yaml_read_spec(f, handlers = .yaml_handlers()), error = function(e) NULL)
+    if (!is.list(y)) next
+    srcs[[length(srcs) + 1L]] <- y
+    ex <- as.character(unlist(y$extends))
+    if (length(ex)) todo <- c(todo, ifelse(grepl("/", ex, fixed = TRUE), ex, paste0(sub("/.*$", "", t), "/", ex)))
+  }
+  names_in <- function(x) unique(unlist(regmatches(x, gregexpr("(?<=\\{)[A-Za-z.][A-Za-z0-9._]*", x, perl = TRUE))))
+  # (a text is R when it is `!r`, or when it stands in a field of R of a data or
+  # analysis row, or of a card: `where`, `args`, `add`, `code`, `then`, `post`,
+  # `arrange`, `expr`, the `conditions` rows, and a row's `derive`)
+  r_keys <- c("where", "args", "add", "code", "then", "post", "arrange", "expr", "conditions")
+  leaves <- function(x, tagged = FALSE, top = "") {
+    if (inherits(x, "tfl_r") && is.character(x)) return(list(list(t = as.character(unclass(x)), tagged = TRUE)))
+    if (is.character(x)) return(lapply(x, function(z) list(t = z, tagged = tagged)))
+    if (is.list(x)) {
+      nms <- names(x)
+      out <- list()
+      for (i in seq_along(x)) {
+        k <- if (!is.null(nms) && nzchar(nms[i])) nms[i] else ""
+        isr <- tagged || k %in% r_keys || (k == "derive" && top %in% c("data", "analysis"))
+        out <- c(out, leaves(x[[i]], isr, if (nzchar(top)) top else k))
+      }
+      return(out)
+    }
+    list()
+  }
+  reach <- character()
+  edges <- list()
+  for (src in srcs) {
+    if (!is.list(src)) next
+    for (lf in leaves(src[setdiff(names(src), c("params", "label"))])) {
+      if (isTRUE(lf$tagged)) reach <- c(reach, names_in(lf$t))
+    }
+    for (dn in names(src$derive)) {
+      edges[[length(edges) + 1L]] <- list(to = dn, from = unique(unlist(lapply(leaves(src$derive[[dn]]), function(l) names_in(l$t)))))
+    }
+  }
+  repeat {
+    before <- length(reach)
+    for (e in edges) if (e$to %in% reach) reach <- unique(c(reach, e$from))
+    if (length(reach) == before) break
+  }
+  unique(reach)
 }

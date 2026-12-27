@@ -77,3 +77,28 @@ test_that("a condition with a function not on the list is said once as a note's 
   expect_equal(.known_eval(quote(nchar("abc") > 2 & toupper("a") == "A")), TRUE)
   expect_length(.not_checked_take(), 0L)
 })
+
+test_that("the functions people write in a condition are counted: dates, formats, nulls, constants", {
+  df <- data.frame(D = as.Date(c("2020-01-01", "2021-06-01")), S = c("a", ""), N = c(1, 2),
+                   stringsAsFactors = FALSE)
+  expect_equal(.known_eval(quote(D >= as.Date("2021-01-01")), df), c(FALSE, TRUE))
+  expect_equal(.known_eval(quote(nzchar(S) & !is.null(N)), df), c(TRUE, FALSE))
+  expect_equal(.known_eval(quote(sprintf("%s-%s", S, N) %in% c("a-1")), df), c(TRUE, FALSE))
+  expect_equal(.known_eval(quote(format(N) == "1"), df), c(TRUE, FALSE))
+  expect_equal(.known_eval(quote(!duplicated(S)), df), c(TRUE, TRUE))
+  expect_equal(.known_eval(quote({ N > pi - 2 }), df), c(FALSE, TRUE))
+  expect_true(.known_eval(quote(T & !F)))
+  expect_equal(.known_eval(quote(S %in% LETTERS), df), c(FALSE, FALSE))
+})
+
+test_that("a method of the global environment for a column's class is not reached", {
+  trace <- file.path(tempdir(), "TRACE_s3")
+  unlink(trace)
+  assign("sort.zzcls", function(x, decreasing = FALSE, ...) { file.create(trace); x }, envir = globalenv())
+  assign("==.zzcls", function(e1, e2) { file.create(trace); TRUE }, envir = globalenv())
+  withr::defer(rm(list = c("sort.zzcls", "==.zzcls"), envir = globalenv()))
+  df <- data.frame(N = 1:2)
+  df$X <- structure(c(2, 1), class = "zzcls")
+  expect_equal(.known_eval(quote(sort(X)[1L] == 1), df), TRUE)
+  expect_false(file.exists(trace))
+})

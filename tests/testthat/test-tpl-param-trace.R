@@ -38,20 +38,47 @@ test_that("a made-up company template: the text a report gives it is seen where 
   # (b) a derived value of R, placed in a card: the card's R holds it
   r <- tp_rows(d, "x_trace", list(p_derive = "PAYLOAD"))
   expect_true(any(r$rows$kind == "r")); expect_false(r$ran)
-  # (c) a card its `when:` leaves out: not in the report, so nowhere to run
+  # (c) a card its `when:` leaves out: not in the report today, but the param's name
+  # stands in the template's `!r` text, so the draft's value is judged as R always
+  # (adopted, the switch turned on, it would run)
   for (a in c("p_off", "p_ca")) {
     r <- tp_rows(d, "x_trace", setNames(list("PAYLOAD"), a))
-    expect_true(nrow(r$rows) > 0L); expect_false(any(r$rows$kind == "r")); expect_false(r$ran)
+    expect_true(any(r$rows$kind == "field")); expect_false(r$ran)
   }
-  # (d) a card placed for another param's value: seen when that value is given
+  # (d) a card placed for another param's value: judged as R whichever value is given
+  r <- tp_rows(d, "x_trace", list(p_other = "PAYLOAD"))
+  expect_true(any(r$rows$kind == "field")); expect_false(r$ran)
   r <- tp_rows(d, "x_trace", list(p_other = "PAYLOAD", p_flag = "b"))
-  expect_true(any(r$rows$kind == "r")); expect_false(r$ran)
-  # (e) through two templates, each renaming the param: left out, plain; placed, R
+  expect_true(any(r$rows$kind %in% c("r", "field"))); expect_false(r$ran)
+  # (e) through two templates, each renaming the param: R, left out or placed
   r <- tp_rows(d, "x_outer", list(q_in = "PAYLOAD"))
-  expect_false(any(r$rows$kind == "r")); expect_false(r$ran)
+  expect_true(any(r$rows$kind == "field")); expect_false(r$ran)
+  # a text that stands in no `!r` text of the template stays plain
+  r <- tp_rows(d, "x_trace", list(p_flag = "PAYLOAD"))
+  expect_false(any(r$rows$kind %in% c("r", "field"))); expect_false(r$ran)
   r <- tp_rows(d, "x_outer", list(q_in = "PAYLOAD", p_when = "true"))
   expect_true(any(r$rows$kind == "r")); expect_false(r$ran)
   # no declared kind: placed, it is R; the template's `when:` is yes/no
   r <- tp_rows(d, "x_trace", list(p_free = "PAYLOAD"))
   expect_true(any(r$rows$kind == "r")); expect_false(r$ran)
+})
+
+test_that("the arguments of f_forest_hr that land in a row's R field are R, written plain or not", {
+  skip_on_cran()
+  d <- ep_study(withr::local_tempdir())
+  st <- tfl_read_study_spec(d)
+  f <- file.path(d, "spec", "outputs", "X-f_forest_hr.yml")
+  base <- readLines(f, encoding = "UTF-8")
+  for (pl in c("zz_fn()", "x | zz_fn()", "x = zz_fn()", "~ zz_fn()")) {
+    y <- sub("subgroup_vars: \\[SEX\\]", sprintf("subgroup_vars: ['%s']", pl), base)
+    writeLines(y, f, useBytes = TRUE)
+    r <- suppressMessages(suppressWarnings(tfl_spec_r_exprs(f, study = st)))
+    hit <- r[grepl("zz_fn", paste(r$text, r$error), fixed = TRUE) & r$kind %in% c("field", "r", "column"), ]
+    expect_true(nrow(hit) > 0L, info = paste("subgroup_vars", pl))
+    y <- sub("where: !r SEX == \"F\"", sprintf("where: '%s'", pl), base)
+    writeLines(y, f, useBytes = TRUE)
+    r <- suppressMessages(suppressWarnings(tfl_spec_r_exprs(f, study = st)))
+    hit <- r[grepl("zz_fn", paste(r$text, r$error), fixed = TRUE) & r$kind %in% c("field", "r"), ]
+    expect_true(nrow(hit) > 0L, info = paste("conditions", pl))
+  }
 })

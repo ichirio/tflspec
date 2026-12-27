@@ -21,7 +21,7 @@
 # Such a field is R whether or not it is written `!r` (the ARD program
 # pastes it either way), so its plain text is read too.
 .r_ard_kinds <- c(where = "where", derive = "derive", then = "code", code = "code",
-                  args = "args", post = "post")
+                  args = "args", post = "post", levels = "derive")
 
 # The `error` rows of every `!r` of the reports `ids` of `outs` (reports
 # as read, not resolved: a template's own defaults are not the report's)
