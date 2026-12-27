@@ -59,8 +59,9 @@ test_that("SR1554 quiet: the data is read only from R text (content `!r`, rework
 
 test_that("SR1554 the numbers of a read data with another set are said as that set's; the data to change is the one of the unread one's dataset", {
   # (the data read has ENRL, the page says SAF)
-  o <- su_report(list(su_row("adsl_enrl", "ADSL", "ENRL"), su_row("adsl_saf_1", "ADSL", "SAF")), list(su_an("adsl_enrl")))
-  # (adsl_saf_1 is read by nothing; the page's set is SAF: .report_set() is the data's)
+  o <- su_report(list(su_row("adsl_enrl", "ADSL", "ENRL"), su_row("adsl_saf_1", "ADSL")), list(su_an("adsl_enrl")),
+                 data = list(population = "SAF"))
+  # (the page's set, the data map's, is SAF; adsl_saf_1 takes it and nothing reads it)
   w <- su_unread(.check_set_rows(o, "T-U", su_st))
   expect_identical(nrow(w), 1L)
   expect_match(w$message, "of the set ENRL, not of SAF", fixed = TRUE)
