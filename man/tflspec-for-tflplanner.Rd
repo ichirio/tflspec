@@ -7,6 +7,7 @@
 \alias{.adata_dataset}
 \alias{.adata_of}
 \alias{.adata_pop}
+\alias{.adata_subjects_in_default}
 \alias{.ai_asm_write}
 \alias{.ai_assumption_value}
 \alias{.ai_confirm_rows}

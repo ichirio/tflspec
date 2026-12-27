@@ -8,6 +8,7 @@
 #'
 #' @name tflspec-for-tflplanner
 #' @aliases .adam_meta_used .adata_chain .adata_dataset .adata_of .adata_pop
+#'   .adata_subjects_in_default
 #'   .ai_asm_write .ai_assumption_value .ai_confirm_rows .ai_facts_series
 #'   .ai_folder_assumptions .ai_half_width .ai_has_widths .ai_id_key
 #'   .ai_id_regex .ai_id_type .ai_is_ja .ai_listing_widths_set .ai_one_line
@@ -171,6 +172,7 @@
 #' @rawNamespace export(.style_def_page)
 #' @rawNamespace export(.style_series_default)
 #' @rawNamespace export(.subject_data)
+#' @rawNamespace export(.adata_subjects_in_default)
 #' @rawNamespace export(.subject_key)
 #' @rawNamespace export(.table_spec_problems)
 #' @rawNamespace export(.toc_fields)
