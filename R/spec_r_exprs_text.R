@@ -16,6 +16,8 @@
 #    glue   what stands in the braces is evaluated
 #    bare   a function written bare (labels: percent), as in a slot `name`; a
 #           quoted text stays a text there
+#    r      R itself, pasted into the program: a card's `code` (its rows are
+#           R's own, .r_exprs_card_leaves())
 #    none   looked at: a word of the function's own
 #
 #  `plain`: the words, `|` between them, that the argument takes and that are
@@ -67,7 +69,7 @@
   hit <- which(t$arg == nm)
   if (!length(hit) && nzchar(nm) && !nm %in% own) hit <- which(startsWith(t$arg, nm))
   if (!length(hit)) hit <- which(t$arg == "*")
-  if (!length(hit) || t$kind[hit[1L]] == "none") return(NULL)
+  if (!length(hit) || t$kind[hit[1L]] %in% c("none", "r")) return(NULL)
   list(kind = t$kind[hit[1L]], plain = t$plain[hit[1L]])
 }
 

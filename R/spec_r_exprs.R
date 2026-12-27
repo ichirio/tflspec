@@ -398,7 +398,8 @@ tfl_spec_r_exprs <- function(spec, study = NULL, resolved = FALSE) {
     if (inherits(v, "tfl_r") || !is.list(v)) return(invisible())
     fn <- if (is.character(v$fn)) .schema_fn_name(v$fn[1L]) else ""
     a <- if (is.list(v$args)) v$args else list()
-    if (fn %in% c("layer_code", ".r")) add(c(at, "args", "code"), a$code)
+    t <- .text_code_args(fn)
+    for (k in intersect(t$arg[t$kind == "r"], names(a))) add(c(at, "args", k), a[[k]])
     if (is.list(v$items)) {
       add(c(at, "from"), v[["input"]], name = TRUE)
       add(at, v$fn, name = TRUE)

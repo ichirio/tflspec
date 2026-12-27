@@ -31,6 +31,22 @@ test_that("a text that is code is a row of kind `text`, with its place and the c
   expect_false(any(grepl("n", r$text[r$text == "Mean of {n} subjects"])))
 })
 
+test_that("a text the program pastes in as code is a row, without `!r` too", {
+  d <- withr::local_tempdir()
+  draft <- function(...) {
+    writeLines(c("id: F-1", "kind: figure", "label: Fictional figure",
+                 "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_figure]}",
+                 "content:", "  - ggplot: {data: df, mapping: {x: AVISITN, y: AVAL}}", ...), file.path(d, "F-1.yml"))
+    r <- tfl_spec_r_exprs(d)
+    r[vapply(r$expr, function(e) "g" %in% unlist(lapply(e, all.names)), NA), c("item", "kind")]
+  }
+  expect_identical(unlist(draft("  - layer_code: {code: 'p <- p + g()'}"), use.names = FALSE),
+                   c("content$layer_code$args$code", "field"))
+  # (a layer's data: written bare on a line of its own)
+  expect_identical(unique(draft("  - geom_point: {data: 'x | g()'}")$item), "content$geom_point$args$data")
+  expect_identical(nrow(draft("  - geom_point: {data: df}")), 0L)
+})
+
 test_that("an analysis row's arguments are read as its method's", {
   d <- withr::local_tempdir()
   writeLines(c("id: T-1", "kind: table", "template: {name: tflspec_v1/t_summary}", "label: Fictional table",
@@ -145,7 +161,7 @@ test_that("an argument that takes a function has its row in the list: a new one 
   }, NA)
   expect_identical(unique(need[!has]), character())
   t <- .text_code_table()
-  expect_setequal(unique(t$kind), c("name", "code", "glue", "bare", "none"))
+  expect_setequal(unique(t$kind), c("name", "code", "glue", "bare", "r", "none"))
   expect_identical(anyDuplicated(t[c("fn", "arg")]), 0L)
 })
 
