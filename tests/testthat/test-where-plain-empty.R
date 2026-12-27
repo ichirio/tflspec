@@ -23,8 +23,11 @@ test_that("SR1534 a data row `where: {AESER: }` stops with the row and the way t
   y <- readLines(f)
   at <- grep("^  - id: adsl_sub$", y)[1L]
   writeLines(append(y, "    where: {SEX: }", after = at + 1L), f)
-  e <- tryCatch(tfl_read_study_spec(d), error = function(err) conditionMessage(err))
+  code <- function() withr::with_dir(d, suppressMessages(tfl_ard_code(tfl_read_study_spec(d), output_id = "T-14-1-1", save = FALSE)))
+  # (a report that cannot be read is left out with a warning that says why)
+  e <- tryCatch(withCallingHandlers(code(), warning = function(w) stop(conditionMessage(w), call. = FALSE)),
+                error = function(err) conditionMessage(err))
   expect_match(e, "data row adsl_sub, `where`: `SEX` has no value. Write `~` for a blank, or a value.", fixed = TRUE)
   writeLines(append(y, "    where: {SEX: ~}", after = at + 1L), f)
-  expect_no_error(tfl_read_study_spec(d))
+  expect_no_warning(code())
 })
