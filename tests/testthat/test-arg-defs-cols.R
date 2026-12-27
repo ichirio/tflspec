@@ -363,12 +363,49 @@ test_that("figure_style(<palette|marker>) is a choice word", {
   expect_error(.arg_check_choices("figure_styles(palette)", "x"), "unknown choice source")
 })
 
-test_that("a template's argument cannot be called name, args, version or series (SR1541)", {
-  for (nm in c("name", "args", "version", "series")) {
+test_that("a template's argument cannot be called name or args; any other name is free (SR1541)", {
+  for (nm in c("name", "args")) {
     y <- list(params = stats::setNames(list(list(type = "string", default = "x")), nm))
-    expect_error(tflspec:::.arg_defs_template("t_x", y, NULL),
-                 sprintf("`%s` cannot be an argument's name", nm), fixed = TRUE)
+    e <- tryCatch(tflspec:::.arg_defs_template("t_x", y, NULL), error = conditionMessage)
+    expect_match(e, sprintf("`%s` cannot be an argument's name", nm), fixed = TRUE)
+    # the words name both reserved keys and say what to do
+    expect_match(e, "`name:`, `args:`", fixed = TRUE)
+    expect_match(e, "Choose another name", fixed = TRUE)
   }
-  y <- list(params = list(label_x = list(type = "string", default = "x")))
-  expect_identical(tflspec:::.arg_defs_template("t_x", y, NULL)$name, "label_x")
+  for (nm in c("version", "series", "label", "label_x")) {
+    y <- list(params = stats::setNames(list(list(type = "string", default = "x")), nm))
+    expect_identical(tflspec:::.arg_defs_template("t_x", y, NULL)$name, nm)
+  }
+})
+
+test_that("params called version, series and label are given by a report file and are in the program (SR1541)", {
+  skip_if_not_installed("haven")
+  d <- as_study(withr::local_tempdir())
+  writeLines(c(
+    "name: t_free", "label: Free names",
+    "params:",
+    "  version:", "    type: string", "    input: text", "    default: v0",
+    "    step: content", "    tier: other", "    description: A text.",
+    "  series:", "    type: string", "    input: text", "    default: s0",
+    "    step: content", "    tier: other", "    description: A text.",
+    "  label:", "    type: string", "    input: text", "    default: l0",
+    "    step: content", "    tier: other", "    description: A text.",
+    "data:", "  - {id: d1, from: ADSL}",
+    "analysis:", "  - {id: A1, method: categorical, data: d1, variables: [SEX]}",
+    "content:",
+    "  - table_plan: {cols: SEX}",
+    "  - plan_empty: {text: \"{version}|{series}|{label}\"}",
+    "page:", "  titles: ~", "  footnotes: ~"),
+    file.path(d, "spec", "series", "tflspec_v1", "templates", "t_free.yml"))
+  writeLines(c("id: X-1", "kind: table", "label: X-1", "template:",
+               "  name: tflspec_v1/t_free", "  version: V-9", "  series: S-9", "  label: L-9"),
+             file.path(d, "spec", "outputs", "X-1.yml"))
+  st <- tfl_read_study_spec(d)
+  o <- tfl_read_outputs(d)[["X-1"]]
+  r <- list(id = "X-1", type = "table", program = "X-1.R", file = "X-1.rtf", output = o, spec_output = o)
+  code <- tfl_report_program(r, study = st, shared = list(ard = tflspec:::.ard_spec_of_study(st)$spec),
+                             date = as.Date("2026-01-01"), generator = "tflspec 0.0.0")
+  # the three values reach the generated program, in the order the card writes them
+  expect_true(any(grepl("V-9|S-9|L-9", code, fixed = TRUE)))
+  expect_false(any(grepl("v0|s0|l0", code, fixed = TRUE)))
 })
