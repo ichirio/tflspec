@@ -231,22 +231,58 @@
   do.call(rbind, out)
 }
 
-# SR1553: a step of a report's data `then:` that
-# is the same R as the template's own step after the template's `{...}` are
-# filled runs twice (the program is made as written).  The resolved `then:`
-# holds each owner's step under a comment line (`# the report's step`,
-# `# step of the template <name>`); the steps are compared as R, whoever wrote
-# the file.  No warning for a different step, a step repeated inside one piece
-# of the report's, or a step equal before the filling (that is counted once
-# by the resolver already).
-.then_ast <- function(code) {
-  e <- tryCatch(parse(text = paste0(code, "\nidentity()"), keep.source = FALSE), error = function(err) NULL)
-  if (is.null(e)) return(NULL)
-  if (length(e) == 1L && is.call(e[[1L]]) && identical(e[[1L]][[1L]], as.name("identity")) && length(e[[1L]]) == 2L) {
-    return(list(ast = e[[1L]][[2L]], pipe = TRUE))
+# SR1553: a step of a report's data `then:` that is the same R as a step of
+# the template's, after the template's `{...}` are filled, runs twice (the
+# program is made as written).  The resolved `then:` holds each owner's piece
+# under a comment line (`# the report's step`, `# step of the template
+# <name>`).  A piece is read as a pipe of single steps; a template's step, or
+# its steps one after the other in the same order, found anywhere in the pipe
+# of an earlier piece is named, once, with its owner.  Steps are compared as R
+# (layout and comments do not count): `filter(X)` against `filter(Y)` is no
+# match.  No warning for a step equal before the filling (the resolver counts
+# it once) nor for a step repeated inside one piece.
+
+# The single steps of a pipe (`a() |> b(x) |> c()`) as R, by the pipes outside
+# every bracket; a trailing `|>` is allowed.  NULL when it does not parse.
+.pipe_steps <- function(code) {
+  pd <- tryCatch(utils::getParseData(parse(text = code, keep.source = TRUE)), error = function(e) NULL)
+  trail <- FALSE
+  if (is.null(pd)) {
+    pd <- tryCatch(utils::getParseData(parse(text = paste0(code, "\nidentity()"), keep.source = TRUE)), error = function(e) NULL)
+    trail <- TRUE
   }
-  if (length(e) == 2L && identical(e[[2L]], quote(identity()))) return(list(ast = e[[1L]], pipe = FALSE))
-  NULL
+  if (is.null(pd)) return(NULL)
+  pd <- pd[pd$terminal & pd$token != "COMMENT", , drop = FALSE]
+  pd <- pd[order(pd$line1, pd$col1), , drop = FALSE]
+  if (trail && nrow(pd) >= 3L) pd <- pd[seq_len(nrow(pd) - 3L), , drop = FALSE]
+  steps <- list()
+  cur <- character()
+  depth <- 0L
+  for (i in seq_len(nrow(pd))) {
+    tk <- pd$token[i]
+    if (tk %in% c("'('", "'['", "'{'", "LBB")) depth <- depth + 1L
+    if (tk %in% c("')'", "']'", "'}'")) depth <- depth - 1L
+    if (tk == "PIPE" && depth == 0L) {
+      steps[[length(steps) + 1L]] <- cur
+      cur <- character()
+    } else {
+      cur <- c(cur, pd$text[i])
+    }
+  }
+  if (length(cur)) steps[[length(steps) + 1L]] <- cur
+  out <- lapply(steps, function(tx) tryCatch(str2lang(paste(tx, collapse = " ")), error = function(e) NULL))
+  if (!length(out) || any(vapply(out, is.null, NA))) return(NULL)
+  out
+}
+
+# The helpers whose step only checks the data: twice is the same as once
+.then_check_calls <- c(.dr_check_only, paste0("tflspec::", .dr_check_only), "tfl_check_values", "tflspec::tfl_check_values")
+
+# Is the run of steps `x` somewhere, in order and next to each other, in `y`?
+.steps_within <- function(x, y) {
+  n <- length(x)
+  if (!n || length(y) < n) return(FALSE)
+  any(vapply(seq_len(length(y) - n + 1L), function(i) all(vapply(seq_len(n), function(j) identical(x[[j]], y[[i + j - 1L]]), NA)), NA))
 }
 
 .then_pieces <- function(th) {
@@ -269,19 +305,14 @@
     if (!grepl("# step of the template ", th, fixed = TRUE)) next
     pc <- .then_pieces(th)
     if (length(pc) < 2L) next
-    ast <- lapply(pc, function(z) .then_ast(z$code))
-    dep <- function(a) paste(deparse(a$ast, width.cutoff = 500L), collapse = " ")
+    steps <- lapply(pc, function(z) .pipe_steps(z$code))
     twice <- rep(FALSE, length(pc))
     for (k in seq_along(pc)[-1L]) {
-      if (!pc[[k]]$template || is.null(ast[[k]])) next
-      twice[k] <- any(vapply(seq_len(k - 1L), function(j) !is.null(ast[[j]]) && identical(ast[[j]]$ast, ast[[k]]$ast), NA))
-    }
-    # (the report's one step that is the template's steps together, in their order)
-    tpl <- which(vapply(pc, function(z) z$template, NA) & !twice)
-    if (length(tpl) > 1L && !is.null(ast[[1L]]) && !pc[[1L]]$template && !any(vapply(ast[tpl], is.null, NA))) {
-      joined <- tryCatch(str2lang(paste(vapply(ast[tpl], dep, ""), collapse = " |> ")), error = function(err) NULL)
-      mine <- tryCatch(str2lang(dep(ast[[1L]])), error = function(err) NULL)
-      if (!is.null(joined) && identical(joined, mine)) twice[tpl] <- TRUE
+      if (!pc[[k]]$template || is.null(steps[[k]])) next
+      # (a step that only checks the data -- the template's own check written out again -- costs nothing twice)
+      heads <- vapply(steps[[k]], function(e) if (is.call(e)) paste(deparse(e[[1L]]), collapse = "") else "", "")
+      if (all(heads %in% .then_check_calls)) next
+      twice[k] <- any(vapply(seq_len(k - 1L), function(j) !is.null(steps[[j]]) && .steps_within(steps[[k]], steps[[j]]), NA))
     }
     for (k in which(twice)) {
       owner <- sub("^# step of the template ", "", pc[[k]]$header)
