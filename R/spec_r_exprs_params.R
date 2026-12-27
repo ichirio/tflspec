@@ -117,13 +117,23 @@
 # `e` with each call of a function in `own` as `c()` of its arguments
 .r_exprs_neutral <- function(e, own) {
   if (is.null(e)) return(NULL)
-  if (is.list(e) && !is.call(e)) return(lapply(e, .r_exprs_neutral, own = own))
+  if (is.list(e) && !is.call(e)) {
+    for (k in seq_along(e)) if (is.call(e[[k]]) || is.list(e[[k]])) e[[k]] <- .r_exprs_neutral(e[[k]], own)
+    return(e)
+  }
   if (!is.call(e)) return(e)
   h <- e[[1L]]
   nm <- if (is.name(h)) as.character(h) else if (is.call(h) && length(h) == 3L &&
     identical(h[[1L]], as.name("::"))) paste0(as.character(h[[2L]]), "::", as.character(h[[3L]])) else ""
   for (i in seq_along(e)[-1L]) {
-    if (!identical(e[[i]], quote(expr = ))) e[[i]] <- .r_exprs_neutral(e[[i]], own)
+    # (only a call or a list has calls to change; an empty argument stays; an
+    # assigned NULL would delete the element)
+    if (identical(e[[i]], quote(expr = ))) next
+    a <- e[[i]]
+    if (is.call(a) || (is.list(a) && length(a))) {
+      v <- .r_exprs_neutral(a, own)
+      if (!is.null(v)) e[[i]] <- v
+    }
   }
   if (nzchar(nm) && nm %in% own) e[[1L]] <- as.name("c")
   e

@@ -197,7 +197,7 @@ test_that("every param of every shipped template is seen by tfl_spec_r_exprs(), 
 })
 
 test_that("a function the template itself calls is the template's; what is given to it is read", {
-  e <- quote(tfl_code_labels(file.create("x"), 1) + dplyr::mutate(a))
+  e <- quote(tfl_code_labels(file.create("x"), 1) + dplyr::mutate(a) + function(z, w = 2) z[, 1])
   r <- .r_exprs_neutral(e, own = c("tfl_code_labels", "dplyr::mutate"))
-  expect_equal(r, quote(c(file.create("x"), 1) + c(a)))
+  expect_equal(r, quote(c(file.create("x"), 1) + c(a) + function(z, w = 2) z[, 1]))
 })
