@@ -34,7 +34,6 @@ test_that("SR1556 a set on adsl_saf and a records row without subjects_in: a war
   skip_on_cran()
   skip_if_not_installed("haven")
   rows <- c("  - {id: adsl_saf, from: ADSL, population: SAF}", "  - {id: adtte_sub, from: ADTTE}")
-  # (a listing holds its records as one source with its own population: no row can be left without the key)
   for (kind in c("figure", "table")) {
     h <- res_hits(res_study(rows, kind))
     expect_identical(h$level, "warning", info = kind)
@@ -43,6 +42,20 @@ test_that("SR1556 a set on adsl_saf and a records row without subjects_in: a war
     expect_match(h$message, "`subjects_in: adsl_saf`", fixed = TRUE)
     expect_match(h$message, "`subjects_in: none`", fixed = TRUE)
   }
+})
+
+test_that("SR1556 a listing takes data rows too: the same warning by the row", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  d <- res_study(c("  - {id: adsl_saf, from: ADSL, population: SAF}", "  - {id: adtte_sub, from: ADTTE}"))
+  writeLines(c("id: F-1", "kind: listing", "label: Records",
+               "template: {name: [tflspec_v1/page_standard]}", "data:",
+               "  - {id: adsl_saf, from: ADSL, population: SAF}", "  - {id: adtte_sub, from: ADTTE}"),
+             file.path(d, "spec", "outputs", "F-1.yml"))
+  h <- res_hits(d)
+  expect_identical(h$level, "warning")
+  expect_identical(h$item, "data$adtte_sub")
+  expect_match(h$message, "`subjects_in: adsl_saf`", fixed = TRUE)
 })
 
 test_that("SR1556 no warning when the row names its subjects, or the set is adsl_sub", {
