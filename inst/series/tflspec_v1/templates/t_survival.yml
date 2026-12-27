@@ -600,6 +600,7 @@ content:
   - plan_col_header: {header: "{sv_header}"}
     id: header
   - plan_empty: "{sv_empty}"
+    id: empty
   - plan_paginate_rows: {max_rows: "{max_rows}", min_group_rows: "{min_group_rows}", cont_label: "{cont_label}", split: group_safe}
     id: paginate
 page:
