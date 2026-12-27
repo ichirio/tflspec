@@ -215,7 +215,7 @@
     NULL)
   if (is.null(txt)) return(.spec_keys_rows())
   if (chk$state == "bad") txt <- sprintf(txt, .spec_version)
-  .spec_keys_rows(file, "spec_version", "value", txt)
+  .spec_keys_rows(file, "spec_version", "version", txt)
 }
 
 # Keys still read but no longer written, by part: never in the list of the
@@ -334,8 +334,9 @@
     more <- vapply(q$more, function(m) if (nzchar(m)) {
       paste0("\n", paste0("      ", strsplit(m, "\n", fixed = TRUE)[[1L]], collapse = "\n"))
     } else "", "")
-    c(sprintf("%s: %s it does not take:", f,
-              if (nrow(q) == 1L) "a key" else sprintf("%d keys", nrow(q))),
+    c(if (all(q$kind %in% "version")) sprintf("%s: its spec_version does not read:", f) else
+        sprintf("%s: %s it does not take:", f,
+                if (nrow(q) == 1L) "a key" else sprintf("%d keys", nrow(q))),
       sprintf("  - `%s`: %s%s", q$key, q$text, more),
       if (length(takes)) paste0("  ", takes),
       # (a file written by a newer tflspec: its keys may be this one's to come)
