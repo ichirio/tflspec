@@ -468,7 +468,13 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
       rows[[length(rows) + 1L]] <- .check_own_fn_rows(own_fns, o, id, study)
     }
     # (a rounding argument is an error of the report, SR0359)
-    ro <- tryCatch(tfl_resolve_output(o, study, tokens = tokens), error = function(e) e)
+    ro <- tryCatch(withCallingHandlers(tfl_resolve_output(o, study, tokens = tokens),
+      # (an argument's text with a backslash before a quote, inside the template's quotes:
+      # printed as written now, a note)
+      tfl_hand_escape = function(m) {
+        add(output_id = id, part = "template", item = paste0("template$args$", m$arg), level = "note",
+            message = conditionMessage(m))
+      }), error = function(e) e)
     if (inherits(ro, "error")) {
       # (a kind its template does not make: the chain's row said it, once)
       if (inherits(ro, "tflspec_kind_mismatch")) next

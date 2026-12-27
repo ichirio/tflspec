@@ -1958,7 +1958,17 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
       nm <- sub(paste0("^", .tr_ref_re, "$"), "\\1", h, perl = TRUE)
       if (!nm %in% names(env) || nm %in% shadow) return(h)
       v <- .tr_as_text(env[[nm]])
-      if (length(ctx) && ctx[k] != "code" && !nm %in% .tr_state$derived) v <- .r_text_escape(v, ctx[k])
+      if (length(ctx) && ctx[k] != "code" && !nm %in% .tr_state$derived) {
+        # (a value written with a backslash before the quote, as the old fault made one
+        # do by hand: printed as written now; the check says so, a note)
+        if (grepl(if (ctx[k] == "dq") "\\\\\"" else "\\\\'", v)) {
+          signalCondition(structure(class = c("tfl_hand_escape", "condition"), list(
+            message = sprintf(paste0("the argument `%s` is `%s`: a backslash before a quote is printed as written ",
+                                     "(the program holds the text as it is); the backslash is no longer needed"), nm,
+                              .ai_one_line(v)), call = NULL, arg = nm)))
+        }
+        v <- .r_text_escape(v, ctx[k])
+      }
       v
     }, "", USE.NAMES = FALSE)
   })

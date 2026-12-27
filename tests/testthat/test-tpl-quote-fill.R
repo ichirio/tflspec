@@ -56,3 +56,17 @@ test_that("a param that stands only in quotes is no R; one that stands outside i
   def$content[[1L]]$plan_x$args <- tfl_r("f({d1})")
   expect_setequal(.tpl_reach_core(list(def)), c("d1", "b"))
 })
+
+test_that("a backslash written before the quote by hand is printed as written, and says so", {
+  got <- character()
+  out <- withCallingHandlers(
+    .tr_fill(tfl_r("f(\"{p}\")"), list(p = "a \\\"b\\\"")),
+    tfl_hand_escape = function(m) got <<- c(got, conditionMessage(m)))
+  expect_length(got, 1L)
+  expect_match(got, "printed as written")
+  expect_identical(str2lang(as.character(unclass(out)))[[2L]], "a \\\"b\\\"")
+  # (no note without one)
+  got <- character()
+  withCallingHandlers(.tr_fill(tfl_r("f(\"{p}\")"), list(p = "a \"b\"")), tfl_hand_escape = function(m) got <<- c(got, "x"))
+  expect_length(got, 0L)
+})
