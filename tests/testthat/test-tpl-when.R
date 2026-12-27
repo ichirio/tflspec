@@ -12,7 +12,7 @@ tw_params <- c(
   "  mode:",
   "    type: enum[a|b|c]", "    input: pick", "    choices: fixed", "    default: a",
   "    step: content", "    tier: usual", "    description: A choice.",
-  "  name:",
+  "  note:",
   "    type: string", "    input: text", "    default: x",
   "    step: content", "    tier: other", "    description: A text.")
 
@@ -33,7 +33,7 @@ tw_table <- function(card_when = "when: \"{flag}\"") {
     "content:",
     "  - table_plan: {cols: SEX}",
     "  - plan_total:", "      position: last", paste0("    ", card_when),
-    "  - plan_empty: {text: \"{name}\"}", "    when: {mode: c}",
+    "  - plan_empty: {text: \"{note}\"}", "    when: {mode: c}",
     "page:", "  titles: ~", "  footnotes: ~")
 }
 
@@ -152,7 +152,7 @@ test_that("a bad form, a non-param and a non-logical param stop, naming the temp
   expect_error(bad("when: {nope: 1}"), "when: \\{nope: 1\\}: nope is not a param of the template")
   expect_error(bad("when: \"{nope}\""), "nope is not a param of the template")
   expect_error(bad("when: \"{mode}\""), "when: \"\\{mode\\}\" needs a logical param")
-  expect_error(bad("when: \"{name}\""), "needs a logical param")
+  expect_error(bad("when: \"{note}\""), "needs a logical param")
 })
 
 test_that("when: names a derive: value too (SR0104): TRUE places the item, nothing leaves it out", {
@@ -162,9 +162,9 @@ test_that("when: names a derive: value too (SR0104): TRUE places the item, nothi
 })
 
 test_that("SR0104 when: a derive: value alone must be TRUE or FALSE; `{derived: value}` tests its value", {
-  # (twice here is the text param `name`: "x", not a switch)
+  # (twice here is the text param `note`: "x", not a switch)
   t <- tw_table("when: \"{twice}\"")
-  t[t == "  twice: {value: \"{flag}\"}"] <- "  twice: {value: \"{name}\"}"
+  t[t == "  twice: {value: \"{flag}\"}"] <- "  twice: {value: \"{note}\"}"
   tw_series(list(when_t = t))
   expect_error(tfl_template_resolve(tw_rep()),
                "card 2 \\(plan_total\\): when: \"\\{twice\\}\": twice is a name of derive: and its value is not TRUE or FALSE")
