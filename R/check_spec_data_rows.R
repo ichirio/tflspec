@@ -260,7 +260,9 @@
   depth <- 0L
   for (i in seq_len(nrow(pd))) {
     tk <- pd$token[i]
-    if (tk %in% c("'('", "'['", "'{'", "LBB")) depth <- depth + 1L
+    # (`[[` is one token, its end two `]`)
+    if (tk == "LBB") depth <- depth + 2L
+    if (tk %in% c("'('", "'['", "'{'")) depth <- depth + 1L
     if (tk %in% c("')'", "']'", "'}'")) depth <- depth - 1L
     if (tk == "PIPE" && depth == 0L) {
       steps[[length(steps) + 1L]] <- cur

@@ -102,3 +102,9 @@ test_that("SR1553: a template step that only checks the data written out again i
   th <- "# the report's step\ntfl_check_values(\"AVALC\", c(\"CR\", \"PR\")) |> set_levels(AVALC = c(\"CR\", \"PR\"))\n# step of the template u\ntfl_check_values(\"AVALC\", c(\"CR\", \"PR\"))"
   expect_equal(nrow(tflspec:::.then_twice_rows(list(ard = list(analysis_data = list(list(id = "r1", then = th)))), "X")), 0L)
 })
+
+test_that("SR1553: a step with `[[ ]]` does not hide the pipe behind it", {
+  ps <- tflspec:::.pipe_steps
+  expect_length(ps("mutate(A = x[[1]]) |> filter(B == y[[\"k\"]][1]) |> c()"), 3L)
+  expect_length(ps("x[[1]] |> f(a() |> b()) |>"), 2L)
+})
