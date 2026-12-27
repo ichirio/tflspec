@@ -863,7 +863,8 @@ forest_hr <- function(ard, params = list(), codelists = NULL) {
   # (the common drawing: a colour and a shape for each comparison, by `grp`)
   pts$grp <- pts$comparison
   g <- .fig_interval_layers(ggplot2::ggplot(pts, ggplot2::aes(x = .data$estimate, y = .data$y)),
-                            pts, ref = 1, opt = opt, size_by_n = p$size_by_n, ref_more = p$ref_x, by_group = TRUE)
+                            pts, ref = 1, opt = opt, size_by_n = p$size_by_n, ref_more = p$ref_x, by_group = TRUE,
+                            all_groups = !all(names_k %in% pts$grp))
   if (!is.null(p$favours)) g <- g + .fig_favours_layer(p$favours, 1, -0.3, base_size)
   given <- .forest_hr_limits(p$x_min, p$x_max)
   ends <- .fig_interval_arrows(pts, lim, log = TRUE)
@@ -871,8 +872,8 @@ forest_hr <- function(ard, params = list(), codelists = NULL) {
   ends$grp <- NULL
   if (nrow(ends)) g <- g + .fig_arrow_layer(ends, line_width)
   g +
-    ggplot2::scale_colour_manual(values = pal, name = NULL) +
-    ggplot2::scale_shape_manual(values = shapes, name = NULL) +
+    ggplot2::scale_colour_manual(values = pal, name = NULL, limits = names_k) +
+    ggplot2::scale_shape_manual(values = shapes, name = NULL, limits = names_k) +
     ggplot2::scale_x_log10(breaks = p$x_breaks %||% ggplot2::waiver(), limits = lim,
                            oob = function(x, ...) x,
                            expand = if (length(given)) ggplot2::expansion() else ggplot2::waiver()) +
@@ -920,19 +921,25 @@ forest_hr <- function(ard, params = list(), codelists = NULL) {
     v <- val[cond == cnd & arm %in% a_lv & sn == s]
     if (length(v)) v[[1L]] else NA_real_
   }
-  # the arms compared with the reference: those with an interval; the
-  # reference: the arm with none (an ARD of three groups or more holds each
-  # pair's model, the reference's rows once)
-  arms <- unique(arm[!is.na(arm) & sn == "conf.low" & !is.na(val)])
+  # the reference and the arms compared with it: all the others, one with no
+  # estimate (no event) too, whose rows are NE (an ARD of three groups or more
+  # holds each pair's model, the reference's rows once)
+  ref <- .forest_hr_ref(a, arm, sn, val, compare)
+  arms <- setdiff(ref$arms, ref$ref)
   if (is.null(compare)) {
-    if (!length(arms)) stop("forest_hr(): the HR rows have no arm with an interval.", call. = FALSE)
+    if (!length(arms) || !ref$known) stop("forest_hr(): the HR rows have no arm with an interval.", call. = FALSE)
     compare <- arms
   } else if (!all(compare %in% arms)) {
-    stop(sprintf("forest_hr(): `compare` (%s) is the reference arm or not an arm of the HR rows; one of %s.",
-                 paste(setdiff(compare, arms), collapse = ", "), paste(arms, collapse = ", ")), call. = FALSE)
+    bad <- setdiff(compare, ref$arms)
+    if (!length(bad)) bad <- ref$ref
+    stop(sprintf("forest_hr(): `compare` (%s) %s%s.", paste(bad, collapse = ", "),
+                 # (records of the reference alone: the HR rows name no arm)
+                 if (!length(ref$arms)) "is the reference arm or not an arm of the HR rows" else
+                   if (identical(bad, ref$ref)) "is the reference arm" else "is not an arm of the HR rows",
+                 if (length(arms)) paste("; one of", paste(arms, collapse = ", ")) else ""), call. = FALSE)
   }
   comparison <- compare
-  refs <- setdiff(unique(arm[!is.na(arm)]), arms)
+  refs <- ref$ref
   key <- data.frame(subgroup = sub[match(conds, cond)], level = lvl[match(conds, cond)], stringsAsFactors = FALSE)
   one <- function(cmp) {
     .forest_hr_rows_one(cmp, key, conds, cond, arm, sn, val, get, refs, n_by_arm, cell, min_events)
@@ -944,6 +951,26 @@ forest_hr <- function(ard, params = list(), codelists = NULL) {
   attr(out, "comparison") <- comparison
   attr(out, "reference") <- if (length(refs)) refs[[1L]]
   out
+}
+
+# The arms of the HR rows and the reference among them: the level the ARD names
+# (its statistic `reference_row`); in an ARD that names none, the first arm
+# that has no interval in any row.  With other factors in the model, the arms are the
+# levels of the variable `compare` is of, else of the first one
+.forest_hr_ref <- function(a, arm, sn, val, compare = NULL) {
+  v <- if ("variable" %in% names(a)) .fig_fn_chr(a$variable) else rep("", nrow(a))
+  own <- !is.na(arm) & v %in% c(v[arm %in% compare], v[!is.na(arm)])[1L]
+  arms <- unique(arm[own])
+  # (TRUE, or its text)
+  yes <- vapply(a$stat, function(x) length(x) > 0L && as.character(x[[1L]]) %in% "TRUE", NA)
+  ref <- unique(arm[own & sn == "reference_row" & yes])
+  if (!length(ref)) {
+    has <- unique(arm[own & sn == "conf.low" & !is.na(val)])
+    # (none has one: the first arm, `known` FALSE)
+    ref <- setdiff(arms, has)
+    return(list(arms = arms, ref = utils::head(ref, 1L), known = length(has) > 0L))
+  }
+  list(arms = arms, ref = ref[[1L]], known = TRUE)
 }
 
 # The rows of one comparison arm; its N is the pair's own: the arm's n_obs and
