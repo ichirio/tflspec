@@ -198,3 +198,13 @@ test_that("no shipped report, sample or fixture gives a plan_cells() finding (SR
   }
   expect_identical(got, character())
 })
+
+test_that("the names a method makes itself are no unknown plan_cells() key (SR1526)", {
+  ctx <- tflspec:::.cell_key_contexts()
+  # (the package's own function's variables, a call's context, the variables an argument names)
+  expect_true(all(c("adj_mean", "adj_diff", "stats_t_test", "emmeans_emmeans", "prob", "time") %in% ctx))
+  r <- tflspec:::.cell_key_rows_of(c("adj_mean", "adj_diff", "stats_t_test"), character(), NULL, "T-1", "plan_cells()")
+  expect_null(r)
+  r <- tflspec:::.cell_key_rows_of("adj_mena", character(), NULL, "T-1", "plan_cells()")
+  expect_match(r$message, "Did you mean `adj_mean`?", fixed = TRUE)
+})
