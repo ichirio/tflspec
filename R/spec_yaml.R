@@ -543,7 +543,41 @@ tfl_read_output <- function(path) {
 # the keys whose value is a condition (a map of variable and value in them)
 .where_keys <- c("where", "subject_where", "blq")
 
+# The reader of a YAML text.  An empty value (`{AESER: }`) is NULL like `~` and
+# `null`, as everywhere, except inside the map of a condition (a `where`,
+# SR1534): there it is read as a mark (.tfl_empty()), which the condition's
+# function refuses with a sentence.  The marks are made by a `null` handler
+# (it is given the text: "" for the empty one) and put back to NULL in one walk.
 .yaml_load <- function(txt, handlers, label, template_text = NULL) {
+  if (!"null" %in% names(handlers)) handlers <- c(handlers, list(null = .yaml_null_mark))
+  .yaml_marks_clean(.yaml_load0(txt, handlers, label, template_text))
+}
+
+.yaml_null_mark <- function(x) if (identical(as.character(x), "")) .tfl_empty() else NULL
+
+# NULL for every mark that does not stand in a condition's map: a map (or a
+# list) inside a `where`, `subject_where` or `blq`, outside a template's
+# definition of its params (`params:`, `columns:`: there `where:` is a
+# declaration, its keys are words of the definition)
+.yaml_marks_clean <- function(x, inside = FALSE, decl = FALSE) {
+  if (inherits(x, "tfl_empty")) return(NULL)
+  if (!is.list(x) || is.object(x)) return(x)
+  nm <- names(x)
+  for (i in seq_along(x)) {
+    k <- if (is.null(nm)) "" else nm[[i]]
+    d <- decl || k %in% c("params", "columns")
+    child <- x[[i]]
+    # (a mark in a map or list of a condition stays; a key's own empty value is none)
+    if (inherits(child, "tfl_empty")) {
+      x[i] <- list(if (inside && !d) child)
+      next
+    }
+    x[i] <- list(.yaml_marks_clean(child, !d && (inside || k %in% .where_keys), d))
+  }
+  x
+}
+
+.yaml_load0 <- function(txt, handlers, label, template_text = NULL) {
   # (a quick look at the text first: a number R would print differently has a
   # leading zero or a zero after the point; a file with none is read as before)
   if (!grepl("(?<![[:alnum:]_.])(0[0-9]+|[0-9]+[.][0-9]*0|[0-9][0-9_]*_[0-9_]+)(?![[:alnum:]_.])",

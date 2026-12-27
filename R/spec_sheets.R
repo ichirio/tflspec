@@ -846,7 +846,7 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
 .cells_with_where <- function(e, cell) {
   m <- lapply(e, cell)
   if (is.list(e) && !is.null(e[["where"]]) && !inherits(e[["where"]], c("tfl_unset", "tfl_call"))) {
-    m["where"] <- list(.where_flat(e[["where"]]))
+    m["where"] <- list(.where_flat(e[["where"]], paste0("`", as.character(unlist(e[["id"]]) %||% "?")[1L], "`, `where`")))
   }
   m
 }

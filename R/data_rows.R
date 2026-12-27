@@ -202,9 +202,9 @@
 .data_row_in <- function(e) {
   e <- .derive_map_in(e)
   if (!is.list(e) || inherits(e, "tfl_unset")) return(e)
-  if ("where" %in% names(e)) e["where"] <- list(.where_join(e[["where"]]))
-  if ("where" %in% names(e) && is.null(e[["where"]])) e[["where"]] <- NULL
   who <- paste0("data row ", as.character(unlist(e[["id"]]) %||% "?")[1L])
+  if ("where" %in% names(e)) e["where"] <- list(.where_join(e[["where"]], paste0(who, ", `where`")))
+  if ("where" %in% names(e) && is.null(e[["where"]])) e[["where"]] <- NULL
   lv <- e[["levels"]]
   if (is.list(lv) && !inherits(lv, "tfl_unset")) {
     if (is.null(names(lv)) || !all(nzchar(names(lv)))) {
