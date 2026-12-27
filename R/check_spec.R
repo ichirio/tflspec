@@ -641,6 +641,8 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
   rows[[length(rows) + 1L]] <- .check_where_values_rows(study, adam, setdiff(ids, bad), outs, get_df = get_df)
   # (and a param of the report's template that no card uses, R/tpl_names.R, SR1537)
   rows[[length(rows) + 1L]] <- .check_unused_param_rows(study, setdiff(ids, bad), outs)
+  # (and a condition param's value that drops the template's default condition, SR1539)
+  rows[[length(rows) + 1L]] <- .check_condition_default_rows(study, setdiff(ids, bad), outs)
   out <- do.call(rbind, rows)
   out <- out[is.na(out$output_id) | out$output_id %in% ids, , drop = FALSE]
   if (isTRUE(build) && !is.null(study$dir)) {
