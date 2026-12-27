@@ -540,6 +540,9 @@ tfl_read_output <- function(path) {
   list(int = one, `int#oct` = one, `float#fix` = one, `float#exp` = one)
 }
 
+# the keys whose value is a condition (a map of variable and value in them)
+.where_keys <- c("where", "subject_where", "blq")
+
 .yaml_load <- function(txt, handlers, label, template_text = NULL) {
   # (a quick look at the text first: a number R would print differently has a
   # leading zero or a zero after the point; a file with none is read as before)
@@ -573,6 +576,14 @@ tfl_read_output <- function(path) {
       num[i] <- list(v)
     }
     return(num)
+  }
+  # (a value of a condition, `where: {SITEID: 001}`: a number that begins with
+  # a zero is the text as written, any other number is a number, SR1533)
+  if (is.numeric(num) && is.character(as_text) && length(as_text) == length(num) && !is.object(num) &&
+      any(path %in% .where_keys) && any(grepl("^[-+]?0[0-9]+$", as_text))) {
+    z <- grepl("^[-+]?0[0-9]+$", as_text)
+    return(if (length(num) == 1L) as_text else if (all(z)) as_text else
+      lapply(seq_along(num), function(i) if (z[[i]]) as_text[[i]] else num[[i]]))
   }
   if (is.numeric(num) && is.character(as_text) && length(as_text) == length(num) &&
       !is.object(num) && !identical(as.character(num), as_text) && (.yaml_text_slot(path) ||
