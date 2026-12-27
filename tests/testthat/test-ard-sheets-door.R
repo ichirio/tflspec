@@ -52,3 +52,21 @@ test_that("SR0237 `subjects_in: none`, as the sheets carry it, stays every subje
   expect_false(grepl("inner_join", k$plain, fixed = TRUE))
   expect_identical(k$plain, k$shaped)
 })
+
+test_that("SR0237 tfl_check_spec() notes an own figure's records row kept to the subjects, and says how to have every subject", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  d <- asd_study(c("  - {id: adsl_sub, from: ADSL, population: SAF}", "  - {id: adtte_sub, from: ADTTE}"))
+  r <- tfl_check_spec(d, adam = FALSE)
+  n <- r[grepl("kept to the subjects", r$message, fixed = TRUE), , drop = FALSE]
+  expect_identical(n$level, "note")
+  expect_identical(n$item, "data$adtte_sub")
+  expect_match(n$message, "`adtte_sub` (ADTTE)", fixed = TRUE)
+  expect_match(n$message, "adsl_sub", fixed = TRUE)
+  expect_match(n$message, "`subjects_in: none` to give every subject", fixed = TRUE)
+  # (gone when the key is written, either way)
+  for (v in c("adsl_sub", "none")) {
+    d <- asd_study(c("  - {id: adsl_sub, from: ADSL, population: SAF}", sprintf("  - {id: adtte_sub, from: ADTTE, subjects_in: %s}", v)))
+    expect_false(any(grepl("kept to the subjects", tfl_check_spec(d, adam = FALSE)$message, fixed = TRUE)))
+  }
+})

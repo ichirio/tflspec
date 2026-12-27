@@ -506,6 +506,8 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
     rows[[length(rows) + 1L]] <- .check_static_rows(o, id, study)
     # its analysis set against the study: data.yml's sets, the TOC's line
     rows[[length(rows) + 1L]] <- .check_set_rows(o, id, study, ro)
+    # an own figure's records row kept to the subjects, said as a note (R/check_subjects_note.R)
+    rows[[length(rows) + 1L]] <- .check_subjects_note_rows(o, id, ro)
     # the header's text of the set against the data's (R/check_spec_set_text.R)
     rows[[length(rows) + 1L]] <- .check_set_text_rows(o, id, study, ro)
     # the names its fields give: a figure's that nothing above makes, a
