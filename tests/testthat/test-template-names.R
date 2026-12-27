@@ -97,3 +97,26 @@ test_that("a report of a template with a `{name}` nothing gives stops, naming te
   o <- tfl_read_output(file.path(d, "spec", "outputs", "X-t_summary.yml"))
   expect_error(tfl_resolve_output(o, st), "totl_label")
 })
+
+# ---- SR1537: a param no card uses is a note -------------------------------------------------
+
+test_that("a param that no card, derive or row uses is found; one a used derive uses is not (SR1537)", {
+  y <- tn_def(content = list(list(plan_cells = list(text = "{head}"))))
+  y$params$spare <- list(type = "string")
+  expect_setequal(tflspec:::.tpl_unused_params(y), c("total_label", "spare"))
+  y$derive$head <- list(value = "{by} {total_label} {spare}")
+  expect_identical(tflspec:::.tpl_unused_params(y), character())
+  y$content <- list(list(plan_cells = list(text = "x")))
+  expect_setequal(tflspec:::.tpl_unused_params(y), c("by", "total_label", "spare"))
+})
+
+test_that("tfl_check_spec() notes the unused param of a shipped template, as a note and no more (SR1537)", {
+  skip_on_cran()
+  d <- ep_study(withr::local_tempdir())
+  st <- suppressMessages(tfl_read_study_spec(d))
+  id <- tfl_read_output(file.path(d, "spec", "outputs", "X-t_summary.yml"))$id
+  r <- suppressWarnings(suppressMessages(tfl_check_spec(st, output_id = id, adam = FALSE)))
+  n <- r[r$part == "template" & r$level == "note", , drop = FALSE]
+  expect_true(any(grepl("value_labels", n$message)))
+  expect_false(any(r$level == "error" & r$part == "template"))
+})

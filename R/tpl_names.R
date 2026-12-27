@@ -97,3 +97,41 @@
        call. = FALSE)
 }
 
+# The params no card uses: a card, a derive, a check, a data or analysis row or the
+# page writes no `{name}` of it, directly or by a derive that does
+.tpl_unused_params <- function(y) {
+  if (!length(y$params)) return(character())
+  used <- vapply(.tpl_refs(y, derive = FALSE), `[[`, "", "name")
+  # (a param's default or another param's text may name it too: it is then read)
+  inner <- lapply(y$params, function(p) if (is.list(p)) .tpl_refs_of(p[setdiff(names(p), c("description", "help", "label", "sample", "columns"))], "p"))
+  used <- c(used, unlist(lapply(inner, function(l) vapply(l, `[[`, "", "name"))))
+  # (a derive that is used makes its own refs used)
+  repeat {
+    d <- intersect(unique(used), names(y$derive))
+    more <- unlist(lapply(d, function(n) vapply(.tpl_refs_of(y$derive[[n]], n), `[[`, "", "name")))
+    more <- as.character(more)
+    if (!length(setdiff(more, used))) break
+    used <- c(used, more)
+  }
+  setdiff(names(y$params), used)
+}
+
+# tfl_check_spec(): the params of a report's template that no card uses, a note each
+# (spec 1-8-2-2, SR1537): params are the template designer's to give, so it is no error
+.check_unused_param_rows <- function(study, ids, outs) {
+  rows <- list(.check_rows())
+  for (id in ids) {
+    o <- outs[[id]]
+    nm <- tryCatch(.tpl_name_in(o$template$name), error = function(e) NULL)
+    if (is.null(nm) || !length(nm) || is.na(nm)) next
+    y <- tryCatch(.tpl_def(nm, study$dir), error = function(e) NULL)
+    if (is.null(y)) next
+    un <- .tpl_unused_params(y)
+    if (!length(un)) next
+    rows[[length(rows) + 1L]] <- .check_rows(
+      output_id = id, part = "template", item = paste0(nm, ": ", un), level = "note",
+      message = sprintf(paste0("%s: the template's param `%s` is used by no card, derive, check or row of %s: ",
+                               "giving it changes nothing."), id, un, nm))
+  }
+  do.call(rbind, rows)
+}

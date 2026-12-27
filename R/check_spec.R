@@ -639,6 +639,8 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
   rows[[length(rows) + 1L]] <- .check_no_codelist_rows(study, adam, setdiff(ids, bad), outs, get_df = get_df)
   # (and a condition's value that neither the data nor the code list has, R/check_spec_where_values.R)
   rows[[length(rows) + 1L]] <- .check_where_values_rows(study, adam, setdiff(ids, bad), outs, get_df = get_df)
+  # (and a param of the report's template that no card uses, R/tpl_names.R, SR1537)
+  rows[[length(rows) + 1L]] <- .check_unused_param_rows(study, setdiff(ids, bad), outs)
   out <- do.call(rbind, rows)
   out <- out[is.na(out$output_id) | out$output_id %in% ids, , drop = FALSE]
   if (isTRUE(build) && !is.null(study$dir)) {
