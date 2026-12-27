@@ -734,6 +734,44 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
   })
 }
 
+# The rows of the analysis_data sheet of report `id` as its data: items, a row
+# an item in the rows' order: the bridge's (.conv_output()) and tflplanner's,
+# which puts a changed cell into the report's own item
+.data_items <- function(rows, id, note = function(...) NULL) {
+  lapply(.conv_rows(rows, note, id, "analysis_data", r_cols = c("where", "derive", "code", "then"),
+                    list_cols = c("subjects_by", "add", "arrange", "keep", "distinct"),
+                    rename = c(data_id = "id", population_id = "population")), .data_row_out)
+}
+
+# ... the rows of its analyses sheet as its analysis items, each with its
+# condition rows and calls from their sheets
+.analysis_items <- function(rows, conditions = NULL, ards = NULL, id, note = function(...) NULL) {
+  out <- .conv_rows(rows, note, id, "analyses", r_cols = c("where", "args", "post", "code", "derive"),
+                    list_cols = c("by", "strata", "variables", "statistics", "formats", "params"),
+                    rename = c(analysis_id = "id", population_id = "population"))
+  lapply(out, function(m) {
+    # a denominator of numbers: a number, or a map by the by's values
+    if (!is.null(m$denominator)) m$denominator <- .den_yaml(m$denominator)
+    # (an object item's type after its id, as it is written, #1268)
+    if (!is.null(m$type)) m <- m[c("id", "type", setdiff(names(m), c("id", "type")))]
+    if (inherits(m$by, "tfl_unset")) m$by <- list()
+    # an item's levels a map; its condition rows and calls from their sheets
+    if (is.character(m$levels)) m$levels <- .levels_map(m$levels)
+    cd <- .item_cond_rows(conditions, id, m$id, as.character(unlist(m$params)))
+    if (!is.null(cd)) m$conditions <- .cond_rows_yaml(cd)
+    ar <- .item_ards_rows(ards, id, m$id)
+    if (!is.null(ar)) {
+      m$ards <- lapply(ar, function(e) {
+        for (k in intersect(c("by", "strata", "variables", "statistics"), names(e))) {
+          e[[k]] <- as.list(.split_bar(e[[k]]))
+        }
+        e
+      })
+    }
+    m
+  })
+}
+
 # a page text cell as the sheets mean it, so the YAML says what the sheets
 # say: a written \n a line break; a line's left / center / right cell
 # quoted its text, spaces kept ("  Indented") (.ard_spec_value(type =
@@ -1384,36 +1422,9 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
     }
     ad <- ard$analysis_data
     if (!is.null(ad$output_id)) ad <- ad[!is.na(ad$output_id) & ad$output_id == id, , drop = FALSE]
-    if (nrow(ad)) ard_part$analysis_data <- .conv_rows(ad, note, id, "analysis_data", r_cols = c("where", "derive", "code", "then"),
-                                                    list_cols = c("subjects_by", "add", "arrange", "keep", "distinct"), rename = c(data_id = "id", population_id = "population"))
-    if (nrow(ad)) ard_part$analysis_data <- lapply(ard_part$analysis_data, .data_row_out)
+    if (nrow(ad)) ard_part$analysis_data <- .data_items(ad, id, note)
     an <- ard$analyses[!is.na(ard$analyses$output_id) & ard$analyses$output_id == id, , drop = FALSE]
-    if (nrow(an)) {
-      ard_part$analyses <- .conv_rows(an, note, id, "analyses", r_cols = c("where", "args", "post", "code", "derive"),
-                                      list_cols = c("by", "strata", "variables", "statistics", "formats", "params"),
-                                      rename = c(analysis_id = "id", population_id = "population"))
-      # a denominator of numbers: a number, or a map by the by's values
-      ard_part$analyses <- lapply(ard_part$analyses, function(m) {
-        if (!is.null(m$denominator)) m$denominator <- .den_yaml(m$denominator)
-        # (an object item's type after its id, as it is written, #1268)
-        if (!is.null(m$type)) m <- m[c("id", "type", setdiff(names(m), c("id", "type")))]
-        if (inherits(m$by, "tfl_unset")) m$by <- list()
-        # an item's levels a map; its condition rows and calls from their sheets
-        if (is.character(m$levels)) m$levels <- .levels_map(m$levels)
-        cd <- .item_cond_rows(ard$conditions, id, m$id, as.character(unlist(m$params)))
-        if (!is.null(cd)) m$conditions <- .cond_rows_yaml(cd)
-        ar <- .item_ards_rows(ard$ards, id, m$id)
-        if (!is.null(ar)) {
-          m$ards <- lapply(ar, function(e) {
-            for (k in intersect(c("by", "strata", "variables", "statistics"), names(e))) {
-              e[[k]] <- as.list(.split_bar(e[[k]]))
-            }
-            e
-          })
-        }
-        m
-      })
-    }
+    if (nrow(an)) ard_part$analyses <- .analysis_items(an, ard$conditions, ard$ards, id, note)
   }
   # a figure's statistics steps: analysis items (objects) of its own
   if (length(fig_items)) ard_part$analyses <- c(ard_part$analyses, fig_items)
