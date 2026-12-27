@@ -199,7 +199,7 @@ tfl_fig_style <- function() {
   s <- .ctx("fig_style")
   if (is.null(s)) return(.fig_style_builtin())
   b <- .fig_style_builtin()
-  if (!is.null(s[["colors"]])) stop(.fig_style_colors_text("a figure style's `colors`", "`colours`"), call. = FALSE)
+  if (!is.null(s[["colors"]])) .old_word_stop(.fig_style_colors_text("a figure style's `colors`", "`colours`"), "colors", "colours", "figure_style")
   for (k in names(b)) if (is.null(s[[k]])) s[[k]] <- b[[k]]
   .fs_fill(s)
 }
@@ -238,7 +238,7 @@ tfl_read_fig_style <- function(path) {
   b <- .fig_style_builtin()
   have <- readxl::excel_sheets(path)
   if ("colors" %in% have && !"colours" %in% have) {
-    stop(.fig_style_colors_text("the sheet `colors` of a figure style workbook", "the sheet `colours`"), call. = FALSE)
+    .old_word_stop(.fig_style_colors_text("the sheet `colors` of a figure style workbook", "the sheet `colours`"), "colors", "colours")
   }
   out <- lapply(names(b), function(sh) {
     if (!sh %in% have) return(b[[sh]])
@@ -307,7 +307,7 @@ tfl_read_fig_style <- function(path) {
   .keep_pure("fig_style_study", figure_style, function() .fig_style_study_now(figure_style))
 }
 .fig_style_study_now <- function(figure_style) {
-  if ("colors" %in% names(figure_style)) stop(.fig_style_colors_text(), call. = FALSE)
+  if ("colors" %in% names(figure_style)) .old_word_stop(.fig_style_colors_text(), "colors", "colours", "figure_style")
   b <- .fig_style_builtin()
   for (k in intersect(names(b), names(figure_style))) {
     rows <- figure_style[[k]]

@@ -1621,8 +1621,8 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   gone <- bad[bad %in% names(.tpl_removed_args) & !is.na(kind) &
                 vapply(bad, function(b) kind %in% names(.tpl_removed_args[[b]]), NA)]
   if (length(gone)) {
-    stop(who, ": ", template, "'s argument `", gone[1L], "` is no longer read: ",
-         .tpl_removed_args[[gone[1L]]][[kind]], ".", call. = FALSE)
+    .old_word_stop(paste0(who, ": ", template, "'s argument `", gone[1L], "` is no longer read: ",
+                          .tpl_removed_args[[gone[1L]]][[kind]], "."), gone[1L])
   }
   if (length(bad)) {
     near <- vapply(bad, function(b) .near_name(b, names_ok), "")
@@ -1632,8 +1632,8 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
     was <- !is.na(was) & unname(.tpl_renamed_args[bad]) %in% names_ok
     if (any(was)) {
       b <- bad[was][1L]
-      stop(who, ": ", template, "'s argument `", b, "` is no longer read: write `", .tpl_renamed_args[[b]], "` (the same list).",
-           call. = FALSE)
+      .old_word_stop(paste0(who, ": ", template, "'s argument `", b, "` is no longer read: write `", .tpl_renamed_args[[b]],
+                            "` (the same list)."), b, .tpl_renamed_args[[b]])
     }
     stop(who, ": ", template, " has no argument ", paste0(bad, say, collapse = ", "),
          "; its arguments: ", paste(names_ok, collapse = ", "), ".", call. = FALSE)

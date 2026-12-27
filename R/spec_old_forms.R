@@ -338,6 +338,18 @@
   sub("[.]+$", ".", sprintf("%s is no longer read: %s.", r$was, instead %||% r$instead))
 }
 
+# A stop on one old WORD of a file (a key, a param, a sheet) that this version does not read: the
+# message is for people; the fields are for a program that shows the person where to look (the app's
+# dialog reads them, never the message's text, so a new wording cannot break it).  `key` the word as
+# the file has it, `write` the word to write instead (NA: none, the word is to be taken out),
+# `under` the key that holds it where that tells it from another (`figure_style` for `colors`; NA).
+# The class `tflspec_old_word` is added to a plain error: nothing that handled it before changes.
+.old_word_stop <- function(message, key, write = NA_character_, under = NA_character_) {
+  stop(structure(class = c("tflspec_old_word", "error", "condition"),
+                 list(message = message, call = NULL, key = key, write = write,
+                      take_out = is.na(write), under = under)))
+}
+
 # Stop on the old form `id` found at `where` (a file, a report: "tfl_read_
 # study_spec(): spec/patterns/"); `was` and `instead` replace the table's
 # text where the place knows better (a series by name); `more`, lines

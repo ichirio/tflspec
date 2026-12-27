@@ -243,7 +243,7 @@ tfl_setup_program <- function(file, meta = list(), study = NULL, ard = NULL,
          call. = FALSE)
   }
   if (is.list(standards) && "figure_colors" %in% names(standards)) {
-    stop(fn, ": ", .fig_style_colors_text("`standards$figure_colors`", "`figure_colours`"), call. = FALSE)
+    .old_word_stop(paste0(fn, ": ", .fig_style_colors_text("`standards$figure_colors`", "`figure_colours`")), "figure_colors", "figure_colours")
   }
   if (!is.list(standards) || (length(standards) &&
       (is.null(names(standards)) || !all(names(standards) %in% .setup_standard_keys)))) {

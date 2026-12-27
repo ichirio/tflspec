@@ -386,7 +386,7 @@
 .arg_passes_re <- "^[A-Za-z][A-Za-z0-9_]*[.][.]?[A-Za-z_][A-Za-z0-9_]*([.][A-Za-z0-9_]+)?$"
 .arg_passes_to <- function(d, where) {
   if (!is.null(d[["maps_to"]])) {
-    stop(sprintf("%s: `maps_to:` is no longer read; write `passes_to:`.", where), call. = FALSE)
+    .old_word_stop(sprintf("%s: `maps_to:` is no longer read; write `passes_to:`.", where), "maps_to", "passes_to")
   }
   x <- d[["passes_to"]]
   if (is.null(x)) return(character())
