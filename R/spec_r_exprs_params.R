@@ -98,7 +98,10 @@
   # (the template's own functions are the template's: a call of one stands as
   # `c()` of its arguments, so that what is given to it is read and it is not)
   own <- .r_exprs_tpl_fns(o, study_dir)
-  if (length(own) && nrow(r)) r$expr <- lapply(r$expr, .r_exprs_neutral, own = own)
+  # (a function written in place and called is read through, whoever gave it)
+  if (nrow(r)) r$expr <- lapply(r$expr, .r_exprs_neutral, own = own)
+  # (the names of the template's own cards stand as the template wrote them)
+  if (length(own) && nrow(r)) r <- r[!(r$kind %in% "name" & r$text %in% own), , drop = FALSE]
   r
 }
 
@@ -121,7 +124,11 @@
   keys <- function(x) if (is.list(x) && !is.object(x)) c(names(x), unlist(lapply(x, keys), use.names = FALSE))
   k <- keys(def)
   k <- k[!is.na(k) & grepl("^[A-Za-z.][A-Za-z0-9._]*$", k)]
-  unique(c(m, v, k))
+  # (and a function of base handed on by name: `Filter(nzchar, x)`)
+  b <- unlist(regmatches(txt, gregexpr("(?<=[(,])\\s*[A-Za-z.][A-Za-z0-9._]*(?=\\s*[,)])", txt, perl = TRUE)))
+  b <- unique(trimws(b))
+  b <- b[vapply(b, function(z) exists(z, envir = baseenv(), mode = "function", inherits = FALSE), NA)]
+  unique(c(m, v, k, b))
 }
 
 # `e` with each call of a function in `own` as `c()` of its arguments
@@ -135,6 +142,13 @@
   if (identical(e[[1L]], as.name("::")) && length(e) == 3L &&
       paste0(as.character(e[[2L]]), "::", as.character(e[[3L]])) %in% own) return(0)
   h <- e[[1L]]
+  # (a function written in place and called, `(\(d) body)(x)`: the body and the
+  # arguments are read, as `c(body, x)`)
+  if (is.call(h) && identical(h[[1L]], as.name("(")) && length(h) == 2L && is.call(h[[2L]]) &&
+      identical(h[[2L]][[1L]], as.name("function")) && length(h[[2L]]) >= 3L) {
+    e <- as.call(c(list(as.name("c"), h[[2L]][[3L]]), as.list(e)[-1L]))
+    return(.r_exprs_neutral(e, own))
+  }
   nm <- if (is.name(h)) as.character(h) else if (is.call(h) && length(h) == 3L &&
     identical(h[[1L]], as.name("::"))) paste0(as.character(h[[2L]]), "::", as.character(h[[3L]])) else ""
   for (i in seq_along(e)[-1L]) {
@@ -145,6 +159,9 @@
     if (is.call(a) || (is.list(a) && length(a))) {
       v <- .r_exprs_neutral(a, own)
       if (!is.null(v)) e[[i]] <- v
+    } else if (is.name(a) && as.character(a) %in% own) {
+      # (the template's own function handed on by name, `Filter(nzchar, x)`)
+      e[[i]] <- 0
     }
   }
   if (nzchar(nm) && nm %in% own) e[[1L]] <- as.name("c")
@@ -193,6 +210,20 @@
     } else if (grepl("^enum\\[[^]]*\\]$", ty) && !is.list(v)) {
       ch <- strsplit(sub("\\]$", "", sub("^enum\\[", "", ty)), "|", fixed = TRUE)[[1L]]
       if (!all(texts %in% ch)) rows[[length(rows) + 1L]] <- bad(paste("one of", paste(ch, collapse = ", ")))
+    } else if (grepl("^rows<", ty) && is.list(v) && !identical(ty, "r")) {
+      # (rows of columns: a column is R when the template's param of that name stands in R)
+      cells <- list(r = character(), plain = character())
+      for (row in v) {
+        if (!is.list(row)) { cells$plain <- c(cells$plain, .r_exprs_texts(unlist(row, use.names = FALSE))); next }
+        for (cn in names(row)) {
+          tx <- .r_exprs_texts(unlist(row[[cn]], use.names = FALSE))
+          if (cn %in% reaches || inherits(row[[cn]], "tfl_r")) cells$r <- c(cells$r, tx) else cells$plain <- c(cells$plain, tx)
+        }
+      }
+      for (t in cells$r) {
+        rows[[length(rows) + 1L]] <- .r_exprs_leaf_row(list(text = t, kinds = "code", tagged = FALSE), id, "template", item)
+      }
+      if (length(cells$plain)) rows[[length(rows) + 1L]] <- .r_exprs_rows(id, "template", rep(item, length(cells$plain)), "plain", cells$plain)
     } else if (identical(ty, "r") || k %in% reaches) {
       # (R: parsed as R, where the template puts it)
       for (t in texts) {
@@ -280,10 +311,18 @@
   edges <- list()
   # (a derived value is made of what its operation puts together, not of what
   # it asks: `if`, `is`, `has`)
-  made_of <- function(d) {
+  made_of <- function(d, known) {
     if (!is.list(d)) return(d)
+    # (`each`: its list's elements are put in `to` one by one: the list reaches R when
+    # an element's name -- one that is no param -- stands in `to` outside quotes)
+    if (!is.null(d$each) && !is.null(d$to)) {
+      to_txt <- unlist(lapply(leaves(d$to), function(l) l$t))
+      outside <- names_in(to_txt)
+      if (!length(setdiff(outside, known))) d$each <- NULL
+    }
     d[setdiff(names(d), c("if", "is", "has", "sep", "else_if"))]
   }
+  all_known <- unique(unlist(lapply(srcs, function(z) if (is.list(z)) c(names(z$params), names(z$derive)))))
   for (src in srcs) {
     if (!is.list(src)) next
     for (lf in leaves(src[setdiff(names(src), c("params", "label", "derive"))])) {
@@ -291,7 +330,7 @@
     }
     for (dn in names(src$derive)) {
       # (what the derived name is made of, all its text: it is R when the name reaches R)
-      txt <- unlist(lapply(leaves(made_of(src$derive[[dn]])), function(l) l$t))
+      txt <- unlist(lapply(leaves(made_of(src$derive[[dn]], all_known)), function(l) l$t))
       edges[[length(edges) + 1L]] <- list(to = dn, from = names_in(txt))
     }
   }

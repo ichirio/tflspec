@@ -850,7 +850,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
       paste(v, collapse = sep)
     },
     keys = if (n) stats::setNames(as.list(x), paste0(.tr_option(d$prefix, ""), seq_len(n))),
-    each = if (n) .tr_derive_each(x, d$to, env, where, .tr_each_from(d$from, env, where)),
+    each = if (n) .tr_derive_each(x, d$to, env, where, .tr_each_from(d$from, env, where), r = r),
     pairs = if (n) .tr_derive_pairs(x, d, where),
     tokens = .tr_derive_tokens(x),
     unique = if (n) {
@@ -1022,7 +1022,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
 # in `to`, before an argument's of the same name (a `where` column over the
 # template's `where`); a column the row leaves out is nothing.  "{item}"
 # and "{index}" may not be a name already known.
-.tr_derive_each <- function(x, to, env, where, from = 1L) {
+.tr_derive_each <- function(x, to, env, where, from = 1L, r = FALSE) {
   is_row <- function(e) is.list(e) && !is.null(names(e))
   table_cols <- unique(unlist(lapply(x, function(e) if (is_row(e)) names(e))))
   out <- lapply(seq_along(x), function(i) {
@@ -1037,7 +1037,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
     }
     cols <- union(table_cols, setdiff(.tr_spots(to), names(env)))
     own[setdiff(cols, names(own))] <- list(NULL)
-    .tr_fill(to, c(env[setdiff(names(env), names(own))], own))
+    .tr_fill(to, c(env[setdiff(names(env), names(own))], own), r = r)
   })
   out <- out[!vapply(out, is.null, NA)]
   # (one text each: a vector of them, as a list of names is written)
