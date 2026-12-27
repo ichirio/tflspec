@@ -1389,6 +1389,7 @@
   }
   it <- attr(x, "tfl_where_items")
   if (!is.null(it)) return(lapply(it, if (inherits(x, "tfl_r")) tfl_r else identity))
+  if (is.character(x) && length(x) > 1L) return(.where_norm(x))
   if (length(x) == 1L && is.na(x)) return(list())
   list(x)
 }

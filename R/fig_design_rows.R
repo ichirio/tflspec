@@ -141,7 +141,7 @@
     if (identical(k, "code")) {
       txt <- paste(as.character(s$code), collapse = "\n")
       keep <- if (!is.na(o)) o else .code_one_target(txt)
-      body <- c(if (!is.null(s$label)) paste("#", s$label), txt)
+      body <- c(if (!is.null(s$label)) .as_comment(s$label), txt)
       if (!is.na(a) && a %in% names(items)) {
         item_more(a, paste(body, collapse = "\n"), pipe = FALSE)
         next

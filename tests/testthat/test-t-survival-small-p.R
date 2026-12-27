@@ -20,7 +20,7 @@ ts_small_p <- function(dec, slower = TRUE) {
   list(p = ts_stat(r$ard, "LOGRANK", "Drug X", "p.value"), cell = trimws(tab[["Drug X"]][tab$label == "p-value"]))
 }
 
-test_that("a small log-rank p-value is printed as <0.0001, and as <0.01 with two decimals", {
+test_that("SR1488 a small log-rank p-value is printed as <0.0001, and as <0.01 with two decimals", {
   skip_if_not_installed("haven")
   for (x in list(list(4, "<0.0001"), list(2, "<0.01"))) {
     r <- ts_small_p(x[[1L]])
@@ -29,7 +29,7 @@ test_that("a small log-rank p-value is printed as <0.0001, and as <0.01 with two
   }
 })
 
-test_that("a p-value that the decimals can show is printed as its number", {
+test_that("SR1488 a p-value that the decimals can show is printed as its number", {
   skip_if_not_installed("haven")
   r <- ts_small_p(4, slower = FALSE)
   expect_gte(r$p, 10^-4)

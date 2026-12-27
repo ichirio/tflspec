@@ -280,10 +280,15 @@ tfl_setup_program <- function(file, meta = list(), study = NULL, ard = NULL,
     fig_setup = .setup_fig(standards, fig_libs, layout, date)), context)
 }
 
-# A program's banner: a bar, the lines, a bar (a blank line a lone "#")
+# A program's banner: a bar, the lines, a bar (a blank line a lone "#"); a
+# text with a line break is lines, each with its "#" (a title or a description
+# may have one: "Demographics\nSafety set")
 .program_banner <- function(...) {
   bar <- strrep("=", 76)
-  body <- c(...)
+  body <- unlist(lapply(c(...), function(x) {
+    y <- strsplit(x, "\r?\n")[[1L]]
+    if (length(y)) y else ""
+  }), use.names = FALSE)
   c(paste("#", bar), ifelse(nzchar(body), paste0("#  ", body), "#"),
     paste("#", bar))
 }
