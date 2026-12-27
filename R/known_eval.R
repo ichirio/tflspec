@@ -12,7 +12,7 @@
 
 .known_fns <- c(
   "(", "&", "|", "!", "&&", "||", "==", "!=", "<", "<=", ">", ">=", "+", "-", "*", "/", "^",
-  "%%", "%/%", "%in%", ":", "[", "[[", "if", "c", "list", "is.na", "is.finite", "isTRUE", "isFALSE",
+  "%%", "%/%", "%in%", ":", "~", "[", "[[", "if", "c", "list", "is.na", "is.finite", "isTRUE", "isFALSE",
   "nchar", "toupper", "tolower", "trimws", "substr", "substring", "startsWith", "endsWith",
   "grepl", "sub", "gsub", "paste", "paste0", "as.numeric", "as.integer", "as.character",
   "as.logical", "abs", "round", "floor", "ceiling", "sqrt", "exp", "log", "sum", "mean",

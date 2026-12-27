@@ -11,6 +11,15 @@ test_that(".known_eval(): known functions are counted, on the data and as a cons
   expect_identical(.known_eval(10), 10)
   expect_identical(.known_eval(quote(dplyr::between(N, 2, 6)), df), c(FALSE, TRUE, FALSE))
   expect_identical(.known_eval(quote(toupper(substr(A, 1, 1))), df), c("X", "Y", NA))
+  # (case_when() with its formulas, as the samples' derived columns have)
+  expect_identical(.known_eval(quote(dplyr::case_when(A == "x" ~ "one", N > 4 ~ "big", .default = "other")), df),
+                   c("one", "big", "big"))
+  # (the formula's environment is the closed one: a function of the global environment on either side is not reached)
+  assign("tf_global_fn", function(x) { file.create(file.path(tempdir(), "TRACE_known")); x }, envir = globalenv())
+  withr::defer(rm("tf_global_fn", envir = globalenv()))
+  expect_null(.known_eval(quote(dplyr::case_when(A == "x" ~ tf_global_fn("one"), .default = "o")), df))
+  expect_null(.known_eval(quote(dplyr::case_when(tf_global_fn(A) == "x" ~ "one", .default = "o")), df))
+  expect_false(file.exists(file.path(tempdir(), "TRACE_known")))
 })
 
 test_that(".known_eval(): another function is not counted -- no value, no error, nothing run", {
