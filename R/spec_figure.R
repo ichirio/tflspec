@@ -240,7 +240,7 @@
   pkg <- if (grepl("::", fn, fixed = TRUE)) sub("::.*$", "", fn) else "ggplot2"
   nm <- sub("^.*::", "", fn)
   # (it is called below to see its layer: only what is named as one)
-  if (!grepl("^(geom|stat|annotation)_[A-Za-z0-9._]+$", nm)) return(NULL)
+  if (!.schema_layer_name(nm)) return(NULL)
   if (!requireNamespace(pkg, quietly = TRUE)) return(NULL)
   f <- tryCatch(getExportedValue(pkg, nm), error = function(e) NULL)
   if (!is.function(f)) return(NULL)
@@ -273,6 +273,10 @@
   intersect(c("key_glyph", "layout"), names(formals(ggplot2::layer)))
 }
 
+# Whether a function is named as a layer: only such a one is called, with no
+# arguments, to see its layer
+.schema_layer_name <- function(fn) grepl("^(geom|stat|annotation)_[A-Za-z0-9._]+$", sub("^.*:::?", "", fn))
+
 # A figure's `geom` layer (`geom: geom_area`, `aes:`, `params:`) checked
 # against the layer function's own schema: the function exists, each
 # aesthetic and each parameter is one it knows (an unknown one warns, as
@@ -285,6 +289,12 @@
     return(invisible())
   }
   ent <- .schema_ggplot_entry(g)
+  # (a company's own layer function under another name: found, not called to
+  # see its layer, and the check says so)
+  if (is.null(ent) && !.schema_layer_name(g) && is.function(.fn_lookup(g))) {
+    .not_checked_add(g)
+    return(invisible())
+  }
   if (is.null(ent)) {
     bad("geom", sprintf("%s is no ggplot2 layer function the installed packages have", g))
     return(invisible())

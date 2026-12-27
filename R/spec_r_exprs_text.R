@@ -121,11 +121,12 @@
   unique(out)
 }
 
-# Whether an expression calls anything: braces and brackets alone, as in
-# `{{col}}`, do not
+# Whether an expression calls anything: the tokens of a SPEC's own texts do
+# not, `{n}`, `{{col}}`, one with a format (`{N:d}`, which R reads as `N:d`;
+# `{mean:.1f}` does not read) or a value (`{n:Placebo}`)
 .text_calls_any <- function(e) {
   if (!is.call(e)) return(FALSE)
-  !.text_head(e) %in% c("{", "(") || any(vapply(as.list(e)[-1L], .text_calls_any, NA))
+  !.text_head(e) %in% c("{", "(", ":") || any(vapply(as.list(e)[-1L], .text_calls_any, NA))
 }
 
 # A text made when the program runs that may hold braces: a piece of it opens
@@ -142,7 +143,8 @@
 # The function a call calls, where it is installed, or NULL
 .text_call_fun <- function(e) {
   h <- e[[1L]]
-  pk <- if (is.call(h)) as.character(h[[2L]]) else c("ggplot2", "scales", "dplyr", "cards", "cardx", "ggsurvfit", "ggh4x")
+  pk <- if (is.call(h)) as.character(h[[2L]]) else c("ggplot2", "scales", "dplyr", "cards", "cardx", "ggsurvfit", "ggh4x", "stats", "survival", "MASS",
+                                                    "geepack", "mmrm", "nlme", "lme4", "mgcv", "quantreg")
   for (p in pk) {
     f <- tryCatch(getExportedValue(p, .text_head(e)), error = function(err) NULL)
     if (is.function(f)) return(f)
@@ -238,13 +240,6 @@
       for (s in e) for (b in .text_braces(s)) add(at, s, list(expr = list(b)))
       return(invisible())
     }
-    # (a name that holds code, `f(x)`: a layer's `data:` text, which the program
-    # writes bare on a line of its own)
-    if (is.name(e)) {
-      s <- as.character(e)
-      if (grepl("(", s, fixed = TRUE) && length((r <- .text_parse(s))$expr)) add(at, s, r)
-      return(invisible())
-    }
     if (is.pairlist(e)) {
       for (x in as.list(e)) walk(x, at)
       return(invisible())
@@ -261,7 +256,13 @@
       v <- a[[i]]
       if (missing(v)) next
       to <- c(at, if (nzchar(nm[i])) nm[i])
-      if (nrow(t)) slot(v, .text_code_arg(t, nm[i], own = own), to, package)
+      # (one by position of a function not installed here: a text of it is read
+      # as code, or as a name)
+      row <- if (nzchar(nm[i]) || length(own) || "*" %in% t$arg) .text_code_arg(t, nm[i], own = own) else {
+        k <- intersect(c("code", "name"), t$kind)
+        if (length(k)) list(kind = k[1L], plain = NA)
+      }
+      if (nrow(t)) slot(v, row, to, package)
       # (a list passed on to another function, or a table: its entries)
       lists <- unique(sub("[$].*$", "", grep("$", t$arg, fixed = TRUE, value = TRUE)))
       for (u in lists[nzchar(nm[i]) & (lists == nm[i] | (startsWith(lists, nm[i]) & !nm[i] %in% c(own, t$arg)))]) {

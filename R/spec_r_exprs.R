@@ -265,6 +265,9 @@ tfl_spec_r_exprs <- function(spec, study = NULL, resolved = FALSE) {
 # A text met twice at one place is once.
 .r_exprs_text_rows <- function(x, id) {
   made <- .r_exprs_ids(x)
+  leaves <- .r_exprs_leaves(x)
+  # (a text that is R is read as R below, its braces no glue)
+  is_r <- unlist(lapply(leaves, function(l) l$text))
   found <- list()
   see <- function(at, rows) {
     for (r in rows) {
@@ -274,7 +277,7 @@ tfl_spec_r_exprs <- function(spec, study = NULL, resolved = FALSE) {
   }
   scan <- function(v, at, in_fig = FALSE) {
     if (is.character(v) && !inherits(v, "tfl_r")) {
-      for (s in as.character(unclass(v))) see(at, .text_code_scan(s))
+      for (s in setdiff(as.character(unclass(v)), is_r)) see(at, .text_code_scan(s))
     }
     if (inherits(v, "tfl_r") || !is.list(v)) return(invisible())
     if (!in_fig && isTRUE(tryCatch(.fig_is_figure_fn(v$fn), error = function(e) FALSE))) {
@@ -292,7 +295,7 @@ tfl_spec_r_exprs <- function(spec, study = NULL, resolved = FALSE) {
   for (k in names(x)) scan(x[[k]], k)
   an <- c(if (is.list(x$ard)) x$ard$analyses, if (is.list(x$analysis) && is.null(names(x$analysis))) x$analysis)
   ids <- vapply(an, function(e) as.character(unlist(if (is.list(e)) e$id) %||% NA)[1L], "")
-  for (lf in .r_exprs_leaves(x)) {
+  for (lf in leaves) {
     ex <- if (is.null(lf$error) && is.null(lf$lang)) .r_exprs_parse(lf$text, lf$kinds)
     if (!is.list(ex)) next
     mine <- union(made, .text_made_names(ex))

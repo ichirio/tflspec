@@ -31,6 +31,14 @@ test_that("a text that is code is a row of kind `text`, with its place and the c
   expect_false(any(grepl("n", r$text[r$text == "Mean of {n} subjects"])))
 })
 
+test_that("a text that is R is read as R alone, a block in its braces is no glue", {
+  d <- withr::local_tempdir()
+  writeLines(c("id: T-1", "kind: table", "template: {name: tflspec_v1/t_summary}", "label: Fictional table",
+               "data: [{id: a, from: ADSL, then: 'f <- function(df) { g(df) }'}]"), file.path(d, "T-1.yml"))
+  r <- tfl_spec_r_exprs(d)
+  expect_identical(r$kind[r$item == "data$a$then"], "field")
+})
+
 test_that("a text the program pastes in as code is a row, without `!r` too", {
   d <- withr::local_tempdir()
   draft <- function(...) {
@@ -42,9 +50,8 @@ test_that("a text the program pastes in as code is a row, without `!r` too", {
   }
   expect_identical(unlist(draft("  - layer_code: {code: 'p <- p + g()'}"), use.names = FALSE),
                    c("content$layer_code$args$code", "field"))
-  # (a layer's data: written bare on a line of its own)
-  expect_identical(unique(draft("  - geom_point: {data: 'x | g()'}")$item), "content$geom_point$args$data")
-  expect_identical(nrow(draft("  - geom_point: {data: df}")), 0L)
+  # (a layer's data is a name, whatever it holds: test-fig-content.R)
+  expect_identical(nrow(draft("  - geom_point: {data: 'x | g()'}")), 0L)
 })
 
 test_that("an analysis row's arguments are read as its method's", {
@@ -76,6 +83,10 @@ test_that("texts by their kind: a name, code, glue, and what is known only when 
   expect_identical(.txt_scan(quote(geom_smooth(method = "auto"))), character())
   # a shortened argument name, as R completes it
   expect_identical(.txt_scan(quote(geom_smooth(method = "lm", method.args = list(fam = "g")))), c("method: lm()", "method.args$fam: g()"))
+  # a model's formula as a text, by its name or by position
+  expect_identical(.txt_scan(quote(lm("y ~ g(x)", data = df))), "formula: vars(y ~ g(x))")
+  expect_identical(.txt_scan(quote(coxph(formula = "Surv(t, e) ~ g(x)"))), "formula: vars(Surv(t, e) ~ g(x))")
+  expect_identical(.txt_scan(quote(lm(y ~ x, weights = w, subset = "a"))), character())
   # braces: in any text, also with a brace in a quoted text; a column's name alone calls nothing
   expect_identical(.txt_scan("a {g('}')} b"), ": g(\"}\")")
   expect_identical(.txt_scan("{n} ({p}) {{col1}}"), character())
@@ -83,9 +94,34 @@ test_that("texts by their kind: a name, code, glue, and what is known only when 
   expect_identical(.txt_scan(quote(mutate(x = paste0("{n} ", y)))), character())
 })
 
+test_that("the tokens of our own texts and ggplot2's words are no code", {
+  ours <- c("{PROGRAM_FULL}", "{DATETIME}", "{DATETIME:%Y-%m-%d %H:%M}", "{BOOK_PAGE}", "{PAGE} / {TOTAL_PAGES}", "{type}",
+            "{n} ({p}%)", "{n}/{N} ({p:.1f%})", "{N:d}", "{N:.0f}", "{mean:.1f} ({sd:.2f})", "{mean:.4s}", "{p:%}", "{p.value:.3f}",
+            "{conf.low:.2f}, {conf.high:.2f}", "{n:Placebo}", "{{col1}}\n(N={{n}})", "{{col{index}}}", "Time ({time_unit})",
+            "{by}", "{parent variable: level}", "x^{2}", "a { b } c", "(a) {b}")
+  for (x in ours) {
+    expect_identical(.txt_scan(x), character(), info = x)
+    expect_identical(.txt_scan(call("labs", title = x)), character(), info = x)
+  }
+  # every text of the series' templates
+  files <- list.files(system.file("series", "tflspec_v1", "templates", package = "tflspec"), "yml$", full.names = TRUE)
+  # (some of them are R, a block in braces among it)
+  known <- c("ifelse", "if", "Surv", "sprintf", "paste0", "paste", "<-", "[", "{")
+  for (f in files) {
+    calls <- unlist(lapply(unlist(.yaml_read_spec(f, handlers = .yaml_handlers())), function(x) {
+      if (is.character(x)) lapply(.text_code_scan(x), function(r) lapply(r$expr, .text_head))
+    }))
+    expect_true(all(as.character(unlist(calls)) %in% known), info = basename(f))
+  }
+  # a layer's stat, geom and position by their words
+  expect_identical(.txt_scan(quote(geom_line(stat = "summary", position = "dodge", key_glyph = "path"))), character())
+  expect_identical(.txt_scan(quote(stat_summary(geom = "errorbar", position = "identity"))), character())
+  expect_identical(.txt_scan(quote(scale_y_continuous(trans = "log10", position = "right"))), character())
+})
+
 test_that("each row of the list: the text runs where the list says so, and the scan gives it", {
   skip_on_cran()
-  for (p in c("ggplot2", "scales", "dplyr", "cards", "cardx", "survival")) skip_if_not_installed(p)
+  for (p in c("ggplot2", "scales", "dplyr", "cards", "cardx", "survival", "nlme")) skip_if_not_installed(p)
   mark <- withr::local_tempfile()
   name <- "tfl_trace_fn"
   assign(name, function(...) {
@@ -116,9 +152,15 @@ test_that("each row of the list: the text runs where the list says so, and the s
       function(v) model(list(method.args = call("list", contrasts = call("list", g = v)))),
       function(v) model(list(tidy_fun = v)),
       function(v) bquote(cards::ard_strata(df, .by = "g", .f = .(v))),
+      function(v) bquote(stats::glm(z ~ g, family = .(v), data = df)),
+      function(v) bquote(stats::lm(y ~ x, data = df, na.action = .(v))),
+      function(v) bquote(stats::lm(y ~ g, data = df, contrasts = list(g = .(v)))),
       function(v) bquote(scales::trans_breaks(.(v), "sqrt")(1:3))),
     code = list(
       function(v) fig(bquote(ggplot2::facet_wrap(.(v)))),
+      function(v) bquote(stats::lm(.(paste("y ~", v)), data = df)),
+      function(v) bquote(stats::glm(formula = .(paste("z ~", v)), family = "binomial", data = df)),
+      function(v) bquote(nlme::gls(y ~ x, data = df, weights = .(paste("~", v)))),
       function(v) fig(bquote(ggplot2::facet_wrap(facets = c("g", .(v))))),
       function(v) fig(bquote(ggplot2::geom_smooth(method = "lm", formula = .(paste("y ~", v))))),
       function(v) bquote(cardx::ard_survival_survfit(df[-2], y = .(sprintf("survival::Surv(%s, z)", sub("x", "time", v, fixed = TRUE))), variables = "g", times = 1))),
@@ -165,8 +207,22 @@ test_that("an argument that takes a function has its row in the list: a new one 
   expect_identical(anyDuplicated(t[c("fn", "arg")]), 0L)
 })
 
-test_that("reading the `geom:` card calls only a layer's function", {
+test_that("the check of a `geom:` card calls only what is named as a layer; another function is said to be not checked", {
   skip_if_not_installed("ggplot2")
-  expect_null(.schema_ggplot_entry("base::date"))
+  ran <- FALSE
+  assign("tfl_own_band", function(...) {
+    ran <<- TRUE
+    ggplot2::geom_point()
+  }, envir = globalenv())
+  withr::defer(rm(list = "tfl_own_band", envir = globalenv()))
+  .not_checked_open()
+  withr::defer(.not_checked_close())
+  p <- tfl_schema_check(tfl_item("geom", list(geom = "tfl_own_band", params = list(anything = 1))))
+  expect_identical(NROW(p), 0L)
+  expect_false(ran)
+  expect_identical(.not_checked_take(), "arguments of tfl_own_band not checked: the function isn't known here")
+  # one nobody has is a problem as before, a layer is looked at
+  expect_gt(NROW(tfl_schema_check(tfl_item("geom", list(geom = "nobodys_band")))), 0L)
   expect_false(is.null(.schema_ggplot_entry("geom_area")))
+  expect_null(.schema_ggplot_entry("base::date"))
 })
