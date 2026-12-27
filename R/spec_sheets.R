@@ -920,7 +920,7 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
 .analysis_keys_carried <- function(a, output_id) {
   who <- sprintf("analysis %s (report %s)", a$id %||% "?", output_id %||% "?")
   known <- .yaml_known_keys$analysis
-  for (k in intersect(names(a), setdiff(known, "ref"))) {
+  for (k in intersect(names(a), setdiff(known, c("ref", "where")))) {
     v <- a[[k]]
     if (!is.list(v) || is.object(v) || is.null(names(v)) || !length(v)) next
     # (`missing_under`: {variable: {parent: level}}, plan_nest()'s form; its text

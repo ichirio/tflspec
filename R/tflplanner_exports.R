@@ -38,7 +38,7 @@
 #'   .tpl_changed_args .tpl_is_file_name .tpl_is_style_name .tpl_set_arg
 #'   .tpl_source_in .tpl_spec_in .tpl_spec_of .yaml_flow_tags .yaml_handlers
 #'   .yaml_out_handlers .yaml_read .yaml_read_file .yaml_write pp_shape_names
-#'   .where_to_map .where_to_r
+#'   .where_keep_forms .where_to_map .where_to_r
 #' @section .ch_frame() and .ch_lines():
 #' A column header's cells, and the line each cell stands on, for a header card
 #' that locks lines by the rule of `col_header`'s check.
@@ -66,6 +66,13 @@
 #' "not", an "or" across variables, a function, one variable twice).  It reads
 #' the blank forms `is.na(X) | X == ""` and `X %in% c("Y", NA, "")`.  A map
 #' made into R and back is the same map (a "007" stays text, 1 a number).
+#' `.where_keep_forms(new, old)`: `new` a part of a SPEC (a report, data.yml's
+#' populations ...) as a list with its conditions as R text, `old` the same
+#' part as the file held it before (as `.yaml_read_file()` reads it).  A
+#' condition that was a map and says the same R now is that map again; one
+#' that was `!r` stays `!r`; a changed one is its new R.  Rows of a list are
+#' matched by `id` (`population_id`, `record_id`, `group_id`), else by place.
+#' The value is `new`.
 #' @keywords internal
 #' @rawNamespace export(.adam_meta_used)
 #' @rawNamespace export(.adata_chain)
@@ -196,6 +203,7 @@
 #' @rawNamespace export(.then_made)
 #' @rawNamespace export(.tpl_spec_of)
 #' @rawNamespace export(.yaml_flow_tags)
+#' @rawNamespace export(.where_keep_forms)
 #' @rawNamespace export(.where_to_map)
 #' @rawNamespace export(.where_to_r)
 #' @rawNamespace export(.yaml_handlers)

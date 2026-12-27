@@ -130,6 +130,7 @@
 \alias{.tpl_source_in}
 \alias{.tpl_spec_in}
 \alias{.tpl_spec_of}
+\alias{.where_keep_forms}
 \alias{.where_to_map}
 \alias{.where_to_r}
 \alias{.yaml_flow_tags}
@@ -207,6 +208,13 @@ the value is the map it says, or NULL when it does not fit one (a range,
 "not", an "or" across variables, a function, one variable twice).  It reads
 the blank forms \code{is.na(X) | X == ""} and \code{X \%in\% c("Y", NA, "")}.  A map
 made into R and back is the same map (a "007" stays text, 1 a number).
+\code{.where_keep_forms(new, old)}: \code{new} a part of a SPEC (a report, data.yml's
+populations ...) as a list with its conditions as R text, \code{old} the same
+part as the file held it before (as \code{.yaml_read_file()} reads it).  A
+condition that was a map and says the same R now is that map again; one
+that was \code{!r} stays \code{!r}; a changed one is its new R.  Rows of a list are
+matched by \code{id} (\code{population_id}, \code{record_id}, \code{group_id}), else by place.
+The value is \code{new}.
 }
 
 \section{tfl_report_printed_titles()}{

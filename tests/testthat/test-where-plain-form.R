@@ -99,3 +99,74 @@ test_that("SR1531 the helpers: what does not fit a map is NULL; older blank form
   expect_identical(tflspec:::.where_to_map('(AESER == "Y") & (TRTEMFL %in% c("Y", "N"))'),
                    list(AESER = "Y", TRTEMFL = c("Y", "N")))
 })
+
+test_that("SR1531 plan_filter: the same condition as a map and as R keeps the same rows", {
+  skip_if_not_installed("cards")
+  p <- wpf_plan()
+  keep <- function(where) {
+    ex <- tflspec:::.schema_to_r("plan_filter", list(where = where))
+    txt <- vapply(ex, function(e) e$text, "")
+    suppressMessages(wpf_rows(eval(parse(text = sprintf("rtfreporter::plan_filter(p, %s)", paste(txt, collapse = ", "))))))
+  }
+  expect_identical(keep(list(variable = "RACE", variable_level = c("ASIAN", "WHITE"))),
+                   keep(tfl_r('variable == "RACE" & variable_level %in% c("ASIAN", "WHITE")')))
+  expect_identical(keep(list(variable = "RACE", variable_level = c("ASIAN", "WHITE"))), 2L)
+  expect_identical(keep(list(variable_level = list("F", NULL))), keep(tfl_r('variable_level == "F" | is.na(variable_level) | variable_level == ""')))
+  # (a map in a list of conditions: each one on its own, all hold)
+  expect_identical(keep(list(list(variable = "RACE"), tfl_r('variable_level == "WHITE"'))), 1L)
+})
+
+test_that("SR1531 the check's walk stops at a map in where: a variable called code or expr is a variable, its values are no R", {
+  lv <- tflspec:::.r_where_texts(list(code = "a b", expr = c("X Y", "Z")))
+  expect_identical(unname(lv), c('code == "a b"', 'expr %in% c("X Y", "Z")'))
+  expect_identical(tflspec:::.r_where_texts(list(list(code = "ok"), tfl_r("A == 1"))), c('code == "ok"', "A == 1"))
+})
+
+test_that("SR1531 t_event's rows: a row's where as a map is the R condition of that row, as the same R is", {
+  ev <- function(w) {
+    r <- tfl_template_resolve(list(id = "T-X", kind = "table",
+      template = list(name = "tflspec_v1/t_event", from = "ADAE", population = "SAF", by = "TRT01A",
+                      events = list(list(id = "ANY", label = "Any", where = w),
+                                    list(id = "SER", label = "Serious", where = list(AESER = "Y", AESEV = c("MODERATE", "SEVERE")))))),
+      study = list(settings = list()))
+    cn <- r$ard$analyses[[which(vapply(r$ard$analyses, function(a) any(grepl("^ANY", as.character(unlist(a$id)))), NA))[1L]]]
+    cn
+  }
+  a <- ev(list(TRTEMFL = "Y"))
+  b <- ev(tfl_r('TRTEMFL == "Y"'))
+  expect_identical(a$conditions$where, b$conditions$where)
+  r <- tfl_template_resolve(list(id = "T-X", kind = "table",
+    template = list(name = "tflspec_v1/t_event", from = "ADAE", population = "SAF", by = "TRT01A",
+                    events = list(list(id = "SER", label = "Serious", where = list(AESER = "Y", AESEV = c("MODERATE", "SEVERE")))))),
+    study = list(settings = list()))
+  w <- unlist(lapply(r$ard$analyses, function(a) a$conditions$where))
+  expect_true(any(w %in% 'AESER == "Y" & AESEV %in% c("MODERATE", "SEVERE")'))
+})
+
+test_that("SR1535 an unchanged condition keeps its form: a map stays a map, `!r` stays `!r`, a changed one is its new R", {
+  keep <- tflspec:::.where_keep_forms
+  old <- list(populations = list(
+    list(id = "SAF", where = list(SAFFL = "Y", AGE = 65L)),
+    list(id = "ITT", where = tfl_r('ITTFL == "Y"')),
+    list(id = "X", where = list(SEX = "F")),
+    list(id = "Y", where = list(list(SEX = "F"), tfl_r("AGE > 60")))))
+  new <- list(populations = list(
+    list(id = "Y", where = list(tfl_r("AGE > 60"), tfl_r('SEX == "F"'))),
+    list(id = "SAF", where = list(tfl_r('SAFFL == "Y"'), tfl_r("AGE == 65"))),
+    list(id = "ITT", where = tfl_r('ITTFL == "Y"')),
+    list(id = "X", where = tfl_r('SEX == "M"')),
+    list(id = "NEW", where = tfl_r('SEX == "F"'))))
+  r <- keep(new, old)$populations
+  by_id <- setNames(r, vapply(r, function(p) p$id, ""))
+  expect_identical(by_id$SAF$where, list(SAFFL = "Y", AGE = 65L))
+  expect_identical(by_id$ITT$where, tfl_r('ITTFL == "Y"'))
+  expect_identical(by_id$X$where, tfl_r('SEX == "M"'))
+  expect_identical(by_id$NEW$where, tfl_r('SEX == "F"'))
+  expect_identical(by_id$Y$where, list(tfl_r("AGE > 60"), list(SEX = "F")))
+  # (one text for a map: the sheets' joined form; a nested report's data row, by its id)
+  old2 <- list(id = "T-1", data = list(list(id = "a", where = list(AESER = "Y", TRTEMFL = "Y"))))
+  new2 <- list(id = "T-1", data = list(list(id = "a", where = tfl_r('AESER == "Y" & TRTEMFL == "Y"'))))
+  expect_identical(keep(new2, old2)$data[[1L]]$where, list(AESER = "Y", TRTEMFL = "Y"))
+  # (a value that was written 007 stays the text)
+  expect_identical(keep(list(where = tfl_r('SITEID == "007"')), list(where = list(SITEID = "007")))$where, list(SITEID = "007"))
+})

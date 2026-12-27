@@ -185,3 +185,94 @@
   }
   if (length(out)) out
 }
+
+# A template argument that takes a condition (`input: condition`): a map of
+# variable and value becomes the R condition (a tagged text, as `!r` is); a
+# list holds its maps as R conditions too; anything else is as it was.
+.where_arg_value <- function(val, place = NULL) {
+  is_map <- function(v) is.list(v) && !is.null(names(v)) && length(v) > 0L &&
+    !inherits(v, c("tfl_r", "tfl_unset", "tfl_empty", "tfl_call"))
+  if (is_map(val)) return(tfl_r(.where_to_r(val, place)))
+  if (is.list(val) && is.null(names(val)) && !inherits(val, c("tfl_r", "tfl_unset")) && any(vapply(val, is_map, NA))) {
+    return(lapply(val, function(v) if (is_map(v)) tfl_r(.where_to_r(v, place)) else v))
+  }
+  val
+}
+
+# ---- an unchanged condition keeps its form (SR1535) --------------------------
+#
+# A part of a SPEC written anew (one population of data.yml, one report) holds
+# its conditions as R text, the sheets' form.  A condition that was a map in
+# the file before, and says the same R now, is that map again; one that was
+# `!r` stays `!r` (never made a map), one that changed is its new R.
+# `new` and `old`: the part as a list, the new one and the file's before
+# (as `.yaml_read_file()` reads it).  Rows of a list are matched by `id` (or
+# `group_id`, `population_id`, `record_id`), else by place when the lists have
+# the same length.  The value is `new`, with the maps put back.
+.where_keep_forms <- function(new, old) {
+  is_map <- function(v) is.list(v) && !is.null(names(v)) && length(v) > 0L &&
+    !inherits(v, c("tfl_r", "tfl_unset", "tfl_empty", "tfl_call"))
+  txt <- function(v) as.character(unclass(v))[1L]
+  same <- function(a, b) !is.na(a) && !is.na(b) && .r_same(a, b)
+  # one condition's new value against the old: the old map when it says the same
+  keep <- function(nw, od) {
+    if (is.null(od) || is.null(nw)) return(nw)
+    # old: a map alone
+    if (is_map(od)) {
+      want <- tryCatch(.where_map_r(od), error = function(e) NULL)
+      if (is.null(want)) return(nw)
+      items <- if (is.list(nw) && is.null(names(nw)) && !inherits(nw, "tfl_r")) nw else list(nw)
+      items <- Filter(function(z) !is.null(z) && length(z) == 1L && !is.na(z), items)
+      got <- vapply(items, txt, "")
+      has <- function(x, y) all(vapply(x, function(a) any(vapply(y, function(b) same(a, b), NA)), NA))
+      if (length(got) == length(want) && has(unname(want), got) && has(got, unname(want))) return(od)
+      one <- tryCatch(.where_to_r(od), error = function(e) NULL)
+      if (length(got) == 1L && !is.null(one) && same(got, one)) return(od)
+      return(nw)
+    }
+    # old: a list of conditions, some maps: put back each map whose R the new list has
+    if (is.list(od) && is.null(names(od)) && !inherits(od, "tfl_r") && any(vapply(od, is_map, NA))) {
+      items <- if (is.list(nw) && is.null(names(nw)) && !inherits(nw, "tfl_r")) nw else list(nw)
+      used <- rep(FALSE, length(items))
+      out <- items
+      for (o in Filter(is_map, od)) {
+        want <- tryCatch(unname(.where_map_r(o)), error = function(e) NULL)
+        if (is.null(want) || !length(want)) next
+        at <- vapply(want, function(w) {
+          k <- which(!used & vapply(items, function(z) !is.null(z) && length(z) == 1L && !is.na(z) && same(txt(z), w), NA))[1L]
+          if (is.na(k)) NA_integer_ else k
+        }, 1L)
+        if (anyNA(at) || anyDuplicated(at)) next
+        used[at] <- TRUE
+        out[[at[1L]]] <- o
+        out[at[-1L]] <- list(NULL)
+      }
+      out <- Filter(Negate(is.null), out)
+      return(if (length(out) == 1L && !is.list(nw)) out[[1L]] else out)
+    }
+    nw
+  }
+  walk <- function(nw, od) {
+    if (!is.list(nw) || inherits(nw, c("tfl_r", "tfl_unset")) || !is.list(od) || inherits(od, c("tfl_r", "tfl_unset"))) return(nw)
+    if (!is.null(names(nw))) {
+      for (k in names(nw)) {
+        if (!nzchar(k) || is.null(od[[k]])) next
+        nw[k] <- list(if (k %in% .where_keys) keep(nw[[k]], od[[k]]) else walk(nw[[k]], od[[k]]))
+      }
+      return(nw)
+    }
+    id_of <- function(r) {
+      if (!is.list(r)) return(NA_character_)
+      for (k in c("id", "population_id", "record_id", "group_id")) if (!is.null(r[[k]])) return(paste(k, as.character(unlist(r[[k]]))[1L]))
+      NA_character_
+    }
+    ni <- vapply(nw, id_of, "")
+    oi <- vapply(od, id_of, "")
+    for (i in seq_along(nw)) {
+      j <- if (!is.na(ni[i])) match(ni[i], oi) else if (length(nw) == length(od)) i else NA_integer_
+      if (!is.na(j)) nw[i] <- list(walk(nw[[i]], od[[j]]))
+    }
+    nw
+  }
+  walk(new, old)
+}
