@@ -175,8 +175,14 @@ test_that("a blank runs on every kind of column: text, factor, number, Date, dat
   for (k in names(cols)) {
     d <- data.frame(X = cols[[k]])
     expect_identical(sum(eval(parse(text = r), d)), if (k == "chr") 2L else 1L, info = k)
-    expect_identical(sum(eval(parse(text = tflspec:::.where_to_r(list(X = list("a", NULL)))), d)), if (k == "chr") 3L else 1L, info = k)
+    expect_identical(sum(eval(parse(text = tflspec:::.where_to_r(list(X = list("a", NULL)))), d)), switch(k, chr = 3L, fct = 2L, 1L), info = k)
   }
   # no note about a blank text: nobody wrote one
   expect_identical(tflspec:::.blank_text_found(r), list())
+})
+
+test_that("a blank in a neutral condition: `%in% c(NA, "")` is one a reader without R can read", {
+  expect_true(isTRUE(tflspec:::.neutral_expr('AESER %in% c("Y", NA, "")')))
+  expect_true(isTRUE(tflspec:::.neutral_expr('AESER %in% c(NA, "")')))
+  expect_false(isTRUE(tflspec:::.neutral_expr("AESER == NA")))
 })
