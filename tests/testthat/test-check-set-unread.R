@@ -16,7 +16,9 @@ test_that("SR1554 the set is carried by a data nothing reads: a warning naming t
   w <- su_unread(p)
   expect_identical(nrow(w), 1L)
   expect_identical(w$level, "warning")
-  expect_match(w$message, "report T-U: the page names analysis set SAF", fixed = TRUE)
+  expect_match(w$message, "the page names analysis set SAF", fixed = TRUE)
+  expect_false(grepl("report T-U", w$message, fixed = TRUE))
+  expect_match(w$message, "every subject of the dataset", fixed = TRUE)
   expect_match(w$message, "adsl_saf (none: all subjects)", fixed = TRUE)
   expect_match(w$message, "adsl_saf_1", fixed = TRUE)
   expect_match(w$message, "Write `population: SAF` on adsl_saf and take adsl_saf_1 away", fixed = TRUE)
@@ -53,4 +55,26 @@ test_that("SR1554 quiet: the data is read only from R text (content `!r`, rework
   expect_identical(nrow(su_unread(.check_set_rows(o, "T-U", su_st))), 0L)
   o$content <- list(list(plan_layers = list(data = tfl_r("study$adam$ADSL[adsl_saf_1$USUBJID, ]"))))
   expect_identical(nrow(su_unread(.check_set_rows(o, "T-U", su_st))), 0L)
+})
+
+test_that("SR1554 the numbers of a read data with another set are said as that set's; the data to change is the one of the unread one's dataset", {
+  # (the data read has ENRL, the page says SAF)
+  o <- su_report(list(su_row("adsl_enrl", "ADSL", "ENRL"), su_row("adsl_saf_1", "ADSL", "SAF")), list(su_an("adsl_enrl")))
+  # (adsl_saf_1 is read by nothing; the page's set is SAF: .report_set() is the data's)
+  w <- su_unread(.check_set_rows(o, "T-U", su_st))
+  expect_identical(nrow(w), 1L)
+  expect_match(w$message, "of the set ENRL, not of SAF", fixed = TRUE)
+  expect_false(grepl("every subject", w$message, fixed = TRUE))
+  # (several read: adae first, with its subjects from the ADSL data; the one to change is the ADSL data with no set)
+  o <- su_report(list(su_row("ae_all", "ADAE", subjects_in = "adsl_saf"), su_row("adsl_saf", "ADSL"),
+                      su_row("adsl_saf_1", "ADSL", "SAF")),
+                 list(su_an("ae_all"), su_an("adsl_saf")))
+  w <- su_unread(.check_set_rows(o, "T-U", su_st))
+  expect_identical(nrow(w), 1L)
+  expect_match(w$message, "Write `population: SAF` on adsl_saf and take adsl_saf_1 away", fixed = TRUE)
+  # (two read of the dataset, none with a set: no one named)
+  o <- su_report(list(su_row("a1", "ADSL"), su_row("a2", "ADSL"), su_row("adsl_saf_1", "ADSL", "SAF")),
+                 list(su_an("a1"), su_an("a2")))
+  w <- su_unread(.check_set_rows(o, "T-U", su_st))
+  expect_match(w$message, "on the data the analyses read and take adsl_saf_1 away", fixed = TRUE)
 })

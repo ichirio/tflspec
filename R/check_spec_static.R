@@ -114,7 +114,7 @@
   # (SR1554: the set is carried by a data row, but one nothing reads: the analyses read
   # another of the same dataset with no set, so the numbers are of every subject)
   if (!is.na(op) && length(data_rows) && op %in% row_sets) {
-    m <- .set_unread_text(o, ro, data_rows, op, id)
+    m <- .set_unread_text(o, ro, data_rows, op)
     if (!is.null(m)) add(part = "data", item = "data$population", level = "warning", message = m)
   }
   toc <- Filter(function(e) identical(e$id, id), study$toc$outputs %||% list())
@@ -196,7 +196,7 @@
 # own, a read data that carries the set (itself or in the data it is made
 # of), no unread data that has it.  `rows`: the data rows with their sets
 # (.entry_pop_inject())
-.set_unread_text <- function(o, ro, rows, op, id) {
+.set_unread_text <- function(o, ro, rows, op) {
   # (a template report: its rows are the template's, read by its own cards)
   tn <- tryCatch(.tpl_spec_of(o)$name, error = function(e) NULL)
   if (!is.null(tn) && !all(grepl("^(page|style|standard)_", basename(.tpl_name_parts(tn))))) return(NULL)
@@ -216,14 +216,22 @@
   if (any(vapply(an, function(a) identical(.na_scalar(unlist(a[["population"]])), op), NA))) return(NULL)
   unread <- setdiff(ids[!is.na(own) & own == op & vapply(rows, .set_row_carries, NA)], read)
   if (!length(unread)) return(NULL)
-  shown <- vapply(read, function(r) {
-    p <- own[[r]]
-    sprintf("%s (%s)", r, if (is.na(p)) "none: all subjects" else paste("set", p))
-  }, "")
-  sprintf(paste0("report %s: the page names analysis set %s, but the data its analyses read carry none of it: ",
-                 "%s. The data with the set, %s, is read by nothing, so the numbers are of every subject of the ",
-                 "dataset, not of %s. Write `population: %s` on %s and take %s away."),
-          id, op, paste(shown, collapse = ", "), paste(unread, collapse = ", "), op, op, read[[1L]],
+  # (the set each read data counts: its own, or its subjects')
+  eff <- vapply(read, function(r) .adata_pop(ad, r), "")
+  shown <- sprintf("%s (%s)", read, ifelse(is.na(eff), "none: all subjects", paste("set", eff)))
+  sets <- unique(eff[!is.na(eff)])
+  counted <- if (length(sets)) sprintf("of the set %s", paste(sets, collapse = ", ")) else
+    "of every subject of the dataset"
+  # (the data to change: the one made of the unread one's dataset with no set;
+  # none or several: the data the analyses read)
+  from <- vapply(rows, function(a) .na_scalar(unlist(a[["from"]])), "")
+  names(from) <- ids
+  same <- read[is.na(eff) & from[read] %in% from[unread[[1L]]]]
+  target <- if (length(same) == 1L) same else "the data the analyses read"
+  sprintf(paste0("the page names analysis set %s, but the data the report's analyses read carry none of it: ",
+                 "%s. The data with the set, %s, is read by nothing, so the numbers are %s, not of %s. ",
+                 "Write `population: %s` on %s and take %s away."),
+          op, paste(shown, collapse = ", "), paste(unread, collapse = ", "), counted, op, op, target,
           paste(unread, collapse = ", "))
 }
 
