@@ -101,6 +101,9 @@
 # study's setup, its paths -- is made from the same study and reports: no part
 # of what the inner form is made from)
 .ard_inner_skip <- unname(.code_context_options[c("paths", "attached", "study_setup", "series_fns", "series_env")])
+# The files an inner form is made from besides the reports (which are in the
+# key as objects): the study's, its series copy, its functions
+.ard_inner_files_key <- function(dir) .sheets_memo_key(dir, skip = .ard_inner_skip, reports = FALSE)
 .ard_inner <- function(x, output_id = NULL, asked = FALSE) {
   s <- .ard_study_in(x)
   if (is.null(s)) .ard_stop("an ARD definition is made from a study (tfl_read_study_spec()) or list(study = , outputs = ).")
@@ -115,7 +118,7 @@
   # series copy, its catalogs and functions -- so their names and md5 are in
   # the key, as the sheets' memo has them, and the options that change a read)
   # (`asked` changes nothing here: the sheets are given, so it is not in the key)
-  key <- list(s$study, outs, output_id, .sheets_memo_key(s$study$dir, skip = .ard_inner_skip))
+  key <- list(s$study, outs, output_id, .ard_inner_files_key(s$study$dir))
   for (e in .ard_inner_memo$kept) if (identical(e$key, key)) return(e$value)
   .ard_inner_memo$runs <- (.ard_inner_memo$runs %||% 0L) + 1L
   value <- .ard_spec_of_study(s$study, output_id = output_id, outputs = outs, asked = asked,

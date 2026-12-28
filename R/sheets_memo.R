@@ -26,7 +26,7 @@
 # moment while a template file is read)
 .sheets_memo_skip <- unname(.code_context_options[.code_context_text_only])
 
-.sheets_memo_key <- function(dir, skip = .sheets_memo_skip) {
+.sheets_memo_key <- function(dir, skip = .sheets_memo_skip, reports = TRUE) {
   dir <- normalizePath(dir, "/", mustWork = FALSE)
   spec <- normalizePath(.spec_dir(dir), "/", mustWork = FALSE)
   outs <- normalizePath(.outputs_dir(dir), "/", mustWork = FALSE)
@@ -35,6 +35,8 @@
   }
   files <- c(.study_path("study", dir), lf(spec))
   if (!startsWith(outs, paste0(spec, "/"))) files <- c(files, lf(outs))
+  # (`reports = FALSE`: not the reports' files -- the reports are in the key as objects)
+  if (!reports) files <- files[!startsWith(normalizePath(files, "/", mustWork = FALSE), paste0(outs, "/"))]
   files <- sort(unique(normalizePath(files, "/", mustWork = FALSE)))
   op <- options()
   op <- op[grepl("^tflspec[.]", names(op)) & !names(op) %in% skip]

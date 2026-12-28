@@ -57,7 +57,7 @@
 
 # The report's ARD code (tfl_ard_code()) with the company's catalogs
 .rp_ard_code <- function(ctx, spec, ...) {
-  tfl_ard_code(spec, ..., statistics = .rp_standard(ctx$standards, "ard_statistics"),
+  tfl_ard_code(.rp_value(spec), ..., statistics = .rp_standard(ctx$standards, "ard_statistics"),
                methods = .rp_standard(ctx$standards, "ard_methods"))
 }
 
