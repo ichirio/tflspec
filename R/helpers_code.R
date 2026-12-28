@@ -58,7 +58,10 @@
 #' headings' N, apart from its rows), and what a figure reads an ARD with:
 #' `ard_value()` (one statistic, as text),
 #' `ard_stats()` (statistics as a data frame) and `ard_fingerprint()` (the
-#' fingerprint a report's record holds).  Base R, cards,
+#' fingerprint a report's record holds), `param_labels()` (the text shown for
+#' a code of `PARAMCD` that no code list labels: `PARAM`'s in the records, read
+#' when the report runs; a code with two or more texts stays a code) and
+#' `adam_labels()` (the labels define.xml gives a variable's codes).  Base R, cards,
 #' dplyr and rtfreporter's `round_num()` (the study's rounding,
 #' `options(rtfreporter.rounding)`): a study writes them once into a file
 #' of its own (tflplanner:

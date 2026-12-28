@@ -414,6 +414,43 @@ blank_as_na <- function(data) {
   data
 }
 
+# The text a person reads for each code of PARAMCD, as c(code = text): the
+# label a code list gives it (`...`, the first that has one wins), else the
+# text of PARAM that goes with it in the records (`data`: a dataset, or a
+# list of them), read at run time. A code with two or more texts, or none,
+# or a text another code has too, stays the code. `unlabelled`: the codes a
+# list names without a label. Records that cannot be read (a report made
+# from its ARD alone): the codes are shown, and a message says why.
+param_labels <- function(data, ..., unlabelled = character(), code = "PARAMCD", text = "PARAM") {
+  given <- unlist(lapply(list(...), function(x) if (!is.null(names(x))) unlist(x)))
+  given <- given[!duplicated(names(given)) & !(names(given) %in% unlabelled & given == names(given))]
+  records <- tryCatch(if (is.data.frame(data)) list(data) else data, error = function(e) {
+    message(text, " is not read, so ", code, "'s codes are shown: ", conditionMessage(e))
+    NULL
+  })
+  pairs <- do.call(rbind, lapply(records, function(d) {
+    if (all(c(code, text) %in% names(d))) {
+      data.frame(code = as.character(d[[code]]), text = as.character(d[[text]]))
+    }
+  }))
+  # (plan_labels() takes no empty entry: with nothing to say, a code no record has)
+  nothing <- c("-" = "-")
+  if (is.null(pairs)) return(if (length(given)) given else nothing)
+  pairs <- unique(pairs[!is.na(pairs$code) & !is.na(pairs$text) & nzchar(trimws(pairs$text)), ])
+  one <- !pairs$code %in% pairs$code[duplicated(pairs$code)] &
+    !pairs$text %in% pairs$text[duplicated(pairs$text)] & !pairs$code %in% names(given)
+  out <- c(given, stats::setNames(pairs$text[one], pairs$code[one]))
+  if (length(out)) out else nothing
+}
+
+# The labels define.xml gives the codes of a variable (study$adam_meta's
+# decode), as c(code = label): what param_labels() takes after the study's lists
+adam_labels <- function(variable, meta = study$adam_meta) {
+  lists <- meta$variables$codelist[meta$variables$variable == variable]
+  rows <- meta$codelists[meta$codelists$codelist %in% lists & !is.na(meta$codelists$decode), ]
+  stats::setNames(as.character(rows$decode), rows$value)
+}
+
 # A column in another's order, when the data has it: reorder(factor(x), by)
 # for a program's data step (PARAM by PARAMN, AVISIT by AVISITN).  An order
 # is not a condition that defines the report, so a data without the order
