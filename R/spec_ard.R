@@ -119,12 +119,28 @@
   # the key, as the sheets' memo has them, and the options that change a read)
   # (`asked` changes nothing here: the sheets are given, so it is not in the key)
   key <- list(s$study, outs, output_id, .ard_inner_files_key(s$study$dir))
-  for (e in .ard_inner_memo$kept) if (identical(e$key, key)) return(e$value)
+  # (the warnings and messages its making gave are kept with the value and
+  # given again on each hit: the same on every call)
+  again <- function(conds) {
+    for (cnd in conds) {
+      if (inherits(cnd, "warning")) warning(cnd) else message(cnd)
+    }
+  }
+  for (e in .ard_inner_memo$kept) if (identical(e$key, key)) {
+    again(e$conds)
+    return(e$value)
+  }
   .ard_inner_memo$runs <- (.ard_inner_memo$runs %||% 0L) + 1L
-  value <- .ard_spec_of_study(s$study, output_id = output_id, outputs = outs, asked = asked,
-                              sheets = tfl_sheets_from_spec(s$study, outs, templates = "expand"))
+  conds <- list()
+  value <- withCallingHandlers(
+    .ard_spec_of_study(s$study, output_id = output_id, outputs = outs, asked = asked,
+                       sheets = tfl_sheets_from_spec(s$study, outs, templates = "expand")),
+    warning = function(w) { conds[[length(conds) + 1L]] <<- w; invokeRestart("muffleWarning") },
+    message = function(m) { conds[[length(conds) + 1L]] <<- m; invokeRestart("muffleMessage") })
   # (one entry for each report of a save, and the study's whole)
-  .ard_inner_memo$kept <- utils::head(c(list(list(key = key, value = value)), .ard_inner_memo$kept), 120L)
+  .ard_inner_memo$kept <- utils::head(c(list(list(key = key, value = value, conds = conds)),
+                                        .ard_inner_memo$kept), 120L)
+  again(conds)
   value
 }
 

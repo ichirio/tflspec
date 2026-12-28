@@ -184,3 +184,22 @@ test_that("the files key of the inner form leaves the reports' files out, and ke
   writeLines(c(readLines(g), "# edited"), g)
   expect_false(identical(.ard_inner_files_key(d)$md5, k0$md5))
 })
+
+test_that("two asks for the same inner form give the same warnings twice", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  d <- asd_study(c("  - {id: adsl_sub, from: ADSL, population: SAF}", "  - {id: adtte_sub, from: ADTTE}"))
+  s <- tfl_read_study_spec(d)
+  # (a warning the making gives: a stand-in for any of the check's)
+  local_mocked_bindings(.ard_spec_of_study = function(...) {
+    warning("a finding of the making", call. = FALSE)
+    list(sheets = list())
+  })
+  .ard_inner_memo$kept <- list()
+  w1 <- character(); w2 <- character()
+  withCallingHandlers(.ard_inner(s), warning = function(w) { w1 <<- c(w1, conditionMessage(w)); invokeRestart("muffleWarning") })
+  withCallingHandlers(.ard_inner(s), warning = function(w) { w2 <<- c(w2, conditionMessage(w)); invokeRestart("muffleWarning") })
+  expect_identical(w1, "a finding of the making")
+  expect_identical(w2, w1)
+  .ard_inner_memo$kept <- list()
+})
