@@ -2126,6 +2126,28 @@ ard_or_none <- function(data, fn, by = NULL, variables = NULL, ...) {
   ard
 }
 
+# An ARD in which a group the data has no record of is not an error: cardx's
+# interval of a rate stops on 0 of 0 (binom.test), and cards keeps that as an
+# error in the rows of that group.  Those rows get no value (NA, the table
+# prints a missing one) and no error; a group with records keeps its errors.
+#   .ard_rate |> empty_arms_na(resp_sub, "TRT01P")
+empty_arms_na <- function(ard, data, by) {
+  if (!"error" %in% names(ard)) return(ard)
+  bad <- which(vapply(ard$error, length, 1L) > 0L)
+  for (k in seq_along(by)) {
+    g <- paste0("group", k)
+    if (!g %in% names(ard) || !by[k] %in% names(data)) next
+    have <- unique(as.character(data[[by[k]]]))
+    lv <- paste0(g, "_level")
+    hit <- bad[ard[[g]][bad] %in% by[k] &
+               !vapply(ard[[lv]][bad], function(x) as.character(x)[1L] %in% have, NA)]
+    if (!length(hit)) next
+    ard$stat[hit] <- list(NA_real_)
+    ard$error[hit] <- list(NULL)
+  }
+  ard
+}
+
 # An ARD of no row with a card's columns and those of `groups` groups, which
 # the steps after it read
 .ard_no_rows <- function(groups = 1L) {

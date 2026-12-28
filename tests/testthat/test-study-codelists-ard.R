@@ -219,3 +219,22 @@ test_that("tfl_check_spec(adam =) warns of a value the list lacks and notes a li
   r3 <- suppressWarnings(suppressMessages(tfl_check_spec(d3, adam = TRUE)))
   expect_false(any(r3$item %in% "codelists" & r3$part %in% "content"))
 })
+
+test_that("a data made from another by a call (`then`) reads the study's list too: the set keeps its list step", {
+  d <- scl_study()
+  on.exit(unlink(dirname(d), recursive = TRUE))
+  writeLines(c(
+    "spec_version: 3", "id: T-1", "kind: table", "label: Race by arm",
+    "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}",
+    "data:", "  - {id: adsl_sub, from: ADSL, population: SAF, then: 'status_levels()'}",
+    "analysis:",
+    "  - {id: BIGN, method: cards::ard_tabulate, data: adsl_sub, variables: [TRT01A]}",
+    "  - {id: CAT, method: cards::ard_tabulate, data: adsl_sub, by: [TRT01A], variables: [RACE]}",
+    "content:",
+    "  - table_plan: {cols: TRT01A, rows: {group: variable}}",
+    "  - plan_cells: {categorical: '{n}'}"), file.path(d, "spec", "outputs", "T-1.yml"))
+  code <- scl_code(d)
+  # (the subjects' set, then the call on it: the list is put on the set, which the call reads)
+  expect_match(code, "adsl_sub <- status_levels(adsl_sub2)", fixed = TRUE)
+  expect_match(code, "set_study_levels(TRT01A = cl_trt01a)", fixed = TRUE)
+})
