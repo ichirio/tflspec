@@ -22,7 +22,7 @@
 #'   .conv_is_tpl_spec .csv_read .csv_write .data_file_must_exist .data_items
 #'   .define_vl_empty .derive_names .fig_pkg_env .fig_strip_library .file_safe
 #'   .is_map .is_part .is_r .items_by_row .join_names .levels_reads
-#'   .listing_data_of .method_kind .method_variables .na_or .na_scalar
+#'   .listing_args .listing_data_of .method_kind .method_variables .na_or .na_scalar
 #'   .old_form_text .output_from_list .outputs_dir .own_content_data
 #'   .page_config_flat .page_known .page_output_tokens_used .parts_objects
 #'   .pop_unknown_text .population_flags .report_fold_series .report_set
@@ -136,6 +136,7 @@
 #' @rawNamespace export(.items_by_row)
 #' @rawNamespace export(.join_names)
 #' @rawNamespace export(.levels_reads)
+#' @rawNamespace export(.listing_args)
 #' @rawNamespace export(.listing_data_of)
 #' @rawNamespace export(.method_kind)
 #' @rawNamespace export(.method_variables)

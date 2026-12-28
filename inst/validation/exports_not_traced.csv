@@ -26,6 +26,7 @@
 "R/fig_content.R","tfl_args_to_r"
 "R/helpers_code.R",".calls_helper"
 "R/listing_spec.R","tfl_listing_spec"
+"R/convert.R",".listing_args"
 "R/output_objects.R",".listing_data_of"
 "R/report_params.R",".tpl_changed_args"
 "R/report_params.R","tfl_report_params"

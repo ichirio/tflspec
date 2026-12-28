@@ -67,6 +67,7 @@
 \alias{.items_by_row}
 \alias{.join_names}
 \alias{.levels_reads}
+\alias{.listing_args}
 \alias{.listing_data_of}
 \alias{.method_kind}
 \alias{.method_variables}
