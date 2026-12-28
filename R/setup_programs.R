@@ -198,10 +198,13 @@ tfl_builtin_standards <- function() {
 #'   its rounding is set once, in its common section.)
 #' @param fig_libs The packages the study's designed figures use:
 #'   `fig_setup.R` attaches ggplot2, patchwork and dplyr, then these.
-#' @param layout The study's folders ([tfl_study_layout()]).
+#' @param layout The study's folders ([tfl_study_layout()]).  A report's RTF goes
+#'   to the folder its `settings: output_path` names; the layout's `tfl` folder
+#'   is the one only when the study names none (the setting wins over the
+#'   layout).  The ARD files of the reports go to the layout's `ard` folder.
 #' @param date The date the banner says (and `company_setup.R`'s copy date).
 #' @param generator What made the program, as its banner's `Generated` line
-#'   says it.
+#'   says it. `NULL`: `"tflspec"` and its version.
 #' @param series_fns The series whose own R functions the study's programs
 #'   call ([tfl_series_read()]): the names of the study's copies
 #'   (`spec/series/<series>/`).  `NULL` (the default): every copy in
@@ -225,7 +228,7 @@ tfl_setup_program <- function(file, meta = list(), study = NULL, ard = NULL,
                               attached = character(), study_code = TRUE,
                               fig_libs = character(), layout = tfl_study_layout(),
                               date = Sys.Date(),
-                              generator = paste("tflspec", .pkg_version("tflspec")),
+                              generator = NULL,
                               series_fns = NULL) {
   fn <- "tfl_setup_program()"
   # (the values as the caller has them: worked out before the context is set)
@@ -237,7 +240,7 @@ tfl_setup_program <- function(file, meta = list(), study = NULL, ard = NULL,
   force(attached)
   force(fig_libs)
   force(date)
-  force(generator)
+  if (is.null(generator)) generator <- paste("tflspec", .pkg_version("tflspec"))
   if (!is.character(file) || length(file) != 1L || !file %in% names(.setup_file_names)) {
     stop(fn, ": `file` is one of ", paste(names(.setup_file_names), collapse = ", "), ".",
          call. = FALSE)
@@ -473,7 +476,7 @@ tfl_setup_program <- function(file, meta = list(), study = NULL, ard = NULL,
       "the ARD's ids and formats, the study ARD.  The study's setup sources it.",
       .setup_generated(generator, date)),
     "",
-    tfl_helpers_code(),
+    .helpers_in_layout(tfl_helpers_code(), layout),
     "",
     # (an ARD taken in is read by tflspec's reader, written here: 6-2-7)
     .fn_defs_lines("tfl_read_ard"))

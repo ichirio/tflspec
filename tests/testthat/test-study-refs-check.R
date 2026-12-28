@@ -345,3 +345,31 @@ test_that("every study code-list block shipped in tflspec and its test fixtures 
   }
   expect_gt(n, 0L)
 })
+
+test_that("a pure check takes known function names only, not any function of base as a value", {
+  lists <- list(SEX = c(M = "Male", F = "Female"))
+  trace <- file.path(tempdir(), "TRACE_pure_eval")
+  unlink(trace)
+  e <- str2lang(sprintf("Filter(function(x) nzchar(x), names(study$codelists$SEX))"))
+  expect_equal(.check_pure_eval(e, lists), NULL)  # (a vector of two: not one text)
+  bad <- str2lang(sprintf("Filter(file.create, \"%s\")", trace))
+  expect_null(.check_pure_eval(bad, lists))
+  expect_false(file.exists(trace))
+  good <- str2lang("Filter(nzchar, names(study$codelists$SEX))[1]")
+  expect_identical(.check_pure_eval(good, lists), "M")
+})
+
+test_that("the runner works out a report's text of the study's labels with any function, as it always did", {
+  lists <- list(EOSSTT = c(ONGOING = "Ongoing", DISCONTINUED = "Discontinued"))
+  rule <- tfl_r(paste0("local({ cl <- tryCatch(study$codelists$EOSSTT, error = function(e) NULL); ",
+                       "c(Filter(nzchar, unname(cl[names(cl) %in% \"DISCONTINUED\"])), \"DISCONTINUED\")[1] })"))
+  one <- function(r, l = lists) .study_refs_eval(list(tfl_item("plan_nest", list(level = r))), l)[[1L]]$args$level
+  expect_identical(one(rule), "Discontinued")
+  # (a list the study has not got: the rule's own fall-back)
+  expect_identical(one(rule, list()), "DISCONTINUED")
+  expect_identical(one(tfl_r("rev(toupper(names(study$codelists$EOSSTT)))")), c("DISCONTINUED", "ONGOING"))
+  expect_identical(one(tfl_r("sub(\"^D\", \"d\", unname(study$codelists$EOSSTT))")), c("Ongoing", "discontinued"))
+  # (the check that only looks works the few pure functions out, nothing else)
+  e <- str2lang("sub('^D', 'd', study$codelists$EOSSTT[2])")
+  expect_null(.check_pure_eval(e, lists))
+})

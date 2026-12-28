@@ -11,6 +11,9 @@ co_skip <- function() {
 # A study of `m` template reports of the sample data, a t_summary and a
 # t_event in turn
 co_study <- function(m, env = parent.frame()) {
+  # (the work kept across calls is dropped whole past its size, .pure_memo_max: after many
+  # other test files in one session that came in the middle of a count here)
+  rm(list = ls(.pure_memo, all.names = TRUE), envir = .pure_memo)
   d <- file.path(withr::local_tempdir(.local_envir = env), "study")
   dir.create(file.path(d, "adam"), recursive = TRUE)
   for (x in c("adsl", "adae")) {
@@ -336,6 +339,8 @@ test_that("guard: a file written again in the same second at the same size is re
   skip_if_not_installed("rtfreporter")
   d <- co_study(2L)
   f <- file.path(d, "spec", "outputs", "T-1.yml")
+  # (a whole second: Windows does not put a fraction back exactly)
+  Sys.setFileTime(f, trunc(file.mtime(f)))
   t0 <- file.mtime(f)
   first <- co_programs(d)
   # (one letter changed: the same size; the old modification time put back)

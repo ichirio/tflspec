@@ -79,6 +79,7 @@ reference:
       the short R program it stands for (`tfl_ard_code()`), or that program
       run (`tfl_build_ard()`): one study ARD.
     contents:
+      - tfl_ard_spec
       - tfl_ard_spec_template
       - tfl_ard_code
       - tfl_ard_data_names
@@ -193,6 +194,9 @@ reference:
       - tfl_normalize_code
       - tfl_table_code
       - tfl_fill_widths
+      - tfl_col_header_auto
+      - tfl_col_header_fit
+      - tfl_col_header_unedited
   - title: Template SPEC
     desc: >
       A report's YAML file may be a template SPEC, `template: {name, args}`,

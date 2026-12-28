@@ -16,7 +16,7 @@ tfl_setup_program(
   fig_libs = character(),
   layout = tfl_study_layout(),
   date = Sys.Date(),
-  generator = paste("tflspec", .pkg_version("tflspec")),
+  generator = NULL,
   series_fns = NULL
 )
 }
@@ -63,12 +63,15 @@ its rounding is set once, in its common section.)}
 \item{fig_libs}{The packages the study's designed figures use:
 \code{fig_setup.R} attaches ggplot2, patchwork and dplyr, then these.}
 
-\item{layout}{The study's folders (\code{\link[=tfl_study_layout]{tfl_study_layout()}}).}
+\item{layout}{The study's folders (\code{\link[=tfl_study_layout]{tfl_study_layout()}}).  A report's RTF goes
+to the folder its \verb{settings: output_path} names; the layout's \code{tfl} folder
+is the one only when the study names none (the setting wins over the
+layout).  The ARD files of the reports go to the layout's \code{ard} folder.}
 
 \item{date}{The date the banner says (and \code{company_setup.R}'s copy date).}
 
 \item{generator}{What made the program, as its banner's \code{Generated} line
-says it.}
+says it. \code{NULL}: \code{"tflspec"} and its version.}
 
 \item{series_fns}{The series whose own R functions the study's programs
 call (\code{\link[=tfl_series_read]{tfl_series_read()}}): the names of the study's copies

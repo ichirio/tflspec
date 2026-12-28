@@ -4,7 +4,7 @@
 \alias{tfl_run_output}
 \title{Build a report's RTF from its YAML file}
 \usage{
-tfl_run_output(output, dir = ".", overwrite = TRUE)
+tfl_run_output(output, dir = ".", overwrite = TRUE, layout = NULL)
 }
 \arguments{
 \item{output}{A report's id, its YAML file, or a \code{\link[=tfl_output]{tfl_output()}}.}
@@ -12,6 +12,11 @@ tfl_run_output(output, dir = ".", overwrite = TRUE)
 \item{dir}{The study folder.}
 
 \item{overwrite}{Write over an RTF already there.}
+
+\item{layout}{The study's folders (\code{\link[=tfl_study_layout]{tfl_study_layout()}}), \code{NULL}: the default
+layout.  The RTF goes to \verb{settings: output_path} when the study names one,
+else to the layout's \code{tfl} folder; the ARD a report reads is in the layout's
+\code{ard} folder.}
 }
 \value{
 The RTF's path, invisibly.
