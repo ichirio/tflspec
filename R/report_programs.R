@@ -1295,7 +1295,9 @@ tfl_report_program <- function(report, study = NULL, shared = list(), standards 
 #' ([tfl_ard_code()]) and puts its rows into the study ARD with its
 #' definition's fingerprint.
 #'
-#' @param spec The study's ARD definition ([tfl_ard_spec()]).
+#' @param spec The study's ARD definition ([tfl_ard_spec()]).  Its element
+#'   `figures` (the ids of the reports that are figures) keeps a figure's model
+#'   or value that no item making an ARD reads out of the program.
 #' @param output_id The output.
 #' @param standards The company's inputs: a list with any of
 #'   `ard_statistics` and `ard_methods` (the catalogs, see

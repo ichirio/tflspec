@@ -24,7 +24,7 @@
     ds <- .n_rows_from(x, ad, a[i, ])
     df <- if (!is.na(ds)) get_df(ds)
     if (is.null(df)) next
-    df <- .n_keep(df, .n_rows_where(x, ad, a[i, ], ds))
+    df <- .n_keep(df, .n_rows_where(x, ad, a[i, ], ds), id = a$output_id[i], at = paste("analysis", a$analysis_id[i]))
     if (is.null(df)) next
     for (v in .split_bar(a$variables[i])) {
       u <- .item_missing_under(a[i, ], v)

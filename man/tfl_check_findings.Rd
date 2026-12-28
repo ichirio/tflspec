@@ -59,7 +59,7 @@ attributes to read.  A row is a problem that stops the report's code
 (\code{level} \code{"error"}), one to look at (\code{"check"}: a warning or a note of
 the check) or one the person decides by hand (\code{"hand"}: what the AI
 marked to confirm).  The \code{rule} of a row is the check's own K-number
-(\code{"K27"} ...) where the check knows it when it makes the row, else \code{"CHECK"}; \code{sheet},
+(\code{"K27"} ...) where the check knows it when it makes the row, else \code{"CHECKW"} for a warning and \code{"CHECK"} for the rest; \code{sheet},
 \code{row} and \code{field} name the place in the report, in the words
 \code{\link[=tfl_review_spec]{tfl_review_spec()}} uses for it (\code{"analyses"} with the analysis's id and
 the field, \code{"cells"} for a \code{plan_cells()} card, \code{"header"} with the
