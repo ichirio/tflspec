@@ -32,6 +32,7 @@
 \alias{.ai_widths_remember}
 \alias{.ai_widths_unset}
 \alias{.ai_write_text}
+\alias{.analysis_items}
 \alias{.ard_need}
 \alias{.ard_read_problems}
 \alias{.ard_read_vars}
@@ -53,6 +54,7 @@
 \alias{.csv_read}
 \alias{.csv_write}
 \alias{.data_file_must_exist}
+\alias{.data_items}
 \alias{.define_vl_empty}
 \alias{.derive_names}
 \alias{.fig_pkg_env}
