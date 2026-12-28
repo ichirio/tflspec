@@ -26,6 +26,9 @@
       t <- df[[v]]
       t[!is.na(t) & !nzchar(trimws(t))] <- NA
       pr <- unique(data.frame(x = t[!is.na(t)], n = df[[p]][!is.na(t)], stringsAsFactors = FALSE))
+      # (one value cannot stand in a wrong order: nothing to say; a best response's
+      # "OVERALL" with no number is ordinary)
+      if (length(unique(pr$x)) < 2L) next
       why <- if (anyNA(pr$n)) "a value has no number" else if (anyDuplicated(pr$x)) {
         sprintf("`%s` has more than one number", pr$x[anyDuplicated(pr$x)])
       } else if (anyDuplicated(pr$n)) {
