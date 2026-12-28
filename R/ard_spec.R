@@ -1518,6 +1518,10 @@ tfl_ard_spec_hash <- function(spec, output_id, dir = ".", codelists = NULL) {
     p <- file.path(dir, f)
     if (file.exists(p)) .fp_file_md5_kept(p) else "missing"
   }, "")
+  # (the data rows as the build reads them, shaped: a blank `subjects_in` beside
+  # adsl_sub is adsl_sub (SR0237), `none` is blank: not one fingerprint for
+  # the two; a sheet shaped by the mark stays as it is)
+  if (!isTRUE(attr(spec, "tflspec_subjects_in"))) spec$analysis_data <- .ard_spec_shaped(spec)$analysis_data
   ad <- .adata_of(.adata_sheet(spec), output_id)
   ad <- ad[ad$data_id %in% .adata_used(ad, a), , drop = FALSE]
   # a column added since (subjects_in, keep) blank in every row does not count
