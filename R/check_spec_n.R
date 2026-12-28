@@ -115,8 +115,8 @@
       # records, is said in the report's not-checked row)
       if (!is.null(r)) {
         why <- r$why %||% "it gives no TRUE/FALSE for the records"
-        .nc_add("condition", id, what = if (nzchar(at)) paste0(at, ":") else "",
-                why = sprintf("`%s` could not be run: %s", w, why), gone = r$gone)
+        .nc_add("condition", id, what = paste0(if (nzchar(at)) paste0(at, ": ") else "", "`", w, "`"),
+                why = why, gone = r$gone)
       }
       return(NULL)
     }

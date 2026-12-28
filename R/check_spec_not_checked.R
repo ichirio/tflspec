@@ -1,5 +1,6 @@
-# What a check could not work out is said once (R/check_spec.R): one row a
-# report, level "note", listing the checks that did not run and why -- a
+# What a check could not work out is said once (R/check_spec.R): a row a
+# report for each kind (a condition it could not run, K42; a break in the check's
+# own code, K44), level "note", listing the checks that did not run and why -- a
 # condition the check could not run (the error's words), or an error in the
 # check's own code.  Before, such a check said nothing.  The row is added to
 # what the checks say; no row that is said today is taken away or turned
@@ -98,6 +99,10 @@
   list(value = v, why = why, gone = gone)
 }
 
+.nc_template_cond <- paste0(
+  "Not checked: %s. The check could not run %s: %s. Preview the report to see whether it holds.")
+.nc_template_own <- "An error in the check of %s (not a fault of the report): %s."
+
 # one row a report with something not checked.  `rows` are the rows the
 # checks said: a condition that names a column nowhere has its error row
 # there already, naming the column (the note is not put beside it)
@@ -124,21 +129,21 @@
     cond <- s[s$kind == "condition", , drop = FALSE]
     own <- s[s$kind == "own", , drop = FALSE]
     nm <- unique(stats::na.omit(unname(.nc_names[cond$check])))
-    parts <- character()
-    if (nrow(cond)) {
-      one <- unique(paste0(ifelse(nzchar(cond$what), paste0(cond$what, " "), ""), cond$why))
-      parts <- c(parts, paste0(
-        "Not checked: ", if (length(nm)) paste(nm, collapse = ", ") else "some checks", ". ",
-        "A condition could not be run by the check: ", paste(one, collapse = "; "),
-        ". Preview the report to see whether it holds."))
+    checks <- if (length(nm)) paste(nm, collapse = ", ") else "some checks"
+    conds <- paste(unique(cond$what), collapse = "; ")
+    why <- paste(unique(cond$why), collapse = "; ")
+    ownwhat <- vapply(seq_len(nrow(own)), function(i) .nc_names[[own$check[i]]] %||% own$check[i], "")
+    # (one row for each kind, each with a sentence an app can translate: its template and its values)
+    one <- function(tpl, args, rule = "K42") {
+      msg <- do.call(sprintf, c(list(tpl), as.list(args)))
+      row <- .check_rows(rule = rule, output_id = id, part = "ard", item = "not checked", level = "note", message = msg)
+      .check_run$fields[[.check_field_key(row)]] <- list(template = tpl, args = args, sheet = "analyses", row = "", field = "where")
+      row
     }
-    if (nrow(own)) {
-      parts <- c(parts, vapply(seq_len(nrow(own)), function(i) paste0(
-        "An error in the check of ", .nc_names[[own$check[i]]] %||% own$check[i],
-        " (not a fault of the report): ", own$why[i], "."), ""))
-    }
-    .check_rows(rule = "K42", output_id = id, part = "ard", item = "not checked", level = "note",
-                message = paste(parts, collapse = " "))
+    r <- list()
+    if (nrow(cond)) r[[length(r) + 1L]] <- one(.nc_template_cond, c(checks, conds, why))
+    for (i in seq_len(nrow(own))) r[[length(r) + 1L]] <- one(.nc_template_own, c(ownwhat[i], own$why[i]), rule = "K44")
+    do.call(rbind, r)
   })
   do.call(rbind, out)
 }
