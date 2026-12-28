@@ -33,7 +33,9 @@
     k <- .method_key(m, keys)
     if (is.na(k)) NA_character_ else keys$method[k]
   }, "")
-  todo <- which(a$output_id %in% ids & meth %in% .nsub_methods)
+  # (not BIGN on a data row: it counts each subject once, .bign_once())
+  todo <- which(a$output_id %in% ids & meth %in% .nsub_methods &
+                  !(a$analysis_id %in% .bign_id & !is.na(.data_col(a))))
   if (!length(todo)) return(.check_rows())
   get_df <- get_df %||% .ne_na_reader(study, adam)
   if (is.null(get_df)) return(.check_rows())
@@ -42,6 +44,15 @@
   rows <- list(.check_rows())
   for (i in todo) {
     r <- a[i, , drop = FALSE]
+    # (its own R makes the rows: how many a subject has is not known, and the
+    # denominator is one of records)
+    m <- .nsub_unknown(x, r, subj)
+    if (!is.null(m)) {
+      rows[[length(rows) + 1L]] <- .check_rows(
+        output_id = r$output_id, part = "ard", item = paste("analysis", r$analysis_id),
+        level = "warning", message = m)
+      next
+    }
     df <- tryCatch(.nsub_rows(x, r, subj, get_df), error = function(e) NULL)
     if (is.null(df)) next
     g <- .nsub_groups(r, ards)
@@ -56,6 +67,13 @@
     } else list(df)
     m <- .nsub_message(sets, g, subj)
     if (!is.null(m)) {
+      # (records over subjects: the number stays as asked, and is said)
+      ad <- .adata_of(.adata_sheet(x), r$output_id)
+      den <- r$denominator %||% NA
+      if (den %in% ad$data_id && .adata_one_row(ad, den, subj, g)) {
+        m <- paste0(m, sprintf(paste0(" Its denominator, %s, has one row a subject: the percentage is of records ",
+                                      "over subjects (`method: subjects` counts the subjects)."), den))
+      }
       rows[[length(rows) + 1L]] <- .check_rows(
         output_id = r$output_id, part = "ard", item = paste("analysis", r$analysis_id),
         level = "warning", message = m)
@@ -63,6 +81,19 @@
   }
   out <- do.call(rbind, rows)
   out[!duplicated(out), , drop = FALSE]
+}
+
+# What is said of an analysis on a row made by its own R (`code:`) over a denominator
+# that is not one row a subject; NULL for any other
+.nsub_unknown <- function(x, r, subj) {
+  ad <- .adata_of(.adata_sheet(x), r$output_id)
+  d <- .data_col(r)
+  den <- r$denominator %||% NA
+  if (is.na(d) || !den %in% ad$data_id || identical(d, den)) return(NULL)
+  code <- ad$code[match(.adata_chain(ad, d), ad$data_id)] %||% NA
+  if (all(is.na(code)) || .adata_one_row(ad, den, subj, c(.split_bar(r$by), .split_bar(r$strata %||% NA)))) return(NULL)
+  sprintf(paste0("the rows of %s are made by its own R and are counted as records, over the records of its denominator, %s. ",
+                 "To count subjects on both sides write `method: subjects`."), d, den)
 }
 
 # An analysis's group variables: the groups of its ards (their `by`) and its
@@ -169,7 +200,7 @@
     e <- tryCatch(parse(text = sub("^[^=]*=", "", piece), keep.source = FALSE),
                   error = function(err) NULL)
     if (length(e) != 1L) return(NULL)
-    v <- tryCatch(eval(e[[1L]], df, baseenv()), error = function(err) NULL)
+    v <- .known_eval(e[[1L]], df)
     if (length(v) == 1L) v <- rep(v, nrow(df))
     if (is.null(v) || length(v) != nrow(df) || !is.atomic(v)) return(NULL)
     df[[nm]] <- v
@@ -237,7 +268,7 @@
                       !identical(a[[1L]][[1L]], as.name("c"))) a[[1L]]
       if (!fn %in% names(.nsub_passes)) return(NULL)
       if (.nsub_passes[[fn]]) {
-        g <- tryCatch(eval(a[[length(a)]], baseenv()), error = function(err) NULL)
+        g <- .known_eval(a[[length(a)]])
         if (!is.character(g)) return(NULL)
         out <- c(out, list(g))
       }

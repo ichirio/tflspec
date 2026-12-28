@@ -21,6 +21,20 @@ wa_forms <- list(
   one_or = list(yaml = "!r AGE > 80 | AGE < 30", items = wa_c_or)
 )
 
+# (the map form, SR1531: the same conditions as a map of variable and value)
+wa_c3 <- 'SAFFL == "Y"'
+wa_c_blank <- 'SEX %in% c("F", NA, "")'
+wa_forms_map <- list(
+  map_one = list(yaml = "{SEX: F}", items = wa_c1),
+  map_values = list(yaml = "{RACE: [WHITE, ASIAN]}", items = 'RACE %in% c("WHITE", "ASIAN")'),
+  map_two = list(yaml = "{SEX: F, SAFFL: Y}", items = c(wa_c1, wa_c3)),
+  map_number = list(yaml = "{AGE: [65, 70]}", items = "AGE %in% c(65, 70)"),
+  map_blank = list(yaml = "{SEX: [F, ~]}", items = wa_c_blank),
+  map_in_list = list(yaml = "[{SEX: F}, !r 'AGE > 60']", items = c(wa_c1, wa_c2)),
+  map_list_or = list(yaml = "[{SEX: [F, ~]}, 'AGE > 60']", items = c(wa_c_blank, wa_c2))
+)
+wa_all <- c(wa_forms, wa_forms_map)
+
 # the subjects of ADSL that meet every item, in plain R
 wa_adsl <- function() as.data.frame(tflspec::adsl)
 wa_expect <- function(items) {
@@ -63,10 +77,10 @@ wa_where <- function(form, indent) sub("__IND__", strrep(" ", indent), gsub("__I
 
 wa_sheets <- function(d) suppressMessages(tfl_sheets_from_yaml(d))$ard
 
-test_that("SR0862 a report's new data row: every form of a list keeps the subjects that meet all of it", {
+test_that("SR0862 SR1531 a report's new data row: every form of a list keeps the subjects that meet all of it", {
   skip_if_not_installed("haven")
-  for (nm in names(wa_forms)) {
-    fm <- wa_forms[[nm]]
+  for (nm in names(wa_all)) {
+    fm <- wa_all[[nm]]
     d <- wa_study(data_rows = c("  - id: extra", "    from: ADSL", paste0("    where: ", wa_where(fm, 6))))
     sh <- wa_sheets(d)
     cell <- sh$analysis_data$where[sh$analysis_data$data_id %in% "extra" & sh$analysis_data$output_id %in% "T-14-1-1"]
@@ -74,10 +88,10 @@ test_that("SR0862 a report's new data row: every form of a list keeps the subjec
   }
 })
 
-test_that("SR0862 an analysis row: every form of a list keeps the subjects that meet all of it", {
+test_that("SR0862 SR1531 an analysis row: every form of a list keeps the subjects that meet all of it", {
   skip_if_not_installed("haven")
-  for (nm in names(wa_forms)) {
-    fm <- wa_forms[[nm]]
+  for (nm in names(wa_all)) {
+    fm <- wa_all[[nm]]
     d <- wa_study(analysis_rows = c("  - id: WHERE_T", "    method: cards::ard_summary", "    data: adsl_sub",
                                     "    variables: [AGE]", paste0("    where: ", wa_where(fm, 6))))
     sh <- wa_sheets(d)
@@ -86,10 +100,10 @@ test_that("SR0862 an analysis row: every form of a list keeps the subjects that 
   }
 })
 
-test_that("SR0862 data.yml: a population's, a record set's and a group level's list keeps the subjects that meet all of it", {
+test_that("SR0862 SR1531 data.yml: a population's, a record set's and a group level's list keeps the subjects that meet all of it", {
   skip_if_not_installed("haven")
-  for (nm in names(wa_forms)) {
-    fm <- wa_forms[[nm]]
+  for (nm in names(wa_all)) {
+    fm <- wa_all[[nm]]
     w <- wa_where(fm, 6)
     d <- wa_study(data_yml = c("records:", "  - id: REC_WA", "    dataset: ADSL", paste0("    where: ", w), "    label: R"))
     g <- file.path(d, "spec", "data.yml")
@@ -108,8 +122,8 @@ test_that("SR0862 data.yml: a population's, a record set's and a group level's l
 
 test_that("SR0862 the written program's filter keeps the same subjects: a data row, an analysis row and a population", {
   skip_if_not_installed("haven")
-  for (nm in c("tagged", "untagged", "mixed", "or_inside", "one_text")) {
-    fm <- wa_forms[[nm]]
+  for (nm in c("tagged", "untagged", "mixed", "or_inside", "one_text", names(wa_forms_map))) {
+    fm <- wa_all[[nm]]
     w <- wa_where(fm, 6)
     d <- wa_study()
     f <- file.path(d, "spec", "outputs", "T-14-1-1.yml")
@@ -155,6 +169,65 @@ test_that("SR0862 the sheets read back: a where cell is the same cell after the 
     expect_identical(pick(back), pick(sh), info = nm)
     expect_identical(wa_cell_count(pick(back)), wa_expect(fm$items), info = nm)
   }
+})
+
+test_that("SR1531 a template's own row and its `where` argument: a map is added to the template's condition, as the same R does", {
+  skip_if_not_installed("haven")
+  base <- function(w = NULL, targ = NULL) {
+    t <- list(name = "tflspec_v1/t_summary", from = "ADSL", population = "SAF", by = "TRT01A", continuous = "AGE")
+    if (!is.null(targ)) t$where <- targ
+    list(id = "T-X", kind = "table", template = t, data = if (!is.null(w)) list(list(id = "adsl_sub", where = w)))
+  }
+  row_n <- function(o) {
+    r <- tfl_template_resolve(o, study = list(settings = list()))
+    row <- r$ard$analysis_data[[which(vapply(r$ard$analysis_data, function(x) identical(as.character(unlist(x$id))[1L], "adsl_sub"), NA))]]
+    sum(eval(parse(text = tflspec:::.where_flat(row$where)), wa_adsl()), na.rm = TRUE)
+  }
+  # (the data row's map, the template's own `where` argument as a map, as R)
+  expect_identical(row_n(base(w = list(SEX = "F"), targ = tfl_r(wa_c2))), wa_expect(c(wa_c1, wa_c2)))
+  expect_identical(row_n(base(w = list(SEX = "F", SAFFL = "Y"))), wa_expect(c(wa_c1, wa_c3)))
+  expect_identical(row_n(base(targ = list(SEX = "F", SAFFL = "Y"))), wa_expect(c(wa_c1, wa_c3)))
+  expect_identical(row_n(base(targ = list(RACE = c("WHITE", "ASIAN")))), wa_expect('RACE %in% c("WHITE", "ASIAN")'))
+  expect_identical(row_n(base(w = list(SEX = list("F", NULL)), targ = tfl_r(wa_c2))), wa_expect(c(wa_c_blank, wa_c2)))
+})
+
+test_that("SR1532 a blank joined with another condition by & keeps the records the brackets say, not the text only", {
+  d <- data.frame(S = c("F", "M", NA, "", "F", NA), A = c(1, 1, 1, 1, 0, 0), stringsAsFactors = FALSE)
+  j <- tflspec:::.where_to_r(list(S = list("F", NULL), A = 1L))
+  expect_identical(j, 'S %in% c("F", NA, "") & A == 1')
+  expect_identical(sum(eval(parse(text = j), d)), 3L)
+  # (without the brackets the second condition would fall into the "or": 5 records)
+  expect_identical(sum(eval(parse(text = 'S == "F" | is.na(S) | S == "" & A == 1'), d)), 5L)
+  # (the same in a list with another condition, as the program joins them)
+  l <- as.character(unclass(tflspec:::.where_join(list(list(S = list("F", NULL)), tfl_r("A == 1")))))
+  expect_identical(sum(eval(parse(text = l), d)), 3L)
+})
+
+test_that("SR1533 SR1534 Y N ON OFF stay text, a quoted true is text, an unquoted true is refused with the way to write it", {
+  f <- withr::local_tempfile(fileext = ".yml")
+  writeLines(c("a: {where: {A: Y, B: N, C: ON, D: OFF, E: 'true', F: [yes, no]}}", "b: {where: {A: true}}"), f)
+  y <- tflspec:::.yaml_read_file(f, handlers = tflspec:::.yaml_handlers())
+  expect_identical(unname(tflspec:::.where_map_r(y$a$where)),
+                   c('A == "Y"', 'B == "N"', 'C == "ON"', 'D == "OFF"', 'E == "true"', 'F %in% c("yes", "no")'))
+  expect_error(tflspec:::.where_map_r(y$b$where), "write the text in quotes", ignore.case = TRUE)
+})
+
+test_that("SR1531 a template's {if:, then:, else:} map still works beside a where map", {
+  skip_if_not_installed("haven")
+  d <- as_study(withr::local_tempdir())
+  f <- file.path(d, "spec", "outputs", "T-14-1-1.yml")
+  y <- readLines(f)
+  writeLines(append(y, c("    where: {SEX: F}"), after = grep("^  - id: adsl_sub$", y)[1L] + 1L), f)
+  st <- tfl_read_study_spec(d)
+  code <- withr::with_dir(d, suppressMessages(tfl_ard_code(st, output_id = "T-14-1-1", save = FALSE)))
+  expect_identical(wa_filter_count(code, "^adsl_sub <- "), wa_expect(wa_c1))
+  # (t_lab_shift's own map in its steps: the template's `{if: , then: , else: }` is read as before)
+  r <- tfl_template_resolve(list(id = "T-X", kind = "table",
+    template = list(name = "tflspec_v1/t_lab_shift", from = "ADLB", population = "SAF", by = "TRT01A", param = "ALT",
+                    where = list(SEX = "F"))), study = list(settings = list()))
+  rec <- r$ard$analysis_data[[which(vapply(r$ard$analysis_data, function(x) identical(as.character(unlist(x$id))[1L], "rec_sub"), NA))]]
+  w <- as.character(unclass(tflspec:::.where_flat(rec$where)))
+  expect_match(w, "%in% c(r\"---(ALT)---\") & (SEX == \"F\")", fixed = TRUE)
 })
 
 test_that("SR0862 no place reads a where list as the lists that mean each: every sheet with a where column is in the grid", {

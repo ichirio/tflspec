@@ -165,13 +165,13 @@ evt_resolve <- function(...) {
 }
 evt_rows <- function(...) list(...)
 
-test_that("SR0948: a row's data is one of rec_sub, adsl_sub; the error names the template, events, the row and the values (every rows column of enum[...])", {
+test_that("SR0948: a row's data is one of the report's data rows; the error names the template, events, the row and the values (every rows column of enum[...])", {
   for (bad in c("ADSL", "adae")) {
     ev <- evt_rows(list(id = "SAF", label = "Safety", where = tfl_r("SAFFL == \"Y\""), data = bad))
     e <- tryCatch(evt_resolve(by = "TRT01A", from = "ADAE", events = ev), error = conditionMessage)
     expect_match(e, "t_event's events", fixed = TRUE, info = bad)
     expect_match(e, "row SAF", fixed = TRUE, info = bad)
-    expect_match(e, "rec_sub, adsl_sub", fixed = TRUE, info = bad)
+    expect_match(e, "adsl_sub, rec_sub", fixed = TRUE, info = bad)
     expect_match(e, bad, fixed = TRUE, info = bad)
   }
   # the right values, and an empty one (rec_sub), pass
@@ -253,7 +253,7 @@ test_that("SR1166: events given as a data.frame are checked as a list of rows is
   e <- tryCatch(evt_resolve(by = "TRT01A", from = "ADAE", events = ev), error = conditionMessage)
   expect_match(e, "t_event's events", fixed = TRUE)
   expect_match(e, "row B", fixed = TRUE)
-  expect_match(e, "rec_sub, adsl_sub", fixed = TRUE)
+  expect_match(e, "adsl_sub, rec_sub", fixed = TRUE)
   ev$data[2L] <- "rec_sub"
   expect_no_error(evt_resolve(by = "TRT01A", from = "ADAE", events = ev))
 })

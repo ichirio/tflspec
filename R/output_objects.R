@@ -201,10 +201,16 @@
 #' @param output A report's id, its YAML file, or a [tfl_output()].
 #' @param dir The study folder.
 #' @param overwrite Write over an RTF already there.
+#' @param layout The study's folders ([tfl_study_layout()]), `NULL`: the default
+#'   layout.  The RTF goes to `settings: output_path` when the study names one,
+#'   else to the layout's `tfl` folder; the ARD a report reads is in the layout's
+#'   `ard` folder.
 #' @return The RTF's path, invisibly.
 #' @seealso [tfl_report()], [tfl_content_run()]
 #' @export
-tfl_run_output <- function(output, dir = ".", overwrite = TRUE) {
+tfl_run_output <- function(output, dir = ".", overwrite = TRUE, layout = NULL) {
+  old_layout <- .layout_follow(layout, "tfl_run_output()")
+  if (!is.null(old_layout)) on.exit(.ctx_set(old_layout), add = TRUE)
   asked <- if (is.character(output) && length(output) == 1L) output
   if (!is.null(asked)) {
     output <- if (file.exists(output)) tfl_read_output(output) else .read_one_output(output, dir)

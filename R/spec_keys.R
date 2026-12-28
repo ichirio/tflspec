@@ -55,19 +55,19 @@
     # spec/defaults.yml: the whole study's things; its page and content
     # defaults are the study's copy of the series (plan 23, P4), its ARD
     # statistics the part file ard_statistics.yml (T1 2a)
-    part("defaults", c("codelists", "adam_meta", "figure_style")),
+    part("defaults", c("spec_version", "codelists", "adam_meta", "figure_style")),
     # spec/options.yml (review doc section 3): the study's rounding, the
     # company's tokens and the options that are not a look (plan 21.12)
-    part("options", c("rounding", "tokens", "options")),
+    part("options", c("spec_version", "rounding", "tokens", "options")),
     # a template definition (R/tpl_chain.R; plan 21): it extends its style
     # (`style:` an old form); its kinds come from its blocks and cards
     # (inst/spec/kinds.yml), `kind:` an old form; `ai: false` keeps it out of
     # the AI's candidates (a sample: tflspec 1-5-8, SR1198)
-    part("template", c("name", "label", "ai", "extends", "params", "groups", "derive", "check", "data",
+    part("template", c("spec_version", "name", "label", "ai", "extends", "params", "groups", "derive", "check", "data",
                        "analysis", "content", "page", "figure_style")),
     # spec/data.yml (the data catalog: its sheets' columns, `id` for the
     # sets' own id) and a series' series.yml: closed lists (SR0004)
-    part("data_yml", c("datasets", "populations", "records", "objects", "groups")),
+    part("data_yml", c("spec_version", "datasets", "populations", "records", "objects", "groups")),
     part("data_datasets", c("dataset", "level", "path", "derive")),
     part("data_populations", c("id", "dataset", "where", "derive", "label")),
     part("data_records", c("id", "dataset", "where", "label", "any_label")),
@@ -201,6 +201,23 @@
              more = rep_len(more, n), takes = rep_len(takes, n), stringsAsFactors = FALSE)
 }
 
+# A definition's, options.yml's or data.yml's `spec_version` (SR0011): none is allowed (the
+# file is read as of the current form); one is checked by the one rule every file has
+# (.spec_version_check): a number, not below the first form, not above this tflspec's.
+.spec_version_rows <- function(x, file) {
+  if (!is.list(x) || is.null(names(x)) || !"spec_version" %in% names(x)) return(.spec_keys_rows())
+  chk <- .spec_version_check(x[["spec_version"]])
+  txt <- switch(chk$state,
+    bad = "is not one number: write `spec_version: %d` at the top.",
+    old = sprintf("is %d, below the form this tflspec reads: write `spec_version: %d` (an old form the file has is said then).",
+                  chk$n, .spec_version),
+    new = sprintf("is %d; this tflspec reads up to %d. Update tflspec.", chk$n, .spec_version),
+    NULL)
+  if (is.null(txt)) return(.spec_keys_rows())
+  if (chk$state == "bad") txt <- sprintf(txt, .spec_version)
+  .spec_keys_rows(file, "spec_version", "version", txt)
+}
+
 # Keys still read but no longer written, by part: never in the list of the
 # keys a map takes (a draft is told the form to write).  None now.
 .spec_keys_unlisted <- list()
@@ -317,8 +334,9 @@
     more <- vapply(q$more, function(m) if (nzchar(m)) {
       paste0("\n", paste0("      ", strsplit(m, "\n", fixed = TRUE)[[1L]], collapse = "\n"))
     } else "", "")
-    c(sprintf("%s: %s it does not take:", f,
-              if (nrow(q) == 1L) "a key" else sprintf("%d keys", nrow(q))),
+    c(if (all(q$kind %in% "version")) sprintf("%s: its spec_version does not read:", f) else
+        sprintf("%s: %s it does not take:", f,
+                if (nrow(q) == 1L) "a key" else sprintf("%d keys", nrow(q))),
       sprintf("  - `%s`: %s%s", q$key, q$text, more),
       if (length(takes)) paste0("  ", takes),
       # (a file written by a newer tflspec: its keys may be this one's to come)
@@ -464,7 +482,7 @@
 # .spec_keys_rows() naming the copied series' file that holds it now
 .defaults_yml_key_problems <- function(y, file = "spec/defaults.yml") {
   if (!is.list(y) || is.null(names(y))) return(.spec_keys_rows())
-  .spec_keys_find(y, "defaults", file)
+  .spec_keys_bind(.spec_keys_find(y, "defaults", file), .spec_version_rows(y, file))
 }
 
 # `y` (spec/defaults.yml read as a list) without the keys of the problems
@@ -752,7 +770,7 @@
 # (.series_styles_read()), not a key problem.
 .data_yml_key_problems <- function(y, file = "spec/data.yml") {
   if (!is.list(y) || is.null(names(y))) return(.spec_keys_rows())
-  p <- .spec_keys_find(y, "data_yml", file)
+  p <- .spec_keys_bind(.spec_keys_find(y, "data_yml", file), .spec_version_rows(y, file))
   rows <- function(part, top, row_part = part) {
     x <- y[[top]]
     if (!is.list(x) || !is.null(names(x))) return(.spec_keys_rows())
@@ -805,7 +823,7 @@
 # A series.yml (`y`, read as a list) and the keys it does not take
 .series_yml_key_problems <- function(y, file = "series.yml") {
   if (!is.list(y) || is.null(names(y))) return(.spec_keys_rows())
-  .spec_keys_find(y, "series_yml", file)
+  .spec_keys_bind(.spec_keys_find(y, "series_yml", file), .spec_version_rows(y, file))
 }
 
 # The arguments a `page:` call (`rtf_page: {...}`) takes: the schema's, with
@@ -841,6 +859,10 @@
       p$text[i] <- sprintf(paste0("`%s` is a code list (rows of value / label), not a key of `page:`: ",
                                   "put it under `codelists:` (`codelists: {%s: [...]}`)."), k, k)
     }
+  }
+  if ("book_page" %in% names(pg) && !(is.logical(pg$book_page) && length(pg$book_page) == 1L && !is.na(pg$book_page))) {
+    p <- .spec_keys_bind(p, .spec_keys_rows(file, paste(c(path, "book_page"), collapse = ": "), "value",
+                                            "is true or false: `false` takes the book page's line out of the page."))
   }
   for (fn in intersect(.page_call_fns(), names(pg))) {
     if (.is_map(pg[[fn]])) {
@@ -900,4 +922,210 @@
     stop(sprintf("%s: %s", file, paste(msg, collapse = sprintf("\n%s: ", file))), call. = FALSE)
   }
   invisible(y)
+}
+
+# ---- the maps a file may hold that its reader does not close (spec 9-1-1-10, SR1525) ---
+#
+# Maps whose reader goes on with a key it does not take (a misspelt key is
+# read as data and its setting lost).  They are not closed at the read: a
+# study that opens today still opens.  tfl_check_spec() says each key
+# (.closed_maps_rows()): its file and place, the near key if there is one, the
+# keys the map takes.  ONE table; beside each entry, who reads the map.
+#
+#   file   where the map is: "template" (a series' template), "report",
+#          "defaults" (spec/defaults.yml), "toc", "define_xml"
+#          (spec/adam_meta/*.yml), "series" (a series' files)
+#   path   from the file's top: a name, `*` (every name of an open map),
+#          `[]` (every item of a list)
+#   keys   the keys the map takes: a vector, or a function of the map
+#   level  "error": the setting changes what is made and its loss can go
+#          unseen; "warning": a key of one's own may be kept there
+#
+# NOT in the table: a template's `analysis:` items (their structure is not a report's:
+# `analysis:` is a list of rows with `{{param}}` values and the report's rows over them, so
+# the report's key lists do not fit; a table of their own is to be made).
+#
+# NOT in the table, on purpose: names open by design (`tokens:`, `values:`,
+# `setup_code:`, `packages:`, a param's `default:` and `sample:` values) and
+# the arguments of a card or of a ggplot call, which the called function
+# reads (tfl_schema_check() and the run catch those).  The keys of a map read
+# are those the READERS read, not those the shipped files use.
+.closed_param_keys <- c(
+  # R/arg_defs.R .arg_def_row() and its helpers (.arg_values, .arg_range, .arg_names_key,
+  # .arg_passes_to, .arg_placeholders, .arg_columns, .arg_new_row)
+  "choices", "default", "free", "input", "ordered", "required", "step", "tier", "type", "columns",
+  "description", "dots_key", "dots_map", "dots_style", "editor", "group", "help", "label", "labels",
+  "member_of", "new_row", "placeholders", "role", "sample", "unset", "values", "min", "max",
+  "instead_of", "only_with", "passes_to",
+  # R/check_spec_ard_arg.R (the argument linked to an analysis argument), R/tpl_resolve.R
+  # (`missing:`, what to say when it is not given)
+  "ard_arg", "missing",
+  # a table's column map: R/tpl_resolve.R (`item_id:`)
+  "item_id")
+
+# a `derive:` entry: one operation and its options (R/tpl_resolve.R .tr_derive_ops)
+.closed_derive_keys <- function(m, at) {
+  ops <- names(.tr_derive_ops)
+  op <- intersect(names(m), ops)
+  if (length(op) > 1L) op <- op[!op %in% unlist(.tr_derive_ops[op])]
+  if (length(op) != 1L) return(NULL)   # (no operation: the run says so)
+  c(op, .tr_derive_ops[[op]])
+}
+
+.closed_maps <- function() {
+  e <- function(file, path, keys, level, who, label)
+    list(file = file, path = path, keys = keys, level = level, who = who, label = label)
+  fs <- function() .fig_style_builtin()
+  list(
+    # R/arg_defs.R .arg_def_row() (every param of a template, and a template's column of one)
+    e("template", c("params", "*"), .closed_param_keys, "error", "R/arg_defs.R", "a param"),
+    e("template", c("params", "*", "columns", "*"), .closed_param_keys, "error", "R/arg_defs.R .arg_columns()",
+      "a column of a param"),
+    # R/tpl_resolve.R .tr_derive_one()
+    e("template", c("derive", "*"), .closed_derive_keys, "error", "R/tpl_resolve.R .tr_derive_one()", "a `derive:` entry"),
+    # R/ard_reads.R:166 (ard_source); R/convert.R:980 and R/spec_sheets.R:1131 (the sheets' columns kept there)
+    e("template", c("page", "report"), c("ard_source", "content_code", "data_code", "ard_object", "treatment",
+                                         "population_label"), "error", "R/ard_reads.R, R/convert.R", "`page: report:`"),
+    e("report", c("page", "report"), c("ard_source", "content_code", "data_code", "ard_object", "treatment",
+                                       "population_label"), "error", "R/ard_reads.R, R/convert.R", "`page: report:`"),
+    # R/fig_style.R .fig_style_study_now(): the parts and the columns of each part's rows
+    e("defaults", "figure_style", function(m, at) names(fs()), "warning", "R/fig_style.R", "`figure_style:`"),
+    e("defaults", c("figure_style", "colours", "[]"), function(m, at) names(fs()$colours), "warning", "R/fig_style.R", "a colour"),
+    e("defaults", c("figure_style", "markers", "[]"), function(m, at) names(fs()$markers), "warning", "R/fig_style.R", "a marker"),
+    e("defaults", c("figure_style", "settings", "[]"), function(m, at) names(fs()$settings), "error", "R/fig_style.R", "a figure setting"),
+    e("template", "figure_style", function(m, at) names(fs()), "warning", "R/fig_style.R, R/tpl_chain.R", "`figure_style:`"),
+    e("template", c("figure_style", "colours", "[]"), function(m, at) names(fs()$colours), "warning", "R/fig_style.R", "a colour"),
+    e("template", c("figure_style", "markers", "[]"), function(m, at) names(fs()$markers), "warning", "R/fig_style.R", "a marker"),
+    e("template", c("figure_style", "settings", "[]"), function(m, at) names(fs()$settings), "error", "R/fig_style.R", "a figure setting"),
+    # R/adam_meta.R .adam_meta_parts(): the parts and each part's columns
+    e("define_xml", character(), "adam_meta", "error", "R/adam_meta.R", "the define file"),
+    e("define_xml", "adam_meta", function(m, at) names(.adam_meta_parts()), "error", "R/adam_meta.R .adam_meta_read()", "`adam_meta:`"),
+    e("define_xml", c("adam_meta", "*", "[]"), function(m, at) names(.adam_meta_parts()[[at[2L]]]), "error", "R/adam_meta.R", "a row of `adam_meta:`"),
+    # R/codelist_ref.R (value, label, order)
+    e("report", c("codelists", "*", "[]"), c("value", "label", "order"), "warning", "R/codelist_ref.R", "a code list entry"),
+    e("defaults", c("codelists", "*", "[]"), c("value", "label", "order"), "warning", "R/codelist_ref.R", "a code list entry"),
+    # R/spec_study.R, R/combine_rtf.R, R/spec_report.R (the TOC's entry)
+    e("toc", character(), c("spec_version", "outputs"), "warning", "R/spec_study.R", "toc.yml"),
+    e("toc", c("outputs", "[]"), c("id", "kind", "label", "section", "population", "datasets", "sets", "shell_code", "file", "title"),
+      "warning", "R/spec_ard.R, R/combine_rtf.R, R/spec_report.R; tflplanner R/ai_agent.R, R/template_new_report.R (section, shell_code)", "a TOC entry"))
+}
+
+# The maps at `path` of `x`: list(value, at), `at` the place as names / [i]
+.closed_at <- function(x, path) {
+  out <- list(list(v = x, at = character()))
+  for (s in path) {
+    nxt <- list()
+    for (o in out) {
+      v <- o$v
+      if (!is.list(v) || inherits(v, c("tfl_r", "tfl_unset", "tfl_call", "tfl_item"))) next
+      if (identical(s, "[]")) {
+        if (is.null(names(v))) for (i in seq_along(v)) nxt[[length(nxt) + 1L]] <- list(v = v[[i]], at = c(o$at, sprintf("[%d]", i)))
+      } else if (identical(s, "*")) {
+        if (!is.null(names(v))) for (n in names(v)[nzchar(names(v))]) nxt[[length(nxt) + 1L]] <- list(v = v[[n]], at = c(o$at, n))
+      } else if (s %in% names(v)) {
+        nxt[[length(nxt) + 1L]] <- list(v = v[[s]], at = c(o$at, s))
+      }
+    }
+    out <- nxt
+  }
+  out
+}
+
+# The rows (tfl_check_spec()) for the YAML `y` of a file (`file`, its name; `kind`, the
+# table's "file" column): each key of a map of .closed_maps() that the map does not take
+.closed_maps_rows <- function(y, file, kind, output_id = NA_character_) {
+  rows <- list()
+  for (en in Filter(function(z) identical(z$file, kind), .closed_maps())) {
+    for (o in .closed_at(y, en$path)) {
+      m <- o$v
+      if (!.is_map(m)) next
+      keys <- if (is.function(en$keys)) en$keys(m, o$at) else en$keys
+      if (is.null(keys)) next
+      # (the place: the names and positions from the file's top)
+      at <- if (length(o$at)) o$at else character()
+      keys <- unique(keys)
+      p <- .spec_keys_find(m, "closed", file, at, ok = keys, label = en$label)
+      # (the old name of the colour table: its own line, below)
+      if (identical(en$path, "figure_style")) p <- p[!grepl("(^|: )colors$", p$key), , drop = FALSE]
+      if (!NROW(p)) next
+      near <- p$kind == "typo"
+      pre <- if (length(at)) paste0(paste(at, collapse = ": "), ": ") else ""
+      who <- sprintf("%s takes %s.", en$label, paste0("`", keys, "`", collapse = ", "))
+      unk <- p$kind == "unknown"
+      if (identical(en$level, "warning")) {
+        p$text[unk] <- sprintf("is not a key tflspec reads (it is kept as it is, and nothing uses it). %s", who)
+      } else {
+        p$text[unk] <- sprintf("is not a key of %s and is not read: what it sets is lost. A memo goes in a `#` comment. %s",
+                               en$label, who)
+      }
+      p$text[near] <- paste0(p$text[near], " It is not read as it stands. ", who)
+      rows[[length(rows) + 1L]] <- data.frame(
+        output_id = output_id, part = "file", item = paste0(basename(file), ": ", p$key), level = en$level,
+        message = paste0("`", p$key, "`: ", p$text), rule = NA_character_, stringsAsFactors = FALSE)
+    }
+  }
+  # (`figure_style: colors:` is the old name of `colours:`, SR0723: it is not read)
+  if (kind %in% c("defaults", "template") && .is_map(y[["figure_style"]]) && "colors" %in% names(y[["figure_style"]])) {
+    rows[[length(rows) + 1L]] <- .check_rows(
+      output_id = output_id, part = "file", item = paste0(basename(file), ": figure_style: colors"), level = "error",
+      message = .fig_style_colors_text())
+  }
+  if (kind %in% c("report", "template")) rows[[length(rows) + 1L]] <- .closed_page_lines_rows(y[["page"]], file, output_id)
+  # (plan_cells() keys that name nothing: R/check_spec_static.R)
+  if (identical(kind, "template")) rows[[length(rows) + 1L]] <- .check_cell_key_template_rows(y, file)
+  rows <- Filter(NROW, rows)
+  if (!length(rows)) return(.check_rows())
+  do.call(rbind, rows)
+}
+
+# A `page:` band's line that is not a map of cells (`{left, center, right}`): `footer: {zzz: 1}`
+# reads as a line named zzz with the cell 1, and the band's cells are lost.  Read by
+# R/spec_page_config.R .page_config_band() and R/spec_report.R .page_band()
+.closed_page_lines_rows <- function(pg, file, output_id = NA_character_) {
+  if (!.is_map(pg)) return(.check_rows())
+  bad <- character()
+  for (b in intersect(.page_bands, names(pg))) {
+    v <- pg[[b]]
+    if (!.is_map(v)) next
+    blocks <- if (any(names(v) %in% .page_blocks)) v[names(v) %in% .page_blocks] else list(body = v)
+    for (bn in names(blocks)) {
+      lines <- blocks[[bn]]
+      if (!.is_map(lines)) next
+      for (ln in names(lines)) {
+        x <- lines[[ln]]
+        if (is.null(x) || .is_map(x) || (is.list(x) && !length(x)) || inherits(x, c("tfl_r", "tfl_unset", "tfl_call"))) next
+        bad <- c(bad, paste(c("page", b, if (bn != "body") bn, ln), collapse = ": "))
+      }
+    }
+  }
+  if (!length(bad)) return(.check_rows())
+  .check_rows(output_id = output_id, part = "file", item = paste0(basename(file), ": ", bad), level = "error",
+              message = sprintf(paste0("`%s`: a line of `page:` is a map of cells (`{left: , center: , right: }`), ",
+                                       "and this is a single value: a key of the band, or a line written without its cells, ",
+                                       "is not read."), bad))
+}
+
+# The check rows of the study's files with maps its readers do not close (tfl_check_spec())
+.closed_maps_study_rows <- function(dir, outputs = TRUE) {
+  if (is.null(dir)) return(.check_rows())
+  rd <- function(f) if (file.exists(f)) tryCatch(.yaml_read_file(f, handlers = .yaml_handlers()), error = function(e) NULL)
+  rows <- list(
+    .closed_maps_rows(rd(.study_path("defaults", dir)), "defaults.yml", "defaults"),
+    .closed_maps_rows(rd(.study_path("toc", dir)), "toc.yml", "toc"))
+  am <- file.path(dir, "spec", "adam_meta")
+  for (f in if (dir.exists(am)) list.files(am, "[.]ya?ml$", full.names = TRUE)) {
+    rows[[length(rows) + 1L]] <- .closed_maps_rows(rd(f), basename(f), "define_xml")
+  }
+  sd <- .study_path("series", dir)
+  for (f in if (dir.exists(sd)) list.files(sd, "[.]ya?ml$", recursive = TRUE, full.names = TRUE)) {
+    if (basename(dirname(f)) == "templates") rows[[length(rows) + 1L]] <- .closed_maps_rows(rd(f), basename(f), "template")
+  }
+  # (a param of a template that nothing uses: a note on the template, R/tpl_names.R, SR1537)
+  rows[[length(rows) + 1L]] <- .check_template_param_rows(dir)
+  od <- .outputs_dir(dir)
+  for (f in if (outputs && dir.exists(od)) list.files(od, "[.]ya?ml$", recursive = TRUE, full.names = TRUE)) {
+    rows[[length(rows) + 1L]] <- .closed_maps_rows(rd(f), basename(f), "report",
+                                                    sub("[.]ya?ml$", "", basename(f)))
+  }
+  do.call(rbind, rows)
 }

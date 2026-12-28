@@ -14,7 +14,7 @@ tfl_report_program(
   series_dir = NULL,
   layout = tfl_study_layout(),
   date = Sys.Date(),
-  generator = paste("tflspec", .pkg_version("tflspec")),
+  generator = NULL,
   part = c("program", "data"),
   todo = TRUE,
   tokens = NULL
@@ -43,12 +43,15 @@ tfl_report_program(
 \item{series_dir}{The folders the template series are looked for in
 (before tflspec's own).}
 
-\item{layout}{The study's folders (\code{\link[=tfl_study_layout]{tfl_study_layout()}}).}
+\item{layout}{The study's folders (\code{\link[=tfl_study_layout]{tfl_study_layout()}}).  A report's RTF goes
+to the folder its \verb{settings: output_path} names; the layout's \code{tfl} folder
+is the one only when the study names none (the setting wins over the
+layout).  The ARD files of the reports go to the layout's \code{ard} folder.}
 
 \item{date}{The date the banner says.}
 
 \item{generator}{What made the program, as its banner's \code{Generated} line
-says it.}
+says it. \code{NULL}: \code{"tflspec"} and its version.}
 
 \item{part}{\code{"program"}: the whole program; \code{"data"}: its data part only
 (what makes the data and the content; the study's setup is
