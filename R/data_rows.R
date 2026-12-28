@@ -36,10 +36,16 @@
 # map, `!unset`, NULL) as it is.  Every place that reads a `where` goes through
 # here, so no form is read as "or" or dropped (R/spec_sheets.R pastes a
 # vector with " | ", the separator of the lists that mean "each").
-.where_norm <- function(w) {
-  if (is.null(w) || inherits(w, "tfl_unset") || (is.list(w) && !is.null(names(w)))) return(w)
+.where_norm <- function(w, place = NULL) {
+  if (is.null(w) || inherits(w, "tfl_unset")) return(w)
   if (!is.null(attr(w, "tfl_where_items"))) return(w)
+  # (a map of variable and value: its conditions, one a variable, R/where_map.R)
+  is_map <- function(v) is.list(v) && !is.null(names(v)) && length(v) > 0L && !inherits(v, c("tfl_r", "tfl_unset", "tfl_empty", "tfl_call"))
+  if (is_map(w)) return(lapply(unname(.where_map_r(w, place)), tfl_r))
+  # (`where: {}`: an empty map is no condition and says so, it does not go by itself)
+  if (is.list(w) && !is.object(w) && !length(w) && identical(names(w), character(0))) .where_map_r(w, place)
   one <- function(v) {
+    if (is_map(v)) return(lapply(unname(.where_map_r(v, place)), tfl_r))
     if (is.list(v) && is.null(names(v)) && !inherits(v, c("tfl_r", "tfl_unset"))) return(unlist(lapply(v, one), recursive = FALSE))
     if (is.character(v) && length(v) > 1L) {
       return(lapply(seq_along(v), function(i) if (inherits(v, "tfl_r")) tfl_r(unclass(v)[[i]]) else unclass(v)[[i]]))
@@ -52,8 +58,9 @@
 
 # A row's `where` as the report holds it: a list joined (NULL when no item
 # is left), anything else as it is
-.where_join <- function(w) {
-  w <- .where_norm(w)
+.where_join <- function(w, place = NULL) {
+  w0 <- w
+  w <- .where_norm(w, place)
   if (!is.list(w) || inherits(w, c("tfl_r", "tfl_unset")) || !is.null(names(w))) return(w)
   keep <- Filter(function(v) {
     !is.null(v) && !inherits(v, "tfl_unset") && length(v) == 1L && !is.na(v) &&
@@ -81,10 +88,26 @@
   txt <- do.call(.tpl_and, as.list(items))
   if (length(items) > 1L && any(!is.na(owner))) txt <- .tpl_and_owned(items, owner)
   out <- if (any(vapply(keep, inherits, NA, "tfl_r"))) tfl_r(txt) else txt
-  if (length(items) > 1L) attr(out, "tfl_where_items") <- unname(items)
+  # (a map of several variables is ONE condition, not a list of them: no items to pick from)
+  one_map <- is.list(w0) && !is.null(names(w0)) && !inherits(w0, c("tfl_r", "tfl_unset"))
+  if (length(items) > 1L && !one_map) attr(out, "tfl_where_items") <- unname(items)
   # (whose each condition is, for a screen: the template's and the report's apart)
   if (length(items) > 1L && any(!is.na(owner))) attr(out, "tfl_where_owners") <- unname(owner)
+  # (a condition the file wrote with a map: the map stays beside its R, and is
+  # written again while the R is the one it says -- a changed condition is a new
+  # value, which has none; SR1535)
+  if (.where_has_map(w0)) attr(out, "tfl_where_form") <- list(form = w0, r = as.character(unclass(out))[1L])
   out
+}
+
+# (the app's: a condition as the file writes it, as the report holds it)
+.where_in <- function(w, place = NULL) .where_join(w, place)
+
+# Does a `where` as the file wrote it hold a map (alone or in a list)?
+.where_has_map <- function(w) {
+  is_map <- function(v) is.list(v) && !is.null(names(v)) && length(v) > 0L &&
+    !inherits(v, c("tfl_r", "tfl_unset", "tfl_empty", "tfl_call"))
+  is_map(w) || (is.list(w) && is.null(names(w)) && !inherits(w, c("tfl_r", "tfl_unset")) && any(vapply(w, .where_has_map, NA)))
 }
 
 # the conditions joined as .tpl_and() does, each after a comment of whose it is
@@ -136,8 +159,8 @@
 # A `where` as ONE condition text for a sheet cell that holds no list of
 # items (data.yml's populations, records and group levels; an analysis row's):
 # every form of a list joined with " & ", an "or" item in brackets
-.where_flat <- function(w) {
-  j <- .where_join(w)
+.where_flat <- function(w, place = NULL) {
+  j <- .where_join(w, place)
   if (is.null(j)) return(NA_character_)
   if (is.list(j)) return(.sheet_cell(j))
   if (inherits(j, "tfl_unset")) return(.sheet_cell(j))
@@ -146,6 +169,8 @@
 
 # ... and as the file writes it: a joined list as its items (each `!r`)
 .where_split <- function(w) {
+  f <- attr(w, "tfl_where_form")
+  if (!is.null(f) && is.character(w) && length(w) == 1L && !is.na(w) && .r_same(w, f$r)) return(f$form)
   items <- attr(w, "tfl_where_items")
   if (is.null(items)) items <- .where_cell_items(w)
   if (is.null(items)) return(w)
@@ -198,9 +223,9 @@
 .data_row_in <- function(e) {
   e <- .derive_map_in(e)
   if (!is.list(e) || inherits(e, "tfl_unset")) return(e)
-  if ("where" %in% names(e)) e["where"] <- list(.where_join(e[["where"]]))
-  if ("where" %in% names(e) && is.null(e[["where"]])) e[["where"]] <- NULL
   who <- paste0("data row ", as.character(unlist(e[["id"]]) %||% "?")[1L])
+  if ("where" %in% names(e)) e["where"] <- list(.where_join(e[["where"]], paste0(who, ", `where`")))
+  if ("where" %in% names(e) && is.null(e[["where"]])) e[["where"]] <- NULL
   lv <- e[["levels"]]
   if (is.list(lv) && !inherits(lv, "tfl_unset")) {
     if (is.null(names(lv)) || !all(nzchar(names(lv)))) {

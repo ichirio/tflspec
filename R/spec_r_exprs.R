@@ -389,6 +389,17 @@ tfl_spec_r_exprs <- function(spec, study = NULL, resolved = FALSE) {
 
 # The texts of a field of R: one string, or each string of a list of them
 # (the program pastes them all)
+# The R texts of a `where`: a map of variable and value is its R conditions
+# (the walk stops at the map: a variable called `code` or `expr` in it is a
+# variable, its values are no R), a list holds maps and texts, any other as
+# .r_exprs_texts().  A map that cannot be read says so elsewhere (its own error).
+.r_where_texts <- function(v) {
+  is_map <- function(e) is.list(e) && !is.null(names(e)) && length(e) > 0L && !inherits(e, c("tfl_r", "tfl_unset", "tfl_empty"))
+  one <- function(e) if (is_map(e)) tryCatch(unname(.where_map_r(e)), error = function(err) character()) else .r_exprs_texts(e)
+  if (is.list(v) && is.null(names(v)) && !inherits(v, "tfl_r")) return(unlist(lapply(v, one), use.names = FALSE) %||% character())
+  one(v)
+}
+
 .r_exprs_texts <- function(v) {
   if (is.list(v) && !inherits(v, "tfl_r")) v <- unlist(v, use.names = FALSE)
   if (!is.character(v)) return(character())
@@ -419,7 +430,7 @@ tfl_spec_r_exprs <- function(spec, study = NULL, resolved = FALSE) {
       key <- as.character(unlist(s$name %||% i))[1L]
       for (f in intersect(names(s), c("where", "expr", "code", "args"))) {
         v <- s[[f]]
-        for (t in .r_exprs_texts(v)) {
+        for (t in if (identical(f, "where")) .r_where_texts(v) else .r_exprs_texts(v)) {
           lv[[length(lv) + 1L]] <- list(at = c("data", "steps", key, f), text = t,
                                         kinds = if (identical(f, "args")) "named" else "code",
                                         tagged = inherits(v, "tfl_r"))

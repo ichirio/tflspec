@@ -1202,7 +1202,10 @@
 #'   [tfl_setup_program()] takes it.
 #' @param series_dir The folders the template series are looked for in
 #'   (before tflspec's own).
-#' @param layout The study's folders ([tfl_study_layout()]).
+#' @param layout The study's folders ([tfl_study_layout()]).  A report's RTF goes
+#'   to the folder its `settings: output_path` names; the layout's `tfl` folder
+#'   is the one only when the study names none (the setting wins over the
+#'   layout).  The ARD files of the reports go to the layout's `ard` folder.
 #' @param date The date the banner says.
 #' @param generator What made the program, as its banner's `Generated` line
 #'   says it. `NULL`: `"tflspec"` and its version.
