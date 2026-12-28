@@ -348,7 +348,7 @@ test_that("SR1549 a series figure with PARAMCD on its x axis: the ticks under it
   withr::local_dir(d)
   st <- tfl_read_study_spec(".")
   writeLines(c("id: T-1", "kind: figure", "label: A figure", "template:", "  name: tflspec_v1/f_box",
-               "  from: ADLB", "  param: ALT", "  by: TRT01A", "  value: AVAL", "  x: PARAMCD",
+               "  population: SAF", "  from: ADLB", "  param: ALT", "  by: TRT01A", "  value: AVAL", "  x: PARAMCD",
                "  where: !r 'AVISIT == \"CYCLE 2 DAY 1\"'"), file.path("spec", "outputs", "T-1.yml"))
   o <- tfl_resolve_output(tfl_read_outputs(".")[["T-1"]], st)
   ard <- pt_quiet(tfl_build_ard(st, ".", output_id = "T-1", save = FALSE))
