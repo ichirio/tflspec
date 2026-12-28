@@ -3,8 +3,9 @@
 # ============================================================================
 #
 #  A row makes one data, under its `data_id` -- the object's name in the ARD
-#  program too: from a dataset or an analysis data above it, the subjects of
-#  a population (or of an analysis data above: `subjects_in`, the subjects a
+#  program too: from a dataset or another analysis data of the report (made
+#  first, whatever the order they are written in: .adata_order()), the subjects
+#  of a population (or of an analysis data: `subjects_in`, the subjects a
 #  report's own analysis set kept), the records a condition keeps, columns
 #  of the population's (or that data's) added by the subject key, columns
 #  derived (the code lists made factors of them too), the columns kept, and
@@ -13,7 +14,7 @@
 #  the data (several steps in one pipe; anything R does).  Or, when the
 #  columns cannot say it,
 #  `code`: R that makes the data itself (the program's objects in reach:
-#  the datasets, pop_<population>, the analysis data above), the other
+#  the datasets, pop_<population>, the other analysis data), the other
 #  columns but `from` left blank.  An analysis names one in `data` (instead of `dataset` /
 #  `population_id`) and may name one as its `denominator`.  The analysis
 #  data is a report's (`output_id`): its name means one thing in that
@@ -23,13 +24,14 @@
 # ============================================================================
 
 # the sheet, in shape (none: no rows)
-.adata_sheet <- function(x, blank_none = TRUE) {
+.adata_sheet <- function(x, blank_none = TRUE, ordered = TRUE) {
   d <- x$analysis_data
   if (is.null(d)) d <- data.frame()
   # (normalized once while the sheet is the same: every report's
   # fingerprint and check asks for it as a study opens)
   hit <- .adata_memo$sheet
-  if (!is.null(hit) && identical(hit$raw, d) && identical(hit$none, blank_none)) return(hit$out)
+  if (!is.null(hit) && identical(hit$raw, d) && identical(hit$none, blank_none) &&
+      identical(hit$ordered, ordered)) return(hit$out)
   out <- .normalize_ard_sheet(d, "analysis_data")
   # (a `where` list, YAML in its cell: the one condition, R/data_rows.R)
   if (nrow(out)) out$where <- .where_cells_joined(out$where)
@@ -40,10 +42,75 @@
       !paste(out$output_id, "none") %in% paste(out$output_id, out$data_id)
     out$subjects_in[none] <- NA_character_
   }
-  .adata_memo$sheet <- list(raw = d, none = blank_none, out = out)
+  if (ordered && nrow(out) > 1L) out <- out[.adata_order(out)$order, , drop = FALSE]
+  .adata_memo$sheet <- list(raw = d, none = blank_none, ordered = ordered, out = out)
   out
 }
 .adata_memo <- new.env(parent = emptyenv())
+
+# The order the data rows are made in: a row after those of its report it
+# reads (`from`, `subjects_in`, `join`, the names in its `code` and `then`),
+# the order as written otherwise.  `circle`: the reports whose rows read each
+# other in a circle, each with the rows' names (left in the order as written)
+.adata_order <- function(ad) {
+  circle <- list()
+  order <- seq_len(nrow(ad))
+  for (o in unique(stats::na.omit(ad$output_id))) {
+    rows <- which(ad$output_id == o)
+    ids <- ad$data_id[rows]
+    if (anyNA(ids) || anyDuplicated(ids)) next
+    reads <- lapply(rows, function(i) {
+      d <- ad[i, , drop = FALSE]
+      # (R of its own names itself, or an object it makes: not another row)
+      own <- c(d$data_id, .code_makes(c(d$code, d$then)))
+      match(intersect(c(d$from, d$subjects_in, .adata_joined(d, d$data_id),
+                        setdiff(.adata_code_reads(ad[rows, , drop = FALSE], d$data_id), own)), ids), ids)
+    })
+    done <- integer()
+    left <- seq_along(rows)
+    while (length(left)) {
+      k <- left[vapply(left, function(i) all(reads[[i]] %in% done), NA)][1L]
+      if (is.na(k)) break
+      done <- c(done, k)
+      left <- setdiff(left, k)
+    }
+    if (length(left)) {
+      # (the circle itself, not the rows that read one of it)
+      at <- left[1L]
+      while (!anyDuplicated(at)) at <- c(at, intersect(reads[[at[length(at)]]], left)[1L])
+      circle[[o]] <- ids[at[seq(match(at[length(at)], at), length(at))]]
+      next
+    }
+    if (is.unsorted(done)) order[rows] <- rows[done]
+  }
+  list(order = order, circle = circle)
+}
+
+# A report's data rows (its `data:` list) in that order
+.data_rows_ordered <- function(rows) {
+  if (length(rows) < 2L || !is.null(names(rows)) || !all(vapply(rows, is.list, NA))) return(rows)
+  cell <- function(r, k) {
+    v <- if (inherits(r[[k]], "tfl_unset")) NULL else as.character(unlist(r[[k]]))
+    if (length(v)) paste(v, collapse = "\n") else NA_character_
+  }
+  keys <- c(data_id = "id", from = "from", subjects_in = "subjects_in", join = "join", code = "code", then = "then")
+  ad <- as.data.frame(lapply(keys, function(k) vapply(rows, cell, "", k)))
+  ad$output_id <- "report"
+  rows[.adata_order(ad)$order]
+}
+
+# The names R text assigns (`x <- ...`, `x = ...`)
+.code_makes <- function(text) {
+  out <- character()
+  walk <- function(e) {
+    if (!is.call(e)) return()
+    if (length(e) == 3L && (identical(e[[1L]], as.name("<-")) || identical(e[[1L]], as.name("="))) && is.name(e[[2L]]))
+      out <<- c(out, as.character(e[[2L]]))
+    for (z in as.list(e)) if (!missing(z)) walk(z)
+  }
+  for (t in text[!is.na(text)]) for (e in tryCatch(as.list(parse(text = t, keep.source = FALSE)), error = function(e) list())) walk(e)
+  out
+}
 
 # The subjects of a records row with no `subjects_in` (spec 1-10-3-1
 # SR0237), on the sheet as written (.ard_spec_shaped(): before `none` is
@@ -62,7 +129,7 @@
   for (i in which(blank)) {
     rows <- which(out$output_id %in% out$output_id[i])
     above <- out$data_id[rows[rows < i]]
-    if (sid %in% above && !out$from[i] %in% above) out$subjects_in[i] <- sid
+    if (sid %in% above && !out$from[i] %in% out$data_id[rows]) out$subjects_in[i] <- sid
   }
   out
 }
@@ -170,6 +237,48 @@
     if (!is.na(ad$population_id[i])) return(subj)
   }
   subj
+}
+
+# Is the data row `id` one row a subject by how it is made: from the subjects'
+# dataset (a step of its own only changes columns, or the program checks one
+# row a group), or with a `distinct` whose columns the groups `by` tell apart?
+# Not known (its own R, records): FALSE.  (A `join` never gives a second row:
+# the program stops on one, .join_steps())
+.adata_one_row <- function(ad, id, subj, by = character()) {
+  ch <- .adata_chain(ad, id)
+  rows <- ad[match(ch, ad$data_id), , drop = FALSE]
+  if (!nrow(rows) || !all(is.na(rows$code %||% NA))) return(FALSE)
+  own <- vapply(ch, function(d) {
+    st <- .then_steps(ad$then[match(d, ad$data_id)] %||% NA)
+    .own_groups_step(ad[ad$data_id %in% d, , drop = FALSE], d) && !all(vapply(st, .only_mutate, NA)) &&
+      is.na(ad$population_id[match(d, ad$data_id)])
+  }, NA)
+  if (any(own)) return(FALSE)
+  if (toupper(rows$from[1L]) %in% .subject_data()) return(TRUE)
+  any(vapply(lapply(rows$distinct %||% NA, .split_bar), function(v)
+    length(v) > 0L && subj %in% v && all(v %in% c(subj, by)), NA))
+}
+
+# Is the data the item `r` reads one row a subject (.adata_one_row(); an item
+# with no data row: its dataset, or its analysis set's, is the subjects')?
+.item_one_row <- function(x, r, subj, by = character()) {
+  d <- .data_col(r)
+  if (!is.na(d)) return(.adata_one_row(x$analysis_data, d, subj, by))
+  ds <- .analysis_ds(x, r)
+  if (is.null(ds)) .pop_one_row(x, r$population_id) else toupper(ds) %in% .subject_data()
+}
+
+# Is the analysis set `pid` of the subjects' dataset (one row a subject)?
+.pop_one_row <- function(x, pid) {
+  toupper(x$populations$dataset[match(pid, x$populations$population_id)]) %in% .subject_data()
+}
+
+# The subjects of the data `id`, each once in each group of `by` (those it
+# has), as the program writes it
+.adata_distinct <- function(id, subj, by = character()) {
+  v <- unique(c(subj, by))
+  .cl("dplyr::distinct", list(id, if (length(v) == 1L) v else
+    sprintf("dplyr::pick(dplyr::any_of(%s))", .lay(.c_str(v), width = Inf))))
 }
 
 # The dataset a data is first made from
@@ -289,12 +398,21 @@
       "before tflspec 0.0.24.9055 is the study's: give its rows their report)"),
       tag(i)))
   }
+  circles <- .adata_order(ad)$circle
   for (o in unique(stats::na.omit(ad$output_id))) {
   rows <- which(ad$output_id == o)
   ad_o <- ad[rows, , drop = FALSE]
+  # rows that read each other: said once, with their names (nothing more is said
+  # of what they read)
+  round <- circles[[o]]
+  if (length(round)) {
+    add_d(rows[match(round[1L], ad_o$data_id)], "from", sprintf(paste(
+      "%s: the analysis data read each other in a circle (%s): make one of them",
+      "from something else"), o, paste(round, collapse = " reads ")))
+  }
   for (k in seq_along(rows)) {
     i <- rows[k]
-    above <- ad$data_id[rows[seq_len(k - 1L)]]
+    above <- if (length(round)) ad_o$data_id else ad$data_id[rows[seq_len(k - 1L)]]
     id <- ad$data_id[i]
     if (is.na(id)) {
       add_d(i, "data_id", sprintf("%s: `data_id` is blank", tag(i)))
@@ -311,16 +429,16 @@
         "%s: `data_id` is the name of another object of the ARD program (a dataset, pop_<population>, data, population, ard ...)",
         tag(i)))
     }
-    if (id %in% above) {
+    if (id %in% ad$data_id[rows[seq_len(k - 1L)]]) {
       add_d(i, "data_id", sprintf("%s: `data_id` repeated in the report", tag(i)))
     }
     from <- ad$from[i]
     if (is.na(from)) {
-      add_d(i, "from", sprintf("%s: `from` is blank (a dataset, or an analysis data above)", tag(i)))
+      add_d(i, "from", sprintf("%s: `from` is blank (a dataset, or an analysis data of the report)", tag(i)))
     } else if (!from %in% c(dss, above)) {
       near <- .near_name(from, c(dss, above))
       add_d(i, "from", sprintf(
-        "%s: `from` %s is neither a dataset of the study nor an analysis data above it in the report (datasets: %s).%s",
+        "%s: `from` %s is neither a dataset of the study nor an analysis data of the report (datasets: %s).%s",
         tag(i), from, paste(dss, collapse = ", "),
         if (!is.na(near)) sprintf(" Did you mean `%s`?", near) else ""))
     }
@@ -348,7 +466,7 @@
     if (!is.na(s)) {
       if (!s %in% above) {
         add_d(i, "subjects_in", sprintf(
-          "%s: `subjects_in` %s is not an analysis data above it in the report", tag(i), s))
+          "%s: `subjects_in` %s is not an analysis data of the report", tag(i), s))
       }
       if (!is.na(p)) {
         add_d(i, "subjects_in", sprintf(paste(
@@ -387,7 +505,7 @@
     if (length(.split_bar(ad$add[i])) && is.na(.adata_add_from(ad_o, id))) {
       add_d(i, "add", sprintf(paste(
         "%s: `add` takes columns from the population's data or the data of",
-        "`subjects_in`, and it has neither (here or above)"), tag(i)))
+        "`subjects_in`, and it has neither (here or in the data it is made from)"), tag(i)))
     }
     m <- .r_ard_problem(ad$where[i], "where")
     if (!is.null(m)) add_d(i, "where", sprintf("%s: `where` %s", tag(i), m))
@@ -399,7 +517,7 @@
         next
       }
       if (!j$data %in% above) {
-        add_d(i, "join", sprintf("%s: `join` %s is not an analysis data above it in the report", tag(i), j$data))
+        add_d(i, "join", sprintf("%s: `join` %s is not an analysis data of the report", tag(i), j$data))
       }
       if (length(twice <- intersect(names(j$vars), has))) {
         add_d(i, "join", sprintf("%s: `join` gives %s, which the row already has", tag(i), paste(twice, collapse = ", ")))

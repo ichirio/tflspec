@@ -332,7 +332,14 @@
 #' `denominator` says what the percentages are of: `population`, `row`,
 #' `column` or `cell`, another population, a dataset, an analysis data,
 #' an object, or numbers (`86`, or `c("Drug X" = 86, "Placebo" = 85)`, each
-#' named by a value of the one `by`); blank is the method's default.  A
+#' named by a value of the one `by`); blank is the method's default.  Both
+#' parts of a percentage are of what the analysis counts: where it counts
+#' subjects (`method: subjects`, the nested and the worst-level counts, the
+#' headings' N `BIGN`, any analysis of a data of one row a subject), `n` and
+#' `N` are the distinct subjects, by the study's subject key, of its data and
+#' of its denominator, however many rows a subject has there; any other
+#' counts records, over the denominator's records.  A `subjects` row that says
+#' no denominator, subjects or population has its own subjects as `N`.  A
 #' `custom` analysis takes neither (its code says it), and a method whose
 #' function has no such argument is refused.
 #'
@@ -444,7 +451,13 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
 # The sheets as tfl_ard_spec() reads them: the analysis data in shape (none,
 # written before it was added: empty), a column a definition does not have
 # yet (written before it was added) blank
-.ard_spec_shaped <- function(x) .ard_spec_defaults(.ard_spec_normal(x))
+.ard_spec_shaped <- function(x) {
+  # (the defaults by the order as written -- "above it" --, then the rows in
+  # the order they are made in, .adata_order())
+  x <- .ard_spec_defaults(.ard_spec_normal(x))
+  x$analysis_data <- .adata_sheet(x, blank_none = FALSE)
+  x
+}
 
 # The defaults a definition has when it is read: a records row with no
 # `subjects_in` keeps the subjects of the report's subject-level row adsl_sub,
@@ -467,7 +480,7 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
 # added: empty), a column a definition does not have yet blank
 .ard_spec_normal <- function(x) {
   x$analysis_data <- .none_left_out(x$analysis_data)
-  x$analysis_data <- .adata_sheet(x, blank_none = FALSE)
+  x$analysis_data <- .adata_sheet(x, blank_none = FALSE, ordered = FALSE)
   # (`by` "(none)": no columns, said so -- .by_needed_problems() reads it
   # before this)
   x$analyses <- .none_left_out(x$analyses)
@@ -1817,7 +1830,7 @@ tfl_ard_as_custom <- function(spec, output_id, analysis_id) {
   given <- c(.args_given(r$args), if (!is.na(r$strata)) "strata",
              if (!is.na(r$denominator)) "denominator")
   has <- function(arg) arg %in% given
-  den <- .den_code(r$denominator, x, pop, subj, population = "population", by = r$by)
+  den <- .den_code(r$denominator, x, pop, subj, population = "population", by = r$by, r = r)
   body <- .analysis_body(r, keys, subj, has, den)
   k <- .method_key(r$method, keys)
   fmt <- .analysis_fmt(r, keys, x, k)

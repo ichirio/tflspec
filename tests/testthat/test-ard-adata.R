@@ -114,7 +114,7 @@ test_that("the sheet and the analyses' data are checked", {
   d <- ad_rows(); d$data_id[3L] <- "adae_teae"
   bad(d, msg = "`data_id` repeated")
   d <- ad_rows(); d$from[2L] <- "adae_ser"
-  bad(d, msg = "neither a dataset of the study nor an analysis data above it")
+  bad(d, msg = "T1: the analysis data read each other in a circle (adae_teae reads adae_ser reads adae_teae)")
   d <- ad_rows(); d$population_id[2L] <- "ITT"
   bad(d, msg = "population ITT is not in `populations`")
   # (no adsl_sub's subjects either: none, SR0237)
@@ -202,7 +202,7 @@ test_that("a report's own subjects, the columns kept, factors of derived columns
   d <- ad; d$population_id[2L] <- "SAF"
   expect_error(ad_spec(d, an), "not both", fixed = TRUE)
   d <- ad; d$subjects_in[2L] <- "adae_old"
-  expect_error(ad_spec(d, an), "is not an analysis data above it", fixed = TRUE)
+  expect_error(ad_spec(d, an), "in a circle (adae_old reads adae_old)", fixed = TRUE)
   # ARS: the subjects' own condition has no place
   x$analyses$purpose <- "PRIMARY OUTCOME MEASURE"
   un <- tfl_ars_unmapped(tfl_ars(x))
@@ -295,7 +295,7 @@ test_that("a report's analysis data name only its own rows; a blank output_id is
               subjects_in = c(NA, "adsl_sub"), where = c(NA, "TRTEMFL == \"Y\""))
   an <- ad_df(output_id = "T2", analysis_id = "AE", method = "cards::ard_tabulate",
               data = "adae_teae", variables = "AEDECOD")
-  expect_error(ad_spec(ad, an), "`subjects_in` adsl_sub is not an analysis data above it in the report",
+  expect_error(ad_spec(ad, an), "`subjects_in` adsl_sub is not an analysis data of the report",
                fixed = TRUE)
   # an analysis reads another report's data
   ad2 <- ad_df(output_id = "T1", data_id = "adsl_sub", from = "ADSL", population_id = "SAF")
