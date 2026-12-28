@@ -127,7 +127,8 @@ test_that("SR1497, SR1506 the values there are are capped, the rest counted", {
                           "    - {id: TERM, label: One term, where: !r AEDECOD == \"X\"}"))
   f <- wv_findings(d)
   expect_identical(nrow(f), 1L)
-  expect_match(f$args[[1L]][4L], "and [0-9]+ more$")
+  expect_match(f$message, "The values there are (\"[^\"]+\", ){4}\"[^\"]+\" and others[.]")
+  expect_identical(lengths(regmatches(f$args[[1L]][4L], gregexpr("\"", f$args[[1L]][4L]))) / 2L, 5)
 })
 
 test_that("SR1497, SR1506 no warning: a value the data has, a value the report's or the study's code list has", {

@@ -92,3 +92,16 @@ test_that("a break in a check's own code is a note of its own, the other checks 
   expect_identical(n$output_id, "T-LB")
   expect_true(any(grepl("n counts records", p$message, fixed = TRUE)))
 })
+
+test_that("the check's sentences are a fixed template and its values: the row's text is the template filled", {
+  s <- .check_sentences
+  expect_true(all(nzchar(s)))
+  for (k in names(s)) expect_false(grepl("%d", s[[k]], fixed = TRUE), info = k)
+  row <- .check_say(s[["K40"]], c("r1", "t_x", "f(x)"), rule = "K40", output_id = "T1", part = "template",
+                    item = "data: r1: then", level = "warning")
+  expect_identical(row$message, sprintf(s[["K40"]], "r1", "t_x", "f(x)"))
+  f <- .check_run$fields[[.check_field_key(row)]]
+  expect_identical(f$template, s[["K40"]])
+  expect_identical(f$args, c("r1", "t_x", "f(x)"))
+  expect_null(f$sheet)
+})

@@ -56,9 +56,9 @@
     } else list(df)
     m <- .nsub_message(sets, g, subj)
     if (!is.null(m)) {
-      rows[[length(rows) + 1L]] <- .check_rows(
-        output_id = r$output_id, part = "ard", item = paste("analysis", r$analysis_id),
-        level = "warning", message = m)
+      rows[[length(rows) + 1L]] <- .check_say(
+        m$template, m$args, output_id = r$output_id, part = "ard", item = paste("analysis", r$analysis_id),
+        level = "warning")
     }
   }
   out <- do.call(rbind, rows)
@@ -177,7 +177,7 @@
   df
 }
 
-# The message of the groups where a subject has more than one record (the
+# The sentence (template and values) of the groups where a subject has more than one record (the
 # sets: one, or a summary's one for each variable), or NULL when none.  The
 # example: the group with the most records over its subjects, the first in
 # the groups' order (and the sets') on a tie
@@ -185,6 +185,7 @@
   hit <- 0L
   tot <- 0L
   ex <- NULL
+  grouped <- FALSE
   most <- 0L
   for (s in sets) {
     if (!nrow(s)) next
@@ -199,20 +200,19 @@
     b <- which.max(extra)
     if (length(b) && extra[[b]] > most) {
       most <- extra[[b]]
-      where <- if (length(g)) {
+      lab <- if (length(g)) {
         vals <- strsplit(names(nrec)[b], "\r", fixed = TRUE)[[1L]]
         length(vals) <- length(g)
-        paste0(paste(paste0(g, "=", vals), collapse = ", "), " has ")
-      } else "the analysis's rows have "
-      ex <- sprintf("%s%d records of %d subjects", where, nrec[[b]], nsub[[b]])
+        paste(paste0(g, "=", vals), collapse = ", ")
+      }
+      ex <- c(lab, nrec[[b]], nsub[[b]])
+      grouped <- length(g) > 0L
     }
   }
   if (!hit) return(NULL)
-  sprintf(paste0(
-    "n counts records, not subjects, in %d of %d group%s: e.g. %s (subject: %s; groups: %s). ",
-    "Check the subject variable, the group variables, the data row's where, and duplicates ",
-    "in the data."), hit, tot, if (tot == 1L) "" else "s", ex, subj,
-    if (length(g)) paste(g, collapse = ", ") else "none")
+  # (a sentence an app can translate: its template and its values)
+  list(template = .check_sentences[[if (grouped) "n_records_group" else "n_records_rows"]],
+       args = c(hit, tot, if (tot == 1L) "" else "s", ex, subj, if (length(g)) paste(g, collapse = ", ") else "none"))
 }
 
 # The study helpers a `then` may have that leave the records as they are, or stop;

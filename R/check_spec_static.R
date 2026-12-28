@@ -115,7 +115,8 @@
   # another of the same dataset with no set, so the numbers are of every subject)
   if (!is.na(op) && length(data_rows) && op %in% row_sets) {
     m <- .set_unread_text(o, ro, data_rows, op)
-    if (!is.null(m)) add(rule = "K41", part = "data", item = "data$population", level = "warning", message = m)
+    if (!is.null(m)) rows[[length(rows) + 1L]] <- .check_say(m$template, m$args, rule = "K41", output_id = id,
+                                                          part = "data", item = "data$population", level = "warning")
   }
   toc <- Filter(function(e) identical(e$id, id), study$toc$outputs %||% list())
   tp <- if (length(toc)) .na_scalar(unlist(toc[[1L]][["population"]])) else NA_character_
@@ -218,21 +219,21 @@
   if (!length(unread)) return(NULL)
   # (the set each read data counts: its own, or its subjects')
   eff <- vapply(read, function(r) .adata_pop(ad, r), "")
-  shown <- sprintf("%s (%s)", read, ifelse(is.na(eff), "none: all subjects", paste("set", eff)))
   sets <- unique(eff[!is.na(eff)])
-  counted <- if (length(sets)) sprintf("of the set %s", paste(sets, collapse = ", ")) else
-    "of every subject of the dataset"
   # (the data to change: the one made of the unread one's dataset with no set;
   # none or several: the data the analyses read)
   from <- vapply(rows, function(a) .na_scalar(unlist(a[["from"]])), "")
   names(from) <- ids
   same <- read[is.na(eff) & from[read] %in% from[unread[[1L]]]]
-  target <- if (length(same) == 1L) same else "the data the analyses read"
-  sprintf(paste0("the page names analysis set %s, but the data the report's analyses read carry none of it: ",
-                 "%s. The data with the set, %s, is read by nothing, so the numbers are %s, not of %s. ",
-                 "Write `population: %s` on %s and take %s away."),
-          op, paste(shown, collapse = ", "), paste(unread, collapse = ", "), counted, op, op, target,
-          paste(unread, collapse = ", "))
+  target <- if (length(same) == 1L) same else paste(read, collapse = ", ")
+  # (a sentence an app can translate: its template and its values; the two differ in what the numbers are of)
+  if (length(sets)) {
+    list(template = .check_sentences[["K41_set"]],
+         args = c(op, paste(read, collapse = ", "), paste(sets, collapse = ", "), op, target, paste(unread, collapse = ", ")))
+  } else {
+    list(template = .check_sentences[["K41_all"]],
+         args = c(op, paste(read, collapse = ", "), op, target, paste(unread, collapse = ", ")))
+  }
 }
 
 # Every text in a report's content and template arguments, with where it is

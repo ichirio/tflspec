@@ -221,7 +221,7 @@ tfl_check_key <- function(study, output_id = NULL, reports = NULL) {
     if (!is.na(id) && startsWith(msg, paste0(id, ": "))) msg <- substring(msg, nchar(id) + 3L)
     # (a row with its fields: its own place, the fixed sentence and its values)
     f <- .check_run$fields[[.check_field_key(p[i, ])]]
-    if (!is.null(f)) {
+    if (!is.null(f) && !is.null(f$sheet)) {
       where$sheet <- f$sheet
       where$row <- f$row
       where$field <- f$field

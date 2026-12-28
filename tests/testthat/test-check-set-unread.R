@@ -8,7 +8,7 @@ su_report <- function(rows, analyses, ...) {
               ard = list(analysis_data = rows, analyses = analyses), ...)
 }
 su_an <- function(data) list(id = "BIGN", method = "categorical", data = data, variables = list("TRT01A"))
-su_unread <- function(p) p[grepl("read by nothing", p$message, fixed = TRUE), , drop = FALSE]
+su_unread <- function(p) p[grepl("are not kept to it", p$message, fixed = TRUE), , drop = FALSE]
 
 test_that("SR1554 the set is carried by a data nothing reads: a warning naming the read data and the unread one", {
   o <- su_report(list(su_row("adsl_saf", "ADSL"), su_row("adsl_saf_1", "ADSL", "SAF")), list(su_an("adsl_saf")))
@@ -19,9 +19,11 @@ test_that("SR1554 the set is carried by a data nothing reads: a warning naming t
   expect_match(w$message, "the page names analysis set SAF", fixed = TRUE)
   expect_false(grepl("report T-U", w$message, fixed = TRUE))
   expect_match(w$message, "every subject of the dataset", fixed = TRUE)
-  expect_match(w$message, "adsl_saf (none: all subjects)", fixed = TRUE)
-  expect_match(w$message, "adsl_saf_1", fixed = TRUE)
-  expect_match(w$message, "Write `population: SAF` on adsl_saf and take adsl_saf_1 away", fixed = TRUE)
+  expect_match(w$message, "the analyses read (adsl_saf) are not kept to it", fixed = TRUE)
+  expect_match(w$message, "Write `population: SAF` on adsl_saf, or change the analyses' `data:` to adsl_saf_1.", fixed = TRUE)
+  expect_identical(w$rule, "K41")
+  # (the sentence an app translates: its template and its values)
+  expect_identical(.check_run$fields[[.check_field_key(w)]]$template, .check_sentences[["K41_all"]])
 })
 
 test_that("SR1554 a data read through another data (from, subjects_in, join) is read", {
@@ -64,7 +66,7 @@ test_that("SR1554 the numbers of a read data with another set are said as that s
   # (the page's set, the data map's, is SAF; adsl_saf_1 takes it and nothing reads it)
   w <- su_unread(.check_set_rows(o, "T-U", su_st))
   expect_identical(nrow(w), 1L)
-  expect_match(w$message, "of the set ENRL, not of SAF", fixed = TRUE)
+  expect_match(w$message, "the numbers are of the set ENRL.", fixed = TRUE)
   expect_false(grepl("every subject", w$message, fixed = TRUE))
   # (several read: adae first, with its subjects from the ADSL data; the one to change is the ADSL data with no set)
   o <- su_report(list(su_row("ae_all", "ADAE", subjects_in = "adsl_saf"), su_row("adsl_saf", "ADSL"),
@@ -72,10 +74,10 @@ test_that("SR1554 the numbers of a read data with another set are said as that s
                  list(su_an("ae_all"), su_an("adsl_saf")))
   w <- su_unread(.check_set_rows(o, "T-U", su_st))
   expect_identical(nrow(w), 1L)
-  expect_match(w$message, "Write `population: SAF` on adsl_saf and take adsl_saf_1 away", fixed = TRUE)
+  expect_match(w$message, "Write `population: SAF` on adsl_saf, or change", fixed = TRUE)
   # (two read of the dataset, none with a set: no one named)
   o <- su_report(list(su_row("a1", "ADSL"), su_row("a2", "ADSL"), su_row("adsl_saf_1", "ADSL", "SAF")),
                  list(su_an("a1"), su_an("a2")))
   w <- su_unread(.check_set_rows(o, "T-U", su_st))
-  expect_match(w$message, "on the data the analyses read and take adsl_saf_1 away", fixed = TRUE)
+  expect_match(w$message, "on a1, a2, or change the analyses' `data:` to adsl_saf_1", fixed = TRUE)
 })
