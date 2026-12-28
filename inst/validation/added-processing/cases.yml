@@ -749,7 +749,6 @@ cases:
     kv(c(paste("N", N$TRT01A), paste("risk", sub("TRT01A=", "", names(f$strata))), "surv"), c(N$n, f$n, sum(f$surv)))
   read: |
     km()
-  open: the ARD program calls survfit2() and does not attach ggsurvfit
 - id: F2-km-layer
   added: "data row, no subjects_in, and an added layer"
   report: |

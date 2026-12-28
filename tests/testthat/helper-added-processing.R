@@ -44,6 +44,8 @@ ap_programs <- function(d, cases) {
   st <- tfl_read_study_spec(d)
   # (the ARD definition as the planner has it: the sheets, as they are)
   ard <- tfl_sheets_from_yaml(d, templates = "expand")$ard
+  # (the figures named, as the planner names them: a model only the figure reads is not in its ARD program)
+  ard$figures <- names(cases)[vapply(names(cases), ap_kind, "") == "figure"]
   for (f in c("programs/tfl", "programs/ard", "output/tfl", "output/ard/report")) {
     dir.create(file.path(d, f), recursive = TRUE, showWarnings = FALSE)
   }
