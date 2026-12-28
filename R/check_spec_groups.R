@@ -65,7 +65,7 @@
     if (is.na(ds)) next
     df <- get_df(ds)
     if (!is.data.frame(df) || !v %in% names(df)) next
-    df <- .n_keep(df, .n_rows_where(x, ad, ao[i, ], ds))
+    df <- .n_keep(df, .n_rows_where(x, ad, ao[i, ], ds), id = ao$output_id[i], at = paste("analysis", ao$analysis_id[i]))
     if (!is.null(df)) df <- .n_keep_subjects(df, .n_subject_sets(x, ad, ao[i, ], ds), subj, get_df)
     if (is.null(df)) next
     have <- c(have, as.character(df[[v]]))

@@ -84,6 +84,29 @@ test_that("the data check names a partner that is not one to one, for a variable
   expect_identical(sum(ck$item == "data ADVS PARAM"), 0L)
 })
 
+test_that("the data check is quiet for one value with no number, and says it for two values with a missing number", {
+  skip_if_not_installed("haven")
+  d <- withr::local_tempdir()
+  bds_study(d)
+  vs <- tflspec:::.ai_chr(bds_advs())
+  f <- file.path(d, "spec", "outputs", "T-1.yml")
+  writeLines(op_bv(), f)
+  one <- vs
+  one$AVISIT <- "OVERALL"
+  one$AVISITN <- NA_real_
+  haven::write_xpt(one, file.path(d, "adam", "advs.xpt"))
+  ck <- suppressMessages(suppressWarnings(tfl_check_spec(d)))
+  expect_identical(sum(ck$item == "data ADVS AVISIT"), 0L)
+  two <- vs
+  two$AVISIT <- ifelse(seq_len(nrow(two)) %% 2L == 0L, "OVERALL", "LAST")
+  two$AVISITN <- ifelse(two$AVISIT == "OVERALL", NA_real_, 1)
+  haven::write_xpt(two, file.path(d, "adam", "advs.xpt"))
+  ck <- suppressMessages(suppressWarnings(tfl_check_spec(d)))
+  row <- ck[ck$item == "data ADVS AVISIT", , drop = FALSE]
+  expect_identical(nrow(row), 1L)
+  expect_match(row$message, "a value has no number", fixed = TRUE)
+})
+
 # a report of its own: ADVS made by `then` (a relabelled visit), shown by it and by AVISIT
 op_then <- function(then = TRUE, arrange = FALSE) {
   c("spec_version: 3", "id: T-9", "kind: table", "label: SYSBP by visit label",
