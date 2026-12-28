@@ -203,3 +203,45 @@ test_that("two asks for the same inner form give the same warnings twice", {
   expect_identical(w2, w1)
   .ard_inner_memo$kept <- list()
 })
+
+test_that("SR0237 the study handed over as objects: a records row keeps the set's subjects by every door", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  d <- asd_study(c("  - {id: adsl_sub, from: ADSL, population: SAF, where: !r SEX == 'F'}", "  - {id: adtte_sub, from: ADTTE}"))
+  f <- file.path(d, "spec", "outputs", "F-1.yml")
+  writeLines(c(readLines(f), "analysis:", "  - {id: A1, data: adtte_sub, method: summary, variables: AVAL}"), f)
+  st <- tfl_read_study_spec(d)
+  outs <- tfl_read_outputs(d)
+  obj <- list(study = st, outputs = outs)
+  # (the sheets as they stand, no default put in: what a view of the objects holds)
+  u <- unclass(.ard_spec_of_study(st)$spec)
+  u$analysis_data$subjects_in[u$analysis_data$data_id == "adtte_sub"] <- NA_character_
+  figure <- function(ard) .rp_fig_subjects(list(report = list(id = "F-1", output = list(data = list(population = "SAF"))),
+                                                shared = list(ard = ard)), data = "adtte_sub")$code
+  doors <- list(
+    ard_code = tfl_ard_code(obj, output_id = "F-1", part = "data"),
+    ard_program = tfl_ard_program(obj, "F-1", date = as.Date("2026-01-01")),
+    report_program = tfl_report_program(list(id = "F-1", type = "figure", program = "F-1.R", output = outs[["F-1"]], datasets = c("ADSL", "ADTTE"), adata = list(ids = "adtte_sub"),
+                                             steps = list(data = NA_character_,
+                                                          content = "content <- ggplot2::ggplot(adtte_sub, ggplot2::aes(AVAL))")),
+                                        st, shared = list(ard = obj), date = as.Date("2026-01-01")),
+    figure_objects = figure(obj),
+    figure_sheets = figure(u))
+  kept <- vapply(doors, function(x) any(grepl("inner_join(", x, fixed = TRUE)), NA)
+  expect_identical(names(kept)[!kept], character())
+  expect_identical(tfl_ard_spec_hash(obj, "F-1", dir = d), tfl_ard_spec_hash(st, "F-1"))
+  # (the count: the records of the set's subjects, not of everybody -- the
+  # figure's lines, run on the data)
+  adam <- tfl_example_adam()
+  e <- new.env()
+  eval(parse(text = tfl_helpers_code()), e)
+  e$adsl <- adam$ADSL
+  e$adtte <- adam$ADTTE
+  e$study <- list(adam = list(adsl = adam$ADSL, adtte = adam$ADTTE))
+  suppressPackageStartupMessages(library(dplyr))
+  withr::local_dir(d)
+  eval(parse(text = doors$figure_sheets), e)
+  of_set <- sum(adam$ADTTE$USUBJID %in% adam$ADSL$USUBJID[adam$ADSL$SAFFL %in% "Y" & adam$ADSL$SEX %in% "F"])
+  expect_lt(of_set, nrow(adam$ADTTE))
+  expect_identical(nrow(e$adtte_sub), of_set)
+})

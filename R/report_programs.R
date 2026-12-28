@@ -454,7 +454,9 @@
   stop_line <- function(msg) list(code = sprintf("stop(%s)", q(msg)),
                                   subjects = NULL)
   if (is.null(ctx$shared$ard)) return(stop_line(.fig_subjects_no_ard(id, pop)))
-  x <- .rp_value(ctx$shared$ard)
+  # (through the door here too: an app's Code panel asks for these lines
+  # itself, with the study and its reports or with sheets as they stand)
+  x <- .ard_given(.rp_value(ctx$shared$ard), id, "tfl_report_program")$spec
   # (written as tfl_ard_code(part = "data") writes it: for its setup, which
   # attaches cards and dplyr)
   user <- .attached()
