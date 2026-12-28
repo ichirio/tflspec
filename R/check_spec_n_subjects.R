@@ -48,9 +48,9 @@
     # denominator is one of records)
     m <- .nsub_unknown(x, r, subj)
     if (!is.null(m)) {
-      rows[[length(rows) + 1L]] <- .check_rows(
-        output_id = r$output_id, part = "ard", item = paste("analysis", r$analysis_id),
-        level = "warning", message = m)
+      rows[[length(rows) + 1L]] <- .check_say(
+        .check_sentences[["n_own_rows"]], m, output_id = r$output_id, part = "ard",
+        item = paste("analysis", r$analysis_id), level = "warning")
       next
     }
     df <- tryCatch(.nsub_rows(x, r, subj, get_df), error = function(e) NULL)
@@ -70,21 +70,18 @@
       # (records over subjects: the number stays as asked, and is said)
       ad <- .adata_of(.adata_sheet(x), r$output_id)
       den <- r$denominator %||% NA
-      if (den %in% ad$data_id && .adata_one_row(ad, den, subj, g)) {
-        m <- paste0(m, sprintf(paste0(" Its denominator, %s, has one row a subject: the percentage is of records ",
-                                      "over subjects (`method: subjects` counts the subjects)."), den))
-      }
-      rows[[length(rows) + 1L]] <- .check_rows(
-        output_id = r$output_id, part = "ard", item = paste("analysis", r$analysis_id),
-        level = "warning", message = m)
+      over <- den %in% ad$data_id && .adata_one_row(ad, den, subj, g)
+      rows[[length(rows) + 1L]] <- .check_say(
+        .check_sentences[[paste0(m$sentence, if (over) "_over")]], c(m$args, if (over) den),
+        output_id = r$output_id, part = "ard", item = paste("analysis", r$analysis_id), level = "warning")
     }
   }
   out <- do.call(rbind, rows)
   out[!duplicated(out), , drop = FALSE]
 }
 
-# What is said of an analysis on a row made by its own R (`code:`) over a denominator
-# that is not one row a subject; NULL for any other
+# The data row and the denominator of an analysis on a row made by its own R (`code:`) over
+# a denominator that is not one row a subject (the sentence's values); NULL for any other
 .nsub_unknown <- function(x, r, subj) {
   ad <- .adata_of(.adata_sheet(x), r$output_id)
   d <- .data_col(r)
@@ -92,8 +89,7 @@
   if (is.na(d) || !den %in% ad$data_id || identical(d, den)) return(NULL)
   code <- ad$code[match(.adata_chain(ad, d), ad$data_id)] %||% NA
   if (all(is.na(code)) || .adata_one_row(ad, den, subj, c(.split_bar(r$by), .split_bar(r$strata %||% NA)))) return(NULL)
-  sprintf(paste0("the rows of %s are made by its own R and are counted as records, over the records of its denominator, %s. ",
-                 "To count subjects on both sides write `method: subjects`."), d, den)
+  c(d, den)
 }
 
 # An analysis's group variables: the groups of its ards (their `by`) and its
@@ -138,7 +134,7 @@
   p <- if (!is.na(d)) .adata_pop(ad, d) else r$population_id %||% NA
   k <- match(p, x$populations$population_id)
   if (!is.null(df) && !is.na(k) && identical(toupper(x$populations$dataset[k]), toupper(ds))) {
-    df <- .nsub_derive(.n_keep(df, stats::na.omit(x$populations$where[k])),
+    df <- .nsub_derive(.n_keep(df, stats::na.omit(x$populations$where[k]), id = r$output_id %||% NA_character_, at = "population"),
                        x$populations$derive[k] %||% NA)
   }
   cell <- function(row, key) {
@@ -155,7 +151,7 @@
     if (length(cell(row, "code")) || is.null(th)) return(NULL)
     df <- .nsub_add(df, x, ad, id, unlist(lapply(cell(row, "add"), .split_bar)), subj, get_df)
     if (is.null(df)) return(NULL)
-    df <- .nsub_derive(.n_keep(df, cell(row, "where")), cell(row, "derive"))
+    df <- .nsub_derive(.n_keep(df, cell(row, "where"), id = r$output_id %||% NA_character_, at = "analysis data"), cell(row, "derive"))
     if (is.null(df)) return(NULL)
     # (`distinct` before `arrange`, tflspec#1383 F: the first row of the
     # data's own order; the order does not change who is counted)
@@ -171,7 +167,7 @@
     }
   }
   if (is.null(df)) return(NULL)
-  .nsub_derive(.n_keep(df, cell(r, "where")), cell(r, "derive"))
+  .nsub_derive(.n_keep(df, cell(r, "where"), id = r$output_id %||% NA_character_, at = paste("analysis", r$analysis_id %||% "")), cell(r, "derive"))
 }
 
 # `df` with the columns a row's `add` takes from the subjects (the data its
@@ -208,14 +204,15 @@
   df
 }
 
-# The message of the groups where a subject has more than one record (the
-# sets: one, or a summary's one for each variable), or NULL when none.  The
-# example: the group with the most records over its subjects, the first in
-# the groups' order (and the sets') on a tie
+# The sentence (its name in .check_sentences, and its values) of the groups where a
+# subject has more than one record (the sets: one, or a summary's one for each
+# variable), or NULL when none.  The example: the group with the most records over
+# its subjects, the first in the groups' order (and the sets') on a tie
 .nsub_message <- function(sets, g, subj) {
   hit <- 0L
   tot <- 0L
   ex <- NULL
+  grouped <- FALSE
   most <- 0L
   for (s in sets) {
     if (!nrow(s)) next
@@ -230,20 +227,19 @@
     b <- which.max(extra)
     if (length(b) && extra[[b]] > most) {
       most <- extra[[b]]
-      where <- if (length(g)) {
+      lab <- if (length(g)) {
         vals <- strsplit(names(nrec)[b], "\r", fixed = TRUE)[[1L]]
         length(vals) <- length(g)
-        paste0(paste(paste0(g, "=", vals), collapse = ", "), " has ")
-      } else "the analysis's rows have "
-      ex <- sprintf("%s%d records of %d subjects", where, nrec[[b]], nsub[[b]])
+        paste(paste0(g, "=", vals), collapse = ", ")
+      }
+      ex <- c(lab, nrec[[b]], nsub[[b]])
+      grouped <- length(g) > 0L
     }
   }
   if (!hit) return(NULL)
-  sprintf(paste0(
-    "n counts records, not subjects, in %d of %d group%s: e.g. %s (subject: %s; groups: %s). ",
-    "Check the subject variable, the group variables, the data row's where, and duplicates ",
-    "in the data."), hit, tot, if (tot == 1L) "" else "s", ex, subj,
-    if (length(g)) paste(g, collapse = ", ") else "none")
+  # (a sentence an app can translate: its name and its values)
+  list(sentence = if (grouped) "n_records_group" else "n_records_rows",
+       args = c(hit, tot, if (tot == 1L) "" else "s", ex, subj, if (length(g)) paste(g, collapse = ", ") else "none"))
 }
 
 # The study helpers a `then` may have that leave the records as they are, or stop;
