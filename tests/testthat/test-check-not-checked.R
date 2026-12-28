@@ -97,6 +97,9 @@ test_that("the check's sentences are a fixed template and its values: the row's 
   s <- .check_sentences
   expect_true(all(nzchar(s)))
   for (k in names(s)) expect_false(grepl("%d", s[[k]], fixed = TRUE), info = k)
+  expect_false(anyDuplicated(names(s)) > 0L)
+  # (a group with no record: one for each ending, and one more naming the value)
+  expect_length(grep("^group_gone_", names(s)), 2L * length(unique(.group_gone_templates)))
   row <- .check_say(s[["K40"]], c("r1", "t_x", "f(x)"), rule = "K40", output_id = "T1", part = "template",
                     item = "data: r1: then", level = "warning")
   expect_identical(row$message, sprintf(s[["K40"]], "r1", "t_x", "f(x)"))

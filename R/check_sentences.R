@@ -13,6 +13,17 @@
 # another order with `%2$s`.
 
 .check_sentences <- c(
+  reads_all = paste0("data row `%s` (%s) reads every subject of the dataset: it has no `subjects_in`, ",
+                     "and only a subjects row named `adsl_sub` is kept to by default; the report's set ",
+                     "stands on `%s`. Write `subjects_in: %s` to keep to the set, or ",
+                     "`subjects_in: none` if every subject is meant."),
+  no_set_listing = paste0("the listing reads subjects' records and has no analysis set: write `population:` on its ",
+                          "data or its analysis data rows (a population of spec/data.yml)"),
+  no_set_figure = paste0("the figure reads subjects' records and has no analysis set: write `population:` on its ",
+                         "data or its analysis data rows (a population of spec/data.yml)"),
+  toc_only = paste0("the TOC says analysis set %s and the report's data names none: the report reads all subjects, and ",
+                    "the sheets do not keep the TOC's line; write `population: %s` on its data (a table's: on its ",
+                    "subjects row, tfl_set_report_set()), or remove it from the TOC"),
   K40 = paste0("the report's `then:` of the data row `%s` has the step of the template %s, `%s`, written out: ",
                "it runs twice (the program is made as written). Take it out of the report's `then:`, ",
                "or leave it if it is meant twice."),

@@ -59,9 +59,9 @@
     any(vapply(.data_rows(o), function(a) !is.null(a[["from"]]), logical(1)))
   row_sets <- unlist(lapply(.data_rows(o), function(a) a[["population"]]))
   if (reads && is.na(.report_set(o)) && !length(stats::na.omit(row_sets))) {
-    add(part = "data", item = "data$population", level = "warning", message = paste0(
-      "the ", o$kind, " reads subjects' records and has no analysis set: write `population:` on its ",
-      "data or its analysis data rows (a population of spec/data.yml)"))
+    rows[[length(rows) + 1L]] <- .check_say(
+      .check_sentences[[paste0("no_set_", o$kind)]], character(), output_id = id,
+      part = "data", item = "data$population", level = "warning")
   }
   do.call(rbind, rows)
 }
@@ -129,11 +129,9 @@
   # a TOC line of a report whose data names no set (.planner_set(), any
   # kind): the sheets keep the data as it is, not the TOC's line
   if (!is.na(tp) && is.na(op) && is.na(.planner_set(o, tp, tryCatch(.tpl_spec_of(o), error = function(e) NULL)))) {
-    add(part = "data", item = "toc$population", level = "warning", message = sprintf(paste0(
-      "the TOC says analysis set %s and the report's data names none: the report reads all subjects, and ",
-      "the sheets do not keep the TOC's line; write `population: %s` on its data (a table's: on its ",
-      "subjects row, tfl_set_report_set()), or remove it from the TOC"),
-      tp, tp))
+    rows[[length(rows) + 1L]] <- .check_say(
+      .check_sentences[["toc_only"]], c(tp, tp), output_id = id,
+      part = "data", item = "toc$population", level = "warning")
   }
   do.call(rbind, rows)
 }
