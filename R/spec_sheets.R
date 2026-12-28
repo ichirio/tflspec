@@ -298,26 +298,12 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
     }
     add(band, r)
   }
-  # a configuration band's lines by their sheet number
-  band_lines <- function(page, band) {
-    cb <- .page_config_band(page[[band]], band, "the page configuration") %||% list()
-    nums <- .cfg_numbers(cb)
-    out <- list()
-    for (blk in .page_blocks) for (k in names(cb[[blk]])) out[[nums[[blk]][[k]] %||% k]] <- cb[[blk]][[k]]
-    out
-  }
-  # a band's rows: `m` the lines as written (a configuration's blocks, or a
-  # report's body lines and `first` / `last` overrides); `nums` the sheets'
+  # a band's rows: `m` the lines as written (a report's body lines and
+  # `first` / `last` overrides); `nums` the sheets'
   # numbers of the configuration's lines (.cfg_numbers(): `first` from 1,
   # `last` ending at 99; the import reads such a number as an override)
-  band_rows <- function(band, m, id, nums, config) {
+  band_rows <- function(band, m, id, nums) {
     add_line <- function(line, cells) add_band_line(band, id, line, cells)
-    if (config) {
-      for (blk in .page_blocks) {
-        for (k in names(m[[blk]])) add_line(nums[[blk]][[k]] %||% k, m[[blk]][[k]])
-      }
-      return(invisible())
-    }
     ob <- .page_own_band(m)
     # (an override says the configuration line's number)
     for (blk in .page_blocks) {
@@ -354,41 +340,23 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
   }
   # a page: its bands (rows by line), tokens, and the rtfreporter arguments
   # as the page and report columns; `cfg` the configuration's page a report's
-  # lines are numbered against (NULL for the configuration's own rows)
-  page_rows <- function(page, id, cfg = NULL, config = is.null(cfg), base = NULL) {
+  # lines are numbered against
+  page_rows <- function(page, id, cfg) {
     for (band in .page_bands) {
       m <- page[[band]]
-      if (!is.null(base)) {
-        # a `@name` configuration lies over the default rows, as a pattern's rows
-        # do: its rows are what differs; a default line it lacks is (none)
-        xl <- band_lines(page, band)
-        bl <- base$lines[[band]]
-        for (n in names(xl)) if (!identical(bl[[n]], xl[[n]])) add_band_line(band, id, n, xl[[n]])
-        for (n in setdiff(names(bl), names(xl))) add_band_line(band, id, n, tfl_unset())
-        next
-      }
       if (inherits(m, "tfl_unset") || is.null(m)) next
-      cb <- .page_config_band(if (config) m else cfg[[band]], band, "the page configuration")
+      cb <- .page_config_band(cfg[[band]], band, "the page configuration")
       nums <- .cfg_numbers(cb)
-      band_rows(band, m, id, nums, config)
+      band_rows(band, m, id, nums)
     }
     for (nm in names(page$tokens)) add("tokens", list(output_id = id, name = nm, value = cell(page$tokens[[nm]])))
     pr <- .page_columns(page)
-    if (!is.null(base)) {
-      for (sh in names(pr)) pr[[sh]] <- pr[[sh]][!vapply(names(pr[[sh]]), function(k) identical(pr[[sh]][[k]], base$pr[[sh]][[k]]), NA)]
-    }
     for (sh in c("page", "report")) if (length(pr[[sh]])) add(sh, c(list(output_id = id), pr[[sh]]))
     for (k in setdiff(names(page), .page_known)) note(id, paste0("page.", k), "no sheet for it")
   }
-  # the study's default page (.study_default_page(): its copied series'
-  # `standard` style) is not written as rows (the sheets hold reports only,
-  # #1078): it numbers the lines a report's rows are written against
-  dpage <- .study_default_page(s)
   # (the study's own tokens are rows with a blank output_id, study.yml's `tokens:`)
   dtk <- .study_tokens(s, fields = FALSE)
   for (nm in names(dtk)) add("tokens", list(output_id = NA_character_, name = nm, value = cell(dtk[[nm]])))
-  base <- list(lines = stats::setNames(lapply(.page_bands, function(b) band_lines(dpage, b)), .page_bands),
-               pr = .page_columns(dpage))
 
   # -- the ARD's study-wide sheets ----------------------------------------------
   ard <- list()
