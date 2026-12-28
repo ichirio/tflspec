@@ -20,7 +20,7 @@ test_that("SR0927 SR0928 SR0931 SR0932 t_dm_baseline is t_summary with only by, 
   y <- yaml::read_yaml(f, handlers = list(r = function(x) paste0("!r ", x)))
   # (a report template: a name, a label, its parent and defaults; no
   # processing, no page -- no title, no report number)
-  expect_setequal(names(y), c("name", "label", "extends", "params"))
+  expect_setequal(names(y), c("spec_version", "name", "label", "extends", "params"))
   expect_identical(y$extends, "t_summary")
   expect_setequal(names(y$params), c("from", "population", "by", "value_labels", "missing_row"))
   # (the source dataset, written at the parent's default, SR1286)

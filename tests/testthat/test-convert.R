@@ -133,7 +133,9 @@ test_that("a study's sheets convert to the YAML files, the rest is listed", {
   expect_identical(t1$page$header$first[["1"]]$left, "Acme")
   expect_identical(t1$page$header$first[["2"]]$left, "Protocol: {STUDY_ID}")
   expect_identical(t1$page$footer[["1"]]$left, "SD = Standard Deviation.")
-  expect_identical(t1$page$footer$last[["1"]]$left, "{PROGRAM}")
+  # (the style's last footer has two lines now, the program line and the book page's slot; the
+  # row on line 99 is the last of them: the slot's line becomes the report's own)
+  expect_identical(t1$page$footer$last[[length(t1$page$footer$last)]]$left, "{PROGRAM}")
   expect_identical(t1$tokens$OUTPUT_TITLE, "Demographics")
   expect_identical(tfl_resolve_output(t1, s)$tokens$OUTPUT_TITLE, "Demographics")
   # the listing: its data, its columns as items, its spec and pages
