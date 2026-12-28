@@ -316,4 +316,74 @@ test_that("SR1546 a numeric variable with a list of its name is left alone", {
   expect_identical(scl_levels(d, "TRT01A"), c("1", "2"))
   r <- suppressWarnings(suppressMessages(tfl_check_spec(d, adam = TRUE)))
   expect_false(any(r$item %in% "codelists" & r$part %in% "content"))
+  # (nor are its labels put on the codes)
+  old <- setwd(d)
+  on.exit(setwd(old), add = TRUE, after = FALSE)
+  f <- suppressWarnings(suppressMessages(tfl_run_output("T-1", dir = d)))
+  rtf <- paste(readLines(f, warn = FALSE, encoding = "UTF-8"), collapse = "\n")
+  expect_false(grepl("Two|One", rtf))
+})
+
+test_that("only the report that reads the variable is outdated when the study's list changes (SR1546)", {
+  lists <- function(a, b) c("  RACE:", sprintf("    - {value: %s, label: %s}", c(a, b), c(a, b)))
+  made <- function(l) {
+    d <- scl_study(lists = l)
+    scl_table(d)
+    writeLines(c(
+      "spec_version: 3", "id: T-2", "kind: table", "label: Sex by arm",
+      "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}",
+      "data:", "  - {id: adsl_sub, from: ADSL, population: SAF}",
+      "analysis:",
+      "  - {id: BIGN, method: cards::ard_tabulate, data: adsl_sub, variables: [TRT01A]}",
+      "  - {id: CAT, method: cards::ard_tabulate, data: adsl_sub, by: [TRT01A], variables: [SEX]}",
+      "content:",
+      "  - table_plan: {cols: TRT01A, rows: {group: variable}}",
+      "  - plan_cells: {categorical: '{n}'}"), file.path(d, "spec", "outputs", "T-2.yml"))
+    writeLines(c("outputs:", "  - {id: T-1, kind: table, label: A}", "  - {id: T-2, kind: table, label: B}"),
+               file.path(d, "spec", "toc.yml"))
+    d
+  }
+  d <- made(lists("WHITE", "ASIAN"))
+  d2 <- made(lists("ASIAN", "WHITE"))
+  on.exit(unlink(dirname(c(d, d2)), recursive = TRUE))
+  expect_false(identical(scl_hash(d2, "T-1"), scl_hash(d, "T-1")))
+  expect_identical(scl_hash(d2, "T-2"), scl_hash(d, "T-2"))
+})
+
+test_that("a by-visit table: a listed item or visit with no record is no page and no row, a listed arm with none its column (SR1548)", {
+  bds_skip()
+  d <- tempfile("sclbv")
+  on.exit(unlink(d, recursive = TRUE))
+  suppressMessages(bds_study(d))
+  cl <- function(v, value, label) c(paste0("  ", v, ":"), sprintf("    - {value: %s, label: %s}", value, label))
+  writeLines(c("codelists:",
+               cl("TRT01A", c("Control", "Placebo", "Drug X"), c("Study Comparator", "Study Placebo", "Study Active")),
+               cl("PARAMCD", c("WEIGHT", "PULSE", "SYSBP"), c("Study Weight", "Study Pulse", "Study Pressure")),
+               cl("AVISIT", c("BASELINE", "CYCLE 9 DAY 1", "CYCLE 2 DAY 1", "CYCLE 3 DAY 1"),
+                  c("Study Baseline", "Study Never", "Study Second", "Study Third"))),
+             file.path(d, "spec", "defaults.yml"))
+  writeLines(c("outputs:", "  - {id: T-1, kind: table, label: By visit}"), file.path(d, "spec", "toc.yml"))
+  old <- setwd(d)
+  on.exit(setwd(old), add = TRUE, after = FALSE)
+  r <- suppressWarnings(bds_run(d, "T-1", c(
+    "spec_version: 3", "id: T-1", "kind: table", "label: By visit", "template:", "  name: tflspec_v1/t_by_visit",
+    "  population: SAF", "  from: ADVS", "  param: [SYSBP, WEIGHT]", "  by: [TRT01A]")))
+  rtf <- paste(readLines(r$rtf, warn = FALSE, encoding = "UTF-8"), collapse = "\n")
+  at <- function(x) regexpr(x, rtf, fixed = TRUE)[[1L]]
+  expect_false(grepl("Study Pulse|PULSE|Study Never|CYCLE 9 DAY 1", rtf))
+  expect_gt(at("Study Weight"), 0)
+  expect_lt(at("Study Weight"), at("Study Pressure"))
+  expect_gt(at("Study Placebo"), 0)
+  expect_match(rtf, "(N=0)", fixed = TRUE)
+  expect_gt(at("Study Baseline"), 0)
+  expect_lt(at("Study Baseline"), at("Study Second"))
+})
+
+test_that("tfl_check_spec(adam =): a listing is checked on the rows it shows, not the whole dataset (SR1547)", {
+  d <- scl_study(lists = c("  RACE:", "    - {value: WHITE, label: Study White}"))
+  on.exit(unlink(dirname(d), recursive = TRUE))
+  scl_listing(d)
+  cat("  subject_where: !r RACE == \"WHITE\"\n", file = file.path(d, "spec", "outputs", "T-1.yml"), append = TRUE)
+  r <- suppressWarnings(suppressMessages(tfl_check_spec(d, adam = TRUE)))
+  expect_false(any(r$item %in% "codelists" & r$part %in% "content"))
 })
