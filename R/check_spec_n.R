@@ -99,14 +99,29 @@
 }
 
 # The rows of `df` the conditions keep (one value: all rows or none); NULL
-# when one cannot be run here (a derived column, a package's function): the
-# rows are not known, nothing is said of them
-.n_keep <- function(df, where) {
+# when one cannot be run here (a derived column, a function of the study's
+# own): the rows are not known, so the checks that need them do not run, and
+# the report's not-checked row says so (R/check_spec_not_checked.R; `id` and
+# `at` say which report and analysis)
+.n_keep <- function(df, where, id = NA_character_, at = "") {
   for (w in where) {
     e <- tryCatch(parse(text = w, keep.source = FALSE)[[1L]], error = function(err) NULL)
-    k <- if (!is.null(e)) tryCatch(eval(e, df, baseenv()), error = function(err) NULL)
+    why <- NULL
+    # (as the report's program runs it: dplyr's functions are there)
+    k <- if (!is.null(e)) tryCatch(eval(e, df, .nc_env()), error = function(err) {
+      why <<- gsub("\\s+", " ", conditionMessage(err))
+      NULL
+    })
     if (is.logical(k) && length(k) == 1L) k <- rep(k, nrow(df))
-    if (!is.logical(k) || length(k) != nrow(df)) return(NULL)
+    if (!is.logical(k) || length(k) != nrow(df)) {
+      # (a condition that does not read is the other checks' row; one that
+      # reads and cannot be run here is said in the report's not-checked row)
+      if (!is.null(why)) {
+        .nc_add("condition", id, what = if (nzchar(at)) paste0(at, ":") else "",
+                why = sprintf("`%s` could not be run (%s)", w, why))
+      }
+      return(NULL)
+    }
     df <- df[!is.na(k) & k, , drop = FALSE]
   }
   df
