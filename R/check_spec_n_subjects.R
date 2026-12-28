@@ -107,7 +107,7 @@
   p <- if (!is.na(d)) .adata_pop(ad, d) else r$population_id %||% NA
   k <- match(p, x$populations$population_id)
   if (!is.null(df) && !is.na(k) && identical(toupper(x$populations$dataset[k]), toupper(ds))) {
-    df <- .nsub_derive(.n_keep(df, stats::na.omit(x$populations$where[k])),
+    df <- .nsub_derive(.n_keep(df, stats::na.omit(x$populations$where[k]), id = r$output_id %||% NA_character_, at = "population"),
                        x$populations$derive[k] %||% NA)
   }
   cell <- function(row, key) {
@@ -124,7 +124,7 @@
     if (length(cell(row, "code")) || is.null(th)) return(NULL)
     df <- .nsub_add(df, x, ad, id, unlist(lapply(cell(row, "add"), .split_bar)), subj, get_df)
     if (is.null(df)) return(NULL)
-    df <- .nsub_derive(.n_keep(df, cell(row, "where")), cell(row, "derive"))
+    df <- .nsub_derive(.n_keep(df, cell(row, "where"), id = r$output_id %||% NA_character_, at = "analysis data"), cell(row, "derive"))
     if (is.null(df)) return(NULL)
     # (`distinct` before `arrange`, tflspec#1383 F: the first row of the
     # data's own order; the order does not change who is counted)
@@ -140,7 +140,7 @@
     }
   }
   if (is.null(df)) return(NULL)
-  .nsub_derive(.n_keep(df, cell(r, "where")), cell(r, "derive"))
+  .nsub_derive(.n_keep(df, cell(r, "where"), id = r$output_id %||% NA_character_, at = paste("analysis", r$analysis_id %||% "")), cell(r, "derive"))
 }
 
 # `df` with the columns a row's `add` takes from the subjects (the data its

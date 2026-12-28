@@ -115,7 +115,7 @@
   # another of the same dataset with no set, so the numbers are of every subject)
   if (!is.na(op) && length(data_rows) && op %in% row_sets) {
     m <- .set_unread_text(o, ro, data_rows, op)
-    if (!is.null(m)) add(part = "data", item = "data$population", level = "warning", message = m)
+    if (!is.null(m)) add(rule = "K41", part = "data", item = "data$population", level = "warning", message = m)
   }
   toc <- Filter(function(e) identical(e$id, id), study$toc$outputs %||% list())
   tp <- if (length(toc)) .na_scalar(unlist(toc[[1L]][["population"]])) else NA_character_
