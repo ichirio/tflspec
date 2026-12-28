@@ -117,18 +117,39 @@
   out
 }
 
-# The values of `v` in the datasets a report's data rows read, for a report
-# whose analyses do not read it (a listing, a figure); NULL for none
-.values_of_data <- function(o, v, get_df) {
+# The values of `v` in the records a report shows, for a report whose
+# analyses do not read it (a listing, a figure): those of its last data rows
+# (no other row is made from them), as their conditions, their analysis set
+# and their subjects keep them; a variable their dataset does not have, as
+# the set of their subjects has it.  A condition that cannot be known here:
+# nothing is said.  NULL for none
+.values_shown <- function(o, x, ad, v, get_df, subj) {
   have <- NULL
   used <- character()
-  for (ds in unique(toupper(unlist(lapply(.output_data_rows(o), function(r) r[["from"]]))))) {
-    df <- get_df(ds)
-    if (!is.data.frame(df) || !v %in% names(df)) next
-    have <- c(have, trimws(as.character(df[[v]])))
-    used <- c(used, ds)
+  joined <- c(ad$from, ad$subjects_in, .adata_joined(ad, ad$data_id), .adata_code_reads(ad, ad$data_id))
+  for (id in setdiff(ad$data_id, joined)) {
+    r <- list(data = id)
+    ds <- .adata_dataset(ad, id)
+    df <- if (!is.na(ds)) get_df(ds)
+    if (!is.data.frame(df)) next
+    df <- .n_keep(df, .n_rows_where(x, ad, r, ds))
+    sets <- .n_subject_sets(x, ad, r, ds)
+    if (!is.null(df)) df <- .n_keep_subjects(df, sets, subj, get_df)
+    if (is.null(df)) next
+    if (v %in% names(df)) {
+      have <- c(have, as.character(df[[v]]))
+      used <- c(used, ds)
+      next
+    }
+    for (st in sets) {
+      sd <- .n_keep(get_df(st$dataset), st$where)
+      if (is.null(sd) || !v %in% names(sd)) next
+      have <- c(have, as.character(sd[[v]][sd[[subj]] %in% df[[subj]]]))
+      used <- c(used, st$dataset)
+    }
   }
-  if (length(used)) structure(unique(have[!is.na(have) & nzchar(have)]), datasets = used)
+  have <- trimws(have[!is.na(have)])
+  if (length(used)) structure(unique(have[nzchar(have)]), datasets = unique(used))
 }
 
 # SR1547: the study's own lists a report takes by a variable's name
@@ -142,7 +163,7 @@
     cl <- o$codelists[[v]]
     if (!isTRUE(attr(cl, "open"))) next
     have <- .groups_in_data(x, ad, ao, v, get_df, subj, anywhere = TRUE)
-    if (!length(have)) have <- .values_of_data(o, v, get_df)
+    if (!length(have)) have <- .values_shown(o, x, ad, v, get_df, subj)
     # (a numeric column is left alone: nothing to say)
     if (!length(have) || any(vapply(attr(have, "datasets"), function(d) is.numeric(get_df(d)[[v]]), NA))) next
     codes <- vapply(cl, function(r) as.character(r$value), "")

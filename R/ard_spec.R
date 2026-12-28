@@ -1080,13 +1080,14 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
   if (all(lengths(lv) == 0L)) NULL else lv
 }
 
-# The study's lists (taken by a variable's name) of a report with no analyses
-# (`a`), for its data: a figure drawn from the data (SR1546)
-.open_levels <- function(codelists, output_id, a) {
-  if (any(a$output_id %in% output_id)) return(NULL)
-  lv <- .codelist_levels(codelists, output_id)
-  lv <- lv[vapply(lv, function(cl) isTRUE(attr(cl, "open")), NA)]
-  if (length(lv)) .codelist_codes_only(lv)
+# Every code list of one report, its own and those taken by a variable's
+# name, for data no analysis need read: a figure drawn from the data, a
+# report with no analyses (SR1546); NULL for none
+.data_levels <- function(x, codelists, output_id) {
+  lv <- .codelist_codes_only(.codelist_levels(codelists, output_id))
+  if (!length(lv)) return(NULL)
+  lv <- .levels_less_rows(x, stats::setNames(list(lv), output_id))[[1L]]
+  if (length(lv)) lv
 }
 
 # ... without the variables a data row of the report gives their levels (SR1200)
@@ -1422,7 +1423,8 @@ tfl_ard_code <- function(spec, output_id = NULL, save = TRUE,
       .ard_stop("tfl_ard_code(part = \"data\") is one report's data: give its `output_id`.")
     }
     return(.drop_attached_ns(.ard_data_part(x, output_id, data = data,
-                                            levels = lv_full[[output_id]] %||% .open_levels(codelists, output_id, a), items = a,
+                                            levels = if (any(a$output_id %in% output_id)) lv_full[[output_id]] else
+                                              .data_levels(x, codelists, output_id), items = a,
                                             objects = objects)))
   }
   if (part == "body") {
