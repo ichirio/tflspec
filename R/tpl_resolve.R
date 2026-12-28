@@ -265,6 +265,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   tf <- attr(def, "file")
   series <- .tr_series(template, tf, study_dir, who)
   tpl <- .series_resolve(def, series, study, template)
+  .tpl_undefined_stop(def, template, who)
   .tr_no_tokens(tpl, template, who)
   torig <- attr(tpl, "origins")
   # (the report's template: as written, its tags not yet resolved: a value
@@ -280,7 +281,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   dflt_was <- lapply(tpl$params, function(p) p$default)
   if (length(follow)) tpl <- .tpl_follow_rename(tpl, follow)
 
-  given <- .tr_given(report$template, defs$name, template, who)
+  given <- .tr_given(report$template, defs$name, template, who, kind = .tpl_kind_of(def))
   # the set parameter (the one its subjects row's `population: "{...}"`
   # names, a figure's data map's, A2-T): the report's set when it does not
   # give it (.tr_report_set(), .tpl_set_fill()); its data map is no rows
@@ -457,6 +458,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   an_rows <- tpl$analysis %||% list()
   own_an <- if (is.list(report$analysis)) report$analysis[["analyses"]]
   if (length(own_an)) {
+    .tr_own_name_stop(an_rows, own_an, report$id %||% "the report")
     an_rows <- .rows_over(an_rows, own_an, "report",
                           where = paste0(report$id %||% "the report", ": analysis"),
                           needs = c("method", "data", "variables"))$rows
@@ -1608,16 +1610,43 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
        call. = FALSE)
 }
 
+# The arguments a template renamed: the old name by the new one (an old form: the
+# report that writes it stops and is told the new name).  `stats` of t_response and
+# t_survival is `rows` (the blocks of rows); another template's `stats` is not this
+# one's, so it counts only where the template has the new name
+.tpl_renamed_args <- c(stats = "rows")
+
+# An argument a kind of template no longer has, with what to do about it
+# (SR1551): by the argument's name, then by the kind of the template.  A
+# listing prints the data's values, so it has no statistics to format.
+.tpl_removed_args <- list(
+  formats = c(listing = "a listing prints no statistics, so it has no formats: remove `formats`")
+)
+
 # The report's arguments: `template:` without `name`, its step sections
 # (data, analysis, content, page) and a flat `args:` read as one map
 # (.tpl_args_placed(), the one rule of where an argument sits)
-.tr_given <- function(t, names_ok, template, who) {
+.tr_given <- function(t, names_ok, template, who, kind = NA_character_) {
   out <- .tpl_args_placed(t, own = names_ok, name = template)$args
   bad <- setdiff(names(out), names_ok)
   .tpl_compare_names_stop(out, bad, names_ok, template, who)
+  gone <- bad[bad %in% names(.tpl_removed_args) & !is.na(kind) &
+                vapply(bad, function(b) kind %in% names(.tpl_removed_args[[b]]), NA)]
+  if (length(gone)) {
+    stop(who, ": ", template, "'s argument `", gone[1L], "` is no longer read: ",
+         .tpl_removed_args[[gone[1L]]][[kind]], ".", call. = FALSE)
+  }
   if (length(bad)) {
     near <- vapply(bad, function(b) .near_name(b, names_ok), "")
     say <- ifelse(is.na(near), "", sprintf(" (did you mean `%s`?)", near))
+    # (an argument that was renamed: the old name is an old form, and the stop names the new one)
+    was <- .tpl_renamed_args[bad]
+    was <- !is.na(was) & unname(.tpl_renamed_args[bad]) %in% names_ok
+    if (any(was)) {
+      b <- bad[was][1L]
+      stop(who, ": ", template, "'s argument `", b, "` is no longer read: write `", .tpl_renamed_args[[b]], "` (the same list).",
+           call. = FALSE)
+    }
     stop(who, ": ", template, " has no argument ", paste0(bad, say, collapse = ", "),
          "; its arguments: ", paste(names_ok, collapse = ", "), ".", call. = FALSE)
   }
@@ -2102,4 +2131,24 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
     if (all(keep)) out[[k]] <- v else if (any(keep)) out[[k]] <- w[keep]
   }
   if (length(out)) out
+}
+
+# A report's analysis row of a template item's id says the item's object name
+# (`name:`): the template names its objects, a report does not change them
+# (SR1538).  A row of an id the template has not is the report's own item and
+# keeps any name; so does a `name:` the template's item has itself.
+.tr_own_name_stop <- function(tpl_rows, own_rows, who) {
+  id_of <- function(e) if (is.list(e) && !is.object(e)) as.character(unlist(e[["id"]]) %||% NA_character_)[1L] else NA_character_
+  tpl_ids <- vapply(tpl_rows, id_of, "")
+  for (r in own_rows) {
+    id <- id_of(r)
+    if (is.na(id) || !id %in% tpl_ids || !is.list(r) || is.null(r[["name"]]) || .tpl_is_unset(r[["name"]])) next
+    mine <- paste(as.character(unlist(r[["name"]])), collapse = ", ")
+    theirs <- tpl_rows[[match(id, tpl_ids)]][["name"]]
+    if (identical(mine, paste(as.character(unlist(theirs)), collapse = ", "))) next
+    stop(sprintf(paste0("%s: analysis %s is the template's: its name is the template's ",
+                        "(remove `name: %s`, or give your own card another id)."), who, id, mine),
+         call. = FALSE)
+  }
+  invisible()
 }

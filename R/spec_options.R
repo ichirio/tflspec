@@ -111,8 +111,8 @@
 # `file` its name for the messages; the problems of .spec_keys_rows().
 .options_yml_key_problems <- function(y, file = "spec/options.yml") {
   if (!is.list(y) || is.null(names(y))) return(.spec_keys_rows())
-  takes <- sprintf("%s takes `rounding`, `tokens` and `options`.", .spec_keys_label("options"))
-  p <- .spec_keys_find(y, "options", file)
+  takes <- sprintf("%s takes `spec_version`, `rounding`, `tokens` and `options`.", .spec_keys_label("options"))
+  p <- .spec_keys_bind(.spec_keys_find(y, "options", file), .spec_version_rows(y, file))
   o <- y$options
   if ("options" %in% names(y) && !is.null(o)) {
     if (!.is_map(o)) {
@@ -335,7 +335,8 @@ tfl_study_rounding <- function(study, value) {
   r <- .rounding_of(rounding)
   if (is.null(r) && !file.exists(f)) return(invisible(NULL))
   y$rounding <- NULL
-  y <- c(if (!is.null(r)) list(rounding = r), y)
+  y$spec_version <- NULL
+  y <- c(list(spec_version = .spec_version), if (!is.null(r)) list(rounding = r), y)
   dir.create(spec, recursive = TRUE, showWarnings = FALSE)
   .write_utf8_lf(yaml::as.yaml(y, indent.mapping.sequence = TRUE, handlers = .yaml_out_handlers()), f)
   invisible(f)

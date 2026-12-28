@@ -34,7 +34,7 @@ test_that("data.yml: every key the shipped samples use is taken", {
 })
 
 test_that("series.yml: an unknown key stops; spec_version and the shipped keys are known", {
-  p <- tflspec:::.series_yml_key_problems(list(name = "a", spec_version = 1L, values = list(), lable = "x"), "series.yml")
+  p <- tflspec:::.series_yml_key_problems(list(name = "a", spec_version = 3L, values = list(), lable = "x"), "series.yml")
   expect_identical(p$key, "lable")
   expect_identical(p$kind, "typo")
   ok <- tflspec:::.series_yml_key_problems(

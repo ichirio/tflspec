@@ -6,7 +6,7 @@ test_that("SR1419, SR1429: over many small groups, each cell shows every number 
   d <- ts_study()
   ts_many_groups(d, 120L)
   ts_report(d, "T-NEM", c("param: PFS", "by: TRT01P", "population: ITT", "ref_group: G001", "time_unit: days",
-                          "stats: [median, quartiles, rate, hr]", "times: [3, 10, 40]"))
+                          "rows: [median, quartiles, rate, hr]", "times: [3, 10, 40]"))
   r <- ts_build(d, "T-NEM")[[1L]]
   tab <- as.data.frame(rtfreporter::plan_apply(r$plan, "table"))
   groups <- setdiff(names(tab), c("group", "label", "row_label", "page"))

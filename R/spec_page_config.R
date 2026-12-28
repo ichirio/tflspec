@@ -16,7 +16,9 @@
 .page_blocks <- c("first", "last")
 .page_setting_keys <- c("rtf_page", "rtf_style", "rtf_document", "rtf_tables", "rtf_figures",
                         "rtf_titles", "rtf_footnotes", "rtf_header", "rtf_footer")
-.page_config_keys <- c(.page_setting_keys, .page_bands)
+# (`book_page: false` takes the book page's line (the footer line that holds only the {BOOK_PAGE} slot) out
+# of the page; absent or true: the page's own lines stand; tflspec#1369)
+.page_config_keys <- c(.page_setting_keys, "book_page", .page_bands)
 
 # A band's lines as a map by line number: a sequence is numbered from 1
 .page_lines_norm <- function(x) {
@@ -279,6 +281,15 @@
     body <- Filter(Negate(is.null), lapply(.page_sorted(ob$body), .page_line_drop))
     lines <- c(unname(.page_sorted(first)), unname(body), unname(.page_sorted(last)))
     if (length(lines)) out[[b]] <- stats::setNames(lines, seq_along(lines))
+  }
+  # the book page: the footer's line that holds the slot alone, away for `book_page: false`
+  bp <- out$book_page
+  out$book_page <- NULL
+  if (identical(bp, FALSE) && length(out$footer)) {
+    slot_only <- function(l) is.list(l) && length(l) > 0L &&
+      all(vapply(l, function(cell) identical(as.character(unlist(cell)), "{BOOK_PAGE}"), NA))
+    keep <- Filter(Negate(slot_only), unname(out$footer))
+    out$footer <- if (length(keep)) stats::setNames(keep, seq_along(keep)) else NULL
   }
   out
 }

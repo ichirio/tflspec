@@ -33,7 +33,7 @@ kd_cards1 <- c(
   "  - normalize_ard: {}")
 kd_cards2 <- c(
   "name: cards2", "extends: cards1", "content:",
-  "  - plan_cells: {categorical: \"{n} ({p}%)\"}", "    id: cells",
+  "  - plan_cells: {categorical: \"{{n}} ({{p}}%)\"}", "    id: cells",
   "  - plan_total: !unset", "    id: total",
   "  - plan_col_header: {header: Group}")
 
@@ -53,7 +53,7 @@ test_that("SR0049 SR0054 cards: creators first and merged by argument, modifiers
   # cells replaced where it was, total removed, a new modifier appended
   expect_identical(kd_fns(d2$content),
                    c("normalize_ard", "table_plan", "plan_cells", "plan_sort", "plan_col_header"))
-  expect_identical(d2$content[[3L]]$plan_cells$categorical, "{n} ({p}%)")
+  expect_identical(d2$content[[3L]]$plan_cells$categorical, "{{n}} ({{p}}%)")
   expect_identical(d2$content[[3L]]$id, "cells")
   expect_identical(attr(d2, "from")$content, c("cards1", "cards1", "cards2", "cards1", "cards2"))
 

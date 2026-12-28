@@ -6,7 +6,7 @@ test_that("SR1429: t_survival and f_km give the same ARD numbers, also with stra
   d <- ts_study()
   for (ex in list(character(), c("strata: [STRATA1]", "ties: exact"))) {
     base <- c("param: PFS", "by: TRT01P", "population: ITT", "ref_group: Control", ex)
-    ts_report(d, "T-F1", c(base, "stats: [events, median, hr, pvalue]"))
+    ts_report(d, "T-F1", c(base, "rows: [events, median, hr, pvalue]"))
     ts_report(d, "F-F1", c(base, "summary_stats: [n, events, median_ci, hr_ci, pvalue]", "from: ADTTE", "subject_from: ADSL"),
               name = "f_km", kind = "figure", more = "content: []")
     r <- ts_build(d, c("T-F1", "F-F1"))
@@ -27,7 +27,7 @@ test_that("SR1419, SR1429: a median, quartile or rate not reached is NE for each
   d <- ts_study()
   ts_ne_records(d)
   base <- c("param: PFS", "by: TRT01P", "population: ITT", "ref_group: Control", "time_unit: days")
-  ts_report(d, "T-NE", c(base, "stats: [median, quartiles, rate]", "times: [20]"))
+  ts_report(d, "T-NE", c(base, "rows: [median, quartiles, rate]", "times: [20]"))
   ts_report(d, "F-NE", c(base, "summary_stats: [median_ci]", "from: ADTTE", "subject_from: ADSL"),
             name = "f_km", kind = "figure", more = "content: []")
   r <- ts_build(d, c("T-NE", "F-NE"))

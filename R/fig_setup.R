@@ -27,7 +27,7 @@
 #' * `tfl_check(plot, levels = )` -- the checks of [tfl_check_fig()].
 #'
 #' The script also sets `options(tflspec.fig_style =)` to the same tables
-#' (`colors` rebuilt from `tfl_palettes`), so that [km_curves()] and
+#' (`colours` rebuilt from `tfl_palettes`), so that [km_curves()] and
 #' [forest_hr()], which read the style from that option, draw with the
 #' study's treatment colours like the rest of the program.
 #'
@@ -59,14 +59,14 @@ tfl_fig_setup_code <- function(style = tfl_fig_style(), date = Sys.Date()) {
     "",
     tables$settings,
     "",
-    tables$colors,
+    tables$colours,
     "",
     tables$markers,
     "",
     "# km_curves() and forest_hr() read the style from this option: the same tables",
     "options(tflspec.fig_style = list(",
     "  settings = tfl_settings,",
-    "  colors = data.frame(",
+    "  colours = data.frame(",
     "    palette = rep(names(tfl_palettes), lengths(tfl_palettes)),",
     "    value = unlist(lapply(tfl_palettes, function(p)",
     "      if (is.null(names(p))) rep(NA_character_, length(p)) else names(p)),",
@@ -86,7 +86,7 @@ tfl_fig_setup_code <- function(style = tfl_fig_style(), date = Sys.Date()) {
                    shims = list(tfl_fig_style = c(
       "function() list(",
       "  settings = tfl_settings,",
-      "  colors = data.frame(",
+      "  colours = data.frame(",
       "    palette = rep(names(tfl_palettes), lengths(tfl_palettes)),",
       "    value = unlist(lapply(tfl_palettes, function(p)",
       "      if (is.null(names(p))) rep(NA_character_, length(p)) else names(p)),",
@@ -108,7 +108,7 @@ tfl_check_fig <- function(plot, levels = NULL, quiet = FALSE) {
 }
 
 # A figure style's tables as the code of the objects the setup's helpers
-# read: `settings` (tfl_settings), `colors` (tfl_palettes) and `markers`
+# read: `settings` (tfl_settings), `colours` (tfl_palettes) and `markers`
 # (tfl_markers), each the lines of one assignment; only those `style` has.
 .fig_style_code <- function(style) {
   vec <- function(x) paste0("c(", paste(q(x), collapse = ", "), ")")
@@ -131,14 +131,14 @@ tfl_check_fig <- function(plot, levels = NULL, quiet = FALSE) {
   }
   out <- list()
   if (!is.null(style$settings)) out$settings <- df_code("tfl_settings", style$settings)
-  if (!is.null(style$colors)) out$colors <- pal_code(.fs_palettes(style))
+  if (!is.null(style$colours)) out$colours <- pal_code(.fs_palettes(style))
   if (!is.null(style$markers)) out$markers <- df_code("tfl_markers", style$markers)
   out
 }
 
 # A figure style's difference (R/tpl_chain.R .tpl_fig_style_diff()) as the
 # lines of a program that follow its setup: a line a setting that changes
-# (a row the setup's table has not is added), and a whole colors or markers
+# (a row the setup's table has not is added), and a whole colours or markers
 # table that differs.  The lines read as a person would write them.
 .fig_style_set_code <- function(fs) {
   out <- character()
@@ -155,7 +155,7 @@ tfl_check_fig <- function(plot, levels = NULL, quiet = FALSE) {
       }
     }, "")
   }
-  # (a colors or markers table that differs is written whole: a palette is
+  # (a colours or markers table that differs is written whole: a palette is
   # read by its name and a marker by its label, and a row of them the table
   # lacks is not filled in from tflspec's own, as a settings row is -- a
   # partial table would lose the other palettes and markers)
