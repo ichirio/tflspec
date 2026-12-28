@@ -335,6 +335,31 @@
   cl[!vapply(cl, function(l) isTRUE(attr(l, "open")), NA)]
 }
 
+# The variables of `lists` that the report's datasets hold as numbers: a list
+# of their name is not for them, its order nor its labels (SR1546).  Only a
+# list whose codes are all numbers can be: no dataset is looked at for another
+.numeric_of <- function(study, out, lists) {
+  ask <- names(lists)[vapply(lists, function(l) {
+    !anyNA(suppressWarnings(as.numeric(.study_list_codes(l))))
+  }, NA)]
+  if (!length(ask) || is.null(study$dir)) return(character())
+  have <- study$data$datasets %||% list()
+  ids <- toupper(vapply(have, function(z) as.character(z$dataset %||% NA_character_)[1L], ""))
+  read <- unique(toupper(unlist(lapply(.output_data_rows(out), function(r) r[["from"]]))))
+  found <- character()
+  for (k in which(ids %in% read)) {
+    path <- as.character(have[[k]]$path %||% NA_character_)[1L]
+    if (is.na(path) || !nzchar(path)) next
+    if (!grepl("^([A-Za-z]:)?[/\\\\]", path)) path <- file.path(study$dir, path)
+    if (!file.exists(path)) next
+    f <- .data_format(path)
+    df <- tryCatch(suppressMessages(suppressWarnings(
+      if (is.null(f$head)) .data_read(path) else f$head(path))), error = function(e) NULL)
+    found <- c(found, ask[vapply(ask, function(v) is.numeric(df[[v]]), NA)])
+  }
+  unique(found)
+}
+
 # The study's own lists a report takes by a variable's name, as the resolved
 # report's `codelists` hold a written list (rows of {value, label}), marked
 # `open`: what the labels and the order of its table, listing or figure, and
@@ -353,9 +378,14 @@
     as.character(meta$variables$variable[!is.na(meta$variables$codelist)])
   }
   open <- .cl_implicit(study$codelists, .report_read_vars(out, an), names(cl), lv, define)
+  open <- open[setdiff(names(open), .numeric_of(study, out, open))]
   if (!length(open)) return(cl)
-  split <- unlist(lapply(an, function(i) .split_bar(paste(unlist(i[c("by", "strata")]), collapse = " | "))))
-  counted <- unlist(lapply(an, function(i) .split_bar(paste(unlist(i[["variables"]]), collapse = " | "))))
+  # (an analysis's own calls, `ards:`, split and count too: a by-visit
+  # table's parameter and visit stand there alone)
+  calls <- c(an, unlist(lapply(an, function(i) i[["ards"]]), recursive = FALSE))
+  named <- function(keys) unlist(lapply(calls, function(i) if (is.list(i)) .split_bar(paste(unlist(i[keys]), collapse = " | "))))
+  split <- named(c("by", "strata"))
+  counted <- named("variables")
   cols <- if (!inherits(out$content, "tfl_r")) .header_n_cols(out$content)
   gone <- if (length(cols)) setdiff(split, c(cols, counted))
   for (v in names(open)) {
