@@ -1,0 +1,952 @@
+# The ordinary cases of a report that adds processing: one row a case.  A new
+# case is one more row.  id: kind (T, L, F), the template's level, what is added.
+#   report: the report file after its id, kind and label
+#   plain:  its numbers by plain R (dplyr) on the study's data: adsl, adae,
+#           adtte, advs, and saf, the subjects of the set; kv(names, values)
+#   read:   the same numbers from the result (the helpers at the top of
+#           helper-added-processing.R)
+#   warns:  a word of the warning tfl_check_spec() gives on the report, if any
+#   open:   what is wrong today and the branch that mends it: the test then
+#           expects the case NOT to be right, and says so when it is; the mend
+#           takes the line out
+cases:
+- id: T1-row
+  added: "data row from ADAE, no subjects_in; an analysis counts its subjects"
+  report: |
+    template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}
+    data:
+      - {id: adsl_sub, from: ADSL, population: SAF}
+      - {id: adae_x, from: ADAE}
+    analysis:
+      - {id: BIGN, method: categorical, data: adsl_sub, variables: TRT01A}
+      - {id: ADDED, method: subjects, data: adae_x, by: TRT01A, variables: Any, denominator: adsl_sub}
+    content:
+      - table_plan: {cols: TRT01A, rows: {group: variable}}
+  plain: |
+    ae <- inner_join(select(adae, -TRT01A), select(saf, USUBJID, TRT01A), by = "USUBJID")
+    n <- count(distinct(ae, USUBJID, TRT01A), TRT01A)
+    kv(n$TRT01A, n$n)
+  read: |
+    ard("ADDED", "n")
+- id: T1-row-saf
+  added: "the subjects row is adsl_saf; the records row with subjects_in: adsl_saf"
+  report: |
+    template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}
+    data:
+      - {id: adsl_saf, from: ADSL, population: SAF}
+      - {id: adae_x, from: ADAE, subjects_in: adsl_saf}
+    analysis:
+      - {id: BIGN, method: categorical, data: adsl_saf, variables: TRT01A}
+      - {id: ADDED, method: subjects, data: adae_x, by: TRT01A, variables: Any, denominator: adsl_saf}
+    content:
+      - table_plan: {cols: TRT01A, rows: {group: variable}}
+  plain: |
+    ae <- inner_join(select(adae, -TRT01A), select(saf, USUBJID, TRT01A), by = "USUBJID")
+    n <- count(distinct(ae, USUBJID, TRT01A), TRT01A)
+    kv(n$TRT01A, n$n)
+  read: |
+    ard("ADDED", "n")
+- id: T1-row-none
+  added: "the same row with subjects_in: none, every subject"
+  report: |
+    template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}
+    data:
+      - {id: adsl_sub, from: ADSL, population: SAF}
+      - {id: adae_x, from: ADAE, subjects_in: none}
+    analysis:
+      - {id: BIGN, method: categorical, data: adsl_sub, variables: TRT01A}
+      - {id: ADDED, method: subjects, data: adae_x, by: TRT01A, variables: Any}
+    content:
+      - table_plan: {cols: TRT01A, rows: {group: variable}}
+  plain: |
+    ae <- adae
+    n <- count(distinct(ae, USUBJID, TRT01A), TRT01A)
+    kv(n$TRT01A, n$n)
+  read: |
+    ard("ADDED", "n")
+  open: subjects counted by their records (linux/added-rows)
+- id: T1-row-pop
+  added: "the same row with population: SAF"
+  report: |
+    template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}
+    data:
+      - {id: adsl_sub, from: ADSL, population: SAF}
+      - {id: adae_x, from: ADAE, population: SAF}
+    analysis:
+      - {id: BIGN, method: categorical, data: adsl_sub, variables: TRT01A}
+      - {id: ADDED, method: subjects, data: adae_x, by: TRT01A, variables: Any, denominator: adsl_sub}
+    content:
+      - table_plan: {cols: TRT01A, rows: {group: variable}}
+  plain: |
+    ae <- inner_join(select(adae, -TRT01A), select(saf, USUBJID, TRT01A), by = "USUBJID")
+    n <- count(distinct(ae, USUBJID, TRT01A), TRT01A)
+    kv(n$TRT01A, n$n)
+  read: |
+    ard("ADDED", "n")
+- id: T1-where
+  added: "condition on the subjects row and on the records"
+  report: |
+    template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}
+    data:
+      - {id: adsl_sub, from: ADSL, population: SAF, where: !r 'AGE >= 65'}
+      - {id: adae_x, from: ADAE, where: !r 'TRTEMFL == "Y"'}
+    analysis:
+      - {id: BIGN, method: categorical, data: adsl_sub, variables: TRT01A}
+      - {id: ADDED, method: subjects, data: adae_x, by: TRT01A, variables: Any, denominator: adsl_sub}
+    content:
+      - table_plan: {cols: TRT01A, rows: {group: variable}}
+  plain: |
+    s <- filter(saf, AGE >= 65)
+    ae <- filter(adae, TRTEMFL == "Y", USUBJID %in% s$USUBJID)
+    n <- count(distinct(ae, USUBJID, TRT01A), TRT01A)
+    N <- count(s, TRT01A)
+    kv(c(n$TRT01A, paste("N", N$TRT01A)), c(n$n, N$n))
+  read: |
+    c(ard("ADDED", "n"), setNames(ard("BIGN", "n"), paste("N", names(ard("BIGN", "n")))))
+- id: T1-then
+  added: "then: on the records, the first event of each subject"
+  report: |
+    template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}
+    data:
+      - {id: adsl_sub, from: ADSL, population: SAF}
+      - {id: adae_x, from: ADAE, then: !r 'dplyr::arrange(USUBJID, ASTDT, AESEQ) |> dplyr::distinct(USUBJID, .keep_all = TRUE)'}
+    analysis:
+      - {id: BIGN, method: categorical, data: adsl_sub, variables: TRT01A}
+      - {id: ADDED, method: categorical, data: adae_x, by: TRT01A, variables: AESEV}
+    content:
+      - table_plan: {cols: TRT01A, rows: {group: variable}}
+  plain: |
+    ae <- inner_join(select(adae, -TRT01A), select(saf, USUBJID, TRT01A), by = "USUBJID")
+    f <- slice(group_by(arrange(ae, USUBJID, ASTDT, AESEQ), USUBJID), 1)
+    n <- count(ungroup(f), TRT01A, AESEV)
+    kv(paste(n$TRT01A, n$AESEV), n$n)
+  read: |
+    ard("ADDED", "n")
+- id: T1-derive
+  added: "derive: a group on the subjects row, counted"
+  report: |
+    template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}
+    data:
+      - {id: adsl_sub, from: ADSL, population: SAF, derive: {AGEG: !r 'ifelse(AGE >= 70, "70 or more", "under 70")'}}
+    analysis:
+      - {id: BIGN, method: categorical, data: adsl_sub, variables: TRT01A}
+      - {id: ADDED, method: categorical, data: adsl_sub, by: TRT01A, variables: AGEG}
+    content:
+      - table_plan: {cols: TRT01A, rows: {group: variable}}
+  plain: |
+    n <- count(saf, TRT01A, g = ifelse(AGE >= 70, "70 or more", "under 70"))
+    kv(paste(n$TRT01A, n$g), n$n)
+  read: |
+    ard("ADDED", "n")
+- id: T1-count
+  added: "an analysis: counts with %"
+  report: |
+    template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}
+    data:
+      - {id: adsl_sub, from: ADSL, population: SAF}
+    analysis:
+      - {id: BIGN, method: categorical, data: adsl_sub, variables: TRT01A}
+      - {id: ADDED, method: categorical, data: adsl_sub, by: TRT01A, variables: SEX}
+    content:
+      - table_plan: {cols: TRT01A, rows: {group: variable}}
+  plain: |
+    n <- mutate(group_by(count(saf, TRT01A, SEX), TRT01A), p = n / sum(n))
+    kv(c(paste(n$TRT01A, n$SEX), paste(n$TRT01A, n$SEX, "p")), c(n$n, n$p))
+  read: |
+    c(ard("ADDED", "n"), setNames(ard("ADDED", "p"), paste(names(ard("ADDED", "p")), "p")))
+- id: T1-stat
+  added: "an analysis: statistics"
+  report: |
+    template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}
+    data:
+      - {id: adsl_sub, from: ADSL, population: SAF}
+    analysis:
+      - {id: BIGN, method: categorical, data: adsl_sub, variables: TRT01A}
+      - {id: ADDED, method: continuous, data: adsl_sub, by: TRT01A, variables: AGE, statistics: [N, mean, sd, median, min, max]}
+    content:
+      - table_plan: {cols: TRT01A, rows: {group: variable}}
+      - plan_cells: {continuous: {Mean (SD): "{mean} ({sd})"}}
+  plain: |
+    s <- summarise(group_by(saf, TRT01A), N = n(), mean = mean(AGE), sd = sd(AGE), median = median(AGE), min = min(AGE), max = max(AGE))
+    kv(as.vector(outer(s$TRT01A, names(s)[-1], paste)), unlist(s[-1]))
+  read: |
+    unlist(lapply(c("N", "mean", "sd", "median", "min", "max"), function(k) setNames(ard("ADDED", k), paste(names(ard("ADDED", k)), k))))
+- id: T1-denom
+  added: "an analysis with a denominator of its own (women)"
+  report: |
+    template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}
+    data:
+      - {id: adsl_sub, from: ADSL, population: SAF}
+      - {id: women, from: ADSL, population: SAF, where: !r 'SEX == "F"'}
+      - {id: adae_x, from: ADAE, subjects_in: women}
+    analysis:
+      - {id: BIGN, method: categorical, data: adsl_sub, variables: TRT01A}
+      - {id: ADDED, method: subjects, data: adae_x, by: TRT01A, variables: Any, denominator: women}
+    content:
+      - table_plan: {cols: TRT01A, rows: {group: variable}}
+  plain: |
+    w <- filter(saf, SEX == "F")
+    n <- count(filter(saf, USUBJID %in% adae$USUBJID, SEX == "F"), TRT01A)
+    N <- count(w, TRT01A)
+    kv(c(n$TRT01A, paste(N$TRT01A, "p")), c(n$n, n$n / N$n))
+  read: |
+    c(ard("ADDED", "n"), setNames(ard("ADDED", "p"), paste(names(ard("ADDED", "p")), "p")))
+- id: T1-card
+  added: "content cards: the heads with N, the cells as printed"
+  report: |
+    template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}
+    data:
+      - {id: adsl_sub, from: ADSL, population: SAF}
+    analysis:
+      - {id: BIGN, method: categorical, data: adsl_sub, variables: TRT01A}
+      - {id: ADDED, method: categorical, data: adsl_sub, by: TRT01A, variables: SEX}
+    content:
+      - table_plan: {cols: TRT01A, rows: {group: variable}}
+      - plan_col_header:
+          header:
+            - {line: "1", cols: row_label, text: Item}
+            - {line: "1", cols: .values, span: each, text: "{col} N={n}"}
+      - plan_cells: {categorical: "{n} ({p:.1f%})"}
+  plain: |
+    n <- mutate(group_by(count(saf, TRT01A, SEX), TRT01A), t = sprintf("%d (%.1f)", n, 100 * n / sum(n)))
+    N <- count(saf, TRT01A)
+    kv(c(paste(n$TRT01A, n$SEX), paste("N", N$TRT01A)), c(n$t, N$n))
+  read: |
+    c(setNames(pct(cells("F")), paste(arms, "F")), setNames(pct(cells("M")), paste(arms, "M")), setNames(heads(), paste("N", arms)))
+- id: T1-r-data
+  added: "a data row by own R (code:)"
+  report: |
+    template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}
+    data:
+      - {id: adsl_sub, from: ADSL, population: SAF}
+      - {id: worst, from: ADAE, code: !r 'adae[adae$USUBJID %in% adsl_sub$USUBJID & adae$AESEV == "SEVERE", ]'}
+    analysis:
+      - {id: BIGN, method: categorical, data: adsl_sub, variables: TRT01A}
+      - {id: ADDED, method: subjects, data: worst, by: TRT01A, variables: Severe, denominator: adsl_sub}
+    content:
+      - table_plan: {cols: TRT01A, rows: {group: variable}}
+  plain: |
+    ae <- filter(adae, AESEV == "SEVERE", USUBJID %in% saf$USUBJID)
+    n <- count(distinct(ae, USUBJID, TRT01A), TRT01A)
+    kv(n$TRT01A, n$n)
+  read: |
+    ard("ADDED", "n")
+  open: subjects counted by their records (linux/added-rows)
+- id: T1-r-item
+  added: "an analysis by own R (custom)"
+  report: |
+    template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}
+    data:
+      - {id: adsl_sub, from: ADSL, population: SAF}
+    analysis:
+      - {id: BIGN, method: categorical, data: adsl_sub, variables: TRT01A}
+      - {id: ADDED, method: custom, data: adsl_sub, by: [], code: !r 'cards::ard_continuous(data, by = TRT01A, variables = AGE, statistic = ~ list(iqr = \(x) stats::IQR(x)))'}
+    content:
+      - table_plan: {cols: TRT01A, rows: {group: variable}}
+      - plan_cells: {continuous: {IQR: "{iqr}"}}
+  plain: |
+    s <- summarise(group_by(saf, TRT01A), q = IQR(AGE))
+    kv(s$TRT01A, s$q)
+  read: |
+    ard("ADDED", "iqr")
+- id: T1-r-content
+  added: "own R as the content of the table"
+  report: |
+    template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}
+    data:
+      - {id: adsl_sub, from: ADSL, population: SAF}
+      - {id: adae_x, from: ADAE}
+    content: !r |-
+      t <- as.data.frame(table(ARM = as.character(adae_x$TRT01A), SEV = as.character(adae_x$AESEV)), stringsAsFactors = FALSE)
+      content <- data.frame(ROW = paste(t$ARM, t$SEV), N = as.character(t$Freq))
+  plain: |
+    n <- count(inner_join(select(adae, -TRT01A), select(saf, USUBJID, TRT01A), by = "USUBJID"), TRT01A, AESEV)
+    kv(paste(n$TRT01A, n$AESEV), as.character(n$n))
+  read: |
+    unlist(lapply(as.vector(outer(c("Control", "Drug X"), c("MILD", "MODERATE", "SEVERE"), paste)), function(k) setNames(cells(k), k)))
+- id: T2-row
+  added: "data row, no subjects_in, and an analysis that counts its subjects"
+  report: |
+    template:
+      name: tflspec_v1/t_summary
+      population: SAF
+      by: TRT01A
+      categorical: [SEX]
+    data:
+      - {id: adae_x, from: ADAE}
+    analysis:
+      - {id: ADDED, method: subjects, data: adae_x, by: TRT01A, variables: Any, denominator: adsl_sub}
+  plain: |
+    ae <- inner_join(select(adae, -TRT01A), select(saf, USUBJID, TRT01A), by = "USUBJID")
+    n <- count(distinct(ae, USUBJID, TRT01A), TRT01A)
+    kv(n$TRT01A, n$n)
+  read: |
+    ard("ADDED", "n")
+- id: T2-where
+  added: "condition on the template's row adsl_sub; the heads' N and the denominators go along"
+  report: |
+    template:
+      name: tflspec_v1/t_summary
+      population: SAF
+      by: TRT01A
+      continuous: [AGE]
+      categorical: [SEX]
+    data:
+      - {id: adsl_sub, where: !r 'AGE >= 65'}
+  plain: |
+    s <- filter(saf, AGE >= 65)
+    n <- mutate(group_by(count(s, TRT01A, SEX), TRT01A), t = sprintf("%d (%.1f)", n, 100 * n / sum(n)))
+    N <- count(s, TRT01A)
+    m <- summarise(group_by(s, TRT01A), m = mean(AGE))
+    kv(c(paste(n$TRT01A, n$SEX), paste("N", N$TRT01A), paste("mean", m$TRT01A)), c(n$t, N$n, sprintf("%.6f", m$m)))
+  read: |
+    c(setNames(pct(cells("F")), paste(arms, "F")), setNames(pct(cells("M")), paste(arms, "M")), setNames(heads(), paste("N", arms)), setNames(sprintf("%.6f", ard(NULL, "mean", "AGE")), paste("mean", names(ard(NULL, "mean", "AGE")))))
+- id: T2-derive
+  added: "derive: on adsl_sub, the new variable as categorical"
+  report: |
+    template:
+      name: tflspec_v1/t_summary
+      population: SAF
+      by: TRT01A
+      categorical: [AGEG]
+    data:
+      - {id: adsl_sub, derive: {AGEG: !r 'ifelse(AGE >= 70, "70 or more", "under 70")'}}
+  plain: |
+    n <- count(saf, TRT01A, g = ifelse(AGE >= 70, "70 or more", "under 70"))
+    kv(paste(n$TRT01A, n$g), n$n)
+  read: |
+    ard(NULL, "n", "AGEG")
+- id: T2-then
+  added: "then: on adsl_sub, women only"
+  report: |
+    template:
+      name: tflspec_v1/t_summary
+      population: SAF
+      by: TRT01A
+      continuous: [AGE]
+    data:
+      - {id: adsl_sub, then: !r 'dplyr::filter(SEX == "F")'}
+  plain: |
+    s <- summarise(group_by(filter(saf, SEX == "F"), TRT01A), n = n(), m = mean(AGE))
+    kv(c(paste("N", s$TRT01A), s$TRT01A), c(s$n, s$m))
+  read: |
+    c(setNames(as.numeric(heads()), paste("N", arms)), ard(NULL, "mean", "AGE"))
+- id: T2-stat
+  added: "an added analysis: statistics of AGE in women"
+  report: |
+    template:
+      name: tflspec_v1/t_summary
+      population: SAF
+      by: TRT01A
+      categorical: [SEX]
+    analysis:
+      - {id: ADDED, method: continuous, data: adsl_sub, by: TRT01A, variables: AGE, where: !r 'SEX == "F"'}
+  plain: |
+    s <- summarise(group_by(filter(saf, SEX == "F"), TRT01A), mean = mean(AGE), sd = sd(AGE))
+    kv(c(paste(s$TRT01A, "mean"), paste(s$TRT01A, "sd")), c(s$mean, s$sd))
+  read: |
+    unlist(lapply(c("mean", "sd"), function(k) setNames(ard("ADDED", k), paste(names(ard("ADDED", k)), k))))
+- id: T2-denom
+  added: "an added analysis with a denominator of its own"
+  report: |
+    template:
+      name: tflspec_v1/t_summary
+      population: SAF
+      by: TRT01A
+      categorical: [SEX]
+    data:
+      - {id: women, from: ADSL, population: SAF, where: !r 'SEX == "F"'}
+      - {id: adae_x, from: ADAE, subjects_in: women}
+    analysis:
+      - {id: ADDED, method: subjects, data: adae_x, by: TRT01A, variables: Any, denominator: women}
+  plain: |
+    w <- filter(saf, SEX == "F")
+    n <- count(filter(saf, USUBJID %in% adae$USUBJID, SEX == "F"), TRT01A)
+    N <- count(w, TRT01A)
+    kv(c(n$TRT01A, paste(N$TRT01A, "p")), c(n$n, n$n / N$n))
+  read: |
+    c(ard("ADDED", "n"), setNames(ard("ADDED", "p"), paste(names(ard("ADDED", "p")), "p")))
+- id: T2-event-row
+  added: "data row (serious events, no subjects_in) and an event row that reads it"
+  report: |
+    template:
+      name: tflspec_v1/t_event
+      population: SAF
+      from: ADAE
+      by: TRT01A
+      events:
+        - {id: ANY, label: Any event}
+        - {id: SER, label: Serious, data: adae_x}
+    data:
+      - {id: adae_x, from: ADAE, where: !r 'AESER == "Y"'}
+  plain: |
+    a <- count(filter(saf, USUBJID %in% adae$USUBJID), TRT01A)
+    b <- count(filter(saf, USUBJID %in% adae$USUBJID[adae$AESER == "Y"]), TRT01A)
+    kv(c(paste(a$TRT01A, "ANY"), paste(b$TRT01A, "SER")), c(a$n, b$n))
+  read: |
+    c(setNames(ard("ANY", "n"), paste(arm_of("ANY", "n"), "ANY")), setNames(ard("SER", "n"), paste(arm_of("SER", "n"), "SER")))
+  open: an event row reads the template's data rows only (linux/added-rows)
+- id: T2-event-where
+  added: "condition on the template's row rec_sub"
+  report: |
+    template:
+      name: tflspec_v1/t_event
+      population: SAF
+      from: ADAE
+      by: TRT01A
+      events:
+        - {id: ANY, label: Any event}
+    data:
+      - {id: rec_sub, where: !r 'AESEV == "SEVERE"'}
+  plain: |
+    a <- count(filter(saf, USUBJID %in% adae$USUBJID[adae$AESEV == "SEVERE"]), TRT01A)
+    kv(a$TRT01A, a$n)
+  read: |
+    setNames(ard("ANY", "n"), arm_of("ANY", "n"))
+- id: T2-hier-where
+  added: "condition on the template's row rec_sub (serious events)"
+  report: |
+    template:
+      name: tflspec_v1/t_hierarchy
+      population: SAF
+      by: TRT01A
+    data:
+      - {id: rec_sub, where: !r 'AESER == "Y"'}
+  plain: |
+    n <- count(distinct(filter(adae, AESER == "Y", USUBJID %in% saf$USUBJID), USUBJID, TRT01A, AEDECOD), TRT01A, AEDECOD)
+    kv(paste(n$TRT01A, n$AEDECOD), n$n)
+  read: |
+    nonzero(setNames(ard(NULL, "n", "AEDECOD"), paste(arm_of(NULL, "n", "AEDECOD"), level_of(NULL, "n", "AEDECOD"))))
+- id: T2-hier-then
+  added: "then: on rec_sub, one event a subject"
+  report: |
+    template:
+      name: tflspec_v1/t_hierarchy
+      population: SAF
+      by: TRT01A
+    data:
+      - {id: rec_sub, then: !r 'dplyr::arrange(USUBJID, ASTDT, AESEQ) |> dplyr::distinct(USUBJID, .keep_all = TRUE)'}
+  plain: |
+    n <- count(distinct(distinct(arrange(filter(adae, USUBJID %in% saf$USUBJID), USUBJID, ASTDT, AESEQ), USUBJID, .keep_all = TRUE), USUBJID, TRT01A, AEDECOD), TRT01A, AEDECOD)
+    kv(paste(n$TRT01A, n$AEDECOD), n$n)
+  read: |
+    nonzero(setNames(ard(NULL, "n", "AEDECOD"), paste(arm_of(NULL, "n", "AEDECOD"), level_of(NULL, "n", "AEDECOD"))))
+- id: T2-hier-item
+  added: "data row, no subjects_in, and an added analysis"
+  report: |
+    template:
+      name: tflspec_v1/t_hierarchy
+      population: SAF
+      by: TRT01A
+    data:
+      - {id: adae_x, from: ADAE, where: !r 'AESER == "Y"'}
+    analysis:
+      - {id: ADDED, method: subjects, data: adae_x, by: TRT01A, variables: Any, denominator: adsl_sub}
+  plain: |
+    ae <- filter(adae, AESER == "Y", USUBJID %in% saf$USUBJID)
+    n <- count(distinct(ae, USUBJID, TRT01A), TRT01A)
+    kv(n$TRT01A, n$n)
+  read: |
+    ard("ADDED", "n")
+- id: T3-dm-where
+  added: "condition on adsl_sub"
+  report: |
+    template:
+      name: tflspec_v1/t_dm_baseline
+      continuous: [AGE]
+      categorical: [SEX]
+    data:
+      - {id: adsl_sub, where: !r 'AGE >= 65'}
+  plain: |
+    s <- filter(saf, AGE >= 65)
+    n <- count(s, TRT01A, SEX)
+    N <- count(s, TRT01A)
+    kv(c(paste(n$TRT01A, n$SEX), paste("N", N$TRT01A)), c(n$n, N$n))
+  read: |
+    c(by_arm(nonzero(ard(NULL, "n", "SEX"))), setNames(as.numeric(heads())[1:2], paste("N", arms)))
+- id: T3-dm-derive
+  added: "derive: on adsl_sub, the new variable shown"
+  report: |
+    template:
+      name: tflspec_v1/t_dm_baseline
+      categorical: [AGEG]
+    data:
+      - {id: adsl_sub, derive: {AGEG: !r 'ifelse(AGE >= 70, "70 or more", "under 70")'}}
+  plain: |
+    n <- count(saf, TRT01A, g = ifelse(AGE >= 70, "70 or more", "under 70"))
+    kv(paste(n$TRT01A, n$g), n$n)
+  read: |
+    by_arm(nonzero(ard(NULL, "n", "AGEG")))
+- id: T3-dm-item
+  added: "data row, no subjects_in, and an added analysis"
+  report: |
+    template:
+      name: tflspec_v1/t_dm_baseline
+      categorical: [SEX]
+    data:
+      - {id: adae_x, from: ADAE}
+    analysis:
+      - {id: ADDED, method: subjects, data: adae_x, by: TRT01A, variables: Any, denominator: adsl_sub}
+  plain: |
+    ae <- inner_join(select(adae, -TRT01A), select(saf, USUBJID, TRT01A), by = "USUBJID")
+    n <- count(distinct(ae, USUBJID, TRT01A), TRT01A)
+    kv(n$TRT01A, n$n)
+  read: |
+    ard("ADDED", "n")
+- id: T3-ae-where
+  added: "condition on adsl_sub"
+  report: |
+    template:
+      name: tflspec_v1/t_ae_overview
+    data:
+      - {id: adsl_sub, where: !r 'AGE >= 65'}
+  plain: |
+    s <- filter(saf, AGE >= 65)
+    a <- count(filter(s, USUBJID %in% adae$USUBJID[adae$TRTEMFL == "Y"]), TRT01A)
+    b <- count(filter(s, USUBJID %in% adae$USUBJID[adae$TRTEMFL == "Y" & adae$AESER == "Y"]), TRT01A)
+    N <- count(s, TRT01A)
+    kv(c(paste(a$TRT01A, "ANY"), paste(b$TRT01A, "SER"), paste("N", N$TRT01A)), c(a$n, b$n, N$n))
+  read: |
+    c(by_arm(setNames(ard("ANY", "n"), paste(arm_of("ANY", "n"), "ANY"))), by_arm(setNames(ard("SER", "n"), paste(arm_of("SER", "n"), "SER"))), setNames(as.numeric(heads())[1:2], paste("N", arms)))
+- id: T3-ae-item
+  added: "data row, no subjects_in, and an added analysis"
+  report: |
+    template:
+      name: tflspec_v1/t_ae_overview
+    data:
+      - {id: adae_x, from: ADAE, where: !r 'AESEV == "SEVERE"'}
+    analysis:
+      - {id: ADDED, method: subjects, data: adae_x, by: TRT01A, variables: Any, denominator: adsl_sub}
+  plain: |
+    ae <- filter(adae, AESEV == "SEVERE", USUBJID %in% saf$USUBJID)
+    n <- count(distinct(ae, USUBJID, TRT01A), TRT01A)
+    kv(n$TRT01A, n$n)
+  read: |
+    ard("ADDED", "n")
+- id: L1-row
+  added: "data row from ADAE with a condition, no subjects_in, printed by cards"
+  report: |
+    template: {name: tflspec_v1/page_standard}
+    data:
+      - {id: adsl_sub, from: ADSL, population: SAF}
+      - {id: adae_x, from: ADAE, where: !r 'AESEV == "SEVERE" & AESER == "Y"', arrange: [USUBJID, AESEQ]}
+    content:
+      - plan_listing:
+          type: multiline
+          cols:
+            - {fn: listing_col, args: {vars: USUBJID, label: Subject, width: 30}}
+            - {fn: listing_col, args: {vars: AESEQ, label: No., width: 6}}
+  plain: |
+    l <- arrange(filter(adae, AESEV == "SEVERE", AESER == "Y", USUBJID %in% saf$USUBJID), USUBJID, AESEQ)
+    paste(l$USUBJID, l$AESEQ)
+  read: |
+    lines()
+- id: L1-derive
+  added: "derive: a column of the records, printed"
+  report: |
+    template: {name: tflspec_v1/page_standard}
+    data:
+      - {id: adsl_sub, from: ADSL, population: SAF}
+      - {id: adae_x, from: ADAE, where: !r 'AESEV == "SEVERE" & AESER == "Y"', derive: {DAYS: !r 'as.numeric(AENDT - ASTDT) + 1'}, arrange: [USUBJID, AESEQ]}
+    content:
+      - plan_listing:
+          type: multiline
+          cols:
+            - {fn: listing_col, args: {vars: USUBJID, label: Subject, width: 30}}
+            - {fn: listing_col, args: {vars: DAYS, label: Days, width: 8}}
+  plain: |
+    l <- arrange(filter(adae, AESEV == "SEVERE", AESER == "Y", USUBJID %in% saf$USUBJID), USUBJID, AESEQ)
+    d <- as.numeric(l$AENDT - l$ASTDT) + 1
+    trimws(paste(l$USUBJID, ifelse(is.na(d), "", d)))
+  read: |
+    lines()
+- id: L1-then
+  added: "then: the first event of each subject, printed"
+  report: |
+    template: {name: tflspec_v1/page_standard}
+    data:
+      - {id: adsl_sub, from: ADSL, population: SAF}
+      - {id: adae_x, from: ADAE, where: !r 'AESEV == "SEVERE"', then: !r 'dplyr::arrange(USUBJID, ASTDT, AESEQ) |> dplyr::distinct(USUBJID, .keep_all = TRUE)'}
+    content:
+      - plan_listing:
+          type: multiline
+          cols:
+            - {fn: listing_col, args: {vars: USUBJID, label: Subject, width: 30}}
+            - {fn: listing_col, args: {vars: AESEQ, label: No., width: 6}}
+  plain: |
+    l <- distinct(arrange(filter(adae, AESEV == "SEVERE", USUBJID %in% saf$USUBJID), USUBJID, ASTDT, AESEQ), USUBJID, .keep_all = TRUE)
+    paste(l$USUBJID, l$AESEQ)
+  read: |
+    lines()
+- id: L2-where
+  added: "condition on the template's row lst_sub"
+  report: |
+    template:
+      name: tflspec_v1/l_records
+      population: SAF
+      from: ADAE
+      sort: [USUBJID, AESEQ]
+      columns:
+        - {vars: USUBJID, label: Subject, width: 30}
+        - {vars: AESEQ, label: No., width: 6}
+    data:
+      - {id: lst_sub, where: !r 'AESEV == "SEVERE" & AESER == "Y"'}
+  plain: |
+    l <- arrange(filter(adae, AESEV == "SEVERE", AESER == "Y", USUBJID %in% saf$USUBJID), USUBJID, AESEQ)
+    paste(l$USUBJID, l$AESEQ)
+  read: |
+    lines()
+- id: L2-derive
+  added: "derive: on lst_sub, the column printed"
+  report: |
+    template:
+      name: tflspec_v1/l_records
+      population: SAF
+      from: ADAE
+      sort: [USUBJID, AESEQ]
+      columns:
+        - {vars: USUBJID, label: Subject, width: 30}
+        - {vars: DAYS, label: Days, width: 8}
+    data:
+      - {id: lst_sub, where: !r 'AESEV == "SEVERE" & AESER == "Y"', derive: {DAYS: !r 'as.numeric(AENDT - ASTDT) + 1'}}
+  plain: |
+    l <- arrange(filter(adae, AESEV == "SEVERE", AESER == "Y", USUBJID %in% saf$USUBJID), USUBJID, AESEQ)
+    d <- as.numeric(l$AENDT - l$ASTDT) + 1
+    trimws(paste(l$USUBJID, ifelse(is.na(d), "", d)))
+  read: |
+    lines()
+- id: L2-join
+  added: "a second data row, no subjects_in, its variable joined to lst_sub and printed"
+  report: |
+    template:
+      name: tflspec_v1/l_records
+      population: SAF
+      from: ADAE
+      sort: [USUBJID, AESEQ]
+      columns:
+        - {vars: USUBJID, label: Subject, width: 30}
+        - {vars: OS, label: OS, width: 8}
+        - {vars: AESEQ, label: No., width: 6}
+    data:
+      - {id: os_x, from: ADTTE, where: !r 'PARAMCD == "OS"'}
+      - {id: lst_sub, where: !r 'AESEV == "SEVERE" & AESER == "Y"', join: {data: os_x, vars: {OS: AVAL}}}
+  plain: |
+    l <- arrange(filter(adae, AESEV == "SEVERE", AESER == "Y", USUBJID %in% saf$USUBJID), USUBJID, AESEQ)
+    os <- filter(adtte, PARAMCD == "OS")
+    paste(l$USUBJID, os$AVAL[match(l$USUBJID, os$USUBJID)], l$AESEQ)
+  read: |
+    lines()
+  open: a template's data row cannot join a row of the report (linux/added-rows)
+- id: F1-row
+  added: "data row from ADTTE, no subjects_in, drawn by a layer"
+  report: |
+    template: {name: [tflspec_v1/page_standard, tflspec_v1/style_figure]}
+    data:
+      - {id: adsl_sub, from: ADSL, population: SAF}
+      - {id: adtte_x, from: ADTTE, where: !r 'PARAMCD == "OS"'}
+    content:
+      - ggplot: {data: adtte_x, mapping: {x: AVAL}}
+      - geom_histogram: {bins: 12}
+  plain: |
+    k <- filter(adtte, PARAMCD == "OS", USUBJID %in% saf$USUBJID)
+    c(n = nrow(k), sum = sum(k$AVAL))
+  read: |
+    c(n = nrow(drawn(1)), sum = sum(drawn(1)$AVAL))
+- id: F1-row-saf
+  added: "the subjects row is adsl_saf; the records row with subjects_in: adsl_saf"
+  report: |
+    template: {name: [tflspec_v1/page_standard, tflspec_v1/style_figure]}
+    data:
+      - {id: adsl_saf, from: ADSL, population: SAF}
+      - {id: adtte_x, from: ADTTE, subjects_in: adsl_saf, where: !r 'PARAMCD == "OS"'}
+    content:
+      - ggplot: {data: adtte_x, mapping: {x: AVAL}}
+      - geom_histogram: {bins: 12}
+  plain: |
+    k <- filter(adtte, PARAMCD == "OS", USUBJID %in% saf$USUBJID)
+    c(n = nrow(k), sum = sum(k$AVAL))
+  read: |
+    c(n = nrow(drawn(1)), sum = sum(drawn(1)$AVAL))
+- id: F1-where
+  added: "conditions on the subjects row and on the records"
+  report: |
+    template: {name: [tflspec_v1/page_standard, tflspec_v1/style_figure]}
+    data:
+      - {id: adsl_sub, from: ADSL, population: SAF, where: !r 'AGE >= 65'}
+      - {id: adtte_x, from: ADTTE, where: !r 'PARAMCD == "OS" & CNSR == 0'}
+    content:
+      - ggplot: {data: adtte_x, mapping: {x: AVAL}}
+      - geom_histogram: {bins: 12}
+  plain: |
+    k <- filter(adtte, PARAMCD == "OS", CNSR == 0, USUBJID %in% filter(saf, AGE >= 65)$USUBJID)
+    c(n = nrow(k), sum = sum(k$AVAL))
+  read: |
+    c(n = nrow(drawn(1)), sum = sum(drawn(1)$AVAL))
+- id: F1-derive
+  added: "derive: a variable that a layer draws"
+  report: |
+    template: {name: [tflspec_v1/page_standard, tflspec_v1/style_figure]}
+    data:
+      - {id: adsl_sub, from: ADSL, population: SAF}
+      - {id: adtte_x, from: ADTTE, where: !r 'PARAMCD == "OS"', derive: {WEEKS: !r 'AVAL * 4'}}
+    content:
+      - ggplot: {data: adtte_x, mapping: {x: WEEKS}}
+      - geom_histogram: {bins: 12}
+  plain: |
+    k <- filter(adtte, PARAMCD == "OS", USUBJID %in% saf$USUBJID)
+    c(n = nrow(k), sum = sum(k$AVAL * 4))
+  read: |
+    c(n = nrow(drawn(1)), sum = sum(drawn(1)$WEEKS))
+- id: F1-layer
+  added: "a second data row and a second layer"
+  report: |
+    template: {name: [tflspec_v1/page_standard, tflspec_v1/style_figure]}
+    data:
+      - {id: adsl_sub, from: ADSL, population: SAF}
+      - {id: adtte_x, from: ADTTE, where: !r 'PARAMCD == "OS"'}
+      - {id: pfs_x, from: ADTTE, where: !r 'PARAMCD == "PFS"'}
+    content:
+      - ggplot: {data: adtte_x, mapping: {x: AVAL}}
+      - geom_histogram: {bins: 12}
+      - geom_rug: {data: pfs_x, mapping: {x: AVAL}}
+  plain: |
+    k <- filter(adtte, PARAMCD == "PFS", USUBJID %in% saf$USUBJID)
+    c(n = nrow(k), sum = sum(k$AVAL))
+  read: |
+    c(n = nrow(drawn(2)), sum = sum(drawn(2)$AVAL))
+- id: F1-r-content
+  added: "own R as the content of the figure"
+  report: |
+    template: {name: [tflspec_v1/page_standard, tflspec_v1/style_figure]}
+    data:
+      - {id: adsl_sub, from: ADSL, population: SAF}
+      - {id: adtte_x, from: ADTTE, where: !r 'PARAMCD == "OS"'}
+    content: !r |-
+      k <- as.data.frame(adtte_x)
+      content <- ggplot2::ggplot(k, ggplot2::aes(AVAL)) + ggplot2::geom_histogram(bins = 12)
+  plain: |
+    k <- filter(adtte, PARAMCD == "OS", USUBJID %in% saf$USUBJID)
+    c(n = nrow(k), sum = sum(k$AVAL))
+  read: |
+    c(n = nrow(drawn(1)), sum = sum(drawn(1)$AVAL))
+- id: F2-km-where
+  added: "condition on adsl_sub: N in the legend, the number at risk and the curve"
+  report: |
+    template:
+      name: tflspec_v1/f_km
+      population: SAF
+      param: OS
+      by: TRT01A
+      time_unit: months
+      legend_n: true
+    data:
+      - {id: adsl_sub, where: !r 'AGE >= 65'}
+  plain: |
+    s <- filter(saf, AGE >= 65)
+    k <- filter(adtte, PARAMCD == "OS", USUBJID %in% s$USUBJID)
+    N <- count(s, TRT01A)
+    f <- survival::survfit(survival::Surv(AVAL, 1 - CNSR) ~ TRT01A, k)
+    kv(c(paste("N", N$TRT01A), paste("risk", sub("TRT01A=", "", names(f$strata))), "surv"), c(N$n, f$n, sum(f$surv)))
+  read: |
+    km()
+  open: the ARD program calls survfit2() and does not attach ggsurvfit
+- id: F2-km-layer
+  added: "data row, no subjects_in, and an added layer"
+  report: |
+    template:
+      name: tflspec_v1/f_km
+      population: SAF
+      param: OS
+      by: TRT01A
+      time_unit: months
+    data:
+      - {id: pfs_x, from: ADTTE, where: !r 'PARAMCD == "PFS"'}
+    content:
+      - geom_rug: {data: pfs_x, mapping: {x: AVAL}, inherit.aes: false}
+  plain: |
+    k <- filter(adtte, PARAMCD == "PFS", USUBJID %in% saf$USUBJID)
+    c(n = nrow(k), sum = sum(k$AVAL))
+  read: |
+    c(n = nrow(drawn("PFS")), sum = sum(drawn("PFS")$AVAL))
+- id: F2-trend-where
+  added: "condition on the template's row rec_sub"
+  report: |
+    template:
+      name: tflspec_v1/f_trend
+      population: SAF
+      from: ADVS
+      param: SYSBP
+      by: TRT01A
+      value: AVAL
+      x: AVISIT
+      where: !r 'AVISITN <= 4'
+    data:
+      - {id: rec_sub, where: !r 'PARAMCD == "SYSBP" & AVISITN <= 4 & AVAL < 150'}
+  plain: |
+    v <- filter(advs, PARAMCD == "SYSBP", AVISITN <= 4, USUBJID %in% saf$USUBJID, AVAL < 150)
+    m <- summarise(group_by(v, TRT01A, AVISIT), m = mean(AVAL), .groups = "drop")
+    kv(paste(m$TRT01A, m$AVISIT), m$m)
+  read: |
+    setNames(ard("SYSBP", "mean"), paste(arm_of("SYSBP", "mean"), level_of("SYSBP", "mean", group = TRUE)))
+- id: F2-trend-then
+  added: "then: on rec_sub"
+  report: |
+    template:
+      name: tflspec_v1/f_trend
+      population: SAF
+      from: ADVS
+      param: SYSBP
+      by: TRT01A
+      value: AVAL
+      x: AVISIT
+      where: !r 'AVISITN <= 4'
+    data:
+      - {id: rec_sub, then: !r 'dplyr::filter(AVAL < 150)'}
+  plain: |
+    v <- filter(advs, PARAMCD == "SYSBP", AVISITN <= 4, USUBJID %in% saf$USUBJID, AVAL < 150)
+    m <- summarise(group_by(v, TRT01A, AVISIT), m = mean(AVAL), .groups = "drop")
+    kv(paste(m$TRT01A, m$AVISIT), m$m)
+  read: |
+    setNames(ard("SYSBP", "mean"), paste(arm_of("SYSBP", "mean"), level_of("SYSBP", "mean", group = TRUE)))
+- id: T1-many-denom
+  added: "a data row of several records a subject as an analysis's denominator"
+  report: |
+    template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}
+    data:
+      - {id: adsl_sub, from: ADSL, population: SAF}
+      - {id: adae_x, from: ADAE}
+      - {id: severe, from: ADAE, where: !r 'AESEV == "SEVERE"'}
+    analysis:
+      - {id: BIGN, method: categorical, data: adsl_sub, variables: TRT01A}
+      - {id: ADDED, method: subjects, data: severe, by: TRT01A, variables: Any, denominator: adae_x}
+    content:
+      - table_plan: {cols: TRT01A, rows: {group: variable}}
+  plain: |
+    N <- count(filter(saf, USUBJID %in% adae$USUBJID), TRT01A)
+    n <- count(filter(saf, USUBJID %in% adae$USUBJID[adae$AESEV == "SEVERE"]), TRT01A)
+    kv(c(n$TRT01A, paste(n$TRT01A, "N"), paste(n$TRT01A, "p")), c(n$n, N$n, n$n / N$n))
+  read: |
+    c(ard("ADDED", "n"), setNames(ard("ADDED", "N"), paste(names(ard("ADDED", "N")), "N")), setNames(ard("ADDED", "p"), paste(names(ard("ADDED", "p")), "p")))
+  open: subjects counted by their records (linux/added-rows)
+- id: T2-many-heads
+  added: "a data row of several records a subject as the source of the heads' N"
+  report: |
+    template:
+      name: tflspec_v1/t_event
+      population: SAF
+      from: ADAE
+      by: TRT01A
+      events:
+        - {id: ANY, label: Any event}
+      col_header_n_data: adae_x
+    data:
+      - {id: adae_x, from: ADAE}
+  plain: |
+    N <- count(filter(saf, USUBJID %in% adae$USUBJID), TRT01A)
+    kv(c(paste("N", N$TRT01A), paste("n", N$TRT01A), paste("p", N$TRT01A)), c(N$n, N$n, N$n / N$n))
+  read: |
+    c(setNames(as.numeric(heads()), paste("N", arms)), setNames(ard("ANY", "n"), paste("n", arm_of("ANY", "n"))), setNames(ard("ANY", "p"), paste("p", arm_of("ANY", "p"))))
+  open: subjects counted by their records (linux/added-rows)
+- id: T1-many-total
+  added: "a data row of several records a subject (own R), counted with the Total"
+  report: |
+    template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}
+    data:
+      - {id: adsl_sub, from: ADSL, population: SAF}
+      - {id: worst, from: ADAE, code: !r 'adae[adae$USUBJID %in% adsl_sub$USUBJID & adae$AESEV == "SEVERE", ]'}
+    analysis:
+      - {id: BIGN, method: categorical, data: adsl_sub, variables: TRT01A}
+      - {id: ADDED, method: subjects, data: worst, by: TRT01A, variables: Any, denominator: adsl_sub, overall: true}
+    content:
+      - table_plan: {cols: TRT01A, rows: {group: variable}}
+  plain: |
+    k <- filter(saf, USUBJID %in% adae$USUBJID[adae$AESEV == "SEVERE"])
+    n <- count(k, TRT01A)
+    kv(c(n$TRT01A, "", paste(n$TRT01A, "p"), "p"), c(n$n, nrow(k), n$n / count(saf, TRT01A)$n, nrow(k) / nrow(saf)))
+  read: |
+    c(setNames(ard("ADDED", "n"), nona(arm_of("ADDED", "n"))), setNames(ard("ADDED", "p"), trimws(paste(nona(arm_of("ADDED", "p")), "p"))))
+  open: subjects counted by their records (linux/added-rows)
+- id: T2-event-many
+  added: "an event's n from a data row of several records a subject (own R)"
+  report: |
+    template:
+      name: tflspec_v1/t_event
+      population: SAF
+      from: ADAE
+      by: TRT01A
+      events:
+        - {id: ANY, label: Any event}
+        - {id: SER, label: Severe, data: worst}
+    data:
+      - {id: worst, from: ADAE, code: !r 'adae[adae$USUBJID %in% adsl_sub$USUBJID & adae$AESEV == "SEVERE", ]'}
+  plain: |
+    a <- count(filter(saf, USUBJID %in% adae$USUBJID), TRT01A)
+    b <- count(filter(saf, USUBJID %in% adae$USUBJID[adae$AESEV == "SEVERE"]), TRT01A)
+    kv(c(paste(a$TRT01A, "ANY"), paste(b$TRT01A, "SER")), c(a$n, b$n))
+  read: |
+    c(setNames(ard("ANY", "n"), paste(arm_of("ANY", "n"), "ANY")), setNames(ard("SER", "n"), paste(arm_of("SER", "n"), "SER")))
+  open: an event row reads the template's data rows only (linux/added-rows)
+- id: T1-many-both
+  added: "subjects counted, both the data and the denominator rows of several records a subject"
+  report: |
+    template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}
+    data:
+      - {id: adsl_sub, from: ADSL, population: SAF}
+      - {id: adae_x, from: ADAE, subjects_in: none}
+      - {id: severe, from: ADAE, subjects_in: none, where: !r 'AESEV == "SEVERE"'}
+    analysis:
+      - {id: BIGN, method: categorical, data: adsl_sub, variables: TRT01A}
+      - {id: ADDED, method: subjects, data: severe, by: TRT01A, variables: Any, denominator: adae_x}
+    content:
+      - table_plan: {cols: TRT01A, rows: {group: variable}}
+  plain: |
+    N <- count(distinct(adae, USUBJID, TRT01A), TRT01A)
+    n <- count(distinct(filter(adae, AESEV == "SEVERE"), USUBJID, TRT01A), TRT01A)
+    kv(c(n$TRT01A, paste(n$TRT01A, "N"), paste(n$TRT01A, "p")), c(n$n, N$n, n$n / N$n))
+  read: |
+    c(ard("ADDED", "n"), setNames(ard("ADDED", "N"), paste(names(ard("ADDED", "N")), "N")), setNames(ard("ADDED", "p"), paste(names(ard("ADDED", "p")), "p")))
+  open: subjects counted by their records (linux/added-rows)
+- id: T1-records
+  added: "records counted over records: they stay records"
+  report: |
+    template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}
+    data:
+      - {id: adsl_sub, from: ADSL, population: SAF}
+      - {id: adae_x, from: ADAE}
+    analysis:
+      - {id: BIGN, method: categorical, data: adsl_sub, variables: TRT01A}
+      - {id: ADDED, method: categorical, data: adae_x, by: TRT01A, variables: AESEV, denominator: adae_x}
+    content:
+      - table_plan: {cols: TRT01A, rows: {group: variable}}
+  plain: |
+    ae <- filter(adae, USUBJID %in% saf$USUBJID)
+    n <- count(ae, TRT01A, AESEV)
+    N <- count(ae, TRT01A)
+    k <- paste(n$TRT01A, n$AESEV)
+    N <- N$n[match(n$TRT01A, N$TRT01A)]
+    kv(c(k, paste(k, "N"), paste(k, "p")), c(n$n, N, n$n / N))
+  read: |
+    c(ard("ADDED", "n"), setNames(ard("ADDED", "N"), paste(names(ard("ADDED", "N")), "N")), setNames(ard("ADDED", "p"), paste(names(ard("ADDED", "p")), "p")))
+- id: T1-records-subj
+  added: "records counted over one row a subject: the number stays, the check warns"
+  report: |
+    template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}
+    data:
+      - {id: adsl_sub, from: ADSL, population: SAF}
+      - {id: adae_x, from: ADAE}
+    analysis:
+      - {id: BIGN, method: categorical, data: adsl_sub, variables: TRT01A}
+      - {id: ADDED, method: categorical, data: adae_x, by: TRT01A, variables: AESEV, denominator: adsl_sub}
+    content:
+      - table_plan: {cols: TRT01A, rows: {group: variable}}
+  plain: |
+    ae <- filter(adae, USUBJID %in% saf$USUBJID)
+    n <- count(ae, TRT01A, AESEV)
+    N <- count(saf, TRT01A)
+    k <- paste(n$TRT01A, n$AESEV)
+    N <- N$n[match(n$TRT01A, N$TRT01A)]
+    kv(c(k, paste(k, "N"), paste(k, "p")), c(n$n, N, n$n / N))
+  read: |
+    c(ard("ADDED", "n"), setNames(ard("ADDED", "N"), paste(names(ard("ADDED", "N")), "N")), setNames(ard("ADDED", "p"), paste(names(ard("ADDED", "p")), "p")))
+  warns: denominator
+  open: the check gives no warning (linux/added-rows)
