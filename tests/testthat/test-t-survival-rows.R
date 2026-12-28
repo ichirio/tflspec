@@ -40,7 +40,7 @@ test_that("a default report, with the median and the rate both, builds its ARD w
 
 test_that("SR1417: stats chooses the blocks and their order", {
   d <- ts_study()
-  ts_report(d, "T-S3", c(ts_args, "ref_group: Control", "stats: [median, quartiles, events, pvalue]"))
+  ts_report(d, "T-S3", c(ts_args, "ref_group: Control", "rows: [median, quartiles, events, pvalue]"))
   r <- ts_build(d, "T-S3")[[1]]
   at <- function(x) regexpr(x, r$rtf, fixed = TRUE)[[1L]]
   expect_true(at("Median (95% CI)") > 0 && at("Median (95% CI)") < at("Events"))
@@ -53,7 +53,7 @@ test_that("SR1417: stats chooses the blocks and their order", {
 test_that("SR1417: range gives the smallest and the largest time, a censored one with a +, also tied with an event", {
   d <- ts_study()
   ts_range_records(d)
-  ts_report(d, "T-S4", c(ts_args, "stats: [range]", "time_unit: days", "formats: {median: 0}"))
+  ts_report(d, "T-S4", c(ts_args, "rows: [range]", "time_unit: days", "formats: {median: 0}"))
   r <- ts_build(d, "T-S4")[[1]]
   # Control: 1 (an event and a censoring at 1: the event first), the largest 5 is a censoring tied with an event
   expect_true(grepl("1 to 5+", r$rtf, fixed = TRUE))
@@ -64,7 +64,7 @@ test_that("SR1417: range gives the smallest and the largest time, a censored one
 
 test_that("SR1420: the rate rows are at the times given, in the time unit", {
   d <- ts_study()
-  ts_report(d, "T-S5", c(ts_args, "stats: [rate]", "times: [3, 9]", "time_unit: months"))
+  ts_report(d, "T-S5", c(ts_args, "rows: [rate]", "times: [3, 9]", "time_unit: months"))
   r <- ts_build(d, "T-S5")[[1]]
   expect_true(grepl("3 months", r$rtf, fixed = TRUE) && grepl("9 months", r$rtf, fixed = TRUE))
   expect_false(grepl("12 months", r$rtf, fixed = TRUE))
@@ -83,11 +83,50 @@ test_that("SR1428, SR1430: labels and param_label change the text of the rows an
 
 test_that("SR1488: formats and conf_level change the decimals and the interval's name", {
   d <- ts_study()
-  ts_report(d, "T-S7", c(ts_args, "ref_group: Control", "stats: [median, hr, pvalue]", "conf_level: 0.9",
+  ts_report(d, "T-S7", c(ts_args, "ref_group: Control", "rows: [median, hr, pvalue]", "conf_level: 0.9",
                          "formats: {pvalue: 2, hr: 3}"))
   r <- ts_build(d, "T-S7")[[1]]
   expect_true(grepl("Median (90% CI)", r$rtf, fixed = TRUE))
   expect_true(grepl("HR (90% CI)", r$rtf, fixed = TRUE))
   hr <- ts_stat(r$ard, "COX", "Drug X", "estimate")
   expect_true(grepl(sprintf("%.3f", hr), r$rtf, fixed = TRUE))
+})
+
+test_that("SR1417 SR1435: the old name `stats` stops and names `rows`", {
+  d <- ts_study()
+  ts_report(d, "T-OLD", c(ts_args, "stats: [median]"))
+  expect_error(ts_build(d, "T-OLD"), "`stats` is no longer read: write `rows`", fixed = TRUE)
+  ts_report(d, "T-OLD2", c("population: ITT", "by: TRT01P", "stats: [median]"), name = "t_summary")
+  expect_error(ts_build(d, "T-OLD2"), "has no argument stats", fixed = TRUE)
+})
+
+test_that("SR1417: the events and the censored asked for are rows with 0 too: nobody, everybody, one group of two", {
+  skip_if_not_installed("cardx")
+  d <- ts_study()
+  base <- c("param: OS", "by: TRT01P", "population: ITT", "ref_group: Control", "rows: [events, censored, median, hr, pvalue]")
+  run <- function(where, lines = base) {
+    ts_report(d, "S-0", c(lines, paste0("where: !r ", where)))
+    r <- ts_build(d, "S-0")[[1L]]
+    p <- as.data.frame(suppressMessages(rtfreporter::plan_apply(r$plan, "table")))
+    rownames(p) <- make.unique(as.character(p$label))
+    p[c("Control", "Drug X")]
+  }
+  # nobody has an event: nothing to estimate or to test
+  p <- run("CNSR == 1")
+  expect_identical(unname(unlist(p["Events", ])), c("0", "0"))
+  expect_match(unlist(p["Censored", ]), "^[1-9]")
+  expect_identical(unname(unlist(p["Median (95% CI)", ])), c("NE (NE, NE)", "NE (NE, NE)"))
+  expect_identical(trimws(unlist(p["HR (95% CI)", "Drug X"])), "NE (NE, NE)")
+  expect_identical(trimws(unlist(p["p-value", ])), c(Control = "", `Drug X` = "NE"))
+  # everybody has one
+  p <- run("CNSR == 0")
+  expect_identical(unname(unlist(p["Censored", ])), c("0", "0"))
+  expect_match(unlist(p["Events", ]), "^[1-9]")
+  # one group of two has none
+  p <- run("CNSR == 1 | TRT01P == \"Drug X\"")
+  expect_identical(p["Events", "Control"], "0")
+  expect_match(p["Events", "Drug X"], "^[1-9]")
+  # one asked for alone is one row
+  p <- run("CNSR == 1", sub("events, censored", "censored", base))
+  expect_false("Events" %in% rownames(p))
 })

@@ -1,0 +1,109 @@
+# A records row with no `subjects_in` keeps the subjects of the report's adsl_sub (SR0237)
+# on every way in: the sheets of an ARD as a plain list (the planner's) get the same
+# default tfl_ard_spec() sets, behind the one door, .as_spec().  Fictional data only.
+
+asd_study <- function(rows, env = parent.frame()) {
+  d <- withr::local_tempdir(.local_envir = env)
+  dir.create(file.path(d, "adam"))
+  adam <- tfl_example_adam()
+  for (x in c("ADSL", "ADTTE")) haven::write_xpt(.ai_chr(adam[[x]]), file.path(d, "adam", paste0(tolower(x), ".xpt")))
+  invisible(.test_study_init(d, adam = "adam", study_id = "DOOR"))
+  copy_series_templates(d, series = "tflspec_v1")
+  dir.create(file.path(d, "spec", "outputs"), showWarnings = FALSE, recursive = TRUE)
+  writeLines(c("id: F-1", "kind: figure", "label: Own figure",
+               "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_figure]}", "data:", rows,
+               "content: !r |-", "  content <- ggplot2::ggplot(adtte_sub, ggplot2::aes(AVAL))"),
+             file.path(d, "spec", "outputs", "F-1.yml"))
+  d
+}
+
+# the study's ARD as the study route has it (shaped), and as a plain list of the sheets
+# the planner's way has it (nothing set: its `subjects_in` as the sheets carry it)
+asd_codes <- function(d, none = NULL) {
+  sp <- .ard_spec_of_study(tfl_read_study_spec(d))$spec
+  u <- unclass(sp)
+  attr(u, "tflspec_subjects_in") <- NULL
+  i <- u$analysis_data$data_id == "adtte_sub"
+  u$analysis_data$subjects_in[i] <- if (is.null(none)) NA_character_ else "none"
+  code <- function(x) paste(tfl_ard_code(x, output_id = "F-1", part = "data"), collapse = "\n")
+  list(shaped = code(sp), plain = code(u))
+}
+
+test_that("SR0237 a plain list of the ARD sheets gets the subjects default: a records row keeps the set's subjects", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  d <- asd_study(c("  - {id: adsl_sub, from: ADSL, population: SAF}", "  - {id: adtte_sub, from: ADTTE}"))
+  k <- asd_codes(d)
+  expect_match(k$plain, "adtte_sub <- inner_join(", fixed = TRUE)
+  expect_identical(k$plain, k$shaped)
+  # (the set with a condition; a row with a population of its own is no default's)
+  d <- asd_study(c("  - {id: adsl_sub, from: ADSL, population: SAF, where: !r AGE >= 65}", "  - {id: adtte_sub, from: ADTTE}"))
+  k <- asd_codes(d)
+  expect_identical(k$plain, k$shaped)
+  expect_match(k$plain, "AGE >= 65", fixed = TRUE)
+})
+
+test_that("SR0237 `subjects_in: none`, as the sheets carry it, stays every subject", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  d <- asd_study(c("  - {id: adsl_sub, from: ADSL, population: SAF}", "  - {id: adtte_sub, from: ADTTE, subjects_in: none}"))
+  k <- asd_codes(d, none = TRUE)
+  expect_match(k$plain, "adtte_sub <- adtte", fixed = TRUE)
+  expect_false(grepl("inner_join", k$plain, fixed = TRUE))
+  expect_identical(k$plain, k$shaped)
+})
+
+test_that("SR0237 tfl_check_spec() notes a records row kept to the subjects, and says how to have every subject", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  d <- asd_study(c("  - {id: adsl_sub, from: ADSL, population: SAF}", "  - {id: adtte_sub, from: ADTTE}"))
+  r <- tfl_check_spec(d, adam = FALSE)
+  n <- r[grepl("kept to the subjects", r$message, fixed = TRUE), , drop = FALSE]
+  expect_identical(n$level, "note")
+  expect_identical(n$item, "data$adtte_sub")
+  expect_match(n$message, "`adtte_sub` (ADTTE)", fixed = TRUE)
+  expect_match(n$message, "adsl_sub", fixed = TRUE)
+  expect_match(n$message, "`subjects_in: none` to give every subject", fixed = TRUE)
+  # (gone when the key is written, either way)
+  for (v in c("adsl_sub", "none")) {
+    d <- asd_study(c("  - {id: adsl_sub, from: ADSL, population: SAF}", sprintf("  - {id: adtte_sub, from: ADTTE, subjects_in: %s}", v)))
+    expect_false(any(grepl("kept to the subjects", tfl_check_spec(d, adam = FALSE)$message, fixed = TRUE)))
+  }
+})
+
+test_that("SR0237 the note goes by the row: a table's too, and a row beside a template's rows, not the template's own", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  d <- asd_study(c("  - {id: adsl_sub, from: ADSL, population: SAF}", "  - {id: adtte_sub, from: ADTTE}"))
+  f <- file.path(d, "spec", "outputs", "F-1.yml")
+  writeLines(sub("style_figure", "style_table", sub("kind: figure", "kind: table", readLines(f))), f)
+  r <- tfl_check_spec(d, adam = FALSE)
+  expect_true(any(grepl("kept to the subjects", r$message, fixed = TRUE)))
+  # (a row the person adds beside a template's rows: it, not the template's own rows)
+  row <- function(id, from, ...) list(id = id, from = from, ...)
+  o <- list(kind = "figure", data = list(row("adtte_sub", "ADTTE")))
+  ro <- list(kind = "figure", data = list(row("adsl_sub", "ADSL", population = "SAF"), row("adae_t", "ADAE"), row("adtte_sub", "ADTTE")))
+  n <- .check_subjects_note_rows(o, "F-1", ro)
+  expect_identical(n$item, "data$adtte_sub")
+})
+
+test_that("SR0237 the fingerprint reads the shaped sheet: a blank beside adsl_sub is adsl_sub, `none` is another", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  d <- asd_study(c("  - {id: adsl_sub, from: ADSL, population: SAF}", "  - {id: adtte_sub, from: ADTTE}"))
+  u <- unclass(.ard_spec_of_study(tfl_read_study_spec(d))$spec)
+  attr(u, "tflspec_subjects_in") <- NULL
+  # (an analysis reads adtte_sub: only the data an analysis reads is in the fingerprint)
+  a <- u$analyses[NA_integer_[0L], , drop = FALSE]
+  a[1L, ] <- NA_character_
+  a$output_id <- "F-1"; a$analysis_id <- "A1"; a$method <- "summary"; a$data <- "adtte_sub"; a$variables <- "AVAL"
+  u$analyses <- a
+  hash <- function(v) {
+    x <- u
+    x$analysis_data$subjects_in[x$analysis_data$data_id == "adtte_sub"] <- v
+    tfl_ard_spec_hash(structure(x, class = "tfl_ard_spec"), "F-1")
+  }
+  expect_identical(hash(NA_character_), hash("adsl_sub"))
+  expect_false(identical(hash(NA_character_), hash("none")))
+  expect_false(identical(hash("adsl_sub"), hash("none")))
+})

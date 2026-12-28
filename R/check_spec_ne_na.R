@@ -205,7 +205,7 @@
     as.call(lapply(as.list(x), swap))
   }
   kept <- function(ex) {
-    r <- tryCatch(eval(ex, df, baseenv()), error = function(err) NULL)
+    r <- .known_eval(ex, df)
     if (is.logical(r) && length(r) == nrow(df)) !is.na(r) & r else NULL
   }
   k0 <- kept(expr)

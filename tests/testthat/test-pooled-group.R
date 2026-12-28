@@ -131,3 +131,14 @@ test_that("SR1446: no pooled group: a report's own then leaves the table as it i
   expect_null(a$stop)
   expect_identical(same(a), same(b))
 })
+
+test_that("SR1446 the ARD of a pooled group holds no subject's ID, nor does its file", {
+  pg_skip()
+  for (p in c("ratesci", "cardx")) skip_if_not_installed(p)
+  d <- id_named(pg_study(withr::local_tempdir("pooled")))
+  for (l in list(pg_lines("t_event", "  from: ADAE", "  total: true", "  events:", "    - {id: ANY, label: Any event}"),
+                 pg_lines("t_hierarchy", "  ref_group: Placebo"), pg_lines("t_summary", "  population: SAF", "  categorical: [SEX]"))) {
+    a <- expect_ard_no_id(d, l, l[5L])
+    expect_identical(a$stat_label[a$stat_name %in% "N_twice"], "Subjects in several groups", info = l[5L])
+  }
+})

@@ -16,7 +16,7 @@ tfl_setup_program(
   fig_libs = character(),
   layout = tfl_study_layout(),
   date = Sys.Date(),
-  generator = paste("tflspec", .pkg_version("tflspec")),
+  generator = NULL,
   series_fns = NULL
 )
 }
@@ -42,7 +42,7 @@ of \code{study_setup.R}.  \code{NULL}: none (the section says so).}
 
 \item{standards}{The company's inputs: a list with any of \code{about},
 \code{setup_code} (a data frame or the path of its part file,
-\code{\link[=tfl_read_setup_code]{tfl_read_setup_code()}}), \code{figure_settings}, \code{figure_colors} and
+\code{\link[=tfl_read_setup_code]{tfl_read_setup_code()}}), \code{figure_settings}, \code{figure_colours} and
 \code{figure_markers}, the company standards' tables, and \code{ard_statistics} and \code{ard_methods},
 the ARD catalogs (as \code{\link[=tfl_ard_program]{tfl_ard_program()}} takes them, a data frame or
 the path of its part file: \code{study_setup.R}'s \code{tfl_stats} and
@@ -71,7 +71,7 @@ layout).  The ARD files of the reports go to the layout's \code{ard} folder.}
 \item{date}{The date the banner says (and \code{company_setup.R}'s copy date).}
 
 \item{generator}{What made the program, as its banner's \code{Generated} line
-says it.}
+says it. \code{NULL}: \code{"tflspec"} and its version.}
 
 \item{series_fns}{The series whose own R functions the study's programs
 call (\code{\link[=tfl_series_read]{tfl_series_read()}}): the names of the study's copies

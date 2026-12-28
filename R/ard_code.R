@@ -305,7 +305,7 @@
                        "drop_unused_levels", "in_group", "level_rows", "in_group_column",
                        "ard_by_pair", "tfl_check_one_record", "tfl_check_values",
                        "ard_odds_ratio", "range_marks", "lab_grade_shift", "group_n_labels",
-                       "one_record_each", "range_levels", "status_levels", "ard_adjusted_means",
+                       "one_record_each", "one_value_each", "range_levels", "status_levels", "ard_adjusted_means",
                        "values_one_group", "one_category", "apart_subjects", "means_apart")
 
 # The event of a time to event, as every writer writes it: CNSR 0 is the
@@ -524,7 +524,8 @@
 
 # An ARD function's column of the function catalog (functions.csv:
 # `shape`, SR0921; `program_call`, the function a report program calls
-# instead, SR0922): "" when it has none
+# instead, SR0922, or ard_or_none, the helper it passes it to): "" when it
+# has none
 .ard_fn_col <- function(fn, col) {
   fns <- .ard_catalog_rows("functions.csv", "tflspec.ard_functions", "call")
   v <- if (col %in% names(fns)) fns[[col]][match(fn, fns$call)]
@@ -906,7 +907,9 @@
   # the one that gives no estimate where a term has no reference (SR1374); the
   # call as ARS shows it: cards'.  A model written in `x` is the author's own
   instead <- .ard_fn_col(fn, "program_call")
-  call_as <- if (isTRUE(program) && nzchar(instead) && !has("x")) instead else fn
+  # (ard_or_none: the helper takes the function itself, below)
+  around <- identical(instead, "ard_or_none")
+  call_as <- if (isTRUE(program) && nzchar(instead) && !around && !has("x")) instead else fn
   # (a nested count split by the worst level: the worst helper itself, so
   # a program without one does not carry it)
   if (isTRUE(program) && identical(instead, "ard_hierarchical_or_none") &&
@@ -921,8 +924,8 @@
   # the ARD of no records too (cards stops on some: SR1272-SR1274); not a
   # call of its own helper, nor a stack's part (no data of its own), nor
   # a call in ard_strata()'s .f (.x, the records of one stratum)
-  none <- isTRUE(program) && !guard && !nzchar(instead) &&
-    kind %in% c("continuous", "categorical", "missing") &&
+  none <- isTRUE(program) && !guard &&
+    (if (nzchar(instead)) around && !has("x") else kind %in% c("continuous", "categorical", "missing")) &&
     !is.null(first) && !identical(first, "NULL") && !identical(first, ".x")
   .cl(if (guard) "tfl_ard_min_n" else if (none) "ard_or_none" else call_as, c(
     if (inherits(first, "tfl_cl")) list(first) else as.list(first),
@@ -964,10 +967,12 @@
 }
 
 # The row's variables with no code list (`codelists`: the list of its
-# report, named by variable), the arms apart
+# report, named by variable), the arms apart, and the columns a template makes
+# (tfl_...: their levels are the rows the report asks for, a level no record
+# has too, SR1417)
 .unlisted_vars <- function(r, codelists = NULL) {
   v <- unique(.split_bar(r$variables))
-  setdiff(v[!grepl("^(TRT|ARM|ACTARM)", v)], names(codelists))
+  setdiff(v[!grepl("^(TRT|ARM|ACTARM|tfl_)", v)], names(codelists))
 }
 
 .drop_across <- function(vars, keep = NULL) {
@@ -2160,7 +2165,7 @@
              list(.fmt_step(fmt, !is.null(fmt_fun))), ps$after, .relevel_step(x, r),
              list(.tag_step(r$analysis_id, pid)))
   # every analysis says its id above it; its label too when it has one
-  comment <- if (!is.na(r$label)) sprintf("# %s: %s", r$analysis_id, r$label) else
+  comment <- if (!is.na(r$label)) .as_comment(sprintf("%s: %s", r$analysis_id, r$label)) else
     sprintf("# %s", r$analysis_id)
   if (total) comment <- c(comment, "# (and the Total column: the same call without `by`)")
   if (identical(form, "subjects")) {
@@ -2479,8 +2484,8 @@
                             skip = if (stack && in_call) skip)),
              ps$after, .relevel_step(x, r), list(tag))
   lbl <- if (!is.na(r$label)) paste0(": ", r$label) else ""
-  c(sprintf("# %s%s (runs %s)", r$analysis_id, lbl,
-            paste(kids$analysis_id, collapse = ", ")),
+  c(.as_comment(sprintf("%s%s (runs %s)", r$analysis_id, lbl,
+                        paste(kids$analysis_id, collapse = ", "))),
     .data_pipe(name, node, data, steps))
 }
 

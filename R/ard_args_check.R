@@ -45,7 +45,8 @@
     # (and the named arguments of the function the program calls in its
     # place, a study helper: ard_hierarchical_or_none(worst = ))
     instead <- .ard_fn_col(call, "program_call")
-    helper <- if (nzchar(instead)) .helpers_env()[[instead]]
+    # (not of ard_or_none(), which only passes them on)
+    helper <- if (nzchar(instead) && !identical(instead, "ard_or_none")) .helpers_env()[[instead]]
     # (a nested count split by the worst level: the worst helper's arguments)
     worst_fn <- if (identical(instead, "ard_hierarchical_or_none"))
       .helpers_env()[["ard_hierarchical_worst"]]

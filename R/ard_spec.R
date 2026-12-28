@@ -235,7 +235,7 @@
 # cardx::ard_car_anova(x = lm(..., data = data))).  A function that cannot
 # be looked up (its package not installed) takes `data` first.
 .data_arg <- function(fn, has) {
-  f <- tryCatch(eval(str2lang(fn)), error = function(e) NULL)
+  f <- .fn_lookup(fn)
   if (!is.function(f)) return("data")
   fm <- names(formals(f))
   if ("data" %in% fm || !length(fm)) return("data")
@@ -901,7 +901,7 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
     return(sprintf("`%s` is not a call (a function with its arguments, the ARD left out)",
                    step))
   }
-  f <- tryCatch(eval(e[[1L]]), error = function(e) NULL)
+  f <- .fn_lookup(fn)
   if (is.function(f) && !length(formals(f))) {
     return(sprintf("%s takes no ARD", fn))
   }
@@ -1118,8 +1118,9 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
   fn <- if (is.na(k)) m else keys$call[k]
   # (no method: a value or a model its code makes)
   if (is.na(fn) || startsWith(fn, "(")) return(NULL)
-  f <- tryCatch(eval(str2lang(fn)), error = function(e) NULL)
-  if (is.function(f)) f else NULL
+  f <- .fn_lookup(fn)
+  if (is.null(f) && grepl("::", fn, fixed = TRUE)) .not_checked_add(fn)
+  f
 }
 
 # Why `pkg::fn` cannot be called: its package is installed but has no such
@@ -1192,7 +1193,7 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
 .takes_fmt_fun <- function(fn, form = "") {
   if (identical(form, "subjects")) fn <- "cards::ard_tabulate_value"
   if (startsWith(fn, "(") || !grepl("::", fn, fixed = TRUE)) return(FALSE)
-  f <- tryCatch(eval(str2lang(fn)), error = function(e) NULL)
+  f <- .fn_lookup(fn)
   if (!is.function(f)) return(fn %in% .fmt_fun_known)
   if ("fmt_fun" %in% names(formals(f))) return(TRUE)
   m <- tryCatch(utils::getS3method(sub("^.*::", "", fn), "data.frame",
@@ -1518,6 +1519,10 @@ tfl_ard_spec_hash <- function(spec, output_id, dir = ".", codelists = NULL) {
     p <- file.path(dir, f)
     if (file.exists(p)) .fp_file_md5_kept(p) else "missing"
   }, "")
+  # (the data rows as the build reads them, shaped: a blank `subjects_in` beside
+  # adsl_sub is adsl_sub (SR0237), `none` is blank: not one fingerprint for
+  # the two; a sheet shaped by the mark stays as it is)
+  if (!isTRUE(attr(spec, "tflspec_subjects_in"))) spec$analysis_data <- .ard_spec_shaped(spec)$analysis_data
   ad <- .adata_of(.adata_sheet(spec), output_id)
   ad <- ad[ad$data_id %in% .adata_used(ad, a), , drop = FALSE]
   # a column added since (subjects_in, keep) blank in every row does not count

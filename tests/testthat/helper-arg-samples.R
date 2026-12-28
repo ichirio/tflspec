@@ -345,7 +345,7 @@ as_special <- list(
   `tflspec_v1/t_response.compare` = function() list("Drug X"),
   `tflspec_v1/t_response.risk_diff_method` = function() list("newcombe"),
   `tflspec_v1/t_response.responders` = function() list("CR"),
-  `tflspec_v1/t_response.stats` = function() list(c("categories", "rate")),
+  `tflspec_v1/t_response.rows` = function() list(c("categories", "rate")),
   `tflspec_v1/t_response.labels` = function() list(list(rate_head = "Text A", responders = "Text B")),
   `tflspec_v1/t_response.formats` = function() list(list(rate = 2L)),
   `tflspec_v1/t_response.test` = function() list("chisq"),
@@ -354,7 +354,7 @@ as_special <- list(
   `tflspec_v1/t_survival.compare` = function() list("Drug X"),
   `tflspec_v1/t_survival.ties` = function() list("breslow"),
   `tflspec_v1/t_survival.strata` = function() list("STRATA1"),
-  `tflspec_v1/t_survival.stats` = function() list(c("events", "median", "range")),
+  `tflspec_v1/t_survival.rows` = function() list(c("events", "median", "range")),
   `tflspec_v1/t_survival.times` = function() list(c(6, 12)),
   `tflspec_v1/t_survival.labels` = function() list(list(events = "Text A", median = "Text B")),
   `tflspec_v1/t_survival.formats` = function() list(list(median = 2L)),
@@ -374,6 +374,18 @@ as_special <- list(
   `tflspec_v1/t_dm_baseline.statistics` = function() list(c("p25", "p75"), "geo_mean", tfl_unset()),
   `tflspec_v1/sample_dm_rows.statistics` = function() list(c("p25", "p75"), "geo_mean", tfl_unset())
 )
+
+# (the third tier changes only a layout's defaults: its params are the layout's, so are their samples)
+as_kids <- c(t_ae_overview = "t_event", t_ae_soc_pt = "t_hierarchy", t_ae_ser_soc_pt = "t_hierarchy",
+              t_lab_by_visit = "t_by_visit", t_ae_related_soc_pt = "t_hierarchy", t_ae_disc_soc_pt = "t_hierarchy",
+              t_vs_by_visit = "t_by_visit")
+for (as_kid in names(as_kids)) {
+  as_child <- as_kids[[as_kid]]
+  as_from <- grep(paste0("^tflspec_v1/", as_child, "[.]"), names(as_special), value = TRUE)
+  for (as_k in as_from) {
+    as_special[[sub(paste0("/", as_child, "[.]"), paste0("/", as_kid, "."), as_k)]] <- as_special[[as_k]]
+  }
+}
 
 #' 2-3 values of an argument, valid for its type and not its default
 #'

@@ -6,7 +6,7 @@ test_that("SR1419, SR1429: over many small groups, each cell shows every number 
   d <- ts_study()
   ts_many_groups(d, 120L)
   ts_report(d, "T-NEM", c("param: PFS", "by: TRT01P", "population: ITT", "ref_group: G001", "time_unit: days",
-                          "stats: [median, quartiles, rate, hr]", "times: [3, 10, 40]"))
+                          "rows: [median, quartiles, rate, hr]", "times: [3, 10, 40]"))
   r <- ts_build(d, "T-NEM")[[1L]]
   tab <- as.data.frame(rtfreporter::plan_apply(r$plan, "table"))
   groups <- setdiff(names(tab), c("group", "label", "row_label", "page"))
@@ -33,7 +33,13 @@ test_that("SR1419, SR1429: over many small groups, each cell shows every number 
   for (g in groups) for (nm in names(rows)) {
     x <- rows[[nm]]
     e <- stat(x[[2L]], g, "estimate", x[[3L]]); l <- stat(x[[2L]], g, "conf.low", x[[3L]]); h <- stat(x[[2L]], g, "conf.high", x[[3L]])
-    expect_identical(clean(tab[[g]][x[[1L]]]), clean(txt(e, l, h, x[[4L]], x[[5L]])), info = paste(g, nm))
+    want <- clean(txt(e, l, h, x[[4L]], x[[5L]]))
+    # (a rate with nobody at risk and an estimate above 0: the group's last time was a censoring, NE (NE, NE))
+    if (identical(x[[2L]], "RATE")) {
+      nr <- as.numeric(unlist(stat("RATE", g, "n.risk", x[[3L]])))
+      if (length(nr) && nr == 0 && !is.na(e[[1L]]) && as.numeric(e[[1L]][[1L]]) > 0) want <- "NE(NE,NE)"
+    }
+    expect_identical(clean(tab[[g]][x[[1L]]]), want, info = paste(g, nm))
     n_cells <- n_cells + 1L
   }
   hr <- row_of("HR")

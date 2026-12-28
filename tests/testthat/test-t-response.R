@@ -72,7 +72,7 @@ test_that("SR1435 SR1437 SR1438 SR1440 SR1475: each group against the control, i
   skip_if_not_installed("haven")
   d <- rs_study()
   s <- rs_data(d)
-  t <- rs_table(d, "ref_group: Control", "stats: [rate, pvalue, diff, odds_ratio, categories]", "test: cmh", "strata: [STRATA1]")$table
+  t <- rs_table(d, "ref_group: Control", "rows: [rate, pvalue, diff, odds_ratio, categories]", "test: cmh", "strata: [STRATA1]")$table
   cmp <- t[t$group == "Comparison vs Control", ]
   expect_identical(as.character(cmp$label), c("p-value", "Difference, % (95% CI)", "Odds ratio (95% CI)"))
   expect_true(all(!nzchar(trimws(cmp$Control))))
@@ -104,7 +104,7 @@ test_that("SR1437 SR1440: fisher and chisq (no continuity correction); a group l
   tab <- table(z$TRT01P, z$resp)
   want <- c(fisher = stats::fisher.test(tab)$p.value, chisq = stats::chisq.test(tab, correct = FALSE)$p.value)
   for (k in names(want)) {
-    t <- rs_table(d, "ref_group: Control", "compare: [Drug X high]", "stats: [rate, pvalue]", paste("test:", k))$table
+    t <- rs_table(d, "ref_group: Control", "compare: [Drug X high]", "rows: [rate, pvalue]", paste("test:", k))$table
     t <- t[t$label == "p-value", ]
     expect_identical(t[["Drug X high"]], sprintf("%.4f", want[[k]]), info = k)
     expect_identical(trimws(c(t$Control, t[["Drug X low"]])), c("", ""), info = k)
@@ -134,7 +134,7 @@ test_that("SR1444 SR1475: an odds ratio with no responder in a group is NE; the 
   zero <- names(which(tapply(s$cat == none, s$TRT01P, sum) == 0))[1L]
   ref <- setdiff(rs_groups, zero)[1L]
   t <- rs_table(d, paste0("responders: [", none, "]"), paste("ref_group:", ref), paste0("compare: [", zero, "]"),
-                "stats: [rate, odds_ratio]", "conf_level: 0.9")$table
+                "rows: [rate, odds_ratio]", "conf_level: 0.9")$table
   expect_identical(as.character(t$label), c("Responders, n (%)", "90% CI", "Odds ratio (90% CI)"))
   expect_identical(t[[zero]][c(1L, 3L)], c("0", "NE"))
 })
@@ -144,18 +144,18 @@ test_that("SR1441 SR1442 SR1472 SR1474: what cannot be stops, saying what to wri
   skip_if_not_installed("haven")
   d <- rs_study()
   stops <- function(..., study = d) tryCatch({ suppressWarnings(rs_table(study, ...)); "no stop" }, error = conditionMessage)
-  expect_match(stops("stats: [rate, odds_ratio]"), "odds_ratio needs ref_group", fixed = TRUE)
-  expect_match(stops("stats: [rate, pvalue]"), "pvalue needs ref_group", fixed = TRUE)
-  expect_match(stops("stats: [rate, diff]"), "diff needs ref_group", fixed = TRUE)
+  expect_match(stops("rows: [rate, odds_ratio]"), "odds_ratio needs ref_group", fixed = TRUE)
+  expect_match(stops("rows: [rate, pvalue]"), "pvalue needs ref_group", fixed = TRUE)
+  expect_match(stops("rows: [rate, diff]"), "diff needs ref_group", fixed = TRUE)
   expect_match(stops("compare: [Drug X low]"), "compare needs ref_group", fixed = TRUE)
   # (the default stats have a diff and leave it out without ref_group, silently)
   expect_identical(stops(), "no stop")
   expect_match(stops("ref_group: Control", "test: cmh"), "cmh needs strata", fixed = TRUE)
-  expect_match(stops("ref_group: Control", "stats: [pvalue]", "test: cmh"), "cmh needs strata", fixed = TRUE)
-  expect_match(stops("ref_group: Control", "stats: [pvalue]", "strata: [STRATA1]"), "write test: cmh", fixed = TRUE)
-  expect_match(stops("ref_group: Control", "test: cmh", "strata: [STRATA1]"), "add pvalue to stats", fixed = TRUE)
+  expect_match(stops("ref_group: Control", "rows: [pvalue]", "test: cmh"), "cmh needs strata", fixed = TRUE)
+  expect_match(stops("ref_group: Control", "rows: [pvalue]", "strata: [STRATA1]"), "write test: cmh", fixed = TRUE)
+  expect_match(stops("ref_group: Control", "test: cmh", "strata: [STRATA1]"), "add pvalue to rows", fixed = TRUE)
   expect_match(stops("responders: [CR, Pr]"), "Pr is not a value of AVALC; its values are CR, PR, SD, PD, NE", fixed = TRUE)
-  expect_match(stops("ref_group: Controll", "stats: [pvalue]"), "the groups of TRT01P in the data are Control", fixed = TRUE)
+  expect_match(stops("ref_group: Controll", "rows: [pvalue]"), "the groups of TRT01P in the data are Control", fixed = TRUE)
   expect_match(stops(study = rs_study(twice = TRUE)), "1 subject has more than one record of BOR (the first: ", fixed = TRUE)
 })
 
@@ -163,7 +163,7 @@ test_that("SR1438: the control group keeps its column, empty, with comparison ro
   skip_if_not_installed("cardx")
   skip_if_not_installed("haven")
   d <- rs_study()
-  r <- rs_table(d, "ref_group: Control", "stats: [pvalue, odds_ratio]")
+  r <- rs_table(d, "ref_group: Control", "rows: [pvalue, odds_ratio]")
   expect_identical(intersect(names(r$table), rs_groups), rs_groups)
   expect_identical(trimws(r$table$Control), c("", ""))
   expect_true(all(nzchar(trimws(r$table[["Drug X high"]]))))
@@ -176,7 +176,7 @@ test_that("SR1432 SR1435 SR1436 SR1439 SR1440: the arguments that must be given,
   df <- lapply(yaml::read_yaml(file.path(tfl_series_dir("tflspec_v1"), "templates", "t_response.yml"),
                                handlers = list(series = as.character, r = as.character))$params, `[[`, "default")
   expect_identical(df$responders, c("CR", "PR"))
-  expect_identical(df$stats, c("rate", "diff", "categories"))
+  expect_identical(df$rows, c("rate", "diff", "categories"))
   expect_identical(c(df$rate_ci_method, df$risk_diff_method, df$test), c("clopper-pearson", "newcombe", "fisher"))
   expect_identical(unlist(df$formats), c(rate = 1L, diff = 1L, odds_ratio = 2L, pvalue = 4L))
   expect_null(df$ref_group)
@@ -190,4 +190,62 @@ test_that("SR1435 SR1437 SR1439: with ref_group alone the difference is shown, n
   t <- rs_table(d, "ref_group: Control", "value_labels: {AVALC: {CR: Complete response}}", "labels: {rate_ci: Exact limits}")$table
   expect_identical(as.character(t$label), c("Responders, n (%)", "Exact limits", "Difference, % (95% CI)", "Complete response",
                                             "PR", "SD", "PD", "NE"))
+})
+
+test_that("SR1440: nobody, or everybody, responds in both groups: the p-value's cell is NE as the odds ratio's, the other group's is its own", {
+  skip_on_cran()
+  for (p in c("cardx", "haven", "ratesci")) skip_if_not_installed(p)
+  d <- rs_study()
+  f <- list.files(d, "^adrs[.]xpt$", recursive = TRUE, full.names = TRUE)
+  base <- as.data.frame(haven::read_xpt(f))
+  s <- rs_data(d)
+  # (a record for each subject, so that everybody can respond)
+  lack <- s[!s$USUBJID %in% base$USUBJID[base$PARAMCD == "BOR"], ]
+  if (nrow(lack)) {
+    add <- base[rep(which(base$PARAMCD == "BOR")[1L], nrow(lack)), ]
+    add[c("USUBJID", "TRT01P")] <- lack[c("USUBJID", "TRT01P")]
+    base <- rbind(base, add)
+  }
+  tests <- list(fisher = "test: fisher", chisq = "test: chisq", cmh = c("test: cmh", "strata: [SEX]"))
+  for (all in c("PD", "CR")) {
+    x <- base
+    x$AVALC[x$PARAMCD == "BOR" & x$TRT01P %in% rs_groups[1:2]] <- all
+    haven::write_xpt(x, f, version = 5)
+    s <- rs_data(d)
+    two <- s[s$TRT01P %in% rs_groups[c(1L, 3L)], ]
+    for (n in names(tests)) {
+      t <- suppressWarnings(rs_table(d, "ref_group: Control", "rows: [odds_ratio, pvalue]", tests[[n]]))$table
+      cell <- function(row, g) trimws(as.character(t[t$label == row, g]))
+      info <- paste(all, n)
+      expect_identical(cell("p-value", rs_groups[2L]), "NE", info = info)
+      expect_identical(cell("Odds ratio (95% CI)", rs_groups[2L]), "NE", info = info)
+      expect_identical(cell("p-value", rs_groups[1L]), "", info = info)
+      p <- switch(n,
+        fisher = stats::fisher.test(two$TRT01P, two$resp)$p.value,
+        chisq = stats::chisq.test(two$TRT01P, two$resp)$p.value,
+        cmh = stats::mantelhaen.test(table(two$TRT01P, two$resp, two$SEX), correct = FALSE)$p.value)
+      expect_identical(cell("p-value", rs_groups[3L]), if (p < 1e-4) "<0.0001" else sprintf("%.4f", p), info = info)
+    }
+  }
+})
+
+test_that("t_response prints a p-value below the last decimal as <0.0001 and <0.01 as well", {
+  skip_if_not_installed("cardx")
+  skip_if_not_installed("haven")
+  d <- rs_study()
+  # (every subject of Drug X high responds, none of Control does)
+  for (f in list.files(d, "^adrs[.]xpt$", recursive = TRUE, full.names = TRUE)) {
+    x <- as.data.frame(haven::read_xpt(f))
+    s <- as.data.frame(haven::read_xpt(list.files(d, "^adsl[.]xpt$", recursive = TRUE, full.names = TRUE)[1L]))
+    grp <- s$TRT01P[match(x$USUBJID, s$USUBJID)]
+    k <- x$PARAMCD == "BOR"
+    x$AVALC[k & grp == "Drug X high"] <- "CR"
+    x$AVALC[k & grp == "Control"] <- "PD"
+    haven::write_xpt(x, f, version = 5)
+  }
+  for (x in list(list(4, "<0.0001"), list(2, "<0.01"))) {
+    t <- rs_table(d, "ref_group: Control", "compare: [Drug X high]", "rows: [rate, pvalue]",
+                  paste0("formats: {pvalue: ", x[[1L]], "}"))$table
+    expect_identical(trimws(t[["Drug X high"]][t$label == "p-value"]), x[[2L]], info = x[[1L]])
+  }
 })

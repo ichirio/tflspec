@@ -65,7 +65,7 @@ test_that("the setup programs are tflplanner's, byte for byte (golden fixtures)"
   expect_false(identical(x$standards$setup_code, b$setup_code))
   fs <- tfl_fig_style()
   expect_false(identical(x$standards$figure_settings, fs$settings))
-  expect_false(identical(x$standards$figure_colors, fs$colors))
+  expect_false(identical(x$standards$figure_colours, fs$colours))
   expect_false(identical(x$standards$figure_markers, fs$markers))
   progs <- setup_fx_programs(x)
   expect_setequal(names(progs), sub("[.]R$", "", list.files(setup_fx("out"))))
