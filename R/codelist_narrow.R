@@ -22,7 +22,7 @@
 # The values a condition compares a column with: a character vector, or NULL
 # when they are not plain text (a name, a call, a number)
 .narrow_values <- function(e) {
-  v <- tryCatch(eval(e, baseenv()), error = function(err) NULL)
+  v <- .known_eval(e)
   if (is.character(v) && !anyNA(v)) v
 }
 

@@ -45,59 +45,85 @@
   no_codelist = "variables with no code list",
   where_values = "values of a condition")
 
-.nc_add <- function(kind, id, what = "", why = "") {
+.nc_add <- function(kind, id, what = "", why = "", gone = NA_character_) {
   if (is.null(.nc$items)) return(invisible(NULL))
   .nc$items[[length(.nc$items) + 1L]] <- list(
     kind = kind, output_id = as.character(id %||% NA_character_)[1L],
-    check = .nc$check %||% NA_character_, what = what, why = why)
+    check = .nc$check %||% NA_character_, what = what, why = why, gone = gone)
   invisible(NULL)
 }
 
-# Runs one data check; what it breaks on is the check's own error, said in
-# the row (not taken for a fault of the report), and the check gives no rows
-.nc_check <- function(name, expr) {
+# Runs one data check on `ids`.  What it breaks on is the check's own error,
+# said in the report's row (not taken for a fault of the report).  One break
+# would take the check from every report of the call, so the check is run
+# again a report at a time: the report that breaks has the row, the others
+# keep their findings.
+.nc_check <- function(name, fn, ids) {
   was <- .nc$check
   .nc$check <- name
   on.exit(.nc$check <- was, add = TRUE)
-  tryCatch(expr, error = function(e) {
-    .nc_add("own", NA_character_, why = gsub("\\s+", " ", conditionMessage(e)))
+  r <- tryCatch(fn(ids), error = function(e) e)
+  if (!inherits(r, "error")) return(r)
+  say <- function(e) gsub("\\s+", " ", conditionMessage(e))
+  if (length(ids) < 2L) {
+    .nc_add("own", if (length(ids) == 1L) ids else NA_character_, why = say(r))
+    return(.check_rows())
+  }
+  parts <- lapply(ids, function(i) tryCatch(fn(i), error = function(e) {
+    .nc_add("own", i, why = say(e))
     .check_rows()
-  })
+  }))
+  out <- do.call(rbind, parts)
+  out[!duplicated(out), , drop = FALSE]
 }
 
-# The functions of dplyr, the way a report's program has them attached
-.nc_env <- local({
-  env <- NULL
-  function() {
-    if (is.null(env)) {
-      env <- new.env(parent = baseenv())
-      ns <- asNamespace("dplyr")
-      for (n in getNamespaceExports("dplyr")) {
-        v <- get0(n, ns, inherits = FALSE)
-        if (is.function(v)) assign(n, v, envir = env)
-      }
-      env <<- env
-    }
-    env
+# The value of a condition on `df`, as the check runs it (R/known_eval.R: a
+# condition made of known functions only, in an environment that holds them
+# and nothing else); list(value, why): `why` is what stopped it, NULL when it
+# ran.  A function that is not known is not run.
+.nc_eval <- function(e, df) {
+  if (!.known_ok(e)) {
+    fns <- .known_unknown_fns(e)
+    return(list(value = NULL, why = sprintf("it uses %s, which the check does not know",
+                                              paste0("`", fns, "`", collapse = ", ")),
+                gone = NA_character_))
   }
-})
+  why <- NULL; gone <- NA_character_
+  v <- tryCatch(eval(e, .known_plain_data(df), .known_env()), error = function(err) {
+    why <<- gsub("\\s+", " ", conditionMessage(err))
+    m <- regmatches(why, regexec("object '([^']+)' not found", why))[[1L]]
+    if (length(m) == 2L && !m[2L] %in% names(df)) gone <<- m[2L]
+    NULL
+  })
+  list(value = v, why = why, gone = gone)
+}
 
-# one row a report with something not checked
-.nc_rows <- function() {
+# one row a report with something not checked.  `rows` are the rows the
+# checks said: a condition that names a column nowhere has its error row
+# there already, naming the column (the note is not put beside it)
+.nc_rows <- function(ids = character(), rows = NULL) {
   it <- .nc$items
   if (!length(it)) return(.check_rows())
   d <- do.call(rbind, lapply(it, function(x) data.frame(
     kind = x$kind, output_id = x$output_id, check = x$check, what = x$what, why = x$why,
-    stringsAsFactors = FALSE)))
-  ids <- unique(d$output_id)
-  out <- lapply(ids, function(id) {
-    s <- d[is.na(d$output_id) & is.na(id) | (!is.na(d$output_id) & d$output_id %in% id), , drop = FALSE]
+    gone = x$gone %||% NA_character_, stringsAsFactors = FALSE)))
+  # (the column the condition names that is nowhere: said already when an error row
+  # of that report names it)
+  said <- function(i) {
+    if (is.na(d$gone[i]) || is.null(rows) || !nrow(rows)) return(FALSE)
+    e <- rows[rows$level %in% "error" & rows$output_id %in% d$output_id[i], , drop = FALSE]
+    any(grepl(d$gone[i], e$message, fixed = TRUE))
+  }
+  d <- d[!vapply(seq_len(nrow(d)), said, NA), , drop = FALSE]
+  if (!nrow(d)) return(.check_rows())
+  # (a break with no report of its own, when more than one was asked, is the study's)
+  keys <- unique(d$output_id)
+  out <- lapply(keys, function(id) {
+    s <- d[(is.na(d$output_id) & is.na(id)) | (!is.na(d$output_id) & d$output_id %in% id), , drop = FALSE]
     s <- s[!duplicated(s[c("kind", "check", "what", "why")]), , drop = FALSE]
     cond <- s[s$kind == "condition", , drop = FALSE]
     own <- s[s$kind == "own", , drop = FALSE]
     nm <- unique(stats::na.omit(unname(.nc_names[cond$check])))
-    # (a check whose own code broke is named with the rest)
-    nm <- unique(c(nm, stats::na.omit(unname(.nc_names[own$check]))))
     parts <- character()
     if (nrow(cond)) {
       one <- unique(paste0(ifelse(nzchar(cond$what), paste0(cond$what, " "), ""), cond$why))
@@ -107,9 +133,9 @@
         ". Preview the report to see whether it holds."))
     }
     if (nrow(own)) {
-      parts <- c(parts, paste0(
-        "An error in the check (not a fault of the report): ",
-        paste(unique(own$why), collapse = "; "), "."))
+      parts <- c(parts, vapply(seq_len(nrow(own)), function(i) paste0(
+        "An error in the check of ", .nc_names[[own$check[i]]] %||% own$check[i],
+        " (not a fault of the report): ", own$why[i], "."), ""))
     }
     .check_rows(output_id = id, part = "ard", item = "not checked", level = "note",
                 message = paste(parts, collapse = " "))

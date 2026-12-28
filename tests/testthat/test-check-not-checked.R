@@ -39,23 +39,41 @@ test_that("a condition the check cannot run: one note a report, with the conditi
   expect_identical(nrow(n), 1L)
   expect_identical(c(n$output_id, n$part, n$level), c("T-LB", "ard", "note"))
   expect_match(n$message, "my_own_flag(ANL01FL)", fixed = TRUE)
-  expect_match(n$message, "could not find function", fixed = TRUE)
+  expect_match(n$message, "which the check does not know", fixed = TRUE)
+  expect_match(n$message, "Preview the report to see whether it holds.", fixed = TRUE)
   expect_match(n$message, "^Not checked: ")
 })
 
-test_that("a condition of dplyr's is run as the program runs it: nothing to say", {
-  s <- nc_study(where = "between(AVAL, 0, 1e9)")
+test_that("a condition of known functions is run (dplyr::between is one): nothing to say", {
+  s <- nc_study(where = "dplyr::between(AVAL, 0, 1e9)")
   p <- tfl_check_spec(s$dir, "T-LB", adam = s$adam)
   expect_identical(nrow(nc_rows(p)), 0L)
   # (the check ran: the retest at a visit is found, as with no condition)
   expect_true(any(grepl("n counts records", p$message, fixed = TRUE)))
 })
 
-test_that("a condition that is plainly wrong keeps the row it has: the note is not instead of it", {
+test_that("a column that is nowhere: said once, by the error row when there is one, else by the note", {
   s <- nc_study(where = "NOSUCHCOLUMN == 1")
-  p0 <- tfl_check_spec(s$dir, "T-LB", adam = FALSE)
   p <- tfl_check_spec(s$dir, "T-LB", adam = s$adam)
-  expect_true(all(p0$message[p0$level == "error"] %in% p$message[p$level == "error"]))
+  m <- p[grepl("NOSUCHCOLUMN", p$message, fixed = TRUE), , drop = FALSE]
+  expect_identical(nrow(m), 1L)
+  # (an error row that names the column leaves no note beside it)
+  if (identical(m$level, "error")) expect_identical(nrow(nc_rows(p)), 0L) else expect_identical(m$item, "not checked")
+})
+
+test_that("a condition that runs but gives no TRUE/FALSE for the records is said in the row", {
+  s <- nc_study(where = "AVAL")
+  n <- nc_rows(tfl_check_spec(s$dir, "T-LB", adam = s$adam))
+  expect_identical(nrow(n), 1L)
+  expect_match(n$message, "gives no TRUE/FALSE for the records", fixed = TRUE)
+})
+
+test_that("a condition the gate refuses is not evaluated by the runner", {
+  trace <- file.path(withr::local_tempdir(), "trace.txt")
+  s <- nc_study(where = sprintf("file.create(\"%s\")", trace))
+  n <- nc_rows(tfl_check_spec(s$dir, "T-LB", adam = s$adam))
+  expect_false(file.exists(trace))
+  expect_match(n$message, "file.create", fixed = TRUE)
 })
 
 test_that("a break in a check's own code is a note of its own, the other checks go on", {
@@ -66,5 +84,7 @@ test_that("a break in a check's own code is a note of its own, the other checks 
   expect_identical(nrow(n), 1L)
   expect_identical(n$level, "note")
   expect_match(n$message, "boom in the check", fixed = TRUE)
+  expect_match(n$message, "An error in the check of worst value (not a fault of the report)", fixed = TRUE)
+  expect_identical(n$output_id, "T-LB")
   expect_true(any(grepl("n counts records", p$message, fixed = TRUE)))
 })

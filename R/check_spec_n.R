@@ -105,20 +105,18 @@
 # `at` say which report and analysis)
 .n_keep <- function(df, where, id = NA_character_, at = "") {
   for (w in where) {
-    e <- tryCatch(parse(text = w, keep.source = FALSE)[[1L]], error = function(err) NULL)
-    why <- NULL
-    # (as the report's program runs it: dplyr's functions are there)
-    k <- if (!is.null(e)) tryCatch(eval(e, df, .nc_env()), error = function(err) {
-      why <<- gsub("\\s+", " ", conditionMessage(err))
-      NULL
-    })
+    e <- tryCatch(parse(text = w, keep.source = FALSE)[[1L]], error = function(err) NULL)   # safe: a condition that does not read is the other checks' row
+    r <- if (!is.null(e)) .nc_eval(e, df)
+    k <- r$value
     if (is.logical(k) && length(k) == 1L) k <- rep(k, nrow(df))
     if (!is.logical(k) || length(k) != nrow(df)) {
       # (a condition that does not read is the other checks' row; one that
-      # reads and cannot be run here is said in the report's not-checked row)
-      if (!is.null(why)) {
+      # reads and cannot be run here, or gives no TRUE/FALSE for the
+      # records, is said in the report's not-checked row)
+      if (!is.null(r)) {
+        why <- r$why %||% "it gives no TRUE/FALSE for the records"
         .nc_add("condition", id, what = if (nzchar(at)) paste0(at, ":") else "",
-                why = sprintf("`%s` could not be run (%s)", w, why))
+                why = sprintf("`%s` could not be run: %s", w, why), gone = r$gone)
       }
       return(NULL)
     }

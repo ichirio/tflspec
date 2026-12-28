@@ -379,7 +379,17 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
   # tflspec#1096: set for each report's step, the study's back after)
   sf_was <- .series_fns_scope()
   on.exit(.series_fns_scope(sf_was), add = TRUE)
+  .not_checked_open()
+  on.exit(.not_checked_close(), add = TRUE)
+  not_checked <- function(prev) {
+    for (m in .not_checked_take()) {
+      add(output_id = prev, part = "ard", item = "functions", level = "note", message = m)
+    }
+  }
+  prev <- NA_character_
   for (id in setdiff(ids, bad)) {
+    if (!is.na(prev)) not_checked(prev)
+    prev <- id
     o <- outs[[id]]
     .series_fns_scope(.series_fns_for(o, .series_study_dir(study)))
     for (m in c(.blank_entry_notes(o$ard$analysis_data, c("where", "derive", "code", "then")),
@@ -460,7 +470,13 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
       rows[[length(rows) + 1L]] <- .check_own_fn_rows(own_fns, o, id, study)
     }
     # (a rounding argument is an error of the report, SR0359)
-    ro <- tryCatch(tfl_resolve_output(o, study, tokens = tokens), error = function(e) e)
+    ro <- tryCatch(withCallingHandlers(tfl_resolve_output(o, study, tokens = tokens),
+      # (an argument's text with a backslash before a quote, inside the template's quotes:
+      # printed as written now, a note)
+      tfl_hand_escape = function(m) {
+        add(output_id = id, part = "template", item = paste0("template$args$", m$arg), level = "note",
+            message = conditionMessage(m))
+      }), error = function(e) e)
     if (inherits(ro, "error")) {
       # (a kind its template does not make: the chain's row said it, once)
       if (inherits(ro, "tflspec_kind_mismatch")) next
@@ -595,6 +611,8 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
     }
   }
   .series_fns_scope(sf_was)
+  if (!is.na(prev)) not_checked(prev)
+  # (what the checks after this read, a condition of a function not known here: the study's note)
   # (with the study's data, each dataset read once for the data checks: a
   # `!=` that drops the rows where the variable is NA)
   # (the data checks' ARD definition: of these reports, built once)
@@ -605,44 +623,47 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
   get_df <- if (!is.null(adam) && !isFALSE(adam) && !is.null(study$dir)) .ne_na_reader(study, adam)
   .nc_open()
   on.exit(.nc_close(), add = TRUE)
-  rows[[length(rows) + 1L]] <- .nc_check("ne_na", .check_ne_na_rows(study, adam, setdiff(ids, bad), study_wide,
-                                                 get_df = get_df))
+  rows[[length(rows) + 1L]] <- .nc_check("ne_na", function(.ids) .check_ne_na_rows(study, adam, .ids, study_wide,
+                                                 get_df = get_df), setdiff(ids, bad))
   # (and a table's header N and its counts: a column variable of two data that
   # differs for a subject, R/check_spec_n.R)
-  rows[[length(rows) + 1L]] <- .nc_check("n", .check_n_rows(study, adam, intersect(setdiff(ids, bad), n_shown),
-                                             get_df = get_df))
+  rows[[length(rows) + 1L]] <- .nc_check("n", function(.ids) .check_n_rows(study, adam, .ids,
+                                             get_df = get_df), intersect(setdiff(ids, bad), n_shown))
   # (and an n of subjects that counts a subject more than once in a group,
   # R/check_spec_n_subjects.R)
-  rows[[length(rows) + 1L]] <- .nc_check("n_subjects", .check_n_subject_rows(study, adam, setdiff(ids, bad), get_df = get_df))
+  rows[[length(rows) + 1L]] <- .nc_check("n_subjects", function(.ids) .check_n_subject_rows(study, adam, .ids, get_df = get_df), setdiff(ids, bad))
   # (and a nested variable that has a value outside the parent's level, R/check_spec_nest.R)
-  rows[[length(rows) + 1L]] <- .nc_check("nest", .check_nest_rows(study, adam, setdiff(ids, bad), get_df = get_df))
+  rows[[length(rows) + 1L]] <- .nc_check("nest", function(.ids) .check_nest_rows(study, adam, .ids, get_df = get_df), setdiff(ids, bad))
   # (and a data row's subjects_by, a column of both data, R/check_spec_subjects_by.R)
-  rows[[length(rows) + 1L]] <- .nc_check("subjects_by", .check_subjects_by_rows(study, adam, setdiff(ids, bad), get_df = get_df))
+  rows[[length(rows) + 1L]] <- .nc_check("subjects_by", function(.ids) .check_subjects_by_rows(study, adam, .ids, get_df = get_df), setdiff(ids, bad))
   # (and a level of the worst-level column that worst_levels lacks, R/check_spec_worst.R)
-  rows[[length(rows) + 1L]] <- .nc_check("worst", .check_worst_rows(study, adam, setdiff(ids, bad), get_df = get_df))
+  rows[[length(rows) + 1L]] <- .nc_check("worst", function(.ids) .check_worst_rows(study, adam, .ids, get_df = get_df), setdiff(ids, bad))
   # (and the groups and the other factors of adjusted means, R/check_spec_lsmeans.R)
-  rows[[length(rows) + 1L]] <- .nc_check("lsmeans", .check_lsmeans_rows(study, adam, setdiff(ids, bad), get_df = get_df))
+  rows[[length(rows) + 1L]] <- .nc_check("lsmeans", function(.ids) .check_lsmeans_rows(study, adam, .ids, get_df = get_df), setdiff(ids, bad))
   # (and a group of the by variable the template leaves out of the output when it has no record, R/check_spec_group_gone.R)
-  rows[[length(rows) + 1L]] <- .nc_check("group_gone", .check_group_gone_rows(study, adam, setdiff(ids, bad), outs, get_df = get_df))
+  rows[[length(rows) + 1L]] <- .nc_check("group_gone", function(.ids) .check_group_gone_rows(study, adam, .ids, outs, get_df = get_df), setdiff(ids, bad))
   # (and a nested count's records with no value of one of its variables, R/check_spec_no_term.R)
-  rows[[length(rows) + 1L]] <- .nc_check("no_term", .check_no_term_rows(study, adam, setdiff(ids, bad), get_df = get_df))
+  rows[[length(rows) + 1L]] <- .nc_check("no_term", function(.ids) .check_no_term_rows(study, adam, .ids, get_df = get_df), setdiff(ids, bad))
   # (and a test of independent groups on a subject's own groups, R/check_spec_apart.R)
-  rows[[length(rows) + 1L]] <- .nc_check("apart", .check_apart_rows(study, adam, setdiff(ids, bad), get_df = get_df))
+  rows[[length(rows) + 1L]] <- .nc_check("apart", function(.ids) .check_apart_rows(study, adam, .ids, get_df = get_df), setdiff(ids, bad))
   # (and a column whose numeric partner is not one to one with it, which
   # order_levels() then leaves in today's order, R/check_spec_partner.R)
-  rows[[length(rows) + 1L]] <- .nc_check("partner", .check_partner_rows(study, adam, setdiff(ids, bad), get_df = get_df))
+  rows[[length(rows) + 1L]] <- .nc_check("partner", function(.ids) .check_partner_rows(study, adam, .ids, get_df = get_df), setdiff(ids, bad))
   # (and a column variable's group in the data that the report's list of groups lacks,
   # R/check_spec_groups.R, SR1388)
-  rows[[length(rows) + 1L]] <- .nc_check("groups", .check_groups_rows(study, adam, setdiff(ids, bad), outs, get_df = get_df))
+  rows[[length(rows) + 1L]] <- .nc_check("groups", function(.ids) .check_groups_rows(study, adam, .ids, outs, get_df = get_df), setdiff(ids, bad))
   # (and the datasets and columns an analysis names, R/check_spec_columns.R)
-  rows[[length(rows) + 1L]] <- .nc_check("columns", .check_columns_rows(study, adam, setdiff(ids, bad), get_df = get_df,
-                                                   said = do.call(rbind, rows)$message))
+  rows[[length(rows) + 1L]] <- .nc_check("columns", function(.ids) .check_columns_rows(study, adam, .ids, get_df = get_df,
+                                                   said = do.call(rbind, rows)$message), setdiff(ids, bad))
   # (and a variable with no code list: its order and its empty levels, R/check_spec_no_codelist.R)
-  rows[[length(rows) + 1L]] <- .nc_check("no_codelist", .check_no_codelist_rows(study, adam, setdiff(ids, bad), outs, get_df = get_df))
+  rows[[length(rows) + 1L]] <- .nc_check("no_codelist", function(.ids) .check_no_codelist_rows(study, adam, .ids, outs, get_df = get_df), setdiff(ids, bad))
   # (and a condition's value that neither the data nor the code list has, R/check_spec_where_values.R)
-  rows[[length(rows) + 1L]] <- .nc_check("where_values", .check_where_values_rows(study, adam, setdiff(ids, bad), outs, get_df = get_df))
+  rows[[length(rows) + 1L]] <- .nc_check("where_values", function(.ids) .check_where_values_rows(study, adam, .ids, outs, get_df = get_df), setdiff(ids, bad))
+  # (the functions a report's condition names that are not known here, the study's note)
+  not_checked(NA_character_)
+  .not_checked_close()
   # (and what the checks could not work out, one row a report, R/check_spec_not_checked.R)
-  rows[[length(rows) + 1L]] <- .nc_rows()
+  rows[[length(rows) + 1L]] <- .nc_rows(ids = ids, rows = do.call(rbind, rows))
   out <- do.call(rbind, rows)
   out <- out[is.na(out$output_id) | out$output_id %in% ids, , drop = FALSE]
   if (isTRUE(build) && !is.null(study$dir)) {
