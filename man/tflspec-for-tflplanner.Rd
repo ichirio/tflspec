@@ -133,6 +133,9 @@
 \alias{.tpl_source_in}
 \alias{.tpl_spec_in}
 \alias{.tpl_spec_of}
+\alias{.where_in}
+\alias{.where_to_map}
+\alias{.where_to_r}
 \alias{.yaml_flow_tags}
 \alias{.yaml_handlers}
 \alias{.yaml_out_handlers}
@@ -194,6 +197,24 @@ none by default.  The value is a data frame (\code{line}, \code{variable}): a ro
 each key (or \code{must} column) a cell of the line names, by a span of its
 name or \code{{col}} / \code{{col1}} in the text; one row with \code{NA} for a line that
 names none.
+}
+
+\section{.where_to_r() and .where_to_map()}{
+
+A condition written as a map of variable and value (\code{{AESER: Y}},
+\code{{AESEV: [MODERATE, SEVERE]}}, \code{~} a blank) and the R it says.
+\code{.where_to_r(map)}: \code{map} a named list (the YAML map as read: a text, a
+number, a list of them, NULL for \code{~}); the value is the R condition as one
+text, the variables joined with \code{&}; an error with the way to write it for
+what a map may not hold.  \code{.where_to_map(r)}: \code{r} a condition as R text;
+the value is the map it says, or NULL when it does not fit one (a range,
+"not", an "or" across variables, a function, one variable twice).  It reads
+the blank forms \code{is.na(X) | X == ""} and \code{X \%in\% c("Y", NA, "")}.  A map
+made into R and back is the same map (a "007" stays text, 1 a number).
+\code{.where_in(w)}: a data row's \code{where} as the file writes it (a map, a list of
+maps and \code{!r} texts, one \code{!r}) as the report holds it: the condition as R, with
+the form it was written in beside it, so that the file is written again as a map
+while the R is the one the map says; a changed condition is a new value and has no form.
 }
 
 \section{tfl_report_printed_titles()}{

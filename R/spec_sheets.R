@@ -846,7 +846,7 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
 .cells_with_where <- function(e, cell) {
   m <- lapply(e, cell)
   if (is.list(e) && !is.null(e[["where"]]) && !inherits(e[["where"]], c("tfl_unset", "tfl_call"))) {
-    m["where"] <- list(.where_flat(e[["where"]]))
+    m["where"] <- list(.where_flat(e[["where"]], paste0("`", as.character(unlist(e[["id"]]) %||% "?")[1L], "`, `where`")))
   }
   m
 }
@@ -920,7 +920,7 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
 .analysis_keys_carried <- function(a, output_id) {
   who <- sprintf("analysis %s (report %s)", a$id %||% "?", output_id %||% "?")
   known <- .yaml_known_keys$analysis
-  for (k in intersect(names(a), setdiff(known, "ref"))) {
+  for (k in intersect(names(a), setdiff(known, c("ref", "where")))) {
     v <- a[[k]]
     if (!is.list(v) || is.object(v) || is.null(names(v)) || !length(v)) next
     # (`missing_under`: {variable: {parent: level}}, plan_nest()'s form; its text
