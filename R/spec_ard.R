@@ -406,7 +406,9 @@ tfl_report_codelists <- function(study, outputs = NULL, rows = NULL) {
     outputs <- tfl_read_outputs(study$dir, skip_bad = TRUE)
   }
   if (is.null(rows)) rows <- tfl_sheets_from_spec(study, outputs, templates = "expand")$table$codelists
-  .report_codelists(study, outputs, rows)
+  # (`open` and `drop_empty` are marks of the ARD program's own rows, .report_codelists(): not a result)
+  out <- .report_codelists(study, outputs, rows)
+  out[setdiff(names(out), c("open", "drop_empty"))]
 }
 
 # (`rows`: the reports' own code list rows; `output_id`: only these reports')
