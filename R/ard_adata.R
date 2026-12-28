@@ -23,24 +23,24 @@
 # ============================================================================
 
 # the sheet, in shape (none: no rows)
-.adata_sheet <- function(x) {
+.adata_sheet <- function(x, blank_none = TRUE) {
   d <- x$analysis_data
   if (is.null(d)) d <- data.frame()
   # (normalized once while the sheet is the same: every report's
   # fingerprint and check asks for it as a study opens)
   hit <- .adata_memo$sheet
-  if (!is.null(hit) && identical(hit$raw, d)) return(hit$out)
+  if (!is.null(hit) && identical(hit$raw, d) && identical(hit$none, blank_none)) return(hit$out)
   out <- .normalize_ard_sheet(d, "analysis_data")
   # (a `where` list, YAML in its cell: the one condition, R/data_rows.R)
   if (nrow(out)) out$where <- .where_cells_joined(out$where)
   # (`subjects_in: none`, the key's fixed value, keeps all: blank -- unless
   # the report has a row of that name, #927)
-  if (nrow(out) && !is.null(out$subjects_in)) {
+  if (blank_none && nrow(out) && !is.null(out$subjects_in)) {
     none <- out$subjects_in %in% "none" &
       !paste(out$output_id, "none") %in% paste(out$output_id, out$data_id)
     out$subjects_in[none] <- NA_character_
   }
-  .adata_memo$sheet <- list(raw = d, out = out)
+  .adata_memo$sheet <- list(raw = d, none = blank_none, out = out)
   out
 }
 .adata_memo <- new.env(parent = emptyenv())

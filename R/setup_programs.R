@@ -253,9 +253,7 @@ tfl_setup_program <- function(file, meta = list(), study = NULL, ard = NULL,
   if (!is.null(meta) && !is.list(meta)) {
     stop(fn, ": `meta` is a list of the study's fields (study_id, title ...).", call. = FALSE)
   }
-  if (!is.null(ard) && !inherits(ard, "tfl_ard_spec")) {
-    stop(fn, ": `ard` is the study's ARD definition (tfl_ard_spec()), or NULL.", call. = FALSE)
-  }
+  if (!is.null(ard)) ard <- .ard_given(ard, NULL, fn, arg = "ard")$spec
   if (identical(setup, NA)) setup <- NA_character_
   if (!is.null(setup) && (!is.character(setup) || length(setup) != 1L)) {
     stop(fn, ": `setup` is the study's setup code, one string (or NA).", call. = FALSE)

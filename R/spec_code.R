@@ -530,6 +530,7 @@ tfl_table_code <- function(spec, output_id = NULL, data = "ard",
                            plan = "plan", pipe = NULL, ard_spec = NULL,
                            normalize = TRUE) {
   study_cl <- attr(spec, "study_codelists")
+  if (!is.null(ard_spec)) ard_spec <- .ard_given(ard_spec, output_id, "tfl_table_code")$spec
   sp <- .ard_spec_scope(.as_spec(spec, "table", "tfl_table_code"), output_id)
   # (the study sheet's rounding is the setup's option, tfl_report_setup_code());
   # the items no column says (content_more), each in its place, too

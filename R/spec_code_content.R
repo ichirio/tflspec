@@ -817,6 +817,7 @@ tfl_content_code <- function(output, data = NULL, plan = "plan", pipe = NULL,
 #' @export
 tfl_normalize_code <- function(spec, ard_spec = NULL, output_id = NULL,
                                ard = "ard", data = "data") {
+  if (!is.null(ard_spec)) ard_spec <- .ard_given(ard_spec, output_id, "tfl_normalize_code")$spec
   sp <- .ard_spec_scope(.as_spec(spec, "table", "tfl_normalize_code"), output_id)
   a <- .normalize_spec_args(sp, ard_spec, output_id %||% attr(sp, "output_id"),
                             "tfl_normalize_code")

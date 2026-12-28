@@ -262,7 +262,7 @@ tfl_ars <- function(ard_spec, table_spec = NULL, report_spec = NULL,
                     reason = "SPECIFIED IN SAP", dataset_names = NULL,
                     dir = ".", references = NULL, columns = NULL) {
   profile <- match.arg(profile)
-  if (!inherits(ard_spec, "tfl_ard_spec")) ard_spec <- tfl_ard_spec(ard_spec)
+  ard_spec <- .ard_given(ard_spec, NULL, "tfl_ars")$spec
   if (!is.null(purpose)) purpose <- match.arg(toupper(purpose), .ars_purposes)
   if (!is.null(reason)) reason <- match.arg(toupper(reason), .ars_reasons)
   x <- ard_spec

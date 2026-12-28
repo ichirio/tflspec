@@ -454,7 +454,7 @@
   stop_line <- function(msg) list(code = sprintf("stop(%s)", q(msg)),
                                   subjects = NULL)
   if (is.null(ctx$shared$ard)) return(stop_line(.fig_subjects_no_ard(id, pop)))
-  x <- .as_spec(ctx$shared$ard, "ard", "tfl_report_program")
+  x <- .rp_value(ctx$shared$ard)
   # (written as tfl_ard_code(part = "data") writes it: for its setup, which
   # attaches cards and dplyr)
   user <- .attached()
@@ -743,7 +743,7 @@
     ids <- unique(stats::na.omit(ad$data_id[ad$output_id %in% r$id]))
   }
   part <- if ((length(ids) || .rp_has_objects(ctx)) && !is.null(a)) {
-    x <- .as_spec(a, "ard", "tfl_report_program")
+    x <- a
     user <- .attached()
     old <- .ctx_set(list(user_attached = user,
                          attached = union(user, c(.ard_pkgs, .ard_base_pkgs))))
@@ -1260,6 +1260,13 @@ tfl_report_program <- function(report, study = NULL, shared = list(), standards 
          call. = FALSE)
   }
   if (!is.list(shared)) stop(fn, ": `shared` is a list of the study's values.", call. = FALSE)
+  # (the study's ARD definition: made once from the study's objects here, or
+  # shaped once from the sheets a person wrote; the rest reads the inner form)
+  for (k in c("ard", "ard_spec")) if (!is.null(shared[[k]])) {
+    one <- shared[[k]]
+    shared[[k]] <- if (is.function(one)) function() .ard_given(one(), report$id, fn)$spec
+                   else .ard_given(one, report$id, fn)$spec
+  }
   # (`tokens =`: the report's own layer, as tfl_report_code() takes it)
   if (length(tokens)) {
     if (!inherits(report$output, "tfl_output")) {
@@ -1330,14 +1337,14 @@ tfl_ard_program <- function(spec, output_id, standards = list(), dir = ".",
   force(attached)
   force(date)
   force(generator)
-  if (!inherits(spec, "tfl_ard_spec")) {
-    stop(fn, ": `spec` is the study's ARD definition (tfl_ard_spec()).", call. = FALSE)
-  }
   if (missing(output_id) || !is.character(output_id) || length(output_id) != 1L ||
       is.na(output_id)) {
     stop(fn, ": `output_id` is one output's id (the ARD setup is study_setup.R's: ",
          "tfl_setup_program(\"study_setup\", ard = )).", call. = FALSE)
   }
+  g <- .ard_given(spec, output_id, fn)
+  spec <- g$spec
+  codelists <- codelists %||% g$codelists
   layout <- .rp_check_common(fn, standards, layout, c("programs_ard", "programs_tfl"))
   # (each series and template read once in the call, R/call_once.R)
   if (.call_once_open()) on.exit(.call_once_close(), add = TRUE)

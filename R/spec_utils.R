@@ -170,11 +170,10 @@
   if (!is.list(x) || is.data.frame(x)) refuse()
   switch(kind,
     ard = {
-      # (the one form behind this door: the sheets shaped -- the defaults
-      # tfl_ard_spec() sets, among them the subjects a records row keeps,
-      # SR0237 -- once; tfl_ard_spec() has marked its own)
-      if (inherits(x, "tfl_ard_spec") && isTRUE(attr(x, "tflspec_subjects_in"))) x
-      else if (inherits(x, "tfl_ard_spec") || "analyses" %in% names(x)) .ard_spec_shaped(x)
+      # (the door for sheets a person wrote: shaped here, once, the defaults
+      # among them -- the subjects a records row keeps, SR0237; a study's
+      # inner form is made by .ard_inner(), not through here)
+      if ("analyses" %in% names(x)) .ard_spec_shaped(x)
       else refuse()
     },
     table = {

@@ -72,6 +72,49 @@
 # tfl_build_ard()): an id that is no report of the study, and a report whose
 # template cannot be filled in, stop.  Else (a preview, a check, a draft not in
 # the study's files yet) neither does.
+# What an ARD function is given for a study: the study (its reports read
+# from its folder), or `list(study = , outputs = )` as an app holds them in
+# memory (the reports as objects, an edit not saved among them).  NULL: neither.
+.ard_study_in <- function(x) {
+  if (inherits(x, "tfl_study_spec")) return(list(study = x, outputs = NULL))
+  if (is.list(x) && !is.data.frame(x) && inherits(x$study, "tfl_study_spec")) {
+    return(list(study = x$study, outputs = x$outputs))
+  }
+  NULL
+}
+
+# The inner ARD definition a function is given, with the code lists the
+# study gives: a study (or list(study =, outputs =)) is made once, here; the
+# sheets of an ARD definition a person wrote (the door for tables) are
+# shaped once, here.  Nothing is guessed from a mark or a class.
+.ard_given <- function(x, output_id = NULL, fn = "tfl_ard_code()", arg = "spec") {
+  if (!is.null(.ard_study_in(x))) return(.ard_inner(x, output_id))
+  list(spec = .as_spec(x, "ard", fn, arg), codelists = NULL)
+}
+
+# The ARD definition and code lists of a study, made from its objects: the
+# one place the inner form is made from a study.  Reports not given are read
+# from the study's folder first, then the way is the same.  Kept for the last
+# few (study, reports asked for) -- a report edited alone keeps the others'.
+.ard_inner_memo <- new.env(parent = emptyenv())
+.ard_inner <- function(x, output_id = NULL, asked = FALSE) {
+  s <- .ard_study_in(x)
+  if (is.null(s)) .ard_stop("an ARD definition is made from a study (tfl_read_study_spec()) or list(study = , outputs = ).")
+  outs <- s$outputs
+  if (is.null(outs)) {
+    outs <- (if (!is.null(output_id)) .read_outputs_some(s$study$dir, output_id)) %||%
+      tfl_read_outputs(s$study$dir, skip_bad = TRUE)
+  } else if (!is.null(output_id)) {
+    outs <- outs[intersect(output_id, names(outs))]
+  }
+  key <- list(s$study, outs, output_id, asked)
+  for (e in .ard_inner_memo$kept) if (identical(e$key, key)) return(e$value)
+  value <- .ard_spec_of_study(s$study, output_id = output_id, outputs = outs, asked = asked,
+                              sheets = tfl_sheets_from_spec(s$study, outs, templates = "expand"))
+  .ard_inner_memo$kept <- utils::head(c(list(list(key = key, value = value)), .ard_inner_memo$kept), 4L)
+  value
+}
+
 .ard_spec_of_study <- function(study, output_id = NULL, sheets = NULL, any_record = TRUE, outputs = NULL,
                                asked = FALSE) {
   if (is.null(study$dir)) {

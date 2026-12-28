@@ -349,7 +349,11 @@
 #' @return An `tfl_ard_spec`: a list of the sheets.
 #' @export
 tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
+  # (checked as the functions that take it read it; what is returned is the
+  # sheets as given: the defaults are put in once, where a function reads
+  # them -- never by asking whether it was done)
   .tfl_ard_spec(x, statistics, methods)
+  structure(unclass(.ard_spec_normal(x)), class = "tfl_ard_spec")
 }
 
 # (`blank_notes`: the notes about a blank text test, in what a person wrote;
@@ -440,19 +444,32 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
 # The sheets as tfl_ard_spec() reads them: the analysis data in shape (none,
 # written before it was added: empty), a column a definition does not have
 # yet (written before it was added) blank
-.ard_spec_shaped <- function(x) {
-  # (before the default below: `subjects_in: !unset` is a row without it)
-  x$analysis_data <- .none_left_out(x$analysis_data)
-  # (a records row with no `subjects_in` keeps the subjects of the report's
-  # subject-level row adsl_sub, above it -- spec 1-10-3-1 SR0237; a report
-  # with none above it: every subject, no error.  Once: shaped, `none` is
-  # blank too)
-  if (!isTRUE(attr(x, "tflspec_subjects_in")) && is.data.frame(x$analysis_data) &&
-      nrow(x$analysis_data) && !is.null(x$analysis_data$subjects_in)) {
-    x$analysis_data <- .adata_subjects_in_default(x$analysis_data)
+.ard_spec_shaped <- function(x) .ard_spec_defaults(.ard_spec_normal(x))
+
+# The defaults a definition has when it is read, put in once, where it is read
+# (never asked whether it was done): a records row with no `subjects_in` keeps
+# the subjects of the report's subject-level row adsl_sub, above it -- spec
+# 1-10-3-1 SR0237; a report with none above it: every subject, no error --
+# and `subjects_in: none` (the key's fixed value, keeps all) is blank, unless
+# the report has a row of that name (#927).  The sheet a person is given
+# back (tfl_ard_spec()) has neither done: `none` stays `none` there.
+.ard_spec_defaults <- function(x) {
+  d <- x$analysis_data
+  if (is.data.frame(d) && nrow(d) && !is.null(d$subjects_in)) {
+    d <- .adata_subjects_in_default(d)
+    none <- d$subjects_in %in% "none" & !paste(d$output_id, "none") %in% paste(d$output_id, d$data_id)
+    d$subjects_in[none] <- NA_character_
+    x$analysis_data <- d
   }
-  attr(x, "tflspec_subjects_in") <- TRUE
-  x$analysis_data <- .adata_sheet(x)
+  x
+}
+
+# The sheets as tfl_ard_spec() reads them, without the defaults of
+# .ard_spec_defaults(): the analysis data in shape (none, written before it was
+# added: empty), a column a definition does not have yet blank
+.ard_spec_normal <- function(x) {
+  x$analysis_data <- .none_left_out(x$analysis_data)
+  x$analysis_data <- .adata_sheet(x, blank_none = FALSE)
   # (`by` "(none)": no columns, said so -- .by_needed_problems() reads it
   # before this)
   x$analyses <- .none_left_out(x$analyses)
@@ -1332,8 +1349,8 @@ tfl_ard_code <- function(spec, output_id = NULL, save = TRUE,
                       codelists = NULL, data = NULL, objects = NULL, asked = FALSE) {
   # (the catalogs given, a study's copied standard's when not, before the
   # study's definition is read: its check of the rows' methods reads them too)
-  if (inherits(spec, "tfl_study_spec")) {
-    cg <- .study_catalogs(spec$dir, statistics, methods)
+  if (!is.null(.ard_study_in(spec))) {
+    cg <- .study_catalogs(.ard_study_in(spec)$study$dir, statistics, methods)
     statistics <- cg$statistics
     methods <- cg$methods
   }
@@ -1344,21 +1361,22 @@ tfl_ard_code <- function(spec, output_id = NULL, save = TRUE,
   fns_by <- NULL
   # (the study folder, before `spec` is its ARD definition: `source` files are
   # read from it)
-  study_dir <- if (inherits(spec, "tfl_study_spec") && length(spec$dir)) spec$dir
-  if (inherits(spec, "tfl_study_spec")) {
+  in_study <- .ard_study_in(spec)
+  study_dir <- if (!is.null(in_study) && length(in_study$study$dir)) in_study$study$dir
+  if (!is.null(in_study)) {
     # (each report's template's series functions, for the writer's check of
     # a row's keys: .series_row_check_in())
-    fns_by <- .series_fns_by_output(spec)
-    st <- .ard_spec_of_study(spec, output_id = output_id, asked = asked)
+    fns_by <- .series_fns_by_output(in_study$study, in_study$outputs, output_id)
+    st <- .ard_inner(in_study, output_id = output_id, asked = asked)
     # (rows given with a `list` cell: made again from the study's lists, not
     # taken as given; one the study has not got stops)
     if (is.data.frame(codelists)) {
-      codelists <- .cl_rows_from_study(codelists, spec$codelists %||% list(), "tfl_ard_code()", "stop")
+      codelists <- .cl_rows_from_study(codelists, in_study$study$codelists %||% list(), "tfl_ard_code()", "stop")
     }
     spec <- st$spec
     codelists <- codelists %||% st$codelists
   }
-  x <- .as_spec(spec, "ard", "tfl_ard_code")
+  x <- if (!is.null(in_study)) spec else .as_spec(spec, "ard", "tfl_ard_code")
   if (length(fns_by)) attr(x, "series_fns_by") <- fns_by
   a <- .item_attach(x, .records_expand(x, x$analyses))
   if (!is.null(output_id)) a <- a[a$output_id %in% output_id, , drop = FALSE]
@@ -1499,7 +1517,9 @@ tfl_ard_code <- function(spec, output_id = NULL, save = TRUE,
 #' @return A single string.
 #' @export
 tfl_ard_spec_hash <- function(spec, output_id, dir = ".", codelists = NULL) {
-  .ard_output_hash(spec, output_id, dir, codelists)
+  g <- .ard_given(spec, output_id, "tfl_ard_spec_hash")
+  if (missing(dir) && !is.null(.ard_study_in(spec))) dir <- .ard_study_in(spec)$study$dir %||% dir
+  .ard_output_hash(g$spec, output_id, dir, codelists %||% g$codelists)
 }
 
 .ard_output_hash <- function(spec, output_id, dir = ".", codelists = NULL) {
@@ -1521,7 +1541,6 @@ tfl_ard_spec_hash <- function(spec, output_id, dir = ".", codelists = NULL) {
   # (the data rows as the build reads them, shaped: a blank `subjects_in` beside
   # adsl_sub is adsl_sub (SR0237), `none` is blank: not one fingerprint for
   # the two; a sheet shaped by the mark stays as it is)
-  if (!isTRUE(attr(spec, "tflspec_subjects_in"))) spec$analysis_data <- .ard_spec_shaped(spec)$analysis_data
   ad <- .adata_of(.adata_sheet(spec), output_id)
   ad <- ad[ad$data_id %in% .adata_used(ad, a), , drop = FALSE]
   # a column added since (subjects_in, keep) blank in every row does not count
@@ -1715,8 +1734,7 @@ tfl_build_ard <- function(spec, dir = ".", output_id = NULL, save = TRUE,
 # The optional variables (analyses' `optional: TRUE`) the data did not
 # have, said once the program has run: the analysis data it read is there
 .ard_optional_note <- function(spec, e, output_id = NULL) {
-  if (inherits(spec, "tfl_study_spec")) spec <- .ard_spec_of_study(spec, output_id = output_id)$spec
-  a <- tryCatch(.as_spec(spec, "ard", "tfl_build_ard")$analyses, error = function(err) NULL)
+  a <- tryCatch(.ard_given(spec, output_id, "tfl_build_ard")$spec$analyses, error = function(err) NULL)
   if (is.null(a) || is.null(a$optional)) return(invisible())
   if (!is.null(output_id)) a <- a[a$output_id %in% output_id, , drop = FALSE]
   for (i in which(vapply(a$optional, function(x) isTRUE(.ard_yes(x)), NA))) {
@@ -1773,7 +1791,7 @@ tfl_ard_for <- function(ard, output_id) {
 #'   `method` (`"custom"`).
 #' @export
 tfl_ard_as_custom <- function(spec, output_id, analysis_id) {
-  x <- spec
+  x <- .ard_given(spec, output_id, "tfl_ard_as_custom")$spec
   a <- x$analyses
   i <- which(a$output_id %in% output_id & a$analysis_id %in% analysis_id)
   if (length(i) != 1L) {

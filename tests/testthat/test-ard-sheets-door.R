@@ -20,13 +20,12 @@ asd_study <- function(rows, env = parent.frame()) {
 # the study's ARD as the study route has it (shaped), and as a plain list of the sheets
 # the planner's way has it (nothing set: its `subjects_in` as the sheets carry it)
 asd_codes <- function(d, none = NULL) {
-  sp <- .ard_spec_of_study(tfl_read_study_spec(d))$spec
-  u <- unclass(sp)
-  attr(u, "tflspec_subjects_in") <- NULL
+  st <- tfl_read_study_spec(d)
+  u <- unclass(.ard_spec_of_study(st)$spec)
   i <- u$analysis_data$data_id == "adtte_sub"
   u$analysis_data$subjects_in[i] <- if (is.null(none)) NA_character_ else "none"
   code <- function(x) paste(tfl_ard_code(x, output_id = "F-1", part = "data"), collapse = "\n")
-  list(shaped = code(sp), plain = code(u))
+  list(shaped = code(st), plain = code(u))
 }
 
 test_that("SR0237 a plain list of the ARD sheets gets the subjects default: a records row keeps the set's subjects", {
@@ -106,4 +105,39 @@ test_that("SR0237 the fingerprint reads the shaped sheet: a blank beside adsl_su
   expect_identical(hash(NA_character_), hash("adsl_sub"))
   expect_false(identical(hash(NA_character_), hash("none")))
   expect_false(identical(hash("adsl_sub"), hash("none")))
+})
+
+test_that("shaping the sheets twice gives what shaping once gives; `none` and blank stay two things until read", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  d <- asd_study(c("  - {id: adsl_sub, from: ADSL, population: SAF}", "  - {id: adtte_sub, from: ADTTE, subjects_in: none}"))
+  u <- unclass(.ard_spec_of_study(tfl_read_study_spec(d))$spec)
+  u$analysis_data$subjects_in[u$analysis_data$data_id == "adtte_sub"] <- "none"
+  once <- tfl_ard_spec(u)
+  expect_identical(tfl_ard_spec(once), once)
+  # (what tfl_ard_spec() gives back is what was written: `none` stays `none`)
+  expect_identical(once$analysis_data$subjects_in[once$analysis_data$data_id == "adtte_sub"], "none")
+  expect_identical(.ard_spec_normal(.ard_spec_normal(u)), .ard_spec_normal(u))
+  # (the defaults are put in once, where it is read: blank gets adsl_sub, none is every subject)
+  a <- .ard_spec_defaults(.ard_spec_normal(u))
+  expect_true(is.na(a$analysis_data$subjects_in[a$analysis_data$data_id == "adtte_sub"]))
+  u$analysis_data$subjects_in[u$analysis_data$data_id == "adtte_sub"] <- NA_character_
+  b <- .ard_spec_defaults(.ard_spec_normal(u))
+  expect_identical(b$analysis_data$subjects_in[b$analysis_data$data_id == "adtte_sub"], "adsl_sub")
+})
+
+test_that("a report edited and not saved is what the ARD code is made from; its file stays as it was", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  d <- asd_study(c("  - {id: adsl_sub, from: ADSL, population: SAF}", "  - {id: adtte_sub, from: ADTTE}"))
+  st <- tfl_read_study_spec(d)
+  outs <- tfl_read_outputs(d)
+  file_before <- readLines(file.path(d, "spec", "outputs", "F-1.yml"))
+  outs[["F-1"]]$data[[1L]]$where <- "SEX == 'F'"
+  code <- paste(tfl_ard_code(list(study = st, outputs = outs), output_id = "F-1", part = "data"), collapse = "\n")
+  expect_match(code, "SEX == \"F\"|SEX == 'F'")
+  # (the study's files are untouched, and the file's own reading has no such condition)
+  expect_identical(readLines(file.path(d, "spec", "outputs", "F-1.yml")), file_before)
+  code0 <- paste(tfl_ard_code(st, output_id = "F-1", part = "data"), collapse = "\n")
+  expect_false(grepl("SEX ==", code0, fixed = TRUE))
 })

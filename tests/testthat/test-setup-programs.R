@@ -122,7 +122,7 @@ test_that("tfl_setup_program() says what is wrong with its arguments", {
   expect_error(tfl_setup_program("batch"), "`file` is one of study_setup")
   # (one study setup: no report setup of its own, tflspec#1038)
   expect_error(tfl_setup_program("report_setup"), "`file` is one of study_setup")
-  expect_error(tfl_setup_program("study_setup", ard = list()), "`ard` is the study's ARD")
+  expect_error(tfl_setup_program("study_setup", ard = list()), "`ard` must be an ARD spec")
   expect_error(tfl_setup_program("study_setup", setup = c("a", "b")), "`setup` is the study's")
   expect_error(tfl_setup_program("company_setup", standards = list(code_templates = 1)),
                "`standards` is a list with any of about")

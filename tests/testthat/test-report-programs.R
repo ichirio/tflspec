@@ -235,7 +235,7 @@ test_that("the makers say what is wrong with their arguments", {
                                   standards = list(about = 1)), "`standards` is a list")
   expect_error(tfl_report_program(list(id = "T-1", type = "table", program = "T-1.R"),
                                   layout = c(adam = "a")), "`layout`")
-  expect_error(tfl_ard_program(list()), "tfl_ard_spec")
+  expect_error(tfl_ard_program(list(), "T-1"), "`spec` must be an ARD spec")
   sp <- tfl_ard_spec(list(
     datasets = data.frame(dataset = "ADSL", path = "data/adam/adsl.rds"),
     populations = data.frame(population_id = "SAF", dataset = "ADSL", where = "SAFFL == \"Y\""),

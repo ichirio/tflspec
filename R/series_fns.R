@@ -385,8 +385,9 @@
 
 # Each report's series functions, by report id (NULL ones left out): its
 # template's series', from the study's copy
-.series_fns_by_output <- function(study) {
-  outs <- tryCatch(tfl_read_outputs(study$dir, skip_bad = TRUE), error = function(e) list())
+.series_fns_by_output <- function(study, outputs = NULL, output_id = NULL) {
+  outs <- outputs %||% tryCatch(tfl_read_outputs(study$dir, skip_bad = TRUE), error = function(e) list())
+  if (!is.null(output_id)) outs <- outs[intersect(output_id, names(outs))]
   fns <- lapply(outs, function(o) tryCatch(.series_fns_for(o, .series_study_dir(study)),
                                            error = function(e) NULL))
   fns[!vapply(fns, is.null, NA)]
