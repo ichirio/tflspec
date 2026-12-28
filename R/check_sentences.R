@@ -68,7 +68,14 @@
   K37_near = "%s: `%s` is not a column of %s (the condition `%s`). Did you mean `%s`?",
   K38 = "%s: a blank of `%s` is asked for (`~`), and %s has no blank `%s`.",
   K39 = paste0("%s: `%s` replaces the template's own condition `%s`, and does not read %s: ",
-               "that part of the default no longer applies. Write it into `%s` too if it should."))
+               "that part of the default no longer applies. Write it into `%s` too if it should."),
+  K31_unlisted = paste0("%s: the data have %s that the study's code list %s (spec/defaults.yml) does not list; ",
+                        "they come after the listed ones."),
+  K31_unlisted_more = paste0("%s: the data have %s and others that the study's code list %s (spec/defaults.yml) ",
+                             "does not list; they come after the listed ones."),
+  K31_none = "%s: the study's code list %s (spec/defaults.yml) has none of the data's values (%s); it is not applied.",
+  K31_none_more = paste0("%s: the study's code list %s (spec/defaults.yml) has none of the data's values ",
+                         "(%s and others); it is not applied."))
 
 # A row said by a fixed sentence and its values (see above): its text is the
 # template filled; the place a screen opens stays the row's own.

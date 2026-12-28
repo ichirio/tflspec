@@ -320,7 +320,8 @@
   }
   if (length(an) && identical(out$kind %||% "table", "table")) return(vars)
   text <- function(x) {
-    if (inherits(x, "tfl_item")) x <- x$args
+    # (a plot card holds its items beside its arguments)
+    if (inherits(x, "tfl_item")) x <- list(x$args, x$items)
     if (is.list(x)) return(unlist(lapply(x, text), use.names = FALSE))
     if (is.character(x)) as.character(x)
   }
@@ -335,27 +336,25 @@
   cl[!vapply(cl, function(l) isTRUE(attr(l, "open")), NA)]
 }
 
-# The variables of `lists` that the report's datasets hold as numbers: a list
-# of their name is not for them, its order nor its labels (SR1546).  Only a
-# list whose codes are all numbers can be: no dataset is looked at for another
-.numeric_of <- function(study, out, lists) {
+# The variables of `lists` that the report's datasets (`from`, the names its
+# data rows read) hold as numbers: a list of their name is not for them, its
+# order nor its labels (SR1546).  Only a list whose codes are all numbers can
+# be: no dataset is looked at for another
+.numeric_of <- function(study, from, lists) {
   ask <- names(lists)[vapply(lists, function(l) {
     !anyNA(suppressWarnings(as.numeric(.study_list_codes(l))))
   }, NA)]
   if (!length(ask) || is.null(study$dir)) return(character())
   have <- study$data$datasets %||% list()
   ids <- toupper(vapply(have, function(z) as.character(z$dataset %||% NA_character_)[1L], ""))
-  read <- unique(toupper(unlist(lapply(.output_data_rows(out), function(r) r[["from"]]))))
+  read <- unique(toupper(from))
   found <- character()
   for (k in which(ids %in% read)) {
     path <- as.character(have[[k]]$path %||% NA_character_)[1L]
     if (is.na(path) || !nzchar(path)) next
     if (!grepl("^([A-Za-z]:)?[/\\\\]", path)) path <- file.path(study$dir, path)
     if (!file.exists(path)) next
-    f <- .data_format(path)
-    df <- tryCatch(suppressMessages(suppressWarnings(
-      if (is.null(f$head)) .data_read(path) else f$head(path))), error = function(e) NULL)
-    found <- c(found, ask[vapply(ask, function(v) is.numeric(df[[v]]), NA)])
+    found <- c(found, intersect(ask, .data_numeric_cols(path)))
   }
   unique(found)
 }
@@ -363,38 +362,48 @@
 # The study's own lists a report takes by a variable's name, as the resolved
 # report's `codelists` hold a written list (rows of {value, label}), marked
 # `open`: what the labels and the order of its table, listing or figure, and
-# its ARD program, are made from (SR1546).  `drop_empty`: the list of an
-# item or a visit -- a variable the analyses only split by, that is no column
-# of the table -- whose listed value with no record is no row; a group's
-# column is N = 0 and a category's row 0 (SR1548)
-.fold_open_codelists <- function(out, study) {
-  cl <- out$codelists %||% list()
-  if (!length(study$codelists)) return(cl)
-  an <- out$ard$analyses
-  if (!is.list(an)) an <- list()
-  lv <- .levels_vars(lapply(.output_data_rows(out), function(r) r[["levels"]]))
+# its ARD program, are made from (SR1546).  Of the report: `vars` it reads,
+# `own` those it has a list of, `levels_vars` those a data row's `levels:`
+# defines, `from` the datasets its data rows read, `items` its analyses and
+# their `ards` calls, `cols` the columns of its column header.  `drop_empty`:
+# the list of an item or a visit -- a variable the analyses only split by,
+# that is no column of the table -- whose listed value with no record is no
+# row; a group's column is N = 0 and a category's row 0 (SR1548)
+.open_codelists <- function(study, vars, own, levels_vars, from, items, cols) {
   meta <- study$adam_meta
   define <- if (!identical(.study_adam_levels(study), "none") && length(meta$variables)) {
     as.character(meta$variables$variable[!is.na(meta$variables$codelist)])
   }
-  open <- .cl_implicit(study$codelists, .report_read_vars(out, an), names(cl), lv, define)
-  open <- open[setdiff(names(open), .numeric_of(study, out, open))]
-  if (!length(open)) return(cl)
+  open <- .cl_implicit(study$codelists, vars, own, levels_vars, define)
+  open <- open[setdiff(names(open), .numeric_of(study, from, open))]
+  if (!length(open)) return(list())
   # (an analysis's own calls, `ards:`, split too: a by-visit table's
   # parameter and visit stand there alone.  A call that counts them there, a
   # corner of the table, does not make them a category)
   named <- function(items, keys) unlist(lapply(items, function(i) {
     if (is.list(i)) .split_bar(paste(unlist(i[keys]), collapse = " | "))
   }))
-  split <- named(c(an, unlist(lapply(an, function(i) i[["ards"]]), recursive = FALSE)), c("by", "strata"))
-  counted <- named(an, "variables")
-  cols <- if (!inherits(out$content, "tfl_r")) .header_n_cols(out$content)
-  gone <- if (length(cols)) setdiff(split, c(cols, counted))
-  for (v in names(open)) {
+  calls <- unlist(lapply(items, function(i) i[["ards"]]), recursive = FALSE)
+  gone <- if (length(cols)) setdiff(named(c(items, calls), c("by", "strata")), c(cols, named(items, "variables")))
+  stats::setNames(lapply(names(open), function(v) {
     codes <- .study_list_codes(open[[v]])
     lab <- if (is.null(names(open[[v]]))) rep(NA_character_, length(codes)) else as.character(unname(open[[v]]))
-    cl[[v]] <- structure(lapply(seq_along(codes), function(k) list(value = codes[k], label = lab[k])),
-                         open = TRUE, drop_empty = v %in% gone)
-  }
+    structure(lapply(seq_along(codes), function(k) list(value = codes[k], label = lab[k])),
+              open = TRUE, drop_empty = v %in% gone)
+  }), names(open))
+}
+
+# A resolved report's code lists with the study's it takes by name
+.fold_open_codelists <- function(out, study) {
+  cl <- out$codelists %||% list()
+  if (!length(study$codelists)) return(cl)
+  an <- out$ard$analyses
+  if (!is.list(an)) an <- list()
+  rows <- .output_data_rows(out)
+  open <- .open_codelists(study, vars = .report_read_vars(out, an), own = names(cl),
+                          levels_vars = .levels_vars(lapply(rows, function(r) r[["levels"]])),
+                          from = unlist(lapply(rows, function(r) r[["from"]])), items = an,
+                          cols = if (!inherits(out$content, "tfl_r")) .header_n_cols(out$content))
+  cl[names(open)] <- open
   cl
 }

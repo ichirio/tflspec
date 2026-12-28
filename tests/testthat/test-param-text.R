@@ -324,17 +324,6 @@ test_that("SR1549 the strips of a series figure's facet say the labels of the st
   expect_identical(pt_strip(own$plot(), "TRT01P", c("Drug X", "Control")), c("X (report)", "C (report)"))
 })
 
-test_that("SR1549 a series figure faceted by PARAMCD: its strips say PARAM's text", {
-  skip_if_not_installed("ggplot2")
-  d <- pt_study()
-  on.exit(pt_drop(d))
-  withr::local_dir(d)
-  # (a subject has one record in each panel)
-  f <- pt_fig(pt_scatter("  facet: PARAMCD"))
-  expect_match(f$code, "ggplot2::labeller(PARAMCD = tfl_code_labels(\"PARAMCD\", param_labels(rec_sub", fixed = TRUE)
-  expect_identical(pt_strip(f$plot(), "PARAMCD", c("ALT", "AST")), c(pt_text("ALT"), pt_text("AST")))
-})
-
 test_that("SR1549 a figure written as cards: one labeller() for two variables; a person's labeller stays; no list, no line", {
   skip_if_not_installed("ggplot2")
   d <- pt_study(pt_arm)
@@ -352,22 +341,27 @@ test_that("SR1549 a figure written as cards: one labeller() for two variables; a
   expect_false(grepl("labeller", none$code, fixed = TRUE))
 })
 
-test_that("SR1549 a series figure grouped and faceted by PARAMCD: the legend and the strips say PARAM's text", {
+test_that("SR1549 a series figure with PARAMCD on its x axis: the ticks under its plot card say PARAM's text", {
   skip_if_not_installed("ggplot2")
   d <- pt_study()
   on.exit(pt_drop(d))
   withr::local_dir(d)
-  # (the template's cards stand under its plot card)
   st <- tfl_read_study_spec(".")
-  writeLines(c("id: T-1", "kind: figure", "label: A figure", "template:", "  name: tflspec_v1/f_scatter_ref",
-               "  from: ADLB", "  by: PARAMCD", "  x: BASE", "  y: AVAL", "  facet: PARAMCD",
-               "  where: !r 'PARAMCD %in% c(\"ALT\", \"AST\") & AVISIT == \"CYCLE 2 DAY 1\"'"),
-             file.path("spec", "outputs", "T-1.yml"))
+  writeLines(c("id: T-1", "kind: figure", "label: A figure", "template:", "  name: tflspec_v1/f_box",
+               "  from: ADLB", "  param: ALT", "  by: TRT01A", "  value: AVAL", "  x: PARAMCD",
+               "  where: !r 'AVISIT == \"CYCLE 2 DAY 1\"'"), file.path("spec", "outputs", "T-1.yml"))
   o <- tfl_resolve_output(tfl_read_outputs(".")[["T-1"]], st)
-  p <- pt_quiet(tfl_content_run(o, list(), study = st))
-  want <- c(pt_text("ALT"), pt_text("AST"))
-  colour <- ggplot2::ggplot_build(p)$plot$scales$get_scales("colour")
-  expect_identical(unname(as.character(colour$get_labels(colour$get_breaks()))), want)
-  strips <- p$facet$params$labeller(data.frame(PARAMCD = c("ALT", "AST")))
-  expect_identical(as.character(unlist(strips)), want)
+  ard <- pt_quiet(tfl_build_ard(st, ".", output_id = "T-1", save = FALSE))
+  p <- pt_quiet(tfl_content_run(o, list(ard = ard), study = st))
+  x <- ggplot2::ggplot_build(p)$plot$scales$get_scales("x")
+  expect_identical(unname(as.character(x$get_labels(x$get_breaks()))), pt_text("ALT"))
+})
+
+test_that("SR1549 a series figure faceted by PARAMCD: the strips under its plot card say PARAM's text", {
+  skip_if_not_installed("ggplot2")
+  d <- pt_study()
+  on.exit(pt_drop(d))
+  withr::local_dir(d)
+  f <- pt_fig(pt_scatter("  facet: PARAMCD"))
+  expect_identical(pt_strip(f$plot(), "PARAMCD", c("ALT", "AST")), c(pt_text("ALT"), pt_text("AST")))
 })

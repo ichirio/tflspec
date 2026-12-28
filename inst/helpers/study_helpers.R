@@ -52,12 +52,9 @@ set_levels <- function(data, ...) {
 # an arm in its numeric pair's order), else alphabetically.  A blank is a
 # missing value.  A numeric column is left alone, and so is a column that
 # has none of the list's codes (a list of another dataset's variable of the
-# same name).  `drop_empty`: the variables whose listed value with no
-# record is not a level (the rows of a by-visit table: a parameter the
-# report's data do not have is no row).  set_levels() is the stricter step,
-# for the lists a report names.
-#   set_study_levels(adsl, TRT01A = cl_trt01a, drop_empty = "PARAMCD")
-set_study_levels <- function(data, ..., drop_empty = NULL) {
+# same name).  set_levels() is the stricter step, for the lists a report names.
+#   set_study_levels(adsl, TRT01A = cl_trt01a)
+set_study_levels <- function(data, ...) {
   lists <- list(...)
   for (v in intersect(names(lists), names(data))) {
     if (is.numeric(data[[v]])) next
@@ -72,9 +69,20 @@ set_study_levels <- function(data, ..., drop_empty = NULL) {
         c(intersect(levels(data[[v]]), extra), sort(setdiff(extra, levels(data[[v]]))))
       } else sort(extra, method = "radix")
     }
-    keep <- if (v %in% drop_empty) intersect(values, have) else values
-    data[[v]] <- structure(factor(x, levels = c(keep, extra)), codelist = TRUE,
-                           drop_empty = if (v %in% drop_empty) TRUE)
+    data[[v]] <- structure(factor(x, levels = c(values, extra)), codelist = TRUE)
+  }
+  data
+}
+
+# After a data row's last step, for the study's list of an item or a visit
+# (set_study_levels()): a listed value no record has is no level, so no row
+# and no page (a by-visit table: a parameter the report's data do not have).
+#   rec |> drop_study_levels("PARAMCD", "AVISIT")
+drop_study_levels <- function(data, ...) {
+  for (v in intersect(c(...), names(data))) {
+    x <- data[[v]]
+    if (!isTRUE(attr(x, "codelist"))) next
+    data[[v]] <- structure(factor(x, levels = levels(x)[levels(x) %in% x]), codelist = TRUE)
   }
   data
 }
@@ -187,11 +195,6 @@ lab_grade_shift <- function(data, direction, param = NULL, param_var = "PARAMCD"
   ke <- substitute(keep)
   if (!is.null(ke)) use <- use & eval(ke, data, parent.frame()) %in% TRUE
   d <- data[use, , drop = FALSE]
-  # (the study's list of a test, set_study_levels(drop_empty =): a test these
-  # records do not have is no page)
-  if (isTRUE(attr(data[[param_var]], "drop_empty"))) {
-    d[[param_var]] <- factor(d[[param_var]], levels = intersect(levels(data[[param_var]]), d[[param_var]]))
-  }
   fix <- paste("Name the grade variables of the direction in `grade` and `base_grade`",
                "(ATOXGRH and BTOXGRH for high, ATOXGRL and BTOXGRL for low).")
   one <- function(g, flag, when) {
