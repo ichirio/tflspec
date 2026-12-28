@@ -33,7 +33,9 @@
     k <- .method_key(m, keys)
     if (is.na(k)) NA_character_ else keys$method[k]
   }, "")
-  todo <- which(a$output_id %in% ids & meth %in% .nsub_methods)
+  # (not BIGN on a data row: it counts each subject once, .bign_once())
+  todo <- which(a$output_id %in% ids & meth %in% .nsub_methods &
+                  !(a$analysis_id %in% .bign_id & !is.na(.data_col(a))))
   if (!length(todo)) return(.check_rows())
   get_df <- get_df %||% .ne_na_reader(study, adam)
   if (is.null(get_df)) return(.check_rows())
@@ -42,6 +44,15 @@
   rows <- list(.check_rows())
   for (i in todo) {
     r <- a[i, , drop = FALSE]
+    # (its own R makes the rows: how many a subject has is not known, and the
+    # denominator is one of records)
+    m <- .nsub_unknown(x, r, subj)
+    if (!is.null(m)) {
+      rows[[length(rows) + 1L]] <- .check_say(
+        .check_sentences[["n_own_rows"]], m, output_id = r$output_id, part = "ard",
+        item = paste("analysis", r$analysis_id), level = "warning")
+      next
+    }
     df <- tryCatch(.nsub_rows(x, r, subj, get_df), error = function(e) NULL)
     if (is.null(df)) next
     g <- .nsub_groups(r, ards)
@@ -56,13 +67,29 @@
     } else list(df)
     m <- .nsub_message(sets, g, subj)
     if (!is.null(m)) {
+      # (records over subjects: the number stays as asked, and is said)
+      ad <- .adata_of(.adata_sheet(x), r$output_id)
+      den <- r$denominator %||% NA
+      over <- den %in% ad$data_id && .adata_one_row(ad, den, subj, g)
       rows[[length(rows) + 1L]] <- .check_say(
-        m$template, m$args, output_id = r$output_id, part = "ard", item = paste("analysis", r$analysis_id),
-        level = "warning")
+        .check_sentences[[paste0(m$sentence, if (over) "_over")]], c(m$args, if (over) den),
+        output_id = r$output_id, part = "ard", item = paste("analysis", r$analysis_id), level = "warning")
     }
   }
   out <- do.call(rbind, rows)
   out[!duplicated(out), , drop = FALSE]
+}
+
+# The data row and the denominator of an analysis on a row made by its own R (`code:`) over
+# a denominator that is not one row a subject (the sentence's values); NULL for any other
+.nsub_unknown <- function(x, r, subj) {
+  ad <- .adata_of(.adata_sheet(x), r$output_id)
+  d <- .data_col(r)
+  den <- r$denominator %||% NA
+  if (is.na(d) || !den %in% ad$data_id || identical(d, den)) return(NULL)
+  code <- ad$code[match(.adata_chain(ad, d), ad$data_id)] %||% NA
+  if (all(is.na(code)) || .adata_one_row(ad, den, subj, c(.split_bar(r$by), .split_bar(r$strata %||% NA)))) return(NULL)
+  c(d, den)
 }
 
 # An analysis's group variables: the groups of its ards (their `by`) and its
@@ -177,10 +204,10 @@
   df
 }
 
-# The sentence (template and values) of the groups where a subject has more than one record (the
-# sets: one, or a summary's one for each variable), or NULL when none.  The
-# example: the group with the most records over its subjects, the first in
-# the groups' order (and the sets') on a tie
+# The sentence (its name in .check_sentences, and its values) of the groups where a
+# subject has more than one record (the sets: one, or a summary's one for each
+# variable), or NULL when none.  The example: the group with the most records over
+# its subjects, the first in the groups' order (and the sets') on a tie
 .nsub_message <- function(sets, g, subj) {
   hit <- 0L
   tot <- 0L
@@ -210,8 +237,8 @@
     }
   }
   if (!hit) return(NULL)
-  # (a sentence an app can translate: its template and its values)
-  list(template = .check_sentences[[if (grouped) "n_records_group" else "n_records_rows"]],
+  # (a sentence an app can translate: its name and its values)
+  list(sentence = if (grouped) "n_records_group" else "n_records_rows",
        args = c(hit, tot, if (tot == 1L) "" else "s", ex, subj, if (length(g)) paste(g, collapse = ", ") else "none"))
 }
 

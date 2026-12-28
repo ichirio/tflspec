@@ -54,7 +54,8 @@
   for (i in which(blank(ad$subjects_in) & blank(ad$population_id) & blank(ad$code) & !subj &
                   ad$data_id %in% mine)) {
     above <- ad$data_id[seq_len(i - 1L)]
-    if ("adsl_sub" %in% above || ad$from[i] %in% above) next
+    # (made from another data row, wherever that one is written: R/ard_adata.R)
+    if ("adsl_sub" %in% above || ad$from[i] %in% ad$data_id) next
     srows <- above[subj[seq_len(i - 1L)] & !above %in% "adsl_sub"]
     if (length(srows)) hit <- c(hit, i)
   }
