@@ -33,6 +33,11 @@
 #'   series registers and its ARD methods (column `registered`); its own
 #'   files are not read.  `NULL`: `spec` when it is a study, else the
 #'   series' search folders and the core series' methods.
+#' @param resolved `TRUE`: each report is also read as its template makes it
+#'   (the report resolved, [tfl_resolve_output()], which evaluates nothing),
+#'   so that the text a template takes from its arguments and puts into its
+#'   own R is a row at the place it lands.  A report that cannot be resolved
+#'   is a row `unreadable`.  Needs `study`.  Default `FALSE`.
 #' @return A data frame, one row an expression (a string of a list of
 #'   strings is a row):
 #'   * `output_id`: the report (`NA` for the study's own files);
@@ -44,18 +49,39 @@
 #'     step's `where`, `expr`, `code`, `args`), `figure` (the code a figure
 #'     card makes of an argument's text, `labels:`), `name` (a field that
 #'     names a function: a card, a value `{fn:, package:}`, an analysis'
-#'     `method`) or `unreadable` (a place or a file that could not be
-#'     read);
+#'     `method`), `column` (a field of a data or analysis row that names
+#'     columns, a data set or an analysis set -- `by`, `variables`, `strata`,
+#'     `groups`, `dataset`, `data`, `population_id`, `from`, `keep` ... --:
+#'     `expr` the names, or `NULL` with an `error` when the text is no plain
+#'     name; also a name or a number that a card of tflspec's own puts into
+#'     the program as it is, `time` of `km_curves`), `text` (the code a text stands for where a function looks it
+#'     up, parses it or evaluates its braces: `fun: median` in
+#'     `stat_summary()` is `median()`, a facet's `AVISIT`, `"{f(x)}"` in any
+#'     text; `inst/spec/text_code.csv` lists the arguments), `object` (the
+#'     name the report gives a data row or an object of its own),
+#'     `param` (a template argument whose declared kind is a number,
+#'     a yes/no or a choice: `expr` `NULL` with an `error` naming the kind
+#'     when the value is not of it; an argument of kind `r` is a `field` row,
+#'     read as R; every other is a `plain` row, its text, which the resolved
+#'     read finds again where the template puts it into its R) or `unreadable` (a place or a
+#'     file that could not be read);
 #'   * `text`: the expression's text (a `name` row: the function as
 #'     written);
 #'   * `expr`: a list column, the parsed expressions (a list: the
 #'     statements, or the field's pieces -- `args` and `derive` pieces by
 #'     `|`, `post` steps), never evaluated; `NULL` when it does not read;
-#'   * `error`: why `expr` is `NULL` (the parser's message), else `NA`;
+#'   * `error`: why `expr` is `NULL` (the parser's message; of a `text`
+#'     row, that the text is known only when the program runs), else `NA`;
 #'   * `package` (a `name` row: the function's package, `NA` when not
 #'     given) and `registered` (a `name` row: `TRUE` when the study's
-#'     series functions, the function dictionary or the ARD methods hold
-#'     the function, its package matched); `NA` on the other rows.
+#'     series functions, or the function dictionary or the ARD methods
+#'     tflspec ships (not one a study or an option adds), hold
+#'     the function, its package matched); a `text` row: `TRUE` when the
+#'     text stands where a function's name is taken and names a described
+#'     function of the report's series; `NA` on the other rows.
+#'
+#'   Its attribute `own_functions` has the functions of the reports' series
+#'   by name: `TRUE` one with its description, `FALSE` one without.
 #' @seealso [tfl_check_spec()], which reads the same `!r` values for those
 #'   that do not read.
 #' @examples
@@ -76,7 +102,7 @@
 #'   file.path(d, "T-1.yml"))
 #' tfl_spec_r_exprs(d)[, c("item", "kind", "text", "registered")]
 #' @export
-tfl_spec_r_exprs <- function(spec, study = NULL) {
+tfl_spec_r_exprs <- function(spec, study = NULL, resolved = FALSE) {
   rows <- list(.r_exprs_rows())
   outs <- list()
   st <- NULL
@@ -137,9 +163,27 @@ tfl_spec_r_exprs <- function(spec, study = NULL) {
       .r_exprs_report(o, id, study_dir, methods),
       error = function(e) .r_exprs_rows(id, "file", id, "unreadable", error = paste(
         "the R of the report could not be read:", .ai_one_line(conditionMessage(e)))))
+    if (isTRUE(resolved)) rows[[length(rows) + 1L]] <- .r_exprs_resolved(o, id, study, study_dir, methods, rows[[length(rows)]])
   }
   out <- do.call(rbind, rows)
   rownames(out) <- NULL
+  attr(out, "own_functions") <- .r_exprs_own(outs, study_dir)
+  out
+}
+
+# The functions of the reports' series, by name: TRUE one with its description
+# (`@section tflspec:`), FALSE one without; attribute `wrong`, by its name, what
+# is wrong with a file of the series' R/ that does not read
+.r_exprs_own <- function(outs, study_dir) {
+  out <- stats::setNames(logical(), character())
+  wrong <- character()
+  for (o in outs) {
+    fns <- tryCatch(.series_fns_for(o, study_dir), error = function(e) NULL)
+    out[attr(fns, "undefined")] <- FALSE
+    out[sub("^.*::", "", names(fns))] <- TRUE
+    wrong[names(attr(fns, "wrong"))] <- unname(attr(fns, "wrong"))
+  }
+  if (length(wrong)) attr(out, "wrong") <- wrong
   out
 }
 
@@ -190,21 +234,24 @@ tfl_spec_r_exprs <- function(spec, study = NULL) {
   do.call(rbind, rows)
 }
 
-# The ARD methods an analysis may name: the study's copied standard's
-# (`study_dir`), else the catalog in use (tfl_ard_methods()); their keywords
-# and calls, and the calls of the ARD functions' catalog
+# The ARD methods and functions that count as registered: those tflspec ships,
+# its methods' keywords (the core series') and its function dictionary.  What a
+# study, a series or an option adds to these tables registers nothing: a study's
+# keyword counts when it calls a shipped function, a shipped keyword that a study
+# has call another one does not.  (A function of the study's own series counts by
+# its description, .series_fns_for(), and so does a keyword that calls it.)
 .r_exprs_methods <- function(study_dir) {
-  m <- NULL
-  if (!is.null(study_dir)) {
-    std <- tryCatch(.study_standards(study_dir)$ard_methods, error = function(e) NULL)
-    if (!is.null(std) && !inherits(std, "condition")) {
-      m <- tryCatch(.spec_part_file(std, "methods"), error = function(e) NULL)
-    }
+  ship <- function(d) .spec_part_file(d, "methods")[c("method", "call")]
+  m <- ship(system.file("series", "tflspec_v1", "ard_methods.yml", package = "tflspec", mustWork = TRUE))
+  fns <- unique(c(m$call, .ard_catalog_csv("functions.csv")$call))
+  fns <- fns[!is.na(fns) & nzchar(fns)]
+  own <- if (!is.null(study_dir)) {
+    tryCatch(ship(.study_standards(study_dir)$ard_methods), error = function(e) NULL)
   }
-  if (!is.data.frame(m)) m <- tryCatch(tfl_ard_methods(), error = function(e) NULL)
-  fns <- tryCatch(.ard_catalog_rows("functions.csv", "tflspec.ard_functions", "call")$call,
-                  error = function(e) character())
-  unique(c(as.character(m$method), as.character(m$call), fns))
+  if (is.data.frame(own)) m <- rbind(m[!m$method %in% own$method, , drop = FALSE], own)
+  ok <- m$call %in% fns
+  # (`calls`: the other keywords' functions, for one the series itself describes)
+  structure(unique(c(as.character(m$method)[ok], fns)), calls = stats::setNames(as.character(m$call), m$method)[!ok])
 }
 
 # One report's rows
@@ -218,6 +265,8 @@ tfl_spec_r_exprs <- function(spec, study = NULL) {
     at <- .r_exprs_place(lf$at)
     rows[[length(rows) + 1L]] <- .r_exprs_leaf_row(lf, id, at[1L], paste(at, collapse = "$"))
   }
+  # the texts a function makes code of (R/spec_r_exprs_text.R)
+  rows <- c(rows, .r_exprs_text_rows(x, id, names(fns)))
   # the fields that name a function
   seen <- character()
   for (nf in .r_exprs_named(x)) {
@@ -232,7 +281,97 @@ tfl_spec_r_exprs <- function(spec, study = NULL) {
       id, at[1L], paste(at, collapse = "$"), "name", nf$fn, expr = ex, package = package,
       registered = .r_exprs_registered(name, package, nf$method, fns, methods))
   }
+  # the names the report gives its own data and objects
+  rows[[length(rows) + 1L]] <- .r_exprs_object_rows(x, id)
+  # the names and numbers a card of tflspec's own puts into the program as they are
+  rows[[length(rows) + 1L]] <- .r_exprs_card_rows(x, id)
+  # the fields that name columns, data sets or analysis sets
+  rows[[length(rows) + 1L]] <- .r_exprs_column_rows(x, id)
+  # the template's arguments, by the kind it declares for each
+  rows[[length(rows) + 1L]] <- .r_exprs_param_rows(x, id, study_dir)
   do.call(rbind, rows)
+}
+
+# The rows of a report's texts that become code: in the calls its figure's
+# cards are written as, in its R, and the braces of every other text of it.
+# A text met twice at one place is once.  `own`: the described functions of
+# the report's series
+.r_exprs_text_rows <- function(x, id, own = character()) {
+  made <- .r_exprs_ids(x)
+  leaves <- .r_exprs_leaves(x)
+  # (a text that is R is read as R below, its braces no glue)
+  is_r <- unlist(lapply(leaves, function(l) l$text))
+  found <- list()
+  see <- function(at, rows) {
+    for (r in rows) {
+      r$at <- c(at, r$at)
+      found[[length(found) + 1L]] <<- r
+    }
+  }
+  scan <- function(v, at, in_fig = FALSE) {
+    if (is.character(v) && !inherits(v, "tfl_r")) {
+      for (s in setdiff(as.character(unclass(v)), is_r)) see(at, .text_code_scan(s))
+    }
+    if (inherits(v, "tfl_r") || !is.list(v)) return(invisible())
+    if (!in_fig && isTRUE(tryCatch(.fig_is_figure_fn(v$fn), error = function(e) FALSE))) {
+      # (one that cannot be written is a row already, .r_exprs_fig_leaves())
+      e <- tryCatch(suppressWarnings(.fig_item_lang(v)), error = function(e) NULL)
+      if (is.call(e)) see(c(at, "args"), .text_code_scan(e, made))
+      in_fig <- is.call(e)
+    }
+    nm <- names(v) %||% rep("", length(v))
+    # (a map's names are texts too: `labs: {"{f()}": x}`)
+    if (!in_fig) for (s in nm) see(at, .text_code_scan(s))
+    fn <- vapply(v, function(e) if (is.list(e) && is.character(e$fn)) e$fn[1L] else "", "")
+    nm[!nzchar(nm)] <- ifelse(nzchar(fn), fn, as.character(seq_along(v)))[!nzchar(nm)]
+    for (i in seq_along(v)) scan(v[[i]], c(at, nm[i]), in_fig)
+    invisible()
+  }
+  for (k in names(x)) scan(x[[k]], k)
+  an <- c(if (is.list(x$ard)) x$ard$analyses, if (is.list(x$analysis) && is.null(names(x$analysis))) x$analysis)
+  ids <- vapply(an, function(e) as.character(unlist(if (is.list(e)) e$id) %||% NA)[1L], "")
+  # the method an `args` is of: its analysis's, or that of its own row of an open
+  # sheet (`ards:`), which has the analysis's when it writes none
+  method_of <- function(at) {
+    n <- length(at)
+    s <- if (n >= 3L && at[n - 2L] %in% .ard_open_sheets) at[n - 2L]
+    a <- an[match(if (is.null(s)) at[n - 1L] else at[n - 3L], ids)]
+    e <- if (length(a) && is.list(a[[1L]])) a[[1L]]
+    if (is.null(s)) return(e$method)
+    j <- suppressWarnings(as.integer(at[n - 1L]))
+    r <- if (is.null(e)) (if (is.list(x$ard) && !is.data.frame(x$ard[[s]])) x$ard[[s]]) else e[[s]]
+    r <- if (!is.na(j) && j <= length(r)) r[[j]]
+    if (!is.list(r)) return(e$method)
+    r$method %||% e$method %||% (if (length(k <- match(as.character(unlist(r$analysis_id))[1L], ids)) && !is.na(k)) an[[k]]$method)
+  }
+  for (lf in leaves) {
+    ex <- if (is.null(lf$error) && is.null(lf$lang)) .r_exprs_parse(lf$text, lf$kinds)
+    if (!is.list(ex)) next
+    mine <- union(made, .text_made_names(ex))
+    if ("args" %in% lf$kinds) {
+      ex <- list(.text_method_call(method_of(lf$at), ex))
+    }
+    for (e in ex) see(lf$at, .text_code_scan(e, mine))
+  }
+  key <- vapply(found, function(r) paste(c(r$at[1L], r$text, r$error, vapply(r$expr, .fig_deparse, "")), collapse = "\r"), "")
+  lapply(found[!duplicated(key)], function(r) {
+    at <- .r_exprs_place(r$at)
+    .r_exprs_rows(id, at[1L], paste(at, collapse = "$"), "text", r$text, expr = r$expr, error = r$error %||% NA_character_,
+                  registered = if (isTRUE(r$name) && .text_is_own(r$text, own)) TRUE else NA)
+  })
+}
+
+# The names a report gives its own data, objects and content (`id`, `name`)
+.r_exprs_ids <- function(x) {
+  out <- character()
+  scan <- function(v) {
+    if (!is.list(v) || inherits(v, "tfl_r")) return(invisible())
+    for (k in intersect(c("id", "name"), names(v))) if (is.character(v[[k]])) out <<- c(out, v[[k]])
+    lapply(v, scan)
+    invisible()
+  }
+  scan(x[setdiff(names(x), "id")])
+  unique(out)
 }
 
 # A place as the report file writes it: the read report's `analysis:`
@@ -288,10 +427,108 @@ tfl_spec_r_exprs <- function(spec, study = NULL) {
       }
     }
   }
-  lv <- c(lv, .r_exprs_fig_leaves(x))
+  lv <- c(lv, .r_exprs_card_leaves(x), .r_exprs_fig_leaves(x))
   key <- vapply(lv, function(l) paste(c(l$at, l$text, l$error, if (!is.null(l$lang)) deparse(l$lang)),
                                       collapse = "\r"), "")
   lv[!duplicated(key)]
+}
+
+# The texts of a report's content the program pastes in as code, `!r` or not:
+# a card of R code (`layer_code: {code}`, an item that is R), and the name of
+# the data it starts from (`rework: {object}`, a named object's `from:`) or
+# of a named object, where it is no plain name
+.r_exprs_card_leaves <- function(x) {
+  out <- list()
+  add <- function(at, v, name = FALSE) {
+    for (t in .r_exprs_texts(v)) {
+      if (name && grepl(.fld_rx_name, trimws(t))) next
+      out[[length(out) + 1L]] <<- list(at = at, text = t, kinds = "code", tagged = inherits(v, "tfl_r"))
+    }
+  }
+  if (is.list(x$data) && !is.null(names(x$data))) add(c("data", "object"), x$data$object, name = TRUE)
+  scan <- function(v, at) {
+    if (inherits(v, "tfl_r") || !is.list(v)) return(invisible())
+    fn <- if (is.character(v$fn)) .schema_fn_name(v$fn[1L]) else ""
+    a <- if (is.list(v$args)) v$args else list()
+    t <- .text_code_args(fn)
+    for (k in intersect(t$arg[t$kind == "r"], names(a))) add(c(at, "args", k), a[[k]])
+    if (is.list(v$items)) {
+      add(c(at, "from"), v[["input"]], name = TRUE)
+      add(at, v$fn, name = TRUE)
+    }
+    nm <- names(v) %||% rep("", length(v))
+    f <- vapply(v, function(e) if (is.list(e) && is.character(e$fn)) e$fn[1L] else "", "")
+    nm[!nzchar(nm)] <- ifelse(nzchar(f), f, as.character(seq_along(v)))[!nzchar(nm)]
+    for (i in seq_along(v)) scan(v[[i]], c(at, nm[i]))
+    invisible()
+  }
+  scan(x$content, "content")
+  out
+}
+
+# The names of the program's own objects a report gives, as rows of the kind
+# `object`: a data row's `id` (and `new_id`), an analysis row's `name`, and its
+# `id` where it is a value or a model, a named object of the content.  One that
+# is a function's name would stand for it in the R after it
+.r_exprs_object_rows <- function(x, id) {
+  rows <- list(.r_exprs_rows())
+  add <- function(at, v) {
+    if (!is.character(v) || length(v) != 1L || is.na(v) || !nzchar(v) || inherits(v, "tfl_r")) return(invisible())
+    rows[[length(rows) + 1L]] <<- .r_exprs_rows(id, at[1L], paste(at, collapse = "$"), "object", v, expr = list(as.name(v)))
+  }
+  each <- function(l, f) if (is.list(l) && is.null(names(l))) for (e in l) if (is.list(e) && !inherits(e, "tfl_r")) f(e, as.character(unlist(e$id %||% ""))[1L])
+  for (l in list(x$data, if (is.list(x$ard)) x$ard$analysis_data)) each(l, function(e, k) for (f in c("id", "new_id")) add(c("data", k, f), e[[f]]))
+  for (l in list(x$analysis, if (is.list(x$ard)) x$ard$analyses)) each(l, function(e, k) {
+    add(c("analysis", k, "name"), e$name)
+    if (is.character(e$type) && !e$type[1L] %in% "ard") add(c("analysis", k, "id"), e$id)
+  })
+  each(x$content, function(e, k) if (is.list(e$items)) add(c("content", as.character(e$fn)[1L]), e$fn))
+  out <- do.call(rbind, rows)
+  out[!duplicated(out[c("item", "text")]), , drop = FALSE]
+}
+
+# The arguments of tflspec's own cards that their writers put into the program
+# as they are (inst/spec/text_code.csv, `column` and `number`), as rows of the
+# kind `column`: the names, or `expr` NULL and an `error` for a text that is no
+# plain name (no number).  A card as it is read, `{fn, args}`, or as its YAML
+# has it, `- km_curves: {time: AVAL}`
+.r_exprs_card_rows <- function(x, id) {
+  rows <- list(.r_exprs_rows())
+  card <- function(fn, a, at) {
+    t <- .text_code_args(.schema_fn_name(fn))
+    t <- t[t$kind %in% c("column", "number"), , drop = FALSE]
+    for (k in intersect(t$arg, names(a))) {
+      v <- a[[k]]
+      if (inherits(v, "tfl_r") || inherits(v, "tfl_unset")) next
+      number <- t$kind[t$arg == k] == "number"
+      for (s in if (!is.null(names(v))) names(v) else .r_exprs_texts(v)) {
+        parts <- if (number) trimws(s) else trimws(strsplit(s, "|", fixed = TRUE)[[1L]])
+        ok <- if (number) !is.na(suppressWarnings(as.numeric(parts))) else grepl(.fld_rx_name, parts)
+        item <- paste(c(at, "args", k), collapse = "$")
+        rows[[length(rows) + 1L]] <<- if (length(ok) && all(ok)) {
+          .r_exprs_rows(id, at[1L], item, "column", s, expr = if (number) list(as.numeric(parts)) else lapply(parts, as.name))
+        } else {
+          .r_exprs_rows(id, at[1L], item, "column", s, error = sprintf(
+            "`%s` holds `%s`, and only %s may stand there", k, gsub("\\s+", " ", s),
+            if (number) "a number" else "a plain name (letters, digits, `.` and `_`)"))
+        }
+      }
+    }
+  }
+  scan <- function(v, at) {
+    if (inherits(v, "tfl_r") || !is.list(v)) return(invisible())
+    if (is.character(v$fn) && length(v$fn) == 1L && is.list(v$args)) card(v$fn, v$args, at)
+    nm <- names(v) %||% rep("", length(v))
+    fn <- vapply(v, function(e) if (is.list(e) && is.character(e$fn)) e$fn[1L] else "", "")
+    for (i in seq_along(v)) {
+      e <- v[[i]]
+      if (nzchar(nm[i]) && is.list(e) && !is.object(e) && !is.null(names(e)) && is.null(e$fn)) card(nm[i], e, c(at, nm[i]))
+      scan(e, c(at, if (nzchar(nm[i])) nm[i] else if (nzchar(fn[i])) fn[i] else i))
+    }
+    invisible()
+  }
+  scan(x$content, "content")
+  do.call(rbind, rows)
 }
 
 # The cards of a figure (an item `{fn, args}` of a figure's function) as
@@ -380,17 +617,28 @@ tfl_spec_r_exprs <- function(spec, study = NULL) {
     invisible()
   }
   for (k in names(x)) scan(x[[k]], k)
+  one <- function(m, at) {
+    if (!is.character(m) || length(m) != 1L || is.na(m) || !nzchar(m) || inherits(m, "tfl_r")) return(invisible())
+    out[[length(out) + 1L]] <<- list(at = c(at, "method"), fn = m, package = NA_character_, method = TRUE)
+  }
   an <- if (is.list(x$ard)) x$ard$analyses
   # (a report as its YAML reads: its `analysis:` rows)
   raw <- is.list(x$analysis) && is.null(names(x$analysis))
   if (raw) an <- x$analysis
   for (i in seq_along(an)) {
     e <- an[[i]]
-    m <- if (is.list(e)) e$method
-    if (!is.character(m) || length(m) != 1L || is.na(m) || !nzchar(m) || inherits(m, "tfl_r")) next
+    if (!is.list(e)) next
     key <- as.character(unlist(e$id %||% i))[1L]
-    out[[length(out) + 1L]] <- list(at = c("analysis", if (!raw) "analyses", key, "method"), fn = m,
-                                    package = NA_character_, method = TRUE)
+    one(e$method, c("analysis", if (!raw) "analyses", key))
+    # (the rows it has of its own)
+    for (s in .ard_open_sheets) for (j in seq_along(e[[s]])) {
+      if (is.list(e[[s]][[j]])) one(e[[s]][[j]]$method, c("analysis", if (!raw) "analyses", key, s, j))
+    }
+  }
+  for (s in .ard_open_sheets) {
+    v <- if (is.list(x$ard)) x$ard[[s]]
+    if (is.data.frame(v)) v <- lapply(seq_len(nrow(v)), function(j) as.list(v[j, , drop = FALSE]))
+    for (j in seq_along(v)) if (is.list(v[[j]])) one(v[[j]]$method, c("analysis", s, j))
   }
   out
 }
@@ -405,9 +653,12 @@ tfl_spec_r_exprs <- function(spec, study = NULL) {
   if (full %in% methods) return(TRUE)
   ent <- .schema_all()[[name]]
   if (!is.null(ent) && (is.na(package) || identical(package, ent$package %||% "rtfreporter"))) return(TRUE)
+  # (a figure's content function: `- km_curves: {time: AVAL, by: TRT01A}`)
+  if (!method && name %in% names(.fig_content_table()) && package %in% c(NA, "tflspec")) return(TRUE)
   if (length(fns)) {
     k <- names(fns)
     if (full %in% k || (is.na(package) && name %in% sub("^.*::", "", k))) return(TRUE)
+    if (method && is.na(package) && isTRUE(attr(methods, "calls")[name] %in% k)) return(TRUE)
   }
   FALSE
 }

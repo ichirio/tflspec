@@ -218,7 +218,7 @@
   }
   if (identical(f, "if")) {
     cond <- t[[2L]]
-    v <- if (.fig_prog_is_const(cond)) tryCatch(eval(cond, baseenv()), error = function(e) NULL)
+    v <- if (.fig_prog_is_const(cond)) tryCatch(.known_eval(cond), error = function(e) NULL)
     if (is.logical(v) && length(v) == 1L && !is.na(v)) {
       if (v) return(.fig_prog_expand_term(t[[3L]]))
       return(if (length(t) == 4L) .fig_prog_expand_term(t[[4L]]) else list())
@@ -340,7 +340,7 @@
   val <- function(k) {
     v <- a[[k]]
     if (is.null(v)) return(NULL)
-    v <- tryCatch(eval(v, baseenv()), error = function(err) NULL)
+    v <- .known_eval(v)
     if (is.atomic(v) && length(v) == 1L && !is.na(v)) v
   }
   units <- val("units") %||% "in"
@@ -533,7 +533,7 @@ tfl_fig_content_from_r <- function(code) {
     }
     if (is.call(e) && identical(e[[1L]], as.name("if"))) {
       cond <- .fig_prog_subst(e[[2L]], consts)
-      v <- if (.fig_prog_is_const(cond)) tryCatch(eval(cond, baseenv()), error = function(err) NULL)
+      v <- if (.fig_prog_is_const(cond)) tryCatch(.known_eval(cond), error = function(err) NULL)
       if (is.logical(v) && length(v) == 1L && !is.na(v)) {
         br <- if (v) e[[3L]] else if (length(e) == 4L) e[[4L]]
         # (the flag's line kept when the flag is used elsewhere)

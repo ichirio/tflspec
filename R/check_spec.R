@@ -398,7 +398,17 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
   # tflspec#1096: set for each report's step, the study's back after)
   sf_was <- .series_fns_scope()
   on.exit(.series_fns_scope(sf_was), add = TRUE)
+  .not_checked_open()
+  on.exit(.not_checked_close(), add = TRUE)
+  not_checked <- function(prev) {
+    for (m in .not_checked_take()) {
+      add(output_id = prev, part = "ard", item = "functions", level = "note", message = m)
+    }
+  }
+  prev <- NA_character_
   for (id in setdiff(ids, bad)) {
+    if (!is.na(prev)) not_checked(prev)
+    prev <- id
     o <- outs[[id]]
     .series_fns_scope(.series_fns_for(o, .series_study_dir(study)))
     for (m in c(.blank_entry_notes(o$ard$analysis_data, c("where", "derive", "code", "then")),
@@ -479,7 +489,13 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
       rows[[length(rows) + 1L]] <- .check_own_fn_rows(own_fns, o, id, study)
     }
     # (a rounding argument is an error of the report, SR0359)
-    ro <- tryCatch(tfl_resolve_output(o, study, tokens = tokens), error = function(e) e)
+    ro <- tryCatch(withCallingHandlers(tfl_resolve_output(o, study, tokens = tokens),
+      # (an argument's text with a backslash before a quote, inside the template's quotes:
+      # printed as written now, a note)
+      tfl_hand_escape = function(m) {
+        add(output_id = id, part = "template", item = paste0("template$args$", m$arg), level = "note",
+            message = conditionMessage(m))
+      }), error = function(e) e)
     if (inherits(ro, "error")) {
       # (a kind its template does not make: the chain's row said it, once)
       if (inherits(ro, "tflspec_kind_mismatch")) next
@@ -618,6 +634,8 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
     }
   }
   .series_fns_scope(sf_was)
+  if (!is.na(prev)) not_checked(prev)
+  # (what the checks after this read, a condition of a function not known here: the study's note)
   # (with the study's data, each dataset read once for the data checks: a
   # `!=` that drops the rows where the variable is NA)
   # (the data checks' ARD definition: of these reports, built once)
@@ -662,6 +680,8 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
   rows[[length(rows) + 1L]] <- .check_no_codelist_rows(study, adam, setdiff(ids, bad), outs, get_df = get_df)
   # (and a condition's value that neither the data nor the code list has, R/check_spec_where_values.R)
   rows[[length(rows) + 1L]] <- .check_where_values_rows(study, adam, setdiff(ids, bad), outs, get_df = get_df)
+  not_checked(NA_character_)
+  .not_checked_close()
   out <- do.call(rbind, rows)
   # (a plan_cells() key the schema's check has said is a row's label: that line says more, the key's
   # own check (R/check_spec_static.R) is left out)
