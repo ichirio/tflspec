@@ -228,7 +228,8 @@
   found <- lapply(toupper(plan$datasets), function(ds) {
     d <- get_df(ds)
     if (all(c(pair$code, pair$text) %in% names(d))) {
-      data.frame(ds = ds, code = as.character(d[[pair$code]]), text = as.character(d[[pair$text]]))
+      data.frame(ds = rep(ds, nrow(d)), code = as.character(d[[pair$code]]),
+                 text = as.character(d[[pair$text]]))
     }
   })
   d <- do.call(rbind, found)
@@ -245,17 +246,19 @@
                     .analysis_conditions(x, ao[i, , drop = FALSE]))[[1L]]
     })))
   }
+  # (a text with a line break: the sentence stays on one line)
+  one_line <- function(x) gsub("[\r\n]+", " ", x)
   say <- function(key, args) {
     rows[[length(rows) + 1L]] <<- .check_say(.check_sentences[[key]], args, rule = "K31", output_id = id,
                                              part = "content", item = "codelists", level = "note")
   }
   two <- unique(d$code[duplicated(d$code)])
   for (k in intersect(kept, two)) {
-    say("param_texts", c(k, sum(d$code == k), ds, paste(sort(d$text[d$code == k], method = "radix"), collapse = "; ")))
+    say("param_texts", c(k, sum(d$code == k), ds, one_line(paste(sort(d$text[d$code == k], method = "radix"), collapse = "; "))))
   }
   for (t in unique(d$text[duplicated(d$text)])) {
     codes <- d$code[d$text == t]
-    if (length(setdiff(intersect(codes, kept), two))) say("param_same", c(paste(codes, collapse = ", "), t, ds))
+    if (length(setdiff(intersect(codes, kept), two))) say("param_same", c(paste(codes, collapse = ", "), one_line(t), ds))
   }
   do.call(rbind, rows)
 }

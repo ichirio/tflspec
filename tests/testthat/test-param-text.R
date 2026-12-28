@@ -119,6 +119,23 @@ test_that("SR1549 two texts for one code, and a blank text: the code; tfl_check_
                                         paste(c(pt_text("ALT"), "Alanine Aminotransferase (ukat/L)"), collapse = "; ")))
 })
 
+test_that("SR1549 tfl_check_spec() on a dataset with no record, and on a text with a line break", {
+  d <- pt_study(adlb = function(x) x[0L, ])
+  on.exit(pt_drop(d))
+  ck <- pt_quiet(tfl_check_spec(d, adam = TRUE))
+  expect_false(any(grepl("texts of PARAM", ck$message, fixed = TRUE)))
+  d2 <- pt_study(adlb = function(x) {
+    x$PARAM[x$PARAMCD == "ALT" & x$AVISIT == "BASELINE"] <- "Alanine\nAminotransferase"
+    x
+  })
+  on.exit(pt_drop(d2), add = TRUE)
+  ck <- pt_quiet(tfl_check_spec(d2, adam = TRUE))
+  hit <- ck$message[grepl("PARAM has", ck$message, fixed = TRUE)]
+  expect_length(hit, 1L)
+  expect_match(hit, "Alanine Aminotransferase;", fixed = TRUE)
+  expect_no_match(hit, "\n", fixed = TRUE)
+})
+
 test_that("SR1549 data with no PARAM column: the codes", {
   d <- pt_study(adlb = function(x) x[setdiff(names(x), "PARAM")])
   on.exit(pt_drop(d))
