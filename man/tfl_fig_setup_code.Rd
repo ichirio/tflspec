@@ -51,7 +51,7 @@ e.g. when the table's data was converted by \code{tte_time()});
 }
 
 The script also sets \code{options(tflspec.fig_style =)} to the same tables
-(\code{colors} rebuilt from \code{tfl_palettes}), so that \code{\link[=km_curves]{km_curves()}} and
+(\code{colours} rebuilt from \code{tfl_palettes}), so that \code{\link[=km_curves]{km_curves()}} and
 \code{\link[=forest_hr]{forest_hr()}}, which read the style from that option, draw with the
 study's treatment colours like the rest of the program.
 

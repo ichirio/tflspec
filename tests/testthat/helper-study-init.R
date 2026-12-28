@@ -40,6 +40,7 @@
                                 program_dir = "programs/tfl", file = "{output_id}.rtf"),
                 keys = list(id = "USUBJID"))
   data <- list(
+    spec_version = .spec_version,
     datasets = lapply(seq_along(nm), function(i) list(dataset = nm[i], level = "ADaM",
                                                       path = rel[i])),
     # (the flags' sets, and every subject of ADSL as a set of its own: a
@@ -50,8 +51,8 @@
       list(list(id = "ALL", dataset = "ADSL", label = "All subjects (every subject of ADSL)"))))
   .ai_write_text(.test_yaml_text(study), paths[1L])
   .ai_write_text(.test_yaml_text(data), paths[2L])
-  .ai_write_text(.test_defaults_yml(), paths[3L])
-  .ai_write_text(c(.rounding_lines("sas"), .test_standard_token_lines()), paths[4L])
+  .ai_write_text(c("spec_version: 3", .test_defaults_yml()), paths[3L])
+  .ai_write_text(c(paste0("spec_version: ", .spec_version), .rounding_lines("sas"), .test_standard_token_lines()), paths[4L])
   invisible(normalizePath(paths, winslash = "/"))
 }
 

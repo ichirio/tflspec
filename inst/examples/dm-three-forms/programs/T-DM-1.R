@@ -202,7 +202,12 @@ plan <- ard |>
     counted = TRUE
   ) |>
   # (template t_summary)
-  plan_paginate_rows(max_rows = 26, split = "group_safe") |>
+  plan_paginate_rows(
+    max_rows = 26,
+    min_group_rows = 2,
+    cont_label = " (Cont.)",
+    split = "group_safe"
+  ) |>
   # (study default)
   plan_columns(widths = c(row_label = 40, .values = 18)) |>
   # (study default)

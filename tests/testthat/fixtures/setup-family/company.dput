@@ -58,7 +58,7 @@ list(about = structure(list(key = c("name", "version", "owner",
         "response at each assessment", NA, "event markers", "visit grid", 
         NA, NA, "legend label: <prefix> <response>", "legend panel below the plot", 
         "legend panel / plot height (1:5)", NA, "(mm)", NA, NA
-        )), row.names = c(NA, -61L), class = "data.frame"), figure_colors = structure(list(
+        )), row.names = c(NA, -61L), class = "data.frame"), figure_colours = structure(list(
         palette = c("treatment", "treatment", "treatment", "treatment", 
         "treatment", "treatment", "response", "response", "response", 
         "response", "response", "response", "response_assessment", 

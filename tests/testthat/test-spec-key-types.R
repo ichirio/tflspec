@@ -83,3 +83,14 @@ test_that("SR0008 the types fit the values of the bundled study and its series",
   r <- tfl_check_spec(d, adam = FALSE)
   expect_identical(nrow(r[r$part == "file", , drop = FALSE]), 0L)
 })
+
+test_that("SR1540 a `settings:`, `toc:` or a pattern written as a text or a map does not stop the check", {
+  # (the file-name check reads only a map; the type row says what the key should be)
+  d <- type_study(c("study_id: S", "settings: x", "toc:", "  outputs: [T-1, T-2]"))
+  r <- expect_no_error(tfl_check_spec(d, adam = FALSE))
+  expect_true("study.yml: settings" %in% r$item)
+  d2 <- type_study(c("study_id: S", "settings:", "  file: {a: 1}", "  program: [x, y]", "toc: just text"))
+  expect_no_error(tfl_check_spec(d2, adam = FALSE))
+  d3 <- type_study(c("study_id: S", "study: text"))
+  expect_no_error(tfl_check_spec(d3, adam = FALSE))
+})
