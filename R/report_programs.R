@@ -408,7 +408,7 @@
 # the lines that read one dataset of the catalog into an object named
 # after it (adsl, adae ...), with its derived columns
 .rp_read_dataset_lines <- function(ctx, dataset) {
-  tfl_read_data_code(ctx$shared$ard$datasets, dataset)
+  tfl_read_data_code(.rp_value(ctx$shared$ard)$datasets, dataset)
 }
 
 # the part of a listing's program between its setup and its report (part
@@ -419,10 +419,10 @@
   if (is.null(l)) return(NULL)
   tfl_listing_code(
     .rp_value(ctx$shared$listings), ctx$report$id,
-    ctx$shared$ard$datasets, rework = if (!is.na(rework)) .rp_code_block(rework),
+    .rp_value(ctx$shared$ard)$datasets, rework = if (!is.na(rework)) .rp_code_block(rework),
     type = .rp_setting(ctx$standards, "listing_type", "multiline"),
     codelists = .rp_value(ctx$shared$codelists), part = part,
-    ard = if (isTRUE(l$own)) ctx$shared$ard)
+    ard = if (isTRUE(l$own)) .rp_value(ctx$shared$ard))
 }
 
 .rp_fig_source_lines <- function(layout) {
@@ -933,7 +933,7 @@
   if (!.content_cards(ct, y$output$kind)) return(NULL)
   made <- vapply(ct, function(o) as.character(o$fn), "")
   from <- unique(unlist(lapply(ct, function(o) o[["input"]])))
-  cat_ds <- ctx$shared$ard$datasets
+  cat_ds <- .rp_value(ctx$shared$ard)$datasets
   have <- if (is.data.frame(cat_ds)) toupper(cat_ds$dataset) else character()
   ds <- setdiff(from, c(made, "ard", "data", y$output$data$object))
   ds <- toupper(ds[toupper(ds) %in% have])

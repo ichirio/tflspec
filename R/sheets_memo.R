@@ -26,7 +26,7 @@
 # moment while a template file is read)
 .sheets_memo_skip <- unname(.code_context_options[.code_context_text_only])
 
-.sheets_memo_key <- function(dir) {
+.sheets_memo_key <- function(dir, skip = .sheets_memo_skip) {
   dir <- normalizePath(dir, "/", mustWork = FALSE)
   spec <- normalizePath(.spec_dir(dir), "/", mustWork = FALSE)
   outs <- normalizePath(.outputs_dir(dir), "/", mustWork = FALSE)
@@ -37,10 +37,10 @@
   if (!startsWith(outs, paste0(spec, "/"))) files <- c(files, lf(outs))
   files <- sort(unique(normalizePath(files, "/", mustWork = FALSE)))
   op <- options()
-  op <- op[grepl("^tflspec[.]", names(op)) & !names(op) %in% .sheets_memo_skip]
+  op <- op[grepl("^tflspec[.]", names(op)) & !names(op) %in% skip]
   op <- op[order(names(op))]
   list(dir = dir, outs = outs, files = files,
-       md5 = unname(tools::md5sum(files)),
+       md5 = unname(vapply(files, function(f) if (file.exists(f)) .fp_file_md5_kept(f) else NA_character_, "")),
        options = rlang::hash(op))
 }
 

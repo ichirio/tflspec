@@ -97,6 +97,10 @@
 # from the study's folder first, then the way is the same.  Kept for the last
 # few (study, reports asked for) -- a report edited alone keeps the others'.
 .ard_inner_memo <- new.env(parent = emptyenv())
+# (the context a program is written in -- its report's series functions, the
+# study's setup, its paths -- is made from the same study and reports: no part
+# of what the inner form is made from)
+.ard_inner_skip <- unname(.code_context_options[c("paths", "attached", "study_setup", "series_fns", "series_env")])
 .ard_inner <- function(x, output_id = NULL, asked = FALSE) {
   s <- .ard_study_in(x)
   if (is.null(s)) .ard_stop("an ARD definition is made from a study (tfl_read_study_spec()) or list(study = , outputs = ).")
@@ -110,12 +114,14 @@
   # (the value is also made from files read from the study's folder -- the
   # series copy, its catalogs and functions -- so their names and md5 are in
   # the key, as the sheets' memo has them, and the options that change a read)
-  key <- list(s$study, outs, output_id, asked, .sheets_memo_key(s$study$dir))
+  # (`asked` changes nothing here: the sheets are given, so it is not in the key)
+  key <- list(s$study, outs, output_id, .sheets_memo_key(s$study$dir, skip = .ard_inner_skip))
   for (e in .ard_inner_memo$kept) if (identical(e$key, key)) return(e$value)
   .ard_inner_memo$runs <- (.ard_inner_memo$runs %||% 0L) + 1L
   value <- .ard_spec_of_study(s$study, output_id = output_id, outputs = outs, asked = asked,
                               sheets = tfl_sheets_from_spec(s$study, outs, templates = "expand"))
-  .ard_inner_memo$kept <- utils::head(c(list(list(key = key, value = value)), .ard_inner_memo$kept), 4L)
+  # (one entry for each report of a save, and the study's whole)
+  .ard_inner_memo$kept <- utils::head(c(list(list(key = key, value = value)), .ard_inner_memo$kept), 120L)
   value
 }
 
