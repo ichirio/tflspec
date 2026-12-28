@@ -448,7 +448,10 @@ tfl_report_codelists <- function(study, outputs = NULL, rows = NULL) {
       }
     }
   }
-  # (each report's own rows; no layer gives a list)
+  # (each report's own rows; no layer gives a list.  `open`, `drop_empty`: the
+  # marks of a study list's rows, a column of every result so results bind)
+  own$open <- rep(NA, nrow(own))
+  own$drop_empty <- rep(NA, nrow(own))
   made <- lapply(seq_along(outputs), function(i) own[own$output_id == ids[i], , drop = FALSE])
   # (the study's own lists by a variable's name, rows flagged `open`, SR1546:
   # where the ARD definition is given, the ARD program's own rows.  A report
