@@ -54,6 +54,11 @@ test_that("SR0452 the default layout leaves the study helpers' text as it is", {
   expect_false(any(grepl("file.path(\"programs\", \"ard\"", other, fixed = TRUE)))
   expect_true(any(grepl("file.path(\"out/ard\", \"report\"", other, fixed = TRUE)))
   expect_true(any(grepl("file.path(\"code/ard\",", other, fixed = TRUE)))
+  # a folder whose name holds the default's words is put in once
+  lay[["ard"]] <- "x/output/ard"
+  other <- .helpers_in_layout(lines, lay)
+  expect_true(any(grepl("file.path(\"x/output/ard\", \"report\"", other, fixed = TRUE)))
+  expect_false(any(grepl("x/x/", other, fixed = TRUE)))
 })
 
 test_that("SR0452 a layout's folders are the places the code names, outside a study's context the default's", {

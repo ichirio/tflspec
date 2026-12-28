@@ -88,9 +88,10 @@ tfl_study_layout <- function() {
   if (identical(ard, unname(def[["ard"]])) && identical(prog, unname(def[["programs_ard"]]))) {
     return(lines)
   }
+  # (the text's own `output/ard` first: a folder put in may hold these words itself)
+  lines <- gsub("output/ard", ard, lines, fixed = TRUE)
   lines <- gsub("file.path(\"output\", \"ard\"", paste0("file.path(", q(ard)), lines, fixed = TRUE)
-  lines <- gsub("file.path(\"programs\", \"ard\"", paste0("file.path(", q(prog)), lines, fixed = TRUE)
-  gsub("output/ard", ard, lines, fixed = TRUE)
+  gsub("file.path(\"programs\", \"ard\"", paste0("file.path(", q(prog)), lines, fixed = TRUE)
 }
 
 #' The files of a study's programs
