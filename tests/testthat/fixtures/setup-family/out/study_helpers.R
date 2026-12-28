@@ -80,7 +80,8 @@ set_study_levels <- function(data, ..., drop_empty = NULL) {
       } else sort(extra, method = "radix")
     }
     keep <- if (v %in% drop_empty) intersect(values, have) else values
-    data[[v]] <- structure(factor(x, levels = c(keep, extra)), codelist = TRUE)
+    data[[v]] <- structure(factor(x, levels = c(keep, extra)), codelist = TRUE,
+                           drop_empty = if (v %in% drop_empty) TRUE)
   }
   data
 }
@@ -193,6 +194,11 @@ lab_grade_shift <- function(data, direction, param = NULL, param_var = "PARAMCD"
   ke <- substitute(keep)
   if (!is.null(ke)) use <- use & eval(ke, data, parent.frame()) %in% TRUE
   d <- data[use, , drop = FALSE]
+  # (the study's list of a test, set_study_levels(drop_empty =): a test these
+  # records do not have is no page)
+  if (isTRUE(attr(data[[param_var]], "drop_empty"))) {
+    d[[param_var]] <- factor(d[[param_var]], levels = intersect(levels(data[[param_var]]), d[[param_var]]))
+  }
   fix <- paste("Name the grade variables of the direction in `grade` and `base_grade`",
                "(ATOXGRH and BTOXGRH for high, ATOXGRL and BTOXGRL for low).")
   one <- function(g, flag, when) {

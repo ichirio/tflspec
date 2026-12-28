@@ -50,7 +50,7 @@ The tests that already cover every shipped template are:
   template has its keys, a `BIGN` item and ids on its items, every param is a
   closed argument definition, and every `"{x}"` in the data and analysis steps
   names a param.
-- `test-every-param-yaml.R`: every param of every template is written to YAML,
+- `test-every-param-yaml-1.R` to `-3.R`: every param of every template is written to YAML,
   read back, and changes the generated code.
 - `test-series-copies.R`: every copy of the series is the same as
   `inst/series/tflspec_v1/`.
@@ -64,9 +64,9 @@ Add your template to them:
    - A definition that extends a layout (a report template): add the file to
      the `expect_setequal(names(lay), ...)` of "a layout that extends a
      layout". The count does not change.
-2. In `test-every-param-yaml.R`, add a line to `ep_reports`: the report of
+2. In `helper-every-param.R`, add a line to `ep_reports`: the report of
    your template with its required params. If a param changes nothing in the
-   code, say why in `ep_allow`. If a param needs a value the sample maker
+   code, say why in `ep_allow` (`helper-every-param-walk.R`). If a param needs a value the sample maker
    cannot make, add it to `helper-arg-samples.R` as `<name>.<param>`. A
    report template needs them for the params it gives a default (another
    value than the default) and for those its layout has there already (copy
