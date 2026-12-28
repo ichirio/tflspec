@@ -158,8 +158,9 @@ test_that("a study of two series copies: what names no series stops naming both,
   d <- fold_study()
   copy_series_templates(d, series = "tflspec_chain", dir = normalizePath(test_path("fixtures", "series")))
   s <- tfl_read_study_spec(d)
-  # (nothing names a series: the study's setup, its page, the setup's configurations, a styles list)
-  expect_error(tflspec:::.study_setup_code(s), "several series \\(tflspec_chain, tflspec_v1\\)")
+  # (nothing names a series: the study's page, the setup's configurations, a styles list; its setup
+  # says no page, SR0406)
+  expect_no_match(tflspec:::.study_setup_code(s), "header_|rtfreporter.font")
   expect_error(tflspec:::.setup_style_names(s), "setup_style_names\\(\\).*several series \\(tflspec_chain, tflspec_v1\\)")
   expect_error(tflspec:::.study_default_page(s), "several series \\(tflspec_chain, tflspec_v1\\); .*`<series>/<template>`")
   expect_error(tfl_styles(s), "tfl_styles\\(\\): the study copies several series \\(tflspec_chain, tflspec_v1\\); pass `series")

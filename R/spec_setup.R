@@ -241,9 +241,11 @@ tfl_study_setup_code <- function(study) {
 # defaults say no font, size, tokens, header or footer).  The font and size
 # are its default configuration's; the tokens study.yml's `tokens:`; each
 # configuration's header and footer are written once, as objects
-# header_<name> and footer_<name>.
+# header_<name> and footer_<name>.  A study of several series: no font, size,
+# header or footer, each report's program says its own (.setup_says_page()).
 .study_setup_code <- function(study) {
-  pg <- .page_config_flat(list(page = .study_default_page(study)))
+  says_page <- .setup_says_page(study)
+  pg <- .page_config_flat(list(page = if (says_page) .study_default_page(study) else list()))
   out <- character()
   # the company's font and size, for every report
   opts <- list()
@@ -301,8 +303,8 @@ tfl_study_setup_code <- function(study) {
   # the running header and footer of each configuration: the lines and the
   # band, each band's object for a style that changes it (.setup_band_styles():
   # the object a report's program names, .report_fold_style())
-  series <- .report_fold_series(study)
-  made <- .setup_band_styles(study, series)
+  series <- if (says_page) .report_fold_series(study)
+  made <- if (says_page) .setup_band_styles(study, series)
   for (nm in sort(unique(unlist(made, use.names = FALSE)))) {
     cpg <- .page_config_flat(list(page = .style_def_page(nm, series, study$dir)))
     for (band in names(.setup_band_names)) {

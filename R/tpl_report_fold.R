@@ -39,9 +39,7 @@
                                 name_with = "name the series (`<series>/<template>`)") {
   dir <- study$dir
   if (!is.character(dir) || length(dir) != 1L || is.na(dir)) return(.style_series_default)
-  root <- .study_series_root(dir)
-  s <- if (dir.exists(root)) basename(list.dirs(root, full.names = TRUE, recursive = FALSE)) else character()
-  s <- s[file.exists(.series_spec_file(file.path(root, s)))]
+  s <- .study_series_copies(dirname(.study_series_root(dir)))
   who <- if (!is.null(id)) paste0(id, ": ") else if (!is.null(fn)) paste0(fn, ": ") else ""
   if (!length(s)) {
     stop(sprintf(paste0("%sthe study copies no series (spec/series/<series>/): a report's template ",
@@ -49,11 +47,10 @@
                         "tflplanner::tfl_copy_templates()."), who), call. = FALSE)
   }
   if (length(s) > 1L) {
-    # (several series are on hold, canon 12-05: a report that names its series reads it; what
-    # names none -- a blank template, the study's setup -- stops)
+    # (no main series, canon 12-04: a report that names its series reads it; what names none -- a
+    # blank template -- stops)
     stop(sprintf(paste0("%sthe study copies several series (%s); %s: what names no series (a ",
-                        "blank template, the study's setup) takes its ",
-                        "style only from a study with one series."),
+                        "blank template) takes its style only from a study with one series."),
                  who, paste(s, collapse = ", "), name_with), call. = FALSE)
   }
   s
@@ -505,6 +502,17 @@
   sprintf("^(%s[.](first|last)|rtf_%s)([.]|$)", band, band)
 }
 
+# Does the study's setup code say the page (its font and size, the headers
+# and footers as objects)?  In a study of one series.  With several the setup
+# says none of it: its values are one for every program, and two series'
+# styles have the same names, so each report's program writes the page of its
+# own template's series (SR0406).
+.setup_says_page <- function(study) {
+  dir <- study$dir
+  !(is.character(dir) && length(dir) == 1L && !is.na(dir)) ||
+    length(.study_series_copies(dirname(.study_series_root(dir)))) < 2L
+}
+
 # The styles the setup code writes each band's object for (P3), by band
 # (`header`, `footer`): the style definitions of the study's series
 # (.report_fold_series()) whose own page changes that band's fixed lines or
@@ -571,7 +579,8 @@
 # configuration's header and footer, each named after the definition that
 # last changes that band's fixed lines or its look (P3, .band_object_re()),
 # when the setup writes one for it (.setup_band_styles()); `band_style_cfg`:
-# their look.
+# their look.  A setup that says no page (.setup_says_page()) says the tokens
+# alone.
 .page_split <- function(output, study) {
   if (isTRUE(attr(output, "resolved")) || is.null(study)) {
     .ard_stop(paste0("tfl_report_code(setup = TRUE): give the report as read ",
@@ -579,7 +588,11 @@
   }
   cfg <- .report_fold_style(output, study)
   cfg_pg <- .page_config_flat(cfg$set)
-  # (a report that names its series reads that series: its setup, with two copies too)
+  tokens_study <- setdiff(names(.study_tokens(study)), names(.page_args(output$tokens)))
+  if (!.setup_says_page(study)) {
+    return(list(page_study = character(), tokens_study = tokens_study, cfg_flat = cfg_pg,
+                band_obj = list(), band_style_cfg = list()))
+  }
   series <- .report_named_series(output)
   study_pg <- .page_config_flat(list(page = .study_default_page(study, series)))
   own <- output$page %||% list()
@@ -597,7 +610,6 @@
     if (length(lang_of(study_pg)) && same(lang_of) && !said("rtf_document", "font_lang")) "font_lang",
     if (!is.null(size_of(study_pg)) && same(size_of) && !said("rtf_style", "font_size_half_points"))
       "font_size_half_points")
-  tokens_study <- setdiff(names(.study_tokens(study)), names(.page_args(output$tokens)))
   bands <- c(header = "header", footer = "footer")
   made <- .setup_band_styles(study, series)
   obj <- list()
