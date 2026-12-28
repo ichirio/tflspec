@@ -48,6 +48,12 @@
   get_df <- get_df %||% .ne_na_reader(study, adam)
   if (is.null(get_df)) return(do.call(rbind, rows))
   name_re <- "^[A-Za-z][A-Za-z0-9_.]*$"
+  # (a count of subjects: its `variables` is the name of the row it makes)
+  keys <- tfl_ard_methods()
+  names_row <- function(method) {
+    k <- .method_key(method, keys)
+    !is.na(k) && identical(.method_form(keys, k, keys$call[k]), "subjects")
+  }
   for (i in which(an$output_id %in% ids)) {
     if (!is.na(an$code[i] %||% NA) || isTRUE(.ard_yes(an$optional[i] %||% NA))) next
     src <- an$data[i]
@@ -56,7 +62,7 @@
     cols <- .sby_columns(x, .adata_of(ad, an$output_id[i]), src, get_df)
     if (is.null(cols)) next
     cols <- c(cols, .derive_names(an$derive[i] %||% NA))
-    for (field in c("by", "variables")) {
+    for (field in c("by", if (!names_row(an$method[i])) "variables")) {
       for (v in .split_bar(an[[field]][i])) {
         if (!grepl(name_re, v) || v %in% cols) next
         say(an$output_id[i], paste("analysis", an$analysis_id[i]), sprintf(

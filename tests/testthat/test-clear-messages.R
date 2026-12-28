@@ -86,6 +86,18 @@ test_that("the check, with the data readable, names a wrong dataset or column wi
   expect_true(any(grepl("`by` TRT01 is not a column", m, fixed = TRUE)))
 })
 
+test_that("a count of subjects names its row by `variables`: no column looked for, its `by` still is", {
+  msg <- function(method, by) {
+    d <- cm_study(c("id: T-1", "kind: table", "label: Demo", "template:", "  name: tflspec_v1/t_summary",
+                    "  population: SAF", "  from: ADSL", "  by: [TRT01A]", "  continuous: [AGE]", "analysis:",
+                    sprintf("  - {id: ADDED, method: %s, data: adsl_sub, by: %s, variables: Any}", method, by)))
+    grep("is not a column of", tfl_check_spec(d)$message, value = TRUE, fixed = TRUE)
+  }
+  expect_length(msg("subjects", "TRT01A"), 0L)
+  expect_match(msg("subjects", "TRT01"), "`by` TRT01 is not a column", fixed = TRUE)
+  expect_match(msg("categorical", "TRT01A"), "`variables` Any is not a column", fixed = TRUE)
+})
+
 test_that("a report whose kind does not fit its template: read works, resolve stops, one check row, a build makes the others", {
   good <- c("id: T-1", "kind: table", "label: Demo", "template:", "  name: tflspec_v1/t_summary",
             "  from: ADSL", "  population: SAF", "  by: [TRT01A]", "  continuous: [AGE]")
