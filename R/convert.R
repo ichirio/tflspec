@@ -750,6 +750,29 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
                     rename = c(data_id = "id", population_id = "population")), .data_row_out)
 }
 
+# The arguments of plan_listing() the rows of a listing's sheets make (`lr`
+# its listings row, `lc` its listing_cols rows): its columns, listing_col()
+# calls, and the row's own; the bridge's (.conv_output()) and tflplanner's,
+# which puts a changed cell into the listing's own item
+.listing_args <- function(lr, lc, id, note = function(...) NULL) {
+  cols <- .conv_rows(lc, note, id, "listing_cols", list_cols = "vars", drop = c("output_id", "note", "more"))
+  # (a column's other arguments: its row's more, YAML)
+  col_more <- if ("more" %in% names(lc)) lc$more else rep(NA_character_, NROW(lc))
+  args <- list(cols = lapply(seq_along(cols), function(i)
+    tfl_call("listing_col", c(cols[[i]], .sheet_more_in(col_more[i])))))
+  if (!NROW(lr)) return(args)
+  # (its note is the report's `note:`, kept: not one of the row's
+  # arguments, so not said to be lost)
+  lr1 <- lr[1L, , drop = FALSE]
+  lr1$note <- NULL
+  more <- .conv_rows(lr1, note, id, "listings",
+                     drop = c("output_id", "note", "dataset", "data", "population_id", "where", "sort", "max_rows", "blank_row",
+                              "content_more"))[[1L]]
+  # (record: TRUE / FALSE, or the record column's name)
+  if (!is.null(more$record)) more$record <- .listing_record_value(more$record)
+  c(args, more)
+}
+
 # ... the rows of its analyses sheet as its analysis items, each with its
 # condition rows and calls from their sheets
 .analysis_items <- function(rows, conditions = NULL, ards = NULL, id, note = function(...) NULL) {
@@ -1272,24 +1295,10 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
     steps <- if (!is.null(prow) && nrow(prow) && !is.na(prow$process_code[1L])) .steps_from_cell(prow$process_code[1L])
     # rtfreporter's chain: plan_listing(listing_col(...), ..., type, sep ...)
     # |> plan_blanks(where = "records") |> plan_paginate_rows(max_rows)
-    cols <- .conv_rows(lc, note, id, "listing_cols", list_cols = "vars", drop = c("output_id", "note", "more"))
-    # (a column's other arguments: its row's more, YAML)
-    col_more <- if ("more" %in% names(lc)) lc$more else rep(NA_character_, nrow(lc))
-    args <- list(cols = lapply(seq_along(cols), function(i)
-      tfl_call("listing_col", c(cols[[i]], .sheet_more_in(col_more[i])))))
+    args <- .listing_args(lr, lc, id, note)
     blank_row <- NULL
     more_items <- list()
     if (nrow(lr)) {
-      # (its note is the report's `note:`, kept: not one of the row's
-      # arguments, so not said to be lost)
-      lr1 <- lr[1L, , drop = FALSE]
-      lr1$note <- NULL
-      more <- .conv_rows(lr1, note, id, "listings",
-                         drop = c("output_id", "note", "dataset", "data", "population_id", "where", "sort", "max_rows", "blank_row",
-                                  "content_more"))[[1L]]
-      # (record: TRUE / FALSE, or the record column's name)
-      if (!is.null(more$record)) more$record <- .listing_record_value(more$record)
-      args <- c(args, more)
       if (!is.na(lr$blank_row[1L]) && identical(lr$blank_row[1L], "TRUE")) blank_row <- TRUE
       # the items the columns cannot say (content_more, YAML): plan_listing()'s
       # other arguments joined to its own, the rest after the sheet's items
