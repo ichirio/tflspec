@@ -69,6 +69,7 @@
 \alias{.levels_reads}
 \alias{.listing_args}
 \alias{.listing_data_of}
+\alias{.listing_row}
 \alias{.method_kind}
 \alias{.method_variables}
 \alias{.na_or}

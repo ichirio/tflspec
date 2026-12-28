@@ -27,6 +27,7 @@
 "R/helpers_code.R",".calls_helper"
 "R/listing_spec.R","tfl_listing_spec"
 "R/convert.R",".listing_args"
+"R/spec_yaml.R",".listing_row"
 "R/output_objects.R",".listing_data_of"
 "R/report_params.R",".tpl_changed_args"
 "R/report_params.R","tfl_report_params"
