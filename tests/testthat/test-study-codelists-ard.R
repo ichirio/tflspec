@@ -170,7 +170,7 @@ test_that("a listed value with no record is a row of a category (0), no row of a
   on.exit(unlink(dirname(d2), recursive = TRUE), add = TRUE)
   scl_table_by(d2)
   # (RACE only splits the counts: its listed value no record has is no level)
-  expect_match(scl_code(d2), "drop_empty = c(\"RACE\")", fixed = TRUE)
+  expect_match(scl_code(d2), "drop_study_levels(\"RACE\")", fixed = TRUE)
   expect_false("NATIVE" %in% scl_levels(d2, "RACE"))
 })
 
@@ -380,6 +380,27 @@ test_that("the types of a parquet dataset are those of the whole file, without i
   expect_identical(tflspec:::.data_numeric_cols(f), c("a", "c"))
 })
 
+test_that("SR1546 a caller that knows a table's columns has the same rows, with no report resolved again", {
+  skip_if_not_installed("haven")
+  d <- scl_study(lists = c("  TRT01A:", "    - {value: Control, label: Study Comparator}",
+                           "  RACE:", "    - {value: WHITE, label: Study White}", "    - {value: NATIVE, label: Study Native}"))
+  on.exit(unlink(dirname(d), recursive = TRUE))
+  scl_table_by(d)
+  old <- setwd(d)
+  on.exit(setwd(old), add = TRUE, after = FALSE)
+  st <- tfl_read_study_spec(d)
+  outs <- tfl_read_outputs(d)
+  sp <- suppressWarnings(suppressMessages(tflspec:::.ard_spec_of_output(outs[["T-1"]], st)))
+  cols <- list(`T-1` = tflspec:::.header_n_cols(suppressWarnings(tfl_resolve_output(outs[["T-1"]], st))$content))
+  rows <- tfl_sheets_from_spec(st, outs, templates = "expand")$table$codelists
+  one <- suppressWarnings(tflspec:::.report_codelists(st, outs, rows, spec = sp$spec))
+  testthat::local_mocked_bindings(tfl_resolve_output = function(...) stop("resolved again"), .package = "tflspec")
+  two <- tflspec:::.report_codelists(st, outs, rows, spec = sp$spec, header_cols = cols)
+  expect_identical(two, one)
+  expect_setequal(one$variable[one$open %in% TRUE], c("TRT01A", "RACE"))
+  expect_true(all(one$drop_empty[one$variable == "RACE"]))
+})
+
 test_that("only the report that reads the variable is outdated when the study's list changes (SR1546)", {
   lists <- function(a, b) c("  RACE:", sprintf("    - {value: %s, label: %s}", c(a, b), c(a, b)))
   made <- function(l) {
@@ -433,6 +454,17 @@ test_that("a by-visit table: a listed item or visit with no record is no page an
   expect_match(rtf, "(N=0)", fixed = TRUE)
   expect_gt(at("Study Baseline"), 0)
   expect_lt(at("Study Baseline"), at("Study Second"))
+  # (a step the report adds after the data's keys takes a test's records away: no page for it either)
+  r <- suppressWarnings(bds_run(d, "T-1", c(
+    "spec_version: 3", "id: T-1", "kind: table", "label: By visit", "template:", "  name: tflspec_v1/t_by_visit",
+    "  population: SAF", "  from: ADVS", "  param: [SYSBP, WEIGHT]", "  by: [TRT01A]",
+    "data:", "  - {id: rec_sub, then: 'dplyr::filter(PARAMCD != \"WEIGHT\")'}")))
+  rtf <- paste(readLines(r$rtf, warn = FALSE, encoding = "UTF-8"), collapse = "\n")
+  expect_match(rtf, "Study Pressure", fixed = TRUE)
+  expect_false(grepl("Study Weight", rtf, fixed = TRUE))
+  # (a listed arm with no subject keeps its column, N = 0: only the item's level goes)
+  expect_match(rtf, "Study Placebo", fixed = TRUE)
+  expect_match(rtf, "(N=0)", fixed = TRUE)
 })
 
 test_that("tfl_check_spec(adam =): a listing is checked on the rows it shows, not the whole dataset (SR1547)", {

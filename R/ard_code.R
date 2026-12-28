@@ -295,6 +295,7 @@
 # the names the setup and tflspec give (a study's code does not assign them)
 .ard_helper_names <- c("set_levels", "tag_ard", "fmt_pvalue", "fmt_num", "fmt_ard",
                        "keep_stats", "save_ard", "fmt_default", "tfl_stats",
+                       "set_study_levels", "drop_study_levels",
                        "complete_hierarchy", "relevel_ard", "empty_arms_na", "drop_empty_groups", "keep_min_pct", "keep_min_diff",
                        "ard_hierarchical_or_none", "ard_hierarchical_worst", "ard_risk_diff", "ard_risk_diff_each",
                        "ard_event_count",
@@ -1171,24 +1172,25 @@
   for (v in intersect(names(narrow), names(args))) args[[v]] <- narrow[[v]]
   open <- vapply(levels, function(cl) isTRUE(attr(cl, "open")), NA)
   one <- function(fn, a) gsub("\n", "\n  ", .lay(.cl(fn, a), lead = 2L), fixed = TRUE)
-  # (an item's, a visit's listed value no record has is no row: drop_empty, SR1548)
-  gone <- names(levels)[open & vapply(levels, function(cl) isTRUE(attr(cl, "drop_empty")), NA)]
-  oargs <- args[open]
-  if (length(gone)) oargs$drop_empty <- sprintf("c(%s)", paste0("\"", gone, "\"", collapse = ", "))
   steps <- c(if (any(!open)) one("set_levels", args[!open]),
-             if (any(open)) one("set_study_levels", oargs))
+             if (any(open)) one("set_study_levels", args[open]))
   paste(steps, collapse = " |>\n  ")
 }
 
 # a report's code (`code`) with the mark of the code lists' step replaced, in
-# each data by the lists as that data's filter leaves them (.def_narrowing())
+# each data by the lists as that data's filter leaves them (.def_narrowing()).
+# An item's or a visit's listed value the data have no record of is no row
+# (SR1548): that goes after the data's last step, as any step of it (`then`)
+# may take records away
 .levels_put <- function(code, levels) {
   if (!length(levels)) return(code)
+  gone <- names(levels)[vapply(levels, function(cl) isTRUE(attr(cl, "drop_empty")), NA)]
   for (k in which(grepl(.levels_step, code, fixed = TRUE))) {
     at <- regexpr(.levels_step, code[k], fixed = TRUE)
     call <- .levels_call(levels, .def_narrowing(code, k, levels))
     code[k] <- paste0(substr(code[k], 1L, at - 1L), call,
-                      substring(code[k], at + attr(at, "match.length")))
+                      substring(code[k], at + attr(at, "match.length")),
+                      if (length(gone)) paste0(" |>\n  ", .lay(.cl("drop_study_levels", as.list(q(gone))), lead = 2L)))
   }
   code
 }

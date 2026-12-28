@@ -41,10 +41,15 @@ test_that("set_study_levels(): a blank is missing; a numeric column and a column
   expect_identical(e$set_study_levels(d, NOPE = "a"), d)
 })
 
-test_that("set_study_levels(drop_empty =): a listed value with no record is no level for that variable", {
+test_that("drop_study_levels(): after the rows are kept, a listed value with no record is no level for that variable", {
   e <- ssl_env()
   cl <- c(ALT = "ALT", AST = "AST", BILI = "Bilirubin")
-  d <- data.frame(P = c("AST", "ALT", "XYZ"), stringsAsFactors = FALSE)
-  expect_identical(levels(e$set_study_levels(d, P = cl, drop_empty = "P")$P), c("ALT", "AST", "XYZ"))
-  expect_identical(levels(e$set_study_levels(d, P = cl)$P), c("ALT", "AST", "BILI", "XYZ"))
+  d <- data.frame(P = c("AST", "ALT", "XYZ"), Q = c("x", "x", "x"), stringsAsFactors = FALSE)
+  # (a step after the list's takes a test's records: its level goes too)
+  r <- dplyr::filter(e$set_study_levels(d, P = cl), P != "ALT")
+  expect_identical(levels(r$P), c("ALT", "AST", "BILI", "XYZ"))
+  r <- e$drop_study_levels(r, "P", "Q", "NOPE")
+  expect_identical(levels(r$P), c("AST", "XYZ"))
+  # (a column with no list is left as it is)
+  expect_identical(r$Q, c("x", "x"))
 })
