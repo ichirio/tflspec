@@ -35,12 +35,12 @@ write a study's ARD with these.
 \code{tfl_report_codelists()} gives the code lists the ARD program of each
 report is written with: the report's own (\verb{codelists:} in its file, a
 template's own lists among them), as the sheets' \code{codelists} rows hold
-them, the reports in the TOC's order.  No layer gives a report a list:
-the study's code lists (\code{spec/defaults.yml} \verb{codelists:}) are
-\code{study$codelists}, which a report or a template names where it uses one
-(\code{study$codelists$SEX}), and the levels of the ADaM columns come from the
-study's ADaM metadata (\verb{adam_meta:}, \code{study$adam}); a pattern holds no
-list.
+them, the reports in the TOC's order.  No layer gives a report a list.
+A report that reads a variable the study's own lists (\code{spec/defaults.yml}
+\verb{codelists:}) name, and does not define it itself, takes that list by the
+variable's name in its programs; those are not rows the report wrote, and
+are not in this result.  The levels of the other ADaM columns come from the
+study's ADaM metadata (\verb{adam_meta:}, \code{study$adam}).
 }
 \details{
 The ARD holds each row's \code{value} (the code); its \code{label} is applied by the
