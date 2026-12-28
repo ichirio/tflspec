@@ -295,7 +295,7 @@
 # the names the setup and tflspec give (a study's code does not assign them)
 .ard_helper_names <- c("set_levels", "tag_ard", "fmt_pvalue", "fmt_num", "fmt_ard",
                        "keep_stats", "save_ard", "fmt_default", "tfl_stats",
-                       "complete_hierarchy", "relevel_ard", "drop_empty_groups", "keep_min_pct", "keep_min_diff",
+                       "complete_hierarchy", "relevel_ard", "empty_arms_na", "drop_empty_groups", "keep_min_pct", "keep_min_diff",
                        "ard_hierarchical_or_none", "ard_hierarchical_worst", "ard_risk_diff", "ard_risk_diff_each",
                        "ard_event_count",
                        "order_arms", "order_levels", "bind_items",
@@ -2040,12 +2040,14 @@
   # a data that is another under a name of its own (`adsl_sub <- pop_saf`,
   # the study's program keeps pop_* for every report): what it names is
   # read too -- it has no step of its own to put the code lists on
-  alias <- "^([A-Za-z.][A-Za-z0-9._]*) <- ([A-Za-z.][A-Za-z0-9._]*)$"
+  # (or the one call on another data, `adsl_sub <- status_levels(adsl_sub2)`: a
+  # row of a `then` only; the data it calls on is read through it)
+  alias <- "^([A-Za-z.][A-Za-z0-9._]*) <- (?:[A-Za-z.][A-Za-z0-9._:]*\\()?([A-Za-z.][A-Za-z0-9._]*)\\)?$"
   repeat {
-    hit <- grepl(alias, code) & seq_along(code) < first_an &
-      sub(alias, "\\1", code) %in% syms & !sub(alias, "\\2", code) %in% syms
+    hit <- grepl(alias, code, perl = TRUE) & seq_along(code) < first_an &
+      sub(alias, "\\1", code, perl = TRUE) %in% syms & !sub(alias, "\\2", code, perl = TRUE) %in% syms
     if (!any(hit)) break
-    syms <- c(syms, sub(alias, "\\2", code[hit]))
+    syms <- c(syms, sub(alias, "\\2", code[hit], perl = TRUE))
   }
   for (k in which(def & seq_along(code) < first_an)) {
     nm <- sub(" <- .*$", "", code[k])
@@ -2180,7 +2182,12 @@
               !identical(form, "subjects"))
     .split_bar(r$statistics)
   ps <- .post_fmt_split(c(.post_steps(x, r), pf$steps))
-  steps <- c(ps$before,
+  # (a rate's interval on a group of no record: no value, no error)
+  empty <- if (identical(call_fn, "cardx::ard_categorical_ci") && !is.na(r$by) &&
+               is.character(data) && grepl("^[A-Za-z.][A-Za-z0-9._]*$", data)) {
+    list(.cl("empty_arms_na", list(data, .c_str(.split_bar(r$by)))))
+  }
+  steps <- c(ps$before, empty,
              if (length(keep)) list(.cl("keep_stats", list(.cl("c", q(keep))))),
              list(.fmt_step(fmt, !is.null(fmt_fun))), ps$after, .relevel_step(x, r),
              list(.tag_step(r$analysis_id, pid)))
