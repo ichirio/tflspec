@@ -107,8 +107,12 @@
   } else if (!is.null(output_id)) {
     outs <- outs[intersect(output_id, names(outs))]
   }
-  key <- list(s$study, outs, output_id, asked)
+  # (the value is also made from files read from the study's folder -- the
+  # series copy, its catalogs and functions -- so their names and md5 are in
+  # the key, as the sheets' memo has them, and the options that change a read)
+  key <- list(s$study, outs, output_id, asked, .sheets_memo_key(s$study$dir))
   for (e in .ard_inner_memo$kept) if (identical(e$key, key)) return(e$value)
+  .ard_inner_memo$runs <- (.ard_inner_memo$runs %||% 0L) + 1L
   value <- .ard_spec_of_study(s$study, output_id = output_id, outputs = outs, asked = asked,
                               sheets = tfl_sheets_from_spec(s$study, outs, templates = "expand"))
   .ard_inner_memo$kept <- utils::head(c(list(list(key = key, value = value)), .ard_inner_memo$kept), 4L)

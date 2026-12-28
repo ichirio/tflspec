@@ -536,9 +536,10 @@ test_that("a records row with no subjects_in keeps adsl_sub's subjects; none kee
   ad <- ad_df(output_id = "T1", data_id = c("adsl_sub", "adsl_all"), from = c("ADSL", "ADSL"),
               population_id = c("SAF", NA), subjects_in = NA_character_)
   expect_identical(.adata_subjects_in_default(ad)$subjects_in, c(NA_character_, NA_character_))
-  # (once: a definition made again keeps none, made blank, as none)
+  # (once: `none` stays the word, a blank is filled in; made again, the same)
   ad <- ad_df(output_id = "T1", data_id = c("adsl_sub", "adae_x"), from = c("ADSL", "ADAE"),
               population_id = c("SAF", NA), subjects_in = c(NA, "none"))
   x <- ad_spec(ad, an)
-  expect_identical(.ard_spec_shaped(x)$analysis_data$subjects_in, c(NA_character_, NA_character_))
+  expect_identical(.ard_spec_shaped(x)$analysis_data$subjects_in, c(NA_character_, "none"))
+  expect_identical(.ard_spec_shaped(.ard_spec_shaped(x)), .ard_spec_shaped(x))
 })

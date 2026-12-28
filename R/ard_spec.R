@@ -446,20 +446,18 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
 # yet (written before it was added) blank
 .ard_spec_shaped <- function(x) .ard_spec_defaults(.ard_spec_normal(x))
 
-# The defaults a definition has when it is read, put in once, where it is read
-# (never asked whether it was done): a records row with no `subjects_in` keeps
-# the subjects of the report's subject-level row adsl_sub, above it -- spec
-# 1-10-3-1 SR0237; a report with none above it: every subject, no error --
-# and `subjects_in: none` (the key's fixed value, keeps all) is blank, unless
-# the report has a row of that name (#927).  The sheet a person is given
-# back (tfl_ard_spec()) has neither done: `none` stays `none` there.
+# The defaults a definition has when it is read: a records row with no
+# `subjects_in` keeps the subjects of the report's subject-level row adsl_sub,
+# above it -- spec 1-10-3-1 SR0237; a report with none above it: every
+# subject, no error.  Only blanks are filled in; `subjects_in: none` (the
+# key's fixed value: every subject) stays the word `none`, so that shaping
+# again gives what shaping once gave.  It is read as every subject where the
+# rows are written (.adata_sheet(), at .ard_data_part() and .ard_body_lines())
+# and in the fingerprint.
 .ard_spec_defaults <- function(x) {
   d <- x$analysis_data
   if (is.data.frame(d) && nrow(d) && !is.null(d$subjects_in)) {
-    d <- .adata_subjects_in_default(d)
-    none <- d$subjects_in %in% "none" & !paste(d$output_id, "none") %in% paste(d$output_id, d$data_id)
-    d$subjects_in[none] <- NA_character_
-    x$analysis_data <- d
+    x$analysis_data <- .adata_subjects_in_default(d)
   }
   x
 }
@@ -1377,6 +1375,7 @@ tfl_ard_code <- function(spec, output_id = NULL, save = TRUE,
     codelists <- codelists %||% st$codelists
   }
   x <- if (!is.null(in_study)) spec else .as_spec(spec, "ard", "tfl_ard_code")
+  x$analysis_data <- .adata_sheet(x)
   if (length(fns_by)) attr(x, "series_fns_by") <- fns_by
   a <- .item_attach(x, .records_expand(x, x$analyses))
   if (!is.null(output_id)) a <- a[a$output_id %in% output_id, , drop = FALSE]

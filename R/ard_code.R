@@ -1372,6 +1372,7 @@
 .ard_data_part <- function(x, o, data = NULL, population_id = NULL,
                            dataset = NULL, levels = NULL, items = NULL,
                            objects = NULL) {
+  x$analysis_data <- .adata_sheet(x)
   subj <- .subject_key(x)
   ad_o <- .adata_of(.adata_sheet(x), o)
   # the report's own objects (its value and model items), after its data
@@ -1650,6 +1651,7 @@
 # `save`: one report's `ard` then saved (save_ard()): its arguments after
 # output_id (`args`, a named list of R), and a comment above.
 .ard_body_lines <- function(x, a, levels = NULL, save = NULL) {
+  x$analysis_data <- .adata_sheet(x)
   subj <- .subject_key(x)
   # (an item's condition rows and calls, from their sheets; an item's
   # `where` that is one of its params: each condition's own)

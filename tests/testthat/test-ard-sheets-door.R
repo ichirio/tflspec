@@ -107,23 +107,50 @@ test_that("SR0237 the fingerprint reads the shaped sheet: a blank beside adsl_su
   expect_false(identical(hash("adsl_sub"), hash("none")))
 })
 
-test_that("shaping the sheets twice gives what shaping once gives; `none` and blank stay two things until read", {
+test_that("shaping again gives what shaping once gave, on the inner form too; `none`, blank and a named row give their subjects by every way", {
   skip_on_cran()
   skip_if_not_installed("haven")
-  d <- asd_study(c("  - {id: adsl_sub, from: ADSL, population: SAF}", "  - {id: adtte_sub, from: ADTTE, subjects_in: none}"))
-  u <- unclass(.ard_spec_of_study(tfl_read_study_spec(d))$spec)
-  u$analysis_data$subjects_in[u$analysis_data$data_id == "adtte_sub"] <- "none"
-  once <- tfl_ard_spec(u)
-  expect_identical(tfl_ard_spec(once), once)
-  # (what tfl_ard_spec() gives back is what was written: `none` stays `none`)
-  expect_identical(once$analysis_data$subjects_in[once$analysis_data$data_id == "adtte_sub"], "none")
-  expect_identical(.ard_spec_normal(.ard_spec_normal(u)), .ard_spec_normal(u))
-  # (the defaults are put in once, where it is read: blank gets adsl_sub, none is every subject)
-  a <- .ard_spec_defaults(.ard_spec_normal(u))
-  expect_true(is.na(a$analysis_data$subjects_in[a$analysis_data$data_id == "adtte_sub"]))
-  u$analysis_data$subjects_in[u$analysis_data$data_id == "adtte_sub"] <- NA_character_
-  b <- .ard_spec_defaults(.ard_spec_normal(u))
-  expect_identical(b$analysis_data$subjects_in[b$analysis_data$data_id == "adtte_sub"], "adsl_sub")
+  one <- function(row) {
+    d <- asd_study(c("  - {id: adsl_sub, from: ADSL, population: SAF}", row))
+    o <- file.path(d, "spec", "outputs", "F-1.yml")
+    writeLines(c(readLines(o), "analysis:", "  - {id: A1, data: adtte_sub, method: summary, variables: AVAL}"), o)
+    st <- tfl_read_study_spec(d)
+    inner <- .ard_spec_of_study(st, output_id = "F-1")$spec
+    # (the inner form through the door once more is itself)
+    expect_identical(unclass(.ard_spec_shaped(inner)), unclass(inner))
+    # (and the sheets as written come back as written)
+    w <- tfl_ard_spec(unclass(inner))
+    expect_identical(tfl_ard_spec(w), w)
+    ways <- list(
+      code = paste(tfl_ard_code(st, output_id = "F-1", part = "data"), collapse = "\n"),
+      code_inner = paste(tfl_ard_code(unclass(inner), output_id = "F-1", part = "data"), collapse = "\n"),
+      program = paste(tfl_ard_program(st, "F-1", date = as.Date("2026-01-01")), collapse = "\n"),
+      program_inner = paste(tfl_ard_program(unclass(inner), "F-1", date = as.Date("2026-01-01")), collapse = "\n"))
+    # (the fingerprint is one from the study and from its inner form; the report program the same as the ARD program's subjects)
+    expect_identical(tfl_ard_spec_hash(st, "F-1"), tfl_ard_spec_hash(unclass(inner), "F-1", dir = d))
+    lapply(ways, function(x) grepl("inner_join(", x, fixed = TRUE))
+  }
+  # blank: the default, the set's subjects; none: every subject; a named row: that row's subjects
+  expect_true(all(unlist(one("  - {id: adtte_sub, from: ADTTE}"))))
+  expect_false(any(unlist(one("  - {id: adtte_sub, from: ADTTE, subjects_in: none}"))))
+  expect_true(all(unlist(one("  - {id: adtte_sub, from: ADTTE, subjects_in: adsl_sub}"))))
+})
+
+test_that("a changed file of the study's folder is not answered by the kept inner form", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  d <- asd_study(c("  - {id: adsl_sub, from: ADSL, population: SAF}", "  - {id: adtte_sub, from: ADTTE}"))
+  st <- tfl_read_study_spec(d)
+  runs <- function() .ard_inner_memo$runs %||% 0L
+  .ard_inner(st, "F-1")
+  n <- runs()
+  .ard_inner(st, "F-1")
+  expect_identical(runs(), n)
+  # (the same study object, a file under spec/ changed: made again)
+  f <- file.path(d, "spec", "series", "tflspec_v1", "ard_methods.yml")
+  writeLines(c(readLines(f), "# changed"), f)
+  .ard_inner(st, "F-1")
+  expect_identical(runs(), n + 1L)
 })
 
 test_that("a report edited and not saved is what the ARD code is made from; its file stays as it was", {
