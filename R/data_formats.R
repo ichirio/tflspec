@@ -83,6 +83,26 @@
   i <- file.info(path)
   list(size = i$size, mtime = as.numeric(i$mtime))
 }
+# What was read of a data file, kept while the file is the same (its size and
+# time of change): `key` names what was read, `read(path)` reads it.  A read
+# that stops keeps nothing.  At most `.data_file_kept_max` are held, the one
+# read longest ago going first.
+.data_file_cache <- new.env(parent = emptyenv())
+.data_file_cache$kept <- list()
+.data_file_kept_max <- 50L
+.data_file_kept <- function(path, key, read) {
+  stamp <- .data_stamp(path)
+  at <- paste(normalizePath(path, mustWork = FALSE), key, sep = "\n")
+  e <- .data_file_cache$kept[[at]]
+  if (!is.null(e) && identical(e$stamp, stamp)) return(e$value)
+  value <- read(path)
+  kept <- .data_file_cache$kept
+  kept[[at]] <- NULL
+  kept[[at]] <- list(stamp = stamp, value = value)
+  .data_file_cache$kept <- utils::tail(kept, .data_file_kept_max)
+  value
+}
+
 # Start a pass that keeps what it reads; `keep` TRUE leaves it for the next
 # call (the caller lets it go with a call that has `keep` FALSE).  Returns a
 # function that ends the pass.
