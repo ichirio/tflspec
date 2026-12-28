@@ -65,7 +65,7 @@ test_that("SR1510: t_survival with each block on and off has no T02 or T04 row",
                   "[events, rate, pvalue]", "[hr, pvalue, range]")) {
     rv_write_report(d, "X-t_survival", c("kind: table", "template:", "  name: tflspec_v1/t_survival",
                                          "  population: ITT", "  param: PFS", "  by: TRT01A",
-                                         paste0("  stats: ", stats)))
+                                         paste0("  rows: ", stats)))
     sh <- suppressWarnings(tfl_sheets_from_yaml(d, templates = "expand"))
     r <- rv_t(sh)
     r <- r[r$output_id %in% "X-t_survival", ]

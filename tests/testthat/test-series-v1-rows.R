@@ -45,7 +45,7 @@ test_that("SR0310 SR0311 SR0876 the series tflspec_v1 holds table, listing and f
 
 test_that("SR0675 SR0676 SR0679 SR0681 SR0324 series.yml: its keys, a description a value, the code lists", {
   sy <- .series_read_yaml(file.path(v1_dir(), "series.yml"))
-  expect_setequal(names(sy), c("name", "package", "label", "released", "needs", "fixes",
+  expect_setequal(names(sy), c("spec_version", "name", "package", "label", "released", "needs", "fixes",
                                "values", "descriptions", "codelists"))
   expect_identical(sy$package, "tflspecv1")
   expect_setequal(names(sy$descriptions), names(sy$values))
@@ -152,13 +152,13 @@ test_that("SR0721 SR0722 SR0723 SR0724 SR0727 style_figure: the three tables of 
   expect_null(s$extends)
   expect_null(s$page)
   expect_null(s$params)
-  expect_setequal(names(s$figure_style), c("settings", "colors", "markers"))
+  expect_setequal(names(s$figure_style), c("settings", "colours", "markers"))
   st <- s$figure_style$settings
   expect_true(all(c("key", "value", "note") %in% unique(unlist(lapply(st, names)))))
   ty <- unique(unlist(lapply(st, `[[`, "type")))
   # (a row of one kind of figure carries its type; the file also has box, forest and trend rows)
   expect_true(all(c("km", "waterfall", "swimmer") %in% ty))
-  expect_true(all(vapply(s$figure_style$colors, function(r) "colour" %in% names(r), NA)))
+  expect_true(all(vapply(s$figure_style$colours, function(r) "colour" %in% names(r), NA)))
 })
 
 test_that("SR0729 a figure report names a page style and style_figure: the page of the first, the figure style of the second", {
@@ -188,7 +188,7 @@ test_that("SR0730 SR0731 SR0732 SR0733 SR0735 SR0736 SR0739 SR0741 SR0743 t_summ
   expect_identical(names(v1_an(v1_resolve("tflspec_v1/t_summary", c(args, "analysis_ids: {AGE: A1}")))),
                    c("BIGN", "A1", "SEX"))
   # the pages: whole variables (group_safe), max_rows from the series, or the argument
-  expect_identical(v1_card(o, "plan_paginate_rows", "paginate"), list(max_rows = 26L, split = "group_safe"))
+  expect_identical(v1_card(o, "plan_paginate_rows", "paginate"), list(max_rows = 26L, min_group_rows = 2L, cont_label = " (Cont.)", split = "group_safe"))
   o20 <- v1_resolve("tflspec_v1/t_summary", c(args, "max_rows: 20"))
   expect_identical(v1_card(o20, "plan_paginate_rows", "paginate")$max_rows, 20L)
   # no titles or footnotes: the report's page: writes them
@@ -216,7 +216,7 @@ test_that("SR0746 SR0747 SR0748 SR0749 SR0750 SR0751 SR0757 t_hierarchy: data ro
   # analysis_ids change them
   o2 <- v1_resolve("tflspec_v1/t_hierarchy", c("from: ADAE", "by: [TRT01A]", "analysis_ids: {ANY: ALL, L1: SOC}"))
   expect_identical(v1_an(o2)$HIER$analysis_per, "level:ALL,SOC,L2")
-  expect_identical(v1_card(o, "plan_paginate_rows", "paginate"), list(max_rows = 24L, split = "group_force"))
+  expect_identical(v1_card(o, "plan_paginate_rows", "paginate"), list(max_rows = 24L, min_group_rows = 2L, cont_label = " (Cont.)", split = "group_force"))
   expect_identical(v1_card(v1_resolve("tflspec_v1/t_hierarchy", c("by: [TRT01A]", "max_rows: 10")),
                            "plan_paginate_rows", "paginate")$max_rows, 10L)
 })
@@ -407,12 +407,25 @@ test_that("SR1129 SR1161 the argument tables: the names in the file's order, the
   tbl <- function(x) strsplit(x, " ")[[1L]]
   want <- list(
     t_listing_summary = list(tbl("population where subject_where from subject_from subject_vars by param_var across value statistics analysis_ids formats value_cell na subject col_header summary_label cells page_heading decimal_align split_at max_rows empty_text"), tbl("population from by across")),
-    t_pk_conc = list(tbl("population where subject_where from subject_from subject_vars blq by param_var across value statistics analysis_ids formats value_cell blq_label na subject col_header summary_label cells page_heading decimal_align split_at max_rows empty_text"), tbl("by")))
+    t_pk_conc = list(tbl("population where subject_where from subject_from subject_vars blq by param_var across value statistics analysis_ids formats value_cell blq_label na subject col_header summary_label cells page_heading decimal_align split_at max_rows cont_label min_group_rows empty_text"), tbl("by")))
   for (n in names(want)) {
     d <- tfl_arg_defs(template = paste0("tflspec_v1/", n))
     expect_identical(v1_params(n), want[[n]][[1L]], info = n)
     expect_setequal(d$name[d$required %in% TRUE], want[[n]][[2L]])
   }
+})
+
+test_that("SR1551 l_records has no `formats`: written in a report, it stops and says a listing prints no statistics", {
+  cols <- "columns: [{vars: [USUBJID], label: Subject, width: 12}, {vars: [AETERM], width: 30}]"
+  expect_false("formats" %in% v1_params("l_records"))
+  # a template that does count keeps it
+  expect_true("formats" %in% v1_params("t_summary"))
+  e <- tryCatch(v1_resolve("tflspec_v1/l_records", c("from: ADAE", cols, "formats: {mean: 2}"), kind = "listing"),
+                error = conditionMessage)
+  expect_match(e, "`formats` is no longer read: a listing prints no statistics", fixed = TRUE)
+  expect_match(e, "remove `formats`", fixed = TRUE)
+  # (the report without `formats` is as before)
+  expect_no_error(v1_resolve("tflspec_v1/l_records", c("from: ADAE", cols), kind = "listing"))
 })
 
 test_that("SR0796 SR0798 l_records: by_break block with two by variables, and by_break or by_heading without by, stop", {

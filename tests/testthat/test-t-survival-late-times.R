@@ -38,7 +38,7 @@ ts_late_expected <- function(g, times) {
 ts_late_cells <- function(times, ...) {
   d <- ts_study()
   recs <- ts_late_records(d, ...)
-  ts_report(d, "T-LT", c("param: PFS", "by: TRT01P", "population: ITT", "stats: [rate]", "time_unit: days",
+  ts_report(d, "T-LT", c("param: PFS", "by: TRT01P", "population: ITT", "rows: [rate]", "time_unit: days",
                          paste0("times: [", paste(times, collapse = ", "), "]")))
   r <- ts_build(d, "T-LT")[[1L]]
   tab <- as.data.frame(rtfreporter::plan_apply(r$plan, "table"))

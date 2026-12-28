@@ -160,7 +160,7 @@ test_that("the memos give what the work gives", {
   # the user's style still over tflspec's own
   b <- .fig_style_builtin_make()
   own <- b
-  own$colors$colour[1] <- "#123456"
+  own$colours$colour[1] <- "#123456"
   withr::local_options(tflspec.fig_style = own)
-  expect_identical(tfl_fig_style()$colors$colour[1], "#123456")
+  expect_identical(tfl_fig_style()$colours$colour[1], "#123456")
 })

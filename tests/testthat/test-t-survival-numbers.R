@@ -4,7 +4,7 @@
 
 test_that("SR1418, SR1419: the counts, medians, quartiles and rates are survival's", {
   d <- ts_study()
-  ts_report(d, "T-N1", c("param: PFS", "by: TRT01P", "population: ITT", "stats: [events, censored, median, quartiles, rate]",
+  ts_report(d, "T-N1", c("param: PFS", "by: TRT01P", "population: ITT", "rows: [events, censored, median, quartiles, rate]",
                          "times: [6, 12]"))
   r <- ts_build(d, "T-N1")[[1]]
   x <- ts_records()
@@ -35,7 +35,7 @@ test_that("SR1423: the hazard ratio, its interval and the log-rank p-value are s
   adtte$TRT01P[adtte$USUBJID %in% third] <- "Drug Y"
   haven::write_xpt(tflspec:::.ai_chr(adsl), file.path(d, "adam", "adsl.xpt"))
   haven::write_xpt(tflspec:::.ai_chr(adtte), file.path(d, "adam", "adtte.xpt"))
-  ts_report(d, "T-N2", c("param: PFS", "by: TRT01P", "population: ITT", "ref_group: Control", "stats: [hr, pvalue]"))
+  ts_report(d, "T-N2", c("param: PFS", "by: TRT01P", "population: ITT", "ref_group: Control", "rows: [hr, pvalue]"))
   r <- ts_build(d, "T-N2")[[1]]
   x <- merge(adtte[adtte$PARAMCD == "PFS", setdiff(names(adtte), "TRT01P")],
              adsl[adsl$ITTFL == "Y", c("USUBJID", "TRT01P")], by = "USUBJID")
@@ -56,7 +56,7 @@ test_that("SR1423: the hazard ratio, its interval and the log-rank p-value are s
 test_that("a median of exactly 2.5 prints with the study's rounding rule, half to even by default (2)", {
   d <- ts_study()
   ts_events_only(d)
-  ts_report(d, "T-N3", c("param: PFS", "by: TRT01P", "population: ITT", "stats: [median]", "formats: {median: 0}"))
+  ts_report(d, "T-N3", c("param: PFS", "by: TRT01P", "population: ITT", "rows: [median]", "formats: {median: 0}"))
   r <- ts_build(d, "T-N3")[[1]]
   expect_equal(ts_stat(r$ard, "KM", "Control", "estimate", "0.5"), 2.5)
   expect_equal(getOption("rtfreporter.rounding"), "r")
