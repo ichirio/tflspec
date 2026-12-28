@@ -412,7 +412,7 @@ tfl_report_codelists <- function(study, outputs = NULL, rows = NULL) {
 }
 
 # (`rows`: the reports' own code list rows; `output_id`: only these reports')
-.report_codelists <- function(study, outputs, rows, output_id = NULL, spec = NULL) {
+.report_codelists <- function(study, outputs, rows, output_id = NULL, spec = NULL, header_cols = NULL) {
   own <- rows
   if (is.data.frame(own) && nrow(own) && "output_id" %in% names(own)) own <- own[!is.na(own$output_id), , drop = FALSE]
   if (is.null(own)) own <- data.frame(output_id = character())
@@ -449,7 +449,8 @@ tfl_report_codelists <- function(study, outputs = NULL, rows = NULL) {
   # (the study's own lists by a variable's name, where the report did not define the
   # variable: rows flagged `open`, SR1546; only where the ARD definition is known)
   if (!is.null(spec)) {
-    made <- lapply(seq_along(made), function(i) rbind(made[[i]], .report_open_rows(study, spec, outputs[[i]], made[[i]])))
+    made <- lapply(seq_along(made), function(i) rbind(made[[i]], .report_open_rows(study, spec, outputs[[i]], made[[i]],
+                                                                     header_cols[[ids[i]]])))
   }
   # (a report of the rows that is not among the outputs: kept, last)
   rest <- own[!own$output_id %in% ids_all & (is.null(output_id) | own$output_id %in% output_id), , drop = FALSE]
@@ -464,7 +465,7 @@ tfl_report_codelists <- function(study, outputs = NULL, rows = NULL) {
 # The `open` rows of one report: each of the study's own lists named like a
 # variable the report's analyses read, unless the report defines the variable
 # (`codelists:`, a data row's `levels:`) or adam_levels puts a define list on it
-.report_open_rows <- function(study, spec, o, made) {
+.report_open_rows <- function(study, spec, o, made, header_cols = NULL) {
   a <- spec$analyses
   none <- made[0L, , drop = FALSE]
   if (is.null(a) || !nrow(a) || !length(study$codelists)) return(none)
@@ -483,7 +484,9 @@ tfl_report_codelists <- function(study, outputs = NULL, rows = NULL) {
   # category's row 0, SR1548)
   ao <- a[a$output_id %in% o$id, , drop = FALSE]
   by <- unlist(lapply(c(ao$by, ao$strata), .split_bar))
-  cols <- tryCatch(.header_n_cols(tfl_resolve_output(o, study)$content), error = function(e) character())
+  # (`header_cols`: the report's columns, when the caller has filled its template in
+  # already -- the template is not resolved again for them)
+  cols <- header_cols %||% tryCatch(.header_n_cols(tfl_resolve_output(o, study)$content), error = function(e) character())
   rows$drop_empty <- length(cols) > 0L & rows$variable %in% setdiff(by, c(cols, unlist(lapply(ao$variables, .split_bar))))
   for (cn in setdiff(names(made), names(rows))) rows[[cn]] <- rep(made[[cn]][NA_integer_], nrow(rows))
   rows[names(made)]
