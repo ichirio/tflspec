@@ -30,8 +30,10 @@
   figure <- identical(output$kind, "figure")
   an <- output$ard$analyses
   if (!is.list(an)) an <- list()
+  # (an analysis reads the code in its groups and variables, or takes it as
+  # its function's argument for the parameter's variable)
   reads <- vapply(an, function(i) {
-    cells <- lapply(i[c("by", "strata", "variables", "ards", "analyses", "analysis_per")], function(x) unlist(x, use.names = FALSE))
+    cells <- lapply(i[c("by", "strata", "variables", "ards", "analyses", "analysis_per", "param_var")], function(x) unlist(x, use.names = FALSE))
     words <- unlist(cells, use.names = FALSE)
     any(grepl(paste0("(^|[^A-Za-z0-9._])", code, "([^A-Za-z0-9._]|$)"), words))
   }, FUN.VALUE = NA)

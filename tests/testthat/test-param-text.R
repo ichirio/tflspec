@@ -201,3 +201,18 @@ test_that("SR1549 a figure by parameter: the facets and the legend say PARAM's t
   fig <- pt_quiet(tfl_content_run(o, list(), study = st))
   expect_false(is.null(fig))
 })
+
+test_that("SR1549 define's decode labels a code before PARAM's text; a study list's label before define's", {
+  d <- pt_study(c("  PARAMCD:", "    - {value: ALT, label: Alanine (study)}"))
+  on.exit(pt_drop(d))
+  cat(c("adam_meta:",
+        "  variables:",
+        "    - {dataset: ADLB, variable: PARAMCD, codelist: CL.PARAMCD}",
+        "  codelists:",
+        "    - {codelist: CL.PARAMCD, value: ALT, decode: Alanine (define)}",
+        "    - {codelist: CL.PARAMCD, value: AST, decode: Aspartate (define)}"),
+      file = file.path(d, "spec", "defaults.yml"), sep = "\n", append = TRUE)
+  want <- c("Alanine (study)", "Aspartate (define)", pt_text("BILI"))
+  expect_setequal(pt_shown(pt_rtf(d)), want)
+  expect_match(pt_code(d), 'adam_labels("PARAMCD")', fixed = TRUE)
+})

@@ -182,6 +182,10 @@ rt_data_card <- function(rows) {
     o <- tfl_resolve_output(tfl_read_output(file.path(dir, "spec", "outputs", "X-t_summary.yml")),
                             tfl_read_study_spec(dir))
     o$tokens <- o$tokens[order(names(o$tokens))]
+    # (the folder the report was resolved in, kept for reading its records: SR1549)
+    at <- attr(o, "study_data")
+    at$dir <- NULL
+    attr(o, "study_data") <- at
     o
   }
   before <- res(d)
