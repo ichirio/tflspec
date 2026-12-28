@@ -93,8 +93,9 @@ test_that("t_by_visit on two arms: the ARD as dplyr's, the baseline's change emp
   chg <- h$ard_stats(r$ard, "SYSBP", variable = "CHG", stats = "N", by = c("TRT01A", "AVISIT"))
   expect_false("BASELINE" %in% chg$AVISIT)
   txt <- readLines(r$rtf, warn = FALSE)
-  expect_true(any(grepl("Parameter: SYSBP", txt, fixed = TRUE)))
-  expect_true(any(grepl("Parameter: WEIGHT", txt, fixed = TRUE)))
+  # (no list: each page is headed by PARAM's text, SR1549)
+  expect_true(any(grepl("Parameter: Systolic Blood Pressure (mmHg)", txt, fixed = TRUE)))
+  expect_true(any(grepl("Parameter: Weight (kg)", txt, fixed = TRUE)))
   for (s in c("Drug X (N=80)", "Control (N=78)", "Change from Baseline", "BASELINE", "CYCLE 3 DAY 1")) {
     expect_true(any(grepl(s, txt, fixed = TRUE)), info = s)
   }
