@@ -11,7 +11,8 @@
 sw_short <- c("f_forest_hr", "f_km", "t_by_visit", "t_hierarchy", "t_listing_summary")
 # a report of the template that stops before the row is looked at (no own row involved),
 # or whose base run is no use as it stands: named, with the reason
-sw_excused <- character()
+sw_excused <- c(
+  f_scatter_ref = "its report here makes no ARD, and the study has several records a subject where the figure draws one")
 
 sw_lines <- function(tp) {
   l <- ep_reports[[tp]]
@@ -56,7 +57,7 @@ test_that("SR1379/SR1380: an own where and an own then that let every record thr
   for (tp in names(sw_excused)) {
     expect_false(is.null(sw_run(d, sw_lines(tp))$stop), info = paste(tp, "works again: take it off sw_excused (", sw_excused[[tp]], ")"))
   }
-  for (tp in tps) {
+  for (tp in setdiff(tps, names(sw_excused))) {
     L <- sw_lines(tp)
     base <- sw_run(d, L)
     if (!is.null(base$stop)) {
