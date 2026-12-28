@@ -380,12 +380,14 @@
   open <- .cl_implicit(study$codelists, .report_read_vars(out, an), names(cl), lv, define)
   open <- open[setdiff(names(open), .numeric_of(study, out, open))]
   if (!length(open)) return(cl)
-  # (an analysis's own calls, `ards:`, split and count too: a by-visit
-  # table's parameter and visit stand there alone)
-  calls <- c(an, unlist(lapply(an, function(i) i[["ards"]]), recursive = FALSE))
-  named <- function(keys) unlist(lapply(calls, function(i) if (is.list(i)) .split_bar(paste(unlist(i[keys]), collapse = " | "))))
-  split <- named(c("by", "strata"))
-  counted <- named("variables")
+  # (an analysis's own calls, `ards:`, split too: a by-visit table's
+  # parameter and visit stand there alone.  A call that counts them there, a
+  # corner of the table, does not make them a category)
+  named <- function(items, keys) unlist(lapply(items, function(i) {
+    if (is.list(i)) .split_bar(paste(unlist(i[keys]), collapse = " | "))
+  }))
+  split <- named(c(an, unlist(lapply(an, function(i) i[["ards"]]), recursive = FALSE)), c("by", "strata"))
+  counted <- named(an, "variables")
   cols <- if (!inherits(out$content, "tfl_r")) .header_n_cols(out$content)
   gone <- if (length(cols)) setdiff(split, c(cols, counted))
   for (v in names(open)) {
