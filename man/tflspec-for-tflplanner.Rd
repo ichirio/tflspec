@@ -50,6 +50,7 @@
 \alias{.ch_lines}
 \alias{.check_rel_path}
 \alias{.cl_is_ref}
+\alias{.cl_ref_from_cell}
 \alias{.content_parts}
 \alias{.content_to_check}
 \alias{.conv_is_tpl_spec}
