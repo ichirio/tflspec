@@ -1,17 +1,25 @@
 # The risky ways of writing in R/ are counted per file by what the code
 # parses to (helper-risky-writing.R), against the numbers kept in
 # risky-writing.csv (file, kind, n).  More than kept: red, with the file, the
-# line and the rule's words.  Fewer: red too -- lower the number (the numbers
-# only go down; none is raised by hand).  A place that is right carries
+# line and the rule's words.  Fewer: red on a developer's PC (lower the
+# numbers with rw_lower(); none is raised by hand), only said on CI, where
+# several PRs that each take some away would make next red by their order.  A place that is right carries
 # `# safe: <reason>` on its line or the line above, and is not counted.
 
-test_that("risky writing in R/ is no more and no fewer than the kept numbers", {
+test_that("risky writing in R/ is no more than the kept numbers (and no fewer off CI)", {
   src <- testthat::test_path("..", "..", "R")
   skip_if_not(dir.exists(src), "the package's R/ sources are not here (an installed check)")
   r <- rw_check(src, testthat::test_path("risky-writing.csv"))
   expect_length(r$unknown_kind, 0L)
   expect(length(r$more) == 0L, paste(r$more, collapse = "\n"))
-  expect(length(r$fewer) == 0L, paste(r$fewer, collapse = "\n"))
+  # fewer than kept: red on a developer's PC; on CI it is said and passes (several
+  # PRs that each take some away would else make next red by their order)
+  if (nzchar(Sys.getenv("CI")) && !identical(Sys.getenv("RW_FEWER_RED"), "true")) {
+    if (length(r$fewer)) message("risky-writing: fewer than kept (run rw_lower() to lower the numbers):\n", paste(r$fewer, collapse = "\n"))
+    succeed()
+  } else {
+    expect(length(r$fewer) == 0L, paste(r$fewer, collapse = "\n"))
+  }
 })
 
 test_that("the counting finds what it says, by the parsed code", {
@@ -43,6 +51,20 @@ test_that("the counting finds what it says, by the parsed code", {
   expect_equal(got("suppressed"), c(9L, 10L))
   expect_equal(got("pasted_code"), c(13L, 15L, 16L))
   expect_false(any(s$line %in% c(3L, 8L, 11L, 14L, 17L, 18L)))
+})
+
+test_that("rw_lower writes the csv downwards only", {
+  d <- withr::local_tempdir()
+  writeLines(c("f <- function() {", "  tryCatch(g(), error = function(e) NULL)", "}"), file.path(d, "a.R"))
+  k <- file.path(d, "kept.csv")
+  writeLines(c("file,kind,n", "a.R,swallowed,3", "a.R,suppressed,2", "b.R,swallowed,1"), k)
+  rw_lower(d, k)
+  got <- utils::read.csv(k)
+  expect_equal(got$n[got$file == "a.R" & got$kind == "swallowed"], 1L)
+  expect_equal(nrow(got), 1L)                            # the rows that fell to 0 went
+  writeLines(c("file,kind,n", "a.R,swallowed,0"), k)
+  rw_lower(d, k)                                          # a place beyond kept is not added
+  expect_equal(nrow(utils::read.csv(k)), 0L)
 })
 
 test_that("the check says file, line and rule when there are more, and asks to lower when fewer", {

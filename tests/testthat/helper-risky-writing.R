@@ -41,6 +41,7 @@
 # rw_check(dir, kept_csv) compares with the kept numbers (file, kind, n):
 # more than kept is a message with file, line and the rule's words; fewer is
 # a message too (lower the number, it only goes down).
+# rw_lower(dir, kept_csv) writes the csv anew, downwards only.
 
 .rw_empty_values <- c("NULL", "NA", "NA_character_", "NA_integer_", "NA_real_", "NA_complex_",
                       "FALSE", "\"\"", "character(0)", "integer(0)", "numeric(0)", "logical(0)",
@@ -236,4 +237,19 @@ rw_check <- function(dir, kept_csv, kinds = rw_kinds, words = rw_words) {
   }, "")
   say_fewer <- if (!length(fewer)) character() else paste0(fewer, ": kept ", w[fewer], ", now ", g[fewer], "; lower the number in the csv to ", g[fewer], " (it only goes down)")
   list(more = unname(say_more), fewer = unname(say_fewer), unknown_kind = setdiff(kept$kind, names(kinds)), scan = scan)
+}
+
+# Writes the csv anew, downwards only: each kept number becomes the smaller of
+# itself and the count now; a place that is now more than kept is not added (it
+# is red until it is mended or marked `# safe:`); a row that falls to 0 goes.
+# Nobody edits a number by hand: run rw_lower("R", "tests/testthat/risky-writing.csv").
+rw_lower <- function(dir, kept_csv, kinds = rw_kinds, words = rw_words) {
+  kept <- utils::read.csv(kept_csv, stringsAsFactors = FALSE)
+  now <- rw_counts(rw_scan(dir, kinds, words))
+  m <- match(paste(kept$file, kept$kind), paste(now$file, now$kind))
+  kept$n <- pmin(kept$n, ifelse(is.na(m), 0L, now$n[m]))
+  kept <- kept[kept$n > 0L, c("file", "kind", "n"), drop = FALSE]
+  kept <- kept[order(kept$file, kept$kind), , drop = FALSE]
+  utils::write.csv(kept, kept_csv, row.names = FALSE, quote = FALSE)
+  invisible(kept)
 }
