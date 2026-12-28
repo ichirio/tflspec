@@ -1244,7 +1244,8 @@ test_that("SR1464 SR1483 t_hierarchy: the difference columns follow the group co
   agree(h, "Control")
   rtf <- paste(readLines(p1$rtf, warn = FALSE), collapse = "\n")
   expect_gt(lengths(regmatches(rtf, gregexpr("\\li0\\ri0 -\\cell", rtf, fixed = TRUE))), 0L)
-  # (the study's own list, another order and other labels, is not read: the report gives none)
+  # (SR1546: the study's own list, where the report gives none: the columns in
+  # its order with its labels, and the pairs name the same)
   f <- file.path(d, "spec", "defaults.yml")
   y <- yaml::read_yaml(f) %||% list()
   y$codelists$TRT01A <- list(list(value = "Drug Y", label = "Low"), list(value = "Control", label = "Plc"),
@@ -1252,8 +1253,8 @@ test_that("SR1464 SR1483 t_hierarchy: the difference columns follow the group co
   yaml::write_yaml(y, f)
   s1 <- hier_run(d, "H-54", hier_report3("H-54", c(hier_tpl, ref, "  compare: [Drug X, Drug Y]")))
   h <- hier_head_cells(s1$rtf)
-  expect_false(any(grepl("Low|Plc|High", c(h$groups, h$pairs))))
-  agree(h, "Control", order = c("Drug X", "Drug Y"))
+  expect_equal(h$groups, c("Low", "Plc", "High"))
+  agree(h, "Plc", order = c("High", "Low"))
 })
 
 test_that("SR1464 SR1483 t_hierarchy: three groups, no compare and no code list of the report's: the program stops and says the line to write", {

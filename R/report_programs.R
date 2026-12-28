@@ -466,7 +466,7 @@
   lv <- if (.rp_has_objects(ctx)) {
     .levels_less_rows(x, .codelist_levels_by(
       .rp_value(ctx$shared$codelists), .item_attach(x, items[items$output_id %in% id, , drop = FALSE])))[[id]]
-  }
+  } else .open_levels(.rp_value(ctx$shared$codelists), id, items)
   sj <- tryCatch(.fig_subjects_part(x, id, pop, data = data, items = items, levels = lv),
                  tfl_fig_subjects = function(e) stop_line(conditionMessage(e)))
   if (!is.null(sj$subjects)) sj$code <- .drop_attached_ns(sj$code)

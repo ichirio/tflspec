@@ -238,3 +238,82 @@ test_that("a data made from another by a call (`then`) reads the study's list to
   expect_match(code, "adsl_sub <- status_levels(adsl_sub2)", fixed = TRUE)
   expect_match(code, "set_study_levels(TRT01A = cl_trt01a)", fixed = TRUE)
 })
+
+scl_listing <- function(d) {
+  writeLines(c(
+    "spec_version: 3", "id: T-1", "kind: listing", "label: Subjects",
+    "template:", "  name: tflspec_v1/l_records", "  from: ADSL", "  population: SAF",
+    "  columns: [{vars: [USUBJID]}, {vars: [TRT01A]}, {vars: [RACE]}]", "  sort: [TRT01A, RACE, USUBJID]"),
+    file.path(d, "spec", "outputs", "T-1.yml"))
+}
+
+scl_figure <- function(d, analysis = FALSE) {
+  writeLines(c(
+    "spec_version: 3", "id: T-1", "kind: figure", "label: Age by arm",
+    "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_figure]}",
+    "data:", "  - {id: adsl_sub, from: ADSL, population: SAF}",
+    if (analysis) c("analysis:", "  - {id: CONT, method: cards::ard_summary, data: adsl_sub, by: [TRT01A], variables: [AGE]}"),
+    "content:", "  - ggplot: {data: adsl_sub, mapping: {x: TRT01A, y: AGE}}", "  - geom_boxplot: {}"),
+    file.path(d, "spec", "outputs", "T-1.yml"))
+}
+
+# the study's lists for the listing and the figure: the arms reversed (with a
+# listed arm nobody has), one race only: the others are values the list lacks
+scl_both <- c("  TRT01A:", "    - {value: Control, label: Study Comparator}", "    - {value: Placebo}",
+              "    - {value: Drug X, label: Study Active}", "  RACE:", "    - {value: WHITE, label: Study White}")
+
+test_that("SR1546 SR1547 a listing sorts by the study's lists; a value a list lacks does not stop it", {
+  d <- scl_study(lists = scl_both)
+  on.exit(unlink(dirname(d), recursive = TRUE))
+  scl_listing(d)
+  old <- setwd(d)
+  on.exit(setwd(old), add = TRUE)
+  st <- tfl_read_study_spec(d)
+  ro <- tfl_resolve_output(tfl_read_outputs(d)[["T-1"]], st)
+  recs <- as.data.frame(tflspec:::.listing_data_of(ro, st, d))
+  expect_identical(levels(droplevels(recs$TRT01A)), c("Control", "Drug X"))
+  expect_identical(levels(recs$RACE)[1L], "WHITE")
+  expect_false(anyNA(recs$RACE))
+  code <- paste(tfl_content_code(ro, study = st), collapse = "\n")
+  expect_match(code, "set_study_levels(", fixed = TRUE)
+  expect_false(grepl("set_levels(", code, fixed = TRUE))
+  r <- suppressWarnings(suppressMessages(tfl_check_spec(d, adam = TRUE)))
+  r <- r[r$item %in% "codelists" & r$part %in% "content", , drop = FALSE]
+  expect_identical(r$level, "warning")
+  expect_match(r$message, "RACE: the data have", fixed = TRUE)
+})
+
+test_that("SR1546 a figure's axis takes the study's order, and its program does not stop at a value the list lacks", {
+  skip_if_not_installed("ggplot2")
+  # (drawn from the data alone, and with an analysis of its own)
+  for (analysis in c(FALSE, TRUE)) {
+    d <- scl_study(lists = c("  TRT01A:", "    - {value: Control, label: Study Comparator}"))
+    on.exit(unlink(dirname(d), recursive = TRUE), add = TRUE)
+    scl_figure(d, analysis)
+    old <- setwd(d)
+    st <- tfl_read_study_spec(d)
+    p <- suppressWarnings(suppressMessages(tflspec:::.output_build_content(tfl_read_outputs(d)[["T-1"]], st)))
+    x <- ggplot2::ggplot_build(p)$layout$panel_params[[1L]]$x
+    expect_identical(as.character(x$get_breaks()), c("Control", "Drug X"))
+    expect_true(file.exists(suppressWarnings(suppressMessages(tfl_run_output("T-1", dir = d)))))
+    setwd(old)
+  }
+})
+
+test_that("SR1546 a numeric variable with a list of its name is left alone", {
+  d <- scl_study(lists = c("  TRT01AN:", "    - {value: '2', label: Two}", "    - {value: '1', label: One}"))
+  on.exit(unlink(dirname(d), recursive = TRUE))
+  writeLines(c(
+    "spec_version: 3", "id: T-1", "kind: table", "label: Sex by arm number",
+    "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_table]}",
+    "data:", "  - {id: adsl_sub, from: ADSL, population: SAF}",
+    "analysis:",
+    "  - {id: BIGN, method: cards::ard_tabulate, data: adsl_sub, variables: [TRT01AN]}",
+    "  - {id: CAT, method: cards::ard_tabulate, data: adsl_sub, by: [TRT01AN], variables: [SEX]}",
+    "content:",
+    "  - table_plan: {cols: TRT01AN, rows: {group: variable}}",
+    "  - plan_cells: {categorical: '{n}'}"), file.path(d, "spec", "outputs", "T-1.yml"))
+  expect_identical(scl_levels(d, "TRT01A"), c("1", "2"))
+  r <- suppressWarnings(suppressMessages(tfl_check_spec(d, adam = TRUE)))
+  expect_false(any(r$item %in% "codelists" & r$part %in% "content"))
+})

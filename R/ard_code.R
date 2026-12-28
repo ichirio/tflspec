@@ -1117,8 +1117,7 @@
   }))
 }
 
-# The code lists' head of a program: a heading, a line, `cl_<variable>`
-# The code lists' lines of a program, the ones the report wrote under `head`
+# The code lists' lines of a program: the ones the report wrote under `head`
 # (and `note`, its lines under it), the study's own taken by a variable's name
 # -- attribute `open` -- under theirs (SR1546): listed values first
 .codelists_block <- function(levels, head, note = NULL) {
@@ -1131,10 +1130,10 @@
     "")
 }
 
+# The code lists' head of a program: a heading, a line, `cl_<variable>`
 .codelists_head <- function(levels) {
-  c("# ---- code lists: each value in its order, as it is in the data ----",
-    "# (a value a list does not have stops the program: add it to the list)",
-    .codelists_lines(levels), "")
+  .codelists_block(levels, "# ---- code lists: each value in its order, as it is in the data ----",
+                   "# (a value a list does not have stops the program: add it to the list)")
 }
 
 # The step that puts the report's code lists on a data:

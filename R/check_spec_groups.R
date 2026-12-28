@@ -117,6 +117,20 @@
   out
 }
 
+# The values of `v` in the datasets a report's data rows read, for a report
+# whose analyses do not read it (a listing, a figure); NULL for none
+.values_of_data <- function(o, v, get_df) {
+  have <- NULL
+  used <- character()
+  for (ds in unique(toupper(unlist(lapply(.output_data_rows(o), function(r) r[["from"]]))))) {
+    df <- get_df(ds)
+    if (!is.data.frame(df) || !v %in% names(df)) next
+    have <- c(have, trimws(as.character(df[[v]])))
+    used <- c(used, ds)
+  }
+  if (length(used)) structure(unique(have[!is.na(have) & nzchar(have)]), datasets = used)
+}
+
 # SR1547: the study's own lists a report takes by a variable's name
 # (.fold_open_codelists(), attribute `open`): a value the data of the analysis
 # set have that the list lacks (it comes after the listed ones: a warning with
@@ -128,7 +142,9 @@
     cl <- o$codelists[[v]]
     if (!isTRUE(attr(cl, "open"))) next
     have <- .groups_in_data(x, ad, ao, v, get_df, subj, anywhere = TRUE)
-    if (!length(have)) next
+    if (!length(have)) have <- .values_of_data(o, v, get_df)
+    # (a numeric column is left alone: nothing to say)
+    if (!length(have) || any(vapply(attr(have, "datasets"), function(d) is.numeric(get_df(d)[[v]]), NA))) next
     codes <- vapply(cl, function(r) as.character(r$value), "")
     if (!length(intersect(have, codes))) {
       out$note <- c(out$note, sprintf("%s: the study's code list %s (spec/defaults.yml) has none of the data's values (%s); it is not applied.",
@@ -172,7 +188,10 @@
   if (is.null(adam) || isFALSE(adam) || is.null(study$dir) || !length(ids)) return(.check_rows())
   x <- tryCatch(suppressMessages(suppressWarnings(.check_ard_spec(study))),
                 error = function(e) NULL)
-  if (is.null(x) || !nrow(x$analyses %||% data.frame())) return(.check_rows())
+  if (is.null(x)) return(.check_rows())
+  # (no analyses and no list of the study's own: nothing to look at)
+  lists <- length(.study_own_codelists(study$codelists %||% list())) > 0L
+  if (!lists && !nrow(x$analyses %||% data.frame())) return(.check_rows())
   # (the data as the files hold them: a define's levels on them would stop at the very value looked for)
   if (!identical(tryCatch(.study_adam_levels(study), error = function(e) "none"), "none")) {
     raw <- study
@@ -189,9 +208,21 @@
   ads <- .adata_sheet(x)
   subj <- .subject_key(x)
   rows <- list(.check_rows())
-  for (id in intersect(ids, unique(stats::na.omit(a$output_id)))) {
+  counted <- unique(stats::na.omit(a$output_id))
+  for (id in if (lists) ids else intersect(ids, counted)) {
     o <- tryCatch(tfl_resolve_output(outs[[id]], study), error = function(e) NULL)
     if (is.null(o) || !is.list(o$content) || inherits(o$content, "tfl_r")) next
+    ol <- tryCatch(.open_lists_report(id, o, x, a[a$output_id %in% id, , drop = FALSE],
+                                      .adata_of(ads, id), get_df, subj),
+                   error = function(e) list(note = sprintf("the study's code lists were not checked against the data: %s",
+                                                           conditionMessage(e))))
+    for (lv in c("warning", "note")) {
+      if (length(ol[[lv]])) {
+        rows[[length(rows) + 1L]] <- .check_rows(rule = "K31", output_id = id, part = "content", item = "codelists",
+                                                 level = lv, message = paste(ol[[lv]], collapse = " "))
+      }
+    }
+    if (!id %in% counted) next
     msg <- tryCatch(.groups_report(id, o, x, a[a$output_id %in% id, , drop = FALSE],
                                    .adata_of(ads, id), get_df, cl, subj, study),
                     error = function(e) character())
@@ -201,15 +232,6 @@
     if (length(cmp)) {
       rows[[length(rows) + 1L]] <- .check_rows(rule = "K31", output_id = id, part = "template", item = "compare",
                                                level = "error", message = paste(cmp, collapse = " "))
-    }
-    ol <- tryCatch(.open_lists_report(id, o, x, a[a$output_id %in% id, , drop = FALSE],
-                                      .adata_of(ads, id), get_df, subj),
-                   error = function(e) list(warning = character(), note = character()))
-    for (lv in c("warning", "note")) {
-      if (length(ol[[lv]])) {
-        rows[[length(rows) + 1L]] <- .check_rows(rule = "K31", output_id = id, part = "content", item = "codelists",
-                                                 level = lv, message = paste(ol[[lv]], collapse = " "))
-      }
     }
     if (!length(msg)) next
     rows[[length(rows) + 1L]] <- .check_rows(rule = "K31", output_id = id, part = "content", item = "plan_levels",

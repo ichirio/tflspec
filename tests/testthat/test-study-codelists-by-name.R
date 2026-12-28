@@ -308,7 +308,6 @@ test_that("a report's value_labels: its text is printed, not the study's labels"
 })
 
 test_that("a report's value_labels: the order is the study's list's", {
-  skip("Fails until the study's list is applied by name (SR1546): today the order is the data's (Drug X, Control; races alphabetical)")
   d <- scn_study()
   on.exit(unlink(dirname(d), recursive = TRUE))
   scn_summary(d, vl)

@@ -611,3 +611,14 @@
   list(page_study = page_study, tokens_study = tokens_study, cfg_flat = cfg_pg,
        band_obj = obj, band_style_cfg = lapply(bands, function(b) .band_style(cfg_pg, b)))
 }
+
+# The variables a content's table_plan() spreads into columns, every depth
+.header_n_cols <- function(content) {
+  out <- character()
+  for (it in content) {
+    if (!.card_has_editor(.schema_fn_name(it$fn %||% ""), "roles")) next
+    v <- as.character(unlist(it$args$cols, use.names = FALSE))
+    out <- c(out, trimws(unlist(strsplit(v, "|", fixed = TRUE))))
+  }
+  unique(out[nzchar(out)])
+}
