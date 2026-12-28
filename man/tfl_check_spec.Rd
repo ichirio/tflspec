@@ -82,7 +82,9 @@ of them).  \code{NULL} (default): the study's copied standard, the part files
 of its series' copy (\verb{spec/series/<series>/ard_methods.yml} ...).  Each
 part file is read against its keys: one that does not read is an
 \code{error} row of part \code{"file"} (\code{output_id} \code{NA}, \code{item} the file), and the
-reports are checked with tflspec's own for that part.  The
+reports are checked with tflspec's own for that part.  A report that
+needs a part the study's copy of its series does not have has a row of its
+own that names the file.  The
 \code{options.yml} of the study's series copies is checked against its keys
 too.  A report's analysis may name a method the standard's
 \code{ard_methods} defines.}

@@ -464,18 +464,18 @@
 .cell_fns <- function() names(Filter(function(s) grepl("call<cell_rows>", s$dots$type %||% "", fixed = TRUE), tfl_schema()))
 # the contexts the ARD may name (cards' contexts, rtfreporter's table, and the methods' names)
 .cell_key_contexts <- function() {
-  m <- tryCatch(tfl_ard_methods(), error = function(e) NULL)
-  calls <- if (is.data.frame(m)) as.character(m$call) else character()
+  m <- tfl_ard_methods()
+  calls <- as.character(m$call)
   # (a method's context is its call's name without the package and `ard_`: cardx's `stats_t_test`,
   # `emmeans_emmeans`; the variables a call names by itself: `makes`, and the package's own
   # functions' in .cell_own_names)
   ctx <- sub("^ard_", "", sub("^.*::", "", calls[grepl("ard_", calls, fixed = TRUE)]))
-  makes <- if (is.data.frame(m) && "makes" %in% names(m)) {
+  makes <- if ("makes" %in% names(m)) {
     sub("^.*=\\s*", "", trimws(unlist(strsplit(stats::na.omit(as.character(m$makes)), "|", fixed = TRUE))))
   }
   c("attributes", "categorical", "continuous", "dichotomous", "hierarchical", "missing", "total_n",
     "tabulate", "summary", "risk_diff", "survival", "stat_groups",
-    if (is.data.frame(m)) as.character(m$method), ctx, makes, unlist(.cell_own_names, use.names = FALSE))
+    as.character(m$method), ctx, makes, unlist(.cell_own_names, use.names = FALSE))
 }
 # the variables the package's own ARD functions name by themselves (R/ard_catalog.R `makes` has the ones an
 # argument decides): ard_adjusted_means()'s records are `adj_mean` and `adj_diff`
