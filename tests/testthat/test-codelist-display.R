@@ -91,14 +91,32 @@ cld_skip <- function() {
 # the values the figure's scale of `aes` gives its groups, in the arms'
 # order (the first part of a stack that has the scale, or part `part`)
 cld_scale <- function(p, aes, part = NULL) {
-  parts <- if (!is.null(part)) list(p[[part]]) else if (inherits(p, "patchwork")) {
-    lapply(seq_len(length(p$patches$plots) + 1L), function(i) p[[i]])
-  } else list(p)
+  if (!is.null(part)) p <- p[[part]]
+  # (a patchwork may hold another: each plot of it in turn)
+  if (inherits(p, "patchwork")) {
+    for (i in seq_len(length(p$patches$plots) + 1L)) {
+      v <- cld_scale(p[[i]], aes)
+      if (!is.null(v)) return(v)
+    }
+    return(NULL)
+  }
+  sc <- suppressWarnings(ggplot2::ggplot_build(p))$plot$scales$get_scales(aes)
+  if (is.null(sc)) return(NULL)
+  lim <- as.character(sc$get_limits())
+  unname(sc$map(lim[order(lim)]))
+}
+
+# the one point shape a figure with no shape scale draws
+cld_drawn_shape <- function(p) {
+  parts <- if (inherits(p, "patchwork")) lapply(seq_len(length(p$patches$plots) + 1L), function(i) p[[i]]) else list(p)
   for (g in parts) {
-    sc <- suppressWarnings(ggplot2::ggplot_build(g))$plot$scales$get_scales(aes)
-    if (is.null(sc)) next
-    lim <- as.character(sc$get_limits())
-    return(unname(sc$map(lim[order(lim)])))
+    for (d in suppressWarnings(ggplot2::ggplot_build(g))$data) {
+      if (length(d$shape) && !anyNA(d$shape)) {
+        v <- unique(d$shape)
+        # (ggsurvfit names its censor mark "plus", point shape 3)
+        return(if (identical(v, "plus")) 3 else as.numeric(v))
+      }
+    }
   }
   NULL
 }
@@ -165,7 +183,12 @@ test_that("SR0366 SR1560 the list's shape and line type are drawn where the figu
     s <- as.numeric(cld_scale(f$plot, "shape"))
     at <- if (t == "f_forest_hr") 1L else 2L
     expect_identical(s[[at]], 17, info = t)
-    expect_false(17 %in% s[-at], info = t)
+    # (the other groups' as they were: the rate plot's third marker is 17 itself)
+    was <- cld_figure(t, study = cld_cl())$plot
+    others <- cld_scale(was, "shape")
+    # (no shape scale without the list: every group had the one shape drawn)
+    others <- if (is.null(others)) rep(cld_drawn_shape(was), length(s)) else others
+    expect_identical(s[-at], as.numeric(others)[-at], info = t)
   }
   for (t in c("f_km", "f_km_fn", "f_trend", "sample_km_fn", "sample_km_hybrid")) {
     f <- cld_figure(t, study = cld_cl(b = b))
@@ -232,10 +255,10 @@ test_that("SR1560 a table's and a listing's programs and results, and the ARD's 
   run <- function(study, report) {
     writeLines(c(s$defaults, study), file.path("spec", "defaults.yml"))
     writeLines(c("id: T-DM", "kind: table", "label: DM",
-                 "template: {name: tflspec_v1/t_dm_baseline, population: SAF, by: TRT01A}", report),
+                 "template: {name: tflspec_v1/t_dm_baseline, population: SAF, by: TRT01A, continuous: [AGE], categorical: [SEX]}", report),
                file.path("spec", "outputs", "T-DM.yml"))
     writeLines(c("id: L-DM", "kind: listing", "label: L",
-                 "template: {name: tflspec_v1/l_records, population: SAF, from: ADSL, columns: [USUBJID, TRT01A, AGE]}", report),
+                 "template: {name: tflspec_v1/l_records, population: SAF, from: ADSL, columns: [{vars: [USUBJID], label: Subject}, {vars: [TRT01A], label: Arm}]}", report),
                file.path("spec", "outputs", "L-DM.yml"))
     st <- tfl_read_study_spec(s$dir)
     lapply(stats::setNames(nm = c("T-DM", "L-DM")), function(id) {

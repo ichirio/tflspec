@@ -512,7 +512,13 @@ tfl_group_keys <- function(x = NULL, groups, var = NULL, arg = "colours", codeli
       linetypes = .fs_treatment("treatment_linetypes", "solid"),
       unname(tfl_fig_palettes()[["treatment"]]))
     # (shapes as numbers: a number among names would be read as a letter)
-    num <- function(v) if (arg == "shapes") .cl_shape_number(v) else v
+    num <- function(v) {
+      if (arg != "shapes") return(v)
+      n <- .cl_shape_number(v)
+      if (anyNA(n)) stop("`shapes`: \"", v[is.na(n)][1L], "\" is not a point shape (a number from 0 to 25, or a name).",
+                         call. = FALSE)
+      n
+    }
     out <- stats::setNames(num(rep_len(unname(base), length(lv))), lv)
     for (v in list(listed, x)) {
       at <- intersect(lv, names(v))

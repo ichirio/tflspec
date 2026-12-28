@@ -5,12 +5,14 @@
 \title{The groups a figure's \code{colours}, \code{shapes} or \code{linetypes} name, by their values}
 \usage{
 tfl_group_keys(
-  x,
+  x = NULL,
   groups,
   var = NULL,
   arg = "colours",
   codelist = NULL,
-  env = parent.frame()
+  env = parent.frame(),
+  fill = FALSE,
+  rest = NULL
 )
 }
 \arguments{
@@ -25,9 +27,16 @@ are its values).}
 \item{arg}{The argument's name, for the message.}
 
 \item{codelist, env}{The groups' code list, as tfl_code_labels() takes it.}
+
+\item{fill}{\code{TRUE} for a fill scale: a value's \code{fill}, else its \code{colour}.}
+
+\item{rest}{What a group with no value of its own gets where the code list
+gives some group one, in the groups' order (repeated); \code{NULL}: the figure
+style's treatment colours, shapes or line types (else a dot, solid).}
 }
 \value{
-\code{x} with its names made the groups' values.
+\code{x} with its names made the groups' values; with the code list's
+attributes, one value for each group.
 }
 \description{
 A figure's \code{colours}, \code{shapes} and \code{linetypes} give a value for each of the
@@ -41,6 +50,12 @@ stops, naming the groups.  A group with no key has none (the palette's).
 Values with no names at all are let through as they are (they go by the
 order of the groups, as ever); of a partly named \code{x} only the names there
 are translated and checked.
+
+A code list's values may carry \code{colour}, \code{fill}, \code{shape} and \code{linetype}
+(\verb{\{value: Placebo, colour: "#7F7F7F"\}}); a figure's program holds them as
+\verb{cl_<variable>_colour} and so on, which are read here (from \code{env}).  A
+group's value is then taken from \code{x}, else from the code list, else from
+\code{rest}.  With no such line in the program, \code{x} alone says.
 }
 \examples{
 tfl_group_keys(c(`Drug X` = "red"), c("A", "B"), "TRT01A",
