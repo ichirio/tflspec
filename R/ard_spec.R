@@ -1405,6 +1405,9 @@ tfl_ard_code <- function(spec, output_id = NULL, save = TRUE,
                                             levels = lv_full[[output_id]], items = a,
                                             objects = objects)))
   }
+  own_src <- function() {
+    .source_files_code(.fp_path(.split_bar(.study_value(x, "source", NA))), study_dir %||% dir)
+  }
   if (part == "body") {
     # one report's: its ARD into the study's, with its definition's
     # fingerprint
@@ -1414,13 +1417,13 @@ tfl_ard_code <- function(spec, output_id = NULL, save = TRUE,
            args = list(definition = q(.ard_output_hash(x, a$output_id[1L], dir,
                                                          codelists))))
     }
-    body <- .ard_body_lines(x, a, lv, save = sv)
+    body <- .qualify_ns(.ard_body_lines(x, a, lv, save = sv), own_src())
     out <- .drop_attached_ns(body)
     attr(out, "data_names") <- attr(body, "data_names")
     return(out)
   }
   stats_used <- unlist(lapply(a$statistics, .split_bar))
-  body <- .ard_body_lines(x, a, lv)
+  body <- .qualify_ns(.ard_body_lines(x, a, lv), own_src())
   tail <- if (save) {
     ids <- unique(a$output_id)
     hashes <- vapply(ids, function(id) .ard_output_hash(x, id, dir, codelists), "")
@@ -1444,8 +1447,7 @@ tfl_ard_code <- function(spec, output_id = NULL, save = TRUE,
   # (and the study's own function files, `source`: they run in the program
   # and may call a helper the body does not; one that cannot be read leaves
   # the whole helper file in)
-  src <- .source_files_code(.fp_path(.split_bar(.study_value(x, "source", NA))),
-                            study_dir %||% dir)
+  src <- own_src()
   used <- if (!is.null(src)) {
     .fig_helpers_carried(c(.ard_common_lines(stats_used, x), body, tail, src))
   } else {
