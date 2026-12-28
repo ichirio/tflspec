@@ -103,8 +103,7 @@
 .param_text_table <- function(content, plan, run) {
   if (inherits(content, "tfl_r") || !is.list(content) || !length(plan$datasets)) return(content)
   code <- .text_pair()$code
-  fn <- vapply(content, function(it) it$fn %||% "", "")
-  at <- match("plan_labels", fn)
+  at <- .labels_item_at(content)
   own <- if (!is.na(at)) content[[at]]$args[[code]]
   # (one unnamed text is the variable's own heading: keyed by its name)
   if (!is.null(own) && !inherits(own, "tfl_r")) {
