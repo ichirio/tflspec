@@ -261,6 +261,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   tf <- attr(def, "file")
   series <- .tr_series(template, tf, study_dir, who)
   tpl <- .series_resolve(def, series, study, template)
+  .tpl_undefined_stop(def, template, who)
   .tr_no_tokens(tpl, template, who)
   torig <- attr(tpl, "origins")
   # (the report's template: as written, its tags not yet resolved: a value
@@ -276,7 +277,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   dflt_was <- lapply(tpl$params, function(p) p$default)
   if (length(follow)) tpl <- .tpl_follow_rename(tpl, follow)
 
-  given <- .tr_given(report$template, defs$name, template, who)
+  given <- .tr_given(report$template, defs$name, template, who, kind = .tpl_kind_of(def))
   # the set parameter (the one its subjects row's `population: "{...}"`
   # names, a figure's data map's, A2-T): the report's set when it does not
   # give it (.tr_report_set(), .tpl_set_fill()); its data map is no rows
@@ -313,6 +314,10 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   dflt_was <- pp$dflt_was
   given <- pp$given
   sp <- pp$sp
+  # (the derived names' values stand as made, while the rows are filled)
+  was_derived <- .tr_state$derived
+  on.exit(.tr_state$derived <- was_derived, add = TRUE)
+  .tr_state$derived <- names(tpl$derive)
   pe <- .tr_params_env(tpl, report, defs, given, follow, raw_t, torig, dflt_was, template, who,
                        study, chain_def)
   env <- pe$env
@@ -355,7 +360,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   # `!unset` -- is no key.  A figure's data map is one such map, filled
   # whole: its `population: "{population}"` with no set is no set)
   fill_row <- function(r) {
-    r <- .tr_fill(r, env)
+    r <- .tr_fill(r, env, in_rows = TRUE)
     if (is.list(r)) r <- r[!vapply(r, function(v) is.null(v) || inherits(v, "tfl_unset"), NA)]
     .data_row_in(r)
   }
@@ -369,6 +374,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   an_rows <- tpl$analysis %||% list()
   own_an <- if (is.list(report$analysis)) report$analysis[["analyses"]]
   if (length(own_an)) {
+    .tr_own_name_stop(an_rows, own_an, report$id %||% "the report")
     an_rows <- .rows_over(an_rows, own_an, "report",
                           where = paste0(report$id %||% "the report", ": analysis"),
                           needs = c("method", "data", "variables"))$rows
@@ -630,7 +636,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
     }
     # (a header's cells the report gives, col_header: their {name}s of the
     # template's arguments filled, as the written-out default's span: "{by}")
-    for (p in defs$name[defs$type %in% .tr_header_cells_type & defs$name %in% changed]) {
+    for (p in defs$name[.tr_is_header_cells(defs$type) & defs$name %in% changed]) {
       env[p] <- list(.tr_fill(env[[p]], env[setdiff(names(env), p)]))
     }
     .tr_header_cells(env, defs, given, template, who)
@@ -639,7 +645,8 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   labels <- attr(study, "variable_labels")
   attr(env, "removed") <- removed
   attr(env, "codelists") <- .tr_codelists_over(report$codelists, attr(study, "codelists"))
-  env <- .tr_derive(tpl$derive, env, defs$name, template, asked, labels, soft = !strict)
+  env <- .tr_derive(tpl$derive, env, defs$name, template, asked, labels, reach = .tpl_reach_core(list(tpl)),
+                    soft = !strict)
   if (strict) {
     .tr_check(tpl$check, env, defs$name, asked, template, who, labels,
               unset = attr(chain_def, "removed"))
@@ -743,7 +750,8 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
                        codelist = "without", codelabel = c("of", "rows"), header = c("auto", "fit_keys", "fit_must"))
 
 # (`labels`: the study's variable labels, .tr_study()'s, that `label:` reads)
-.tr_derive <- function(derive, env, params, template, origins = character(), labels = NULL, soft = FALSE) {
+.tr_derive <- function(derive, env, params, template, origins = character(), labels = NULL, reach = character(),
+                       soft = FALSE) {
   if (is.null(derive)) return(env)
   where <- sprintf("template %s: derive:", template)
   if (!is.list(derive) || is.null(names(derive)) || !all(nzchar(names(derive)))) {
@@ -756,13 +764,15 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
            call. = FALSE)
     }
     env[nm] <- list(if (soft) {
-      tryCatch(.tr_derive_one(derive[[nm]], env, paste0(where, " ", nm), params, origins, labels),
+      tryCatch(.tr_derive_one(derive[[nm]], env, paste0(where, " ", nm), params, origins, labels,
+                              r = nm %in% reach),
                error = function(e) {
                  bad[[nm]] <<- conditionMessage(e)
                  NULL
                })
     } else {
-      .tr_derive_one(derive[[nm]], env, paste0(where, " ", nm), params, origins, labels)
+      .tr_derive_one(derive[[nm]], env, paste0(where, " ", nm), params, origins, labels,
+                     r = nm %in% reach)
     })
   }
   if (soft) attr(env, "bad") <- bad
@@ -876,7 +886,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   invisible()
 }
 
-.tr_derive_one <- function(d, env, where, params = names(env), origins = character(), labels = NULL) {
+.tr_derive_one <- function(d, env, where, params = names(env), origins = character(), labels = NULL, r = FALSE) {
   ops <- names(.tr_derive_ops)
   op <- if (is.list(d) && !is.null(names(d))) intersect(names(d), ops) else character()
   # (an operation's option named as another operation, pairs' value: the
@@ -896,18 +906,26 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
          if (length(ok)) paste0(" (its options: ", paste(ok, collapse = ", "), ")"), ".", call. = FALSE)
   }
   if (op == "given") return(.tr_derive_given(d$given, params, origins, where))
-  x <- .tr_fill(d[[op]], env)
+  # (a derived name that stands in R: the text of its strings is held by escaping)
+  x <- .tr_fill(d[[op]], env, r = r && !identical(op, "if"))
   n <- length(x)
   switch(op,
     value = x,
-    "if" = .tr_fill(if (.tr_derive_test(x, if (!is.null(d$has)) { d$has <- .tr_fill(d$has, env); d } else d)) d$then else d[["else"]], env),
+    "if" = .tr_fill(if (.tr_derive_test(x, if (!is.null(d$has)) { d$has <- .tr_fill(d$has, env); d } else d)) d$then else d[["else"]], env, r = r),
     last = if (n) x[[n]],
     but_last = if (n > 1L) x[-n],
     first = if (n) x[[1L]],
     rest = if (n > 1L) x[-1L],
-    join = if (n) paste(as.character(unlist(x)), collapse = .tr_option(d$sep, ", ")),
+    join = if (n) {
+      sep <- .tr_option(d$sep, ", ")
+      v <- as.character(unlist(x))
+      # (a separator with a quote in it, '", "', joins the texts of a string list
+      # written inside quotes: what is in each text is held)
+      if (grepl("\"", sep, fixed = TRUE)) v <- .r_text_escape(v, "dq")
+      paste(v, collapse = sep)
+    },
     keys = if (n) stats::setNames(as.list(x), paste0(.tr_option(d$prefix, ""), seq_len(n))),
-    each = if (n) .tr_derive_each(x, d$to, env, where, .tr_each_from(d$from, env, where)),
+    each = if (n) .tr_derive_each(x, d$to, env, where, .tr_each_from(d$from, env, where), r = r),
     pairs = if (n) .tr_derive_pairs(x, d, where),
     tokens = .tr_derive_tokens(x),
     unique = if (n) {
@@ -1079,7 +1097,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
 # in `to`, before an argument's of the same name (a `where` column over the
 # template's `where`); a column the row leaves out is nothing.  "{item}"
 # and "{index}" may not be a name already known.
-.tr_derive_each <- function(x, to, env, where, from = 1L) {
+.tr_derive_each <- function(x, to, env, where, from = 1L, r = FALSE) {
   is_row <- function(e) is.list(e) && !is.null(names(e))
   table_cols <- unique(unlist(lapply(x, function(e) if (is_row(e)) names(e))))
   out <- lapply(seq_along(x), function(i) {
@@ -1094,7 +1112,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
     }
     cols <- union(table_cols, setdiff(.tr_spots(to), names(env)))
     own[setdiff(cols, names(own))] <- list(NULL)
-    .tr_fill(to, c(env[setdiff(names(env), names(own))], own))
+    .tr_fill(to, c(env[setdiff(names(env), names(own))], own), r = r)
   })
   out <- out[!vapply(out, is.null, NA)]
   # (one text each: a vector of them, as a list of names is written)
@@ -1491,16 +1509,21 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
 }
 
 # The type of a header's cells (col_header): the tables sheet's col_header
-# columns, plan_col_header(header = )
-.tr_header_cells_type <- "rows<line, cols, span, text>"
+# columns, plan_col_header(header = ).  A type is one of them by its start (a
+# row of line, cols, span and text, then the keys the template adds: align,
+# bold ...), not by its whole text, which changes with the keys; the keys a
+# cell may have are those the type names (.tr_header_cells_keys()).
+.tr_header_cells_start <- "rows<line, cols, span, text"
+.tr_is_header_cells <- function(type) !is.na(type) & startsWith(as.character(type), .tr_header_cells_start)
+.tr_header_cells_keys <- function(type) trimws(strsplit(sub("^rows<(.*)>$", "\\1", type), ",", fixed = TRUE)[[1L]])
 
 # A header's cells the report gives: each a map of line, cols, span and
 # text, with a line and cols.  The old row form of t_summary's
 # col_header ({row_label: , .values: }, plan_col_header(lines = )) stops,
 # saying how a cell is written (canon 11-28: no alias for the old shape)
 .tr_header_cells <- function(env, defs, given, template, who) {
-  ok <- c("line", "cols", "span", "text")
-  for (p in defs$name[defs$type %in% .tr_header_cells_type & defs$name %in% names(given)]) {
+  for (p in defs$name[.tr_is_header_cells(defs$type) & defs$name %in% names(given)]) {
+    ok <- .tr_header_cells_keys(defs$type[match(p, defs$name)])
     v <- env[[p]]
     if (is.null(v) || is.object(v)) next
     rows <- if (is.list(v) && is.null(names(v))) v else list(v)
@@ -1660,16 +1683,43 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
        call. = FALSE)
 }
 
+# The arguments a template renamed: the old name by the new one (an old form: the
+# report that writes it stops and is told the new name).  `stats` of t_response and
+# t_survival is `rows` (the blocks of rows); another template's `stats` is not this
+# one's, so it counts only where the template has the new name
+.tpl_renamed_args <- c(stats = "rows")
+
+# An argument a kind of template no longer has, with what to do about it
+# (SR1551): by the argument's name, then by the kind of the template.  A
+# listing prints the data's values, so it has no statistics to format.
+.tpl_removed_args <- list(
+  formats = c(listing = "a listing prints no statistics, so it has no formats: remove `formats`")
+)
+
 # The report's arguments: `template:` without `name`, its step sections
 # (data, analysis, content, page) and a flat `args:` read as one map
 # (.tpl_args_placed(), the one rule of where an argument sits)
-.tr_given <- function(t, names_ok, template, who) {
+.tr_given <- function(t, names_ok, template, who, kind = NA_character_) {
   out <- .tpl_args_placed(t, own = names_ok, name = template)$args
   bad <- setdiff(names(out), names_ok)
   .tpl_compare_names_stop(out, bad, names_ok, template, who)
+  gone <- bad[bad %in% names(.tpl_removed_args) & !is.na(kind) &
+                vapply(bad, function(b) kind %in% names(.tpl_removed_args[[b]]), NA)]
+  if (length(gone)) {
+    stop(who, ": ", template, "'s argument `", gone[1L], "` is no longer read: ",
+         .tpl_removed_args[[gone[1L]]][[kind]], ".", call. = FALSE)
+  }
   if (length(bad)) {
     near <- vapply(bad, function(b) .near_name(b, names_ok), "")
     say <- ifelse(is.na(near), "", sprintf(" (did you mean `%s`?)", near))
+    # (an argument that was renamed: the old name is an old form, and the stop names the new one)
+    was <- .tpl_renamed_args[bad]
+    was <- !is.na(was) & unname(.tpl_renamed_args[bad]) %in% names_ok
+    if (any(was)) {
+      b <- bad[was][1L]
+      stop(who, ": ", template, "'s argument `", b, "` is no longer read: write `", .tpl_renamed_args[[b]], "` (the same list).",
+           call. = FALSE)
+    }
     stop(who, ": ", template, " has no argument ", paste0(bad, say, collapse = ", "),
          "; its arguments: ", paste(names_ok, collapse = ", "), ".", call. = FALSE)
   }
@@ -1830,7 +1880,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
     (!length(an) || !is.null(names(an)) && all(names(an) %in% c("per", "ids", "id_prefix")))
   if (per_map) it$analyses <- NULL else an <- NULL
   an <- .tr_fill(an, env, shadow)
-  f <- .tr_fill(it, env, shadow)
+  f <- .tr_fill(it, env, shadow, in_rows = TRUE)
   # (the item's `where:` the template's and the report's both wrote: added
   # with "and", as for a data row, SR1379)
   if ("where" %in% names(f)) f["where"] <- list(.where_join(f[["where"]]))
@@ -1906,6 +1956,11 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   out
 }
 
+# the names the template derives, while it is resolved: their values are made
+# as they are meant to stand (.tr_derive_one()) and are put in as they are
+.tr_state <- new.env()
+.tr_state$derived <- character()
+
 .tr_ref_re <- "\\{([A-Za-z_][A-Za-z0-9_.]*)\\}"
 
 # a value as text, for a "{name}" inside text or R
@@ -1917,8 +1972,69 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   paste(as.character(v), collapse = ", ")
 }
 
+# Where each of the positions `at` of an R text lies: "code", "dq" (inside a
+# "double-quoted" string) or "sq" (inside a 'single-quoted' one).  A comment, a
+# `backtick name` and a raw string r"(...)" count as code: a value put there is
+# not held by quotes.
+.r_text_ctx <- function(s, at) {
+  ch <- strsplit(s, "", fixed = TRUE)[[1L]]
+  n <- length(ch)
+  ctx <- rep("code", n)
+  i <- 1L
+  while (i <= n) {
+    c1 <- ch[i]
+    if (c1 == "#") {
+      while (i <= n && ch[i] != "\n") i <- i + 1L
+      next
+    }
+    if (c1 == "`") {
+      i <- i + 1L
+      while (i <= n && ch[i] != "`") i <- i + 1L
+      i <- i + 1L
+      next
+    }
+    if (c1 %in% c("\"", "'")) {
+      raw <- i > 1L && ch[i - 1L] %in% c("r", "R") && (i == 2L || !grepl("[A-Za-z0-9._]", ch[i - 2L]))
+      if (raw) {
+        j <- i + 1L
+        dash <- 0L
+        while (j <= n && ch[j] == "-") { dash <- dash + 1L; j <- j + 1L }
+        open <- if (j <= n) ch[j] else ""
+        close <- c("(" = ")", "[" = "]", "{" = "}")[open]
+        if (!is.na(close)) {
+          end <- paste0(close, strrep("-", dash), c1)
+          k <- j + 1L
+          while (k <= n && paste(ch[k:min(n, k + nchar(end) - 1L)], collapse = "") != end) k <- k + 1L
+          i <- k + nchar(end)
+          next
+        }
+      }
+      kind <- if (c1 == "\"") "dq" else "sq"
+      j <- i + 1L
+      while (j <= n && ch[j] != c1) {
+        if (ch[j] == "\\") { ctx[j] <- kind; j <- j + 1L }
+        if (j <= n) ctx[j] <- kind
+        j <- j + 1L
+      }
+      i <- j + 1L
+      next
+    }
+    i <- i + 1L
+  }
+  ctx[at]
+}
+
+# A value as the text of a string literal of the R text it is put into: the
+# backslashes and the quote of the string written with a backslash, so that the
+# program holds exactly the text, whatever it has in it.
+.r_text_escape <- function(v, kind) {
+  q <- if (identical(kind, "dq")) "\"" else "'"
+  v <- gsub("\\", "\\\\", v, fixed = TRUE)
+  gsub(q, paste0("\\", q), v, fixed = TRUE)
+}
+
 # the "{name}" spots of a text (not the shadowed ones, not unknown names)
-.tr_text <- function(s, env, shadow = character()) {
+.tr_text <- function(s, env, shadow = character(), r = FALSE) {
   # (a template's step that fills to nothing is left out: the report's step
   # `... |>` that the template's `{name}` follows ends where the report's does)
   tail_re <- paste0("\\s*\\|>[ \\t]*\n# step of [^\n]*\n[ \\t]*", .tr_ref_re, "\\s*$")
@@ -1933,13 +2049,29 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   # (one pass from the left: "{{" and "}}" a brace each, "{name}" its
   # value -- so "{{col{index}}}" is "{col2}")
   m <- gregexpr(paste0("\\{\\{|\\}\\}|", .tr_ref_re), s, perl = TRUE)
+  # (in an R text, a value that lands inside a string is that string's text)
+  ctx <- if (r && m[[1L]][1L] > 0L) .r_text_ctx(s, as.integer(m[[1L]])) else character()
+  k <- 0L
   regmatches(s, m) <- lapply(regmatches(s, m), function(hits) {
     vapply(hits, function(h) {
+      k <<- k + 1L
       if (identical(h, "{{")) return("{")
       if (identical(h, "}}")) return("}")
       nm <- sub(paste0("^", .tr_ref_re, "$"), "\\1", h, perl = TRUE)
       if (!nm %in% names(env) || nm %in% shadow) return(h)
-      .tr_as_text(env[[nm]])
+      v <- .tr_as_text(env[[nm]])
+      if (length(ctx) && ctx[k] != "code" && !nm %in% .tr_state$derived) {
+        # (a value written with a backslash before the quote, as the old fault made one
+        # do by hand: printed as written now; the check says so, a note)
+        if (grepl(if (ctx[k] == "dq") "\\\\\"" else "\\\\'", v)) {
+          signalCondition(structure(class = c("tfl_hand_escape", "condition"), list(
+            message = sprintf(paste0("the argument `%s` is `%s`: a backslash before a quote is printed as written ",
+                                     "(the program holds the text as it is); the backslash is no longer needed"), nm,
+                              .ai_one_line(v)), call = NULL, arg = nm)))
+        }
+        v <- .r_text_escape(v, ctx[k])
+      }
+      v
     }, "", USE.NAMES = FALSE)
   })
   s
@@ -1953,23 +2085,33 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   list(hit = TRUE, value = env[[nm]])
 }
 
-# a value with its "{name}" spots filled in
-.tr_fill <- function(x, env, shadow = character()) {
+# The keys of a card, a data or an analysis row whose text is R
+.tr_r_keys <- c("where", "args", "add", "code", "then", "post", "arrange", "expr")
+
+# The keys of a data or analysis row whose text is R: each column of kind `r` in
+# the table of the fields' kinds (.ard_field_kinds), not a list of names
+.tr_row_r_keys <- function() {
+  k <- .ard_field_kinds[c("analyses", "analysis_data")]
+  unique(unlist(lapply(k, function(x) names(x)[x %in% "r"])))
+}
+
+# a value with its "{name}" spots filled in; `r`: the text is R (a `!r`, the value of an R key)
+.tr_fill <- function(x, env, shadow = character(), r = FALSE, in_rows = FALSE) {
   if (is.null(x) || inherits(x, "tfl_unset")) return(x)
   if (inherits(x, "tfl_r")) {
     # (`!r "{x}"` with x nothing: nothing, as "{x}" is)
     w <- .tr_whole(as.character(unclass(x)), env, shadow)
     if (w$hit && is.null(w$value)) return(NULL)
-    return(tfl_r(.tr_text(as.character(unclass(x)), env, shadow)))
+    return(tfl_r(.tr_text(as.character(unclass(x)), env, shadow, r = TRUE)))
   }
   if (is.character(x) && is.null(attributes(x))) {
     if (length(x) == 1L) {
       w <- .tr_whole(x, env, shadow)
-      return(if (w$hit) w$value else .tr_text(x, env, shadow))
+      return(if (w$hit) w$value else .tr_text(x, env, shadow, r = r))
     }
     parts <- lapply(x, function(e) {
       w <- .tr_whole(e, env, shadow)
-      if (w$hit) w$value else .tr_text(e, env, shadow)
+      if (w$hit) w$value else .tr_text(e, env, shadow, r = r)
     })
     # (a whole value that is a list, listing_col calls, stays a list)
     if (!any(vapply(parts, is.list, NA))) return(unlist(parts))
@@ -1981,7 +2123,10 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   if (!is.null(names(x)) && all(nzchar(names(x)))) {
     out <- x
     for (k in names(x)) {
-      v <- .tr_fill(x[[k]], env, shadow)
+      # (the keys whose text is R, a data or analysis row's `derive` among them; a
+      # template's own `derive` is a text maker, not R)
+      rk <- if (in_rows) r || k %in% c(.tr_r_keys, .tr_row_r_keys()) else if (identical(k, "derive")) FALSE else r || k %in% .tr_r_keys
+      v <- .tr_fill(x[[k]], env, shadow, r = rk, in_rows = k %in% c("data", "analysis"))
       if (is.null(v)) out[[k]] <- NULL else out[[k]] <- v
     }
     if (!length(out) && length(x)) return(NULL)
@@ -2004,7 +2149,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
         next
       }
     }
-    v <- .tr_fill(e, env, shadow)
+    v <- .tr_fill(e, env, shadow, r = r, in_rows = in_rows)
     if (!is.null(v)) out <- c(out, list(v))
   }
   out
@@ -2059,4 +2204,24 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
     if (all(keep)) out[[k]] <- v else if (any(keep)) out[[k]] <- w[keep]
   }
   if (length(out)) out
+}
+
+# A report's analysis row of a template item's id says the item's object name
+# (`name:`): the template names its objects, a report does not change them
+# (SR1538).  A row of an id the template has not is the report's own item and
+# keeps any name; so does a `name:` the template's item has itself.
+.tr_own_name_stop <- function(tpl_rows, own_rows, who) {
+  id_of <- function(e) if (is.list(e) && !is.object(e)) as.character(unlist(e[["id"]]) %||% NA_character_)[1L] else NA_character_
+  tpl_ids <- vapply(tpl_rows, id_of, "")
+  for (r in own_rows) {
+    id <- id_of(r)
+    if (is.na(id) || !id %in% tpl_ids || !is.list(r) || is.null(r[["name"]]) || .tpl_is_unset(r[["name"]])) next
+    mine <- paste(as.character(unlist(r[["name"]])), collapse = ", ")
+    theirs <- tpl_rows[[match(id, tpl_ids)]][["name"]]
+    if (identical(mine, paste(as.character(unlist(theirs)), collapse = ", "))) next
+    stop(sprintf(paste0("%s: analysis %s is the template's: its name is the template's ",
+                        "(remove `name: %s`, or give your own card another id)."), who, id, mine),
+         call. = FALSE)
+  }
+  invisible()
 }

@@ -81,10 +81,14 @@
 
 # The functions of a series (its tfl_series_read()'s `functions`): its
 # entries keyed `package::function`, with attribute "undefined", the
-# functions it has with no `@section tflspec:`.  From R/ when it is there,
+# functions it has with no `@section tflspec:` (and the names of its wrong
+# files), and attribute "wrong", a wrong file's words by its name (a file
+# that does not read as R, holds more than one function, is not named after
+# its function, or has a tflspec section the reader stops on: the other
+# files' functions stay known, #1618).  From R/ when it is there,
 # else from the installed package; none when the series names no package.
 .series_fns_read <- function(path, pkg, series, fn = "tfl_series_read()") {
-  none <- structure(list(), names = character(), undefined = character())
+  none <- structure(list(), names = character(), undefined = character(), wrong = character())
   if (is.null(pkg)) return(none)
   files <- .series_fns_files(.series_fns_dir(path))
   key <- paste(c(path, pkg, files, .file_md5(files)), collapse = "|")
@@ -105,15 +109,22 @@
 .series_fns_from_files <- function(files, pkg, series, fn) {
   ents <- list()
   undefined <- character()
+  wrong <- character()
   for (f in files) {
-    one <- .series_fn_file(f, pkg, series, fn)
-    if (is.null(one$entry)) {
+    one <- tryCatch(.series_fn_file(f, pkg, series, fn), error = function(e) e)
+    if (inherits(one, "error")) {
+      # (a wrong file: its words beside, its name known as `undefined`'s are;
+      # the other files' functions stay, #1618)
+      nm <- sub("[.][Rr]$", "", basename(f))
+      wrong[[nm]] <- conditionMessage(one)
+      undefined <- c(undefined, nm)
+    } else if (is.null(one$entry)) {
       undefined <- c(undefined, one$name)
     } else {
       ents[[paste0(pkg, "::", one$name)]] <- one$entry
     }
   }
-  structure(ents, undefined = undefined)
+  structure(ents, undefined = undefined, wrong = wrong)
 }
 
 # One R file: its one `name <- function(...)` (parsed, never run), its
@@ -381,6 +392,33 @@
   fns[!vapply(fns, is.null, NA)]
 }
 
+# The error rows of tfl_check_spec() for the study's series copies' R/ files:
+# one for each wrong file, whether or not a report uses it; and one for a
+# series copy that does not read at all (its series.yml), which the report
+# checks pass over as "no functions"
+.series_fn_check_rows <- function(study_dir) {
+  rows <- .check_rows()
+  root <- if (is.character(study_dir) && length(study_dir) == 1L && !is.na(study_dir)) .study_series_root(study_dir)
+  if (is.null(root) || !dir.exists(root)) return(rows)
+  for (f in sort(list.files(root, "^series[.]yml$", recursive = TRUE, full.names = TRUE))) {
+    nm <- basename(dirname(f))
+    s <- tryCatch(tfl_series_read(nm, dir = root), error = function(e) e)
+    if (inherits(s, "error")) {
+      rows <- rbind(rows, .check_rows(output_id = NA_character_, part = "file",
+                                      item = paste0("series/", nm, "/series.yml"), level = "error",
+                                      message = .ai_one_line(conditionMessage(s))))
+      next
+    }
+    w <- attr(s$functions, "wrong")
+    for (k in names(w)) {
+      rows <- rbind(rows, .check_rows(output_id = NA_character_, part = "file",
+                                      item = sprintf("series/%s/R/%s.R", nm, k), level = "error",
+                                      message = .ai_one_line(w[[k]])))
+    }
+  }
+  rows
+}
+
 # ---- names --------------------------------------------------------------------
 
 # A series function named as one of tflspec's dictionary or exports stops
@@ -534,6 +572,9 @@ tfl_with_series_fns <- function(output, code, study = NULL) {
   hit <- if (grepl("::", fn, fixed = TRUE)) fns[[fn]] else {
     k <- names(fns)[sub("^.*::", "", names(fns)) == nm]
     if (length(k)) fns[[k[[1L]]]]
+  }
+  if (is.null(hit) && nm %in% names(attr(fns, "wrong"))) {
+    stop(attr(fns, "wrong")[[nm]], call. = FALSE)
   }
   if (is.null(hit) && nm %in% attr(fns, "undefined")) {
     stop("`", nm, "()` has no function definition (no `@section tflspec:` in its roxygen ",

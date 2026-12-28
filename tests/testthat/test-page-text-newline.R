@@ -39,3 +39,33 @@ test_that("a written \\n in a title, footnote, header and footer is a line break
   expect_match(code, "Title A\\nTitle B", fixed = TRUE)
   expect_false(grepl("Title A\\\\nTitle B", code, fixed = TRUE))
 })
+
+test_that("a real line break in a title (double quotes) is both lines in the RTF, and the report's program parses with a # a line", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  skip_if_not_installed("cards")
+  skip_if_not_installed("rtfreporter")
+  d <- withr::local_tempdir()
+  dir.create(file.path(d, "adam"))
+  adsl <- data.frame(STUDYID = "FIC-1", USUBJID = paste0("S", 1:6),
+                     TRT01A = rep(c("Arm A", "Arm B"), each = 3L), SAFFL = "Y",
+                     AGE = c(30, 41, 52, 35, 47, 60), stringsAsFactors = FALSE)
+  haven::write_xpt(adsl, file.path(d, "adam", "adsl.xpt"))
+  invisible(utils::capture.output(.test_study_init(d, adam = "adam", study_id = "FIC-1")))
+  copy_series_templates(d, series = "tflspec_v1")
+  f <- file.path(d, "spec", "outputs", "T-1.yml")
+  writeLines(c("id: T-1", "kind: table", "label: \"Summary\\nsecond line of the label\"",
+               "codelists:", "  TRT01A:", "    - value: Arm A", "    - value: Arm B",
+               "template:", "  name: tflspec_v1/t_summary", "  population: SAF",
+               "  by: [TRT01A]", "  continuous: [AGE]",
+               "page:",
+               "  titles:", "    '1': {center: \"Demographics\\nSafety set\"}"), f)
+  st <- tfl_read_study_spec(d)
+  tfl_write_output(tfl_template_to_spec(tfl_read_output(f), st), f)
+  rtf <- paste(readLines(tfl_run_output("T-1", dir = d), warn = FALSE), collapse = "\n")
+  expect_true(grepl("Demographics\\line Safety set", rtf, fixed = TRUE))
+  st <- tfl_read_study_spec(d)
+  o <- tfl_resolve_output(tfl_read_output(f), st)
+  code <- tfl_report_code(o, study = st)
+  expect_no_error(parse(text = code, keep.source = FALSE))
+})

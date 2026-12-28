@@ -81,7 +81,7 @@ test_that("SR0725 style_figure holds the figure look's values: settings, colours
   expect_identical(v[["all:width"]], "7.3")
   expect_identical(v[["all:height"]], "4.2")
   expect_identical(v[["all:dpi"]], "300")
-  tr <- vapply(Filter(function(r) identical(r$palette, "treatment"), fs$colors), function(r) r$colour, "")
+  tr <- vapply(Filter(function(r) identical(r$palette, "treatment"), fs$colours), function(r) r$colour, "")
   expect_identical(tr, c("#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00", "#56B4E9"))
   expect_identical(fs$markers[[1L]]$marker, "Death")
   expect_identical(fs$markers[[1L]]$shape, "25")

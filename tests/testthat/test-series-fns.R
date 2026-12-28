@@ -75,6 +75,9 @@ test_that("the file is parsed, never run", {
   expect_identical(e$formals, "n")
 })
 
+# a wrong file's words, by its name (#1618: its stop does not end the read)
+fns_wrong <- function(d, nm = "demo_curves") attr(tfl_series_read("demo_v1", dir = d)$functions, "wrong")[[nm]]
+
 test_that("each read stop names what to write", {
   d <- fns_series_dir()
   # R/ with no package:
@@ -88,12 +91,12 @@ test_that("each read stop names what to write", {
   d <- fns_series_dir()
   fns_write(d, "demo_v1/R/demo_curves.R", c("demo_curves <- function(data) data",
                                             "other <- function(data) data"))
-  expect_error(tfl_series_read("demo_v1", dir = d), "defines 2 functions")
+  expect_match(fns_wrong(d), "defines 2 functions")
   fns_write(d, "demo_v1/R/demo_curves.R", c("library(ggplot2)", "demo_curves <- function(data) data"))
-  expect_error(tfl_series_read("demo_v1", dir = d), "other code at its top level")
+  expect_match(fns_wrong(d), "other code at its top level")
   # a file named otherwise than its function
   fns_write(d, "demo_v1/R/demo_curves.R", "curves <- function(data) data")
-  expect_error(tfl_series_read("demo_v1", dir = d), "named after its function")
+  expect_match(fns_wrong(d), "named after its function")
   # a name of tflspec's dictionary or exports
   d <- fns_series_dir()
   fns_write(d, "demo_v1/R/plan_cells.R", "plan_cells <- function(x) x")
@@ -103,11 +106,11 @@ test_that("each read stop names what to write", {
   fns_write(d, "demo_v1/R/demo_curves.R",
             c("#' @section tflspec:", "#' ```yaml", "#' args:", "#'   strat: {type: column}", "#' ```",
               "demo_curves <- function(data, strata) data"))
-  expect_error(tfl_series_read("demo_v1", dir = d), "`strat` is not an argument of demo_curves\\(\\)")
+  expect_match(fns_wrong(d), "`strat` is not an argument of demo_curves\\(\\)")
   fns_write(d, "demo_v1/R/demo_curves.R",
             c("#' @section tflspec:", "#' ```yaml", "#' lable: x", "#' ```",
               "demo_curves <- function(data, strata) data"))
-  expect_error(tfl_series_read("demo_v1", dir = d), "a key a function's entry does not take: `lable`")
+  expect_match(fns_wrong(d), "a key a function's entry does not take: `lable`")
 })
 
 test_that("a template's analysis row that writes a key tflspec reads, a formal of its series method, stops in the ARD code; args: gives it (#1103)", {
@@ -309,4 +312,49 @@ test_that("a series' R file with a `pkg::fn()` call at top level stops with the 
   # (`=` is a definition too)
   writeLines("km_curves = function(x) x", f)
   expect_identical(tflspec:::.series_fn_file(f, "demoseries", "demo_v1", "tfl_x()")$name, "km_curves")
+})
+
+# a series copy with three files, the second with two functions (#1618)
+fns_three <- function(d) {
+  desc <- function(nm) c("#' @section tflspec:", "#' ```yaml", "#' label: {en: Fictional}", "#' ```",
+                         sprintf("%s <- function(data) data", nm))
+  fns_write(d, "demo_v1/R/alpha_fn.R", desc("alpha_fn"))
+  fns_write(d, "demo_v1/R/beta_fn.R", c(desc("beta_fn"), "beta_two <- function(x) x"))
+  fns_write(d, "demo_v1/R/gamma_fn.R", desc("gamma_fn"))
+}
+
+test_that("SR1555 #1618 a wrong file does not end the read: the other files' functions stay known, its words come when asked", {
+  d <- fns_series_dir()
+  fns_three(d)
+  fns <- tfl_series_read("demo_v1", dir = d)$functions
+  expect_true(all(c("demoseries::alpha_fn", "demoseries::gamma_fn", "demoseries::demo_curves") %in% names(fns)))
+  expect_false("demoseries::beta_fn" %in% names(fns))
+  expect_identical(names(attr(fns, "wrong")), "beta_fn")
+  expect_match(attr(fns, "wrong")[["beta_fn"]], "defines 2 functions")
+  expect_true("beta_fn" %in% attr(fns, "undefined"))
+  # (the right ones work as cards; the wrong one stops with its own words)
+  expect_error(tflspec:::.with_series_fns_value(fns, tflspec:::.series_fn_entry_in_context("beta_fn")),
+               "defines 2 functions")
+  expect_false(is.null(tflspec:::.with_series_fns_value(fns, tflspec:::.series_fn_entry_in_context("gamma_fn"))))
+  # (a file that does not read as R; a name that is not the file's)
+  fns_write(d, "demo_v1/R/gamma_fn.R", "gamma_fn <- function(")
+  fns_write(d, "demo_v1/R/alpha_fn.R", "other <- function(x) x")
+  fns <- tfl_series_read("demo_v1", dir = d)$functions
+  expect_setequal(names(attr(fns, "wrong")), c("alpha_fn", "beta_fn", "gamma_fn"))
+  expect_match(attr(fns, "wrong")[["gamma_fn"]], "does not read as R")
+  expect_match(attr(fns, "wrong")[["alpha_fn"]], "named after its function")
+})
+
+test_that("SR1555 #1618 tfl_check_spec() gives one error row a wrong file, also when no report uses it", {
+  d <- fns_study()
+  fns_three(file.path(d, "spec", "series"))
+  r <- tfl_check_spec(d, adam = FALSE)
+  k <- r[grepl("^series/demo_v1/R/", r$item), , drop = FALSE]
+  expect_identical(k$item, "series/demo_v1/R/beta_fn.R")
+  expect_identical(k$level, "error")
+  expect_identical(k$part, "file")
+  expect_match(k$message, "defines 2 functions")
+  # (a right series: no such row)
+  d2 <- fns_study()
+  expect_false(any(grepl("^series/demo_v1/R/", tfl_check_spec(d2, adam = FALSE)$item)))
 })

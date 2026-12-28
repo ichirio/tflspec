@@ -88,8 +88,8 @@ ep_with <- list(
   # (the response table's comparison: with its control group; the test with its p-value)
   t_response.compare = list(list("analysis", "ref_group", "Control")),
   t_response.risk_diff_method = list(list("analysis", "ref_group", "Control")),
-  t_response.test = list(list("analysis", "ref_group", "Control"), list("content", "stats", c("rate", "pvalue"))),
-  t_response.strata = list(list("analysis", "ref_group", "Control"), list("content", "stats", c("rate", "pvalue")),
+  t_response.test = list(list("analysis", "ref_group", "Control"), list("content", "rows", c("rate", "pvalue"))),
+  t_response.strata = list(list("analysis", "ref_group", "Control"), list("content", "rows", c("rate", "pvalue")),
                            list("analysis", "test", "cmh")),
   # (the comparisons' params: with a control group)
   t_survival.compare = list(list("analysis", "ref_group", "Control")),
@@ -100,7 +100,6 @@ ep_with <- list(
 # A param whose value changes nothing in the code, and why (one a line;
 # `template.param`, or `template.param=value` for one value).
 ep_allow <- c(
-  l_records.formats = "a listing counts nothing: formats is kept as every template has it",
   "f_box.x_angle=\"0\"" = "the default, level",
   "f_trend.x_angle=\"0\"" = "the default, level",
   t_hierarchy.risk_diff_method = "newcombe is the one method: its only value is the default",
@@ -119,12 +118,18 @@ ep_stops <- c(
   "t_ae_sev_soc_pt.event_count=TRUE" = "event_count and worst_var are two layouts of the columns; give one of them"
 )
 
-# (t_lab_shift changes only t_shift's defaults: its params go with t_shift's partners, allowances and stops)
-for (ep_nm in c("ep_with", "ep_allow", "ep_stops")) {
-  ep_obj <- get(ep_nm)
-  ep_hit <- ep_obj[startsWith(names(ep_obj), "t_shift.")]
-  names(ep_hit) <- sub("^t_shift[.]", "t_lab_shift.", names(ep_hit))
-  assign(ep_nm, c(ep_obj, ep_hit))
+# (the third tier and t_lab_shift change only a layout's defaults: its params go with the layout's partners, allowances and stops)
+ep_kids <- c(t_ae_overview = "t_event", t_ae_soc_pt = "t_hierarchy", t_ae_ser_soc_pt = "t_hierarchy",
+              t_lab_by_visit = "t_by_visit", t_ae_related_soc_pt = "t_hierarchy", t_ae_disc_soc_pt = "t_hierarchy",
+              t_vs_by_visit = "t_by_visit", t_lab_shift = "t_shift")
+for (ep_kid in names(ep_kids)) {
+  ep_child <- ep_kids[[ep_kid]]
+  for (ep_nm in c("ep_with", "ep_allow", "ep_stops")) {
+    ep_obj <- get(ep_nm)
+    ep_hit <- ep_obj[startsWith(names(ep_obj), paste0(ep_child, "."))]
+    names(ep_hit) <- sub(paste0("^", ep_child, "[.]"), paste0(ep_kid, "."), names(ep_hit))
+    assign(ep_nm, c(ep_obj, ep_hit))
+  }
 }
 
 # Cases a GitHub issue holds (each skipped with its number), by

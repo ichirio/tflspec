@@ -707,7 +707,7 @@ tfl_fig_parts <- function() .fig_cached("parts", .fig_parts_build)
       filter = {
         lab <- v("label")
         if (is.null(v("warn"))) {
-          add(paste0(if (!is.null(lab)) paste0("# ", lab, "\n  "), sprintf("filter(%s)", v("expr"))))
+          add(paste0(if (!is.null(lab)) paste0(paste(.as_comment(lab), collapse = "\n  "), "\n  "), sprintf("filter(%s)", v("expr"))))
         } else {
           # the rows it leaves out counted, and said: code of its own
           src <- block_src()
@@ -748,7 +748,7 @@ tfl_fig_parts <- function() .fig_cached("parts", .fig_parts_build)
         txt <- paste(as.character(s$code), collapse = "\n")
         keep <- if (!is.na(o)) o else .code_one_target(txt)
         made <- setdiff(.code_assigns(txt), keep)
-        out <- c(out, if (!is.null(s$label)) paste("#", s$label), .code_piece(txt, keep, "name"), "")
+        out <- c(out, if (!is.null(s$label)) .as_comment(s$label), .code_piece(txt, keep, "name"), "")
         if (length(made) && !anyNA(made)) {
           lost[[length(lost) + 1L]] <- list(names = made, at = length(out), part = sprintf("data[%d] code", i))
         }
@@ -790,7 +790,7 @@ tfl_fig_parts <- function() .fig_cached("parts", .fig_parts_build)
   msg <- c(rbind(q(parts), sprintf("n_before - nrow(%s)", dst)))
   msg <- msg[-length(msg)]
   msg <- paste(msg[msg != "\"\""], collapse = ", ")
-  c(if (!is.null(label)) paste("#", label),
+  c(if (!is.null(label)) .as_comment(label),
     sprintf("n_before <- nrow(%s)", src),
     sprintf("%s <- %s |>", dst, src),
     sprintf("  filter(%s)", expr),
@@ -839,11 +839,14 @@ tfl_fig_parts <- function() .fig_cached("parts", .fig_parts_build)
     ad <- .adata_of(.adata_sheet(x), output_id)
     na <- function(v) if (is.null(v)) rep(TRUE, nrow(ad)) else is.na(v)
     made_ids <- sub(" <- .*$", "", grep("^[A-Za-z.][A-Za-z0-9._]* <- ", unlist(made), value = TRUE))
-    same <- ad$data_id[ad$data_id %in% made_ids & toupper(ad$from) %in% toupper(ds) &
-                         ad$population_id %in% pop & na(ad$subjects_in) & na(ad$where) &
-                         na(ad$code) & na(ad$join) & na(ad$levels)]
+    of_set <- ad$data_id %in% made_ids & toupper(ad$from) %in% toupper(ds) &
+      ad$population_id %in% pop & na(ad$subjects_in) & na(ad$code)
+    same <- ad$data_id[of_set & na(ad$where) & na(ad$join) & na(ad$levels)]
+    # (one subjects row with more to it, `where: AGE >= 65`: the report's
+    # subjects are those it keeps of the set)
+    own <- ad$data_id[of_set]
     plain <- is.na(pops$where[k]) && is.na(pops$derive[k] %||% NA)
-    obj <- if (length(same)) same[1L] else if (plain) .r_name(ds) else NA_character_
+    obj <- if (length(same)) same[1L] else if (length(own) == 1L) own else if (plain) .r_name(ds) else NA_character_
   }
   if (is.na(obj)) {
     .fig_subjects_stop(sprintf(paste0("%s: the subjects of analysis set %s are not made by its ARD ",

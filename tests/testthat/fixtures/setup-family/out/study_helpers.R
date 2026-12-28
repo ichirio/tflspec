@@ -228,6 +228,28 @@ one_record_each <- function(data, param_var = "PARAMCD", key = "USUBJID") {
                as.character(pairs[[key]][1L]), as.character(pairs[[param_var]][1L])), call. = FALSE)
 }
 
+# One record with a value for each row and column of a listing: the data as it is, or an
+# error that says how many subjects have more, in which columns, and what to write (the
+# listing shows an equal value once, its summary would count each record).  `row`: the
+# variables of the row's text, `by`: the page's.  No subject is named.
+#   rec |> one_value_each("AVAL", "PARAMCD", by = c("PARCAT1", "TRT01A"))
+one_value_each <- function(data, value, across, by = NULL, row = NULL, id = "USUBJID") {
+  d <- as.data.frame(data)[c(value, intersect(unique(c(id, row, by, across)), names(data)))]
+  d <- d[!is.na(d[[value]]), , drop = FALSE]
+  more <- duplicated(d[-1L])
+  if (!any(more)) return(data)
+  who <- tapply(as.character(d[[id]])[more], as.character(d[[across]])[more], function(x) length(unique(x)))
+  who <- sort(who, decreasing = TRUE)
+  subjects <- function(n) paste(n, if (n == 1L) "subject" else "subjects")
+  n <- length(unique(d[[id]][more]))
+  stop(sprintf(paste0("%s %s more than one record with a value in one column of %s (%s%s).  The listing shows an equal value ",
+                      "once and its summary would count each record: give a condition in `where` that picks one, for example ",
+                      "ANL01FL == \"Y\"."),
+               subjects(n), if (n == 1L) "has" else "have", across,
+               paste0(names(who)[seq_len(min(3L, length(who)))], ": ", vapply(who[seq_len(min(3L, length(who)))], subjects, ""), collapse = ", "),
+               if (length(who) > 3L) sprintf(", and %d more columns", length(who) - 3L) else ""), call. = FALSE)
+}
+
 # The reference range categories of a shift table: Low, Normal and High, in
 # this order, also with nobody in them.  A column with the study's or the
 # report's code list (set_levels()) has that list alone, its codes in its
@@ -542,6 +564,8 @@ tfl_check_groups <- function(data, by, min = 2, why = NULL) {
   if (!is.character(by) || length(by) != 1L || !by %in% names(data)) {
     stop("tfl_check_groups(): `by` is the name of a column of `data`.", call. = FALSE)
   }
+  # (no record: the data row's empty-data stop says it, or the table its sentence)
+  if (!nrow(data)) return(data)
   g <- unique(as.character(data[[by]]))
   g <- g[!is.na(g)]
   if (length(g) < min) {
@@ -563,7 +587,7 @@ tfl_check_ref <- function(data, by, ref, arg = "ref", what = "reference group", 
   if (!is.character(by) || length(by) != 1L || !by %in% names(data)) {
     stop("tfl_check_ref(): `by` is the name of a column of `data`.", call. = FALSE)
   }
-  # (no record: the data row's empty-data stop says it)
+  # (no record: the data row's empty-data stop says it, or the table its sentence)
   if (!nrow(data)) return(data)
   g <- unique(as.character(data[[by]]))
   g <- g[!is.na(g)]
@@ -779,6 +803,11 @@ ard_adjusted_means <- function(data, formula, ref_group, compare = NULL, by = NU
   if (!df %in% dfs) stop_("`df` is %s for %s, not \"%s\".", paste0("\"", dfs, "\"", collapse = ", "), model, df)
   if (mixed && is.null(visit)) stop_("an MMRM needs `visit`, the variable of a subject's repeated records (visit = \"AVISIT\").")
   if (!mixed && !is.null(covariance)) stop_("`covariance` is of an MMRM: write model = \"mmrm\", or leave it out.")
+  # (its word goes into the formula: one of mmrm's structures, no other text)
+  covs <- c("us", "toeph", "toep", "ar1h", "ar1", "adh", "ad", "csh", "cs", "sp_exp", "sp_gau")
+  if (length(covariance) && !(length(covariance) == 1L && covariance %in% covs)) {
+    stop_("`covariance` is one of %s, not %s.", paste0("\"", covs, "\"", collapse = ", "), paste0("\"", covariance, "\"", collapse = ", "))
+  }
   if (!mixed && !is.null(visit)) {
     stop_(paste0("the records of a subject at several visits are not independent, so `visit` needs model = \"mmrm\"; for an ",
                  "ANCOVA at each visit, give each its own data row or item, without `visit`."))
@@ -1097,10 +1126,11 @@ tag_ard <- function(ard, report_id, analysis_id, population = NA_character_,
   if (inherits(ard, "card")) {
     twice <- attr(ard, "tfl_twice", exact = TRUE)
     if (identical(analysis_id, "BIGN") && length(twice) && any(ard$stat_name %in% "n")) {
-      # (only for data with a subject in several groups: the statistic N_twice, how many)
+      # (only for data with a subject in several groups: the statistic N_twice, how many, and
+      # no subject's ID: the ARD is kept in a file)
       add <- ard[which(ard$stat_name %in% "n")[1L], , drop = FALSE]
       add$stat_name <- "N_twice"
-      add$stat_label <- twice[1L]
+      add$stat_label <- "Subjects in several groups"
       add$stat <- list(length(twice))
       ard <- structure(dplyr::bind_rows(ard, add), class = class(ard))
     }
@@ -1108,6 +1138,7 @@ tag_ard <- function(ard, report_id, analysis_id, population = NA_character_,
     return(dplyr::mutate(ard, output_id = report_id, analysis_id = analysis_id,
                          population_id = population, .before = 1L))
   }
+  attr(ard, "tfl_twice") <- NULL
   ard <- as.data.frame(ard)
   cbind(output_id = report_id, analysis_id = analysis_id,
         population_id = population, ard, stringsAsFactors = FALSE)
@@ -1479,6 +1510,19 @@ ard_regression_checked <- function(data, formula, ..., .row = NULL, .all = data,
   })
   est <- c("estimate", "std.error", "statistic", "p.value", "conf.low", "conf.high")
   lev <- vapply(out$variable_level, function(x) if (length(x)) as.character(x[[1L]]) else NA_character_, "")
+  # (no event in any arm: cardx leaves out the rows of the estimate, which are there, missing)
+  if (surv && !any(ev == 1L)) {
+    key <- paste(out$variable, lev, sep = "\r")
+    one <- out[out$stat_name %in% "n_event" & !key %in% key[out$stat_name %in% "estimate"], , drop = FALSE]
+    more <- lapply(c("estimate", "conf.low", "conf.high"), function(s) {
+      one$stat_name <- rep(s, nrow(one))
+      one$stat_label <- rep(s, nrow(one))
+      one$stat <- rep(list(NA_real_), nrow(one))
+      one
+    })
+    out <- structure(do.call(rbind, c(list(out), more)), class = class(out))
+    lev <- vapply(out$variable_level, function(x) if (length(x)) as.character(x[[1L]]) else NA_character_, "")
+  }
   for (t in setdiff(names(info), names(info)[few])) {
     i <- info[[t]]
     blank <- if (t %in% bad) rep(TRUE, length(lev)) else lev %in% i$none
@@ -1530,6 +1574,7 @@ apart_subjects <- function(data, formula, what, dots = character(), ref = NULL) 
 # `ref_level`.  No adjustment for the several tests.
 #   data |> ard_survdiff_pairs(formula = Surv(AVAL, CNSR == 0) ~ TRT01P, .pairs = "Placebo")
 ard_survdiff_pairs <- function(data, formula, ..., .pairs = NULL) {
+  if (!nrow(data)) return(.ard_no_rows())
   apart_subjects(data, formula, "The log-rank test", names(substitute(list(...))), .pairs)
   fit <- function(d) cardx::ard_survival_survdiff(d, formula = formula, ...)
   if (!length(.pairs)) return(fit(data))
@@ -1586,6 +1631,8 @@ in_group_column <- function(ard, by, ref_group, name) {
 #   resp_sub |> ard_by_pair("TRT01P", "Placebo", fn = \(d)
 #     cardx::ard_stats_fisher_test(d, by = TRT01P, variables = tfl_resp))
 ard_by_pair <- function(data, by, ref_group, compare = NULL, fn) {
+  # (no subject at all: the table prints its sentence)
+  if (!nrow(data)) return(.ard_no_rows())
   g <- as.character(data[[by]])
   have <- if (is.factor(data[[by]])) intersect(levels(data[[by]]), g) else sort(unique(g[!is.na(g)]))
   if (!ref_group %in% have) {
@@ -1628,12 +1675,50 @@ tfl_check_one_record <- function(data, what = "the parameter", id = "USUBJID") {
 # The data as they are when every one of `values` is a value of the variable `var` (a
 # level of its code list, or in the data), else a stop that names the ones there are: a
 # typing mistake (`responders: [CR, Pr]`) would count nobody without a word.  `arg`: the
-# report's argument the values come from.
-#   resp_sub |> tfl_check_values("AVALC", c("CR", "PR"), arg = "responders")
-tfl_check_values <- function(data, var, values, arg = "values") {
+# report's argument the values come from.  `zero`: a known scale, the codes named by their
+# long names; one of them that nobody has counts 0, no stop, when the data have another of
+# the scale (in a small study nobody may have a CR).  Two things are not left unsaid then:
+# the data have a category of the scale spelled another way (Pr, " PR", Partial Response):
+# a stop that names both; the data have other values of no category (cPR, NON-CR/NON-PD): a
+# message that they are not counted.
+#   resp_sub |> tfl_check_values("AVALC", c("CR", "PR"), arg = "responders",
+#                                zero = c(CR = "Complete Response", PR = "Partial Response",
+#                                         SD = "Stable Disease", PD = "Progressive Disease",
+#                                         NE = "Not Evaluable"))
+tfl_check_values <- function(data, var, values, arg = "values", zero = character()) {
   x <- data[[var]]
   known <- if (is.factor(x)) levels(x) else sort(unique(x[!is.na(x) & nzchar(x)]))
+  # (no value at all: no record, the table prints its sentence)
+  if (!length(known) && all(is.na(x) | !nzchar(as.character(x)))) return(data)
   bad <- setdiff(values, known)
+  scale <- if (is.null(names(zero))) as.character(zero) else names(zero)
+  words <- if (is.null(names(zero))) character() else unname(zero)
+  seen <- as.character(x)
+  nobody <- intersect(bad, scale)
+  if (any(scale %in% seen)) bad <- setdiff(bad, scale)
+  if (length(nobody)) {
+    # a value of the data that is a category of the scale spelled another way: equal but for
+    # capitals and blanks, or the category's long name
+    key <- function(z) toupper(gsub("[[:space:]]+", "", z))
+    other <- setdiff(as.character(known), scale)
+    code <- vapply(other, function(v) {
+      hit <- scale[key(scale) == key(v) | key(words) == key(v)]
+      if (length(hit)) hit[1L] else NA_character_
+    }, "")
+    if (any(!is.na(code))) {
+      alike <- other[!is.na(code)]
+      stop(sprintf(paste0("`%s`: %s is not a value of %s, but the data have %s: a category spelled another way. ",
+                          "Mend the data to the one spelling (%s), or write the value as the data have it in `%s`. ",
+                          "Its values are %s."),
+                   arg, paste(nobody, collapse = ", "), var, paste0("\"", alike, "\" (", code[!is.na(code)], ")", collapse = ", "),
+                   paste(scale, collapse = ", "), arg, paste0("\"", known, "\"", collapse = ", ")), call. = FALSE)
+    }
+    rest <- other[is.na(code)]
+    if (length(rest) && !length(bad)) {
+      message(sprintf("`%s`: %s has no record in %s and counts 0; the values %s are no category of %s and are not counted as responders. If they are, write them in `%s`.",
+                      arg, paste(nobody, collapse = ", "), var, paste(rest, collapse = ", "), paste(scale, collapse = ", "), arg))
+    }
+  }
   if (length(bad)) {
     stop(sprintf(paste0("`%s`: %s is not a value of %s; its values are %s. A value no subject has is named ",
                         "in the report's code list (codelists: %s)."),
@@ -1975,9 +2060,14 @@ relevel_ard <- function(ard, ...) {
 # count is 0 with its N and a summary's N 0, its other statistics missing
 # (NA, not NaN); a variable whose values only the records give (text, a
 # factor with no level) has no row; a `by` like that, no row at all.
+# cardx::ard_survival_survfit (Kaplan-Meier, its groups in `variables`) the
+# same way: its ARD, and none when survival has no record to fit.
 #   adlb_sub |> ard_or_none(cards::ard_tabulate, by = TRT01A, variables = BNRIND)
 ard_or_none <- function(data, fn, by = NULL, variables = NULL, ...) {
   pick <- function(q) names(tidyselect::eval_select(q, data))
+  # (cardx's survfit: its data are `x`, it has no `by`)
+  fit <- "x" %in% names(formals(fn))[1L]
+  if (fit) return(if (nrow(data)) rlang::inject(fn(data, variables = {{ variables }}, ...)) else .ard_no_rows())
   if (nrow(data)) {
     ard <- rlang::inject(fn(data, by = {{ by }}, variables = {{ variables }}, ...))
     # (the subjects that stand under several values of the variable: tag_ard() keeps
@@ -1996,19 +2086,7 @@ ard_or_none <- function(data, fn, by = NULL, variables = NULL, ...) {
   vars <- vars[vapply(vars, function(v) known(v) || (is.numeric(data[[v]]) &&
                                                       !is.factor(data[[v]])), NA)]
   if (!all(vapply(by, known, NA)) || !length(vars)) {
-    # (an ARD of no row with a card's columns and its groups', which the
-    # steps after it read)
-    e <- cards::ard_tabulate(data.frame(.x = factor("a")), variables = ".x")[0L, ]
-    g <- list()
-    for (i in seq_along(by)) {
-      g[[paste0("group", i)]] <- character()
-      g[[paste0("group", i, "_level")]] <- list()
-    }
-    if (length(g)) {
-      e <- dplyr::bind_cols(dplyr::as_tibble(g), e)
-      class(e) <- c("card", setdiff(class(e), "card"))
-    }
-    return(e)
+    return(.ard_no_rows(length(by)))
   }
   ard <- if (length(by)) fn(data, by = dplyr::all_of(by), variables = dplyr::all_of(vars), ...) else
     fn(data, variables = dplyr::all_of(vars), ...)
@@ -2016,6 +2094,22 @@ ard_or_none <- function(data, fn, by = NULL, variables = NULL, ...) {
   nan <- vapply(ard$stat, function(s) length(s) == 1L && is.double(s) && is.nan(s), NA)
   ard$stat[nan] <- list(NA_real_)
   ard
+}
+
+# An ARD of no row with a card's columns and those of `groups` groups, which
+# the steps after it read
+.ard_no_rows <- function(groups = 1L) {
+  e <- cards::ard_tabulate(data.frame(.x = factor("a")), variables = ".x")[0L, ]
+  g <- list()
+  for (i in seq_len(groups)) {
+    g[[paste0("group", i)]] <- character()
+    g[[paste0("group", i, "_level")]] <- list()
+  }
+  if (length(g)) {
+    e <- dplyr::bind_cols(dplyr::as_tibble(g), e)
+    class(e) <- c("card", setdiff(class(e), "card"))
+  }
+  e
 }
 
 # cards::ard_stack_hierarchical(), and the ARD of no records: cards stops
@@ -2028,26 +2122,51 @@ ard_or_none <- function(data, fn, by = NULL, variables = NULL, ...) {
 # The any row (over_variables = TRUE) counts a subject whose record has no
 # term (a missing SOC or PT): cards leaves such a record out of the whole
 # stack, so the any row is made again from the data with "(no term)" for a
-# missing term, and replaces the first's.  The SOC and PT rows stay as cards
-# gave them.
+# missing term, and replaces the first's; its events (`events =`) the same way.
+# The SOC and PT rows stay as cards gave them.
 .any_row_with_no_term <- function(ard, data, cl, env, ...) {
-  if (!isTRUE(tryCatch(eval(cl$over_variables, env), error = function(e) FALSE))) return(ard)
+  data <- .no_term_filled(data, cl, env)
+  if (is.null(data)) return(ard)
+  .any_row_of(ard, cards::ard_stack_hierarchical(data, ...))
+}
+
+# The records that have every term of a nested count's call `cl`: those cards counts
+.with_terms <- function(data, cl, env) {
   vars <- tryCatch(names(tidyselect::eval_select(cl$variables, data, env = env)),
                    error = function(e) character())
-  if (!length(vars) || !any(Reduce(`|`, lapply(vars, function(v) is.na(data[[v]]))))) return(ard)
+  structure(Reduce(`&`, lapply(vars, function(v) !is.na(data[[v]])), rep(TRUE, nrow(data))), vars = vars)
+}
+
+# The records with "(no term)" for a missing term; NULL when none is missing, or the
+# table has no any row
+.no_term_filled <- function(data, cl, env) {
+  if (!isTRUE(tryCatch(eval(cl$over_variables, env), error = function(e) FALSE))) return(NULL)
+  has <- .with_terms(data, cl, env)
+  if (all(has)) return(NULL)
+  vars <- attr(has, "vars")
   for (v in vars) {
     x <- data[[v]]
     if (is.factor(x)) x <- factor(x, levels = c(levels(x), "(no term)"))
     x[is.na(x)] <- "(no term)"
     data[[v]] <- x
   }
-  all <- cards::ard_stack_hierarchical(data, ...)
+  data
+}
+
+# `ard` with the any row's statistics of `all`, the ARD of all the records (its any rows
+# as they are when the two have not the same groups)
+.any_row_of <- function(ard, all) {
   ov <- ard$variable %in% "..ard_hierarchical_overall.."
   ov2 <- all$variable %in% "..ard_hierarchical_overall.."
   same <- function(col) is.null(ard[[col]]) || identical(as.character(unlist(ard[[col]][ov])),
                                                           as.character(unlist(all[[col]][ov2])))
   if (sum(ov) != sum(ov2) || !identical(ard$stat_name[ov], all$stat_name[ov2]) ||
-      !all(vapply(c("group1_level", "group2_level"), same, NA))) return(ard)
+      !all(vapply(c("group1_level", "group2_level"), same, NA))) {
+    at <- if (any(ov)) which(ov)[1L] else nrow(ard) + 1L
+    i <- seq_len(nrow(ard))
+    out <- dplyr::bind_rows(ard[i < at & !ov, , drop = FALSE], all[ov2, , drop = FALSE], ard[i >= at & !ov, , drop = FALSE])
+    return(structure(out[intersect(names(ard), names(out))], class = class(ard)))
+  }
   ard$stat[ov] <- all$stat[ov2]
   ard
 }
@@ -2062,8 +2181,9 @@ ard_hierarchical_or_none <- function(data, ..., events = NULL) {
     den <- tryCatch(eval(cl$denominator, parent.frame()), error = function(e) NULL)
     if (is.data.frame(den)) {
       for (v in intersect(all.vars(cl$by), intersect(names(data), names(den)))) {
+        # (cards counts the records with every term: an arm with none of them is one, too)
         lack <- setdiff(as.character(unique(den[[v]][!is.na(den[[v]])])),
-                        c(as.character(data[[v]]), if (is.factor(data[[v]])) levels(data[[v]])))
+                        c(as.character(data[[v]][.with_terms(data, cl, parent.frame())]), if (is.factor(data[[v]])) levels(data[[v]])))
         if (length(lack)) {
           lv <- if (is.factor(data[[v]])) levels(data[[v]]) else sort(unique(data[[v]]))
           # (in the denominator's order: the groups' order)
@@ -2072,9 +2192,19 @@ ard_hierarchical_or_none <- function(data, ..., events = NULL) {
         }
       }
     }
-    ard <- cards::ard_stack_hierarchical(data, ...)
     cl0 <- match.call()
     env0 <- parent.frame()
+    # (no record has every term: the any row alone, over the ARD of no records)
+    ard <- if (any(.with_terms(data, cl0, env0)) || is.null(.no_term_filled(data, cl0, env0))) {
+      cards::ard_stack_hierarchical(data, ...)
+    } else {
+      e0 <- new.env(parent = env0)
+      e0$.no_rows <- data[0L, , drop = FALSE]
+      none <- cl0
+      none$data <- quote(.no_rows)
+      none$events <- NULL
+      eval(none, e0)
+    }
     ard <- .any_row_with_no_term(ard, data, cl0, env0, ...)
     if (!is.null(events)) ard <- .with_events(ard, data, cl0, env0, events)
     return(.mark_apart(ard, if (all(all.vars(cl0$by) %in% names(den))) den else data, all.vars(cl0$by)))
@@ -2124,7 +2254,17 @@ ard_hierarchical_or_none <- function(data, ..., events = NULL) {
     keep <- c("variables", "by", "denominator", "over_variables", "overall")
     a <- as.list(cl)[-1L]
     a <- a[names(a) %in% keep]
-    ev <- eval(as.call(c(list(quote(cards::ard_stack_hierarchical_count), data = data), a)), env)
+    count <- function(data) eval(as.call(c(list(quote(cards::ard_stack_hierarchical_count), data = data), a)), env)
+    # (the any row's events: of the records its subjects are counted from)
+    full <- .no_term_filled(data, cl, env)
+    ev <- if (is.null(full)) {
+      count(data)
+    } else if (any(.with_terms(data, cl, env))) {
+      .any_row_of(count(data), count(full))
+    } else {
+      all <- count(full)
+      all[all$variable %in% "..ard_hierarchical_overall..", , drop = FALSE]
+    }
     ev <- ev[!ev$variable %in% by, , drop = FALSE]
   }
   ev$context <- "hierarchical_count"
@@ -2485,7 +2625,7 @@ ard_risk_diff <- function(ard, ref_group, compare = NULL, method = "newcombe", c
     d <- d[arm %in% arms, , drop = FALSE]
     arm <- arm[arm %in% arms]
     # (a subject of both arms, .mark_apart(): the interval takes them as different ones)
-    both <- Reduce(intersect, lapply(arms, function(a) unique(unlist(d$tfl_apart[arm == a]))))
+    both <- Reduce(intersect, lapply(arms, function(a) unique(unlist(d[["tfl_apart"]][arm == a]))))
     both <- unique(sub("^.*\r", "", both[startsWith(as.character(both), paste0(byname[1L], "\r"))]))
     if (length(both)) {
       .stop_apart("The risk difference", byname[1L], both, "interval would be wrong",
@@ -2714,10 +2854,10 @@ bign_values <- function(ard, labels = NULL, total = NULL, page = NULL) {
   if (nrow(again) && !nrow(once) && is.character(total) && length(total) == 1L && !is.na(total) && nzchar(total) &&
         has_total_rows(ard, as.character(again$variable)[1L])) {
     n2 <- as.numeric(unlist(again$stat))[1L]
-    stop(sprintf(paste0("report %s: no Total column here: %d subject%s under several values of %s (the first: %s), and the ",
+    stop(sprintf(paste0("report %s: no Total column here: %d subject%s under several values of %s, and the ",
                         "Total would count %s once for each; leave out total: true."),
                  if ("output_id" %in% names(again)) as.character(again$output_id)[1L] else "", n2, if (n2 == 1) " stands" else "s stand",
-                 as.character(again$variable)[1L], as.character(again$stat_label)[1L], if (n2 == 1) "it" else "them"), call. = FALSE)
+                 as.character(again$variable)[1L], if (n2 == 1) "it" else "them"), call. = FALSE)
   }
   # (several column variables, by: [TRT01A, SEX]: BIGN tabulates each; the
   # headings' N are the first one's groups -- the others' rows would add

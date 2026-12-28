@@ -632,7 +632,7 @@ tfl_ars <- function(ard_spec, table_spec = NULL, report_spec = NULL,
         .analysis_body(r, keys, subj, function(arg) arg %in% given),
         error = function(e) sprintf("%s(...)", m))
       where <- own_src[[m]]
-      if (!is.null(where)) code <- paste0("# ", m, "(): ", where, "\n", code)
+      if (!is.null(where)) code <- paste0(paste(.as_comment(paste0(m, "(): ", where)), collapse = "\n"), "\n", code)
       # the statistics: the row's, else the ones the function says it gives
       if (!length(stats)) stats <- own_stats[[m]] %||% character()
     }

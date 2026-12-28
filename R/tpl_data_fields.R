@@ -290,6 +290,11 @@ tfl_template_data_fields <- function(template, series_dir = NULL, report = NULL,
   rrows <- Filter(function(r) is.list(r) && !is.null(names(r)) && length(r[["id"]]) == 1L, pp$report$data %||% list())
   rids <- vapply(rrows, function(r) as.character(unlist(r[["id"]]))[1L], "")
   bad <- pe$problems
+  # (as the resolver fills a row: a value put into R text is that text's, the derived ones as made)
+  was_derived <- .tr_state$derived
+  on.exit(.tr_state$derived <- was_derived, add = TRUE)
+  .tr_state$derived <- names(pp$tpl$derive)
+  r_keys <- c(.tr_r_keys, .tr_row_r_keys())
   for (i in seq_len(n)) {
     k <- m$field[[i]]
     rr <- rrows[match(m$row_id[[i]], rids)][[1L]]
@@ -319,7 +324,7 @@ tfl_template_data_fields <- function(template, series_dir = NULL, report = NULL,
       m$missing[[i]] <- mis
       next
     }
-    f <- tryCatch(.tdf_text(.tr_fill(v, pe$env)), error = function(e) e)
+    f <- tryCatch(.tdf_text(.tr_fill(v, pe$env, r = k %in% r_keys)), error = function(e) e)
     if (inherits(f, "error")) {
       m$note[[i]] <- conditionMessage(f)
       next

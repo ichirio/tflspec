@@ -21,6 +21,8 @@ rp_file <- function(o) {
 rp_made <- function(o, study = NULL) {
   r <- tfl_template_resolve(o, study = study)
   attr(r, "origins") <- NULL
+  # (a header the report writes whole and the template's default are the same report: where it came from is not the report)
+  if (!is.null(attr(r, "col_header"))) attr(r, "col_header")$source <- NULL
   r
 }
 
@@ -294,4 +296,15 @@ test_that("SR1295 SR1296 SR1297 instead_of and only_with stop on values that are
   expect_no_error(res(max_rows = 9L, missing_row = def("missing_row")))
   expect_error(tfl_arg_defs(template = "tflspec_v1/one", study_dir = rp_study(
     c("  max_rows:", "    only_with: maxrows"))), "only_with: \"maxrows\" is not another argument")
+})
+
+test_that("SR1508 full writes `col_header: ~` for a template with a column header, and keeps the header a report wrote", {
+  cells <- list(list(line = "1", cols = ".values", text = "{col1} {col2}"))
+  for (nm in c("t_hierarchy", "t_summary", "t_shift", "t_by_visit")) {
+    full <- rp_file(tfl_report_params(rp_output(nm)))
+    expect_true("col_header" %in% names(full$template$args), info = nm)
+    expect_null(full$template$args$col_header)
+    mine <- rp_file(tfl_report_params(rp_output(nm, list(col_header = cells))))
+    expect_identical(mine$template$args$col_header, rp_file(rp_output(nm, list(col_header = cells)))$template$args$col_header, info = nm)
+  }
 })
