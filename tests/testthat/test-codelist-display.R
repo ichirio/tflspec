@@ -1,0 +1,301 @@
+# SR0366 SR1560: a code list's values carry `colour`, `fill`, `shape` and
+# `linetype` for figures -- the figure's own argument first, then the code
+# list (the report's before the study's), then the figure style; tables,
+# listings, numbers and ARDs as they were.  A made-up study of three arms
+# coded A, B and C.
+
+grDevices::pdf(NULL)
+withr::defer(grDevices::dev.off(), testthat::teardown_env())
+
+cld_pal <- c("#0072B2", "#D55E00", "#009E73")   # the figure style's treatment colours
+
+cld_cl <- function(b = "", a = "", c = "") {
+  c("codelists:", "  TRT01A:",
+    paste0("    - {value: A, label: Arm A", a, "}"),
+    paste0("    - {value: B, label: Arm B", b, "}"),
+    paste0("    - {value: C, label: Arm C", c, "}"))
+}
+
+# the figure reports, one a template that draws groups: its arguments
+cld_reports <- list(
+  f_km = "population: ITT, param: OS, by: TRT01A, risktable: false",
+  f_km_fn = "population: ITT, param: OS, by: TRT01A",
+  sample_km_fn = "population: ITT, by: TRT01A, risktable: false",
+  sample_km_hybrid = "population: ITT, by: TRT01A, risktable: false",
+  f_box = "population: SAF, from: ADLB, param: ALT, by: TRT01A, value: AVAL",
+  f_trend = "population: SAF, from: ADLB, param: ALT, by: TRT01A, value: CHG, interval: ribbon",
+  f_scatter_ref = "population: SAF, from: ADLB, by: TRT01A, x: BASE, y: AVAL, where: !r PARAMCD == \"ALT\" & AVISIT == \"CYCLE 2 DAY 1\"",
+  f_rate_plot = "population: SAF, by: TRT01A, ref_group: A, compare: [B, C], row_var: AEBODSYS",
+  f_forest_hr = paste("population: ITT, param: OS, by: TRT01A, ref_group: A, compare: [B, C],",
+                      "subgroup_vars: [SEX], conditions: [{subgroup: SEX, subgroup_lvl: F, where: !r SEX == \"F\"}]"))
+
+cld_cache <- new.env()
+cld_study <- function() {
+  if (!is.null(cld_cache$dir)) return(cld_cache)
+  d <- tempfile("cld")
+  dir.create(file.path(d, "adam"), recursive = TRUE)
+  ids <- sort(unique(as.character(tflspec::adsl$USUBJID)))
+  arm <- stats::setNames(rep_len(c("A", "B", "C"), length(ids)), ids)
+  dat <- list()
+  for (nm in c("adsl", "adtte", "adlb", "adae")) {
+    x <- as.data.frame(tflspec:::.ai_chr(getExportedValue("tflspec", nm)))
+    for (v in intersect(c("TRT01A", "TRT01P"), names(x))) {
+      x[[v]] <- unname(arm[as.character(x$USUBJID)])
+      # (the arm's number with it, one to one)
+      if (paste0(v, "N") %in% names(x)) x[[paste0(v, "N")]] <- match(x[[v]], c("A", "B", "C"))
+    }
+    dat[[nm]] <- x
+    haven::write_xpt(x, file.path(d, "adam", paste0(nm, ".xpt")))
+  }
+  invisible(.test_study_init(d, adam = "adam", study_id = "CLD"))
+  invisible(suppressMessages(copy_series_templates(d, series = "tflspec_v1")))
+  dir.create(file.path(d, "spec", "outputs"), recursive = TRUE, showWarnings = FALSE)
+  cld_cache$dir <- d
+  cld_cache$data <- dat
+  cld_cache$defaults <- readLines(file.path(d, "spec", "defaults.yml"))
+  cld_cache
+}
+
+cld_quiet <- function(x) {
+  out <- NULL
+  utils::capture.output(out <- suppressWarnings(suppressMessages(x)))
+  out
+}
+
+# the report `template` with the arguments `more`, the report's list `report`
+# and the study's `study` (the lines of cld_cl()): its code and figure
+cld_figure <- function(template, more = NULL, report = NULL, study = NULL) {
+  s <- cld_study()
+  w <- setwd(s$dir)
+  on.exit(setwd(w))
+  writeLines(c(s$defaults, study), file.path("spec", "defaults.yml"))
+  id <- paste0("F-", template)
+  writeLines(c(paste0("id: ", id), "kind: figure", "label: F",
+               paste0("template: {name: tflspec_v1/", template, ", ",
+                      paste(c(cld_reports[[template]], more), collapse = ", "), "}"), report),
+             file.path("spec", "outputs", paste0(id, ".yml")))
+  st <- tfl_read_study_spec(s$dir)
+  ro <- cld_quiet(tfl_resolve_output(tfl_read_output(file.path("spec", "outputs", paste0(id, ".yml"))), st))
+  # (the ARD reads no display attribute: one a template is enough)
+  if (is.null(s$ard[[template]])) s$ard[[template]] <- cld_quiet(tfl_build_ard(st, output_id = id, save = FALSE))
+  code <- cld_quiet(tfl_content_code(ro, study = st))
+  p <- cld_quiet(tfl_content_run(ro, c(s$data, list(ard = as.data.frame(s$ard[[template]]))), study = st))
+  list(code = paste(code, collapse = "\n"), plot = p)
+}
+
+cld_skip <- function() {
+  skip_on_cran()
+  for (p in c("haven", "cards", "cardx", "survival", "ggsurvfit", "patchwork", "rtfreporter")) skip_if_not_installed(p)
+}
+
+# the values the figure's scale of `aes` gives its groups, in the arms'
+# order (the first part of a stack that has the scale, or part `part`)
+cld_scale <- function(p, aes, part = NULL) {
+  parts <- if (!is.null(part)) list(p[[part]]) else if (inherits(p, "patchwork")) {
+    lapply(seq_len(length(p$patches$plots) + 1L), function(i) p[[i]])
+  } else list(p)
+  for (g in parts) {
+    sc <- suppressWarnings(ggplot2::ggplot_build(g))$plot$scales$get_scales(aes)
+    if (is.null(sc)) next
+    lim <- as.character(sc$get_limits())
+    return(unname(sc$map(lim[order(lim)])))
+  }
+  NULL
+}
+
+test_that("SR1560 every series figure template that draws groups is drawn here", {
+  dir <- system.file("series", "tflspec_v1", "templates", package = "tflspec")
+  names <- sub("[.]yml$", "", list.files(dir, pattern = "[.]yml$"))
+  draws <- names[vapply(names, function(n) {
+    f <- tryCatch(.tpl_def(paste0("tflspec_v1/", n), NULL), error = function(e) NULL)
+    identical(.tpl_kind_of(f), "figure") && "by" %in% names(f$params)
+  }, NA)]
+  expect_setequal(draws, names(cld_reports))
+})
+
+test_that("SR0366 SR1560 the study's list colours one group of three; the other two are as they were", {
+  cld_skip()
+  colour <- ", colour: \"#7F7F7F\""
+  for (t in setdiff(names(cld_reports), "f_forest_hr")) {
+    was <- cld_figure(t, study = cld_cl())
+    now <- cld_figure(t, study = cld_cl(b = colour))
+    expect_identical(cld_scale(was$plot, "colour"), cld_pal, info = t)
+    expect_identical(cld_scale(now$plot, "colour"), c(cld_pal[1L], "#7F7F7F", cld_pal[3L]), info = t)
+    expect_match(now$code, "cl_trt01a_colour <- c(B = \"#7F7F7F\")", fixed = TRUE, info = t)
+    expect_false(grepl("cl_trt01a_colour", was$code, fixed = TRUE), info = t)
+  }
+  # (the forest's groups are its comparisons, B and C against A)
+  now <- cld_figure("f_forest_hr", study = cld_cl(b = colour))
+  expect_identical(cld_scale(now$plot, "colour"), c("#7F7F7F", cld_pal[2L]))
+})
+
+test_that("SR1560 the figure's argument goes before the list, the report's list before the study's", {
+  cld_skip()
+  for (t in c("f_km", "f_km_fn", "sample_km_hybrid", "f_box", "f_trend", "f_scatter_ref", "f_rate_plot")) {
+    f <- cld_figure(t, more = "colours: {C: \"#FF0000\"}",
+                    study = cld_cl(a = ", colour: \"#111111\"", b = ", colour: \"#222222\"", c = ", colour: \"#333333\""),
+                    report = cld_cl(b = ", colour: \"#444444\""))
+    expect_identical(cld_scale(f$plot, "colour"), c("#111111", "#444444", "#FF0000"), info = t)
+  }
+  # (an argument by the group's label, and no list: as it was, the others are not the list's)
+  f <- cld_figure("f_km_fn", more = "colours: {Arm C: \"#FF0000\"}", report = cld_cl())
+  expect_identical(cld_scale(f$plot, "colour"), c(cld_pal[1L], cld_pal[2L], "#FF0000"))
+})
+
+test_that("SR1560 a value with no fill is filled with its colour; a fill alone leaves the lines", {
+  cld_skip()
+  for (t in c("f_km", "f_trend", "sample_km_hybrid", "sample_km_fn")) {
+    more <- if (t == "f_km") "conf_band: pointwise" else if (t != "f_trend") "conf_band: pointwise"
+    f <- cld_figure(t, more = more, study = cld_cl(a = ", colour: \"#111111\"",
+                                                     b = ", colour: \"#222222\", fill: \"#EEEEEE\"",
+                                                     c = ", fill: \"#DDDDDD\""))
+    expect_identical(cld_scale(f$plot, "colour"), c("#111111", "#222222", cld_pal[3L]), info = t)
+    expect_identical(cld_scale(f$plot, "fill"), c("#111111", "#EEEEEE", "#DDDDDD"), info = t)
+    f <- cld_figure(t, more = more, study = cld_cl(b = ", fill: \"#EEEEEE\""))
+    expect_identical(cld_scale(f$plot, "colour"), cld_pal, info = t)
+    expect_identical(cld_scale(f$plot, "fill"), c(cld_pal[1L], "#EEEEEE", cld_pal[3L]), info = t)
+  }
+})
+
+test_that("SR0366 SR1560 the list's shape and line type are drawn where the figure has them", {
+  cld_skip()
+  b <- ", shape: triangle, linetype: dashed"
+  for (t in c("f_km", "f_km_fn", "f_box", "f_trend", "f_scatter_ref", "f_rate_plot", "f_forest_hr")) {
+    f <- cld_figure(t, study = cld_cl(b = b))
+    s <- as.numeric(cld_scale(f$plot, "shape"))
+    at <- if (t == "f_forest_hr") 1L else 2L
+    expect_identical(s[[at]], 17, info = t)
+    expect_false(17 %in% s[-at], info = t)
+  }
+  for (t in c("f_km", "f_km_fn", "f_trend", "sample_km_fn", "sample_km_hybrid")) {
+    f <- cld_figure(t, study = cld_cl(b = b))
+    expect_identical(as.character(cld_scale(f$plot, "linetype")), c("solid", "dashed", "solid"), info = t)
+  }
+  # (the figure's own shapes and line types first)
+  f <- cld_figure("f_trend", more = "shapes: {B: 15}, linetypes: {B: dotted}", study = cld_cl(b = b))
+  expect_identical(as.numeric(cld_scale(f$plot, "shape"))[[2L]], 15)
+  expect_identical(as.character(cld_scale(f$plot, "linetype"))[[2L]], "dotted")
+})
+
+test_that("SR1560 a group with no value and a value of the list that no record has draw as they did", {
+  cld_skip()
+  # (D is in no record; C has no colour)
+  f <- cld_figure("f_box", study = c(cld_cl(a = ", colour: \"#111111\""),
+                                     "    - {value: D, label: Arm D, colour: \"#999999\"}"))
+  expect_identical(cld_scale(f$plot, "colour"), c("#111111", cld_pal[2L], cld_pal[3L]))
+  # the number of subjects under the figure has the groups' colours
+  expect_identical(cld_scale(f$plot, "colour", part = 2L), c("#111111", cld_pal[2L], cld_pal[3L]))
+})
+
+# ---- the check -------------------------------------------------------------------
+
+test_that("SR0366 tfl_check_spec() names the list, the value and what is allowed; `color` names `colour`", {
+  cld_skip()
+  s <- cld_study()
+  w <- setwd(s$dir)
+  on.exit(setwd(w))
+  unlink(list.files(file.path("spec", "outputs"), full.names = TRUE))
+  writeLines(c(s$defaults, cld_cl(a = ", colour: \"greyish\"", b = ", color: red", c = ", shape: 31")),
+             file.path("spec", "defaults.yml"))
+  writeLines(c("id: F-CHK", "kind: figure", "label: F",
+               "template: {name: tflspec_v1/f_km, population: ITT, param: OS, by: TRT01A}",
+               cld_cl(a = ", linetype: wavy", b = ", fill: \"#12\"")),
+             file.path("spec", "outputs", "F-CHK.yml"))
+  p <- cld_quiet(tfl_check_spec(tfl_read_study_spec(s$dir), adam = FALSE))
+  e <- p$message[p$level == "error" & grepl("code list TRT01A", p$message, fixed = TRUE)]
+  has <- function(x) expect_true(any(grepl(x, e, fixed = TRUE)), info = x)
+  has("code list TRT01A, value \"A\": colour \"greyish\" is not a colour")
+  has("code list TRT01A, value \"B\": `color` is not a key of a code list's value: write `colour`.")
+  has("code list TRT01A, value \"C\": shape \"31\" is not a point shape. Write a number from 0 to 25 or one of:")
+  has("code list TRT01A, value \"A\": linetype \"wavy\" is not a line type. Write one of: blank, solid, dashed")
+  has("code list TRT01A, value \"B\": fill \"#12\" is not a colour")
+  expect_length(e, 5L)
+  # (none of the keys is an unknown one)
+  expect_false(any(grepl("is not a key tflspec reads", p$message, fixed = TRUE)))
+  # (and the figure is drawn, the wrong ones left out)
+  f <- cld_figure("f_km", study = cld_cl(a = ", colour: \"greyish\", shape: 31", b = ", color: red"))
+  expect_identical(cld_scale(f$plot, "colour"), cld_pal)
+})
+
+# ---- tables, listings, numbers, the file ------------------------------------------
+
+cld_full <- function() {
+  cld_cl(a = ", colour: \"#111111\", fill: grey80, shape: 17, linetype: dashed", b = ", colour: steelblue")
+}
+
+test_that("SR1560 a table's and a listing's programs and results, and the ARD's fingerprint, are as they were", {
+  cld_skip()
+  s <- cld_study()
+  w <- setwd(s$dir)
+  on.exit(setwd(w))
+  unlink(list.files(file.path("spec", "outputs"), full.names = TRUE))
+  run <- function(study, report) {
+    writeLines(c(s$defaults, study), file.path("spec", "defaults.yml"))
+    writeLines(c("id: T-DM", "kind: table", "label: DM",
+                 "template: {name: tflspec_v1/t_dm_baseline, population: SAF, by: TRT01A}", report),
+               file.path("spec", "outputs", "T-DM.yml"))
+    writeLines(c("id: L-DM", "kind: listing", "label: L",
+                 "template: {name: tflspec_v1/l_records, population: SAF, from: ADSL, columns: [USUBJID, TRT01A, AGE]}", report),
+               file.path("spec", "outputs", "L-DM.yml"))
+    st <- tfl_read_study_spec(s$dir)
+    lapply(stats::setNames(nm = c("T-DM", "L-DM")), function(id) {
+      code <- cld_quiet(tfl_report_code(tfl_read_output(file.path("spec", "outputs", paste0(id, ".yml"))), study = st))
+      ard <- if (id == "T-DM") cld_quiet(tfl_build_ard(st, output_id = id, save = FALSE))
+      f <- cld_quiet(tfl_run_output(id, dir = s$dir))
+      list(code = grep("Generated|[0-9]{4}-[0-9]{2}-[0-9]{2}", unlist(code), invert = TRUE, value = TRUE),
+           ard = if (!is.null(ard)) as.data.frame(ard)$stat,
+           fingerprint = if (id == "T-DM") {
+             sh <- cld_quiet(tfl_sheets_from_spec(st, tfl_read_outputs(s$dir)))
+             tfl_ard_spec_hash(tfl_ard_spec(sh$ard), id, dir = s$dir, codelists = sh$table$codelists)
+           },
+           rtf = grep("[0-9]{4}-[0-9]{2}-[0-9]{2}|[0-9]{2}:[0-9]{2}", readLines(f, warn = FALSE), invert = TRUE, value = TRUE))
+    })
+  }
+  was <- run(cld_cl(), cld_cl())
+  now <- run(cld_full(), cld_full())
+  expect_identical(now, was)
+})
+
+test_that("SR0366 a report's list is written back word for word, the study's through the sheets", {
+  s <- cld_study()
+  w <- setwd(s$dir)
+  on.exit(setwd(w))
+  unlink(list.files(file.path("spec", "outputs"), full.names = TRUE))
+  f <- file.path("spec", "outputs", "F-RT.yml")
+  writeLines(c("id: F-RT", "kind: figure", "label: F",
+               "template: {name: tflspec_v1/f_km, population: ITT, param: OS, by: TRT01A}", cld_full()), f)
+  tfl_write_output(tfl_read_output(f), f)
+  once <- readLines(f)
+  tfl_write_output(tfl_read_output(f), f)
+  expect_identical(readLines(f), once)
+  expect_identical(tfl_read_output(f)$codelists$TRT01A[[1L]],
+                   list(value = "A", label = "Arm A", colour = "#111111", fill = "grey80", shape = 17L, linetype = "dashed"))
+  expect_match(paste(once, collapse = "\n"), "colour: '#111111'|colour: \"#111111\"")
+
+  writeLines(c(s$defaults, cld_full()), file.path("spec", "defaults.yml"))
+  st <- tfl_read_study_spec(s$dir)
+  sheets <- cld_quiet(tfl_sheets_from_spec(st, tfl_read_outputs(s$dir)))
+  expect_identical(sheets$study_codelists$colour[sheets$study_codelists$name == "TRT01A"], c("#111111", "steelblue", NA))
+  expect_identical(sheets$table$codelists$fill[sheets$table$codelists$value == "A"], "grey80")
+  to <- tempfile("cldw")
+  cld_quiet(tfl_yaml_from_sheets(sheets, to))
+  d <- .series_read_yaml(file.path(to, "spec", "defaults.yml"))
+  expect_identical(d$codelists$TRT01A, .series_read_yaml(file.path("spec", "defaults.yml"))$codelists$TRT01A)
+  o <- tfl_read_output(file.path(to, "spec", "outputs", "F-RT.yml"))
+  expect_identical(o$codelists$TRT01A, tfl_read_output(f)$codelists$TRT01A)
+})
+
+test_that("SR0366 sheets of a study with no display attribute have no column for them", {
+  s <- cld_study()
+  w <- setwd(s$dir)
+  on.exit(setwd(w))
+  unlink(list.files(file.path("spec", "outputs"), full.names = TRUE))
+  writeLines(c(s$defaults, cld_cl()), file.path("spec", "defaults.yml"))
+  writeLines(c("id: F-RT", "kind: figure", "label: F",
+               "template: {name: tflspec_v1/f_km, population: ITT, param: OS, by: TRT01A}", cld_cl()),
+             file.path("spec", "outputs", "F-RT.yml"))
+  sheets <- cld_quiet(tfl_sheets_from_spec(tfl_read_study_spec(s$dir), tfl_read_outputs(s$dir)))
+  keys <- c("colour", "fill", "shape", "linetype")
+  expect_length(intersect(names(sheets$study_codelists), keys), 0L)
+  expect_length(intersect(names(sheets$table$codelists), keys), 0L)
+})

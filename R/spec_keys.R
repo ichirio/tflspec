@@ -1002,8 +1002,10 @@
     e("define_xml", "adam_meta", function(m, at) names(.adam_meta_parts()), "error", "R/adam_meta.R .adam_meta_read()", "`adam_meta:`"),
     e("define_xml", c("adam_meta", "*", "[]"), function(m, at) names(.adam_meta_parts()[[at[2L]]]), "error", "R/adam_meta.R", "a row of `adam_meta:`"),
     # R/codelist_ref.R (value, label, order)
-    e("report", c("codelists", "*", "[]"), c("value", "label", "order"), "warning", "R/codelist_ref.R", "a code list entry"),
-    e("defaults", c("codelists", "*", "[]"), c("value", "label", "order"), "warning", "R/codelist_ref.R", "a code list entry"),
+    e("report", c("codelists", "*", "[]"), function(m, at) c("value", "label", "order", .cl_display_keys, if ("color" %in% names(m)) "color"),
+      "warning", "R/codelist_ref.R, R/codelist_display.R", "a code list entry"),
+    e("defaults", c("codelists", "*", "[]"), function(m, at) c("value", "label", "order", .cl_display_keys, if ("color" %in% names(m)) "color"),
+      "warning", "R/codelist_ref.R, R/codelist_display.R", "a code list entry"),
     # R/spec_study.R, R/combine_rtf.R, R/spec_report.R (the TOC's entry)
     e("toc", character(), c("spec_version", "outputs"), "warning", "R/spec_study.R", "toc.yml"),
     e("toc", c("outputs", "[]"), c("id", "kind", "label", "section", "population", "datasets", "sets", "shell_code", "file", "title"),

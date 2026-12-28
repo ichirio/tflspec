@@ -246,11 +246,12 @@
     r <- r[order(is.na(o), o, seq_len(nrow(r))), , drop = FALSE]
     lab <- if (is.null(r$label)) rep(NA_character_, nrow(r)) else as.character(r$label)
     lab[!is.na(lab) & !nzchar(trimws(lab))] <- NA_character_
-    out[[trimws(nm)]] <- if (all(is.na(lab))) as.list(as.character(r$value)) else
+    shown <- lapply(seq_len(nrow(r)), function(i) .cl_display_cells(r, i))
+    out[[trimws(nm)]] <- if (all(is.na(lab)) && !length(unlist(shown))) as.list(as.character(r$value)) else
       lapply(seq_len(nrow(r)), function(i) {
         m <- list(value = as.character(r$value[i]))
         if (!is.na(lab[i])) m$label <- lab[i]
-        m
+        c(m, shown[[i]])
       })
   }
   out

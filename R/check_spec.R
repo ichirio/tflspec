@@ -336,6 +336,10 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
   unresolved <- attr(refs, "unresolved")
   rows[[length(rows) + 1L]] <- cbind(refs[c("output_id", "part", "item", "level", "message")],
                                            rule = rep(NA_character_, nrow(refs)))
+  # a report's own list's colours, shapes and line types (the study's lists':
+  # the problems of their read, below)
+  refd <- .check_codelist_display_rows(outs[setdiff(ids, bad)])
+  if (NROW(refd)) rows[[length(rows) + 1L]] <- refd
   # (the reports whose header shows BIGN's N, .bign_shown())
   n_shown <- character()
 

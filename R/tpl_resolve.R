@@ -419,6 +419,11 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   was_derived <- .tr_state$derived
   on.exit(.tr_state$derived <- was_derived, add = TRUE)
   .tr_state$derived <- names(tpl$derive)
+  # (a figure's groups' colours, shapes and line types of the code lists,
+  # R/codelist_display.R: before derive:, which asks whether they are given)
+  by <- if ("by" %in% defs$name && identical(.tpl_kind_of(def = chain_def), "figure")) as.character(unlist(env$by))
+  display <- if (length(by) == 1L) .cl_display(by, report$codelists, attr(study, "codelists"))
+  if (length(display)) env <- .cl_display_args(env, defs$name, tpl$derive, display)
   env <- .tr_derive(tpl$derive, env, defs$name, template, asked, labels, reach = .tpl_reach_core(list(tpl)))
   .tr_check(tpl$check, env, defs$name, asked, template, who, labels,
             unset = attr(chain_def, "removed"))
@@ -572,6 +577,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   # (the data rows the report renamed, old id by new id: the check says it)
   if (length(renamed)) attr(out, "renamed") <- stats::setNames(names(renamed), unname(renamed))
   attr(out, "args") <- args_env
+  if (length(display)) attr(out, "cl_display") <- stats::setNames(list(display), by)
   # (the header's facts, R/col_header.R: the column variables it must name,
   # the columns it must have a cell on, the columns that are not on the page)
   ch <- .tr_col_header_info(env, "col_header" %in% names(given))

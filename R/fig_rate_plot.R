@@ -182,7 +182,7 @@ rate_plot <- function(ard, params = list(), codelists = NULL) {
   dat$arms <- c(intersect(names(cl), dat$arms), setdiff(dat$arms, names(cl)))
   # (a key of colours and shapes is a group's value or its label: tfl_group_keys())
   p$colours <- tfl_group_keys(p$colours, dat$arms, by, "colours", codelists[[by]], env)
-  p$shapes <- tfl_group_keys(p$shapes, dat$arms, by, "shapes", codelists[[by]], env)
+  p$shapes <- tfl_group_keys(p$shapes, dat$arms, by, "shapes", codelists[[by]], env, rest = .fig_marker_shapes)
   arm_text <- tfl_code_labels(by, codelists[[by]], env)
   arm_lab <- if (isTRUE(p$legend_n) && "BIGN" %in% .fig_fn_chr(as.data.frame(ard)$analysis_id)) {
     tfl_legend_n(as.data.frame(ard), by, codelist = codelists[[by]], env = env)

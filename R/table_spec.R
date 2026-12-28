@@ -327,10 +327,14 @@
   .ard_spec_sheet_read(d, sheet, allowed)
 }
 .ard_spec_sheet_empty <- new.env(parent = emptyenv())
+# (columns a sheet has only when some row has a value: a code list's colours,
+# shapes and line types for figures)
+.ard_spec_optional <- list(codelists = c("colour", "fill", "shape", "linetype"))
 .ard_spec_sheet_read <- function(d, sheet, allowed) {
   if (is.null(d)) d <- data.frame()
   d <- as.data.frame(d, stringsAsFactors = FALSE, check.names = FALSE)
   names(d) <- trimws(names(d))
+  allowed <- c(allowed, intersect(.ard_spec_optional[[sheet]], names(d)))
   extra <- setdiff(names(d), c(allowed, "note"))
   if (length(extra)) {
     home <- vapply(extra, function(cn) {
@@ -935,12 +939,12 @@ tfl_table_spec <- function(tables = NULL, variables = NULL, cells = NULL,
       d <- tryCatch(as.data.frame(args[[sh]], stringsAsFactors = FALSE,
                                   check.names = FALSE), error = function(e) NULL)
       extra <- if (is.null(d)) character() else
-        setdiff(trimws(names(d)), c(.ard_spec_schema()[[sh]], "note"))
+        setdiff(trimws(names(d)), c(.ard_spec_schema()[[sh]], .ard_spec_optional[[sh]], "note"))
       put(.spec_problem(conditionMessage(e), sh,
                         field = if (length(extra)) extra[1L] else ""))
       if (!is.null(d)) {
         names(d) <- trimws(names(d))
-        d <- d[intersect(names(d), c(.ard_spec_schema()[[sh]], "note"))]
+        d <- d[intersect(names(d), c(.ard_spec_schema()[[sh]], .ard_spec_optional[[sh]], "note"))]
       }
       tryCatch(.ard_spec_sheet(d, sh), error = function(e) .ard_spec_sheet(NULL, sh))
     })
