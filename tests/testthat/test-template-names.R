@@ -147,3 +147,35 @@ test_that("tfl_check_spec() notes an unused param once, on the template of the s
   expect_identical(sum(n$item == "t_summary.yml: spare_param"), 1L)
   expect_false(any(grepl("value_labels", r$item)))
 })
+
+# ---- SR0073: a param's `step:` is written and names a step ------------------------------------
+
+test_that("tfl_check_spec() says a param with no `step:` or with a word that is no step, naming template and param (SR0073)", {
+  skip_on_cran()
+  d <- ep_study(withr::local_tempdir())
+  f <- file.path(d, "spec", "series", "tflspec_v1", "templates", "t_summary.yml")
+  skip_if_not(file.exists(f))
+  txt <- readLines(f, warn = FALSE)
+  at <- grep("^params:", txt)[1L]
+  txt <- append(txt, c("  no_step:", "    type: string", "    input: text", "  odd_step:", "    type: string",
+                       "    input: text", "    step: contents"), after = at)
+  writeLines(txt, f)
+  st <- suppressMessages(tfl_read_study_spec(d))
+  r <- suppressWarnings(suppressMessages(tfl_check_spec(st, adam = FALSE)))
+  row <- function(item) r$message[r$level == "error" & r$item %in% item]
+  expect_identical(row("t_summary.yml: no_step"),
+                   paste0("`tflspec_v1/t_summary`: the param `no_step` has no `step:`: write `step:` and one of ",
+                          "data, analysis, content, page (the step where a person sets it)."))
+  expect_identical(row("t_summary.yml: odd_step"),
+                   paste0("`tflspec_v1/t_summary`: the param `odd_step` has `step: contents`: it is one of ",
+                          "data, analysis, content, page."))
+})
+
+test_that("the shipped templates' params, merged along extends:, all have a step (SR0073)", {
+  files <- list.files(system.file("series", "tflspec_v1", "templates", package = "tflspec"), "[.]yml$")
+  expect_gt(length(files), 0L)
+  for (f in files) {
+    y <- .tpl_def(paste0("tflspec_v1/", sub("[.]yml$", "", f)), NULL)
+    expect_identical(.tpl_step_problems(y)$name, character(), info = f)
+  }
+})

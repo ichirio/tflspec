@@ -75,3 +75,12 @@ test_that("SR1556 goes by the row: a template's own rows are left out", {
   ro <- list(kind = "figure", data = list(row("adsl_saf", "ADSL", population = "SAF"), row("adae_t", "ADAE"), row("adtte_x", "ADTTE")))
   expect_identical(.check_reads_all_rows(o, "F-1", ro)$item, "data$adtte_x")
 })
+
+test_that("a row made from another data row written below it is no row that reads every subject", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  h <- res_hits(res_study(c("  - {id: adsl_saf, from: ADSL, population: SAF}",
+                            "  - {id: adtte_two, from: adtte_sub}",
+                            "  - {id: adtte_sub, from: ADTTE, subjects_in: adsl_saf}")))
+  expect_identical(nrow(h), 0L)
+})
