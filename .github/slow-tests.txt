@@ -1,4 +1,6 @@
-test-every-param-yaml.R
+test-every-param-yaml-1.R
+test-every-param-yaml-2.R
+test-every-param-yaml-3.R
 test-every-arg-yaml.R
 test-template-cases.R
 test-tpl-hierarchy.R
