@@ -78,10 +78,22 @@
 
 # The `{name}`s of a template that no param, no derive and no slot of the run gives:
 # a data frame of name, at, near
+.tpl_undefined_memo <- new.env(parent = emptyenv())
 .tpl_undefined <- function(y) {
   have <- c(names(y$params), names(y$derive))
   # (a card's `when:` has its own line, "not a param of the template")
   stats <- tryCatch(as.character(tfl_ard_statistics()$statistic), error = function(e) character())
+  # (a function of the template's definition and the statistics: the same
+  # for every report on one template, each of which asked it again)
+  key <- rlang::hash(list(y, stats))
+  hit <- .tpl_undefined_memo[[key]]
+  if (!is.null(hit)) return(hit)
+  out <- .tpl_undefined_made(y, have, stats)
+  if (length(ls(.tpl_undefined_memo)) > 200L) rm(list = ls(.tpl_undefined_memo), envir = .tpl_undefined_memo)
+  .tpl_undefined_memo[[key]] <- out
+  out
+}
+.tpl_undefined_made <- function(y, have, stats) {
   hit <- Filter(function(r) !r$name %in% have && !.tpl_slot_name(r$name, stats), .tpl_refs(y, skip = "when"))
   if (!length(hit)) return(data.frame(name = character(), at = character(), near = character()))
   d <- data.frame(name = vapply(hit, `[[`, "", "name"), at = vapply(hit, function(r) paste(r$at, collapse = ": "), ""),
