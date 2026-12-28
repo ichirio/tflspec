@@ -117,7 +117,7 @@ test_that("t_event: the headings' N and an event read any data row of the report
   ar_same(ar_stat(a, "SER", "n"), ar_subjects(inn[inn$AESER == "Y", ], total = TRUE))
   ar_write(s, "T-1", rep_of("serious"))
   expect_error(tfl_resolve_output(tfl_read_output(file.path(s$dir, "spec", "outputs", "T-1.yml")), tfl_read_study_spec(s$dir)),
-               "t_event's events (row 2): data \"serious\" is not a data row of the report (adsl_sub, rec_sub, ae_x, ser)", fixed = TRUE)
+               "t_event's events (row SER): data is one of the report's data rows (adsl_sub, rec_sub, ae_x, ser); the report gives \"serious\"", fixed = TRUE)
 })
 
 test_that("a data row is made after those it reads, the order as written otherwise; a circle stops", {
