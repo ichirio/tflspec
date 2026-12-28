@@ -83,7 +83,10 @@
 #' and, optionally, what each value means under `descriptions:` (a value's
 #' key and one line of English, for a screen that shows the values) -- and
 #' `templates/<name>.yml`.  A report SPEC
-#' names a template as `template: name: tflspec_v1/t_summary`.
+#' names a template as `template: name: tflspec_v1/t_summary`.  `needs:` lists
+#' the packages the series needs, as a DESCRIPTION file writes them
+#' (`[tflspec (>= 0.1.0), cardx]`); a report of the series stops when one is
+#' not installed, or is another version.
 #'
 #' These folders are the sources (the company's and tflspec's own).  A
 #' study does not read them: it copies the `series.yml` and the templates
@@ -105,7 +108,9 @@
 #' that `getOption("tflspec.series_packages")` names (a company package
 #' adds its name in its `.onLoad()`), then the series that come with
 #' tflspec (`system.file("series", package = "tflspec")`); the first folder
-#' that holds `<series>/series.yml` wins.  tflspec reads no home folder of
+#' that holds `<series>/series.yml` wins.  A series that another installed
+#' package holds is in [tfl_series_list()]; give the folder above its `path`
+#' as `dir`.  tflspec reads no home folder of
 #' its own.  `tfl_series_read()` reads its `series.yml`.
 #'
 #' A series folder is an R package's source: its own R functions, which
@@ -131,7 +136,8 @@
 #'   the default search only.
 #' @return `tfl_series_dir()`: the folder of the series (stops if none has
 #'   it).  `tfl_series_read()`: a list of class `tfl_series` -- `name`,
-#'   `label`, `released`, `needs`, `fixes`, `values` (a named list),
+#'   `label`, `released`, `needs` (a data frame: `package`, `op`, `version`),
+#'   `fixes`, `values` (a named list),
 #'   `descriptions` (a named character vector, a value's key to its meaning;
 #'   empty if the series has none), `package` (its R package's name, or
 #'   `NULL`), `functions` (its R functions' dictionary entries, by
@@ -236,7 +242,8 @@ tfl_series_read <- function(series, dir = NULL) {
   # its package and R functions (tflspec#1096, R/series_fns.R)
   pkg <- .series_package(y, path, series, file, fn)
   fns <- .series_fns_clash(.series_fns_read(path, pkg, series, fn), series)
-  structure(list(name = series, label = y$label, released = y$released, needs = y$needs,
+  structure(list(name = series, label = y$label, released = y$released,
+                 needs = .series_needs(y$needs, series, file, fn),
                  package = pkg, functions = fns,
                  r_dir = .series_r_dir(path, pkg),
                  fixes = y$fixes %||% list(), values = if (length(values)) values else list(),

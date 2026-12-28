@@ -354,6 +354,7 @@
   }
   def <- .tpl_def(name, sdir)
   sr <- .tr_series(name, attr(def, "file"), sdir, paste(c(id, name), collapse = ": "))
+  .series_needs_check(sr, paste(c(id, name), collapse = ": "))
   d <- .series_resolve(def, sr, .tr_study_of(study), name)
   fc <- attr(def, "from")$content %||% character()
   styles <- .chain_styles(def)

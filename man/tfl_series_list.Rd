@@ -12,16 +12,25 @@ tfl_series_list(dir = NULL)
 \value{
 A data frame -- \code{name}, \code{label}, \code{released}, \code{path}, \code{source}
 (\code{"dir"}, \code{"option"}, \code{"company"} -- a company package's, the option
-\code{tflspec.series_packages} -- or \code{"package"}, tflspec's own).
+\code{tflspec.series_packages} -- \code{"package"}, tflspec's own, or
+\code{"installed"}, another installed package's) and \code{package} (that installed
+package's name, else \code{NA}).
 }
 \description{
 \code{tfl_series_list()} lists the series in the source folders
-\code{\link[=tfl_series_dir]{tfl_series_dir()}} looks in (the first folder that has a series's name
-wins).  A study does not read these folders: it reads its own copy of a
-series (\code{tflplanner::tfl_copy_templates()}).
+\code{\link[=tfl_series_dir]{tfl_series_dir()}} looks in, then those in the installed packages: a
+package holds a series when it has \verb{series/<series>/series.yml}
+(\verb{inst/series/} in its source), whatever its name is and whether or not it
+is loaded.  A series's name is listed once: the first found wins (the
+folders, then the packages in the order of \code{\link[=.libPaths]{.libPaths()}}); a package's
+series left out so is said once a session.  A study does not read these
+folders: it reads its own copy of a series
+(\code{tflplanner::tfl_copy_templates()}; for a package's, give it \code{dir}, the
+folder above the series' \code{path}).  Nothing but this list looks into the
+installed packages.
 }
 \examples{
-tfl_series_list()[, c("name", "label", "source")]
+tfl_series_list()[, c("name", "label", "source", "package")]
 }
 \seealso{
 \code{\link[=tfl_series_dir]{tfl_series_dir()}}, \code{tflplanner::tfl_copy_templates()}

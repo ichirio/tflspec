@@ -264,6 +264,8 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   chain_def <- def
   tf <- attr(def, "file")
   series <- .tr_series(template, tf, study_dir, who)
+  # (the report is made here: what its series needs, SR0300)
+  .series_needs_check(series, who)
   tpl <- .series_resolve(def, series, study, template)
   .tpl_undefined_stop(def, template, who)
   .tr_no_tokens(tpl, template, who)
