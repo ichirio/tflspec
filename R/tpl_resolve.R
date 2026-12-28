@@ -464,6 +464,9 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   rows <- if (!is.null(names(rows))) fill_row(rows) else lapply(rows, fill_row)
   rows <- .tr_den_keep(rows, env, defs$name)
   rows <- .data_rows_subjects_follow(rows, renamed)
+  .tr_rows_data(env, tpl$params, rows, renamed, template, who)
+  # (a row after those it reads: a listing prints the last one)
+  rows <- .data_rows_ordered(rows)
   # (a report's `then:` that takes away a column the template's step needs)
   .rows_then_check(rows, paste0(report$id %||% "the report", ": data"))
 
@@ -1326,6 +1329,31 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
     from <- if (identical(origin, "report")) "the report" else origin
     stop(who, ": ", template, "'s ", p, " is a number ", .arg_range_text(min, max), "; ", from,
          " gives ", format(num), ".", call. = FALSE)
+  }
+  invisible()
+}
+
+# A rows argument whose column picks a data row (`choices: objects(data)`,
+# t_event's events: data): each row's value is one of the report's data rows,
+# the template's or its own.  (A row the report renamed is said elsewhere.)
+.tr_rows_data <- function(env, params, rows, renamed, template, who) {
+  if (!is.list(rows) || !is.null(names(rows))) return(invisible())
+  one <- function(v) if (length(v) == 1L && !is.object(v) && !is.list(v) && !is.na(v)) trimws(as.character(v)) else ""
+  ids <- vapply(rows, function(r) one(r[["id"]]), "")
+  for (p in names(params)) {
+    cols <- if (is.list(params[[p]])) params[[p]][["columns"]]
+    if (!is.list(cols)) next
+    pick <- names(cols)[vapply(cols, function(cd) is.list(cd) && identical(cd[["choices"]], "objects(data)"), NA)]
+    val <- if (length(pick)) env[[p]]
+    if (is.data.frame(val)) val <- lapply(seq_len(nrow(val)), function(i) as.list(val[i, , drop = FALSE]))
+    if (!is.list(val) || !is.null(names(val))) next
+    for (j in seq_along(val)) for (k in pick) {
+      v <- if (is.list(val[[j]])) one(val[[j]][[k]]) else ""
+      if (nzchar(v) && !v %in% c(ids, renamed)) {
+        stop(who, ": ", template, "'s ", p, " (row ", j, "): ", k, " ", encodeString(v, quote = "\""),
+             " is not a data row of the report (", paste(ids, collapse = ", "), ").", call. = FALSE)
+      }
+    }
   }
   invisible()
 }

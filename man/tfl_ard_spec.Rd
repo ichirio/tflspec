@@ -56,7 +56,14 @@ strata: a subgroup, a parameter by visit), \code{|} between them.
 \code{denominator} says what the percentages are of: \code{population}, \code{row},
 \code{column} or \code{cell}, another population, a dataset, an analysis data,
 an object, or numbers (\code{86}, or \code{c("Drug X" = 86, "Placebo" = 85)}, each
-named by a value of the one \code{by}); blank is the method's default.  A
+named by a value of the one \code{by}); blank is the method's default.  Both
+parts of a percentage are of what the analysis counts: where it counts
+subjects (\code{method: subjects}, the nested and the worst-level counts, the
+headings' N \code{BIGN}, any analysis of a data of one row a subject), \code{n} and
+\code{N} are the distinct subjects, by the study's subject key, of its data and
+of its denominator, however many rows a subject has there; any other
+counts records, over the denominator's records.  A \code{subjects} row that says
+no denominator, subjects or population has its own subjects as \code{N}.  A
 \code{custom} analysis takes neither (its code says it), and a method whose
 function has no such argument is refused.
 
