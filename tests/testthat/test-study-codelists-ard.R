@@ -325,6 +325,11 @@ test_that("SR1547 the sentences of the study's lists are fixed templates with th
   expect_match(n$message, "(not a fault of the report): boom in the lists", fixed = TRUE)
 })
 
+test_that("SR1547 a value's line break is written as a space where a sentence quotes it", {
+  expect_identical(.where_values_text(c("Bitten\nby dog", "Rash\r\nafter soap", "Cough")),
+                   "\"Bitten by dog\", \"Rash after soap\", \"Cough\"")
+})
+
 test_that("SR1546 a numeric variable with a list of its name is left alone", {
   d <- scl_study(lists = c("  TRT01AN:", "    - {value: '2', label: Two}", "    - {value: '1', label: One}"))
   on.exit(unlink(dirname(d), recursive = TRUE))

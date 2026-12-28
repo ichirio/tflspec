@@ -82,7 +82,8 @@
 
 # `v` as one text, at most `cap` of them
 .where_values_text <- function(v, cap = Inf) {
-  paste0("\"", utils::head(v, cap), "\"", collapse = ", ")
+  # (a value's line break as a space: a sentence is one line)
+  paste0("\"", gsub("[\r\n]+", " ", utils::head(v, cap)), "\"", collapse = ", ")
 }
 
 # The check's rows.  `outs`: the reports as read, for their own code lists
