@@ -80,7 +80,9 @@ test_that("SR1036 SR1037: the texts of the four areas; one ref_x and one ref_y a
 
 test_that("SR1038 SR1039 SR1041: panels, log axes, equal axes", {
   code <- sr_code(c("  facet: PARAMCD", "  facet_ncol: 2", "  log_x: true", "  log_y: true", "  equal_axes: true"))
-  expect_match(code, "facet_wrap(facets = ggplot2::vars(PARAMCD), ncol = 2)", fixed = TRUE)
+  # (the strips say PARAM's text, SR1549)
+  expect_match(code, paste0("facet_wrap[(]\\s*facets = ggplot2::vars[(]PARAMCD[)],\\s*ncol = 2,\\s*",
+                            "labeller = ggplot2::labeller[(]PARAMCD = tfl_code_labels[(]\"PARAMCD\", param_labels[(]rec_sub"))
   expect_match(code, "scale_x_log10()", fixed = TRUE)
   expect_match(code, "scale_y_log10()", fixed = TRUE)
   expect_match(code, "coord_fixed(", fixed = TRUE)

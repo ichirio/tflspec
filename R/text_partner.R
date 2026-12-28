@@ -34,8 +34,7 @@
   # its function's argument for the parameter's variable)
   reads <- vapply(an, function(i) {
     cells <- lapply(i[c("by", "strata", "variables", "ards", "analyses", "analysis_per", "param_var")], function(x) unlist(x, use.names = FALSE))
-    words <- unlist(cells, use.names = FALSE)
-    any(grepl(paste0("(^|[^A-Za-z0-9._])", code, "([^A-Za-z0-9._]|$)"), words))
+    any(.names_word(unlist(cells, use.names = FALSE), code))
   }, FUN.VALUE = NA)
   # (a figure shows the code where its content says so, with or without analyses)
   if (!figure && !any(reads)) return(NULL)
@@ -53,12 +52,12 @@
     }
     NA_character_
   }
-  datasets <- unique(tolower(stats::na.omit(vapply(used, root, ""))))
   # (a figure's records: its analyses', else its data rows that are not the others' subjects)
   records <- intersect(used, ids)
   if (figure && !length(records)) {
     records <- setdiff(ids, unlist(lapply(dr, function(r) as.character(unlist(r[["subjects_in"]])))))
   }
+  datasets <- unique(tolower(stats::na.omit(vapply(c(used, if (figure) records), root, ""))))
   cl <- output$codelists[[code]]
   rows <- if (!is.null(cl) && !isTRUE(attr(cl, "open")) && all(vapply(cl, is.list, NA))) cl else list()
   has <- if (length(rows)) .cl_labelled(rows) else logical()
@@ -74,6 +73,11 @@
   }
   list(rows = records, datasets = datasets, own = own, labelled = unique(labelled),
        unlabelled = setdiff(unique(bare), labelled), define = define)
+}
+
+# Whether each text names `word` as a whole name (PARAMCD, not PARAMCD2)
+.names_word <- function(x, word) {
+  grepl(paste0("(^|[^A-Za-z0-9._])", word, "([^A-Za-z0-9._]|$)"), x)
 }
 
 # An argument's text in a program
@@ -97,8 +101,8 @@
 # program; the run without a program gives the records and works it out.
 .param_text_content <- function(output, run = NULL) {
   plan <- .param_text_plan(output)
+  if (identical(output$kind, "figure")) return(.fig_labels(output, plan))
   if (is.null(plan)) return(output$content)
-  if (identical(output$kind, "figure")) return(.param_text_figure(output$content, plan))
   .param_text_table(output$content, plan, run)
 }
 
@@ -136,34 +140,72 @@
 .param_text_run <- function(output, study = NULL) {
   at <- if (is.list(study)) study else attr(output, "study_data")
   function(plan, given) {
-    records <- lapply(plan$datasets, function(d) .study_dataset_read(at, d, at$dir %||% "."))
     h <- .helpers_env()
-    h$param_labels(records, plan$own, given,
+    # (the records unevaluated, as the program hands them: param_labels() reads
+    # them, and where it cannot, shows the codes and says why)
+    h$param_labels(lapply(plan$datasets, function(d) .param_pairs(at, d, at$dir %||% ".")), plan$own, given,
                    if (plan$define) h$adam_labels(.text_pair()$code, at$adam_meta),
                    unlabelled = plan$unlabelled)
   }
 }
 
-# A figure: the labels of a scale tfl_code_labels("PARAMCD") makes, and the
-# strips of a facet on PARAMCD, from the records its data rows made
-.param_text_figure <- function(content, plan) {
-  if (!length(plan$rows)) return(content)
-  code <- .text_pair()$code
-  records <- if (length(plan$rows) > 1L) sprintf("list(%s)", paste(plan$rows, collapse = ", ")) else plan$rows
-  call <- sprintf("tfl_code_labels(%s, %s)", q(code),
-                  .param_labels_call(plan, records, sprintf("get0(%s)", q(paste0("cl_", tolower(code))))))
-  plain <- sprintf("tfl_code_labels(%s)", q(code))
+# The pair's two columns of a study's dataset, kept while its file is the same:
+# a preview is drawn again at every edit
+.param_pairs <- function(study, dataset, dir) {
+  path <- .study_dataset_file(study, dataset, dir)
+  if (is.null(path)) return(NULL)
+  pair <- unlist(.text_pair(), use.names = FALSE)
+  .data_file_kept(path, paste(pair, collapse = ","), function(path) {
+    d <- .data_read_columns(path, pair)
+    d[] <- lapply(d, function(x) {
+      x <- as.character(x)
+      x[!is.na(x) & !nzchar(x)] <- NA
+      x
+    })
+    unique(d)
+  })
+}
+
+# A figure's content with the labels of its report's lists where ggplot2 shows
+# codes of itself: the strips of a facet, a labeller for each of its variables
+# that has a list in the program (cl_<variable>).  For PARAMCD the call with
+# PARAM's text, there and where a scale says tfl_code_labels("PARAMCD")
+.fig_labels <- function(output, plan) {
+  content <- output$content
+  if (inherits(content, "tfl_r") || !is.list(content)) return(content)
+  lv <- .codelist_levels(.codelists_rows(output$codelists, output$id), output$id)
+  vars <- as.character(names(lv)[!vapply(lv, function(l) is.null(names(l)), NA)])
+  calls <- stats::setNames(sprintf("tfl_code_labels(%s)", vapply(vars, q, "")), vars)
+  if (length(plan$rows)) {
+    code <- .text_pair()$code
+    records <- if (length(plan$rows) > 1L) sprintf("list(%s)", paste(plan$rows, collapse = ", ")) else plan$rows
+    calls[[code]] <- sprintf("tfl_code_labels(%s, %s)", q(code),
+                             .param_labels_call(plan, records, sprintf("get0(%s)", q(.cl_name(code)))))
+  }
+  if (!length(calls)) return(content)
+  .fig_labels_walk(content, calls)
+}
+
+# `calls`: each variable's labels as a call, by the variable's name.  A scale
+# that says tfl_code_labels("<var>") takes the variable's call; a facet on
+# variables of `calls` that has no labeller gets one
+.fig_labels_walk <- function(content, calls) {
+  plain <- sprintf("tfl_code_labels(%s)", vapply(names(calls), q, ""))
   walk <- function(x) {
     if (inherits(x, "tfl_r")) {
-      return(if (identical(trimws(as.character(unclass(x))), plain)) tfl_r(call) else x)
+      at <- match(trimws(paste(as.character(unclass(x)), collapse = "\n")), plain)
+      return(if (is.na(at)) x else tfl_r(calls[[at]]))
     }
     if (inherits(x, "tfl_item") || inherits(x, "tfl_call")) {
       if (length(x$args)) x$args <- walk(x$args)
-      f <- .fig_facet_base(x$fn)
-      if (!is.na(f) && is.null(x$args$labeller)) {
+      # (a plot's own items, under its card)
+      if (length(x$items)) x$items <- walk(x$items)
+      if (!is.na(.fig_facet_base(x$fn)) && is.null(x$args$labeller)) {
         by <- unlist(lapply(x$args[intersect(c("facets", "rows", "cols"), names(x$args))], .text_r))
-        if (code %in% unlist(regmatches(by, gregexpr("[A-Za-z][A-Za-z0-9._]*", by)))) {
-          x$args$labeller <- tfl_r(sprintf("ggplot2::labeller(%s = %s)", code, call))
+        on <- intersect(unlist(regmatches(by, gregexpr("[A-Za-z][A-Za-z0-9._]*", by))), names(calls))
+        if (length(on)) {
+          x$args$labeller <- tfl_r(sprintf("ggplot2::labeller(%s)",
+                                           paste(on, "=", unlist(calls[on]), collapse = ", ")))
         }
       }
       return(x)
@@ -174,33 +216,63 @@
   walk(content)
 }
 
-# The check's note: a code with no label that has two or more texts in the
-# records, so it stays a code.  The whole dataset is read, as the program
-# reads it, for the codes the report's analyses keep.  `x`: the study's ARD
-# definition, `ao`: the report's analyses; NULL for none
+# The check's notes on the codes that stay codes: one with two or more texts in
+# the records, and one whose text another code has too.  The whole datasets are
+# read, as the program reads them; the codes are those the report's analyses
+# keep.  `x`: the study's ARD definition, `ao`: the report's analyses
 .param_text_report <- function(id, o, x, ao, get_df) {
   plan <- .param_text_plan(o)
-  if (is.null(plan)) return(NULL)
+  rows <- list(.check_rows())
+  if (is.null(plan)) return(rows[[1L]])
   pair <- .text_pair()
-  out <- character()
-  for (ds in toupper(plan$datasets)) {
+  found <- lapply(toupper(plan$datasets), function(ds) {
     d <- get_df(ds)
-    if (!all(c(pair$code, pair$text) %in% names(d))) next
-    d <- unique(data.frame(code = as.character(d[[pair$code]]), text = as.character(d[[pair$text]])))
-    d <- d[!is.na(d$code) & !is.na(d$text) & nzchar(trimws(d$text)), ]
-    codes <- setdiff(unique(d$code[duplicated(d$code)]), plan$labelled)
-    # (of the analyses by the code, whichever keeps it)
-    by <- which(grepl(pair$code, paste(ao$by, ao$variables), fixed = TRUE))
-    if (length(by)) {
-      codes <- unique(unlist(lapply(by, function(i) {
-        .narrow_codes(stats::setNames(list(codes), pair$code),
-                      .analysis_conditions(x, ao[i, , drop = FALSE]))[[1L]]
-      })))
+    if (all(c(pair$code, pair$text) %in% names(d))) {
+      data.frame(ds = ds, code = as.character(d[[pair$code]]), text = as.character(d[[pair$text]]))
     }
-    for (k in codes) {
-      out <- c(out, sprintf("%s %s: %s has %d texts in %s (%s), so the code is shown.", pair$code, k,
-                            pair$text, sum(d$code == k), ds, paste(d$text[d$code == k], collapse = "; ")))
-    }
+  })
+  d <- do.call(rbind, found)
+  if (is.null(d)) return(rows[[1L]])
+  d <- d[!is.na(d$code) & !is.na(d$text) & nzchar(trimws(d$text)), ]
+  ds <- paste(unique(d$ds), collapse = ", ")
+  d <- unique(d[c("code", "text")])
+  kept <- setdiff(unique(d$code), plan$labelled)
+  # (of the analyses by the code, whichever keeps it)
+  by <- which(.names_word(paste(ao$by, ao$variables), pair$code))
+  if (length(by)) {
+    kept <- unique(unlist(lapply(by, function(i) {
+      .narrow_codes(stats::setNames(list(kept), pair$code),
+                    .analysis_conditions(x, ao[i, , drop = FALSE]))[[1L]]
+    })))
   }
-  if (length(out)) paste(out, collapse = " ")
+  say <- function(key, args) {
+    rows[[length(rows) + 1L]] <<- .check_say(.check_sentences[[key]], args, rule = "K31", output_id = id,
+                                             part = "content", item = "codelists", level = "note")
+  }
+  two <- unique(d$code[duplicated(d$code)])
+  for (k in intersect(kept, two)) {
+    say("param_texts", c(k, sum(d$code == k), ds, paste(sort(d$text[d$code == k], method = "radix"), collapse = "; ")))
+  }
+  for (t in unique(d$text[duplicated(d$text)])) {
+    codes <- d$code[d$text == t]
+    if (length(setdiff(intersect(codes, kept), two))) say("param_same", c(paste(codes, collapse = ", "), t, ds))
+  }
+  do.call(rbind, rows)
+}
+
+# (run by tfl_check_spec() with data: what breaks in it is said as any check's
+# own error is, .nc_check())
+.check_param_text_rows <- function(study, adam, ids, outs, get_df = NULL) {
+  if (is.null(adam) || isFALSE(adam) || is.null(study$dir) || !length(ids)) return(.check_rows())
+  x <- tryCatch(suppressMessages(suppressWarnings(.check_ard_spec(study))), error = function(e) NULL)
+  get_df <- get_df %||% .ne_na_reader(study, adam)
+  if (is.null(x) || is.null(get_df)) return(.check_rows())
+  a <- .normalize_ard_sheet(x$analyses, "analyses")
+  rows <- list(.check_rows())
+  for (id in ids) {
+    o <- tryCatch(tfl_resolve_output(outs[[id]], study), error = function(e) NULL)
+    if (is.null(o) || !is.list(o$content) || inherits(o$content, "tfl_r")) next
+    rows[[length(rows) + 1L]] <- .param_text_report(id, o, x, a[a$output_id %in% id, , drop = FALSE], get_df)
+  }
+  do.call(rbind, rows)
 }

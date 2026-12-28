@@ -8,12 +8,14 @@
                   code = "haven::read_sas(%s)",
                   read = function(p) haven::read_sas(p),
                   cols = function(p) names(haven::read_sas(p, n_max = 0L)),
-                  head = function(p) haven::read_sas(p, n_max = 0L)),
+                  head = function(p) haven::read_sas(p, n_max = 0L),
+                  pick = function(p, cols) do.call(haven::read_sas, list(p, col_select = cols))),
   xpt = list(pkg = "haven", what = "reading an .xpt file",
              code = "haven::read_xpt(%s)",
              read = function(p) haven::read_xpt(p),
              cols = function(p) names(haven::read_xpt(p, n_max = 0L)),
-             head = function(p) haven::read_xpt(p, n_max = 0L)),
+             head = function(p) haven::read_xpt(p, n_max = 0L),
+             pick = function(p, cols) do.call(haven::read_xpt, list(p, col_select = cols))),
   rds = list(pkg = NULL, what = "reading an .rds file",
              code = "readRDS(%s)",
              read = function(p) readRDS(p),
@@ -21,7 +23,8 @@
   parquet = list(pkg = "arrow", what = "reading a .parquet file",
                  code = "arrow::read_parquet(%s)",
                  read = function(p) as.data.frame(arrow::read_parquet(p)),
-                 cols = function(p) arrow::read_parquet(p, as_data_frame = FALSE)$schema$names),
+                 cols = function(p) arrow::read_parquet(p, as_data_frame = FALSE)$schema$names,
+                 pick = function(p, cols) as.data.frame(do.call(arrow::read_parquet, list(p, col_select = cols)))),
   csv = list(pkg = NULL, what = "reading a .csv file",
              code = "read_csv_data(%s)",
              read = function(p) .csv_data_read(p),
@@ -101,6 +104,18 @@
   kept[[at]] <- list(stamp = stamp, value = value)
   .data_file_cache$kept <- utils::tail(kept, .data_file_kept_max)
   value
+}
+
+# The columns `cols` of a dataset file, those it has; only they are read where
+# the format can
+.data_read_columns <- function(path, cols) {
+  f <- .data_format(path)
+  if (is.null(f$pick)) {
+    d <- as.data.frame(.data_read(path))
+    return(d[intersect(cols, names(d))])
+  }
+  .ard_need(f$pkg, f$what)
+  as.data.frame(f$pick(path, intersect(cols, f$cols(path))))
 }
 
 # Start a pass that keeps what it reads; `keep` TRUE leaves it for the next

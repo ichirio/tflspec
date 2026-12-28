@@ -244,13 +244,6 @@
       }
     }
     if (!id %in% counted) next
-    pt <- tryCatch(.param_text_report(id, o, x, a[a$output_id %in% id, , drop = FALSE], get_df),
-                   error = function(e) sprintf("PARAM's texts were not checked against the data: %s",
-                                               conditionMessage(e)))
-    if (length(pt)) {
-      rows[[length(rows) + 1L]] <- .check_rows(rule = "K31", output_id = id, part = "content", item = "codelists",
-                                               level = "note", message = pt)
-    }
     msg <- tryCatch(.groups_report(id, o, x, a[a$output_id %in% id, , drop = FALSE],
                                    .adata_of(ads, id), get_df, cl, subj, study),
                     error = function(e) character())

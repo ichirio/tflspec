@@ -115,11 +115,8 @@ test_that("SR1549 two texts for one code, and a blank text: the code; tfl_check_
   hit <- ck[grepl("PARAM has", ck$message, fixed = TRUE), ]
   expect_identical(hit$level, "note")
   expect_identical(hit$output_id, "T-1")
-  expect_match(hit$message, "ADLB", fixed = TRUE)
-  expect_match(hit$message, "ALT", fixed = TRUE)
-  expect_match(hit$message, "Alanine Aminotransferase (ukat/L)", fixed = TRUE)
-  expect_match(hit$message, pt_text("ALT"), fixed = TRUE)
-  expect_false(grepl("AST", hit$message, fixed = TRUE))
+  expect_identical(hit$message, sprintf(tflspec:::.check_sentences[["param_texts"]], "ALT", "2", "ADLB",
+                                        paste(c(pt_text("ALT"), "Alanine Aminotransferase (ukat/L)"), collapse = "; ")))
 })
 
 test_that("SR1549 data with no PARAM column: the codes", {
@@ -215,4 +212,162 @@ test_that("SR1549 define's decode labels a code before PARAM's text; a study lis
   want <- c("Alanine (study)", "Aspartate (define)", pt_text("BILI"))
   expect_setequal(pt_shown(pt_rtf(d)), want)
   expect_match(pt_code(d), 'adam_labels("PARAMCD")', fixed = TRUE)
+})
+
+test_that("SR1549 two codes with one and the same PARAM stay codes, and tfl_check_spec() says so", {
+  d <- pt_study(adlb = function(x) {
+    x$PARAM[x$PARAMCD == "AST"] <- pt_text("ALT")
+    x
+  })
+  on.exit(pt_drop(d))
+  expect_setequal(pt_shown(pt_rtf(d)), c("ALT", "AST", pt_text("BILI")))
+  ck <- pt_quiet(tfl_check_spec(d, adam = TRUE))
+  expect_identical(ck$message[grepl("one and the same PARAM", ck$message, fixed = TRUE)],
+                   sprintf(tflspec:::.check_sentences[["param_same"]], "ALT, AST", pt_text("ALT"), "ADLB"))
+})
+
+test_that("SR1549 the check of PARAM's text that breaks is said as not checked", {
+  d <- pt_study()
+  on.exit(pt_drop(d))
+  testthat::local_mocked_bindings(.param_text_report = function(...) stop("broken here"), .package = "tflspec")
+  ck <- pt_quiet(tfl_check_spec(d, adam = TRUE))
+  expect_length(grep("check of texts of PARAM (not a fault", ck$message, fixed = TRUE), 1L)
+})
+
+test_that("SR1549 PARAMCD is read as a whole name: PARAMCD2 is another variable", {
+  expect_identical(tflspec:::.names_word(c("PARAMCD", "TRT01A | PARAMCD", "PARAMCD2", "XPARAMCD", "A.PARAMCD"),
+                                         "PARAMCD"), c(TRUE, TRUE, FALSE, FALSE, FALSE))
+})
+
+# the report's resolved form and its ARD, as an app's preview has them (the study's folder is current)
+pt_preview <- function() {
+  st <- tfl_read_study_spec(".")
+  list(o = tfl_resolve_output(tfl_read_outputs(".")[["T-1"]], st),
+       ard = pt_quiet(tfl_build_ard(st, ".", output_id = "T-1", save = FALSE)))
+}
+pt_preview_rtf <- function(p) {
+  plan <- suppressWarnings(tfl_content_run(p$o, p$ard))
+  rtfreporter::generate_rtfreport(rtfreporter::rtf_tables(rtfreporter::rtf_document(), plan), "pv.rtf",
+                                  overwrite = TRUE)
+  paste(readLines("pv.rtf", warn = FALSE), collapse = "\n")
+}
+
+test_that("SR1549 a preview from the ARD without the ADaM file goes on: the codes, and it says why", {
+  d <- pt_study()
+  on.exit(pt_drop(d))
+  withr::local_dir(d)
+  p <- pt_preview()
+  unlink(file.path("adam", "adlb.xpt"))
+  expect_message(rtf <- pt_preview_rtf(p), "PARAM is not read")
+  expect_setequal(pt_shown(rtf), pt_codes)
+})
+
+test_that("SR1549 a preview reads the two columns once while the file is the same", {
+  d <- pt_study()
+  on.exit(pt_drop(d))
+  withr::local_dir(d)
+  p <- pt_preview()
+  read <- tflspec:::.data_read_columns
+  cols <- list()
+  testthat::local_mocked_bindings(.data_read_columns = function(path, cols_asked) {
+    d <- read(path, cols_asked)
+    cols[[length(cols) + 1L]] <<- names(d)
+    d
+  }, .package = "tflspec")
+  expect_setequal(pt_shown(pt_preview_rtf(p)), vapply(pt_codes, pt_text, ""))
+  pt_preview_rtf(p)
+  expect_identical(cols, list(c("PARAMCD", "PARAM")))
+  x <- tflspec:::.ai_chr(tflspec::adlb)
+  x$PARAM[x$PARAMCD == "ALT"] <- "Alanine (new)"
+  haven::write_xpt(x, file.path("adam", "adlb.xpt"))
+  expect_true("Alanine (new)" %in% pt_shown(pt_preview_rtf(p)))
+  expect_length(cols, 2L)
+})
+
+# a figure as the report T-1: its program's text, and the plot as a preview draws it
+pt_fig <- function(lines) {
+  writeLines(c("id: T-1", "kind: figure", "label: A figure", lines), file.path("spec", "outputs", "T-1.yml"))
+  st <- tfl_read_study_spec(".")
+  o <- tfl_resolve_output(tfl_read_outputs(".")[["T-1"]], st)
+  # (on one line: a long call is laid out over several)
+  list(code = gsub("[(] +", "(", gsub("\\s*\n\\s*", " ", paste(pt_quiet(tfl_content_code(o, study = st)), collapse = "\n"))),
+       plot = function() pt_quiet(tfl_content_run(o, list(), study = st)))
+}
+# what the strips of a plot say for the values of a variable
+pt_strip <- function(plot, var, values) {
+  lab <- plot$facet$params$labeller
+  as.character(unlist(lab(stats::setNames(data.frame(values), var))))
+}
+pt_arm <- c("  TRT01P:", "    - {value: Drug X, label: X (study)}", "    - {value: Control, label: C (study)}")
+pt_scatter <- function(more, codes = c("ALT", "AST")) {
+  c("template:", "  name: tflspec_v1/f_scatter_ref", "  from: ADLB", "  by: TRT01A", "  x: BASE", "  y: AVAL",
+    paste0("  where: !r 'PARAMCD %in% c(", paste0('"', codes, '"', collapse = ", "),
+           ") & AVISIT == \"CYCLE 2 DAY 1\"'"), more)
+}
+pt_cards <- function(facet) {
+  c("template: {name: [tflspec_v1/page_standard, tflspec_v1/style_figure]}",
+    "data:", "  - {id: adsl_sub, from: ADSL, population: SAF}",
+    "  - {id: rec_sub, from: ADLB, subjects_in: adsl_sub, where: 'PARAMCD %in% c(\"ALT\", \"AST\")'}",
+    "content:", "  - ggplot: {data: !r rec_sub, mapping: {x: AVISITN, y: AVAL}}", "  - geom_point: {}", facet)
+}
+
+test_that("SR1549 the strips of a series figure's facet say the labels of the study's list and of the report's own", {
+  skip_if_not_installed("ggplot2")
+  d <- pt_study(pt_arm)
+  on.exit(pt_drop(d))
+  withr::local_dir(d)
+  f <- pt_fig(pt_scatter("  facet: TRT01P", "ALT"))
+  expect_match(f$code, 'ggplot2::labeller(TRT01P = tfl_code_labels("TRT01P"))', fixed = TRUE)
+  expect_identical(pt_strip(f$plot(), "TRT01P", c("Drug X", "Control")), c("X (study)", "C (study)"))
+  own <- pt_fig(c(pt_scatter("  facet: TRT01P", "ALT"), "codelists:",
+                  "  TRT01P: [{value: Drug X, label: X (report)}, {value: Control, label: C (report)}]"))
+  expect_identical(pt_strip(own$plot(), "TRT01P", c("Drug X", "Control")), c("X (report)", "C (report)"))
+})
+
+test_that("SR1549 a series figure faceted by PARAMCD: its strips say PARAM's text", {
+  skip_if_not_installed("ggplot2")
+  d <- pt_study()
+  on.exit(pt_drop(d))
+  withr::local_dir(d)
+  # (a subject has one record in each panel)
+  f <- pt_fig(pt_scatter("  facet: PARAMCD"))
+  expect_match(f$code, "ggplot2::labeller(PARAMCD = tfl_code_labels(\"PARAMCD\", param_labels(rec_sub", fixed = TRUE)
+  expect_identical(pt_strip(f$plot(), "PARAMCD", c("ALT", "AST")), c(pt_text("ALT"), pt_text("AST")))
+})
+
+test_that("SR1549 a figure written as cards: one labeller() for two variables; a person's labeller stays; no list, no line", {
+  skip_if_not_installed("ggplot2")
+  d <- pt_study(pt_arm)
+  on.exit(pt_drop(d))
+  withr::local_dir(d)
+  two <- pt_fig(pt_cards("  - facet_grid: {rows: [TRT01P], cols: [PARAMCD]}"))
+  expect_match(two$code, 'labeller = ggplot2::labeller(TRT01P = tfl_code_labels("TRT01P"), PARAMCD = tfl_code_labels(', fixed = TRUE)
+  p <- two$plot()
+  expect_identical(pt_strip(p, "TRT01P", "Control"), "C (study)")
+  expect_identical(pt_strip(p, "PARAMCD", "AST"), pt_text("AST"))
+  mine <- pt_fig(pt_cards("  - facet_wrap: {facets: TRT01P, labeller: !r ggplot2::label_both}"))
+  expect_match(mine$code, "labeller = ggplot2::label_both", fixed = TRUE)
+  expect_false(grepl("ggplot2::labeller(", mine$code, fixed = TRUE))
+  none <- pt_fig(pt_cards("  - facet_wrap: {facets: TRT01A}"))
+  expect_false(grepl("labeller", none$code, fixed = TRUE))
+})
+
+test_that("SR1549 a series figure grouped and faceted by PARAMCD: the legend and the strips say PARAM's text", {
+  skip_if_not_installed("ggplot2")
+  d <- pt_study()
+  on.exit(pt_drop(d))
+  withr::local_dir(d)
+  # (the template's cards stand under its plot card)
+  st <- tfl_read_study_spec(".")
+  writeLines(c("id: T-1", "kind: figure", "label: A figure", "template:", "  name: tflspec_v1/f_scatter_ref",
+               "  from: ADLB", "  by: PARAMCD", "  x: BASE", "  y: AVAL", "  facet: PARAMCD",
+               "  where: !r 'PARAMCD %in% c(\"ALT\", \"AST\") & AVISIT == \"CYCLE 2 DAY 1\"'"),
+             file.path("spec", "outputs", "T-1.yml"))
+  o <- tfl_resolve_output(tfl_read_outputs(".")[["T-1"]], st)
+  p <- pt_quiet(tfl_content_run(o, list(), study = st))
+  want <- c(pt_text("ALT"), pt_text("AST"))
+  colour <- ggplot2::ggplot_build(p)$plot$scales$get_scales("colour")
+  expect_identical(unname(as.character(colour$get_labels(colour$get_breaks()))), want)
+  strips <- p$facet$params$labeller(data.frame(PARAMCD = c("ALT", "AST")))
+  expect_identical(as.character(unlist(strips)), want)
 })
