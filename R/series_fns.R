@@ -434,18 +434,32 @@
   invisible(fns)
 }
 
-# Two series a study loads that define one function name stop, naming both
-# packages (`series`: tfl_series_read() results)
+# Two series a study loads that define one function name with different texts
+# stop, naming both: a study loads one function of a name.  A company's copy
+# of a series has the same files under a package name of its own: the same
+# text (R/<function>.R, one function a file) is one function.  (`series`:
+# tfl_series_read() results)
 .series_fns_unique <- function(series) {
-  seen <- character()
+  # (the function's text; its package's name when the package has it)
+  text_of <- function(s, n) {
+    f <- .series_fns_files(.series_fns_dir(s$path))
+    f <- f[sub("[.][Rr]$", "", basename(f)) == n]
+    if (length(f)) list(readLines(f[[1L]], encoding = "UTF-8", warn = FALSE)) else s$package
+  }
+  seen <- list()
   for (s in series) {
     nms <- c(sub("^.*::", "", names(s$functions)), attr(s$functions, "undefined"))
     for (n in nms) {
-      if (n %in% names(seen) && !identical(seen[[n]], s$package)) {
-        stop("Two series define `", n, "()`: package ", seen[[n]], " and package ", s$package,
-             "; a study loads one function of a name (rename one).", call. = FALSE)
+      was <- seen[[n]]
+      if (is.null(was)) {
+        seen[[n]] <- s
+      } else if (!identical(text_of(was, n), text_of(s, n))) {
+        stop(structure(class = c("tflspec_series_differ", "error", "condition"), list(call = NULL, message = paste0(
+          "Two series define `", n, "()`: package ", was$package, " and package ", s$package,
+          " (series ", was$name, " and ", s$name, ", R/", n, ".R), not with the same text; a study ",
+          "loads one function of a name: keep the file the same in both series, rename one, or ",
+          "keep one series in the study."))))
       }
-      seen[[n]] <- s$package
     }
   }
   invisible(series)
@@ -676,6 +690,9 @@ tfl_with_series_fns <- function(output, code, study = NULL) {
   series <- sort(basename(dirname(list.files(root, "^series[.]yml$", recursive = TRUE, full.names = TRUE))))
   files <- unlist(lapply(series, function(s) .series_fns_files(.series_fns_dir(file.path(root, s)))))
   if (!length(files)) return(invisible(env))
+  if (length(series) > 1L) {
+    .series_fns_unique(lapply(series, function(s) .series_read_at(file.path(root, s), s, "the ARD's run")))
+  }
   # (the setup's helpers they call -- missing_level() ... -- all of them, as
   # study_setup.R has them: the ARD's code carries only the ones it calls)
   eval(parse(text = tfl_helpers_code(), encoding = "UTF-8"), envir = env)

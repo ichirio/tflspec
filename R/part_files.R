@@ -320,14 +320,17 @@
   .spec_part_cached(f, part)
 }
 
-# A part's file in a study's copy of its series (spec/series/<series>/<file>,
-# the first copy by name, as tflplanner reads it): its path; an error when
-# the study has no copy of a series or its copy has not the file -- there
-# is no standard in tflspec to fall back to.  `dir`, the study folder.
-.study_part_file <- function(dir, part) {
+# A part's file in a study's copy of its series (spec/series/<series>/<file>):
+# its path; an error when the study has no copy of a series or its copy has
+# not the file -- there is no standard in tflspec to fall back to.  `dir`,
+# the study folder; `series`, the copy to read (a report's own).  With none
+# named and several copied, each must have the file and say the same in it:
+# the study has one setup for all its numbers and no main series (canon
+# 12-04), so files that differ stop.
+.study_part_file <- function(dir, part, series = NULL) {
   p <- .spec_part_files[[part]]
   root <- .study_series_root(dir)
-  s <- .study_series_copies(dirname(root))
+  s <- series %||% .study_series_copies(dirname(root))
   if (!length(s)) {
     f <- file.path(root, .core_series, p$file)
     .stop_part_missing(part, f, sprintf("The study %s has no copy of a series and so", dir),
@@ -335,13 +338,39 @@
                                sprintf("tflplanner::tfl_copy_templates(%s, series = %s)",
                                        q(dir), q(.core_series))))
   }
-  f <- file.path(root, s[1L], p$file)
-  if (!file.exists(f)) {
-    .stop_part_missing(part, f, sprintf("The study's copy of series %s", s[1L]),
+  f <- file.path(root, s, p$file)
+  for (i in which(!file.exists(f))) {
+    .stop_part_missing(part, f[i], sprintf("The study's copy of series %s", s[i]),
                        sprintf("Copy the series again (the files the study has are kept): %s.",
-                               sprintf("tflplanner::tfl_copy_templates(%s, series = %s)", q(dir), q(s[1L]))))
+                               sprintf("tflplanner::tfl_copy_templates(%s, series = %s)", q(dir), q(s[i]))))
   }
-  f
+  for (i in seq_along(f)[-1L]) {
+    if (!.part_files_same(f[1L], f[i], part)) .stop_part_differs(part, f[i], s[c(1L, i)])
+  }
+  f[1L]
+}
+
+# Two part files that say the same: the same bytes, or the same rows (a
+# comment, a line end or the keys' order apart)
+.part_files_same <- function(a, b, part) {
+  if (identical(unname(tools::md5sum(a)), unname(tools::md5sum(b)))) return(TRUE)
+  # (one that does not read is not known to say the same; tfl_check_spec()
+  # says why it does not read)
+  rows <- function(f) tryCatch(.spec_part_cached(f, part), error = function(e) NULL)
+  x <- rows(a)
+  !is.null(x) && identical(x, rows(b))
+}
+
+# The error of a part that two series of the study say differently
+# (`tflspec_part_missing` too: the study has no such part to be read)
+.stop_part_differs <- function(part, f, series) {
+  p <- .spec_part_files[[part]]
+  stop(structure(class = c("tflspec_part_differs", "tflspec_series_differ", "tflspec_part_missing", "error", "condition"),
+                 list(message = sprintf(paste0(
+                   "The study's series %s and %s have different %s (%s), and the study takes one for all its ",
+                   "reports. Keep %s the same in both series, or keep one series in the study."),
+                   series[1L], series[2L], p$what, p$file, p$file),
+                   call = NULL, part = part, file = f)))
 }
 
 # ---- the study's copied standard (tfl_check_spec(), spec 9-1-1-7) --------------
@@ -353,10 +382,16 @@
 # The study's copied standard (canon 12-09, 12-12): the part files of its
 # series' copy, by path, as `standards =` takes them; a part the copy has
 # not is its error (.study_part_file()), kept to be the check's row.
-# list() with no study (`dir` NULL: the core series').
+# list() with no study (`dir` NULL: the core series').  The code templates
+# are a report's, of its own series: of a study of several there is no one
+# file (.check_standards_read() reads each).
 .study_standards <- function(dir) {
   if (is.null(dir)) return(list())
-  lapply(.standards_parts, function(part) {
+  parts <- .standards_parts
+  if (length(.study_series_copies(dirname(.study_series_root(dir)))) > 1L) {
+    parts <- parts[parts != "code_templates"]
+  }
+  lapply(parts, function(part) {
     tryCatch(.study_part_file(dir, part), tflspec_part_missing = function(e) e)
   })
 }
@@ -385,16 +420,18 @@
 # list(standards, rows).
 .check_standards_read <- function(standards, dir = NULL) {
   rows <- list(.check_rows())
+  bad <- function(item, e) {
+    rows[[length(rows) + 1L]] <<- .check_rows(output_id = NA_character_, part = "file", item = item,
+                                              level = "error", message = .ai_one_line(conditionMessage(e)))
+  }
   for (k in intersect(names(standards), names(.standards_parts))) {
     x <- standards[[k]]
     # (a part the study's copy has not: its error, .study_standards())
     v <- if (inherits(x, "tflspec_part_missing")) x else
       tryCatch(.spec_part_file(x, .standards_parts[[k]]), error = function(e) e)
     if (inherits(v, "error")) {
-      item <- if (inherits(x, "tflspec_part_missing")) basename(x$file) else
-        if (is.character(x) && length(x) == 1L) basename(x) else k
-      rows[[length(rows) + 1L]] <- .check_rows(output_id = NA_character_, part = "file", item = item,
-                                               level = "error", message = .ai_one_line(conditionMessage(v)))
+      bad(if (inherits(x, "tflspec_part_missing")) basename(x$file) else
+        if (is.character(x) && length(x) == 1L) basename(x) else k, v)
       standards[[k]] <- NULL
     } else {
       standards[[k]] <- v
@@ -402,7 +439,14 @@
   }
   if (!is.null(dir)) {
     root <- .study_series_root(dir)
-    for (s in .study_series_copies(dirname(root))) {
+    copies <- .study_series_copies(dirname(root))
+    for (s in copies) {
+      # (several copies: each one's code templates, .study_standards())
+      if (length(copies) > 1L) {
+        v <- tryCatch(.spec_part_read(.study_part_file(dir, "code_templates", s), "code_templates"),
+                      error = function(e) e)
+        if (inherits(v, "error")) bad(file.path(s, .spec_part_files$code_templates$file), v)
+      }
       f <- file.path(root, s, .study_file("options"))
       if (!file.exists(f)) next
       y <- tryCatch(.yaml_read_spec(f, handlers = .yaml_handlers()), error = function(e) e)

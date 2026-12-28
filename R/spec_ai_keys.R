@@ -94,10 +94,14 @@
 # The series whose style the facts read: the study's one copy; a study that
 # has copied none yet (prepare runs before tflplanner::tfl_copy_templates())
 # reads the package's series the AI kit names, as the check's copy does
-# (tflplanner:::.ai_check_table_run()); several stop, as a report's fold does
+# (tflplanner:::.ai_check_table_run()).  The AI writes for one series a
+# request: of several the package's own, the caller says which it is
+# (tflplanner's AI tab); several without it stop, as a report's fold does
 .ai_facts_series <- function(st) {
-  root <- if (is.character(st$dir) && length(st$dir) == 1L && !is.na(st$dir)) .study_series_root(st$dir)
-  if (!is.null(root) && !length(Sys.glob(.series_spec_file(file.path(root, "*"))))) return(.style_series_default)
+  if (is.character(st$dir) && length(st$dir) == 1L && !is.na(st$dir)) {
+    have <- .study_series_copies(dirname(.study_series_root(st$dir)))
+    if (!length(have) || .style_series_default %in% have) return(.style_series_default)
+  }
   .report_fold_series(st)
 }
 
