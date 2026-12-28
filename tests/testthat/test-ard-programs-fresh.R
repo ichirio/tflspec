@@ -30,7 +30,11 @@ test_that("every template's ARD program runs in a fresh R, with no ARD there bef
     out <- suppressWarnings(system2(file.path(R.home("bin"), "Rscript"), c("--no-init-file", "prog.R"), stdout = TRUE, stderr = TRUE))
     expect_true(file.exists("made.rds"), info = paste(c(id, utils::tail(out, 6L)), collapse = "\n"))
     ran <- c(ran, id)
-    if (id == "X-f_km") expect_true(any(grepl("ggsurvfit::survfit2(", code, fixed = TRUE)))
+    if (id == "X-f_km") {
+      expect_true(any(grepl("ggsurvfit::survfit2(", code, fixed = TRUE)))
+      a <- suppressWarnings(tfl_build_ard(st, dir = d, output_id = id, save = FALSE))
+      expect_true("MED" %in% a$analysis_id)
+    }
   }
   expect_true(all(paste0("X-", c("f_km", "f_km_fn", "f_forest_hr", "f_box", "f_trend", "f_rate_plot", "f_scatter_ref", "t_survival")) %in% ran))
 })
