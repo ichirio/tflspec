@@ -294,6 +294,23 @@ test_that("SR1215 f_km's x_max ends the time axis at what is shown; none: ggplot
   expect_match(kmc_flat(), "coord_cartesian(ylim = c(0, 1))", fixed = TRUE)
 })
 
+test_that("SR1259 f_km's shapes, ref_x and ref_y change the drawing only; x_min is not passed by default", {
+  more <- c("  shapes: {Placebo: circle, Drug: triangle}", "  ref_x: [12, 24]", "  ref_y: 0.25")
+  plain <- tfl_template_resolve(kmc_report(), study = kmc_study)
+  o <- tfl_template_resolve(kmc_report(more), study = kmc_study)
+  # (what is computed is the same: the data rows and the model)
+  expect_identical(o$data, plain$data)
+  expect_identical(o$ard$analyses, plain$ard$analyses)
+  x <- kmc_flat(more)
+  expect_match(x, "geom_vline(xintercept = c(12, 24)", fixed = TRUE)
+  expect_match(x, "geom_hline(yintercept = 0.25", fixed = TRUE)
+  expect_match(x, "scale_shape_manual(", fixed = TRUE)
+  p <- kmc_flat()
+  expect_false(grepl("geom_vline|geom_hline|scale_shape_manual|xlim", p))
+  # (x_min given: the axis starts there)
+  expect_match(kmc_flat("  x_min: 6", "  x_max: 24"), "xlim = c(6, 24)", fixed = TRUE)
+})
+
 test_that("SR0154 a figure of cards with plot: stops as an old form, and says what to write", {
   d <- withr::local_tempdir()
   write_study_yml(d, c("study_id: KMC-2"))
