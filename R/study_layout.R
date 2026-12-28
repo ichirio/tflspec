@@ -51,12 +51,47 @@ tfl_study_layout <- function() {
   paste0(.file_safe(output_id), ".R")
 }
 
-# An output id's own ARD file, in the fixed place of the reports' ARDs
-# (output/ard/report/: the study helpers' report_ard_file(), save_ard()):
-# the id as its ARD program's name has it, and `.rds`
-.report_ard_file <- function(output_id) {
-  file.path(tfl_study_layout()[["ard"]], "report",
-            paste0(.file_safe(output_id), ".rds"))
+# A folder of the study layout, by its key, for the code in hand: the folder
+# the context's variable (`path_ard` ...) stands for, the default layout's
+# when no study's layout is in the context (SR0452: the programs and the
+# setup name one folder, the study's)
+.layout_dir <- function(key) {
+  pv <- .ctx("paths")
+  v <- if (length(pv)) unname(pv[paste0("path_", key)])[1L] else NA_character_
+  if (is.na(v)) tfl_study_layout()[[key]] else sub("/+$", "", v)
+}
+
+# The study layout the code in hand follows, set for a call: NULL leaves what
+# is there (the default layout, or a program's context).  `layout` as the
+# runners take it; the options as they were, for .ctx_set(old) at the end
+.layout_follow <- function(layout, fn) {
+  if (is.null(layout)) return(NULL)
+  layout <- .layout_check(layout, c("ard", "tfl"), fn)
+  .ctx_set(list(paths = .setup_path_vars(layout)))
+}
+
+# An output id's own ARD file, in the place of the reports' ARDs, the
+# layout's `ard` folder (output/ard/report/ by default: the study helpers'
+# report_ard_file(), save_ard()): the id as its ARD program's name has it,
+# and `.rds`
+.report_ard_file <- function(output_id, ard = .layout_dir("ard")) {
+  file.path(ard, "report", paste0(.file_safe(output_id), ".rds"))
+}
+
+# The study helpers' text for a study's layout: the folders the helpers name
+# (`output/ard`, `programs/ard`) as the layout says them.  The default
+# layout leaves the text as it is, byte for byte.
+.helpers_in_layout <- function(lines, layout) {
+  def <- tfl_study_layout()
+  ard <- unname(layout[["ard"]] %||% def[["ard"]])
+  prog <- unname(layout[["programs_ard"]] %||% def[["programs_ard"]])
+  if (identical(ard, unname(def[["ard"]])) && identical(prog, unname(def[["programs_ard"]]))) {
+    return(lines)
+  }
+  # (the text's own `output/ard` first: a folder put in may hold these words itself)
+  lines <- gsub("output/ard", ard, lines, fixed = TRUE)
+  lines <- gsub("file.path(\"output\", \"ard\"", paste0("file.path(", q(ard)), lines, fixed = TRUE)
+  gsub("file.path(\"programs\", \"ard\"", paste0("file.path(", q(prog)), lines, fixed = TRUE)
 }
 
 #' The files of a study's programs
