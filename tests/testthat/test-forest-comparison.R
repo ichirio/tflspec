@@ -84,7 +84,7 @@ test_that("SR1471 forest_hr: no tick marks beside the rows, left or right, in ev
                 colours = tflspec::forest_hr(fc_ard(fc_data(), c("P", "A")), list(), codelists = fc_labels),
                 panels = tflspec::forest_hr(fc_ard(fc_data(), c("P", "A")), list(compare_layout = "panels"), codelists = fc_labels))
   forms$pages <- tflspec::forest_hr(fc_ard(fc_data(), c("P", "A")), list(compare_layout = "pages"), codelists = fc_labels)
-  forms <- c(forms[c("one", "colours")], forms$pages, list(forms$panels))
+  forms <- c(forms[c("one", "colours")], list(forms$pages), list(forms$panels))
   for (p in forms) {
     th <- ggplot2::ggplot_build(p)$plot$theme
     expect_s3_class(th$axis.ticks.y, "element_blank")
@@ -106,7 +106,7 @@ test_that("forest_hr: the row names, the headings and the text columns are black
   forms <- list(one = tflspec::forest_hr(fc_ard(fc_data(), c("P", "A")), list(compare = "A"), codelists = fc_labels),
                 colours = tflspec::forest_hr(fc_ard(), list(), codelists = fc_labels),
                 panels = tflspec::forest_hr(fc_ard(), list(compare_layout = "panels"), codelists = fc_labels))
-  forms <- c(forms[c("one", "colours")], forms$panels)
+  forms <- c(forms[c("one", "colours")], list(forms$panels))
   # (a panels form is a patchwork: its plots one by one; the right panel draws no row names)
   for (g in forms) for (q in if (inherits(g, "patchwork")) c(g$patches$plots, list(g)) else list(g)) {
     if (!is.null(colour(q, "axis.text.y.left"))) expect_identical(colour(q, "axis.text.y.left"), "black")
