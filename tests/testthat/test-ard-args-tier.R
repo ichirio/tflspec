@@ -8,8 +8,13 @@ test_that("every args.csv row names a real argument, its tier key or folded", {
   expect_true("tier" %in% names(d))
   expect_true(all(d$tier %in% c("key", "usual", "other")))
   own <- d[d$call != "*", , drop = FALSE]
+  # (an older cards / cardx than the catalog is written for may not have a
+  # row's function or argument yet, as in test-ard-functions.R)
+  written_for <- c(cards = "0.9.0", cardx = "0.3.4")
   for (i in seq_len(nrow(own))) {
     fm <- tflspec:::.ard_formals(own$call[i])
+    pkg <- sub("::.*$", "", own$call[i])
+    if (utils::packageVersion(pkg) < written_for[[pkg]] && !own$arg[i] %in% names(fm)) next
     expect_false(is.null(fm), info = own$call[i])
     expect_true(own$arg[i] %in% names(fm), info = paste(own$call[i], own$arg[i]))
   }
