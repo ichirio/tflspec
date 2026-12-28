@@ -9,7 +9,7 @@ asd_study <- function(rows, env = parent.frame()) {
   invisible(.test_study_init(d, adam = "adam", study_id = "DOOR"))
   copy_series_templates(d, series = "tflspec_v1")
   dir.create(file.path(d, "spec", "outputs"), showWarnings = FALSE, recursive = TRUE)
-  writeLines(c("id: F-1", "kind: figure", "label: Own figure",
+  writeLines(c("id: F-1", "kind: figure", "label: Time to event",
                "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_figure]}", "data:", rows,
                "content: !r |-", "  content <- ggplot2::ggplot(adtte_sub, ggplot2::aes(AVAL))"),
              file.path(d, "spec", "outputs", "F-1.yml"))

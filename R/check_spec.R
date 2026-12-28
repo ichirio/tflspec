@@ -506,7 +506,7 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
     rows[[length(rows) + 1L]] <- .check_static_rows(o, id, study)
     # its analysis set against the study: data.yml's sets, the TOC's line
     rows[[length(rows) + 1L]] <- .check_set_rows(o, id, study, ro)
-    # an own figure's records row kept to the subjects, said as a note (R/check_subjects_note.R)
+    # a records row the report adds, kept to the subjects: said as a note (R/check_subjects_note.R)
     rows[[length(rows) + 1L]] <- .check_subjects_note_rows(o, id, ro)
     # a records row that reads every subject beside a set not named adsl_sub (SR1556)
     rows[[length(rows) + 1L]] <- .check_reads_all_rows(o, id, ro)
