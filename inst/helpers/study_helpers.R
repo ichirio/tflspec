@@ -835,6 +835,11 @@ ard_adjusted_means <- function(data, formula, ref_group, compare = NULL, by = NU
   if (!df %in% dfs) stop_("`df` is %s for %s, not \"%s\".", paste0("\"", dfs, "\"", collapse = ", "), model, df)
   if (mixed && is.null(visit)) stop_("an MMRM needs `visit`, the variable of a subject's repeated records (visit = \"AVISIT\").")
   if (!mixed && !is.null(covariance)) stop_("`covariance` is of an MMRM: write model = \"mmrm\", or leave it out.")
+  # (its word goes into the formula: one of mmrm's structures, no other text)
+  covs <- c("us", "toeph", "toep", "ar1h", "ar1", "adh", "ad", "csh", "cs", "sp_exp", "sp_gau")
+  if (length(covariance) && !(length(covariance) == 1L && covariance %in% covs)) {
+    stop_("`covariance` is one of %s, not %s.", paste0("\"", covs, "\"", collapse = ", "), paste0("\"", covariance, "\"", collapse = ", "))
+  }
   if (!mixed && !is.null(visit)) {
     stop_(paste0("the records of a subject at several visits are not independent, so `visit` needs model = \"mmrm\"; for an ",
                  "ANCOVA at each visit, give each its own data row or item, without `visit`."))

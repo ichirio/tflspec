@@ -143,6 +143,67 @@ NULL
   if (is.null(a)) character() else as.character(a)
 }
 
+# The code with `pkg::` before each call of a package's function that nothing
+# the program sources attaches (a template's or a report's own R may say
+# `survfit2(...)`, which a figure program's setup attaches and an ARD program's
+# does not).  A call is left as it is when R itself, an attached package, the
+# study helpers, the code or the study's own files (`own`, their text) have a
+# function of that name, or when no package of the dictionaries exports it
+.qualify_ns <- function(code, own = character()) {
+  # (a file of the study that cannot be read: what it defines is not known)
+  if (!length(code) || is.null(own)) return(code)
+  parts <- lapply(code, function(e) strsplit(paste0(e, "\n"), "\n", fixed = TRUE)[[1L]])
+  lines <- unlist(parts)
+  pd <- tryCatch(utils::getParseData(parse(text = lines, keep.source = TRUE)),
+                 error = function(e) NULL)   # (code that does not parse: said by the checks)
+  if (is.null(pd) || !nrow(pd)) return(code)
+  pd <- pd[pd$terminal, , drop = FALSE]
+  pd <- pd[order(pd$line1, pd$col1), , drop = FALSE]
+  before <- c("", utils::head(pd$token, -1L))
+  at <- which(pd$token == "SYMBOL_FUNCTION_CALL" & !before %in% c("NS_GET", "NS_GET_INT", "'$'", "'@'"))
+  if (!length(at)) return(code)
+  fns <- setdiff(pd$text[at], c(.study_helper_fns(), pd$text[pd$token %in% c("SYMBOL", "SYMBOL_FORMALS")]))
+  there <- c(.ard_base_pkgs, "methods", "graphics", "grDevices", .ard_pkgs, .attached())
+  has <- function(p, f) requireNamespace(p, quietly = TRUE) && f %in% getNamespaceExports(p)
+  fns <- fns[!vapply(fns, function(f) exists(f, envir = baseenv(), inherits = FALSE) ||
+                       any(vapply(there, has, NA, f = f)), NA)]
+  if (length(fns) && length(own)) fns <- setdiff(fns, .names_assigned(own))
+  pkg <- vapply(fns, .fn_package, "")
+  at <- at[pd$text[at] %in% fns[!is.na(pkg)]]
+  for (k in rev(at)) {
+    l <- pd$line1[k]
+    lines[l] <- paste0(substr(lines[l], 1L, pd$col1[k] - 1L), pkg[match(pd$text[k], fns)], "::",
+                       substring(lines[l], pd$col1[k]))
+  }
+  n <- lengths(parts)
+  ends <- cumsum(n)
+  out <- vapply(seq_along(parts), function(i) paste(lines[(ends[i] - n[i] + 1L):ends[i]], collapse = "\n"), "")
+  attributes(out) <- attributes(code)
+  out
+}
+
+# The names R code (it parses) assigns at its top level
+.names_assigned <- function(code) {
+  unlist(lapply(as.list(parse(text = code, keep.source = FALSE)), function(e) {
+    if (is.call(e) && length(e) == 3L && (identical(e[[1L]], as.name("<-")) || identical(e[[1L]], as.name("="))) &&
+        (is.name(e[[2L]]) || is.character(e[[2L]]))) as.character(e[[2L]])
+  }))
+}
+
+# The package of the function `fn` (where it is defined: Surv is survival's,
+# though ggsurvfit exports it too): the figure's packages, then those of the
+# function dictionaries; NA for none
+.fn_package <- function(fn) {
+  dict <- unique(c(sub("::.*$", "", .ard_catalog_csv("functions.csv")$call), sub("::.*$", "", .ard_catalog_csv("model_args.csv")$fn),
+                   .fig_calls()$package))
+  for (p in unique(c("ggplot2", "ggsurvfit", "patchwork", dict))) {
+    if (!nzchar(p) || !requireNamespace(p, quietly = TRUE) || !fn %in% getNamespaceExports(p)) next
+    from <- environmentName(topenv(environment(getExportedValue(p, fn)) %||% baseenv()))
+    return(if (nzchar(from) && from != p && requireNamespace(from, quietly = TRUE) && fn %in% getNamespaceExports(from)) from else p)
+  }
+  NA_character_
+}
+
 # The code without `pkg::` for the packages attached: the `pkg::` of each
 # call in the parsed code (a string or a comment keeps its text).  The
 # lines keep their elements (an element may hold several lines); code that

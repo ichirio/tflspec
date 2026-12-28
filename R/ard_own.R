@@ -234,7 +234,7 @@ tfl_ard_function_info <- function(files) {
         rhs[[2L]] else NULL
     if (is.null(fun)) next
     sn <- if (!identical(fn, "function") && !is.null(rhs$stat_names)) {
-      v <- tryCatch(eval(rhs$stat_names, baseenv()), error = function(e) NULL)
+      v <- .known_eval(rhs$stat_names)
       if (is.character(v)) v else character()
     } else character()
     rox <- .ard_fn_roxygen(lines, refs[[i]][1L])

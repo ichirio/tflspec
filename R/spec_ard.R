@@ -35,14 +35,18 @@
     comment <- c(comment, "# (and the Total column: the same call without `by`)")
     # (the Total counts the subjects of the groups only: a value of `by`)
     node0 <- .den_by_shown(.call_as_cl(.ard_call_no_by(res$call)), res$by)
-    node <- .cl("dplyr::bind_rows", list(.piped(node, data),
+    once0 <- if (!is.null(res$once)) {
+      res$once$args <- res$once$args[!unlist(res$once$args) %in% .split_bar(res$by)]
+      res$once
+    }
+    node <- .cl("dplyr::bind_rows", list(.piped(node, data, pre = res$once),
                                          .piped(node0, data, pre = list(
                                            .once_values(r, res$by), .by_shown_step(res$by),
-                                           .once_records(utils::modifyList(r, list(by = NA)))))))
+                                           .once_records(utils::modifyList(r, list(by = NA))), once0))))
   }
   steps <- lapply(.ard_call_steps(res), .ard_step_cl)
   pre <- c(if (!is.null(res$shown_by)) list(.once_values(r, res$shown_by), .by_shown_step(res$shown_by), .once_records(r)),
-           list(.lsmeans_step(r)))
+           if (!isTRUE(res$overall)) list(res$once), list(.lsmeans_step(r)))
   c(comment, .data_pipe(name, node, data, steps, pre = pre))
 }
 

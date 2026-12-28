@@ -105,6 +105,19 @@ test_that("SR1503 SR1505: what the function can't do stops, and says what to wri
   expect_error(f(d, CHG ~ TRT01A + BASE, "Placebo"), "needs the package emmeans; install.packages")
 })
 
+test_that("SR1503: the covariance is one of mmrm's words, no other text", {
+  skip_if_not_installed("mmrm")
+  skip_if_not_installed("emmeans")
+  d <- data.frame(USUBJID = rep(letters[1:8], each = 2L), TRT01A = rep(c("A", "B"), each = 8L), AVISIT = c("v1", "v2"), CHG = 1:16)
+  for (k in list("I(1) + us", "un", c("us", "cs"))) {
+    expect_error(am_fn(d, CHG ~ TRT01A * AVISIT, ref_group = "A", visit = "AVISIT", covariance = k), "`covariance` is one of \"us\"", fixed = TRUE)
+  }
+  # (all that mmrm has)
+  b <- as.list(body(.helpers_env()$ard_adjusted_means))
+  covs <- eval(Find(function(e) is.call(e) && identical(e[[2L]], quote(covs)), b)[[3L]])
+  expect_setequal(covs, unique(unlist(lapply(c("abbr", "habbr"), mmrm::cov_types))))
+})
+
 test_that("SR1503: an MMRM that does not converge stops, naming the structure and what can be written", {
   am_skip(mmrm = TRUE)
   few <- droplevels(mmrm::fev_data[mmrm::fev_data$USUBJID %in% unique(mmrm::fev_data$USUBJID)[1:6], ])

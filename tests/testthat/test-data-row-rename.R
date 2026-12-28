@@ -280,7 +280,7 @@ test_that("SR1361 SR1297 every argument written out, one data row renamed: the r
   d <- drn_study()
   n <- 0L
   # (the series' own templates: each has a report in ep_reports, which
-  # test-every-param-yaml.R holds to the series; the page and style ones
+  # the every-param walk holds to the series; the page and style ones
   # have no report and no data row)
   shipped <- sub("[.]yml$", "", list.files(system.file("series", "tflspec_v1", "templates", package = "tflspec"), "[.]yml$"))
   expect_true(all(names(ep_reports) %in% shipped))

@@ -157,7 +157,12 @@ tfl_report_printed_titles(spec, output_id, fill = TRUE)
 
 tfl_reports_printed_titles(spec, output_ids = NULL, fill = TRUE)
 
-tfl_template_data_fields(template, series_dir = NULL)
+tfl_template_data_fields(
+  template,
+  series_dir = NULL,
+  report = NULL,
+  study = NULL
+)
 }
 \arguments{
 \item{spec}{The study: its folder (the one with study.yml), or the study
@@ -176,7 +181,17 @@ every report of the study.}
 
 \item{series_dir}{\code{NULL} (default): the series found as a report's is
 (\code{\link[=tfl_series_dir]{tfl_series_dir()}}); else the series' folder (a study's copy,
-\code{spec/series/tflspec_v1}).}
+\code{spec/series/tflspec_v1}).  Not used with a \code{report}: the template is
+then read as \code{\link[=tfl_template_resolve]{tfl_template_resolve()}} reads it (\code{study} gives the
+study's copy).}
+
+\item{report}{\code{NULL} (default): the map as above.  A report SPEC (a list
+or its file, as \code{\link[=tfl_template_resolve]{tfl_template_resolve()}} takes it): the map has four
+columns more, \code{filled}, \code{state}, \code{missing} and \code{note}, for the screen:
+each field's value with the report's arguments put in (below).}
+
+\item{study}{The study, as \code{\link[=tfl_template_resolve]{tfl_template_resolve()}} takes it (for a
+\code{report}); \code{NULL}: none.}
 }
 \description{
 The AI kit, which moves to tflplanner, and tflplanner's study review (the
@@ -304,6 +319,33 @@ params in place); \code{"fixed"} when it reads none (shown read-only).
 
 A \code{{name}} that is neither a param nor a computed value of the template
 adds to neither \code{params} nor \code{via}.
+
+With a \code{report} the template's rows (a row the report adds is not in the
+map) have these columns more:
+\itemize{
+\item \code{filled}: the value with the report's arguments put in (the report's
+value of an argument, else the template's default), as text like \code{text}
+(R code as its text, a \code{then} as one text with its line ends; for a
+\code{where} of several conditions one \code{filled} for each, as \code{text} has).
+For \code{where} and \code{then} it is the template's own part: \strong{the program
+runs \code{filled} plus what the report adds} (its own conditions and its
+\code{then}, 1-10-17-4 and -5), which a map of the template's rows does not
+hold.  For any other key a report overwrites (1-10-17-1), it is the
+report's value.  \code{NA} when there is no value to give.
+\item \code{state}: \code{"filled"} (the value is made; a field that reads no argument
+is \code{"filled"} with \code{filled} = \code{text}), \code{"default"} (it reads arguments,
+and the report gave none of them: all from the template's defaults),
+\code{"missing"} (an argument it reads is required and has no value yet),
+\code{"error"} (an argument or a computed value it reads cannot be made: the
+report's value does not fit, or the computed value stops), \code{"unset"}
+(the report wrote \code{!unset} for the key, 1-10-17-4 and -5).
+\item \code{missing}: a list column, the arguments with no value it reads; \code{note}:
+the message of the error for \code{"error"}, else \code{NA}.
+}
+
+Nothing stops for one argument or computed value that fails: its fields
+are \code{"error"} or \code{"missing"} and the others are made as usual.  A report
+that cannot be read at all makes every field \code{"error"}.
 }
 
 \keyword{internal}

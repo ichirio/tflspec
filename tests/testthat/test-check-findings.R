@@ -45,6 +45,8 @@ test_that("SR1411 a wrong argument name is found without data, with its report a
   expect_identical(e$sheet, "tables")
   expect_identical(e$field, "colz")
   expect_identical(e$rule, "CHECK")
+  # (a warning with no K-number of its own is "CHECKW": a screen shows warnings by it)
+  expect_true(all(f$rule[f$level == "check"] %in% c("CHECK", "CHECKW") | grepl("^K[0-9]+$", f$rule[f$level == "check"])))
   expect_match(e$message, "no argument `colz`", fixed = TRUE)
   # (the report's id is a column of its own, not the message's start)
   expect_false(startsWith(e$message, "X-ARG"))

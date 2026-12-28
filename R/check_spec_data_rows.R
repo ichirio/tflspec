@@ -319,12 +319,10 @@
     for (k in which(twice)) {
       owner <- sub("^# step of the template ", "", pc[[k]]$header)
       step <- gsub("\\s+", " ", trimws(sub("[[:space:]]*[|]>[[:space:]]*$", "", pc[[k]]$code)))
-      out[[length(out) + 1L]] <- .check_rows(
-        rule = "K40",
-        output_id = id, part = "template", item = paste0("data: ", as.character(r[["id"]]), ": then"), level = "warning",
-        message = sprintf(paste0("the report's `then:` of the data row `%s` has the step of the template %s, `%s`, written out: it runs twice ",
-                                 "(the program is made as written). Take it out of the report's `then:`, or leave it if it is meant twice."),
-                          as.character(r[["id"]]), owner, step))
+      out[[length(out) + 1L]] <- .check_say(
+        .check_sentences[["K40"]], c(as.character(r[["id"]]), owner, step),
+        rule = "K40", output_id = id, part = "template", item = paste0("data: ", as.character(r[["id"]]), ": then"),
+        level = "warning")
     }
   }
   do.call(rbind, out)
