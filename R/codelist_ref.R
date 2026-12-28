@@ -380,8 +380,12 @@
   open <- .cl_implicit(study$codelists, .report_read_vars(out, an), names(cl), lv, define)
   open <- open[setdiff(names(open), .numeric_of(study, out, open))]
   if (!length(open)) return(cl)
-  split <- unlist(lapply(an, function(i) .split_bar(paste(unlist(i[c("by", "strata")]), collapse = " | "))))
-  counted <- unlist(lapply(an, function(i) .split_bar(paste(unlist(i[["variables"]]), collapse = " | "))))
+  # (an analysis's own calls, `ards:`, split and count too: a by-visit
+  # table's parameter and visit stand there alone)
+  calls <- c(an, unlist(lapply(an, function(i) i[["ards"]]), recursive = FALSE))
+  named <- function(keys) unlist(lapply(calls, function(i) if (is.list(i)) .split_bar(paste(unlist(i[keys]), collapse = " | "))))
+  split <- named(c("by", "strata"))
+  counted <- named("variables")
   cols <- if (!inherits(out$content, "tfl_r")) .header_n_cols(out$content)
   gone <- if (length(cols)) setdiff(split, c(cols, counted))
   for (v in names(open)) {

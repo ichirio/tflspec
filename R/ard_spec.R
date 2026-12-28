@@ -1429,9 +1429,10 @@ tfl_ard_code <- function(spec, output_id = NULL, save = TRUE,
     if (length(output_id) != 1L) {
       .ard_stop("tfl_ard_code(part = \"data\") is one report's data: give its `output_id`.")
     }
-    return(.drop_attached_ns(.ard_data_part(x, output_id, data = data,
-                                            levels = if (any(a$output_id %in% output_id)) lv_full[[output_id]] else
-                                              .data_levels(x, codelists, output_id), items = a,
+    # (and the report's lists no analysis reads: a figure draws from the data)
+    all <- .data_levels(x, codelists, output_id)
+    levels <- c(lv_full[[output_id]], all[setdiff(names(all), names(lv_full[[output_id]]))])
+    return(.drop_attached_ns(.ard_data_part(x, output_id, data = data, levels = levels, items = a,
                                             objects = objects)))
   }
   if (part == "body") {
