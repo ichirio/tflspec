@@ -472,6 +472,9 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   rows <- if (!is.null(names(rows))) fill_row(rows) else lapply(rows, fill_row)
   rows <- .tr_den_keep(rows, env, defs$name)
   rows <- .data_rows_subjects_follow(rows, renamed)
+  .tr_rows_data(env, tpl$params, rows, renamed, template, who)
+  # (a row after those it reads: a listing prints the last one)
+  rows <- .data_rows_ordered(rows)
   # (a report's `then:` that takes away a column the template's step needs)
   .rows_then_check(rows, paste0(report$id %||% "the report", ": data"))
 
@@ -1348,6 +1351,37 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   invisible()
 }
 
+# A row of a rows argument in a message: its id, else its position
+.tr_row_name <- function(r, j) {
+  id <- as.character(unlist(r[["id"]] %||% r[["analysis_id"]]))[1L]
+  paste("row", if (is.na(id) || !nzchar(id)) j else id)
+}
+
+# A rows argument whose column picks a data row (`choices: objects(data)`,
+# t_event's events: data): each row's value is one of the report's data rows,
+# the template's or its own.  (A row the report renamed is said elsewhere.)
+.tr_rows_data <- function(env, params, rows, renamed, template, who) {
+  if (!is.list(rows) || !is.null(names(rows))) return(invisible())
+  one <- function(v) if (is.factor(v)) as.character(v)[1L] else if (length(v) == 1L && !is.object(v) && !is.list(v) && !is.na(v)) trimws(as.character(v)) else ""
+  ids <- vapply(rows, function(r) one(r[["id"]]), "")
+  for (p in names(params)) {
+    cols <- if (is.list(params[[p]])) params[[p]][["columns"]]
+    if (!is.list(cols)) next
+    pick <- names(cols)[vapply(cols, function(cd) is.list(cd) && identical(cd[["choices"]], "objects(data)"), NA)]
+    val <- if (length(pick)) env[[p]]
+    if (is.data.frame(val)) val <- lapply(seq_len(nrow(val)), function(i) as.list(val[i, , drop = FALSE]))
+    if (!is.list(val) || !is.null(names(val))) next
+    for (j in seq_along(val)) for (k in pick) {
+      v <- if (is.list(val[[j]])) one(val[[j]][[k]]) else ""
+      if (nzchar(v) && !v %in% c(ids, renamed)) {
+        stop(who, ": ", template, "'s ", p, " (", .tr_row_name(val[[j]], j), "): ", k, " is one of the report's data rows (",
+             paste(ids, collapse = ", "), "); the report gives ", encodeString(v, quote = "\""), ".", call. = FALSE)
+      }
+    }
+  }
+  invisible()
+}
+
 # A rows argument whose columns declare enum[...]: each row's value in such
 # a column is one of the values, checked here as an argument's is
 # (.tr_one_value()), for every template.  The error names the template, the
@@ -1408,13 +1442,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
       if (is.null(v) || is.object(v) || is.list(v) || length(v) != 1L || is.na(v)) next
       v <- as.character(v)
       if (!nzchar(v) || grepl("{", v, fixed = TRUE) || v %in% enums[[k]]) next
-      id <- r[["id"]] %||% r[["analysis_id"]]
-      who_row <- if (is.null(id) || !nzchar(as.character(id)[1L])) {
-        paste0("row ", j)
-      } else {
-        paste0("row ", as.character(id)[1L])
-      }
-      stop(who, ": ", template, "'s ", p, " (", who_row, "): ", k, " is one of ",
+      stop(who, ": ", template, "'s ", p, " (", .tr_row_name(r, j), "): ", k, " is one of ",
            paste(enums[[k]], collapse = ", "), "; ", from, " gives ",
            encodeString(v, quote = "\""), ".", call. = FALSE)
     }

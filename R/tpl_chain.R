@@ -779,7 +779,7 @@
     if (!is.list(e) || is.na(ids[i]) || ids[i] == new) next
     from <- as.character(unlist(e[["from"]]) %||% NA_character_)[1L]
     if (is.na(from) || !blank(e[["subjects_in"]]) || !blank(e[["population"]]) || !blank(e[["code"]]) ||
-        toupper(from) %in% .subject_data() || !new %in% ids[seq_len(i - 1L)] || from %in% ids[seq_len(i - 1L)]) next
+        toupper(from) %in% .subject_data() || !new %in% ids[seq_len(i - 1L)] || from %in% ids) next
     rows[[i]][["subjects_in"]] <- new
   }
   rows

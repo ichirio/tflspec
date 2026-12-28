@@ -1123,7 +1123,7 @@
     if (basename(dirname(f)) == "templates") rows[[length(rows) + 1L]] <- .closed_maps_rows(rd(f), basename(f), "template")
   }
   # (a param of a template that nothing uses: a note on the template, R/tpl_names.R, SR1537)
-  rows[[length(rows) + 1L]] <- .check_unused_param_rows(dir)
+  rows[[length(rows) + 1L]] <- .check_template_param_rows(dir)
   od <- .outputs_dir(dir)
   for (f in if (outputs && dir.exists(od)) list.files(od, "[.]ya?ml$", recursive = TRUE, full.names = TRUE)) {
     rows[[length(rows) + 1L]] <- .closed_maps_rows(rd(f), basename(f), "report",
