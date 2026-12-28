@@ -228,3 +228,24 @@ test_that("a neutral condition (a plain string) in a slot of R is no `!r`: not r
   expect_identical(nrow(walk(tfl_item("plan_filter", list(where = "p >=")))), 0L)
   expect_identical(nrow(walk(tfl_item("plan_filter", list(where = tfl_r(""))))), 0L)
 })
+
+test_that("a levels: cell is read as R pieces: the documented forms, codes, labels in Japanese and 'Week 1' do not stop", {
+  for (cell in c('SEX = c("M", "F") | AGEGR1 = order_by(AGEGR1N)',
+                 'VISIT = c("Week 1", "Week 2")',
+                 'GRADE = c(1, 2, 3)',
+                 'SEX = c(M = "男性", F = "女性")',
+                 'ARM = c("治験薬群", "プラセボ群")')) {
+    expect_null(.r_ard_problem(cell, "levels"), info = cell)
+  }
+  expect_false(is.null(.r_ard_problem("SEX = c(", "levels")))
+})
+
+test_that("a levels: written as a list or a map is values, not R: [Week 1, Week 2], [1, 2], labels in Japanese", {
+  for (lv in list(list(VISIT = list("Week 1", "Week 2")), list(SEX = list(1, 2)), list(SEX = list(M = "男性", F = "女性")),
+                  list(GRP = list(order_by = "GRPN")))) {
+    lf <- .r_entry_leaves(list(list(id = "d1", from = "ADSL", levels = lv)), "data", strict = TRUE)
+    expect_false(any(vapply(lf, function(l) identical(utils::tail(l$at, 1L), "levels") && !is.null(l$text), NA)))
+  }
+  lf <- .r_entry_leaves(list(list(id = "d1", from = "ADSL", levels = 'SEX = c("M", "F")')), "data", strict = TRUE)
+  expect_true(any(vapply(lf, function(l) identical(utils::tail(l$at, 1L), "levels"), NA)))
+})

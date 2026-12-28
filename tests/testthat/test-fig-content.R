@@ -135,3 +135,29 @@ test_that("a figure of items is its report program's part: the study's helpers a
   expect_false(any(grepl("(tte_time|fmt_num|days_per_week) <-", code)))
   expect_no_error(parse(text = code))
 })
+
+test_that("a call's names are quoted alike on one line and with an argument a line", {
+  long <- strrep("a long title ", 6L)
+  for (x in list(list("A b" = "t"), list("x = g(), b" = "t"), list(title = quote(`A b`)), list(data = quote(`x <- g()`)),
+                 list(mapping = quote(aes(x = `A b`))), list(colour = quote(`if`)))) {
+    short <- as.call(c(quote(labs), x))
+    e <- as.call(c(quote(labs), x, list(caption = long)))
+    txt <- .fig_term_text(e)
+    expect_match(txt, "\n", fixed = TRUE)
+    # it reads back as the same call, and the argument is written as in the short one
+    expect_identical(str2lang(txt), e)
+    expect_match(txt, sub("\\)$", "", sub("^labs\\(", "", .fig_term_text(short))), fixed = TRUE)
+  }
+  e <- as.call(list(as.name("A b"), x = 1, y = long))
+  expect_identical(str2lang(.fig_term_text(e)), e)
+  # in a report: a layer's data and an argument's name that are no names of R
+  o <- spec_output("figure", "F-1", content = list(
+    tfl_item("ggplot", list(data = "df", mapping = list(x = "AVISITN", y = "AVAL"))),
+    tfl_item("geom_point", list(data = "x <- g()", colour = "grey40", alpha = 0.4, size = 1.2, stroke = 0.3, show.legend = FALSE)),
+    tfl_item("labs", list("x = g(), b" = "t", caption = long))))
+  code <- as.character(tfl_content_code(o))
+  ex <- parse(text = code)
+  expect_match(paste(code, collapse = "\n"), "geom_point(\n", fixed = TRUE)
+  expect_false("g" %in% all.names(ex))
+  expect_true("x <- g()" %in% all.names(ex))
+})

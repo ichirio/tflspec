@@ -104,7 +104,7 @@
 .n_keep <- function(df, where) {
   for (w in where) {
     e <- tryCatch(parse(text = w, keep.source = FALSE)[[1L]], error = function(err) NULL)
-    k <- if (!is.null(e)) tryCatch(eval(e, df, baseenv()), error = function(err) NULL)
+    k <- if (!is.null(e)) .known_eval(e, df)
     if (is.logical(k) && length(k) == 1L) k <- rep(k, nrow(df))
     if (!is.logical(k) || length(k) != nrow(df)) return(NULL)
     df <- df[!is.na(k) & k, , drop = FALSE]
