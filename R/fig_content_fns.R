@@ -15,8 +15,11 @@
 # writes that call).  A later figure adds its entry here.
 #   fn      the exported function's name
 #   model   the model object the function's first argument takes: its name in
-#           the program and the call that makes it, with the template's
-#           arguments in {braces} (NULL: the function takes the ARD only)
+#           the program and a function that gives the call that makes it, with
+#           the template's arguments in {braces}; its `ct` is the KM fit's
+#           interval, asked for only by who writes the call
+#           (.km_conf_type_default(); survfit's own, log, is not written).
+#           NULL: the function takes the ARD only
 #   params  the template's arguments that go into the function's `params`
 #   titles  those of them that are axis titles: the program writes them
 #           wrapped at the `axis_title_width` it passes (.fig_wrap_title())
@@ -28,18 +31,17 @@
 #           labels ...; 3 given").  One place: the function itself and
 #           tfl_template_resolve() (a series report's values) read it.
 .fig_content_table <- function() {
-  # the KM fit's interval: the KM method's default of the ARD methods in use
-  # (log-log in the sample standard); survfit's own, log, is not written
-  ct <- .km_conf_type_default()
   list(
     km_curves = list(
       fn = "km_curves",
       model = list(
         arg = "km_fit",
-        call = paste0("ggsurvfit::survfit2(", .tte_surv("{time}", "{censor}"), " ~ {by}, ",
-                      "data = adtte_sub",
-                      if (!is.null(ct) && !identical(ct, "log")) sprintf(", conf.type = \"%s\"", ct),
-                      ")")),
+        call = function(ct = NULL) {
+          paste0("ggsurvfit::survfit2(", .tte_surv("{time}", "{censor}"), " ~ {by}, ",
+                 "data = adtte_sub",
+                 if (!is.null(ct) && !identical(ct, "log")) sprintf(", conf.type = \"%s\"", ct),
+                 ")")
+        }),
       params = c("time_unit", "x_label", "y_label", "axis_title_width", "x_breaks", "y_breaks",
                  "x_min", "x_max", "y_min", "y_max", "legend_position", "legend_title", "legend_n",
                  "colours", "shapes", "linetypes", "ref_x", "ref_y"),
@@ -118,7 +120,7 @@
 # The names a figure content's model call reads ({by}, {time}, {censor})
 .fig_model_args <- function(e) {
   if (is.null(e$model)) return(character())
-  m <- regmatches(e$model$call, gregexpr("[{][A-Za-z_.]+[}]", e$model$call))[[1L]]
+  m <- regmatches(e$model$call(), gregexpr("[{][A-Za-z_.]+[}]", e$model$call()))[[1L]]
   unique(gsub("[{}]", "", m))
 }
 

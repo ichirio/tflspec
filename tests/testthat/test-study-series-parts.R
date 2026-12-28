@@ -43,12 +43,9 @@ test_that("the KM figures' interval is the study's methods', of a renamed series
   # the design's survfit step reads the same one
   st <- tfl_read_study_spec(x$dir)
   o <- tfl_resolve_output(tfl_read_output(file.path(x$dir, "spec", "outputs", "F-1.yml")), st)
-  ct <- function() {
-    f <- .fig_pieces()$survfit$fields
-    f$default[f$field == "conf_type"]
-  }
-  expect_identical(tfl_with_series_fns(o, ct(), study = st), "plain")
-  expect_identical(ct(), "log-log")
+  fit <- function() .fig_stats_code(list(list(step = "survfit", by = "TRT01A")))
+  expect_true(any(grepl("conf.type = \"plain\"", unlist(tfl_with_series_fns(o, fit(), study = st)), fixed = TRUE)))
+  expect_true(any(grepl("conf.type = \"log-log\"", unlist(fit()), fixed = TRUE)))
   # a study's own changed copy of tflspec_v1
   d <- file.path(withr::local_tempdir(), "OWN-1")
   tplfig_study(d, c("adsl", "adtte"), id = "OWN-1")
@@ -101,4 +98,72 @@ test_that("... nor its check, its ARD, its preview and its output", {
     expect_identical(regmatches(rtf, regexpr(".{0,40}(Sample Pharma|Courier New|Female).{0,20}", rtf)), character(), info = id)
     expect_true(any(grepl("Acme Pharma", rtf)), info = id)
   }
+})
+
+# a study with a series of its own, `own_v1`, with no part files: a figure
+# drawn by the series' function and a table whose cells write statistics
+ssp_bare <- function(env = parent.frame()) {
+  d <- file.path(withr::local_tempdir(.local_envir = env), "BARE-1")
+  s <- file.path(d, "spec", "series", "own_v1")
+  for (p in c(file.path(s, c("templates", "R")), file.path(d, "spec", "outputs"))) dir.create(p, recursive = TRUE)
+  w <- function(f, ...) writeLines(c(...), f)
+  w(file.path(d, "study.yml"), "spec_version: 3", "study_id: BARE-1")
+  w(file.path(s, "series.yml"), "name: own_v1", "label: A series of one's own", "released: 2026-12-24",
+    "fixes: []", "values: {}", "package: ownseries")
+  w(file.path(s, "R", "own_curves.R"), "#' Curves", "#'", "#' @param data The rows drawn.",
+    "#' @param strata The grouping variable.", "#' @section tflspec:", "#' ```yaml", "#' figure: plot",
+    "#' stage: mapping", "#' args:", "#'   strata: {type: column}", "#' ```", "own_curves <- function(data, strata) NULL")
+  w(file.path(s, "templates", "page_standard.yml"), "name: page_standard", "label: Page", "page:",
+    "  rtf_page: {orientation: landscape}")
+  w(file.path(s, "templates", "f_own.yml"), "name: f_own", "label: Own curves", "params: {}")
+  w(file.path(s, "templates", "t_own.yml"), "name: t_own", "label: Baseline", "params:",
+    "  by: {type: column, input: pick, required: true, step: analysis, tier: required}",
+    "  categorical: {type: list<column>, input: pick, required: true, step: analysis, tier: required}",
+    "data:", "  - {id: adsl, from: ADSL}", "analysis:",
+    "  - {id: CAT, method: categorical, data: adsl, by: \"{by}\", variables: \"{categorical}\"}", "content:",
+    "  - table_plan: {cols: \"{by}\", rows: {group: variable}}", "  - plan_cells: {categorical: \"{n} ({p}%)\"}")
+  w(file.path(d, "spec", "outputs", "F-1.yml"), "spec_version: 3", "id: F-1", "kind: figure", "label: Own curves",
+    "template:", "  name: own_v1/f_own")
+  w(file.path(d, "spec", "outputs", "T-1.yml"), "spec_version: 3", "id: T-1", "kind: table", "label: Baseline",
+    "template:", "  name: own_v1/t_own", "  by: TRT01A", "  categorical: SEX")
+  d
+}
+
+test_that("a series without the part files: what needs none of them works, what needs one names its file", {
+  d <- ssp_bare()
+  st <- tfl_read_study_spec(d)
+  out <- function(id) tfl_read_output(file.path(d, "spec", "outputs", paste0(id, ".yml")))
+  # a card's definition reads neither the methods nor the statistics
+  o <- out("F-1")
+  s <- tfl_with_series_fns(o, tfl_schema(), study = st)
+  expect_identical(s$own_curves$package, "ownseries")
+  expect_true("plan_cells" %in% names(s))
+  expect_identical(tfl_with_series_fns(o, tfl_arg_defs(fn = "own_curves")$name, study = st), "strata")
+  expect_identical(names(.fig_content_table()), tfl_with_series_fns(o, names(.fig_content_table()), study = st))
+  # who asks for a part is told its file
+  t1 <- out("T-1")
+  no <- function(file) paste0("no ", file)
+  expect_error(tfl_with_series_fns(t1, tfl_ard_statistics(), study = st), no("ard_statistics.yml"), fixed = TRUE)
+  expect_error(tfl_with_series_fns(t1, tfl_ard_methods(), study = st), no("ard_methods.yml"), fixed = TRUE)
+  # {n} ({p}%): the statistics are missing, {p} is no wrong name
+  copy <- file.path(d, "spec", "series", "own_v1")
+  part <- function(file) file.copy(file.path(tfl_series_dir("tflspec_v1"), file), copy)
+  left <- c("ard_methods.yml", "ard_statistics.yml")
+  for (file in left) {
+    unlink(file.path(copy, left))
+    part(setdiff(left, file))
+    said <- function(code) expect_match(tryCatch({ code; "" }, error = conditionMessage), no(file), fixed = TRUE)
+    said(tfl_resolve_output(t1, st))
+    said(tfl_template_resolve(t1, study = d))
+    said(tfl_ard_code(st, output_id = "T-1", save = FALSE, dir = d))
+    r <- tfl_check_spec(d)
+    m <- r$message[r$level == "error"]
+    expect_true(any(grepl(no(file), m, fixed = TRUE)), info = file)
+    expect_identical(grep("writes [{]p[}]|unknown method", m, value = TRUE), character())
+  }
+  # both there: it resolves
+  part("ard_statistics.yml")
+  part("ard_methods.yml")
+  expect_true(attr(tfl_resolve_output(t1, st), "resolved"))
+  expect_no_match(tfl_check_spec(d)$message, "no ard_")
 })
