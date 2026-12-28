@@ -1,5 +1,5 @@
 # The value maker of the every-argument walks (test-every-arg-yaml.R,
-# test-every-param-yaml.R): for one row of tfl_arg_defs(), 2-3 values that
+# helper-every-param-walk.R): for one row of tfl_arg_defs(), 2-3 values that
 # its type takes and that differ from its default, `!unset` too where the
 # argument allows it.  A type or an input form this file does not know stops,
 # naming the function and the argument: a new one cannot slip through.
