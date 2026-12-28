@@ -21,7 +21,10 @@
   parquet = list(pkg = "arrow", what = "reading a .parquet file",
                  code = "arrow::read_parquet(%s)",
                  read = function(p) as.data.frame(arrow::read_parquet(p)),
-                 cols = function(p) arrow::read_parquet(p, as_data_frame = FALSE)$schema$names),
+                 cols = function(p) arrow::read_parquet(p, as_data_frame = FALSE)$schema$names,
+                 # (the types from the file's footer: no row is read)
+                 head = function(p) as.data.frame(arrow::arrow_table(
+                   schema = arrow::ParquetFileReader$create(p)$GetSchema()))),
   csv = list(pkg = NULL, what = "reading a .csv file",
              code = "read_csv_data(%s)",
              read = function(p) .csv_data_read(p),
@@ -106,6 +109,28 @@
   e <- if (isTRUE(.data_keep$on)) .data_keep$files[[path]]
   if (!is.null(e) && identical(e$stamp, .data_stamp(path))) return(names(e$data))
   f$cols(path)
+}
+
+# The names of a dataset file's numeric columns, kept by the file's path, size
+# and time of change: a report is resolved at every edit in an app.  A format
+# with no reader of the header alone is read whole, once per change of the file.
+# A file that does not read: none, and not kept (the program that reads it stops)
+.numeric_cols_memo <- new.env(hash = TRUE, parent = emptyenv())
+.data_numeric_cols <- function(path) {
+  st <- .data_stamp(path)
+  hit <- .numeric_cols_memo[[path]]
+  if (!is.null(hit) && identical(hit$stamp, st)) return(hit$cols)
+  df <- tryCatch(suppressMessages(suppressWarnings(.data_types_read(path))), error = function(e) NULL)
+  if (is.null(df)) return(character())
+  cols <- names(df)[vapply(df, is.numeric, NA)]
+  .numeric_cols_memo[[path]] <- list(stamp = st, cols = cols)
+  cols
+}
+
+# A dataset with its columns' types: without its rows where the format allows
+.data_types_read <- function(path) {
+  f <- .data_format(path)
+  if (is.null(f$head)) .data_read(path) else f$head(path)
 }
 
 # The R code that reads a dataset file, with `path_code` (already quoted) in it

@@ -352,10 +352,7 @@
     if (is.na(path) || !nzchar(path)) next
     if (!grepl("^([A-Za-z]:)?[/\\\\]", path)) path <- file.path(study$dir, path)
     if (!file.exists(path)) next
-    f <- .data_format(path)
-    df <- tryCatch(suppressMessages(suppressWarnings(
-      if (is.null(f$head)) .data_read(path) else f$head(path))), error = function(e) NULL)
-    found <- c(found, ask[vapply(ask, function(v) is.numeric(df[[v]]), NA)])
+    found <- c(found, intersect(ask, .data_numeric_cols(path)))
   }
   unique(found)
 }

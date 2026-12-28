@@ -156,9 +156,10 @@
 # (.fold_open_codelists(), attribute `open`): a value the data of the analysis
 # set have that the list lacks (it comes after the listed ones: a warning with
 # the variable and the values), and a list with none of the data's values (it
-# is not applied: a note).  Returns the sentences by level.
+# is not applied: a note).  A row a variable, each a fixed sentence
+# (R/check_sentences.R) with at most five of the data's values.
 .open_lists_report <- function(id, o, x, ao, ad, get_df, subj) {
-  out <- list(warning = character(), note = character())
+  rows <- list(.check_rows())
   for (v in names(o$codelists)) {
     cl <- o$codelists[[v]]
     if (!isTRUE(attr(cl, "open"))) next
@@ -167,18 +168,16 @@
     # (a numeric column is left alone: nothing to say)
     if (!length(have) || any(vapply(attr(have, "datasets"), function(d) is.numeric(get_df(d)[[v]]), NA))) next
     codes <- vapply(cl, function(r) as.character(r$value), "")
-    if (!length(intersect(have, codes))) {
-      out$note <- c(out$note, sprintf("%s: the study's code list %s (spec/defaults.yml) has none of the data's values (%s); it is not applied.",
-                                      v, v, paste(utils::head(have, 5L), collapse = ", ")))
-      next
-    }
-    miss <- setdiff(have, codes)
-    if (length(miss)) {
-      out$warning <- c(out$warning, sprintf("%s: the data have %s that the study's code list %s (spec/defaults.yml) does not list; they come after the listed ones.",
-                                            v, paste(miss, collapse = ", "), v))
-    }
+    none <- !length(intersect(have, codes))
+    values <- if (none) as.vector(have) else setdiff(have, codes)
+    if (!length(values)) next
+    key <- paste0(if (none) "K31_none" else "K31_unlisted", if (length(values) > 5L) "_more")
+    said <- .where_values_text(values, 5L)
+    rows[[length(rows) + 1L]] <- .check_say(
+      .check_sentences[[key]], if (none) c(v, v, said) else c(v, said, v),
+      rule = "K31", output_id = id, part = "content", item = "codelists", level = if (none) "note" else "warning")
   }
-  out
+  do.call(rbind, rows)
 }
 
 # SR1464, SR1483: a risk difference with a control group (`ref_group`) and no
@@ -233,16 +232,13 @@
   for (id in if (lists) ids else intersect(ids, counted)) {
     o <- tryCatch(tfl_resolve_output(outs[[id]], study), error = function(e) NULL)
     if (is.null(o) || !is.list(o$content) || inherits(o$content, "tfl_r")) next
-    ol <- tryCatch(.open_lists_report(id, o, x, a[a$output_id %in% id, , drop = FALSE],
-                                      .adata_of(ads, id), get_df, subj),
-                   error = function(e) list(note = sprintf("the study's code lists were not checked against the data: %s",
-                                                           conditionMessage(e))))
-    for (lv in c("warning", "note")) {
-      if (length(ol[[lv]])) {
-        rows[[length(rows) + 1L]] <- .check_rows(rule = "K31", output_id = id, part = "content", item = "codelists",
-                                                 level = lv, message = paste(ol[[lv]], collapse = " "))
-      }
-    }
+    # (a break here is the check's own, said as R/check_spec_not_checked.R says one; the group checks below still run)
+    rows[[length(rows) + 1L]] <- tryCatch(
+      .open_lists_report(id, o, x, a[a$output_id %in% id, , drop = FALSE], .adata_of(ads, id), get_df, subj),
+      error = function(e) {
+        .nc_add("own", id, why = gsub("\\s+", " ", conditionMessage(e)))
+        .check_rows()
+      })
     if (!id %in% counted) next
     msg <- tryCatch(.groups_report(id, o, x, a[a$output_id %in% id, , drop = FALSE],
                                    .adata_of(ads, id), get_df, cl, subj, study),
