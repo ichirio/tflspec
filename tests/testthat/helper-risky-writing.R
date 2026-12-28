@@ -31,6 +31,12 @@
 #  its value through a named constant, a call written as a string.  A file
 #  that does not parse is skipped, not counted.
 #
+# A kind may instead be asked once a file, of its parse data:
+#     structure(function(pd) <row numbers of pd>, whole = TRUE)
+# where pd is the file's getParseData(); each row it gives is a place (counted
+# at its line, and `# safe:`d like the others).  The quick text filter is
+# passed over when such a kind is there.
+#
 # A place that is right carries a comment on its own line, or the line above
 # (or on the call's last line):
 #     # safe: <the reason>
@@ -138,8 +144,10 @@ rw_words <- c(
 .rw_scan_file <- function(path, label, kinds) {
   txt <- readLines(path, warn = FALSE, encoding = "UTF-8")
   want <- unique(unlist(lapply(kinds, function(k) attr(k, "calls"))))
-  any_kind <- any(vapply(kinds, function(k) is.null(attr(k, "calls")), NA))
-  if (!any_kind && !any(vapply(want, function(w) any(grepl(w, txt, fixed = TRUE)), NA))) return(NULL)
+  whole <- vapply(kinds, function(k) isTRUE(attr(k, "whole")), NA)
+  any_kind <- any(vapply(kinds[!whole], function(k) is.null(attr(k, "calls")), NA))
+  # (the quick text filter is passed over when a kind is asked of the whole file)
+  if (!any(whole) && !any_kind && !any(vapply(want, function(w) any(grepl(w, txt, fixed = TRUE)), NA))) return(NULL)
   ex <- tryCatch(parse(text = txt, keep.source = TRUE), error = function(e) NULL)    # safe: an unparsable file is skipped, as documented
   if (is.null(ex)) return(NULL)
   pd <- utils::getParseData(ex, includeText = NA)
@@ -165,6 +173,12 @@ rw_words <- c(
   }
   scope_cache <- new.env()
   out <- list()
+  # the kinds asked once a file: function(pd) -> the rows of pd that are places
+  for (k in names(kinds)[whole]) {
+    rr <- kinds[[k]](pd)
+    for (r in rr) out[[length(out) + 1L]] <- data.frame(file = label, kind = k, line = pd$line1[r],
+                                                        counted = !safe(pd$line1[r]), stringsAsFactors = FALSE)
+  }
   for (f in fnrows) {
     e1 <- byid[[as.character(pd$parent[f])]]                 # the expr of the name
     call <- if (identical(pd$token[e1 - 0L], "expr") && pd$parent[e1] != 0L) {
@@ -194,7 +208,7 @@ rw_words <- c(
       res
     })
     nm <- .rw_fn_name(code)
-    for (k in names(kinds)) {
+    for (k in names(kinds)[!whole]) {
       cl <- attr(kinds[[k]], "calls")
       if (!is.null(cl) && !nm %in% cl) next
       hit <- if (length(formals(kinds[[k]])) >= 2L) kinds[[k]](code, sc) else kinds[[k]](code)

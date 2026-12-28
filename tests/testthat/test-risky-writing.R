@@ -79,3 +79,14 @@ test_that("the check says file, line and rule when there are more, and asks to l
   expect_length(r$more, 0L)
   expect_match(r$fewer, "lower the number in the csv to 1")
 })
+
+test_that("a kind asked once a file counts the rows of the parse data it gives", {
+  d <- withr::local_tempdir()
+  writeLines(c("f <- function(p) {", "  a <- p$sheets", "  # safe: a name of the schema", "  b <- p$sheets", "  c <- p$other", "}"), file.path(d, "a.R"))
+  dollar <- structure(function(pd) which(pd$token == "SYMBOL" & pd$text == "sheets"), whole = TRUE)
+  s <- rw_scan(d, c(rw_kinds, list(sheets = dollar)), c(rw_words, sheets = "a $sheets"))
+  s <- s[s$kind == "sheets", ]
+  expect_equal(s$line[s$counted], 2L)
+  expect_equal(s$line[!s$counted], 4L)
+  expect_equal(s$rule, rep("a $sheets", 2L))
+})
