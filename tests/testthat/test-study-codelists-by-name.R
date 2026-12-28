@@ -216,8 +216,8 @@ test_that("a report's {list:, codes:}: a figure's axis takes the codes' order", 
   skip_if_not_installed("ggplot2")
   d <- scn_study()
   on.exit(unlink(dirname(d), recursive = TRUE))
-  scn_figure(d, "TRT01A: {list: TRT01A, codes: [Drug X, Control]}")
-  expect_identical(scn_run_figure(d)$levels, scn_arms)
+  scn_figure(d, "RACE: {list: RACE, codes: [OTHER, WHITE, ASIAN, BLACK OR AFRICAN AMERICAN]}")
+  expect_identical(scn_run_figure(d)$levels, own_order)
 })
 
 # ---- 3. a list of codes only --------------------------------------------------
