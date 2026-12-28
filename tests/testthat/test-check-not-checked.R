@@ -42,6 +42,9 @@ test_that("a condition the check cannot run: one note a report, with the conditi
   expect_match(n$message, "which the check does not know", fixed = TRUE)
   expect_match(n$message, "Preview the report to see whether it holds.", fixed = TRUE)
   expect_match(n$message, "^Not checked: ")
+  # (the app's Check screen picks the row by its rule)
+  f <- tfl_check_findings(s$dir, "T-LB", data = TRUE)
+  expect_identical(f$rule[f$field == "" & grepl("^Not checked: ", f$message)], "K42")
 })
 
 test_that("a condition of known functions is run (dplyr::between is one): nothing to say", {

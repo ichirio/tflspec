@@ -137,7 +137,7 @@
         "An error in the check of ", .nc_names[[own$check[i]]] %||% own$check[i],
         " (not a fault of the report): ", own$why[i], "."), ""))
     }
-    .check_rows(output_id = id, part = "ard", item = "not checked", level = "note",
+    .check_rows(rule = "K42", output_id = id, part = "ard", item = "not checked", level = "note",
                 message = paste(parts, collapse = " "))
   })
   do.call(rbind, out)

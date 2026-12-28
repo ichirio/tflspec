@@ -23,7 +23,7 @@
 #' (`level` `"error"`), one to look at (`"check"`: a warning or a note of
 #' the check) or one the person decides by hand (`"hand"`: what the AI
 #' marked to confirm).  The `rule` of a row is the check's own K-number
-#' (`"K27"` ...) where the check knows it when it makes the row, else `"CHECK"`; `sheet`,
+#' (`"K27"` ...) where the check knows it when it makes the row, else `"CHECKW"` for a warning and `"CHECK"` for the rest; `sheet`,
 #' `row` and `field` name the place in the report, in the words
 #' [tfl_review_spec()] uses for it (`"analyses"` with the analysis's id and
 #' the field, `"cells"` for a `plan_cells()` card, `"header"` with the
@@ -226,7 +226,7 @@ tfl_check_key <- function(study, output_id = NULL, reports = NULL) {
       where$row <- f$row
       where$field <- f$field
     }
-    .rv(if (is.na(p$rule[i])) "CHECK" else p$rule[i], output_id = id,
+    .rv(if (!is.na(p$rule[i])) p$rule[i] else if (p$level[i] == "warning") "CHECKW" else "CHECK", output_id = id,
         sheet = where$sheet, row = where$row, field = where$field,
         level = .check_review_level(p$level[i]), area = where$area,
         message = if (is.null(f)) msg else do.call(sprintf, c(list(f$template), as.list(f$args))),
