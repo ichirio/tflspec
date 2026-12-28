@@ -687,9 +687,21 @@
 # one a value of the analysis's by (`c("Drug X" = 86, "Placebo" = 85)`),
 # that many subjects of each value -- a data cards counts the subjects of,
 # by the by, as it counts a population's
-.den_code <- function(den, x, pop, subj, population = "population", by = NA) {
-  if (is.null(den) || is.na(den)) return(NULL)
-  if (den == "population") return(population)
+.den_code <- function(den, x, pop, subj, population = "population", by = NA, r = NULL) {
+  if (is.null(den) || is.na(den)) {
+    # (the method's own `denominator = population`, of a set with several rows a subject)
+    keys <- if (!is.null(r) && !identical(population, "NULL")) tfl_ard_methods()
+    k <- if (!is.null(keys)) .method_key(r$method, keys) else NA
+    if (is.na(k) || !grepl("denominator = population", keys$defaults[k], fixed = TRUE) ||
+        .pop_one_row(x, r$population_id) || !.counts_subjects(x, r, subj)) return(NULL)
+    den <- "population"
+  }
+  # (where subjects are counted, `r`: a data that may have several rows a subject
+  # is read as its subjects, each once in a group)
+  g <- if (!is.null(r)) c(.split_bar(by), .split_bar(r$strata %||% NA), .split_bar(r[["shown_by"]] %||% NA))
+  subjects <- !is.null(r) && .counts_subjects(x, r, subj)
+  of <- function(obj, one) if (!subjects || one) obj else .adata_distinct(obj, subj, g)
+  if (den == "population") return(if (identical(population, "NULL")) population else of(population, .pop_one_row(x, r$population_id)))
   if (den %in% .den_words) return(q(den))
   if (den %in% .objects_sheet(x)$object_id) return(den)
   num <- .den_numbers(den)
@@ -701,14 +713,25 @@
                    b, .lay(.c_str(names(num)), width = Inf), .lay(.cl("c", as.list(sprintf("%dL", num))), width = Inf),
                    subj, sum(num)))
   }
-  if (den %in% x$populations$population_id) {
-    return(paste0("pop_", .r_name(den)))
-  }
-  if (den %in% x$analysis_data$data_id) return(den)
+  if (den %in% x$populations$population_id) return(of(paste0("pop_", .r_name(den)), .pop_one_row(x, den)))
+  if (den %in% x$analysis_data$data_id) return(of(den, .adata_one_row(x$analysis_data, den, subj, g)))
   obj <- .r_name(den)
-  if (is.null(pop)) obj else
+  of(if (is.null(pop)) obj else
     sprintf("dplyr::inner_join(%s, dplyr::select(%s, %s), by = %s, relationship = \"many-to-one\")",
-            obj, population, subj, q(subj))
+            obj, population, subj, q(subj)), toupper(den) %in% .subject_data())
+}
+
+# Does the item `r` count subjects?  Its method does (`subjects`, the nested
+# counts and the worst level, which take the subject key), it is the headings'
+# N, or its own data has one row a subject.  Any other counts records, and is
+# divided by records
+.counts_subjects <- function(x, r, subj) {
+  keys <- tfl_ard_methods()
+  k <- .method_key(r$method, keys)
+  identical(.method_form(keys, k, if (is.na(k)) r$method else keys$call[k]), "subjects") ||
+    identical(as.character(r$analysis_id), .bign_id) ||
+    (!is.na(k) && grepl("<id>", keys$defaults[k], fixed = TRUE)) ||
+    .item_one_row(x, r, subj, c(.split_bar(r$by), .split_bar(r$strata %||% NA)))
 }
 
 # A denominator of numbers: one whole number (`86`), or whole numbers
@@ -882,6 +905,7 @@
     # (call arguments: a nested list(...) keeps its commas)
     d <- .split_args(gsub("<id>", subj, keys$defaults[k], fixed = TRUE))
     d <- d[!vapply(sub("\\s*=.*$", "", d), has, NA)]
+    if (!is.null(den)) d <- d[!grepl("^denominator\\s*=", d)]
     # a model written in `x` (x = survival::survfit(...)) is the author's own
     # R call: the method's model arguments are not added to it
     if (has("x")) d <- d[!grepl("^method\\.args\\s*=", d)]
@@ -2115,6 +2139,12 @@
 # ... and the call's `denominator`, when it is a data frame, narrowed to
 # those subjects too (not a word, a number, nor no population)
 .den_shown <- function(den, by) {
+  # (a data's distinct subjects: the shown groups' first, then each once)
+  if (inherits(den, "tfl_cl") && identical(den$fn, "dplyr::distinct")) {
+    v <- tryCatch(eval(str2lang(sub("^dplyr::pick\\(dplyr::any_of\\((.*)\\)\\)$", "\\1", den$args[[2L]]))), error = function(e) NULL)
+    v <- setdiff(v %||% den$args[[2L]], .split_bar(by))
+    return(.adata_distinct(.den_shown(den$args[[1L]], by), v[1L], v[-1L]))
+  }
   if (is.null(den) || !is.character(den) || length(den) != 1L ||
       grepl("^(\"|[0-9]|NULL$)", den)) return(den)
   .cl("dplyr::filter", c(list(den), .by_shown_step(by, den = TRUE)$args))
@@ -2149,7 +2179,7 @@
   kind <- if (is.na(k)) "" else keys$kind[k]
   call_fn <- if (is.na(k)) r$method else keys$call[k]
   form <- .method_form(keys, k, call_fn)
-  den <- .den_code(r$denominator, x, pop, subj, population = pop_name, by = r$by)
+  den <- .den_code(r$denominator, x, pop, subj, population = pop_name, by = r$by, r = r)
   # (its method's, its own over them, a set it names opened:
   # R/format_sets.R; a parameter's own formats: steps after the format step)
   pf <- .analysis_fmt_param(r, keys, x, k)
@@ -2202,6 +2232,7 @@
     # its subset applied --, not the whole set; with no analysis set, a
     # data of subjects is its own: SR0944's rows on the subjects)
     base <- .adata_subjects_of(x$analysis_data, .data_col(r))
+    own_subjects <- FALSE
     if (is.null(base)) {
       # (no data row it keeps the subjects of: a data made from the analysis
       # set's own dataset -- the subjects -- is the subjects, its subset
@@ -2212,13 +2243,25 @@
         length(ds) == 1L && identical(ds, pop_ds)
       # (only an item with condition rows takes the data itself: any other
       # keeps the set's subjects, so a denominator is the set's)
-      base <- if (own && !is.na(.data_col(r)) && !is.null(.item_conditions(r))) .data_col(r) else
-        pop %||% .data_col(r)
+      of_set <- !is.null(pop) && !(own && !is.na(.data_col(r)) && !is.null(.item_conditions(r)))
+      base <- if (of_set) pop else if (is.na(.data_col(r))) data else .data_col(r)
+      # (never the records: with no subjects' row and no set, the denominator's
+      # subjects when it is a row of subjects, else the data's own, each once in a
+      # group; a set with several rows a subject, its subjects)
+      g <- c(.split_bar(r$by), .split_bar(r$strata %||% NA), .split_bar(r[["shown_by"]] %||% NA))
+      if (!(if (of_set) .pop_one_row(x, pid) else .item_one_row(x, r, subj, g))) {
+        den_id <- r$denominator %||% NA
+        own_subjects <- of_set || !(den_id %in% x$analysis_data$data_id && .adata_one_row(x$analysis_data, den_id, subj, g))
+        base <- if (own_subjects) .adata_distinct(base, subj, g) else den_id
+      }
       # (the subjects with a record, SR1275, on a data row of the set's
       # whole subjects: that row, not a second copy of the set)
       if (identical(r$analysis_id, .any_record_id) &&
           .any_record_whole_set(x$analysis_data, x$populations, .data_col(r))) base <- .data_col(r)
     }
+    # (the Total of a data's own subjects: one under two groups once)
+    once <- if (own_subjects) .cl("dplyr::distinct", c(
+      as.list(unique(c(subj, if (!total) .split_bar(r$by), .split_bar(r$strata %||% NA)))), .keep_all = "TRUE"))
     mark <- sprintf("dplyr::mutate(%s = %s %%in%% %s$%s)", flag, subj, data, subj)
     # (a subject under several treatments: in a group only by that group's
     # records; the Total, without the group, by any of them)
@@ -2235,7 +2278,10 @@
       return(c(comment, .pipe_code(name, base, c(list(mark_group %||% mark, .by_shown_step(shown, den = TRUE)),
                                                  list(.den_by_shown(node, shown)), steps))))
     }
-    if (!total) return(c(comment, .pipe_code(name, base, c(list(mark_group %||% mark), list(node), steps))))
+    if (!total) {
+      each <- if (own_subjects && !is.null(shown) && !is.na(shown)) list(.by_shown_step(shown), once)
+      return(c(comment, .pipe_code(name, base, c(list(mark_group %||% mark), each, list(node), steps))))
+    }
     # with the Total column: the subjects flagged first, then counted by
     # the groups and without them, bound
     flagged <- paste0(name, "_subjects")
@@ -2245,7 +2291,7 @@
     }
     return(c(comment, .pipe_code(flagged, base, list(mark)),
              .pipe_code(name, .cl("dplyr::bind_rows", list(
-               on(node, mark_group), on(.den_by_shown(node0, r$by), .by_shown_step(r$by, den = TRUE)))), steps)))
+               on(node, mark_group), on(.den_by_shown(node0, r$by), list(.by_shown_step(r$by, den = TRUE), once)))), steps)))
   }
   if (identical(form, "code")) {
     # the SPEC's code, its `data` and `population` the program's
@@ -2452,7 +2498,9 @@
   child <- function(kr, fmt_fun) {
     given <- given_of(kr)
     has <- function(arg) arg %in% given
-    den <- .den_code(kr$denominator, x, pop, subj, population = pop_name, by = kr$by)
+    den <- .den_code(kr$denominator, x, pop, subj, population = pop_name, by = kr$by,
+                     # (its data is its parent's)
+                     r = utils::modifyList(kr, list(data = .data_col(r), dataset = r$dataset, population_id = pid)))
     if (stack && stack_total) den <- .den_shown(den, r$by)
     if (stack) kr$by <- NA
     .analysis_node(kr, keys, subj, has, den,
@@ -2537,7 +2585,7 @@
   kind <- if (is.na(k)) "" else keys$kind[k]
   call_fn <- if (is.na(k)) r$method else keys$call[k]
   form <- .method_form(keys, k, call_fn)
-  den <- .den_code(r$denominator, x, pop, subj, population = pop_name, by = r$by)
+  den <- .den_code(r$denominator, x, pop, subj, population = pop_name, by = r$by, r = r)
   # (its method's, its own over them, a set it names opened:
   # R/format_sets.R; a parameter's own formats: steps after the format step)
   pf <- .analysis_fmt_param(r, keys, x, k)
@@ -2568,7 +2616,17 @@
   shown <- if (!is.null(shown) && !is.na(shown)) shown
   if (!is.null(shown)) node <- .den_by_shown(node, shown)
   list(call = .cl_as_call(node), code = NULL, steps = steps, overall = overall,
-       population = pop_name, by = if (overall) r$by, shown_by = shown)
+       population = pop_name, by = if (overall) r$by, shown_by = shown,
+       once = .bign_once(x, r, subj, shown))
+}
+
+# The step before the headings' N (BIGN) on a data row that may have several
+# records a subject: each subject once in each group (and, the Total, once)
+.bign_once <- function(x, r, subj, shown = NULL) {
+  if (!identical(as.character(r$analysis_id), .bign_id)) return(NULL)
+  g <- unique(c(.split_bar(r$by), .split_bar(r$strata %||% NA), .split_bar(r$variables)))
+  if (.item_one_row(x, r, subj, c(g, .split_bar(shown %||% NA)))) return(NULL)
+  .cl("dplyr::distinct", c(as.list(unique(c(subj, g))), .keep_all = "TRUE"))
 }
 
 # a .cl() node as list(fn, args): an argument that is R text becomes a
