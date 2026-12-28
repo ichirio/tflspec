@@ -87,8 +87,8 @@
 # study gives: a study (or list(study =, outputs =)) is made once, here; the
 # sheets of an ARD definition a person wrote (the door for tables) are
 # shaped once, here.  Nothing is guessed from a mark or a class.
-.ard_given <- function(x, output_id = NULL, fn = "tfl_ard_code()", arg = "spec") {
-  if (!is.null(.ard_study_in(x))) return(.ard_inner(x, output_id))
+.ard_given <- function(x, output_id = NULL, fn = "tfl_ard_code()", arg = "spec", asked = FALSE) {
+  if (!is.null(.ard_study_in(x))) return(.ard_inner(x, output_id, asked = asked))
   list(spec = .as_spec(x, "ard", fn, arg), codelists = NULL)
 }
 
@@ -117,8 +117,8 @@
   # (the value is also made from files read from the study's folder -- the
   # series copy, its catalogs and functions -- so their names and md5 are in
   # the key, as the sheets' memo has them, and the options that change a read)
-  # (`asked` changes nothing here: the sheets are given, so it is not in the key)
-  key <- list(s$study, outs, output_id, .ard_inner_files_key(s$study$dir))
+  # (`asked`: a report whose template cannot be filled in stops, instead of being kept as it is)
+  key <- list(s$study, outs, output_id, isTRUE(asked), .ard_inner_files_key(s$study$dir))
   # (the warnings and messages its making gave are kept with the value and
   # given again on each hit: the same on every call)
   again <- function(conds) {
@@ -135,7 +135,13 @@
   value <- withCallingHandlers(
     .ard_spec_of_study(s$study, output_id = output_id, outputs = outs, asked = asked,
                        sheets = tfl_sheets_from_spec(s$study, outs, templates = "expand")),
-    warning = function(w) { conds[[length(conds) + 1L]] <<- w; invokeRestart("muffleWarning") },
+    warning = function(w) {
+      # (asked: the stop of a template not filled in says it; no second word)
+      if (!(isTRUE(asked) && grepl("kept as it is (its template not expanded)", conditionMessage(w), fixed = TRUE))) {
+        conds[[length(conds) + 1L]] <<- w
+      }
+      invokeRestart("muffleWarning")
+    },
     message = function(m) { conds[[length(conds) + 1L]] <<- m; invokeRestart("muffleMessage") })
   # (one entry for each report of a save, and the study's whole)
   .ard_inner_memo$kept <- utils::head(c(list(list(key = key, value = value, conds = conds)),

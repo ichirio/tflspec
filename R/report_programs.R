@@ -1264,8 +1264,15 @@ tfl_report_program <- function(report, study = NULL, shared = list(), standards 
   # shaped once from the sheets a person wrote; the rest reads the inner form)
   for (k in c("ard", "ard_spec")) if (!is.null(shared[[k]])) {
     one <- shared[[k]]
-    shared[[k]] <- if (is.function(one)) function() .ard_given(one(), report$id, fn)$spec
-                   else .ard_given(one, report$id, fn)$spec
+    # (a report whose template is not filled in: the program stops with the
+    # reason the template gave, as the report's own part does)
+    given <- function(v) tryCatch(.ard_given(v, report$id, fn, asked = TRUE)$spec,
+      tflspec_not_expanded = function(e) {
+        stop(structure(class = c("tflspec_not_expanded", "error", "condition"),
+                       list(message = paste(unname(e$bad[names(e$bad) %in% report$id]), collapse = "\n"),
+                            call = NULL, bad = e$bad)))
+      })
+    shared[[k]] <- if (is.function(one)) function() given(one()) else given(one)
   }
   # (`tokens =`: the report's own layer, as tfl_report_code() takes it)
   if (length(tokens)) {
@@ -1342,7 +1349,7 @@ tfl_ard_program <- function(spec, output_id, standards = list(), dir = ".",
     stop(fn, ": `output_id` is one output's id (the ARD setup is study_setup.R's: ",
          "tfl_setup_program(\"study_setup\", ard = )).", call. = FALSE)
   }
-  g <- .ard_given(spec, output_id, fn)
+  g <- .ard_given(spec, output_id, fn, asked = TRUE)
   spec <- g$spec
   codelists <- codelists %||% g$codelists
   layout <- .rp_check_common(fn, standards, layout, c("programs_ard", "programs_tfl"))
