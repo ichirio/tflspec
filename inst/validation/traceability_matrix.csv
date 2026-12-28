@@ -748,7 +748,7 @@
 "","","","SR0358","R/spec_study.R: tfl_read_study_spec() / man/tfl_read_study_spec.Rd; R/spec_keys.R: .spec_keys_stop(); R/spec_old_forms.R: .old_form_stop()"
 "","","","SR0359","R/spec_options.R: .rounding_over(); R/spec_study.R: tfl_resolve_output() / man/tfl_resolve_output.Rd; R/check_spec.R: tfl_check_spec() / man/tfl_check_spec.Rd"
 "","","","SR0360","R/tpl_resolve.R: tfl_template_resolve() / man/tfl_template_resolve.Rd"
-"","","","SR0363","R/spec_study.R: tfl_read_study_spec() / man/tfl_read_study_spec.Rd; R/spec_ard.R: tfl_report_codelists() / man/tfl_report_codelists.Rd"
+"","","","SR0363","R/spec_study.R: tfl_read_study_spec() / man/tfl_read_study_spec.Rd; R/spec_ard.R: tfl_report_codelists() / man/tfl_report_codelists.Rd; R/spec_ard.R: .report_open_rows()"
 "","","","SR0364","R/spec_study.R: tfl_read_study_spec() / man/tfl_read_study_spec.Rd; R/spec_setup.R: .study_codelists()"
 "","","","SR0368","R/ard_spec.R: tfl_ard_code() / man/tfl_ard_code.Rd; R/ard_spec.R: tfl_ard_spec_hash() / man/tfl_ard_spec_hash.Rd"
 "","","","SR0369","R/ard_spec.R: tfl_ard_spec_hash() / man/tfl_ard_spec_hash.Rd"
