@@ -15,11 +15,11 @@
 #'   .ai_paths_from_ai .ai_read_adam .ai_spec_settings .ai_table_widths
 #'   .ai_widths_again .ai_widths_assumptions .ai_widths_on_read
 #'   .ai_widths_print .ai_widths_read .ai_widths_remember .ai_widths_unset
-#'   .ai_write_text .ard_need .ard_read_problems .ard_read_vars
+#'   .ai_write_text .analysis_items .ard_need .ard_read_problems .ard_read_vars
 #'   .ard_spec_shaped .ard_spec_split .ard_stop .arg_type_problem .arrange_re
 #'   .bar_names .call_once_close .call_once_open .calls_helper .ch_frame
 #'   .ch_lines .check_rel_path .content_parts .content_to_check
-#'   .conv_is_tpl_spec .csv_read .csv_write .data_file_must_exist
+#'   .conv_is_tpl_spec .csv_read .csv_write .data_file_must_exist .data_items
 #'   .define_vl_empty .derive_names .fig_pkg_env .fig_strip_library .file_safe
 #'   .is_map .is_part .is_r .items_by_row .join_names .levels_reads
 #'   .listing_data_of .method_kind .method_variables .na_or .na_scalar
@@ -86,6 +86,7 @@
 #' @rawNamespace export(.ai_widths_remember)
 #' @rawNamespace export(.ai_widths_unset)
 #' @rawNamespace export(.ai_write_text)
+#' @rawNamespace export(.analysis_items)
 #' @rawNamespace export(.ard_need)
 #' @rawNamespace export(.ard_read_problems)
 #' @rawNamespace export(.ard_read_vars)
@@ -107,6 +108,7 @@
 #' @rawNamespace export(.csv_read)
 #' @rawNamespace export(.csv_write)
 #' @rawNamespace export(.data_file_must_exist)
+#' @rawNamespace export(.data_items)
 #' @rawNamespace export(.define_vl_empty)
 #' @rawNamespace export(.derive_names)
 #' @rawNamespace export(.fig_pkg_env)

@@ -3,6 +3,8 @@
 # group out of the output (a page, a curve, a legend entry).  A warning with the numbers of
 # subjects, no subject named.  The tables that print the group's column with zeros are not in
 # the list.  Only where the data are known here: not of a data row made by `code` or `then`.
+# Not of a group the report's own condition on the variable leaves out (two of three groups
+# compared), unless that condition names a value the data does not have (a slip in typing).
 
 # The templates that leave such a group out, each with what then is not there (spec 3-1-21, SR1527).
 # One short list with the reason beside each: a mend takes its template off the list.
@@ -64,11 +66,32 @@
     have <- unique(unlist(lapply(rl, function(r) as.character(if (v %in% names(r)) r[[v]] else sd[[v]][match(r[[subj]], sd[[subj]])]))))
     g <- as.character(sd[[v]])
     ok <- !is.na(g) & nzchar(trimws(g))
+    own <- .group_conditions(unlist(lapply(recs, function(d) .n_rows_where(x, ad, list(data = d), .adata_dataset(ad, d)))), v)
+    there <- unlist(lapply(c(s, recs), function(d) as.character(get_df(.adata_dataset(ad, d))[[v]])))
+    slip <- setdiff(unlist(lapply(own, function(w) lapply(.where_compares(w), `[[`, "values"))), there)
     for (grp in setdiff(unique(g[ok]), have)) {
+      left_out <- any(vapply(own, function(w) identical(nrow(.n_keep(stats::setNames(data.frame(grp), v), w)), 0L), NA))
+      if (left_out && !length(slip)) next
       n <- length(unique(sd[[subj]][ok & g == grp]))
-      out <- c(out, sprintf("the group %s of %s has %d subject%s in the report's population and no record that the report shows: it is not %s.",
-                            grp, v, n, if (n == 1L) "" else "s", what))
+      out <- c(out, sprintf("the group %s of %s has %d subject%s in the report's population and no record that the report shows: it is not %s.%s",
+                            grp, v, n, if (n == 1L) "" else "s", what,
+                            if (left_out) sprintf(" The report's condition on %s names %s, which the data does not have.",
+                                                  v, .where_values_text(slip)) else ""))
     }
   }
   out
+}
+
+# The parts of the conditions `where` (joined by `&`) that ask of the variable `v` alone, as R text
+.group_conditions <- function(where, v) {
+  parts <- function(e) {
+    if (is.call(e) && identical(e[[1L]], as.name("("))) return(parts(e[[2L]]))
+    if (is.call(e) && identical(e[[1L]], as.name("&"))) c(parts(e[[2L]]), parts(e[[3L]])) else list(e)
+  }
+  # (a condition that does not read is another check's row)
+  e <- unlist(lapply(where, function(w) tryCatch(lapply(as.list(parse(text = w, keep.source = FALSE)), parts),
+                                                 error = function(err) list())), recursive = FALSE)
+  e <- unlist(e, recursive = FALSE)
+  e <- Filter(function(p) identical(all.vars(p), v), e)
+  vapply(e, function(p) paste(deparse(p, width.cutoff = 500L), collapse = " "), "")
 }

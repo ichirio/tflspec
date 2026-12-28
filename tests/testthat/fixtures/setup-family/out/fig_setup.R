@@ -38,7 +38,7 @@ tfl_markers <- data.frame(
 # km_curves() and forest_hr() read the style from this option: the same tables
 options(tflspec.fig_style = list(
   settings = tfl_settings,
-  colors = data.frame(
+  colours = data.frame(
     palette = rep(names(tfl_palettes), lengths(tfl_palettes)),
     value = unlist(lapply(tfl_palettes, function(p)
       if (is.null(names(p))) rep(NA_character_, length(p)) else names(p)),

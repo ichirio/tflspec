@@ -213,7 +213,11 @@ tfl_read_study_spec <- function(dir) {
     adam_meta = .adam_meta_read(dflt$adam_meta, .study_file("defaults")),
     # the figure style standard the study keeps (defaults.yml's figure_style:)
     figure_style = dflt$figure_style %||% list(),
-    toc = rd(file.path(spec, .study_file("toc"))) %||% list(),
+    toc = {
+      toc <- rd(file.path(spec, .study_file("toc"))) %||% list()
+      .spec_keys_raise(.spec_version_rows(toc, file.path("spec", .study_file("toc"))))
+      toc
+    },
     dir = normalizePath(dir, "/", mustWork = FALSE)),
     class = "tfl_study_spec")
   out
@@ -890,6 +894,8 @@ tfl_write_study_part <- function(study, part, path = NULL, name = NULL) {
     data = .calls_out(study$data),
     toc = study$toc,
     options = .options_out(study$options))
+  # (a file this writer writes carries the SPEC's version, first: SR0011)
+  if (is.list(y)) y <- c(list(spec_version = .spec_version), y[setdiff(names(y), "spec_version")])
   if (is.null(path)) path <- file.path(.spec_dir(study$dir), paste0(part, ".yml"))
   dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
   txt <- yaml::as.yaml(y, indent.mapping.sequence = TRUE, handlers = .yaml_out_handlers())

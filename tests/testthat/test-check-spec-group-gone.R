@@ -45,17 +45,35 @@ test_that("the check warns of a group with subjects and no record, where the tem
   expect_match(ls$message, "^the group C of TRT01A has 3 subjects .* it is not on the listing: its page is not made\\.$")
   # numbers alone: no subject is named
   expect_no_match(c(km$message, ls$message), "G-1")
-  # the report's own `where` that takes the group's records away is the same
+  # a condition on another variable that takes the group's records away is the same
   gg_study(d <- withr::local_tempdir())
-  w <- gg_check(d, c(gg_listing, "  where: !r TRT01A != \"C\""), "t_listing_summary")
+  other <- "  where: !r AVAL < 6"
+  w <- gg_check(d, c(gg_listing, other), "t_listing_summary")
   expect_match(w$message, "group C of TRT01A has 3 subjects")
   # a group outside the population is no group of it
   ad <- haven::read_xpt(file.path(d, "adam", "adsl.xpt"))
   ad$SAFFL[ad$TRT01A == "C"] <- "N"
   haven::write_xpt(ad, file.path(d, "adam", "adsl.xpt"))
-  expect_equal(nrow(gg_check(d, c(gg_listing, "  where: !r TRT01A != \"C\""), "t_listing_summary")), 0L)
+  expect_equal(nrow(gg_check(d, c(gg_listing, other), "t_listing_summary")), 0L)
   # a template that prints the column with zeros is not on the list
   expect_false("t_event" %in% names(.group_gone_templates))
+})
+
+test_that("a group the report's own condition leaves out is no warning, unless the condition names a value the data does not have", {
+  skip_on_cran()
+  skip_if_not_installed("haven")
+  d <- withr::local_tempdir()
+  gg_study(d)
+  n <- function(where) gg_check(d, c(gg_listing, paste0("  where: !r ", where)), "t_listing_summary")$message
+  # two of three groups on purpose, in the forms people write
+  for (w in c("TRT01A %in% c(\"A\", \"B\")", "TRT01A != \"C\"", "AVAL > 0 & (TRT01A %in% c(\"A\", \"B\"))"))
+    expect_length(n(w), 0L)
+  # a slip: the real group is left out and nobody meant it
+  m <- n("TRT01A %in% c(\"A\", \"B \")")
+  expect_match(m, "group B of TRT01A has 2 subjects", fixed = TRUE)
+  expect_match(m, "The report's condition on TRT01A names \"B \", which the data does not have.", fixed = TRUE)
+  # the group is chosen, and another condition takes its records
+  expect_match(n("TRT01A %in% c(\"A\", \"C\") & AVAL < 6"), "group C of TRT01A has 3 subjects", fixed = TRUE)
 })
 
 test_that("the templates the check looks at are templates of the series", {
