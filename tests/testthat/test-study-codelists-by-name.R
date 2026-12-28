@@ -71,15 +71,17 @@ scn_listing <- function(d, codelists = NULL, levels = NULL) {
     if (length(codelists)) c("codelists:", paste0("  ", codelists))))
 }
 
-# a box plot of the age by arm
-scn_figure <- function(d, codelists = NULL, levels = NULL) {
+# a box plot of the age by race, drawn from the data; `analysis`: the report has
+# an analysis of its own too, which does not read RACE
+scn_figure <- function(d, codelists = NULL, levels = NULL, analysis = FALSE) {
   scn_write(d, "F-1", c(
-    "spec_version: 3", "id: F-1", "kind: figure", "label: Age by arm",
+    "spec_version: 3", "id: F-1", "kind: figure", "label: Age by race",
     "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_figure]}",
     "data:", paste0("  - {id: adsl_sub, from: ADSL, population: SAF", if (length(levels)) paste0(", levels: ", levels), "}"),
     if (length(codelists)) c("codelists:", paste0("  ", codelists)),
+    if (analysis) c("analysis:", "  - {id: CONT, method: cards::ard_summary, data: adsl_sub, by: [TRT01A], variables: [AGE]}"),
     "content:",
-    "  - ggplot: {data: adsl_sub, mapping: {x: TRT01A, y: AGE}}",
+    "  - ggplot: {data: adsl_sub, mapping: {x: RACE, y: AGE}}",
     "  - geom_boxplot: {}"))
 }
 
@@ -124,7 +126,7 @@ scn_run_listing <- function(d, id = "L-1") {
   list(recs = recs, text = scn_text(f))
 }
 
-# a figure's x axis: the order of the arms and the text the axis prints
+# a figure's x axis: the order of the races and the text the axis prints
 scn_run_figure <- function(d, id = "F-1") {
   old <- setwd(d)
   on.exit(setwd(old), add = TRUE)
@@ -146,6 +148,8 @@ test_that("the sample data: arms Drug X then Control, races alphabetical, none o
 own_arms <- c("    - {value: Drug X, label: Own Active}", "    - {value: Control, label: Own Comparator}")
 own_race <- c("    - {value: OTHER, label: Own Other}", "    - {value: WHITE, label: Own White}",
               "    - {value: ASIAN, label: Own Asian}", "    - {value: BLACK OR AFRICAN AMERICAN, label: Own Black}")
+# (not the data's order, not the study's)
+own_order <- c("OTHER", "WHITE", "ASIAN", "BLACK OR AFRICAN AMERICAN")
 
 test_that("a report's own codelists: a table takes its order and its labels, not the study's", {
   d <- scn_study()
@@ -175,10 +179,12 @@ test_that("a report's own codelists: a figure's axis takes its order", {
   skip_if_not_installed("ggplot2")
   d <- scn_study()
   on.exit(unlink(dirname(d), recursive = TRUE))
-  scn_figure(d, c("TRT01A:", own_arms))
-  r <- scn_run_figure(d)
-  expect_identical(r$levels, scn_arms)
-  expect_false(any(grepl("Study", r$labels, fixed = TRUE)))
+  for (analysis in c(FALSE, TRUE)) {
+    scn_figure(d, c("RACE:", own_race), analysis = analysis)
+    r <- scn_run_figure(d)
+    expect_identical(r$levels, own_order)
+    expect_false(any(grepl("Study", r$labels, fixed = TRUE)))
+  }
 })
 
 # ---- 2. a reference with codes: {list: X, codes: [...]} -----------------------
@@ -244,9 +250,9 @@ test_that("a report's list of codes only: a figure's axis takes its order, codes
   skip_if_not_installed("ggplot2")
   d <- scn_study()
   on.exit(unlink(dirname(d), recursive = TRUE))
-  scn_figure(d, "TRT01A: [Drug X, Control]")
+  scn_figure(d, "RACE: [OTHER, WHITE, ASIAN, BLACK OR AFRICAN AMERICAN]")
   r <- scn_run_figure(d)
-  expect_identical(r$levels, scn_arms)
+  expect_identical(r$levels, own_order)
   expect_false(any(grepl("Study", r$labels, fixed = TRUE)))
 })
 
@@ -281,9 +287,9 @@ test_that("a data row's levels: a figure's axis takes its order, codes printed",
   skip_if_not_installed("ggplot2")
   d <- scn_study()
   on.exit(unlink(dirname(d), recursive = TRUE))
-  scn_figure(d, levels = "{TRT01A: [Drug X, Control]}")
+  scn_figure(d, levels = "{RACE: [OTHER, WHITE, ASIAN, BLACK OR AFRICAN AMERICAN]}")
   r <- scn_run_figure(d)
-  expect_identical(r$levels, scn_arms)
+  expect_identical(r$levels, own_order)
   expect_false(any(grepl("Study", r$labels, fixed = TRUE)))
 })
 
