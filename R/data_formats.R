@@ -131,20 +131,15 @@
   f$cols(path)
 }
 
-# The names of a dataset file's numeric columns, kept by the file's path, size
-# and time of change: a report is resolved at every edit in an app.  A format
-# with no reader of the header alone is read whole, once per change of the file.
-# A file that does not read: none, and not kept (the program that reads it stops)
-.numeric_cols_memo <- new.env(hash = TRUE, parent = emptyenv())
+# The names of a dataset file's numeric columns, kept (.data_file_kept()): a
+# report is resolved at every edit in an app.  A format with no reader of the
+# header alone is read whole, once per change of the file.  A file that does
+# not read: none (the program that reads it stops, saying why)
 .data_numeric_cols <- function(path) {
-  st <- .data_stamp(path)
-  hit <- .numeric_cols_memo[[path]]
-  if (!is.null(hit) && identical(hit$stamp, st)) return(hit$cols)
-  df <- tryCatch(suppressMessages(suppressWarnings(.data_types_read(path))), error = function(e) NULL)
-  if (is.null(df)) return(character())
-  cols <- names(df)[vapply(df, is.numeric, NA)]
-  .numeric_cols_memo[[path]] <- list(stamp = st, cols = cols)
-  cols
+  tryCatch(.data_file_kept(path, "numeric columns", function(p) {
+    df <- suppressMessages(suppressWarnings(.data_types_read(p)))
+    names(df)[vapply(df, is.numeric, NA)]
+  }), error = function(e) character())
 }
 
 # A dataset with its columns' types: without its rows where the format allows
