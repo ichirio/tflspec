@@ -63,10 +63,7 @@
     above <- ad$data_id[seq_len(i - 1L)]
     paste(above[subj[seq_len(i - 1L)]], collapse = ", ")
   }, "")
-  .check_rows(output_id = id, part = "data", item = paste0("data$", ad$data_id[hit]), level = "warning",
-              message = sprintf(paste0("data row `%s` (%s) reads every subject of the dataset: it has no `subjects_in`, ",
-                                       "and only a subjects row named `adsl_sub` is kept to by default; the report's set ",
-                                       "stands on `%s`. Write `subjects_in: %s` to keep to the set, or ",
-                                       "`subjects_in: none` if every subject is meant."),
-                                ad$data_id[hit], ad$from[hit], sets, sub(",.*$", "", sets)))
+  do.call(rbind, lapply(seq_along(hit), function(k) .check_say(
+    .check_sentences[["reads_all"]], c(ad$data_id[hit[k]], ad$from[hit[k]], sets[k], sub(",.*$", "", sets[k])),
+    output_id = id, part = "data", item = paste0("data$", ad$data_id[hit[k]]), level = "warning")))
 }

@@ -69,7 +69,7 @@ test_that("a group the report's own condition leaves out is no warning, unless t
   for (w in c("TRT01A %in% c(\"A\", \"B\")", "TRT01A != \"C\"", "AVAL > 0 & (TRT01A %in% c(\"A\", \"B\"))"))
     expect_length(n(w), 0L)
   # a slip: the real group is left out and nobody meant it
-  m <- n("TRT01A %in% c(\"A\", \"B \")")
+  m <- paste(n("TRT01A %in% c(\"A\", \"B \")"), collapse = " ")   # (one row a group)
   expect_match(m, "group B of TRT01A has 2 subjects", fixed = TRUE)
   expect_match(m, "The report's condition on TRT01A names \"B \", which the data does not have.", fixed = TRUE)
   # the group is chosen, and another condition takes its records

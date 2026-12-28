@@ -59,9 +59,9 @@
     any(vapply(.data_rows(o), function(a) !is.null(a[["from"]]), logical(1)))
   row_sets <- unlist(lapply(.data_rows(o), function(a) a[["population"]]))
   if (reads && is.na(.report_set(o)) && !length(stats::na.omit(row_sets))) {
-    add(part = "data", item = "data$population", level = "warning", message = paste0(
-      "the ", o$kind, " reads subjects' records and has no analysis set: write `population:` on its ",
-      "data or its analysis data rows (a population of spec/data.yml)"))
+    rows[[length(rows) + 1L]] <- .check_say(
+      .check_sentences[[paste0("no_set_", o$kind)]], character(), output_id = id,
+      part = "data", item = "data$population", level = "warning")
   }
   do.call(rbind, rows)
 }
@@ -115,7 +115,8 @@
   # another of the same dataset with no set, so the numbers are of every subject)
   if (!is.na(op) && length(data_rows) && op %in% row_sets) {
     m <- .set_unread_text(o, ro, data_rows, op)
-    if (!is.null(m)) add(rule = "K41", part = "data", item = "data$population", level = "warning", message = m)
+    if (!is.null(m)) rows[[length(rows) + 1L]] <- .check_say(m$template, m$args, rule = "K41", output_id = id,
+                                                          part = "data", item = "data$population", level = "warning")
   }
   toc <- Filter(function(e) identical(e$id, id), study$toc$outputs %||% list())
   tp <- if (length(toc)) .na_scalar(unlist(toc[[1L]][["population"]])) else NA_character_
@@ -128,11 +129,9 @@
   # a TOC line of a report whose data names no set (.planner_set(), any
   # kind): the sheets keep the data as it is, not the TOC's line
   if (!is.na(tp) && is.na(op) && is.na(.planner_set(o, tp, tryCatch(.tpl_spec_of(o), error = function(e) NULL)))) {
-    add(part = "data", item = "toc$population", level = "warning", message = sprintf(paste0(
-      "the TOC says analysis set %s and the report's data names none: the report reads all subjects, and ",
-      "the sheets do not keep the TOC's line; write `population: %s` on its data (a table's: on its ",
-      "subjects row, tfl_set_report_set()), or remove it from the TOC"),
-      tp, tp))
+    rows[[length(rows) + 1L]] <- .check_say(
+      .check_sentences[["toc_only"]], c(tp, tp), output_id = id,
+      part = "data", item = "toc$population", level = "warning")
   }
   do.call(rbind, rows)
 }
@@ -218,21 +217,21 @@
   if (!length(unread)) return(NULL)
   # (the set each read data counts: its own, or its subjects')
   eff <- vapply(read, function(r) .adata_pop(ad, r), "")
-  shown <- sprintf("%s (%s)", read, ifelse(is.na(eff), "none: all subjects", paste("set", eff)))
   sets <- unique(eff[!is.na(eff)])
-  counted <- if (length(sets)) sprintf("of the set %s", paste(sets, collapse = ", ")) else
-    "of every subject of the dataset"
   # (the data to change: the one made of the unread one's dataset with no set;
   # none or several: the data the analyses read)
   from <- vapply(rows, function(a) .na_scalar(unlist(a[["from"]])), "")
   names(from) <- ids
   same <- read[is.na(eff) & from[read] %in% from[unread[[1L]]]]
-  target <- if (length(same) == 1L) same else "the data the analyses read"
-  sprintf(paste0("the page names analysis set %s, but the data the report's analyses read carry none of it: ",
-                 "%s. The data with the set, %s, is read by nothing, so the numbers are %s, not of %s. ",
-                 "Write `population: %s` on %s and take %s away."),
-          op, paste(shown, collapse = ", "), paste(unread, collapse = ", "), counted, op, op, target,
-          paste(unread, collapse = ", "))
+  target <- if (length(same) == 1L) same else paste(read, collapse = ", ")
+  # (a sentence an app can translate: its template and its values; the two differ in what the numbers are of)
+  if (length(sets)) {
+    list(template = .check_sentences[["K41_set"]],
+         args = c(op, paste(read, collapse = ", "), paste(sets, collapse = ", "), op, target, paste(unread, collapse = ", ")))
+  } else {
+    list(template = .check_sentences[["K41_all"]],
+         args = c(op, paste(read, collapse = ", "), op, target, paste(unread, collapse = ", ")))
+  }
 }
 
 # Every text in a report's content and template arguments, with where it is
