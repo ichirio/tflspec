@@ -18,7 +18,7 @@
 #'   .ai_write_text .analysis_items .ard_need .ard_read_problems .ard_read_vars
 #'   .ard_spec_shaped .ard_spec_split .ard_stop .arg_type_problem .arrange_re
 #'   .bar_names .call_once_close .call_once_open .calls_helper .ch_frame
-#'   .ch_lines .check_rel_path .content_parts .content_to_check
+#'   .ch_lines .check_rel_path .cl_is_ref .content_parts .content_to_check
 #'   .conv_is_tpl_spec .csv_read .csv_write .data_file_must_exist .data_items
 #'   .define_vl_empty .derive_names .fig_pkg_env .fig_strip_library .file_safe
 #'   .is_map .is_part .is_r .items_by_row .join_names .levels_reads
@@ -118,6 +118,7 @@
 #' @rawNamespace export(.ch_frame)
 #' @rawNamespace export(.ch_lines)
 #' @rawNamespace export(.check_rel_path)
+#' @rawNamespace export(.cl_is_ref)
 #' @rawNamespace export(.content_parts)
 #' @rawNamespace export(.content_to_check)
 #' @rawNamespace export(.conv_is_tpl_spec)

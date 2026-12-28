@@ -49,6 +49,7 @@
 \alias{.ch_frame}
 \alias{.ch_lines}
 \alias{.check_rel_path}
+\alias{.cl_is_ref}
 \alias{.content_parts}
 \alias{.content_to_check}
 \alias{.conv_is_tpl_spec}
