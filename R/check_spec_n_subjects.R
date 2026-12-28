@@ -200,7 +200,7 @@
     e <- tryCatch(parse(text = sub("^[^=]*=", "", piece), keep.source = FALSE),
                   error = function(err) NULL)
     if (length(e) != 1L) return(NULL)
-    v <- tryCatch(eval(e[[1L]], df, baseenv()), error = function(err) NULL)
+    v <- .known_eval(e[[1L]], df)
     if (length(v) == 1L) v <- rep(v, nrow(df))
     if (is.null(v) || length(v) != nrow(df) || !is.atomic(v)) return(NULL)
     df[[nm]] <- v
@@ -268,7 +268,7 @@
                       !identical(a[[1L]][[1L]], as.name("c"))) a[[1L]]
       if (!fn %in% names(.nsub_passes)) return(NULL)
       if (.nsub_passes[[fn]]) {
-        g <- tryCatch(eval(a[[length(a)]], baseenv()), error = function(err) NULL)
+        g <- .known_eval(a[[length(a)]])
         if (!is.character(g)) return(NULL)
         out <- c(out, list(g))
       }

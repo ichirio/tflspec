@@ -94,7 +94,14 @@
   # (by exact name, as the program reads them: a list the study has not got stops)
   assign("study", list(codelists = .helpers_env()$codelists_exact(lists %||% list())), envir = env)
   one <- function(v) {
-    if (.has_study_ref(v)) return(eval(str2lang(as.character(unclass(v))), env))
+    if (.has_study_ref(v)) {
+      # (the runner puts in the value of whatever the text is, as the program's setup
+      # would: the report is the person's own at their own press, and a draft comes
+      # here only after the app's list took it; the check that only looks does not
+      # come here, it works the few pure functions out, .check_pure_eval())
+      e <- tryCatch(str2lang(as.character(unclass(v))), error = function(err) NULL)
+      return(if (is.null(e)) v else eval(e, env))
+    }
     if (is.list(v) && !is.object(v)) {
       out <- lapply(v, one)
       return(out[!vapply(out, is.null, NA)])
@@ -157,10 +164,28 @@
 .check_pure_eval <- function(e, lists) {
   pure <- c("{", "(", "<-", "if", "function", "local", "tryCatch", "Filter", "nzchar", "unname", "names",
             "c", "%in%", "[", "[[", "$", "length", "is.na", "!", "&&", "||", "==")
+  # (a name stands for a value of the study, a name the expression gives itself --
+  # a formal, the left of `<-` -- or one of the functions above: not another
+  # function of base, which `Filter(system, ...)` would call)
+  own <- character()
+  grab <- function(x) {
+    if (is.pairlist(x)) own <<- c(own, names(x))
+    if (is.call(x)) {
+      if (identical(x[[1L]], as.name("<-")) && is.name(x[[2L]])) own <<- c(own, as.character(x[[2L]]))
+      for (i in seq_along(x)[-1L]) if (!identical(x[[i]], quote(expr = ))) grab(x[[i]])
+    }
+  }
+  grab(e)
+  names_ok <- c(pure, own, "study", "TRUE", "FALSE", "NULL", "T", "F")
   ok <- function(x) {
     if (is.pairlist(x)) return(TRUE)
+    if (is.name(x)) return(as.character(x) %in% names_ok || !nzchar(as.character(x)))
     if (!is.call(x)) return(TRUE)
-    is.name(x[[1L]]) && as.character(x[[1L]]) %in% pure && all(vapply(as.list(x)[-1L], ok, NA))
+    if (!(is.name(x[[1L]]) && as.character(x[[1L]]) %in% pure)) return(FALSE)
+    # (`x$name`: the name after `$` is an element's, not a value)
+    args <- as.list(x)[-1L]
+    if (identical(x[[1L]], as.name("$"))) args <- args[1L]
+    all(vapply(args, ok, NA))
   }
   if (!ok(e)) return(NULL)
   env <- new.env(parent = baseenv())

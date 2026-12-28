@@ -235,7 +235,7 @@
 # cardx::ard_car_anova(x = lm(..., data = data))).  A function that cannot
 # be looked up (its package not installed) takes `data` first.
 .data_arg <- function(fn, has) {
-  f <- tryCatch(eval(str2lang(fn)), error = function(e) NULL)
+  f <- .fn_lookup(fn)
   if (!is.function(f)) return("data")
   fm <- names(formals(f))
   if ("data" %in% fm || !length(fm)) return("data")
@@ -908,7 +908,7 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
     return(sprintf("`%s` is not a call (a function with its arguments, the ARD left out)",
                    step))
   }
-  f <- tryCatch(eval(e[[1L]]), error = function(e) NULL)
+  f <- .fn_lookup(fn)
   if (is.function(f) && !length(formals(f))) {
     return(sprintf("%s takes no ARD", fn))
   }
@@ -1125,8 +1125,9 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
   fn <- if (is.na(k)) m else keys$call[k]
   # (no method: a value or a model its code makes)
   if (is.na(fn) || startsWith(fn, "(")) return(NULL)
-  f <- tryCatch(eval(str2lang(fn)), error = function(e) NULL)
-  if (is.function(f)) f else NULL
+  f <- .fn_lookup(fn)
+  if (is.null(f) && grepl("::", fn, fixed = TRUE)) .not_checked_add(fn)
+  f
 }
 
 # Why `pkg::fn` cannot be called: its package is installed but has no such
@@ -1199,7 +1200,7 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
 .takes_fmt_fun <- function(fn, form = "") {
   if (identical(form, "subjects")) fn <- "cards::ard_tabulate_value"
   if (startsWith(fn, "(") || !grepl("::", fn, fixed = TRUE)) return(FALSE)
-  f <- tryCatch(eval(str2lang(fn)), error = function(e) NULL)
+  f <- .fn_lookup(fn)
   if (!is.function(f)) return(fn %in% .fmt_fun_known)
   if ("fmt_fun" %in% names(formals(f))) return(TRUE)
   m <- tryCatch(utils::getS3method(sub("^.*::", "", fn), "data.frame",
@@ -1436,9 +1437,9 @@ tfl_ard_code <- function(spec, output_id = NULL, save = TRUE,
       paste0("  ", encodeString(ids, quote = "`"), " = ", q(unname(hashes)),
              c(rep(",", length(ids) - 1L), ""))
     }
-    c("# each report's ARD into its own file (output/ard/report/<id>.rds), with",
+    c(paste0("# each report's ARD into its own file (", .layout_dir("ard"), "/report/<id>.rds), with"),
       "# the fingerprint of its definition (tfl_ard_spec_hash()); then the study",
-      "# ARD collected from those files (output/ard/ard.rds)",
+      paste0("# ARD collected from those files (", .layout_dir("ard"), "/ard.rds)"),
       "definitions <- c(", defs, ")",
       "for (id in names(definitions)) {",
       "  save_ard(ard[ard$output_id == id, , drop = FALSE], id, definition = definitions[[id]])",
