@@ -44,11 +44,9 @@
       if (!length(wv) || is.null(nv)) next
       lost <- setdiff(wv, nv)
       if (!length(lost)) next
-      rows[[length(rows) + 1L]] <- .check_rows(
-        output_id = id, part = "template", item = p, level = "warning", rule = "K39",
-        message = sprintf(paste0("%s: `%s` replaces the template's own condition `%s`, and does not read %s: ",
-                                 "that part of the default no longer applies. Write it into `%s` too if it should."),
-                          id, p, was, paste0("`", lost, "`", collapse = ", "), p))
+      rows[[length(rows) + 1L]] <- .check_say(
+        .check_sentences[["K39"]], c(id, p, was, paste0("`", lost, "`", collapse = ", "), p),
+        output_id = id, part = "template", item = p, level = "warning", rule = "K39")
     }
   }
   do.call(rbind, rows)

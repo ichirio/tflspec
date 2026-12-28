@@ -153,10 +153,10 @@
       if (key %in% said) next
       said <- c(said, key)
       n <- .near_name(v, cols)
-      rows[[length(rows) + 1L]] <- .check_rows(
-        output_id = cd$output_id, part = "ard", item = paste(cd$tag, "/ where"), level = "error", rule = "K37",
-        message = sprintf("%s%s: `%s` is not a column of %s (the condition `%s`).%s", pre, cd$tag, v, cd$dataset,
-                          cd$where, if (is.na(n)) "" else sprintf(" Did you mean `%s`?", n)))
+      rows[[length(rows) + 1L]] <- .check_say(
+        .check_sentences[[if (is.na(n)) "K37" else "K37_near"]],
+        c(paste0(pre, cd$tag), v, cd$dataset, cd$where, if (!is.na(n)) n),
+        output_id = cd$output_id, part = "ard", item = paste(cd$tag, "/ where"), level = "error", rule = "K37")
     }
     # (a blank asked for: the data's own column, not one a step makes)
     df <- tryCatch(get_df(cd$dataset), error = function(e) NULL)
@@ -169,9 +169,9 @@
       key <- paste("blank", cd$output_id, cd$dataset, v)
       if (key %in% said) next
       said <- c(said, key)
-      rows[[length(rows) + 1L]] <- .check_rows(
-        output_id = cd$output_id, part = "ard", item = paste(cd$tag, "/ where"), level = "note", rule = "K38",
-        message = sprintf("%s%s: a blank of `%s` is asked for (`~`), and %s has no blank `%s`.", pre, cd$tag, v, cd$dataset, v))
+      rows[[length(rows) + 1L]] <- .check_say(
+        .check_sentences[["K38"]], c(paste0(pre, cd$tag), v, cd$dataset, v),
+        output_id = cd$output_id, part = "ard", item = paste(cd$tag, "/ where"), level = "note", rule = "K38")
     }
   }
   out <- do.call(rbind, rows)

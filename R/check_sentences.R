@@ -48,7 +48,12 @@
   K36 = paste0("`%s`: the data and the code list of %s have no %s. The values there are %s. ",
                "Change it with `where` in the report."),
   K36_more = paste0("`%s`: the data and the code list of %s have no %s. The values there are %s and others. ",
-                    "Change it with `where` in the report."))
+                    "Change it with `where` in the report."),
+  K37 = "%s: `%s` is not a column of %s (the condition `%s`).",
+  K37_near = "%s: `%s` is not a column of %s (the condition `%s`). Did you mean `%s`?",
+  K38 = "%s: a blank of `%s` is asked for (`~`), and %s has no blank `%s`.",
+  K39 = paste0("%s: `%s` replaces the template's own condition `%s`, and does not read %s: ",
+               "that part of the default no longer applies. Write it into `%s` too if it should."))
 
 # A row said by a fixed sentence and its values (see above): its text is the
 # template filled; the place a screen opens stays the row's own.
