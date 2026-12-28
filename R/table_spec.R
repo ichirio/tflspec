@@ -2268,6 +2268,9 @@ tfl_report <- function(spec, output_id = NULL, content, study = NULL, tokens = N
 #' @param study For a YAML report: the study ([tfl_read_study_spec()]), for
 #'   its settings and TOC.
 #' @inheritParams tfl_report
+#' @param layout The study's folders ([tfl_study_layout()]), `NULL`: the default
+#'   layout.  The RTF goes to `settings: output_path` when the study names one,
+#'   else to the layout's `tfl` folder.
 #' @return A single path.
 #'
 #' @section The table engine:
@@ -2276,7 +2279,9 @@ tfl_report <- function(spec, output_id = NULL, content, study = NULL, tokens = N
 #'
 #' @seealso [tfl_report()]
 #' @export
-tfl_report_path <- function(spec, output_id = NULL, study = NULL) {
+tfl_report_path <- function(spec, output_id = NULL, study = NULL, layout = NULL) {
+  old_layout <- .layout_follow(layout, "tfl_report_path()")
+  if (!is.null(old_layout)) on.exit(.ctx_set(old_layout), add = TRUE)
   if (inherits(spec, "tfl_output")) {
     if (!inherits(study, "tfl_study_spec")) {
       .ard_stop("tfl_report_path(): a YAML report needs its `study` (tfl_read_study_spec()).")
@@ -2347,6 +2352,6 @@ tfl_report_overwrite <- function(output, study = NULL) {
   file <- .file_name_fill(.page_toc_entry(study, id)[["file"]] %||%
                             set$file %||% "{output_id}.rtf", id, entry)
   out <- set$output_path
-  if (is.null(out) || length(out) != 1L || is.na(out) || !nzchar(out)) out <- tfl_study_layout()[["tfl"]]
+  if (is.null(out) || length(out) != 1L || is.na(out) || !nzchar(out)) out <- .layout_dir("tfl")
   file.path(out, file)
 }

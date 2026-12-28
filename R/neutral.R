@@ -45,7 +45,7 @@
   if (fn == "%in%") {
     r <- e[[3L]]
     if (!(is.call(r) && identical(r[[1L]], as.name("c")) && length(r) > 1L &&
-          all(vapply(as.list(r)[-1L], .neutral_lit, NA)))) {
+          all(vapply(as.list(r)[-1L], function(v) .neutral_lit(v) || (is.logical(v) && length(v) == 1L && is.na(v)), NA)))) {
       return("`%in%` takes c(...) of values on its right")
     }
     return(.neutral_node(e[[2L]]))
