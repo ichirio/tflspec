@@ -160,6 +160,8 @@
   # analysis's formats reads, R/format_sets.R)
   ard$format_sets <- .study_format_sets(study)
   spec <- .tfl_ard_spec(ard, blank_notes = FALSE)
+  # (a list that no step of its report uses: a warning, once)
+  .cl_unused_warn(if (is.null(output_id)) outs else Filter(function(o) isTRUE(o$id %in% output_id), outs), study)
   codelists <- .report_codelists(study, outs, b$table$codelists, output_id, spec = spec)
   # (a nested variable's missing row: the parent's level as the table prints it,
   # as the code the data hold)
@@ -411,6 +413,7 @@ tfl_report_codelists <- function(study, outputs = NULL, rows = NULL) {
   }
   if (is.null(rows)) rows <- tfl_sheets_from_spec(study, outputs, templates = "expand")$table$codelists
   # (`open` and `drop_empty` are marks of the ARD program's own rows, .report_codelists(): not a result)
+  .cl_unused_warn(outputs, study)
   out <- .report_codelists(study, outputs, rows)
   out[setdiff(names(out), c("open", "drop_empty"))]
 }
@@ -433,8 +436,6 @@ tfl_report_codelists <- function(study, outputs = NULL, rows = NULL) {
     outputs <- outputs[ids %in% output_id]
     ids <- ids[ids %in% output_id]
   }
-  # (a list that no step of its report uses: a warning, once)
-  .cl_unused_warn(outputs, study)
   # (a report's reference with no rows here: the study must have it all the
   # same; rows with no `list` cell are a list written in place -- a
   # template's report SPEC that adds codes to a reference -- and are the list)
