@@ -659,8 +659,7 @@ summary.tfl_review <- function(object, ...) {
 # each argument the analysis writes (`probs = `) in its args, or its
 # calls' (`ards`)
 .review_made_names <- function(a, txt) {
-  m <- tryCatch(tfl_ard_methods(), error = function(e) NULL)
-  if (is.null(m)) return(character())
+  m <- tfl_ard_methods()
   calls <- if (is.list(a$ards)) unlist(a$ards, recursive = FALSE)
   meths <- c(as.character(a$method), vapply(calls, function(e) as.character(e$method %||% NA), ""))
   all_txt <- c(txt, unlist(lapply(calls, function(e) e$args)))

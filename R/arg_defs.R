@@ -729,7 +729,7 @@
 }
 
 .analysis_item_arg_defs <- function() {
-  methods <- tryCatch(as.character(tfl_ard_methods()$method), error = function(e) NULL)
+  methods <- as.character(tfl_ard_methods()$method)
   .arg_with_texts(list(
     id = list(type = "string", input = "text", required = TRUE, tier = "required",
               description = "The item's id: the ARD's analysis_id (a variable's own id: analysis_ids)."),
