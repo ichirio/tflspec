@@ -187,8 +187,7 @@ tfl_time_unit_days <- function() {
         .ff("censor", "variable", "Censor (0 = event)", "CNSR", required = TRUE),
         .ff("by", "variable", "Group", help = "Empty = one curve"),
         # (not given: the KM method's default of the study's ARD methods)
-        .ff("conf_type", "choice", "Confidence interval", .km_conf_type_default() %||% "log",
-            c("log", "log-log", "plain"),
+        .ff("conf_type", "choice", "Confidence interval", choices = c("log", "log-log", "plain"),
             help = paste("Not given: the Kaplan-Meier method's default of the ARD methods (log-log in the",
                          "sample standard, SAS PROC LIFETEST's default; survfit's own default is log)")),
         .ff("conf_level", "number", "Confidence level", 0.95))),
@@ -983,7 +982,7 @@ tfl_fig_parts <- function() .fig_cached("parts", .fig_parts_build)
     switch(k,
       survfit = {
         libs <- c(libs, "ggsurvfit")
-        ct <- v("conf_type")
+        ct <- v("conf_type") %||% .km_conf_type_default() %||% "log"
         cl <- as.numeric(v("conf_level") %||% 0.95)
         out <- c(out, sprintf("%s <- survfit2(%s ~ %s, data = %s%s%s)",
                               v("name"), .tte_surv(v("time"), v("censor"), pkg = FALSE),
