@@ -169,9 +169,9 @@
 .ch_resolved <- function(report, template, study, drop = TRUE) {
   if (is.character(report) && length(report) == 1L) report <- .series_read_yaml(report)
   if (is.null(template) && inherits(report, "tfl_output") && inherits(study, "tfl_study_spec")) {
-    # (a study's report: the fold its other readers have)
+    # (a study's report: the fold its other readers have; `col_header: ~` is none, left as it is)
     given <- report$template$args[["col_header"]]
-    if (drop) report$template$args <- report$template$args[names(report$template$args) != "col_header"]
+    if (drop && !is.null(given)) report$template$args <- report$template$args[names(report$template$args) != "col_header"]
     o <- .tr_resolve_of(report, study)
   } else {
     if (inherits(report, "tfl_output")) report <- .output_to_list(report)

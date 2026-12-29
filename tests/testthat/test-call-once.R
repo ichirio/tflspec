@@ -262,11 +262,17 @@ test_that("guard: a report's sheets, its rows, its page and its header are read 
   })
   expect_identical(got$value, alone)
   expect_identical(got$value$header, tfl_col_header_auto(.output_to_list(o), study = .tr_study_of(st)))
+  # `col_header: ~`, as a report written in full has it: no fold of its own either
+  full <- o
+  full$template$args["col_header"] <- list(NULL)
+  got <- co_cold_counts(function() list(tfl_resolve_output(full, st), tfl_col_header_auto(full, study = st)))
+  expect_identical(got$fold, 1L)
+  expect_identical(got$value[[2L]], alone$header)
   # an edited header: the automatic one is still that of the report without it
   h <- o
-  h$template$args$col_header <- .ch_cells(got$value$header)
+  h$template$args$col_header <- .ch_cells(alone$header)
   h$template$args$col_header[[1L]]$text <- "Mine"
-  expect_identical(tfl_col_header_auto(h, study = st), got$value$header)
+  expect_identical(tfl_col_header_auto(h, study = st), alone$header)
   expect_false(tfl_col_header_unedited(h, study = st))
   expect_true(tfl_col_header_unedited(o, study = st))
 })
