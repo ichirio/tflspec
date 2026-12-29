@@ -370,7 +370,8 @@ test_that("SR1549 a series figure with PARAMCD on its x axis: the ticks under it
   o <- tfl_resolve_output(tfl_read_outputs(".")[["T-1"]], st)
   ard <- pt_quiet(tfl_build_ard(st, ".", output_id = "T-1", save = FALSE))
   p <- pt_quiet(tfl_content_run(o, list(ard = ard), study = st))
-  x <- ggplot2::ggplot_build(p)$plot$scales$get_scales("x")
+  # (the boxes stand over the table of N, two plots; the axis as it is drawn)
+  x <- ggplot2::ggplot_build(p[[1L]])$layout$panel_scales_x[[1L]]
   expect_identical(unname(as.character(x$get_labels(x$get_breaks()))), pt_text("ALT"))
 })
 
