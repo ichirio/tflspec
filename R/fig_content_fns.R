@@ -333,10 +333,10 @@ km_curves <- function(km_fit, ard = NULL, params = list(), codelists = NULL) {
   # (a key is a group's value or its label: tfl_group_keys())
   penv <- parent.frame()
   given <- function(x, arg, rest = NULL) {
-    x <- tfl_group_keys(unlist(x), lv, by, arg, codelists[[by %||% ""]], penv, rest = rest)
+    x <- tfl_group_keys(unlist(x), factor(lv, unique(lv)), by, arg, codelists[[by %||% ""]], penv, rest = rest)
     if (length(x)) x[intersect(lv, names(x))]  # (a group not named gets none)
   }
-  col <- given(p$colours, "colours")
+  col <- given(p$colours, "colours", rest = unname(pal))
   pal[names(col)] <- col
   # (each group's label in the report's code list, as the program has it)
   txt <- if (is.null(by)) lv else tfl_code_labels(by, codelists[[by]], parent.frame())(lv)
@@ -474,8 +474,9 @@ tfl_code_labels <- function(var, codelist = NULL, env = parent.frame()) {
 #' @param codelist,env The groups' code list, as tfl_code_labels() takes it.
 #' @param fill `TRUE` for a fill scale: a value's `fill`, else its `colour`.
 #' @param rest What a group with no value of its own gets where the code list
-#'   gives some group one, in the groups' order (repeated); `NULL`: the figure
-#'   style's treatment colours, shapes or line types (else a dot, solid).
+#'   gives some group one, in the groups' order (repeated); `NULL`: what a scale
+#'   draws with no code list -- the figure style's treatment colours (by the group's name
+#'   where the palette names them), a dot, a solid line.
 #'
 #' A code list's values may carry `colour`, `fill`, `shape` and `linetype`
 #' (`{value: Placebo, colour: "#7F7F7F"}`); a figure's program holds them as
@@ -501,16 +502,21 @@ tfl_group_keys <- function(x = NULL, groups, var = NULL, arg = "colours", codeli
     # fill alone leaves the lines their colours of the style)
     if (length(fills)) listed <- if (fill) c(fills, listed[setdiff(names(listed), names(fills))]) else listed %||% fills[0L]
   }
-  lv <- if (is.factor(groups)) levels(droplevels(groups)) else unique(as.character(groups))
-  lv <- lv[!is.na(lv)]
+  lv <- .group_levels(groups)
   # each group's: the argument's, else the list's, else the style's (the
   # argument's values with no names go by the order, and are all there is)
   over <- function(x) {
     if (is.null(listed) || (length(x) && is.null(names(x)))) return(x)
-    base <- rest %||% switch(arg,
-      shapes = .fs_treatment("treatment_shapes", 19),
-      linetypes = .fs_treatment("treatment_linetypes", "solid"),
-      unname(tfl_fig_palettes()[["treatment"]]))
+    # (with no `rest`, what a scale draws with no list: the style's palette --
+    # by name where it names its colours, grey50 a group it does not name --,
+    # a dot, a solid line)
+    base <- rest %||% switch(arg, shapes = 19, linetypes = "solid", {
+      pal <- tfl_fig_palettes()[["treatment"]]
+      if (is.null(names(pal))) pal else {
+        at <- unname(pal)[match(lv, names(pal))]
+        ifelse(is.na(at), "grey50", at)
+      }
+    })
     # (shapes as numbers: a number among names would be read as a letter)
     num <- function(v) {
       if (arg != "shapes") return(v)
@@ -575,12 +581,15 @@ tfl_group_keys <- function(x = NULL, groups, var = NULL, arg = "colours", codeli
   out
 }
 
-# The figure style's treatment shapes or line types (`key`), else `none`
-.fs_treatment <- function(key, none) {
-  v <- pp_default_options()[[key]]
-  if (is.null(v) || !nzchar(trimws(v))) return(none)
-  v <- trimws(strsplit(v, ",", fixed = TRUE)[[1L]])
-  if (all(grepl("^[0-9]+$", v))) as.numeric(v) else v
+# The groups in the order ggplot2 draws them: a factor's levels (those no
+# record has dropped), else the values as a discrete scale of ggplot2 itself
+# orders them; numbers by value, as factor() does.  The missing are no group
+.group_levels <- function(g) {
+  if (is.numeric(g)) g <- factor(g)
+  s <- ggplot2::scale_colour_discrete()
+  s$train(g)
+  lv <- as.character(s$get_limits())
+  lv[!is.na(lv)]
 }
 
 #' Each group's name with its N, for a figure's legend
@@ -785,7 +794,7 @@ forest_hr <- function(ard, params = list(), codelists = NULL) {
   if (length(attr(est, "comparison")) > 1L) {
     return(.forest_hr_many(est, p, arms, hdr, ci, w, tfl_code_labels(by, codelists[[by %||% ""]], env),
                            # (a comparison's colour and shape: its group's, where the code list says)
-                           function(cmps, arg, rest) tfl_group_keys(NULL, cmps, by, arg, env = env, rest = rest)))
+                           function(cmps, arg, rest) tfl_group_keys(NULL, factor(cmps, unique(cmps)), by, arg, env = env, rest = rest)))
   }
   .forest_hr_one(est, p, arms, hdr, ci, w)
 }
@@ -925,7 +934,8 @@ forest_hr <- function(ard, params = list(), codelists = NULL) {
   base_size <- as.numeric(opt("base_size", 10))
   line_width <- as.numeric(opt("line_width", 0.5))
   marks <- c(15L, 16L, 17L, 18L, 8L, 3L)
-  pal <- stats::setNames(rep_len(unname(listed(cmps, "colours", NULL) %||% tfl_fig_palettes()[["treatment"]]), K), names_k)
+  by_place <- unname(tfl_fig_palettes()[["treatment"]])
+  pal <- stats::setNames(rep_len(unname(listed(cmps, "colours", by_place) %||% by_place), K), names_k)
   shapes <- stats::setNames(rep_len(unname(listed(cmps, "shapes", marks) %||% marks), K), names_k)
   y_labels <- if (isTRUE(p$bold_headings)) {
     as.expression(Map(function(l, hd) {

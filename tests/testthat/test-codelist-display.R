@@ -35,7 +35,8 @@ cld_study <- function() {
   d <- tempfile("cld")
   dir.create(file.path(d, "adam"), recursive = TRUE)
   ids <- sort(unique(as.character(tflspec::adsl$USUBJID)))
-  arm <- stats::setNames(rep_len(c("A", "B", "C"), length(ids)), ids)
+  # (the arms in the data's rows are not in their sorted order)
+  arm <- stats::setNames(rep_len(c("C", "A", "B"), length(ids)), ids)
   dat <- list()
   for (nm in c("adsl", "adtte", "adlb", "adae")) {
     x <- as.data.frame(tflspec:::.ai_chr(getExportedValue("tflspec", nm)))
@@ -44,6 +45,8 @@ cld_study <- function() {
       # (the arm's number with it, one to one)
       if (paste0(v, "N") %in% names(x)) x[[paste0(v, "N")]] <- match(x[[v]], c("A", "B", "C"))
     }
+    # (a group of its own, a text no program makes a factor; its rows EUR, ASI, AME)
+    x$GRP <- unname(stats::setNames(rep_len(c("EUR", "ASI", "AME"), length(ids)), ids)[as.character(x$USUBJID)])
     dat[[nm]] <- x
     haven::write_xpt(x, file.path(d, "adam", paste0(nm, ".xpt")))
   }
@@ -64,7 +67,7 @@ cld_quiet <- function(x) {
 
 # the report `template` with the arguments `more`, the report's list `report`
 # and the study's `study` (the lines of cld_cl()): its code and figure
-cld_figure <- function(template, more = NULL, report = NULL, study = NULL) {
+cld_figure <- function(template, more = NULL, report = NULL, study = NULL, data = identity, args = cld_reports[[template]]) {
   s <- cld_study()
   w <- setwd(s$dir)
   on.exit(setwd(w))
@@ -72,14 +75,15 @@ cld_figure <- function(template, more = NULL, report = NULL, study = NULL) {
   id <- paste0("F-", template)
   writeLines(c(paste0("id: ", id), "kind: figure", "label: F",
                paste0("template: {name: tflspec_v1/", template, ", ",
-                      paste(c(cld_reports[[template]], more), collapse = ", "), "}"), report),
+                      paste(c(args, more), collapse = ", "), "}"), report),
              file.path("spec", "outputs", paste0(id, ".yml")))
   st <- tfl_read_study_spec(s$dir)
   ro <- cld_quiet(tfl_resolve_output(tfl_read_output(file.path("spec", "outputs", paste0(id, ".yml"))), st))
   # (the ARD reads no display attribute: one a template is enough)
-  if (is.null(s$ard[[template]])) s$ard[[template]] <- cld_quiet(tfl_build_ard(st, output_id = id, save = FALSE))
+  k <- paste(template, args)
+  if (is.null(s$ard[[k]])) s$ard[[k]] <- cld_quiet(tfl_build_ard(st, output_id = id, save = FALSE))
   code <- cld_quiet(tfl_content_code(ro, study = st))
-  p <- cld_quiet(tfl_content_run(ro, c(s$data, list(ard = as.data.frame(s$ard[[template]]))), study = st))
+  p <- cld_quiet(tfl_content_run(ro, c(data(s$data), list(ard = as.data.frame(s$ard[[k]]))), study = st))
   list(code = paste(code, collapse = "\n"), plot = p)
 }
 
@@ -321,4 +325,82 @@ test_that("SR0366 sheets of a study with no display attribute have no column for
   keys <- c("colour", "fill", "shape", "linetype")
   expect_length(intersect(names(sheets$study_codelists), keys), 0L)
   expect_length(intersect(names(sheets$table$codelists), keys), 0L)
+})
+
+# ---- the groups with no key ------------------------------------------------------
+
+# every layer's colour, fill, shape and line type of every plot of a figure
+cld_drawn <- function(p) {
+  if (inherits(p, "patchwork")) {
+    return(do.call(c, lapply(seq_len(length(p$patches$plots) + 1L), function(i) cld_drawn(p[[i]]))))
+  }
+  if (!inherits(p, "ggplot")) return(list())
+  lapply(suppressWarnings(ggplot2::ggplot_build(p))$data, function(d) {
+    d <- d[intersect(c("colour", "fill", "shape", "linetype"), names(d))]
+    d[] <- lapply(d, as.character)
+    # (one look, two spellings: a scale says "solid" and "plus", a layer's own 1 and 3)
+    if (length(d$linetype)) d$linetype[d$linetype %in% "1"] <- "solid"
+    if (length(d$shape)) d$shape[d$shape %in% "plus"] <- "3"
+    d
+  })
+}
+
+test_that("SR1560 the groups with no key are drawn as with no list, whatever the order of the data", {
+  cld_skip()
+  key <- c("codelists:", "  GRP:", paste0("    - {value: ASI, colour: \"#123456\", fill: \"#654321\", ",
+                                         "shape: star, linetype: \"1313\"}"))
+  as_factor <- function(d) lapply(d, function(x) {
+    x$GRP <- factor(x$GRP, c("ASI", "EUR", "AME"))
+    x
+  })
+  has <- function(d, marks) {
+    Reduce(`|`, lapply(intersect(c("colour", "fill"), names(d)), function(a) d[[a]] %in% marks), logical(nrow(d)))
+  }
+  for (t in names(cld_reports)) {
+    args <- gsub("by: TRT01A", "by: GRP", cld_reports[[t]])
+    args <- gsub("ref_group: A, compare: [B, C]", "ref_group: AME, compare: [ASI, EUR]", args, fixed = TRUE)
+    for (data in list(text = identity, factor = as_factor)) {
+      was <- cld_drawn(cld_figure(t, data = data, args = args)$plot)
+      now <- cld_drawn(cld_figure(t, study = key, data = data, args = args)$plot)
+      expect_length(now, length(was))
+      # (ASI's own rows: its colour or fill, which no other group has; with no list, the
+      # one colour of the style that is then in no row)
+      mine <- c("#123456", "#654321")
+      used <- unlist(lapply(now, function(d) unlist(d[intersect(c("colour", "fill"), names(d))])))
+      had <- setdiff(if (t == "f_forest_hr") cld_pal[1:2] else cld_pal, used)
+      expect_length(had, 1L)
+      keyed <- 0L
+      for (i in seq_along(now)) {
+        b <- has(now[[i]], mine)
+        keyed <- keyed + sum(b)
+        # (a line's data gain a `shape` column it does not draw when shapes are mapped)
+        cols <- intersect(names(now[[i]]), names(was[[i]]))
+        x <- now[[i]][!b, cols, drop = FALSE]
+        y <- was[[i]][!has(was[[i]], had), cols, drop = FALSE]
+        rownames(x) <- rownames(y) <- NULL
+        expect_identical(x, y, info = paste(t, "layer", i))
+      }
+      expect_gt(keyed, 0L)
+    }
+  }
+})
+
+test_that("SR1560 tfl_group_keys() takes the groups in ggplot2's order, and the style's colours by name where named", {
+  e <- new.env()
+  e$cl_region_colour <- c(EUROPE = "#111111")
+  pal <- unname(tfl_fig_palettes()[["treatment"]])
+  g <- c("EUROPE", "ASIA", NA, "EUROPE")
+  expect_identical(tfl_group_keys(NULL, g, "REGION", env = e), c(ASIA = pal[1L], EUROPE = "#111111"))
+  expect_identical(tfl_group_keys(NULL, factor(g, c("EUROPE", "AFRICA", "ASIA")), "REGION", env = e),
+                   c(EUROPE = "#111111", ASIA = pal[2L]))
+  expect_identical(tfl_group_keys(NULL, c(10, 2, 1), "REGION", env = e),
+                   stats::setNames(pal[1:3], c("1", "2", "10")))
+  st <- tfl_fig_style()
+  named <- st$colours[st$colours$palette == "treatment", ][1:2, ]
+  named$value <- c("EUROPE", "ASIA")
+  named$colour <- c("#AAAAAA", "#BBBBBB")
+  st$colours <- rbind(st$colours[st$colours$palette != "treatment", ], named)
+  withr::local_options(tflspec.fig_style = st)
+  expect_identical(tfl_group_keys(NULL, c("EUROPE", "ASIA", "OTHER"), "REGION", env = e),
+                   c(ASIA = "#BBBBBB", EUROPE = "#111111", OTHER = "grey50"))
 })

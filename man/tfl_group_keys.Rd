@@ -31,8 +31,9 @@ are its values).}
 \item{fill}{\code{TRUE} for a fill scale: a value's \code{fill}, else its \code{colour}.}
 
 \item{rest}{What a group with no value of its own gets where the code list
-gives some group one, in the groups' order (repeated); \code{NULL}: the figure
-style's treatment colours, shapes or line types (else a dot, solid).}
+gives some group one, in the groups' order (repeated); \code{NULL}: what a scale
+draws with no code list -- the figure style's treatment colours (by the group's name
+where the palette names them), a dot, a solid line.}
 }
 \value{
 \code{x} with its names made the groups' values; with the code list's
