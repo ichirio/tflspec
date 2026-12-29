@@ -211,6 +211,7 @@ tfl_choice_sources <- function() {
 # value is meant: levels(by) for levels(from_args(by)).  `names`: the card's
 # arguments.
 .arg_check_choice_deps <- function(choices, names, where) {
+  if (!any(grepl("levels(", choices, fixed = TRUE))) return(invisible(choices))
   entries <- .arg_choice_words(choices)
   inner <- trimws(sub("^levels[(](.*)[)]$", "\\1", entries[grepl("^levels[(].*[)]$", entries)]))
   # (the variable, before the data a second part names)
