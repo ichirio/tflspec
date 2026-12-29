@@ -163,11 +163,11 @@ test_that("a choice source outside the closed words stops", {
 test_that("fixed_rows: the rows a template writes next to a table param's \"{name}\"", {
   body <- list(analysis = list(list(id = "HR", conditions = list(
     list(subgroup = "ALL", subgroup_lvl = "ALL", where = tfl_r("TRUE")), "{conditions}"))))
-  fr <- tflspec:::.arg_fixed_rows(body, "conditions")
+  fr <- tflspec:::.arg_fixed_rows(body, "conditions")[[1L]]
   expect_identical(fr$subgroup, "ALL")
   expect_identical(fr$where, "TRUE")
   expect_identical(attr(fr, "position"), "before")
-  expect_null(tflspec:::.arg_fixed_rows(body, "by"))
+  expect_null(tflspec:::.arg_fixed_rows(body, "by")[[1L]])
   d <- tfl_arg_defs(template = "tflspec_v1/f_forest_hr")
   fx <- d$fixed_rows[[which(d$name == "conditions")]]
   expect_identical(fx$subgroup, "ALL")
@@ -724,4 +724,40 @@ test_that("a records row's subjects_by default is what the resolver does with it
     expect_identical(if (inherits(v, "tfl_absent")) by$value$fallback else v,
                      tflspec:::.adata_subjects_by(s, "rec_blank", tflspec:::.subject_key(x)), info = key)
   }
+})
+
+test_that("fixed_rows of several params are found in one walk, each where the template writes it", {
+  body <- list(a = list(list(k = "1"), "{x}", list(k = "2")), b = list(m = list("{y}", list(k = "3"))),
+               c = list(list(k = "4"), "{x}"), d = list("{z}"))
+  fr <- .arg_fixed_rows(body, c("y", "x", "z", "none"))
+  expect_identical(fr[[1L]]$k, "3")
+  expect_identical(attr(fr[[1L]], "position"), "after")
+  # (the first list that has the param, not the next one)
+  expect_identical(fr[[2L]]$k, c("1", "2"))
+  expect_identical(attr(fr[[2L]], "position"), c("before", "after"))
+  expect_null(fr[[3L]])
+  expect_null(fr[[4L]])
+})
+
+test_that("an argument many templates share is read once, and again when its definition is another", {
+  n <- 0L
+  row <- .arg_row
+  local_mocked_bindings(.arg_row = function(...) {
+    n <<- n + 1L
+    row(...)
+  })
+  d <- list(one_shared = list(type = "number", default = 2, max = 9), two_shared = list(type = "column"))
+  a <- .arg_table(d, "content", "template a")
+  expect_identical(n, 2L)
+  expect_identical(.arg_table(d, "content", "template b"), a)
+  expect_identical(n, 2L)
+  d$one_shared$default <- 3
+  b <- .arg_table(d, "content", "template b")
+  expect_identical(n, 3L)
+  expect_identical(b$default[[1L]], 3)
+  expect_identical(.arg_table(d["two_shared"], "analysis", "template b")$step, "analysis")
+  # a definition that stops stops for each template, by its name
+  d$one_shared$input <- "wizard"
+  expect_error(.arg_table(d, "content", "template a"), "template a: argument `one_shared`: input")
+  expect_error(.arg_table(d, "content", "template b"), "template b: argument `one_shared`: input")
 })
