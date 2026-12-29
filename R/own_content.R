@@ -129,7 +129,7 @@
     # one (its global one): adam_codes() reads the `study$adam_meta` the
     # code's head makes (#1057: helpers in an environment of their own did
     # not see it).  The data are what the code made, the helpers aside.
-    env <- new.env(parent = .own_code_parent(FALSE))
+    env <- new.env(parent = .own_code_parent(FALSE, dir))
     eval(parse(text = tfl_helpers_code()), env)
     helpers <- c(ls(env), "study")
     wd <- setwd(dir)
@@ -196,14 +196,15 @@
 
 # What a report's own code finds by name, as in its program: the packages
 # the program has attached -- the study setup's library() lines (cards,
-# dplyr, rtfreporter: the core series' setup_code.yml) and, for a
+# dplyr, rtfreporter: setup_code.yml of the copy of its series in the study
+# folder `dir`, the core series' with none) and, for a
 # figure, fig_setup.R's (ggplot2, patchwork) and ggsurvfit -- whether or not the session
 # has attached them (#1057: plan_style() was not found without
 # library(rtfreporter)).  Each package's exports in an environment of its
 # own, the last attached nearest the code, as on a program's search path;
 # then the session's global environment.  Made once a session.
-.own_code_parent <- function(fig = FALSE) {
-  code <- .series_part("setup_code")$code
+.own_code_parent <- function(fig = FALSE, dir = NULL) {
+  code <- .part_in_study("setup_code", dir)$code
   pkgs <- sub("^library\\((\\w+)\\)$", "\\1", grep("^library\\(\\w+\\)$", code, value = TRUE))
   # (a figure's: those of fig_setup.R, and ggsurvfit, which its program attaches
   # when its code calls survfit2() or ggsurvfit(); a package not installed is
@@ -231,10 +232,10 @@
 # the analysis data, `ard`; a data frame: the output's object, `ard` by
 # default), the data's steps, then the code; what it leaves in `content`
 # is the content, held to the contract
-.content_own_run <- function(output, data) {
+.content_own_run <- function(output, data, dir = NULL) {
   fig <- identical(output$kind, "figure")
   # (the packages its program has attached, whatever the session has: #1057)
-  env <- new.env(parent = .own_code_parent(fig))
+  env <- new.env(parent = .own_code_parent(fig, dir))
   named <- is.list(data) && !is.data.frame(data) && !is.null(names(data))
   if (named) {
     # the code reads the objects by their names (adsl, adae, adsl_f, ard)
