@@ -26,6 +26,12 @@
   a <- x$analyses
   keys <- tfl_ard_methods()
   out <- character()
+  # (a function's arguments read once, whatever the number of its analyses)
+  read <- list()
+  args_of <- function(call) {
+    if (is.null(read[[call]])) read[[call]] <<- list(.ard_args_or_null(call))
+    read[[call]][[1L]]
+  }
   for (i in which(!is.na(a$args))) {
     m <- a$method[i]
     if (identical(m, "custom")) next
@@ -36,7 +42,7 @@
     if (is.null(fm)) next
     pkg <- sub("::.*$", "", call)
     tag <- paste(a$output_id[i], a$analysis_id[i], sep = " / ")
-    out <- c(out, .ard_arg_value_problems(tag, call, a$args[i]),
+    out <- c(out, .ard_arg_value_problems(tag, call, a$args[i], args_of(call)),
              .model_args_problems(tag, call, a$args[i]),
              .emmeans_args_problems(tag, call, a$args[i]),
              .exponentiate_problems(tag, call, a$args[i]),
@@ -95,14 +101,15 @@
 # value that is a name (an object of the program: a code list,
 # `population`) is the program's to judge; so is a function not of cards
 # or cardx.
-.ard_arg_value_problems <- function(tag, call, args) {
+# `d`: the function's arguments (tfl_ard_args()), NULL for one not found.
+.ard_args_or_null <- function(call) tryCatch(tfl_ard_args(call), error = function(e) NULL)
+.ard_arg_value_problems <- function(tag, call, args, d = .ard_args_or_null(call)) {
   # cards' and cardx's: the catalog's kinds are written for them
   if (!sub("::.*$", "", call) %in% c("cards", "cardx")) return(character())
   given <- tryCatch(.args_list(args), error = function(e) list())
   nm <- names(given) %||% rep("", length(given))
   given <- given[nzchar(nm)]
   if (!length(given)) return(character())
-  d <- tryCatch(tfl_ard_args(call), error = function(e) NULL)
   if (is.null(d)) return(character())
   fn <- sub("^.*::", "", call)
   out <- character()
