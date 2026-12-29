@@ -168,11 +168,18 @@
 # col_header, or NULL when its template has no col_header
 .ch_resolved <- function(report, template, study, drop = TRUE) {
   if (is.character(report) && length(report) == 1L) report <- .series_read_yaml(report)
-  if (inherits(report, "tfl_output")) report <- .output_to_list(report)
-  if (inherits(study, "tfl_study_spec")) study <- .tr_study_of(study)
-  given <- report$template[["col_header"]]
-  if (drop && !is.null(report$template)) report$template[["col_header"]] <- NULL
-  o <- .tr_resolve(report, template, study)
+  if (is.null(template) && inherits(report, "tfl_output") && inherits(study, "tfl_study_spec")) {
+    # (a study's report: the fold its other readers have; `col_header: ~` is none, left as it is)
+    given <- report$template$args[["col_header"]]
+    if (drop && !is.null(given)) report$template$args <- report$template$args[names(report$template$args) != "col_header"]
+    o <- .tr_resolve_of(report, study)
+  } else {
+    if (inherits(report, "tfl_output")) report <- .output_to_list(report)
+    if (inherits(study, "tfl_study_spec")) study <- .tr_study_of(study)
+    given <- report$template[["col_header"]]
+    if (drop && !is.null(report$template)) report$template[["col_header"]] <- NULL
+    o <- .tr_resolve(report, template, study)
+  }
   info <- attr(o, "col_header")
   # (the header the derive made, wherever the template hands it: a plan_col_header card
   # or a content function's own argument; not the first card, which a parent may bring)

@@ -438,7 +438,10 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
 .none_left_out <- function(d, but = character()) {
   if (!is.data.frame(d)) return(d)
   for (cn in setdiff(names(d), but)) {
-    none <- vapply(d[[cn]], function(v) is.character(v) && length(v) == 1L && trimws(v) %in% "(none)", NA)
+    v <- d[[cn]]
+    # (a column of text as a whole, no cell of it alone: a study has thousands)
+    none <- if (is.character(v)) grepl("(none)", v, fixed = TRUE) & trimws(v) %in% "(none)" else
+      vapply(v, function(v) is.character(v) && length(v) == 1L && trimws(v) %in% "(none)", NA)
     if (any(none)) d[[cn]][none] <- NA
   }
   d
