@@ -27,12 +27,12 @@
     g <- tryCatch(.args_list(a$args[i]), error = function(e) NULL)
     w <- if (!is.null(g)) tryCatch(all.vars(g$worst), error = function(e) character())
     if (length(w) != 1L) next
-    levs <- tryCatch(as.character(eval(g$worst_levels, baseenv())), error = function(e) NULL)
+    levs <- tryCatch(as.character(.known_eval(g$worst_levels)), error = function(e) NULL)
     ad <- .adata_of(.adata_sheet(x), a$output_id[i])
     ds <- .n_rows_from(x, ad, a[i, ])
     df <- if (!is.na(ds)) get_df(ds)
     if (is.null(df)) next
-    df <- .n_keep(df, .n_rows_where(x, ad, a[i, ], ds))
+    df <- .n_keep(df, .n_rows_where(x, ad, a[i, ], ds), id = a$output_id[i], at = paste("analysis", a$analysis_id[i]))
     if (is.null(df) || !w %in% names(df)) next
     df <- .n_keep_subjects(df, .n_subject_sets(x, ad, a[i, ], ds), subj, get_df)
     if (is.null(df)) next

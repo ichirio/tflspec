@@ -40,7 +40,7 @@
   vars <- .n_known_vars(ad, r, vars, counts = FALSE)
   subj <- .subject_key(x)
   df <- get_df(ds)
-  df <- if (!is.null(df)) .n_keep(df, .n_rows_where(x, ad, r, ds))
+  df <- if (!is.null(df)) .n_keep(df, .n_rows_where(x, ad, r, ds), id = r$output_id %||% NA_character_, at = paste("analysis", r$analysis_id %||% ""))
   df <- if (!is.null(df)) .n_keep_subjects(df, .n_subject_sets(x, ad, r, ds), subj, get_df)
   if (is.null(df) || !length(vars)) return(NULL)
   from <- if (!is.na(r$data %||% NA)) .n_add_dataset(x, ad, r$data) else NA

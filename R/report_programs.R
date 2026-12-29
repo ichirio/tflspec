@@ -1202,10 +1202,13 @@
 #'   [tfl_setup_program()] takes it.
 #' @param series_dir The folders the template series are looked for in
 #'   (before tflspec's own).
-#' @param layout The study's folders ([tfl_study_layout()]).
+#' @param layout The study's folders ([tfl_study_layout()]).  A report's RTF goes
+#'   to the folder its `settings: output_path` names; the layout's `tfl` folder
+#'   is the one only when the study names none (the setting wins over the
+#'   layout).  The ARD files of the reports go to the layout's `ard` folder.
 #' @param date The date the banner says.
 #' @param generator What made the program, as its banner's `Generated` line
-#'   says it.
+#'   says it. `NULL`: `"tflspec"` and its version.
 #' @param part `"program"`: the whole program; `"data"`: its data part only
 #'   (what makes the data and the content; the study's setup is
 #'   `study_setup.R`'s, which a preview sources first), as a
@@ -1235,7 +1238,7 @@ tfl_report_program <- function(report, study = NULL, shared = list(), standards 
                                attached = character(), study_code = TRUE,
                                series_dir = NULL, layout = tfl_study_layout(),
                                date = Sys.Date(),
-                               generator = paste("tflspec", .pkg_version("tflspec")),
+                               generator = NULL,
                                part = c("program", "data"), todo = TRUE,
                                tokens = NULL) {
   fn <- "tfl_report_program()"
@@ -1247,7 +1250,7 @@ tfl_report_program <- function(report, study = NULL, shared = list(), standards 
   force(attached)
   force(series_dir)
   force(date)
-  force(generator)
+  if (is.null(generator)) generator <- paste("tflspec", .pkg_version("tflspec"))
   force(tokens)
   part <- match.arg(part)
   # (each report resolved, each series and template read once in the call,
@@ -1294,7 +1297,9 @@ tfl_report_program <- function(report, study = NULL, shared = list(), standards 
 #' ([tfl_ard_code()]) and puts its rows into the study ARD with its
 #' definition's fingerprint.
 #'
-#' @param spec The study's ARD definition ([tfl_ard_spec()]).
+#' @param spec The study's ARD definition ([tfl_ard_spec()]).  Its element
+#'   `figures` (the ids of the reports that are figures) keeps a figure's model
+#'   or value that no item making an ARD reads out of the program.
 #' @param output_id The output.
 #' @param standards The company's inputs: a list with any of
 #'   `ard_statistics` and `ard_methods` (the catalogs, see
@@ -1322,14 +1327,14 @@ tfl_report_program <- function(report, study = NULL, shared = list(), standards 
 tfl_ard_program <- function(spec, output_id, standards = list(), dir = ".",
                             codelists = NULL, attached = character(), study_code = TRUE,
                             layout = tfl_study_layout(), date = Sys.Date(),
-                            generator = paste("tflspec", .pkg_version("tflspec"))) {
+                            generator = NULL) {
   fn <- "tfl_ard_program()"
   force(spec)
   force(standards)
   force(codelists)
   force(attached)
   force(date)
-  force(generator)
+  if (is.null(generator)) generator <- paste("tflspec", .pkg_version("tflspec"))
   if (!inherits(spec, "tfl_ard_spec")) {
     stop(fn, ": `spec` is the study's ARD definition (tfl_ard_spec()).", call. = FALSE)
   }

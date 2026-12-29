@@ -1,5 +1,5 @@
 # A report of every template of the package's series, for the tests that walk
-# them all (test-every-param-yaml.R, test-report-params.R)
+# them all (test-every-param-yaml-1.R to -3.R, test-report-params.R)
 
 # each template's report: what a report of it needs (its required args, by
 # step, and its own data rows); the other params at their defaults

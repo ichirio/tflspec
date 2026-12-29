@@ -235,7 +235,7 @@
 # cardx::ard_car_anova(x = lm(..., data = data))).  A function that cannot
 # be looked up (its package not installed) takes `data` first.
 .data_arg <- function(fn, has) {
-  f <- tryCatch(eval(str2lang(fn)), error = function(e) NULL)
+  f <- .fn_lookup(fn)
   if (!is.function(f)) return("data")
   fm <- names(formals(f))
   if ("data" %in% fm || !length(fm)) return("data")
@@ -332,7 +332,14 @@
 #' `denominator` says what the percentages are of: `population`, `row`,
 #' `column` or `cell`, another population, a dataset, an analysis data,
 #' an object, or numbers (`86`, or `c("Drug X" = 86, "Placebo" = 85)`, each
-#' named by a value of the one `by`); blank is the method's default.  A
+#' named by a value of the one `by`); blank is the method's default.  Both
+#' parts of a percentage are of what the analysis counts: where it counts
+#' subjects (`method: subjects`, the nested and the worst-level counts, the
+#' headings' N `BIGN`, any analysis of a data of one row a subject), `n` and
+#' `N` are the distinct subjects, by the study's subject key, of its data and
+#' of its denominator, however many rows a subject has there; any other
+#' counts records, over the denominator's records.  A `subjects` row that says
+#' no denominator, subjects or population has its own subjects as `N`.  A
 #' `custom` analysis takes neither (its code says it), and a method whose
 #' function has no such argument is refused.
 #'
@@ -901,7 +908,7 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
     return(sprintf("`%s` is not a call (a function with its arguments, the ARD left out)",
                    step))
   }
-  f <- tryCatch(eval(e[[1L]]), error = function(e) NULL)
+  f <- .fn_lookup(fn)
   if (is.function(f) && !length(formals(f))) {
     return(sprintf("%s takes no ARD", fn))
   }
@@ -1118,8 +1125,9 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
   fn <- if (is.na(k)) m else keys$call[k]
   # (no method: a value or a model its code makes)
   if (is.na(fn) || startsWith(fn, "(")) return(NULL)
-  f <- tryCatch(eval(str2lang(fn)), error = function(e) NULL)
-  if (is.function(f)) f else NULL
+  f <- .fn_lookup(fn)
+  if (is.null(f) && grepl("::", fn, fixed = TRUE)) .not_checked_add(fn)
+  f
 }
 
 # Why `pkg::fn` cannot be called: its package is installed but has no such
@@ -1192,7 +1200,7 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
 .takes_fmt_fun <- function(fn, form = "") {
   if (identical(form, "subjects")) fn <- "cards::ard_tabulate_value"
   if (startsWith(fn, "(") || !grepl("::", fn, fixed = TRUE)) return(FALSE)
-  f <- tryCatch(eval(str2lang(fn)), error = function(e) NULL)
+  f <- .fn_lookup(fn)
   if (!is.function(f)) return(fn %in% .fmt_fun_known)
   if ("fmt_fun" %in% names(formals(f))) return(TRUE)
   m <- tryCatch(utils::getS3method(sub("^.*::", "", fn), "data.frame",
@@ -1405,6 +1413,9 @@ tfl_ard_code <- function(spec, output_id = NULL, save = TRUE,
                                             levels = lv_full[[output_id]], items = a,
                                             objects = objects)))
   }
+  own_src <- function() {
+    .source_files_code(.fp_path(.split_bar(.study_value(x, "source", NA))), study_dir %||% dir)
+  }
   if (part == "body") {
     # one report's: its ARD into the study's, with its definition's
     # fingerprint
@@ -1414,13 +1425,13 @@ tfl_ard_code <- function(spec, output_id = NULL, save = TRUE,
            args = list(definition = q(.ard_output_hash(x, a$output_id[1L], dir,
                                                          codelists))))
     }
-    body <- .ard_body_lines(x, a, lv, save = sv)
+    body <- .qualify_ns(.ard_body_lines(x, a, lv, save = sv), own_src())
     out <- .drop_attached_ns(body)
     attr(out, "data_names") <- attr(body, "data_names")
     return(out)
   }
   stats_used <- unlist(lapply(a$statistics, .split_bar))
-  body <- .ard_body_lines(x, a, lv)
+  body <- .qualify_ns(.ard_body_lines(x, a, lv), own_src())
   tail <- if (save) {
     ids <- unique(a$output_id)
     hashes <- vapply(ids, function(id) .ard_output_hash(x, id, dir, codelists), "")
@@ -1429,9 +1440,9 @@ tfl_ard_code <- function(spec, output_id = NULL, save = TRUE,
       paste0("  ", encodeString(ids, quote = "`"), " = ", q(unname(hashes)),
              c(rep(",", length(ids) - 1L), ""))
     }
-    c("# each report's ARD into its own file (output/ard/report/<id>.rds), with",
+    c(paste0("# each report's ARD into its own file (", .layout_dir("ard"), "/report/<id>.rds), with"),
       "# the fingerprint of its definition (tfl_ard_spec_hash()); then the study",
-      "# ARD collected from those files (output/ard/ard.rds)",
+      paste0("# ARD collected from those files (", .layout_dir("ard"), "/ard.rds)"),
       "definitions <- c(", defs, ")",
       "for (id in names(definitions)) {",
       "  save_ard(ard[ard$output_id == id, , drop = FALSE], id, definition = definitions[[id]])",
@@ -1444,8 +1455,7 @@ tfl_ard_code <- function(spec, output_id = NULL, save = TRUE,
   # (and the study's own function files, `source`: they run in the program
   # and may call a helper the body does not; one that cannot be read leaves
   # the whole helper file in)
-  src <- .source_files_code(.fp_path(.split_bar(.study_value(x, "source", NA))),
-                            study_dir %||% dir)
+  src <- own_src()
   used <- if (!is.null(src)) {
     .fig_helpers_carried(c(.ard_common_lines(stats_used, x), body, tail, src))
   } else {
@@ -1799,7 +1809,7 @@ tfl_ard_as_custom <- function(spec, output_id, analysis_id) {
   given <- c(.args_given(r$args), if (!is.na(r$strata)) "strata",
              if (!is.na(r$denominator)) "denominator")
   has <- function(arg) arg %in% given
-  den <- .den_code(r$denominator, x, pop, subj, population = "population", by = r$by)
+  den <- .den_code(r$denominator, x, pop, subj, population = "population", by = r$by, r = r)
   body <- .analysis_body(r, keys, subj, has, den)
   k <- .method_key(r$method, keys)
   fmt <- .analysis_fmt(r, keys, x, k)

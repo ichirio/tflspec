@@ -29,3 +29,42 @@
                                        "`subjects_in: none` to give every subject."),
                                 ad$data_id[hit], ad$from[hit], made$subjects_in[hit], made$subjects_in[hit]))
 }
+
+# ---- a row that reads every subject (SR1556, spec 1-10-3-1-1) -------------------
+#
+# The report's set stands on a subjects row that is not named `adsl_sub`
+# (say `adsl_saf`), and a records row of another dataset, written by the
+# person, has none of `subjects_in`, `population`, `code` and is not made from
+# a row above: SR0237 keeps only to the row named `adsl_sub`, so that row
+# reads every subject.  A warning, by the ROW (the template's own rows are
+# left out), the same for a table, a figure, a listing and code alike.
+
+.check_reads_all_rows <- function(o, id, ro = o) {
+  rows <- .data_rows(ro)
+  if (!length(rows)) return(.check_rows())
+  mine <- vapply(.data_rows(o), function(a) .na_scalar(unlist(a[["id"]])), "")
+  col <- function(k) vapply(rows, function(a) .na_scalar(unlist(a[[k]])), "")
+  ad <- data.frame(data_id = col("id"), from = col("from"), population_id = col("population"),
+                   code = col("code"), subjects_in = col("subjects_in"), stringsAsFactors = FALSE)
+  if (anyNA(ad$data_id)) return(.check_rows())
+  ad <- ad[!duplicated(ad$data_id), , drop = FALSE]
+  blank <- function(v) is.na(v) | !nzchar(trimws(v))
+  subj <- toupper(ad$from) %in% .subject_data() | !blank(ad$population_id)
+  hit <- integer()
+  for (i in which(blank(ad$subjects_in) & blank(ad$population_id) & blank(ad$code) & !subj &
+                  ad$data_id %in% mine)) {
+    above <- ad$data_id[seq_len(i - 1L)]
+    # (made from another data row, wherever that one is written: R/ard_adata.R)
+    if ("adsl_sub" %in% above || ad$from[i] %in% ad$data_id) next
+    srows <- above[subj[seq_len(i - 1L)] & !above %in% "adsl_sub"]
+    if (length(srows)) hit <- c(hit, i)
+  }
+  if (!length(hit)) return(.check_rows())
+  sets <- vapply(hit, function(i) {
+    above <- ad$data_id[seq_len(i - 1L)]
+    paste(above[subj[seq_len(i - 1L)]], collapse = ", ")
+  }, "")
+  do.call(rbind, lapply(seq_along(hit), function(k) .check_say(
+    .check_sentences[["reads_all"]], c(ad$data_id[hit[k]], ad$from[hit[k]], sets[k], sub(",.*$", "", sets[k])),
+    output_id = id, part = "data", item = paste0("data$", ad$data_id[hit[k]]), level = "warning")))
+}
