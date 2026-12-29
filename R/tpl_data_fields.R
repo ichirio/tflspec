@@ -273,6 +273,9 @@ tfl_template_data_fields <- function(template, series_dir = NULL, report = NULL,
   }
   pp <- tryCatch(.tr_prepare(report, template, study, who), error = function(e) conditionMessage(e))
   if (is.character(pp)) return(fail(pp))
+  # (the study's ARD methods and statistics in use, as in the resolver)
+  old <- .study_catalogs_use(pp$study_dir)
+  if (length(old)) on.exit(.ctx_set(old), add = TRUE)
   pe <- tryCatch(.tr_params_env(pp$tpl, pp$report, pp$defs, pp$given, pp$follow, pp$raw_t, pp$torig,
                                 pp$dflt_was, pp$template, who, pp$study, pp$chain_def, strict = FALSE),
                  error = function(e) conditionMessage(e))

@@ -521,8 +521,11 @@ tfl_with_series_fns <- function(output, code, study = NULL) {
 # `expr` with the code-context entry `series_fns` set to the functions of
 # `output`'s template's series (none for a report with no template, or of a
 # series with none), and back afterwards.  `study_dir`: where the study's
-# copy of the series is.
+# copy of the series is; its ARD catalogs are in use too
+# (.study_catalogs_use()).
 .with_series_fns <- function(output, expr, study_dir = NULL) {
+  old <- .study_catalogs_use(study_dir)
+  if (length(old)) on.exit(.ctx_set(old), add = TRUE)
   .with_series_fns_value(.series_fns_for(output, study_dir), expr)
 }
 

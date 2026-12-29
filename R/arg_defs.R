@@ -729,7 +729,7 @@
 }
 
 .analysis_item_arg_defs <- function() {
-  methods <- tryCatch(as.character(tfl_ard_methods()$method), error = function(e) NULL)
+  methods <- as.character(tfl_ard_methods()$method)
   .arg_with_texts(list(
     id = list(type = "string", input = "text", required = TRUE, tier = "required",
               description = "The item's id: the ARD's analysis_id (a variable's own id: analysis_ids)."),
@@ -751,20 +751,20 @@
                                                         required = FALSE)),
                       tier = "other",
                       description = "One row a run of the item: a split of the data or one analysis."),
-    where = list(type = "r", input = "condition", choices = "vars(from_args(data))",
+    where = list(type = "r", input = "condition", choices = "vars(from_args(data))", tier = "key",
                  description = "The records the item uses (a condition row's where: \"{where}\")."),
     derive = list(type = "map<column,r>", input = "table", choices = "vars(from_args(data))", tier = "other",
                   description = "Columns made for the item: name = R."),
     levels = list(type = "map<column,list<level>>", input = "table", choices = "vars(from_args(data))",
                   tier = "other", description = "The values of a column, in order (set_levels)."),
     by = list(type = "list<column>", input = "pick", choices = "vars(from_args(data))", ordered = TRUE,
-              description = "The grouping columns."),
+              tier = "key", description = "The grouping columns."),
     variables = list(type = "list<column>", input = "pick", choices = "vars(from_args(data))", ordered = TRUE,
-                     description = "The analysis variables."),
+                     tier = "key", description = "The analysis variables."),
     statistics = list(type = "list<string>", input = "pick", choices = "stats", ordered = TRUE,
-                      description = "The statistics kept."),
+                      tier = "key", description = "The statistics kept."),
     denominator = list(type = "string", input = "pick", choices = "objects(data)", free = FALSE,
-                       description = "The data: row of the % denominator."),
+                       tier = "key", description = "The data: row of the % denominator."),
     overall = list(type = "logical", input = "pick", description = "A total over the by groups."),
     formats = list(type = "map<string,number|string>", input = "table", choices = "stats", free = TRUE,
                    description = "Digits by statistic; VAR:stat for one variable."),

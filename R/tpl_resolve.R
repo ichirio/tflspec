@@ -233,8 +233,11 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   # (a report as tfl_read_output() reads it: in its file's form, its template
   # arguments beside `name:`, as the report fold gives it)
   if (inherits(report, "tfl_output")) report <- .output_to_list(report)
-  if (!is.null(report$analysis)) report$analysis <- .analysis_list_in(report$analysis, who)
   study <- .tr_study(study, who)
+  # (the study's ARD methods say which keys an analysis takes)
+  old <- .study_catalogs_use(attr(study, "study_dir"))
+  if (length(old)) on.exit(.ctx_set(old), add = TRUE)
+  if (!is.null(report$analysis)) report$analysis <- .analysis_list_in(report$analysis, who)
   # (a report's template: as a file writes it; its old forms stop)
   if (is.character(report$template) && length(report$template) == 1L) {
     .old_form_stop("template_preset", who, was = sprintf("`template: %s`", report$template))
@@ -304,6 +307,10 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   study <- pp$study
   template <- pp$template
   study_dir <- pp$study_dir
+  # (the study's ARD methods and statistics in use for all that follows, as
+  # they were in .tr_prepare())
+  old <- .study_catalogs_use(study_dir)
+  if (length(old)) on.exit(.ctx_set(old), add = TRUE)
   chain_def <- pp$chain_def
   series <- pp$series
   tpl <- pp$tpl
@@ -1229,7 +1236,9 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
 
 # A report (a tfl_output) on a series template folded by .tr_resolve(), its
 # study a study spec: the report fold's (.report_fold_series_tpl()), the
-# sheets' (.to_spec_series_tpl()) and the page's (.page_template_of()).  Kept
+# sheets' (.to_spec_series_tpl()), the page's (.page_layers_of()) and the column
+# header's (.ch_resolved()).  In its own series' scope (.with_series_fns()), whoever
+# asks: one report has one fold.  Kept
 # across calls (tflspec#1392: the cold path folded each report two or three
 # times, in as many calls) by what the fold reads -- the report, the
 # study, the package's options, the series functions in scope -- and the
@@ -1240,12 +1249,14 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
 # every report's file was most of a kept fold's time (tflplanner#1203).  A study with no spec folder
 # of its own, or one not read from a folder: folded each time.
 .tr_resolve_of <- function(output, study) {
-  fold <- function() .tr_resolve(.output_to_list(output), study = .tr_study_of(study))
-  stamp <- .spec_files_stamp(study$dir, outputs = FALSE)
-  if (is.null(stamp)) return(fold())
-  fns <- .ctx("series_fns")
-  .keep_pure("tr_resolve", list(output, .tr_study_of(study), .kept_state(),
-                                if (!is.null(fns)) rlang::hash(fns), stamp), fold)
+  st <- .tr_study_of(study)
+  .with_series_fns(output, study_dir = .series_study_dir(study), expr = {
+    fold <- function() .tr_resolve(.output_to_list(output), study = st)
+    stamp <- .spec_files_stamp(study$dir, outputs = FALSE)
+    fns <- .ctx("series_fns")
+    if (is.null(stamp)) fold() else
+      .keep_pure("tr_resolve", list(output, st, .kept_state(), if (!is.null(fns)) rlang::hash(fns), stamp), fold)
+  })
 }
 
 # The files of a study's spec folder, each by its path, size and
