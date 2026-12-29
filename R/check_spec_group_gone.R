@@ -18,6 +18,17 @@
   # (a group with records and no event keeps its row since the forest-no-event work; one with no record at all does not)
   f_forest_hr = "in the figure: its row is not drawn")
 
+# (their sentences, on the list of the sentences an app translates: one for each
+# ending, and one more where the condition names a value the data does not have)
+.check_sentences <- c(.check_sentences, local({
+  what <- unique(unname(.group_gone_templates))
+  one <- paste0("the group %s of %s has %s subject%s in the report's population and no record that the report shows: ",
+                "it is not ", what, ".")
+  slip <- " The report's condition on %s names %s, which the data does not have."
+  c(stats::setNames(one, paste0("group_gone_", seq_along(what))),
+    stats::setNames(paste0(one, slip), paste0("group_gone_", seq_along(what), "_slip")))
+}))
+
 .check_group_gone_rows <- function(study, adam, ids, outs, get_df = NULL) {
   if (is.null(adam) || isFALSE(adam) || is.null(study$dir) || !length(ids)) return(.check_rows())
   tpl <- function(id) sub("^.*/", "", as.character(outs[[id]]$template$name %||% ""))
@@ -35,15 +46,15 @@
     ad <- .adata_of(ads, id)
     recs <- if (nrow(ad)) ad$data_id[!is.na(ad$subjects_in)]
     if (!length(by) || !length(recs)) next
-    msg <- tryCatch(.group_gone_report(x, ad, recs, by, get_df, subj, .group_gone_templates[[tpl(id)]]),
-                    error = function(e) character())
-    if (length(msg)) rows[[length(rows) + 1L]] <- .check_rows(
-      output_id = id, part = "data", item = "by", level = "warning", message = paste(msg, collapse = " "))
+    said <- tryCatch(.group_gone_report(x, ad, recs, by, get_df, subj, .group_gone_templates[[tpl(id)]]),
+                     error = function(e) list())
+    for (m in said) rows[[length(rows) + 1L]] <- .check_say(
+      m$template, m$args, output_id = id, part = "data", item = "by", level = "warning")
   }
   do.call(rbind, rows)
 }
 
-# The sentences of one report: its records' data rows `recs`, the variables `by`
+# The sentences (template and values) of one report, one for each group: its records' data rows `recs`, the variables `by`
 .group_gone_report <- function(x, ad, recs, by, get_df, subj, what) {
   # (the rows of a data row: its dataset kept by the conditions and the subject sets)
   kept <- function(d) {
@@ -59,7 +70,7 @@
   if (is.null(sd) || !subj %in% names(sd)) return(character())
   rl <- lapply(recs, kept)
   if (any(vapply(rl, is.null, NA)) || any(vapply(rl, function(r) !subj %in% names(r), NA))) return(character())
-  out <- character()
+  out <- list()
   for (v in by) {
     if (!v %in% names(sd) || any(vapply(rl, function(r) !v %in% names(r) && !v %in% names(sd), NA))) next
     # (a variable the records have is the records'; else the subjects')
@@ -73,10 +84,10 @@
       left_out <- any(vapply(own, function(w) identical(nrow(.n_keep(stats::setNames(data.frame(grp), v), w)), 0L), NA))
       if (left_out && !length(slip)) next
       n <- length(unique(sd[[subj]][ok & g == grp]))
-      out <- c(out, sprintf("the group %s of %s has %d subject%s in the report's population and no record that the report shows: it is not %s.%s",
-                            grp, v, n, if (n == 1L) "" else "s", what,
-                            if (left_out) sprintf(" The report's condition on %s names %s, which the data does not have.",
-                                                  v, .where_values_text(slip)) else ""))
+      key <- paste0("group_gone_", match(what, unique(.group_gone_templates)), if (left_out) "_slip")
+      out[[length(out) + 1L]] <- list(
+        template = .check_sentences[[key]],
+        args = c(grp, v, n, if (n == 1L) "" else "s", if (left_out) c(v, .where_values_text(slip))))
     }
   }
   out

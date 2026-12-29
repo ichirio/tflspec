@@ -220,15 +220,11 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   .tr_resolve(report, template, study)
 }
 
-# tfl_template_resolve()'s body, the report fold (PR-3b, R/tpl_report_fold.R):
-# the chain's pages folded root -> leaf, styles too (P1), with where each
-# band, line and key came from (P13, attribute "from"); the report's
-# analysis rows merged by id (P7) and its cards folded as a last definition
-# named "report" (P6); a report's data map is its own data when the
-# template fills no analysis set from it, and its `common: population`
-# stays then; the report's other keys kept.
-.tr_resolve <- function(report, template = NULL, study = NULL) {
-  who <- "tfl_template_resolve()"
+# The report and its template as the resolver reads them, before the
+# arguments: the report read, its study, the template's definition with its
+# series' values, the report's given arguments.  The resolver and the data
+# card's map (R/tpl_data_fields.R) start from the same one.
+.tr_prepare <- function(report, template, study, who) {
   if (is.character(report) && length(report) == 1L) {
     if (!file.exists(report)) stop(who, ": no file ", report, call. = FALSE)
     report <- .series_read_yaml(report)
@@ -294,138 +290,42 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
     .tr_report_set(report, given, sp, template, who)
   report$data <- rs$data
   given <- rs$given
-  env <- list()
-  origins <- character()
-  removed <- character()
-  missing <- character()
-  # the arguments the report changes: given, and not the default written out
-  # (SR1297) -- a default a report writes acts as one left out
-  changed <- character()
-  dflt <- lapply(tpl$params, function(p) p$default)
-  for (i in seq_len(nrow(defs))) {
-    p <- defs$name[[i]]
-    def <- tpl$params[[p]]$default
-    if (p %in% names(given)) {
-      if (isTRUE(attr(def, "fixed"))) {
-        stop(who, ": ", template, "'s ", p, " is fixed (!fixed); a report cannot change it.",
-             call. = FALSE)
-      }
-      val <- .tr_typed_value(given[[p]], defs$type[[i]], p, "the report", template, who)
-      # none for an optional argument whose `unset: stop` says the template
-      # needs a value (canon 1.20): it stops here, naming it, for every
-      # template -- not later in a step or a call that lacks it.  A
-      # required argument keeps the required message below.
-      if (inherits(val, "tfl_unset") && identical(defs$unset[[i]], "stop") &&
-          !isTRUE(defs$required[[i]])) {
-        .tr_unset_stop(p, .tr_raw_given(raw_t, p), def, template, who)
-      }
-      # a map argument's default, the series' (!series K), the study's
-      # (!study K, with or without a fallback) or the template's own map:
-      # the report's names over that map, the rest as the default has them
-      # (canon e023312; SR0086)
-      if (.tr_map_over_default(defs, i) && .tr_is_map(val)) {
-        # (formats: a set the report names takes the place of the
-        # standard's keys it covers, R/format_sets.R)
-        if (identical(p, "formats")) def <- .fmtset_over(def, val)
-        val <- .tr_merge_map(def, val)
-      }
-      if (length(follow) && .tr_same_value(val, dflt_was[[p]])) {
-        # (the default written out, SR1297: as left out, so it reads the new id, SR1361)
-        val <- .tpl_follow_rename(val, follow)
-      }
-      if (!.tr_same_value(val, dflt[[p]])) changed <- c(changed, p)
-      o <- "report"
-    } else {
-      o <- .tr_origin(torig, paste0("params.", p, ".default"))
-      val <- .tr_typed_value(.tpl_follow_rename(def, follow), defs$type[[i]], p,
-                             if (identical(o, "report")) "the report" else o, template, who)
-    }
-    if (inherits(val, "tfl_unset")) {
-      val <- NULL
-      removed <- c(removed, p)
-    }
-    # (an argument that takes a condition: written as a map of variable and
-    # value, it is the R condition from here on, so `{where}` holds R text)
-    if (!is.null(val) && "input" %in% names(defs) && identical(defs$input[[i]], "condition")) {
-      val <- .where_arg_value(val, paste0(who, ", ", template, "'s ", p))
-    }
-    # (a table's column of conditions, t_event's events: each row's cell the same)
-    if (is.list(val) && is.null(names(val)) && "input" %in% names(defs) && identical(defs$input[[i]], "table")) {
-      cc <- tpl$params[[p]][["columns"]]
-      for (cn in names(cc)[vapply(cc, function(z) is.list(z) && identical(z[["input"]], "condition"), NA)]) {
-        for (j in seq_along(val)) {
-          if (is.list(val[[j]]) && !is.null(val[[j]][[cn]])) {
-            val[[j]][cn] <- list(.where_arg_value(val[[j]][[cn]], paste0(who, ", ", template, "'s ", p, ", row ", j, ", ", cn)))
-          }
-        }
-      }
-    }
-    if (!is.null(val)) attr(val, "fixed") <- attr(val, "origin") <- attr(val, "origins") <- NULL
-    # (a pick that takes a value of its own beside its listed words -- free, not an enum -- is not
-    # held to the list: min_pct_in's group name)
-    own_ok <- isTRUE(defs$free[[i]]) && !startsWith(defs$type[[i]] %||% "", "enum[")
-    .tr_one_value(val, defs$type[[i]], if (!own_ok) defs$values[[i]], p, o, template, who)
-    # (a number outside min: / max: of the definition, 1-8-18)
-    .tr_range_value(val, defs$min[i], defs$max[i], p, o, template, who)
-    .tr_rows_enum(val, tpl$params[[p]][["columns"]], p, o, template, who,
-                  an_ids = vapply(Filter(function(a) is.null(a$conditions), tpl$analysis %||% list()),
-                                  function(a) as.character(a$id %||% NA_character_), ""))
-    # (a default `[]` the report writes out is the template's)
-    .tr_list_value(val, defs$type[[i]], p, if (p %in% changed) o else "template", template, who)
-    if (is.null(val) && isTRUE(defs$required[[i]])) missing <- c(missing, p)
-    env[p] <- list(val)
-    origins[[p]] <- o
-  }
-  .tr_word_map_names(defs, env, template, who)
-  if (length(missing)) {
-    # (one missing argument whose definition says what to give, `missing:`
-    # -- "{by}" filled in from the arguments before it: that text, naming
-    # the argument, e.g. f_forest_hr's ref, SR1390)
-    say <- if (length(missing) == 1L) as.character(tpl$params[[missing]][["missing"]] %||% "")[1L] else ""
-    if (nzchar(say)) {
-      for (k in names(env)) {
-        v <- env[[k]]
-        if (length(v) && is.atomic(v)) say <- gsub(paste0("{", k, "}"), paste(v, collapse = ", "), say, fixed = TRUE)
-      }
-      .tpl_args_missing_stop(paste0(who, ": ", template, " needs ", missing, ": ", say), template, missing)
-    }
-    .tpl_args_missing_stop(paste0(who, ": ", template, " needs ", paste(missing, collapse = ", "),
-                                  " (required: the report gives no value and the template no default)."),
-                           template, missing)
-  }
-  # (what `given:` and the rules below ask: the arguments the report changes)
-  asked <- origins
-  asked[setdiff(names(given), changed)] <- "template"
-  .tr_param_pairs(defs, env, changed, template, who,
-                  .tpl_asked_params(tpl[c("derive", "check", "data", "analysis", "content")]))
-  # a figure's content function: its rules on its params' values, the same
-  # the function reads (.fig_content_table() `check`), here before a program
-  fig <- tryCatch(.fig_content_card(list(id = template, content = tpl[["content"]]))$name,
-                  error = function(e) NULL)
-  .tr_fig_check(fig, env, template, who)
+  list(report = report, study = study, template = template, study_dir = study_dir, chain_def = chain_def, series = series, tpl = tpl, torig = torig, raw_t = raw_t, defs = defs, follow = follow, dflt_was = dflt_was, given = given, sp = sp)
+}
 
-  # (a standard's variable set for a variable the report does not use: not read)
-  if (!is.null(env[["formats"]])) {
-    env["formats"] <- list(.fmtset_std_prune(env[["formats"]], .tr_changed_names(given$formats, dflt$formats),
-                                             env[setdiff(names(env), "formats")]))
-  }
-  # (a header's cells the report gives, col_header: their {name}s of the
-  # template's arguments filled, as the written-out default's span: "{by}")
-  for (p in defs$name[.tr_is_header_cells(defs$type) & defs$name %in% changed]) {
-    env[p] <- list(.tr_fill(env[[p]], env[setdiff(names(env), p)]))
-  }
-  .tr_header_cells(env, defs, given, template, who)
-  args_env <- env
-  labels <- attr(study, "variable_labels")
-  attr(env, "removed") <- removed
-  attr(env, "codelists") <- .tr_codelists_over(report$codelists, attr(study, "codelists"))
+# tfl_template_resolve()'s body, the report fold (PR-3b, R/tpl_report_fold.R):
+# the chain's pages folded root -> leaf, styles too (P1), with where each
+# band, line and key came from (P13, attribute "from"); the report's
+# analysis rows merged by id (P7) and its cards folded as a last definition
+# named "report" (P6); a report's data map is its own data when the
+# template fills no analysis set from it, and its `common: population`
+# stays then; the report's other keys kept.
+.tr_resolve <- function(report, template = NULL, study = NULL) {
+  who <- "tfl_template_resolve()"
+  pp <- .tr_prepare(report, template, study, who)
+  report <- pp$report
+  study <- pp$study
+  template <- pp$template
+  study_dir <- pp$study_dir
+  chain_def <- pp$chain_def
+  series <- pp$series
+  tpl <- pp$tpl
+  torig <- pp$torig
+  raw_t <- pp$raw_t
+  defs <- pp$defs
+  follow <- pp$follow
+  dflt_was <- pp$dflt_was
+  given <- pp$given
+  sp <- pp$sp
+  # (the derived names' values stand as made, while the rows are filled)
   was_derived <- .tr_state$derived
   on.exit(.tr_state$derived <- was_derived, add = TRUE)
   .tr_state$derived <- names(tpl$derive)
-  env <- .tr_derive(tpl$derive, env, defs$name, template, asked, labels, reach = .tpl_reach_core(list(tpl)))
-  .tr_check(tpl$check, env, defs$name, asked, template, who, labels,
-            unset = attr(chain_def, "removed"))
-  .tr_check_header_fit(env, given, template, who, dflt[["col_header"]])
+  pe <- .tr_params_env(tpl, report, defs, given, follow, raw_t, torig, dflt_was, template, who,
+                       study, chain_def)
+  env <- pe$env
+  args_env <- pe$args_env
+  origins <- pe$origins
   # `when:` on the template's data rows, analysis items and content cards
   # and on the report's own cards: read once the params and derive: are set,
   # before anything is filled; an item whose condition fails is not placed
@@ -617,6 +517,167 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   invisible()
 }
 
+# The template's arguments as the resolver has them, the report's values
+# over the template's defaults (typed and range-checked), then the computed
+# values (`derive:`) and the template's checks: `env`, the arguments' values;
+# `args_env`, the arguments before the computed values; `origins`.  The
+# resolver's own step and the data card's map (R/tpl_data_fields.R) read the
+# same one.
+.tr_params_env <- function(tpl, report, defs, given, follow, raw_t, torig, dflt_was, template, who,
+                           study, chain_def, strict = TRUE) {
+  env <- list()
+  origins <- character()
+  removed <- character()
+  missing <- character()
+  # the arguments the report changes: given, and not the default written out
+  # (SR1297) -- a default a report writes acts as one left out
+  changed <- character()
+  dflt <- lapply(tpl$params, function(p) p$default)
+  # (each argument one step: a soft call, strict = FALSE, takes a stop of one
+  # as that argument's problem and goes on to the next)
+  one_param <- function(i) {
+    p <- defs$name[[i]]
+    def <- tpl$params[[p]]$default
+    if (p %in% names(given)) {
+      if (isTRUE(attr(def, "fixed"))) {
+        stop(who, ": ", template, "'s ", p, " is fixed (!fixed); a report cannot change it.",
+             call. = FALSE)
+      }
+      val <- .tr_typed_value(given[[p]], defs$type[[i]], p, "the report", template, who)
+      # none for an optional argument whose `unset: stop` says the template
+      # needs a value (canon 1.20): it stops here, naming it, for every
+      # template -- not later in a step or a call that lacks it.  A
+      # required argument keeps the required message below.
+      if (inherits(val, "tfl_unset") && identical(defs$unset[[i]], "stop") &&
+          !isTRUE(defs$required[[i]])) {
+        .tr_unset_stop(p, .tr_raw_given(raw_t, p), def, template, who)
+      }
+      # a map argument's default, the series' (!series K), the study's
+      # (!study K, with or without a fallback) or the template's own map:
+      # the report's names over that map, the rest as the default has them
+      # (canon e023312; SR0086)
+      if (.tr_map_over_default(defs, i) && .tr_is_map(val)) {
+        # (formats: a set the report names takes the place of the
+        # standard's keys it covers, R/format_sets.R)
+        if (identical(p, "formats")) def <- .fmtset_over(def, val)
+        val <- .tr_merge_map(def, val)
+      }
+      if (length(follow) && .tr_same_value(val, dflt_was[[p]])) {
+        # (the default written out, SR1297: as left out, so it reads the new id, SR1361)
+        val <- .tpl_follow_rename(val, follow)
+      }
+      if (!.tr_same_value(val, dflt[[p]])) changed <<- c(changed, p)
+      o <- "report"
+    } else {
+      o <- .tr_origin(torig, paste0("params.", p, ".default"))
+      val <- .tr_typed_value(.tpl_follow_rename(def, follow), defs$type[[i]], p,
+                             if (identical(o, "report")) "the report" else o, template, who)
+    }
+    if (inherits(val, "tfl_unset")) {
+      val <- NULL
+      removed <<- c(removed, p)
+    }
+    # (an argument that takes a condition: written as a map of variable and
+    # value, it is the R condition from here on, so `{where}` holds R text)
+    if (!is.null(val) && "input" %in% names(defs) && identical(defs$input[[i]], "condition")) {
+      val <- .where_arg_value(val, paste0(who, ", ", template, "'s ", p))
+    }
+    # (a table's column of conditions, t_event's events: each row's cell the same)
+    if (is.list(val) && is.null(names(val)) && "input" %in% names(defs) && identical(defs$input[[i]], "table")) {
+      cc <- tpl$params[[p]][["columns"]]
+      for (cn in names(cc)[vapply(cc, function(z) is.list(z) && identical(z[["input"]], "condition"), NA)]) {
+        for (j in seq_along(val)) {
+          if (is.list(val[[j]]) && !is.null(val[[j]][[cn]])) {
+            val[[j]][cn] <- list(.where_arg_value(val[[j]][[cn]], paste0(who, ", ", template, "'s ", p, ", row ", j, ", ", cn)))
+          }
+        }
+      }
+    }
+    if (!is.null(val)) attr(val, "fixed") <- attr(val, "origin") <- attr(val, "origins") <- NULL
+    # (a pick that takes a value of its own beside its listed words -- free, not an enum -- is not
+    # held to the list: min_pct_in's group name)
+    own_ok <- isTRUE(defs$free[[i]]) && !startsWith(defs$type[[i]] %||% "", "enum[")
+    .tr_one_value(val, defs$type[[i]], if (!own_ok) defs$values[[i]], p, o, template, who)
+    # (a number outside min: / max: of the definition, 1-8-18)
+    .tr_range_value(val, defs$min[i], defs$max[i], p, o, template, who)
+    .tr_rows_enum(val, tpl$params[[p]][["columns"]], p, o, template, who,
+                  an_ids = vapply(Filter(function(a) is.null(a$conditions), tpl$analysis %||% list()),
+                                  function(a) as.character(a$id %||% NA_character_), ""))
+    # (a default `[]` the report writes out is the template's)
+    .tr_list_value(val, defs$type[[i]], p, if (p %in% changed) o else "template", template, who)
+    if (is.null(val) && isTRUE(defs$required[[i]])) missing <<- c(missing, p)
+    env[p] <<- list(val)
+    origins[[p]] <<- o
+  }
+  bad <- list()
+  for (i in seq_len(nrow(defs))) {
+    if (strict) {
+      one_param(i)
+    } else {
+      tryCatch(one_param(i), error = function(e) {
+        p <- defs$name[[i]]
+        bad[[p]] <<- conditionMessage(e)
+        env[p] <<- list(NULL)
+        origins[[p]] <<- "report"
+      })
+    }
+  }
+  # (what `given:` and the rules below ask: the arguments the report changes)
+  asked <- origins
+  asked[setdiff(names(given), changed)] <- "template"
+  if (strict) {
+    .tr_word_map_names(defs, env, template, who)
+    if (length(missing)) {
+      # (one missing argument whose definition says what to give, `missing:`
+      # -- "{by}" filled in from the arguments before it: that text, naming
+      # the argument, e.g. f_forest_hr's ref, SR1390)
+      say <- if (length(missing) == 1L) as.character(tpl$params[[missing]][["missing"]] %||% "")[1L] else ""
+      if (nzchar(say)) {
+        for (k in names(env)) {
+          v <- env[[k]]
+          if (length(v) && is.atomic(v)) say <- gsub(paste0("{", k, "}"), paste(v, collapse = ", "), say, fixed = TRUE)
+        }
+        .tpl_args_missing_stop(paste0(who, ": ", template, " needs ", missing, ": ", say), template, missing)
+      }
+      .tpl_args_missing_stop(paste0(who, ": ", template, " needs ", paste(missing, collapse = ", "),
+                                    " (required: the report gives no value and the template no default)."),
+                             template, missing)
+    }
+    .tr_param_pairs(defs, env, changed, template, who,
+                    .tpl_asked_params(tpl[c("derive", "check", "data", "analysis", "content")]))
+    # a figure's content function: its rules on its params' values, the same
+    # the function reads (.fig_content_table() `check`), here before a program
+    fig <- tryCatch(.fig_content_card(list(id = template, content = tpl[["content"]]))$name,
+                    error = function(e) NULL)
+    .tr_fig_check(fig, env, template, who)
+
+    # (a standard's variable set for a variable the report does not use: not read)
+    if (!is.null(env[["formats"]])) {
+      env["formats"] <- list(.fmtset_std_prune(env[["formats"]], .tr_changed_names(given$formats, dflt$formats),
+                                               env[setdiff(names(env), "formats")]))
+    }
+    # (a header's cells the report gives, col_header: their {name}s of the
+    # template's arguments filled, as the written-out default's span: "{by}")
+    for (p in defs$name[.tr_is_header_cells(defs$type) & defs$name %in% changed]) {
+      env[p] <- list(.tr_fill(env[[p]], env[setdiff(names(env), p)]))
+    }
+    .tr_header_cells(env, defs, given, template, who)
+  }
+  args_env <- env
+  labels <- attr(study, "variable_labels")
+  attr(env, "removed") <- removed
+  attr(env, "codelists") <- .tr_codelists_over(report$codelists, attr(study, "codelists"))
+  env <- .tr_derive(tpl$derive, env, defs$name, template, asked, labels, reach = .tpl_reach_core(list(tpl)),
+                    soft = !strict)
+  if (strict) {
+    .tr_check(tpl$check, env, defs$name, asked, template, who, labels,
+              unset = attr(chain_def, "removed"))
+    .tr_check_header_fit(env, given, template, who, dflt[["col_header"]])
+  }
+  list(env = env, args_env = args_env, origins = origins, labels = labels,
+       missing = missing, problems = c(bad, attr(env, "bad")))
+}
+
 # The percentages' denominator a report's data row of one row a subject and
 # parameter (`distinct: [USUBJID, PARAMCD]`, the subjects tested, CANON-6):
 # cards counts a denominator by every column of the call's by it has, so
@@ -711,20 +772,32 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
                        codelist = "without", codelabel = c("of", "rows"), header = c("auto", "fit_keys", "fit_must"))
 
 # (`labels`: the study's variable labels, .tr_study()'s, that `label:` reads)
-.tr_derive <- function(derive, env, params, template, origins = character(), labels = NULL, reach = character()) {
+.tr_derive <- function(derive, env, params, template, origins = character(), labels = NULL, reach = character(),
+                       soft = FALSE) {
   if (is.null(derive)) return(env)
   where <- sprintf("template %s: derive:", template)
   if (!is.list(derive) || is.null(names(derive)) || !all(nzchar(names(derive)))) {
     stop(where, " is a map, a name to one operation.", call. = FALSE)
   }
+  bad <- list()
   for (nm in names(derive)) {
     if (nm %in% params) {
       stop(where, " ", nm, " is an argument's name; a derived value takes a name of its own.",
            call. = FALSE)
     }
-    env[nm] <- list(.tr_derive_one(derive[[nm]], env, paste0(where, " ", nm), params, origins, labels,
-                                   r = nm %in% reach))
+    env[nm] <- list(if (soft) {
+      tryCatch(.tr_derive_one(derive[[nm]], env, paste0(where, " ", nm), params, origins, labels,
+                              r = nm %in% reach),
+               error = function(e) {
+                 bad[[nm]] <<- conditionMessage(e)
+                 NULL
+               })
+    } else {
+      .tr_derive_one(derive[[nm]], env, paste0(where, " ", nm), params, origins, labels,
+                     r = nm %in% reach)
+    })
   }
+  if (soft) attr(env, "bad") <- bad
   env
 }
 

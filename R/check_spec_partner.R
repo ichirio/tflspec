@@ -26,16 +26,18 @@
       t <- df[[v]]
       t[!is.na(t) & !nzchar(trimws(t))] <- NA
       pr <- unique(data.frame(x = t[!is.na(t)], n = df[[p]][!is.na(t)], stringsAsFactors = FALSE))
-      why <- if (anyNA(pr$n)) "a value has no number" else if (anyDuplicated(pr$x)) {
-        sprintf("`%s` has more than one number", pr$x[anyDuplicated(pr$x)])
+      # (one value cannot stand in a wrong order: nothing to say; a best response's
+      # "OVERALL" with no number is ordinary)
+      if (length(unique(pr$x)) < 2L) next
+      say <- if (anyNA(pr$n)) list("partner_none", NULL) else if (anyDuplicated(pr$x)) {
+        list("partner_value", pr$x[anyDuplicated(pr$x)])
       } else if (anyDuplicated(pr$n)) {
-        sprintf("the number %s is of more than one value", format(pr$n[anyDuplicated(pr$n)]))
+        list("partner_number", format(pr$n[anyDuplicated(pr$n)]))
       }
-      if (is.null(why)) next
-      rows[[length(rows) + 1L]] <- .check_rows(
-        output_id = NA_character_, part = "ard", item = paste("data", d, v), level = "warning",
-        message = sprintf(paste("%s: %s has %s as its numeric partner, but they are not one to one (%s):",
-                                "the values stay in the order they are in, not in %s's"), d, v, p, why, p))
+      if (is.null(say)) next
+      rows[[length(rows) + 1L]] <- .check_say(
+        .check_sentences[[say[[1L]]]], c(d, v, p, say[[2L]], p),
+        output_id = NA_character_, part = "ard", item = paste("data", d, v), level = "warning")
     }
   }
   do.call(rbind, rows)

@@ -7,7 +7,7 @@
 # for the study (tfl_resolve_output()), its code (tfl_content_code(),
 # tfl_report_code(), tfl_ard_code()) must differ from the code with the
 # param absent -- or the param is display-only by the template's
-# definition.  dev-rep RULES section 4.  The study is the fictional sample
+# definition.  The study is the fictional sample
 # study's data (as_study()).  Fictional data only.
 
 # (each template's report: ep_reports, helper-every-param.R)
@@ -274,55 +274,17 @@ for (ep_k in c("ref_group", "compare", "risk_diff_method", "conf_level", "risk_d
   ep_with[[ep_n]] <- c(ep_with[[ep_n]], list(list("analysis", "worst_var", tfl_unset())))
 }
 
-test_that("every template in the package has a report here", {
-  expect_setequal(paste0("tflspec_v1/", names(ep_reports)), ep_templates())
-})
-
-test_that("every template param survives the YAML file and reaches the code", {
-  skip_on_cran()
-  skip_if_not_installed("haven")
+# The walk is three test files, a third of the templates each (one file over
+# all of them ran up to the runner's limit of time a file): every template
+# is in one of them, by its place in the list.
+ep_walk_part <- function(part, of = 3L) {
+  tpls <- ep_templates()
+  tpls <- tpls[(seq_along(tpls) - 1L) %% of + 1L == part]
   d <- ep_study(withr_tempdir())
   first_only <- identical(Sys.getenv("CI"), "true")
-  for (tpl in ep_templates()) {
+  for (tpl in tpls) {
     r <- ep_walk_tpl(d, tpl, first_only = first_only)
     p <- ep_problems(r[is.na(ep_issue_of(r)), , drop = FALSE])
     expect(length(p) == 0L, paste(c(paste0(tpl, ":"), p), collapse = "\n  "))
   }
-})
-
-test_that("the series' count_cell is the count's cell of every table that counts", {
-  d <- ep_study(withr_tempdir())
-  tables <- c("t_summary", "t_event", "t_hierarchy", "t_shift")
-  cells <- function() {
-    st <- tfl_read_study_spec(d)
-    os <- tfl_read_outputs(d)
-    vapply(tables, function(nm) {
-      o <- suppressMessages(tfl_resolve_output(os[[paste0("X-", nm)]], st))
-      cards <- Filter(function(i) identical(i$fn, "plan_cells"), o$content)
-      paste(unlist(lapply(cards, function(i) as.character(unlist(i$args$categorical)))), collapse = " | ")
-    }, "")
-  }
-  # (a 0 is style_table's `0`, but in the shift table)
-  zero <- c("n == 0 ~ '0' | ", "n == 0 ~ '0' | ", "n == 0 ~ '0' | ", "")
-  expect_identical(unname(cells()), paste0(zero, "{n} ({p:.1f%})"))
-  set_series_values(d, "tflspec_v1", list(count_cell = "{n} [{p:.0f%}]"))
-  expect_identical(unname(cells()), paste0(zero, "{n} [{p:.0f%}]"))
-})
-
-# the cases an issue holds: they pass once it is fixed (then take them off
-# ep_issues and this skip)
-for (iss in unique(ep_issues)) {
-  local({
-    n <- iss
-    test_that(paste0("the template cases of ", n, " survive the YAML file"), {
-      skip(n)
-      d <- ep_study(withr_tempdir())
-      tpls <- paste0("tflspec_v1/", unique(sub("[.].*$", "", names(ep_issues)[ep_issues == n])))
-      for (tpl in tpls) {
-        r <- ep_walk_tpl(d, tpl)
-        p <- ep_problems(r[ep_issue_of(r) %in% n, , drop = FALSE])
-        expect(length(p) == 0L, paste(c(paste0(tpl, ":"), p), collapse = "\n  "))
-      }
-    })
-  })
 }

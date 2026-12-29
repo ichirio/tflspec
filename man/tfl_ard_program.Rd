@@ -18,7 +18,9 @@ tfl_ard_program(
 )
 }
 \arguments{
-\item{spec}{The study's ARD definition (\code{\link[=tfl_ard_spec]{tfl_ard_spec()}}).}
+\item{spec}{The study's ARD definition (\code{\link[=tfl_ard_spec]{tfl_ard_spec()}}).  Its element
+\code{figures} (the ids of the reports that are figures) keeps a figure's model
+or value that no item making an ARD reads out of the program.}
 
 \item{output_id}{The output.}
 
