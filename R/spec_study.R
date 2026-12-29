@@ -382,7 +382,10 @@ tfl_resolve_output <- function(output, study, provenance = FALSE, tokens = NULL)
   # its template's series' functions (tflspec#1096): in scope while it is
   # resolved, and kept on the result for its code and checks
   # (.with_series_fns())
-  fns <- .series_fns_for(output, .series_study_dir(study))
+  dir <- .series_study_dir(study)
+  fns <- .series_fns_for(output, dir)
+  old <- .study_catalogs_use(dir)
+  if (length(old)) on.exit(.ctx_set(old), add = TRUE)
   out <- .with_series_fns_value(fns, .report_fold(output, study, provenance, tokens,
                                                   who = "tfl_resolve_output()"))
   if (!is.null(fns)) attr(out, "series_fns") <- fns

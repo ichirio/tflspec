@@ -81,8 +81,13 @@
 .tpl_undefined <- function(y) {
   have <- c(names(y$params), names(y$derive))
   # (a card's `when:` has its own line, "not a param of the template")
-  stats <- tryCatch(as.character(tfl_ard_statistics()$statistic), error = function(e) character())
-  hit <- Filter(function(r) !r$name %in% have && !.tpl_slot_name(r$name, stats), .tpl_refs(y, skip = "when"))
+  hit <- Filter(function(r) !r$name %in% have && !.tpl_slot_name(r$name), .tpl_refs(y, skip = "when"))
+  # (a statistic of a cell: the statistics are asked for only here; a study
+  # whose series has no such file stops with the file's name)
+  if (length(hit)) {
+    stats <- as.character(tfl_ard_statistics()$statistic)
+    hit <- Filter(function(r) !.tpl_slot_name(r$name, stats), hit)
+  }
   if (!length(hit)) return(data.frame(name = character(), at = character(), near = character()))
   d <- data.frame(name = vapply(hit, `[[`, "", "name"), at = vapply(hit, function(r) paste(r$at, collapse = ": "), ""),
                   stringsAsFactors = FALSE)
