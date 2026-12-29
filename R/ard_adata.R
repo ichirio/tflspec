@@ -29,8 +29,9 @@
   if (is.null(d)) d <- data.frame()
   # (normalized once while the sheet is the same: every report's
   # fingerprint and check asks for it as a study opens)
-  hit <- .adata_memo$sheet
-  if (!is.null(hit) && identical(hit$raw, d)) return(hit$out)
+  .adata_kept("sheet", d, .adata_sheet_made)
+}
+.adata_sheet_made <- function(d) {
   out <- .normalize_ard_sheet(d, "analysis_data")
   # (a `where` list, YAML in its cell: the one condition, R/data_rows.R)
   if (nrow(out)) out$where <- .where_cells_joined(out$where)
@@ -42,16 +43,25 @@
     out$subjects_in[none] <- NA_character_
   }
   if (nrow(out) > 1L) out <- out[.adata_order(out)$order, , drop = FALSE]
-  .adata_memo$sheet <- list(raw = d, out = out)
   out
 }
 .adata_memo <- new.env(parent = emptyenv())
+
+# `make(d)`, kept under `what` for the last sheets asked for: a check asks for
+# the sheet as given and as it is in shape, in turn
+.adata_kept <- function(what, d, make) {
+  for (e in .adata_memo[[what]]) if (identical(e$raw, d)) return(e$out)
+  out <- make(d)
+  .adata_memo[[what]] <- c(list(list(raw = d, out = out)), utils::head(.adata_memo[[what]], 3L))
+  out
+}
 
 # The order the data rows are made in: a row after those of its report it
 # reads (`from`, `subjects_in`, `join`, the names in its `code` and `then`),
 # the order as written otherwise.  `circle`: the reports whose rows read each
 # other in a circle, each with the rows' names (left in the order as written)
-.adata_order <- function(ad) {
+.adata_order <- function(ad) .adata_kept("order", ad, .adata_order_made)
+.adata_order_made <- function(ad) {
   circle <- list()
   order <- seq_len(nrow(ad))
   for (o in unique(stats::na.omit(ad$output_id))) {
