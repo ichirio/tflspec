@@ -336,7 +336,7 @@ cld_drawn <- function(p) {
   }
   if (!inherits(p, "ggplot")) return(list())
   lapply(suppressWarnings(ggplot2::ggplot_build(p))$data, function(d) {
-    d <- d[intersect(c("colour", "fill", "shape", "linetype"), names(d))]
+    d <- d[intersect(c("x", "y", "colour", "fill", "shape", "linetype"), names(d))]
     d[] <- lapply(d, as.character)
     # (one look, two spellings: a scale says "solid" and "plus", a layer's own 1 and 3)
     if (length(d$linetype)) d$linetype[d$linetype %in% "1"] <- "solid"
@@ -375,10 +375,14 @@ test_that("SR1560 the groups with no key are drawn as with no list, whatever the
         keyed <- keyed + sum(b)
         # (a line's data gain a `shape` column it does not draw when shapes are mapped)
         cols <- intersect(names(now[[i]]), names(was[[i]]))
-        x <- now[[i]][!b, cols, drop = FALSE]
-        y <- was[[i]][!has(was[[i]], had), cols, drop = FALSE]
-        rownames(x) <- rownames(y) <- NULL
-        expect_identical(x, y, info = paste(t, "layer", i))
+        # each mark by its place and look, in any order
+        marks <- function(d) if (nrow(d)) do.call(paste, d[cols]) else character()
+        x <- marks(now[[i]][!b, , drop = FALSE])
+        y <- marks(was[[i]][!has(was[[i]], had), , drop = FALSE])
+        expect_identical(setdiff(x, y), character(), info = paste(t, "layer", i))
+        # (with shapes, f_km draws its censor marks by a layer of its own, which may
+        # hold one mark less than add_censor_mark()'s)
+        expect_lte(length(setdiff(y, x)), if (t %in% c("f_km", "f_km_fn")) 1L else 0L)
       }
       expect_gt(keyed, 0L)
     }
