@@ -277,6 +277,39 @@ test_that("guard: a report's sheets, its rows, its page and its header are read 
   expect_true(tfl_col_header_unedited(o, study = st))
 })
 
+test_that("a company series with an analysis method of its own: its report's header asked first, then its sheets", {
+  co_skip()
+  d <- co_study(1L)
+  root <- file.path(d, "spec", "series")
+  unlink(root, recursive = TRUE)
+  acme <- acme_series(root)
+  # (the method is the copy's alone: tflspec's own methods have none of its name)
+  m <- tfl_read_ard_methods(file.path(acme, "ard_methods.yml"))
+  own <- m[m$method == "continuous", ]
+  own$method <- "acme_summary"
+  tfl_write_ard_methods(rbind(m, own), file.path(acme, "ard_methods.yml"))
+  t <- file.path(acme, "templates", "t_summary.yml")
+  l <- readLines(t, encoding = "UTF-8")
+  expect_true(any(grepl("^ +method: continuous$", l)))
+  writeLines(sub("^( +method: )continuous$", "\\1acme_summary", l), t, useBytes = TRUE)
+  f <- file.path(d, "spec", "outputs", "T-1.yml")
+  writeLines(sub("tflspec_v1/", "acme_v1/", readLines(f), fixed = TRUE), f)
+  st <- tfl_read_study_spec(d)
+  o <- tfl_read_outputs(d)[["T-1"]]
+  readers <- list(header = function() tfl_col_header_auto(o, study = st), sheets = function() tfl_template_to_spec(o, st),
+                  rows = function() tfl_resolve_output(o, st))
+  clear <- function() rm(list = ls(.pure_memo, all.names = TRUE), envir = .pure_memo)
+  clear()
+  got <- co_cold_counts(function() lapply(readers, function(f) f()))
+  expect_identical(got$fold, 1L)
+  expect_true("acme_summary" %in% unlist(lapply(got$value$sheets$ard$analyses, `[[`, "method")))
+  expect_identical(got$value, lapply(readers, function(f) {
+    clear()
+    f()
+  }))
+  expect_false("acme_summary" %in% tfl_ard_methods()$method)
+})
+
 test_that("a report's fold and the study's setup code read no report's file (tflplanner#1203)", {
   co_skip()
   skip_if_not_installed("rtfreporter")
