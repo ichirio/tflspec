@@ -1237,7 +1237,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
 # A report (a tfl_output) on a series template folded by .tr_resolve(), its
 # study a study spec: the report fold's (.report_fold_series_tpl()), the
 # sheets' (.to_spec_series_tpl()), the page's (.page_layers_of()) and the column
-# header's (.ch_resolved()).  In the scope of its own series' functions, whoever
+# header's (.ch_resolved()).  In its own series' scope (.with_series_fns()), whoever
 # asks: one report has one fold.  Kept
 # across calls (tflspec#1392: the cold path folded each report two or three
 # times, in as many calls) by what the fold reads -- the report, the
@@ -1250,11 +1250,13 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
 # of its own, or one not read from a folder: folded each time.
 .tr_resolve_of <- function(output, study) {
   st <- .tr_study_of(study)
-  fns <- .series_fns_for(output, .series_study_dir(study))
-  fold <- function() .with_series_fns_value(fns, .tr_resolve(.output_to_list(output), study = st))
-  stamp <- .spec_files_stamp(study$dir, outputs = FALSE)
-  if (is.null(stamp)) return(fold())
-  .keep_pure("tr_resolve", list(output, st, .kept_state(), if (!is.null(fns)) rlang::hash(fns), stamp), fold)
+  .with_series_fns(output, study_dir = .series_study_dir(study), expr = {
+    fold <- function() .tr_resolve(.output_to_list(output), study = st)
+    stamp <- .spec_files_stamp(study$dir, outputs = FALSE)
+    fns <- .ctx("series_fns")
+    if (is.null(stamp)) fold() else
+      .keep_pure("tr_resolve", list(output, st, .kept_state(), if (!is.null(fns)) rlang::hash(fns), stamp), fold)
+  })
 }
 
 # The files of a study's spec folder, each by its path, size and
