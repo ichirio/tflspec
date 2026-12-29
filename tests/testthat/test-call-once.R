@@ -244,6 +244,39 @@ test_that("guard: a report's fold and its file's read are kept across calls whil
   expect_gte(co_cold_counts(function() co_programs(d))$fold, 4L)
 })
 
+test_that("guard: a report's sheets, its rows, its page and its header are read from one fold", {
+  co_skip()
+  d <- co_study(1L)
+  st <- tfl_read_study_spec(d)
+  o <- tfl_read_outputs(d)[["T-1"]]
+  readers <- list(sheets = function() tfl_template_to_spec(o, st), rows = function() tfl_resolve_output(o, st),
+                  page = function() tfl_page_origins(o, st), header = function() tfl_col_header_auto(o, study = st),
+                  scoped = function() tfl_with_series_fns(o, tfl_template_to_spec(o, st), study = st))
+  got <- co_cold_counts(function() lapply(readers, function(f) f()))
+  expect_identical(got$fold, 1L)
+  expect_identical(got$value$scoped, got$value$sheets)
+  # (as each gives it with nothing kept; the header as from the plain list, which is not kept)
+  alone <- lapply(readers, function(f) {
+    rm(list = ls(.pure_memo, all.names = TRUE), envir = .pure_memo)
+    f()
+  })
+  expect_identical(got$value, alone)
+  expect_identical(got$value$header, tfl_col_header_auto(.output_to_list(o), study = .tr_study_of(st)))
+  # `col_header: ~`, as a report written in full has it: no fold of its own either
+  full <- o
+  full$template$args["col_header"] <- list(NULL)
+  got <- co_cold_counts(function() list(tfl_resolve_output(full, st), tfl_col_header_auto(full, study = st)))
+  expect_identical(got$fold, 1L)
+  expect_identical(got$value[[2L]], alone$header)
+  # an edited header: the automatic one is still that of the report without it
+  h <- o
+  h$template$args$col_header <- .ch_cells(alone$header)
+  h$template$args$col_header[[1L]]$text <- "Mine"
+  expect_identical(tfl_col_header_auto(h, study = st), alone$header)
+  expect_false(tfl_col_header_unedited(h, study = st))
+  expect_true(tfl_col_header_unedited(o, study = st))
+})
+
 test_that("a report's fold and the study's setup code read no report's file (tflplanner#1203)", {
   co_skip()
   skip_if_not_installed("rtfreporter")
