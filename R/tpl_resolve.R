@@ -307,6 +307,10 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   study <- pp$study
   template <- pp$template
   study_dir <- pp$study_dir
+  # (the study's ARD methods and statistics in use for all that follows, as
+  # they were in .tr_prepare())
+  old <- .study_catalogs_use(study_dir)
+  if (length(old)) on.exit(.ctx_set(old), add = TRUE)
   chain_def <- pp$chain_def
   series <- pp$series
   tpl <- pp$tpl
