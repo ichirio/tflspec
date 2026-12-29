@@ -98,6 +98,16 @@ test_that("a count of subjects names its row by `variables`: no column looked fo
   expect_match(msg("categorical", "TRT01A"), "`variables` Any is not a column", fixed = TRUE)
 })
 
+test_that("... and so does a method of the study's own series that counts subjects", {
+  d <- cm_study(c("id: T-1", "kind: table", "label: Demo", "template:", "  name: tflspec_v1/t_summary",
+                  "  population: SAF", "  from: ADSL", "  by: [TRT01A]", "  continuous: [AGE]", "analysis:",
+                  "  - {id: ADDED, method: acme_heads, data: adsl_sub, by: TRT01A, variables: Any}"))
+  f <- file.path(d, "spec", "series", "tflspec_v1", "ard_methods.yml")
+  write(c("  - method: acme_heads", "    label: Heads", "    call: (subjects)", "    kind: categorical",
+          "    note: subjects with a record", "    form: subjects"), f, append = TRUE)
+  expect_false(any(grepl("is not a column of|acme_heads", tfl_check_spec(d)$message)))
+})
+
 test_that("a report whose kind does not fit its template: read works, resolve stops, one check row, a build makes the others", {
   good <- c("id: T-1", "kind: table", "label: Demo", "template:", "  name: tflspec_v1/t_summary",
             "  from: ADSL", "  population: SAF", "  by: [TRT01A]", "  continuous: [AGE]")
