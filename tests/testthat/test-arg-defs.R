@@ -761,3 +761,24 @@ test_that("an argument many templates share is read once, and again when its def
   expect_error(.arg_table(d, "content", "template a"), "template a: argument `one_shared`: input")
   expect_error(.arg_table(d, "content", "template b"), "template b: argument `one_shared`: input")
 })
+
+test_that("a template of the study's copy changed: those that extend it have its new argument, at once", {
+  st <- withr::local_tempdir()
+  root <- file.path(st, "spec", "series")
+  dir.create(root, recursive = TRUE)
+  file.copy(tfl_series_dir("tflspec_v1"), root, recursive = TRUE)
+  label <- function(t) {
+    d <- tfl_arg_defs(template = paste0("tflspec_v1/", t), study_dir = st)
+    d$label_en[d$name == "where"]
+  }
+  was <- label("t_ae_soc_pt")
+  expect_identical(label("t_hierarchy"), was)
+  f <- file.path(root, "tflspec_v1", "templates", "t_hierarchy.yml")
+  y <- readLines(f, encoding = "UTF-8")
+  at <- grep(was, y, fixed = TRUE)
+  expect_length(at, 1L)
+  y[at] <- sub(was, "Another label", y[at], fixed = TRUE)
+  writeLines(enc2utf8(y), f, useBytes = TRUE)
+  expect_identical(label("t_hierarchy"), "Another label")
+  expect_identical(label("t_ae_soc_pt"), "Another label")
+})
