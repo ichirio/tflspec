@@ -7,7 +7,6 @@
 # stop with the file's place and what may stand there.
 
 .fld_rx_name <- "^[A-Za-z.][A-Za-z0-9._]*$"
-.fld_rx_id <- "^[A-Za-z0-9][A-Za-z0-9._-]*$"
 .fld_rx_fn <- "^(([A-Za-z][A-Za-z0-9.]*):::?)?[A-Za-z.][A-Za-z0-9._]*$"
 
 # Is `x` the name of a function: `name` or `pkg::name` (one pattern, one place)
@@ -77,44 +76,4 @@
   own <- .ard_field_kinds[[sheet]]
   if (!sheet %in% .ard_open_sheets) return(own)
   c(own, .ard_field_kinds$analyses[setdiff(names(.ard_field_kinds$analyses), names(own))])
-}
-
-# The problems of the fields of an ARD definition's sheets whose text must be
-# a name: one row each, with the sheet, the row and what may stand there.
-# Knowledge, not a stop: a person's own SPEC keeps what it does (a column
-# selection in `by:` is still R's); the check of an AI's draft refuses
-.ard_field_problems <- function(x) {
-  out <- list(.spec_problems_empty())
-  # (the words a name column also takes)
-  extra <- list(analyses = list(by = "(none)"), ards = list(by = "(none)"))
-  for (sheet in names(.ard_field_kinds)) {
-    d <- x[[sheet]]
-    if (!is.data.frame(d) || !nrow(d)) next
-    kinds <- .ard_field_kinds[[sheet]]
-    for (col in intersect(names(kinds), names(d))) {
-      kind <- kinds[[col]]
-      if (!kind %in% c("id", "name", "names", "fn")) next
-      v <- as.character(d[[col]])
-      for (i in which(!is.na(v) & nzchar(trimws(v)))) {
-        parts <- if (kind == "names") trimws(strsplit(v[i], "|", fixed = TRUE)[[1L]]) else trimws(v[i])
-        parts <- setdiff(parts, extra[[sheet]][[col]])
-        ok <- switch(kind, id = grepl(.fld_rx_id, parts), fn = .fn_ref_ok(parts),
-                     grepl(.fld_rx_name, parts))
-        if (all(ok)) next
-        what <- switch(kind,
-          id = "a name made of letters, digits, `.`, `_` and `-`",
-          name = "a plain name (letters, digits, `.` and `_`)",
-          names = "plain column names (letters, digits, `.` and `_`), several joined by `|`",
-          fn = "a keyword, a function's name, or `pkg::name`")
-        place <- paste(c(sheet, if (!is.null(d$output_id)) d$output_id[i],
-                         if (!is.null(d$analysis_id)) d$analysis_id[i]), collapse = " / ")
-        out[[length(out) + 1L]] <- .spec_problem(sprintf(
-          "%s: `%s` holds `%s`, and only %s may stand there; R is written as `!r` where a field takes R",
-          place, col, gsub("\\s+", " ", v[i]), what),
-          sheet, output_id = if (!is.null(d$output_id)) d$output_id[i] else NA_character_,
-          row = as.character(i), field = col)
-      }
-    }
-  }
-  do.call(rbind, out)
 }

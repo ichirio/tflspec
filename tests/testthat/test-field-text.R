@@ -54,19 +54,44 @@ ft_spec <- function(sheet = "analyses", col = NULL, value = NULL) {
   sp
 }
 
-test_that("a name field holds a name: a call in it is a problem row with its place, and nothing runs", {
+# (the fields that name columns are R where a person writes them -- a column
+# selection -- so a call there goes into the program; tfl_spec_r_exprs() lists
+# them, a call as an error, for whoever takes a spec from somebody else)
+ft_columns <- list(analysis_data = c("keep", "distinct"), analyses = c("by", "strata", "variables"))
+
+test_that("a call in a name field stops the definition, or is not R in its program; nothing runs", {
   skip_if_not_installed("cards")
   for (sheet in c("analyses", "analysis_data", "datasets", "populations")) {
     kinds <- .ard_field_kinds[[sheet]]
-    for (col in names(kinds)[kinds %in% c("id", "name", "names", "fn")]) {
+    for (col in setdiff(names(kinds)[kinds %in% c("id", "name", "names", "fn")], ft_columns[[sheet]])) {
       for (how in c("call", "assign")) {
         unlink(ft_trace())
         sp <- ft_spec(sheet, col, ft_payload(how))
-        p <- .ard_field_problems(sp)
-        expect_true(any(p$field == col & p$sheet == sheet), info = paste(sheet, col))
+        code <- tryCatch(suppressWarnings(suppressMessages(tfl_ard_code(tfl_ard_spec(sp), save = FALSE))),
+                         error = function(e) NULL)
+        # (in a program only as text or in a comment)
+        if (!is.null(code)) {
+          expect_false("file.create" %in% all.names(parse(text = unlist(code))), info = paste(sheet, col, how))
+        }
         expect_false(file.exists(ft_trace()), info = paste(sheet, col, how))
       }
     }
+  }
+})
+
+test_that("a call in any field that names columns is a row with an error in tfl_spec_r_exprs()", {
+  for (sheet in names(ft_columns)) for (col in ft_columns[[sheet]]) for (how in c("call", "assign")) {
+    d <- withr::local_tempdir()
+    data <- list(id = "adae_sub", from = "ADAE", population = "SAF")
+    ana <- list(id = "A1", method = "continuous", data = "adae_sub", variables = "AGE")
+    if (sheet == "analysis_data") data[[col]] <- ft_payload(how) else ana[[col]] <- ft_payload(how)
+    yaml::write_yaml(list(id = "T-1", kind = "table", template = list(name = "tflspec_v1/t_summary"),
+                          label = "Fictional summary", data = list(data), analysis = list(ana)),
+                     file.path(d, "T-1.yml"))
+    r <- tfl_spec_r_exprs(d)
+    hit <- r[r$kind == "column" & endsWith(r$item, paste0("$", col)), ]
+    expect_identical(nrow(hit), 1L, info = paste(col, how))
+    expect_false(anyNA(hit$error), info = paste(col, how))
   }
 })
 
