@@ -165,7 +165,9 @@
 #'   of its series' copy (`spec/series/<series>/ard_methods.yml` ...).  Each
 #'   part file is read against its keys: one that does not read is an
 #'   `error` row of part `"file"` (`output_id` `NA`, `item` the file), and the
-#'   reports are checked with tflspec's own for that part.  The
+#'   reports are checked with tflspec's own for that part.  A report that
+#'   needs a part the study's copy of its series does not have has a row of its
+#'   own that names the file.  The
 #'   `options.yml` of the study's series copies is checked against its keys
 #'   too.  A report's analysis may name a method the standard's
 #'   `ard_methods` defines.

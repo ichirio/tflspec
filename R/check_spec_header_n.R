@@ -26,17 +26,6 @@
 # ============================================================================
 # ============================================================================
 
-# The variables a content's table_plan() spreads into columns, every depth
-.header_n_cols <- function(content) {
-  out <- character()
-  for (it in content) {
-    if (!.card_has_editor(.schema_fn_name(it$fn %||% ""), "roles")) next
-    v <- as.character(unlist(it$args$cols, use.names = FALSE))
-    out <- c(out, trimws(unlist(strsplit(v, "|", fixed = TRUE))))
-  }
-  unique(out[nzchar(out)])
-}
-
 # The variables an analysis counts by: its `variables` and its `by`
 .header_n_groups <- function(a) {
   v <- as.character(unlist(c(a$variables, a$by), use.names = FALSE))

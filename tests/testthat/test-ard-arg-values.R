@@ -356,3 +356,45 @@ test_that("SR1241: conf.level of an analysis is its computed limits' level", {
   expect_equal(c(got$mean_lcl, got$mean_ucl), as.numeric(stats::t.test(v, conf.level = 0.8)$conf.int))
   expect_equal(c(got$geo_lcl, got$geo_ucl), exp(as.numeric(stats::t.test(log(v), conf.level = 0.8)$conf.int)))
 })
+
+test_that("the data rows of a definition checked again are not worked out again; another sheet's are", {
+  x <- list(analysis_data = data.frame(output_id = "T", data_id = c("b", "a"), from = c("a", "ADSL"),
+                                       where = c("(none)", " AGE > 1 ")))
+  n <- 0L
+  real <- .adata_order_made
+  local_mocked_bindings(.adata_order_made = function(ad) {
+    n <<- n + 1L
+    real(ad)
+  })
+  ids <- function(x) .adata_sheet(list(analysis_data = .none_left_out(x$analysis_data)))
+  one <- ids(x)
+  expect_identical(one$data_id, c("a", "b"))
+  expect_true(is.na(one$where[2L]))
+  expect_equal(.adata_sheet(list(analysis_data = one)), one, ignore_attr = "row.names")
+  k <- n
+  expect_identical(ids(x), one)
+  expect_equal(.adata_sheet(list(analysis_data = one)), one, ignore_attr = "row.names")
+  expect_identical(n, k)
+  x$analysis_data$data_id[2L] <- "c"
+  expect_identical(ids(x)$data_id, c("b", "c"))
+  expect_gt(n, k)
+})
+
+test_that("a definition's check reads a function's arguments once, whatever the number of its analyses", {
+  skip_if_not_installed("cards")
+  an <- function(id, digits) list(output_id = "T", analysis_id = id, method = "continuous", args = digits)
+  a <- do.call(rbind, lapply(1:5, function(i) as.data.frame(an(paste0("A", i), "stat_label = 1"))))
+  a$statistics <- NA_character_
+  read <- character()
+  real <- tfl_ard_args
+  local_mocked_bindings(tfl_ard_args = function(call) {
+    read <<- c(read, call)
+    real(call)
+  })
+  # (the problem said for each analysis)
+  p <- .ard_args_unknown(list(analyses = a))
+  expect_length(read, 1L)
+  one <- .ard_args_unknown(list(analyses = a[1L, ]))
+  expect_length(p, 5L * length(one))
+  expect_length(read, 2L)
+})

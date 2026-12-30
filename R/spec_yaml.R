@@ -1466,7 +1466,7 @@ tfl_write_output <- function(x, path) {
     # (a figure's data rows)
     if (is.list(y$data) && is.null(names(y$data))) y$data <- lapply(y$data, .data_row_out)
   }
-  if (length(x$codelists)) y$codelists <- x$codelists
+  if (length(.written_codelists(x$codelists))) y$codelists <- .written_codelists(x$codelists)
   y$content <- if (inherits(x$content, "tfl_r")) x$content else .items_to_list(x$content)
   # (DP-2: place pending, see S1)  a table's rework steps: the first item
   if (rw_out) y$content <- c(list(list(rework = .calls_out(x$data))), y$content)

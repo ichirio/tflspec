@@ -438,7 +438,10 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
 .none_left_out <- function(d, but = character()) {
   if (!is.data.frame(d)) return(d)
   for (cn in setdiff(names(d), but)) {
-    none <- vapply(d[[cn]], function(v) is.character(v) && length(v) == 1L && trimws(v) %in% "(none)", NA)
+    v <- d[[cn]]
+    # (a column of text as a whole, no cell of it alone: a study has thousands)
+    none <- if (is.character(v)) grepl("(none)", v, fixed = TRUE) & trimws(v) %in% "(none)" else
+      vapply(v, function(v) is.character(v) && length(v) == 1L && trimws(v) %in% "(none)", NA)
     if (any(none)) d[[cn]][none] <- NA
   }
   d
@@ -951,12 +954,17 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
   d <- d[!duplicated(d[c("variable", "value")]), , drop = FALSE]
   lab <- if (is.null(d$label)) rep(NA_character_, nrow(d)) else as.character(d$label)
   lab[!is.na(lab) & !nzchar(trimws(lab))] <- NA
+  open <- if (is.null(d$open)) rep(NA, nrow(d)) else d$open
+  drop <- if (is.null(d$drop_empty)) rep(NA, nrow(d)) else d$drop_empty
   lapply(split(seq_len(nrow(d)), factor(d$variable, levels = unique(d$variable))),
          function(i) {
            v <- as.character(d$value[i])
            l <- lab[i]
-           if (all(is.na(l))) return(v)
-           stats::setNames(ifelse(is.na(l), v, l), v)
+           out <- if (all(is.na(l))) v else stats::setNames(ifelse(is.na(l), v, l), v)
+           # (a list the report did not write, taken by the variable's name: SR1546)
+           if (all(open[i] %in% TRUE)) attr(out, "open") <- TRUE
+           if (all(open[i] %in% TRUE) && all(drop[i] %in% TRUE)) attr(out, "drop_empty") <- TRUE
+           out
          })
 }
 .codelist_memo <- new.env(parent = emptyenv())
@@ -1037,7 +1045,12 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
 # values, and a narrowed list is `intersect(cl_x, c(...))` (.narrow_expr()).
 .codelist_codes_only <- function(levels) {
   if (!length(levels)) return(levels)
-  lapply(levels, function(cl) if (is.null(names(cl))) cl else names(cl))
+  lapply(levels, function(cl) {
+    out <- if (is.null(names(cl))) cl else names(cl)
+    if (isTRUE(attr(cl, "open"))) attr(out, "open") <- TRUE
+    if (isTRUE(attr(cl, "drop_empty"))) attr(out, "drop_empty") <- TRUE
+    out
+  })
 }
 
 # An analysis row's `missing_under` with each level as its code: the level of
@@ -1075,6 +1088,16 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
   lv <- lapply(stats::setNames(outs, outs), function(o)
     .codelist_levels(codelists, o, .ard_read_vars(a[a$output_id == o, , drop = FALSE])))
   if (all(lengths(lv) == 0L)) NULL else lv
+}
+
+# Every code list of one report, its own and those taken by a variable's
+# name, for data no analysis need read: a figure drawn from the data, a
+# report with no analyses (SR1546); NULL for none
+.data_levels <- function(x, codelists, output_id) {
+  lv <- .codelist_codes_only(.codelist_levels(codelists, output_id))
+  if (!length(lv)) return(NULL)
+  lv <- .levels_less_rows(x, stats::setNames(list(lv), output_id))[[1L]]
+  if (length(lv)) lv
 }
 
 # ... without the variables a data row of the report gives their levels (SR1200)
@@ -1409,8 +1432,10 @@ tfl_ard_code <- function(spec, output_id = NULL, save = TRUE,
     if (length(output_id) != 1L) {
       .ard_stop("tfl_ard_code(part = \"data\") is one report's data: give its `output_id`.")
     }
-    return(.drop_attached_ns(.ard_data_part(x, output_id, data = data,
-                                            levels = lv_full[[output_id]], items = a,
+    # (and the report's lists no analysis reads: a figure draws from the data)
+    all <- .data_levels(x, codelists, output_id)
+    levels <- c(lv_full[[output_id]], all[setdiff(names(all), names(lv_full[[output_id]]))])
+    return(.drop_attached_ns(.ard_data_part(x, output_id, data = data, levels = levels, items = a,
                                             objects = objects)))
   }
   own_src <- function() {
@@ -1571,6 +1596,12 @@ tfl_ard_spec_hash <- function(spec, output_id, dir = ".", codelists = NULL) {
     if (length(lv <- .codelist_codes_only(
       .codelist_levels(codelists, output_id, .ard_read_vars(.item_attach(spec, a))))))
       .fp_lines(lv, "codelists"),
+    # (the lists taken by a variable's name, not written by the report: strict
+    # or open changes the ARD, SR1546)
+    if (length(lv) && any(op <- vapply(lv, function(cl) isTRUE(attr(cl, "open")), NA)))
+      paste("open:", paste(names(lv)[op], collapse = ", ")),
+    if (length(lv) && any(dr <- vapply(lv, function(cl) isTRUE(attr(cl, "drop_empty")), NA)))
+      paste("drop_empty:", paste(names(lv)[dr], collapse = ", ")),
     # (and their `under`, only when some value has one)
     if (length(un <- .codelist_under(codelists, output_id,
                                      .ard_read_vars(.item_attach(spec, a)))))
@@ -1673,7 +1704,7 @@ tfl_build_ard <- function(spec, dir = ".", output_id = NULL, save = TRUE,
   on.exit(setwd(owd), add = TRUE)
   # (the packages the program attaches found around it, whether or not the
   # session has attached them, as a report's own code has them: #1057)
-  e <- new.env(parent = .own_code_parent())
+  e <- new.env(parent = .own_code_parent(dir = dir))
   # (the series' own functions an analysis calls, as study_setup.R's
   # source() loop defines them for the program)
   .ard_series_fns_eval(spec, e)

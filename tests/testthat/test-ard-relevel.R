@@ -127,3 +127,24 @@ test_that("the series' methods are read once for many analyses (tflplanner#1207)
                    tflspec:::.ard_keeps_order(a[1, , drop = FALSE], keys = keys))
   expect_identical(n, 1L)
 })
+
+test_that("empty_arms_na(): a rate's interval of a group with no record is no value and no error; a group with records keeps its errors", {
+  skip_if_not_installed("cardx")
+  env <- new.env()
+  eval(parse(text = tfl_helpers_code()), envir = env)
+  d <- data.frame(arm = factor(c("A", "A", "B"), levels = c("A", "B", "C")), resp = c(TRUE, FALSE, TRUE))
+  ard <- cardx::ard_categorical_ci(d, by = arm, variables = resp, value = list(resp = TRUE), method = "clopper-pearson")
+  has_err <- function(a) vapply(a$error, length, 1L) > 0L
+  # the interval of C (0 of 0) is the error cards keeps
+  expect_true(any(has_err(ard) & vapply(ard$group1_level, function(x) as.character(x), "") == "C"))
+  out <- env$empty_arms_na(ard, d, "arm")
+  expect_false(any(has_err(out)))
+  expect_identical(nrow(out), nrow(ard))
+  c_rows <- vapply(out$group1_level, function(x) as.character(x), "") == "C"
+  expect_true(all(is.na(unlist(out$stat[c_rows]))))
+  # the groups with records are as they were
+  expect_identical(out$stat[!c_rows], ard$stat[!c_rows])
+  # a group with records that has an error keeps it
+  ard$error[[1L]] <- "a real failure"
+  expect_true(has_err(env$empty_arms_na(ard, d, "arm"))[1L])
+})

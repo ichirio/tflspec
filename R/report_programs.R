@@ -462,12 +462,10 @@
                            attached = union(user, c(.ard_pkgs, .ard_base_pkgs))))
   on.exit(.ctx_set(old), add = TRUE)
   items <- .records_expand(x, x$analyses)
-  # (its values and models read data with its code lists on, as its ARD does)
-  lv <- if (.rp_has_objects(ctx)) {
-    .levels_less_rows(x, .codelist_levels_by(
-      .rp_value(ctx$shared$codelists), .item_attach(x, items[items$output_id %in% id, , drop = FALSE])))[[id]]
-  }
-  sj <- tryCatch(.fig_subjects_part(x, id, pop, data = data, items = items, levels = lv),
+  # (the figure draws from this data: every list of the report on it, whether
+  # an analysis reads the variable or not)
+  sj <- tryCatch(.fig_subjects_part(x, id, pop, data = data, items = items,
+                                    levels = .data_levels(x, .rp_value(ctx$shared$codelists), id)),
                  tfl_fig_subjects = function(e) stop_line(conditionMessage(e)))
   if (!is.null(sj$subjects)) sj$code <- .drop_attached_ns(sj$code)
   sj
@@ -1116,8 +1114,10 @@
 # ---- the code context ---------------------------------------------------------
 
 # the options a report or ARD program's makers read, from the arguments
-.rp_context <- function(attached, study_code, series_dir, layout) {
-  c(if (isTRUE(study_code)) list(paths = .setup_path_vars(layout),
+.rp_context <- function(attached, study_code, series_dir, layout, standards = NULL) {
+  c(Filter(Negate(is.null), list(ard_methods = .spec_part_file(standards$ard_methods, "methods"),
+                                 ard_statistics = .spec_part_file(standards$ard_statistics, "statistics"))),
+    if (isTRUE(study_code)) list(paths = .setup_path_vars(layout),
                                  attached = as.character(attached), study_setup = TRUE),
     if (length(series_dir)) list(series_dir = as.character(series_dir)))
 }
@@ -1284,7 +1284,7 @@ tfl_report_program <- function(report, study = NULL, shared = list(), standards 
   .with_code_context(.with_series_fns(report$output, switch(part,
     program = .rp_program(ctx, date, generator),
     data = .rp_data_lines(ctx, todo = todo)), study_dir = .series_study_dir(study)),
-    .rp_context(attached, study_code, series_dir, layout))
+    .rp_context(attached, study_code, series_dir, layout, standards))
 }
 
 #' A study's ARD program
@@ -1348,7 +1348,7 @@ tfl_ard_program <- function(spec, output_id, standards = list(), dir = ".",
   if (.call_once_open()) on.exit(.call_once_close(), add = TRUE)
   ctx <- list(standards = standards, layout = layout)
   .with_code_context(.rp_ard_one(ctx, spec, output_id, date, generator, dir, codelists),
-                     .rp_context(attached, study_code, NULL, layout))
+                     .rp_context(attached, study_code, NULL, layout, standards))
 }
 
 # The ARD section of study_setup.R (tfl_setup_program()): what every ARD

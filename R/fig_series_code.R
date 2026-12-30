@@ -37,7 +37,7 @@
   # report did not give is the resolve's stop, not here)
   model <- NULL
   if (!is.null(e$model)) {
-    call <- e$model$call
+    call <- e$model$call(.km_conf_type_default())
     for (k in names(args)) {
       v <- args[[k]]
       if (is.character(v) && length(v) == 1L) call <- gsub(paste0("{", k, "}"), v, call, fixed = TRUE)

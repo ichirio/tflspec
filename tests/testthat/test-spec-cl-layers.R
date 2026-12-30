@@ -60,15 +60,16 @@ test_that("a pattern's codelists: stops the study's read: a pattern file is an o
                class = "tflspec_old_form")
 })
 
-test_that("the study's code lists (defaults.yml) reach no report: they are study$codelists", {
+test_that("the study's code lists (defaults.yml) are study$codelists, taken by a report by a variable's name", {
   skip_on_cran()
   d <- cll_study(defaults = cll_sex, reports = list("T-A" = list(extends = "[defaults]")))
   st <- tfl_read_study_spec(d)
   expect_identical(st$codelists$SEX, c(M = "DefM", F = "DefF"))
-  expect_null(cll_list(d, "T-A"))
+  # (a report that reads SEX and does not define it takes the study's list by the variable's name, SR1546:
+  # as its ARD program's `open` rows, not in the result of tfl_report_codelists())
+  expect_identical(cll_list(d, "T-A"), c("M", "F"))
   expect_identical(nrow(tfl_report_codelists(st)), 0L)
-  # (no list: the data's own order)
-  expect_identical(cll_codes(cll_build(d), "T-A"), c("F", "M"))
+  expect_identical(cll_codes(cll_build(d), "T-A"), c("M", "F"))
 })
 
 test_that("a report's own list: the program carries it, puts it on, and runs (#647)", {

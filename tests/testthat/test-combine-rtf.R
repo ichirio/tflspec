@@ -246,6 +246,18 @@ crt_light_same <- function(dir) {
   invisible(light)
 }
 
+# the reports the combine's listing resolves in full
+crt_resolved <- function(dir) {
+  ids <- character()
+  resolve <- asNamespace("tflspec")$tfl_resolve_output
+  local_mocked_bindings(tfl_resolve_output = function(output, ...) {
+    ids <<- c(ids, output$id)
+    resolve(output, ...)
+  })
+  suppressMessages(tfl_combine_rtf(dir, dir))
+  unique(ids)
+}
+
 test_that("tfl_combine_rtf(): the light titles equal the resolved ones, every test study (#1368)", {
   s <- crt_study()
   crt_light_same(s$dir)
@@ -258,9 +270,55 @@ test_that("tfl_combine_rtf(): the light titles equal the resolved ones, every te
     rows <- crt_light_same(d)
     expect_gt(nrow(rows), 10L)
   }
-  # (every series template's report: a template whose page depends on its
-  # arguments is resolved, the rest read light)
-  crt_light_same(ep_study(withr::local_tempdir()))
+  # (every shipped template's report, its arguments given: none needs the
+  # whole resolve, an `{argument}` in a footnote or a figure's size included)
+  d <- ep_study(withr::local_tempdir())
+  crt_light_same(d)
+  expect_identical(crt_resolved(d), character())
+})
+
+test_that("tfl_combine_rtf(): where the titles may depend on more than the set argument, the report is resolved (#1368)", {
+  d <- as_study(withr::local_tempdir())
+  unlink(list.files(file.path(d, "spec", "outputs"), full.names = TRUE))
+  tpl <- file.path(d, "spec", "series", "tflspec_v1", "templates")
+  copy <- function(name, ..., from = "t_summary") {
+    writeLines(c("spec_version: 3", paste("name:", name), paste("label:", name), paste("extends:", from), ...),
+               file.path(tpl, paste0(name, ".yml")))
+  }
+  other <- "  - {id: other, from: ADSL, population: ITT"
+  copy("t_when", "data:", paste0(other, ", when: \"{total}\"}"))
+  copy("t_two", "data:", paste0(other, "}"))
+  copy("t_arg", "page:", "  titles:", "    '1': {center: \"By {by}\"}")
+  copy("t_foot", "page:", "  footnotes:", "    '1': {left: \"By {by}\"}")
+  copy("l_paged", "page:", "  titles:", "    '1': {center: \"Class {AEBODSYS}\"}", from = "l_records")
+  f <- file.path(d, "spec", "series", "tflspec_v1", "options.yml")
+  writeLines(sub("^tokens: [{]", "tokens: {AEBODSYS: the default, ", readLines(f)), f)
+  put <- function(id, template, more = character(), after = character()) {
+    writeLines(c(paste0("id: ", id), paste0("label: ", id), "kind: table", "template:",
+                 paste0("  name: tflspec_v1/", template), "  population: SAF", "  by: [TRT01A]",
+                 "  continuous: [AGE]", more, after), file.path(d, "spec", "outputs", paste0(id, ".yml")))
+  }
+  put("A-when", "t_when", "  total: true")
+  put("B-when", "t_when", "  total: false")
+  put("C-two", "t_two")
+  put("D-arg", "t_arg")
+  put("E-foot", "t_foot")
+  list_of <- function(id, more = character()) {
+    writeLines(c(paste0("id: ", id), paste0("label: ", id), "kind: listing", "template:",
+                 "  name: tflspec_v1/l_paged", "  population: SAF", "  from: ADAE", "  columns:",
+                 "    - {vars: [USUBJID], label: Subject}", more),
+               file.path(d, "spec", "outputs", paste0(id, ".yml")))
+  }
+  list_of("F-paged", c("content:", "  - plan_paginate_rows: {page_by: AEBODSYS}", "    id: paginate"))
+  list_of("G-default")
+  put("H-row", "t_summary", after = c("data:", "  - {id: other, from: ADSL, population: ITT}"))
+  put("I-none", "t_summary", "  total: ~")
+  rows <- crt_light_same(d)
+  expect_identical(crt_resolved(d), c("A-when", "B-when", "C-two", "D-arg", "F-paged", "H-row"))
+  title <- stats::setNames(rows$title, rows$output_id)
+  expect_match(title[["F-paged"]], "Class {AEBODSYS}", fixed = TRUE)
+  expect_match(title[["G-default"]], "Class the default", fixed = TRUE)
+  expect_match(title[["I-none"]], "(Safety", fixed = TRUE)
 })
 
 test_that("tfl_combine_rtf(): listing resolves no report (#1368, CONTRIBUTING Performance)", {

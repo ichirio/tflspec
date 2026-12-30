@@ -482,7 +482,7 @@
 .text_method_call <- function(method, args) {
   f <- if (is.character(method) && length(method) == 1L && !is.na(method)) method else "ard_"
   if (!grepl("::", f, fixed = TRUE)) {
-    m <- tryCatch(tfl_ard_methods(), error = function(e) NULL)
+    m <- tfl_ard_methods()
     f <- c(m$call[match(f, m$method)], f)
     f <- f[!is.na(f)][1L]
   }

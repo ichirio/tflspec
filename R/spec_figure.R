@@ -72,6 +72,8 @@
                label = vapply(l, function(e) as.character(e$label %||% NA), ""),
                order = seq_along(l),
                under = vapply(l, function(e) as.character(e$under %||% NA), ""),
+               # (a study's list taken by the variable's name, .fold_open_codelists())
+               open = isTRUE(attr(l, "open")), drop_empty = isTRUE(attr(l, "drop_empty")),
                stringsAsFactors = FALSE)
   })
   do.call(rbind, rows)

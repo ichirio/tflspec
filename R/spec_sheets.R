@@ -513,7 +513,7 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
     # each with the reference in its `list` cell, which is what is read back;
     # a list or code the study has not got: the cell alone, no codes -- the
     # study opens, the check and the programs say it)
-    for (v in names(o$codelists)) {
+    for (v in names(.written_codelists(o$codelists))) {
       ref <- if (.cl_is_ref(o$codelists[[v]])) o$codelists[[v]]
       vrows <- if (is.null(ref)) o$codelists[[v]] else .cl_ref_rows_or_cell(ref, v, s$codelists, id)
       for (i in seq_along(vrows)) {
