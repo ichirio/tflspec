@@ -169,6 +169,15 @@
     if (is.null(lab) || all(names(lab) == unname(lab))) codes else lab
   })
   names(out) <- names(rows_of)
+  # (the values' colours, shapes and line types for figures, R/codelist_display.R:
+  # beside the lists, which stay codes and labels)
+  display <- lapply(rows_of, .cl_display_rows)
+  display <- display[!vapply(display, is.null, NA)]
+  for (nm in names(display)) {
+    wrong <- .cl_display_problems(display[[nm]], nm)
+    for (i in seq_len(NROW(wrong))) prob(nm, wrong$code[i], "error", wrong$message[i])
+  }
+  if (length(display)) attr(out, "display") <- display
   if (length(bare)) attr(out, "unlabelled") <- bare
   if (length(probs)) attr(out, "problems") <- do.call(rbind, probs)
   out
