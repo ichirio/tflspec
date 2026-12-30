@@ -82,6 +82,10 @@
 #'   }
 #' @inherit adsl source
 #' @family oncology sample data
+#' @examples
+#' # median relative dose intensity (%) by treatment
+#' rdi <- adex[adex$PARAMCD == "RDI", ]
+#' aggregate(AVAL ~ TRT01A, data = rdi, FUN = median)
 "adex"
 
 #' Oncology sample study XYZ-ONC-01: adverse events (ADAE)
@@ -105,6 +109,11 @@
 #'   }
 #' @inherit adsl source
 #' @family oncology sample data
+#' @examples
+#' # the five events the most subjects had after the first dose
+#' te <- adae[adae$TRTEMFL == "Y", ]
+#' once <- unique(te[c("USUBJID", "AEDECOD")])
+#' head(sort(table(once$AEDECOD), decreasing = TRUE), 5)
 "adae"
 
 #' Oncology sample study XYZ-ONC-01: laboratory (ADLB)
@@ -135,6 +144,11 @@
 #'   }
 #' @inherit adsl source
 #' @family oncology sample data
+#' @examples
+#' # ALT shift table: baseline grade by worst grade after baseline
+#' worst <- adlb[adlb$PARAMCD == "ALT" &
+#'                 adlb$AVISIT == "WORST POST-BASELINE", ]
+#' table(baseline = worst$BTOXGR, worst = worst$ATOXGR)
 "adlb"
 
 #' Oncology sample study XYZ-ONC-01: vital signs (ADVS)
@@ -148,6 +162,11 @@
 #'   `BASE`, `CHG`, `ABLFL`, `ONTRTFL`.
 #' @inherit adsl source
 #' @family oncology sample data
+#' @examples
+#' # subjects whose systolic pressure reached 140 mmHg on treatment
+#' sbp <- advs[advs$PARAMCD == "SYSBP" & advs$ONTRTFL %in% "Y", ]
+#' peak <- aggregate(AVAL ~ USUBJID + TRT01A, data = sbp, FUN = max)
+#' table(peak$TRT01A, peak$AVAL >= 140)
 "advs"
 
 #' Oncology sample study XYZ-ONC-01: tumour response (ADRS)
@@ -174,6 +193,11 @@
 #'   }
 #' @inherit adsl source
 #' @family oncology sample data
+#' @examples
+#' # best overall response and the objective response rate by treatment
+#' bor <- adrs[adrs$PARAMCD == "BOR" & adrs$EFFFL == "Y", ]
+#' table(bor$TRT01P, bor$AVALC)
+#' tapply(bor$AVALCAT1 == "Response", bor$TRT01P, mean)
 "adrs"
 
 #' Oncology sample study XYZ-ONC-01: tumour sizes (ADTR)
@@ -197,6 +221,11 @@
 #'   }
 #' @inherit adsl source
 #' @family oncology sample data
+#' @examples
+#' # each subject's best percent change from baseline (a waterfall plot's bars)
+#' post <- adtr[!adtr$ABLFL %in% "Y" & !is.na(adtr$PCHG), ]
+#' best <- aggregate(PCHG ~ USUBJID + TRT01P, data = post, FUN = min)
+#' table(best$TRT01P, shrunk_30_percent = best$PCHG <= -30)
 "adtr"
 
 #' Oncology sample study XYZ-ONC-01: time to event (ADTTE)
