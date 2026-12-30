@@ -177,30 +177,31 @@
   Filter(Negate(is.null), out)
 }
 
-# tfl_check_spec(): the params of each template of the study's series folder, once for the
+# tfl_check_spec(): the params of a copied template `f` of series `series`, once for the
 # template: an error for a `step:` that is missing or no step (SR0073), a note for one that
 # nothing uses (spec 1-8-2-2, SR1537: params are the template designer's to give, so it is
-# no error)
-.check_template_param_rows <- function(dir) {
-  sd <- .study_path("series", dir)
+# no error; `notes` FALSE: the errors alone, looking for the unused is most of the work)
+.check_template_param_rows <- function(f, series, dir, notes = TRUE) {
   rows <- list(.check_rows())
-  for (f in if (dir.exists(sd)) list.files(sd, "[.]ya?ml$", recursive = TRUE, full.names = TRUE)) {
-    if (basename(dirname(f)) != "templates") next
-    nm <- paste0(basename(dirname(dirname(f))), "/", sub("[.]ya?ml$", "", basename(f)))
-    y <- tryCatch(.tpl_def(nm, dir), error = function(e) NULL)
-    if (is.null(y)) next
-    for (st in .tpl_step_problems(y)) {
-      rows[[length(rows) + 1L]] <- .check_say(
-        .check_sentences[[st$says]], c(nm, st$args), output_id = NA_character_, part = "file",
-        item = paste0(basename(f), ": ", st$name), level = "error")
-    }
-    un <- .tpl_unused_params(y)
-    if (length(un)) {
-      rows[[length(rows) + 1L]] <- .check_rows(
-        output_id = NA_character_, part = "file", item = paste0(basename(f), ": ", un), level = "note",
-        message = sprintf(paste0("`%s`: the param `%s` is used by no card, derive, check or row of the template, ",
-                                 "and tflspec does not read it by itself: giving it changes nothing."), un, un))
-    }
+  nm <- paste0(series, "/", sub("[.]ya?ml$", "", basename(f)))
+  # (NULL: a definition it extends does not read, that file's own row)
+  y <- tryCatch(.tpl_def(nm, dir), error = function(e) NULL)
+  if (is.null(y)) return(rows[[1L]])
+  by <- unlist(attr(y, "from")$params)
+  for (st in .tpl_step_problems(y)) {
+    # (a param of a definition it extends: that file's own error)
+    own <- by[st$name]
+    if (length(own) && !is.na(own) && own != sub("^.*/", "", nm)) next
+    rows[[length(rows) + 1L]] <- .check_say(
+      .check_sentences[[st$says]], c(nm, st$args), output_id = NA_character_, part = "file",
+      item = paste0(basename(f), ": ", st$name), level = "error")
+  }
+  un <- if (notes) .tpl_unused_params(y)
+  if (length(un)) {
+    rows[[length(rows) + 1L]] <- .check_rows(
+      output_id = NA_character_, part = "file", item = paste0(basename(f), ": ", un), level = "note",
+      message = sprintf(paste0("`%s`: the param `%s` is used by no card, derive, check or row of the template, ",
+                               "and tflspec does not read it by itself: giving it changes nothing."), nm, un))
   }
   do.call(rbind, rows)
 }
