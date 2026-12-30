@@ -92,6 +92,9 @@ tfl_ars_ard <- function(ars, adam, dir = tempfile("tfl_ars_"), keep = FALSE) {
   # stops on the empty list of contents with an error of its own)
   if (!length(ars$analyses)) .ard_stop(.ars_siera_none("tfl_ars_ard()", attr(ars, "unmapped")))
   there <- dir.exists(dir)
+  if (!there && file.exists(dir)) {
+    .ard_stop(sprintf("%s is a file: give a new or an empty folder as `dir`.", dir))
+  }
   if (there && length(list.files(dir, all.files = TRUE, no.. = TRUE))) {
     .ard_stop(sprintf("The folder %s has files in it: give a new or an empty folder as `dir`.", dir))
   }
@@ -120,9 +123,11 @@ tfl_ars_ard <- function(ars, adam, dir = tempfile("tfl_ars_"), keep = FALSE) {
   adam_dir <- file.path(dir, "adam")
   prog_dir <- file.path(dir, "programmes")
   if (!keep) {
-    # (all in it is this call's: it was empty)
-    on.exit(unlink(if (there) list.files(dir, all.files = TRUE, full.names = TRUE, no.. = TRUE) else dir,
-                   recursive = TRUE), add = TRUE)
+    # (all in it is this call's: it was empty.  The names as they are: `[1]` is
+    # no pattern)
+    on.exit(unlink(path.expand(
+      if (there) list.files(dir, all.files = TRUE, full.names = TRUE, no.. = TRUE) else dir),
+      recursive = TRUE, expand = FALSE), add = TRUE)
   }
   dir.create(adam_dir, recursive = TRUE, showWarnings = FALSE)
   dir.create(prog_dir, recursive = TRUE, showWarnings = FALSE)

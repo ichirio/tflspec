@@ -210,6 +210,21 @@ test_that("tfl_ars_ard() removes what it wrote and nothing else: a folder with f
   expect_false(dir.exists(file.path(top, "new")))
   run(file.path(top, "kept"), keep = TRUE)
   expect_true(file.exists(file.path(top, "kept", "ars.json")))
+  # a file is no folder
+  note <- file.path(top, "notes.txt")
+  writeLines("mine", note)
+  expect_error(run(note), "is a file", fixed = TRUE)
+  expect_identical(readLines(note), "mine")
+  # a name with brackets is that folder's, not a pattern for its neighbour's
+  mine <- file.path(top, "run1", "adam", "ADSL.csv")
+  dir.create(dirname(mine), recursive = TRUE)
+  writeLines("mine", mine)
+  run(file.path(top, "run[1]"))
+  expect_false(dir.exists(file.path(top, "run[1]")))
+  dir.create(file.path(top, "run[1]"))
+  run(file.path(top, "run[1]"))
+  expect_identical(list.files(file.path(top, "run[1]")), character())
+  expect_identical(readLines(mine), "mine")
 })
 
 test_that("the siera profile leaves out what siera cannot run, so the file runs (#239)", {
