@@ -86,6 +86,7 @@
 
 # (the same, with what it calls: attributes libs, reads ...)
 .content_fig_code_out <- function(output, study_dir = NULL) {
+  output$content <- .param_text_content(output)
   series <- .content_fig_series_code(output)
   if (!is.null(series)) return(series)
   # (cards, the template's series' own functions known: sample_km_fn's

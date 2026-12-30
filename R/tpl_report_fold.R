@@ -187,6 +187,8 @@
   out$content <- .cards_apply(out$content, out$kind,
                               function(items) .study_refs_prune(items, study$codelists))
   attr(out, "study_codelists") <- study$codelists %||% list()
+  # (where a run of this report without the study reads PARAM's text, R/text_partner.R)
+  attr(out, "study_data") <- list(dir = study$dir, data = study$data, adam_meta = study$adam_meta)
   out$content <- .cards_apply(out$content, out$kind,
                               function(items) .listing_rows_default(items, out$kind, provenance))
   # the study's rounding (options.yml): a table's own rounding takes the

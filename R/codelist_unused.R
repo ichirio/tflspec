@@ -29,7 +29,7 @@
     }
     at <- attributes(e)
     for (a in setdiff(names(at), c("names", "class", "row.names", "levels",
-                                    "study_codelists", "study_rounding"))) {
+                                    "study_codelists", "study_data", "study_rounding"))) {
       walk(at[[a]], depth + 1L)
     }
     if (is.list(e)) {

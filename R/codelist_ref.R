@@ -320,7 +320,8 @@
   }
   if (length(an) && identical(out$kind %||% "table", "table")) return(vars)
   text <- function(x) {
-    if (inherits(x, "tfl_item")) x <- x$args
+    # (a plot card holds its items beside its arguments)
+    if (inherits(x, "tfl_item")) x <- list(x$args, x$items)
     if (is.list(x)) return(unlist(lapply(x, text), use.names = FALSE))
     if (is.character(x)) as.character(x)
   }

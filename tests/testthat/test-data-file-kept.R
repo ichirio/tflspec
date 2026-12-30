@@ -1,7 +1,7 @@
-# SR1549: what is read of a data file is kept while the file is the same, so an app that draws
+# What is read of a data file is kept while the file is the same, so an app that draws
 # a preview again at every edit reads once.
 
-test_that("SR1549 a data file is read once while it is the same, and again when it changed or another thing is asked", {
+test_that("a data file is read once while it is the same, and again when it changed or another thing is asked", {
   f <- withr::local_tempfile()
   writeLines("a", f)
   n <- 0L
@@ -20,7 +20,7 @@ test_that("SR1549 a data file is read once while it is the same, and again when 
   expect_identical(n, 3L)
 })
 
-test_that("SR1549 a read that stops keeps nothing, and only so many are held", {
+test_that("a read that stops keeps nothing, and only so many are held", {
   f <- withr::local_tempfile()
   writeLines("a", f)
   expect_error(tflspec:::.data_file_kept(f, "stops", function(path) stop("no")), "no")

@@ -41,8 +41,9 @@ test_that("SR0967 SR0968 SR0970 t_by_visit's ARD: BIGN, then an analysis for eac
   expect_setequal(unique(unlist(s$stat_name)),
                   c("N", "mean", "sd", "median", "min", "max", "se", "mean_lcl", "mean_ucl"))
   txt <- readLines(r$rtf, warn = FALSE)
-  expect_identical(sum(grepl("Parameter: SYSBP", txt, fixed = TRUE)), 1L)
-  expect_identical(sum(grepl("Parameter: WEIGHT", txt, fixed = TRUE)), 1L)
+  # (no list: each page is headed by PARAM's text, SR1549)
+  expect_identical(sum(grepl("Parameter: Systolic Blood Pressure (mmHg)", txt, fixed = TRUE)), 1L)
+  expect_identical(sum(grepl("Parameter: Weight (kg)", txt, fixed = TRUE)), 1L)
 })
 
 test_that("SR0969 t_by_visit: the baseline has no change; its change cells are empty", {

@@ -686,6 +686,8 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
   # (and a column variable's group in the data that the report's list of groups lacks,
   # R/check_spec_groups.R, SR1388)
   rows[[length(rows) + 1L]] <- .nc_check("groups", function(.ids) .check_groups_rows(study, adam, .ids, outs, get_df = get_df), setdiff(ids, bad))
+  # (and a code of PARAMCD that PARAM's text cannot stand for, R/text_partner.R, SR1549)
+  rows[[length(rows) + 1L]] <- .nc_check("param_text", function(.ids) .check_param_text_rows(study, adam, .ids, outs, get_df = get_df), setdiff(ids, bad))
   # (and the datasets and columns an analysis names, R/check_spec_columns.R)
   rows[[length(rows) + 1L]] <- .nc_check("columns", function(.ids) .check_columns_rows(study, adam, .ids, get_df = get_df,
                                                    said = do.call(rbind, rows)$message), setdiff(ids, bad))
