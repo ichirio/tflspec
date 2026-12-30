@@ -336,7 +336,7 @@ km_curves <- function(km_fit, ard = NULL, params = list(), codelists = NULL) {
   penv <- parent.frame()
   given <- function(x, arg, rest = NULL) {
     x <- tfl_group_keys(unlist(x), factor(lv, unique(lv)), by, arg, codelists[[by %||% ""]], penv, rest = rest)
-    if (length(x)) x[intersect(lv, names(x))]  # (a group not named gets none)
+    if (length(x)) x[intersect(lv, names(x))]
   }
   col <- given(p$colours, "colours", rest = unname(pal))
   pal[names(col)] <- col
@@ -462,7 +462,8 @@ tfl_code_labels <- function(var, codelist = NULL, env = parent.frame()) {
 #' text is one group's value and another's label, the value wins.  A key of a
 #' group the code list has but this report's data has not is let through (a
 #' study writes its colours once for all its reports).  A key that is neither
-#' stops, naming the groups.  A group with no key has none (the palette's).
+#' stops, naming the groups.  A group with no key, beside one that has a key,
+#' looks as it does when nothing is given (`rest`).
 #' Values with no names at all are let through as they are (they go by the
 #' order of the groups, as ever); of a partly named `x` only the names there
 #' are translated and checked.
@@ -475,18 +476,18 @@ tfl_code_labels <- function(var, codelist = NULL, env = parent.frame()) {
 #' @param arg The argument's name, for the message.
 #' @param codelist,env The groups' code list, as tfl_code_labels() takes it.
 #' @param fill `TRUE` for a fill scale: a value's `fill`, else its `colour`.
-#' @param rest What a group with no value of its own gets where the code list
-#'   gives some group one, in the groups' order (repeated); `NULL`: what a scale
-#'   draws with no code list -- the figure style's treatment colours (by the group's name
+#' @param rest What a group with no value of its own gets where another group
+#'   has one, in the groups' order (repeated); `NULL`: what a scale draws with
+#'   nothing given -- the figure style's treatment colours (by the group's name
 #'   where the palette names them), a dot, a solid line.
 #'
 #' A code list's values may carry `colour`, `fill`, `shape` and `linetype`
 #' (`{value: Placebo, colour: "#7F7F7F"}`); a figure's program holds them as
 #' `cl_<variable>_colour` and so on, which are read here (from `env`).  A
 #' group's value is then taken from `x`, else from the code list, else from
-#' `rest`.  With no such line in the program, `x` alone says.
-#' @return `x` with its names made the groups' values; with the code list's
-#'   attributes, one value for each group.
+#' `rest`.
+#' @return `x` with its names made the groups' values, one value for each group
+#'   of the data; `x` as it is where its values have no names.
 #' @examples
 #' tfl_group_keys(c(`Drug X` = "red"), c("A", "B"), "TRT01A",
 #'                codelist = c(A = "Drug X", B = "Control"))
@@ -506,9 +507,11 @@ tfl_group_keys <- function(x = NULL, groups, var = NULL, arg = "colours", codeli
   }
   lv <- .group_levels(groups)
   # each group's: the argument's, else the list's, else the style's (the
-  # argument's values with no names go by the order, and are all there is)
+  # argument's values with no names go by the order, and are all there is).
+  # ggplot2 draws no line and no point of a group its manual scale leaves out
   over <- function(x) {
-    if (is.null(listed) || (length(x) && is.null(names(x)))) return(x)
+    if (length(x) && (is.null(names(x)) || !all(nzchar(names(x))))) return(x)
+    if (is.null(listed) && (!length(x) || all(lv %in% names(x)))) return(x)
     # (with no `rest`, what a scale draws with no list: the style's palette --
     # by name where it names its colours, grey50 a group it does not name --,
     # a dot, a solid line)
