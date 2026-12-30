@@ -438,7 +438,10 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
 .none_left_out <- function(d, but = character()) {
   if (!is.data.frame(d)) return(d)
   for (cn in setdiff(names(d), but)) {
-    none <- vapply(d[[cn]], function(v) is.character(v) && length(v) == 1L && trimws(v) %in% "(none)", NA)
+    v <- d[[cn]]
+    # (a column of text as a whole, no cell of it alone: a study has thousands)
+    none <- if (is.character(v)) grepl("(none)", v, fixed = TRUE) & trimws(v) %in% "(none)" else
+      vapply(v, function(v) is.character(v) && length(v) == 1L && trimws(v) %in% "(none)", NA)
     if (any(none)) d[[cn]][none] <- NA
   }
   d
@@ -1701,7 +1704,7 @@ tfl_build_ard <- function(spec, dir = ".", output_id = NULL, save = TRUE,
   on.exit(setwd(owd), add = TRUE)
   # (the packages the program attaches found around it, whether or not the
   # session has attached them, as a report's own code has them: #1057)
-  e <- new.env(parent = .own_code_parent())
+  e <- new.env(parent = .own_code_parent(dir = dir))
   # (the series' own functions an analysis calls, as study_setup.R's
   # source() loop defines them for the program)
   .ard_series_fns_eval(spec, e)

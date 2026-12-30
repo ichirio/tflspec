@@ -427,8 +427,27 @@
   out
 }
 
-# One row of the table from one definition (a list as written in the schema
-# or a template's params:).
+# The table's columns that hold a list
+.arg_list_cols <- c("default", "choices", "values", "value_labels", "columns", "new_row", "fixed_rows",
+                    "passes_to", "sample", "instead_of", "only_with", "placeholders")
+
+# The table of rows made by .arg_row(): a column at a time (a data frame a
+# row, bound, took most of a template's time)
+.arg_rows_table <- function(rows, where) {
+  cols <- lapply(stats::setNames(nm = names(rows[[1L]])), function(k) {
+    v <- unname(lapply(rows, `[[`, k))
+    if (k %in% .arg_list_cols) return(I(v))
+    bad <- which(lengths(v) != 1L)
+    if (length(bad)) {
+      stop(sprintf("%s: argument `%s`: %s: is one value.", where, rows[[bad[1L]]]$name, k), call. = FALSE)
+    }
+    unlist(v)
+  })
+  structure(cols, row.names = .set_row_names(length(rows)), class = "data.frame")
+}
+
+# One row of the table, as a list, from one definition (a list as written in
+# the schema or a template's params:).
 .arg_row <- function(name, d, step, where) {
   if (!is.list(d)) d <- list(default = d)
   where_arg <- sprintf("%s: argument `%s`", where, name)
@@ -510,46 +529,60 @@
   help <- .arg_en_ja(d[["help"]], where_arg, "help")
   description <- as.character(d[["description"]] %||% help[["en"]])
   if (!length(description) || is.na(description)) description <- ""
-  row <- data.frame(name = name, stringsAsFactors = FALSE)
-  row$label_en <- label[["en"]]
-  row$label_ja <- label[["ja"]]
-  row$help_en <- if (is.na(help[["en"]]) && nzchar(description)) description else help[["en"]]
-  row$help_ja <- help[["ja"]]
-  row$step <- st
-  row$group <- group
-  row$input <- input
-  row$type <- type
-  row$required <- required
-  row$default <- I(list(default))
-  row$default_kind <- if (has_default) .arg_default_kind(default) else NA_character_
-  row$unset <- unset
-  row$choices <- I(list(.arg_choice_words(choices)))
-  row$values <- I(list(values))
-  row$value_labels <- I(list(vl$labels))
-  row$free <- as.logical(free)
-  row$ordered <- as.logical(ordered)
   # (a table whose definition writes no columns: gets them from its type)
   cols <- d[["columns"]] %||% (if (identical(input, "table")) .arg_type_columns(type))
-  row$columns <- I(list(.arg_columns(cols, d[["labels"]], where_arg)))
-  row$new_row <- I(list(.arg_new_row(d[["new_row"]], d[["columns"]], where_arg)))
-  row$fixed_rows <- I(list(NULL))
-  row$tier <- tier
-  row$passes_to <- I(list(.arg_passes_to(d, where_arg)))
-  row$member_of <- member_of
-  row$role <- role
-  row$sample <- I(list(.arg_report_value(d[["sample"]])))
-  row$min <- range[["min"]]
-  row$max <- range[["max"]]
-  row$instead_of <- I(list(instead_of))
-  row$only_with <- I(list(only_with))
-  row$placeholders <- I(list(placeholders))
-  row$description <- description
-  row$editor <- editor
-  # the `...` row only (from .arg_schema_dots()): how the dots' entries are
-  # written; NA on every other row
-  row$dots_style <- as.character(d[["dots_style"]] %||% NA_character_)
-  row$dots_key <- as.character(d[["dots_key"]] %||% NA_character_)
-  row$dots_map <- as.logical(d[["dots_map"]] %||% NA)
+  list(
+    name = name,
+    label_en = label[["en"]],
+    label_ja = label[["ja"]],
+    help_en = if (is.na(help[["en"]]) && nzchar(description)) description else help[["en"]],
+    help_ja = help[["ja"]],
+    step = st,
+    group = group,
+    input = input,
+    type = type,
+    required = required,
+    default = default,
+    default_kind = if (has_default) .arg_default_kind(default) else NA_character_,
+    unset = unset,
+    choices = .arg_choice_words(choices),
+    values = values,
+    value_labels = vl$labels,
+    free = as.logical(free),
+    ordered = as.logical(ordered),
+    columns = .arg_columns(cols, d[["labels"]], where_arg),
+    new_row = .arg_new_row(d[["new_row"]], d[["columns"]], where_arg),
+    fixed_rows = NULL,
+    tier = tier,
+    passes_to = .arg_passes_to(d, where_arg),
+    member_of = member_of,
+    role = role,
+    sample = .arg_report_value(d[["sample"]]),
+    min = range[["min"]],
+    max = range[["max"]],
+    instead_of = instead_of,
+    only_with = only_with,
+    placeholders = placeholders,
+    description = description,
+    editor = editor,
+    # the `...` row only (from .arg_schema_dots()): how the dots' entries are
+    # written; NA on every other row
+    dots_style = as.character(d[["dots_style"]] %||% NA_character_),
+    dots_key = as.character(d[["dots_key"]] %||% NA_character_),
+    dots_map = as.logical(d[["dots_map"]] %||% NA)
+  )
+}
+
+# ... kept by the definition: the templates of a series share most of their
+# arguments (`where` is only what a stop names, and a stop is not kept)
+.arg_row_memo <- new.env(hash = TRUE, parent = emptyenv())
+.arg_row_kept <- function(name, d, step, where) {
+  key <- rlang::hash(list(name, d, step))
+  hit <- .arg_row_memo[[key]]
+  if (!is.null(hit)) return(hit)
+  row <- .arg_row(name, d, step, where)
+  if (length(.arg_row_memo) > 5000L) rm(list = ls(.arg_row_memo, all.names = TRUE), envir = .arg_row_memo)
+  .arg_row_memo[[key]] <- row
   row
 }
 
@@ -585,11 +618,9 @@
 .arg_table <- function(defs, step, where, groups = NULL) {
   g <- .arg_groups(groups, where)
   if (!length(defs)) {
-    out <- .arg_row("x", list(), step, where)[0L, , drop = FALSE]
+    out <- .arg_rows_table(list(.arg_row("x", list(), step, where)), where)[0L, , drop = FALSE]
   } else {
-    rows <- Map(function(n, d) .arg_row(n, d, step, where), names(defs), defs)
-    out <- do.call(rbind, rows)
-    rownames(out) <- NULL
+    out <- .arg_rows_table(Map(function(n, d) .arg_row_kept(n, d, step, where), names(defs), defs), where)
   }
   for (i in seq_len(nrow(out))) {
     .arg_check_choice_deps(out$choices[[i]], out$name, sprintf("%s: argument `%s`", where, out$name[i]))
@@ -698,7 +729,7 @@
 }
 
 .analysis_item_arg_defs <- function() {
-  methods <- tryCatch(as.character(tfl_ard_methods()$method), error = function(e) NULL)
+  methods <- as.character(tfl_ard_methods()$method)
   .arg_with_texts(list(
     id = list(type = "string", input = "text", required = TRUE, tier = "required",
               description = "The item's id: the ARD's analysis_id (a variable's own id: analysis_ids)."),
@@ -720,20 +751,20 @@
                                                         required = FALSE)),
                       tier = "other",
                       description = "One row a run of the item: a split of the data or one analysis."),
-    where = list(type = "r", input = "condition", choices = "vars(from_args(data))",
+    where = list(type = "r", input = "condition", choices = "vars(from_args(data))", tier = "key",
                  description = "The records the item uses (a condition row's where: \"{where}\")."),
     derive = list(type = "map<column,r>", input = "table", choices = "vars(from_args(data))", tier = "other",
                   description = "Columns made for the item: name = R."),
     levels = list(type = "map<column,list<level>>", input = "table", choices = "vars(from_args(data))",
                   tier = "other", description = "The values of a column, in order (set_levels)."),
     by = list(type = "list<column>", input = "pick", choices = "vars(from_args(data))", ordered = TRUE,
-              description = "The grouping columns."),
+              tier = "key", description = "The grouping columns."),
     variables = list(type = "list<column>", input = "pick", choices = "vars(from_args(data))", ordered = TRUE,
-                     description = "The analysis variables."),
+                     tier = "key", description = "The analysis variables."),
     statistics = list(type = "list<string>", input = "pick", choices = "stats", ordered = TRUE,
-                      description = "The statistics kept."),
+                      tier = "key", description = "The statistics kept."),
     denominator = list(type = "string", input = "pick", choices = "objects(data)", free = FALSE,
-                       description = "The data: row of the % denominator."),
+                       tier = "key", description = "The data: row of the % denominator."),
     overall = list(type = "logical", input = "pick", description = "A total over the by groups."),
     formats = list(type = "map<string,number|string>", input = "table", choices = "stats", free = TRUE,
                    description = "Digits by statistic; VAR:stat for one variable."),
@@ -757,40 +788,42 @@
 # ---- a template's params: ---------------------------------------------------
 
 # The rows a template writes with fixed values in the same list as a table
-# param's "{name}" (forest_hr's conditions: the ALL row): a data frame, its
-# attribute "position" each row's place, "before" or "after" "{name}"; NULL
-# when there are none.
-.arg_fixed_rows <- function(body, name) {
-  spot <- paste0("{", name, "}")
-  found <- NULL
-  walk <- function(x) {
-    if (!is.null(found) || !is.list(x)) return(invisible())
+# param's "{name}" (forest_hr's conditions: the ALL row): for each of `args`
+# a data frame, its attribute "position" each row's place, "before" or "after"
+# "{name}"; NULL when there are none.  The body is walked once for all.
+.arg_fixed_rows <- function(body, args) {
+  spots <- paste0("{", args, "}")
+  found <- vector("list", length(args))
+  # (`open`: the names looked for here -- not under a list that has the name)
+  walk <- function(x, open) {
+    open <- open[vapply(found[open], is.null, NA)]
+    if (!length(open) || !is.list(x)) return(invisible())
     if (is.null(names(x))) {
-      at <- which(vapply(x, function(e) identical(e, spot), TRUE))
-      if (length(at)) {
-        is_map <- vapply(x, function(e) is.list(e) && !is.null(names(e)), TRUE)
-        idx <- setdiff(which(is_map), at[1L])
-        if (length(idx)) {
-          found <<- list(rows = x[idx], pos = ifelse(idx < at[1L], "before", "after"))
-        }
-        return(invisible())
+      text <- vapply(x, function(e) if (is.character(e) && length(e) == 1L && is.null(attributes(e))) e else NA_character_, "")
+      at <- match(spots[open], text)
+      is_map <- if (!all(is.na(at))) which(vapply(x, function(e) is.list(e) && !is.null(names(e)), NA))
+      for (k in which(!is.na(at))) if (length(is_map)) {
+        found[[open[k]]] <<- list(rows = x[is_map], pos = ifelse(is_map < at[k], "before", "after"))
       }
+      open <- open[is.na(at)]
     }
-    for (e in x) walk(e)
+    for (e in x) if (is.list(e)) walk(e, open)
   }
-  walk(body)
-  if (is.null(found)) return(NULL)
+  walk(body, seq_along(args))
   cell <- function(v) {
     if (is.null(v)) return(NA_character_)
     if (inherits(v, "tfl_r")) return(as.character(unclass(v)))
     if (inherits(v, "tfl_tagged")) return(as.character(unlist(v$value))[1L])
     paste(as.character(unlist(v)), collapse = ", ")
   }
-  cols <- unique(unlist(lapply(found$rows, names)))
-  df <- as.data.frame(stats::setNames(lapply(cols, function(cn)
-    vapply(found$rows, function(r) cell(r[[cn]]), "")), cols), stringsAsFactors = FALSE)
-  attr(df, "position") <- found$pos
-  df
+  lapply(found, function(f) {
+    if (is.null(f)) return(NULL)
+    cols <- unique(unlist(lapply(f$rows, names)))
+    df <- as.data.frame(stats::setNames(lapply(cols, function(cn)
+      vapply(f$rows, function(r) cell(r[[cn]]), "")), cols), stringsAsFactors = FALSE)
+    attr(df, "position") <- f$pos
+    df
+  })
 }
 
 # What to say when a study's copy has no file for "<series>/<template>": a
@@ -1147,7 +1180,7 @@ tfl_arg_defs <- function(fn = NULL, template = NULL, study_dir = NULL) {
   out <- .arg_table(defs, "analysis", sprintf("template %s", template), groups)
   y$params <- NULL
   y[["groups"]] <- NULL
-  for (i in seq_len(nrow(out))) out$fixed_rows[i] <- list(.arg_fixed_rows(y, out$name[i]))
+  out$fixed_rows <- I(.arg_fixed_rows(y, out$name))
   out
 }
 .arg_defs_memo <- new.env(hash = TRUE, parent = emptyenv())

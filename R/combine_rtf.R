@@ -417,34 +417,38 @@ tfl_combine_rtf <- function(spec, rtf_dir, set = NULL, output_file = NULL, overw
 # folding its content (tflspec#1368): its template's chain resolved in the
 # study's copy of the series (once in a pass of R/call_once.R: a listing
 # opens one, each template's chain read once), its own page over the
-# chain's, its label, its data rows and its tokens resolved as the fold
-# resolves them.  Only for a report whose page and tokens cannot depend on
-# its content or its template's arguments: a series template's report that
-# gives the template no argument, the chain with no data rows, no analysis
-# and no `{argument}` in its page or label.  NULL for any other (the caller
-# resolves it).
+# chain's, its label and its tokens resolved as the fold resolves them, its
+# analysis set read from the report as written (.report_set(): its template's
+# argument).  Only for a report whose titles cannot depend on more of its
+# content or arguments than that: a series template's, no `{argument}` in the
+# label, header or titles, its set told by .report_light_set() when they print
+# it, no page value (.report_light_paged()).  NULL for any other (the caller
+# resolves it).  Its other parts -- the footnotes, a figure's size -- may still
+# say an `{argument}`: a reader of titles alone takes it.
 .report_light <- function(o, study) {
   if (!inherits(o, "tfl_output") || isTRUE(attr(o, "resolved"))) return(NULL)
   ts <- .tpl_spec_of(o)
-  if (is.null(ts) || !.tpl_is_file_name(ts$name) || length(ts$args)) return(NULL)
+  if (is.null(ts) || !.tpl_is_file_name(ts$name) || .light_says_args(o)) return(NULL)
   name <- .tpl_name_in(ts$name, "tfl_resolve_output()")
   ch <- .once("titles_chain", list(name, study, .call_once_options()),
               function() .report_light_chain(name, study))
   if (isFALSE(ch)) return(NULL)
-  r <- .series_resolve(list(page = o$page, label = o$label, tokens = o$tokens), ch$series,
-                       ch$study, name, origin = "report")
-  lo <- structure(list(id = o$id, kind = o$kind, label = r$label,
+  r <- .series_resolve(list(page = o$page, label = o$label, tokens = o$tokens, args = ts$args),
+                       ch$series, ch$study, name, origin = "report")
+  lo <- structure(list(id = o$id, kind = o$kind, label = r$label, template = o$template,
                        data = o$data, ard = o$ard, content = o$content, tokens = r$tokens,
                        page = .report_fold_page(.page_over(ch$tpl$page %||% list(), r$page))),
                   class = class(o))
+  if ("OUTPUT_POPULATION" %in% .page_output_tokens_used(lo$page) &&
+      !.report_light_set(o, ts, ch$tpl, study)) return(NULL)
   lo <- .tokens_resolve(lo, study)
+  if (.report_light_paged(lo, r$args, ch$tpl, study)) return(NULL)
   attr(lo, "resolved") <- TRUE
   lo
 }
 
 # A series template's chain as .report_light() reads it: list(tpl, series,
-# study), or FALSE when its page or label can depend on the report (it has
-# data rows, analysis rows or an `{argument}` in its page or label) or it
+# study), or FALSE when its label, header or titles say an `{argument}` or it
 # cannot be read
 .report_light_chain <- function(name, study) {
   tryCatch({
@@ -452,9 +456,48 @@ tfl_combine_rtf <- function(spec, rtf_dir, set = NULL, output_file = NULL, overw
     def <- .tpl_def(name, attr(st, "study_dir"))
     sr <- .tr_series(name, attr(def, "file"), attr(st, "study_dir"), "tfl_resolve_output()")
     tpl <- .series_resolve(def, sr, st, name)
-    txt <- as.character(unlist(c(tpl$page, tpl$label)))
-    if (length(tpl$data) || length(tpl$analysis) ||
-        any(grepl("\\{[a-z_][A-Za-z0-9_.]*\\}", txt))) FALSE else
-      list(tpl = tpl, series = sr, study = st)
+    if (.light_says_args(tpl)) FALSE else list(tpl = tpl, series = sr, study = st)
   }, error = function(e) FALSE)
+}
+
+# Does the label, header or titles of `x` (a report or a template's chain) say
+# an `{argument}`?  A page that is one value, not a map, may be anything
+.light_says_args <- function(x) {
+  pg <- x$page
+  txt <- as.character(unlist(list(x$label, if (is.list(pg)) pg[c("header", "titles")] else pg)))
+  any(grepl("\\{[a-z_][A-Za-z0-9_.]*\\}", txt))
+}
+
+# Can .report_set() tell the set of the report `o` as written (`ts`, its
+# template and arguments) as its data rows tell it once folded?  A template of
+# no rows: the report's own rows are all there are.  Else each of the
+# template's rows that carries a set takes it from its set argument, whatever
+# a `when:` says, and neither a row of the report's nor an unset argument
+# changes them.  (The set written twice stops, as the fold does.)
+.report_light_set <- function(o, ts, tpl, study) {
+  rows <- tpl$data
+  if (!length(rows)) return(TRUE)
+  sp <- .tpl_set_param(ts$name, study$dir)
+  if (is.na(sp) || !is.null(names(rows)) || length(.data_rows(o)) ||
+      inherits(ts$args[[sp]], "tfl_unset")) return(FALSE)
+  .tpl_set_fill(ts$args, sp, o, o$id)
+  carry <- Filter(.set_row_carries, rows)
+  length(carry) > 0L && all(vapply(carry, function(a) {
+    is.null(a[["when"]]) && identical(.na_scalar(unlist(a[["population"]])), paste0("{", sp, "}"))
+  }, NA))
+}
+
+# May a token the titles print be a column the report pages on
+# (.report_page_value_cols()), which takes no value of the series' default?
+# The columns are known only once the content is folded: any text of the
+# report's arguments and content or of the template's params and content
+# that is the token's name says it may
+.report_light_paged <- function(lo, args, tpl, study) {
+  took <- setdiff(names(.page_args(study$series_tokens)),
+                  c(names(.study_tokens(study)), attr(lo, "tokens_own")))
+  took <- intersect(took, .page_tokens_printed(lo$page))
+  said <- unlist(list(args, lo$content, tpl$params, tpl$derive, tpl$content), use.names = FALSE)
+  length(took) > 0L && any(vapply(took, function(k) {
+    any(grepl(paste0("\\b", k, "\\b"), as.character(said)))
+  }, NA))
 }
