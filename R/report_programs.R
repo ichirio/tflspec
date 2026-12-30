@@ -975,7 +975,10 @@
         if (!is.null(y)) {
           # (a template's items, not its tfl_tpl() call: the program runs
           # without tflspec, 6-2-7)
-          tfl_content_code(.rp_code_content(y), pipe = "|>", template = "items")
+          # (the report's own data code stands in the data part)
+          ro <- .rp_code_content(y)
+          if (.rp_is_code_step(r, "data")) ro$data$code <- NULL
+          tfl_content_code(ro, pipe = "|>", template = "items")
         } else {
           tryCatch(tfl_table_code(sp, id, pipe = "|>", ard_spec = .rp_value(ctx$shared$ard_spec)),
                    error = function(e) tfl_table_code(sp, id, pipe = "|>"))
