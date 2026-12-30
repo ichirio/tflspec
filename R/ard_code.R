@@ -2203,11 +2203,6 @@
     node0 <- .analysis_node(
       r0, keys, subj, has, den, data = data, population = pop_name,
       fmt_fun = fmt_fun, codelists = .adam_listed(lv, x$adam_meta, .analysis_ds(x, r)))
-    if (!identical(form, "subjects")) {
-      node0 <- .den_by_shown(node0, r$by)
-      node <- .cl("dplyr::bind_rows", list(.piped(node, data),
-                                           .piped(node0, data, pre = .by_shown_step(r$by))))
-    }
   }
   keep <- if (!kind %in% c("continuous", "categorical", "missing") &&
               !identical(form, "subjects"))

@@ -321,7 +321,6 @@ tfl_ard_model_args <- function(method, package = "base") {
   out
 }
 
-# the catalog's rows of one model function, or NULL
 # The model function a cardx row with `method.args` fits, as `pkg::fun`:
 # survival::survfit for ard_survival_survfit(), else the one `method` /
 # `package` name (`given`: the row's `args` as a named list; `fm`: the
