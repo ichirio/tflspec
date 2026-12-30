@@ -51,6 +51,49 @@ set_levels <- function(data, ...) {
   data
 }
 
+# The study's code lists on a data, where the report itself did not define
+# the variable: each listed text column a factor whose levels are the CODES,
+# the listed ones first in the list's order.  A value the data have and the
+# list lacks does not stop the program: it comes after the listed ones, in
+# the column's own factor order when it is a factor (order_levels() has put
+# an arm in its numeric pair's order), else alphabetically.  A blank is a
+# missing value.  A numeric column is left alone, and so is a column that
+# has none of the list's codes (a list of another dataset's variable of the
+# same name).  set_levels() is the stricter step, for the lists a report names.
+#   set_study_levels(adsl, TRT01A = cl_trt01a)
+set_study_levels <- function(data, ...) {
+  lists <- list(...)
+  for (v in intersect(names(lists), names(data))) {
+    if (is.numeric(data[[v]])) next
+    values <- codelist_codes(lists[[v]])
+    x <- as.character(data[[v]])
+    x[!is.na(x) & !nzchar(trimws(x))] <- NA
+    have <- unique(x[!is.na(x)])
+    if (!length(intersect(have, values))) next
+    extra <- setdiff(have, values)
+    if (length(extra)) {
+      extra <- if (is.factor(data[[v]])) {
+        c(intersect(levels(data[[v]]), extra), sort(setdiff(extra, levels(data[[v]]))))
+      } else sort(extra, method = "radix")
+    }
+    data[[v]] <- structure(factor(x, levels = c(values, extra)), codelist = TRUE)
+  }
+  data
+}
+
+# After a data row's last step, for the study's list of an item or a visit
+# (set_study_levels()): a listed value no record has is no level, so no row
+# and no page (a by-visit table: a parameter the report's data do not have).
+#   rec |> drop_study_levels("PARAMCD", "AVISIT")
+drop_study_levels <- function(data, ...) {
+  for (v in intersect(c(...), names(data))) {
+    x <- data[[v]]
+    if (!isTRUE(attr(x, "codelist"))) next
+    data[[v]] <- structure(factor(x, levels = levels(x)[levels(x) %in% x]), codelist = TRUE)
+  }
+  data
+}
+
 # The study's code lists read by their exact name: `study$codelists$X` for a
 # list the study has not got stops, naming X, the lists there are and where to
 # write one, where a plain list gives NULL -- or, for RACE, the list RACEGR1
@@ -2093,6 +2136,28 @@ ard_or_none <- function(data, fn, by = NULL, variables = NULL, ...) {
   # (cards' NaN of a mean of nothing: missing)
   nan <- vapply(ard$stat, function(s) length(s) == 1L && is.double(s) && is.nan(s), NA)
   ard$stat[nan] <- list(NA_real_)
+  ard
+}
+
+# An ARD in which a group the data has no record of is not an error: cardx's
+# interval of a rate stops on 0 of 0 (binom.test), and cards keeps that as an
+# error in the rows of that group.  Those rows get no value (NA, the table
+# prints a missing one) and no error; a group with records keeps its errors.
+#   .ard_rate |> empty_arms_na(resp_sub, "TRT01P")
+empty_arms_na <- function(ard, data, by) {
+  if (!"error" %in% names(ard)) return(ard)
+  bad <- which(vapply(ard$error, length, 1L) > 0L)
+  for (k in seq_along(by)) {
+    g <- paste0("group", k)
+    if (!g %in% names(ard) || !by[k] %in% names(data)) next
+    have <- unique(as.character(data[[by[k]]]))
+    lv <- paste0(g, "_level")
+    hit <- bad[ard[[g]][bad] %in% by[k] &
+               !vapply(ard[[lv]][bad], function(x) as.character(x)[1L] %in% have, NA)]
+    if (!length(hit)) next
+    ard$stat[hit] <- list(NA_real_)
+    ard$error[hit] <- list(NULL)
+  }
   ard
 }
 

@@ -87,7 +87,7 @@ tfl_write_spec_xlsx <- function(dir, path) {
         note(id, paste0("data.", k), "not rows (code, steps, objects)")
       }
     }
-    for (v in names(o$codelists)) {
+    for (v in names(.written_codelists(o$codelists))) {
       l <- o$codelists[[v]]
       # (a reference to the study's list: its rows, the study's codes and
       # labels, each with the reference in its `list` cell, which an import

@@ -160,7 +160,10 @@
   # analysis's formats reads, R/format_sets.R)
   ard$format_sets <- .study_format_sets(study)
   spec <- .tfl_ard_spec(ard, blank_notes = FALSE)
-  codelists <- .report_codelists(study, outs, b$table$codelists, output_id)
+  # (a list that no step of its report uses: a warning, once)
+  .cl_unused_warn(if (is.null(output_id)) outs else Filter(function(o) isTRUE(o$id %in% output_id), outs), study)
+  codelists <- .report_codelists(study, outs, b$table$codelists, output_id, spec = spec,
+                                 not_expanded = names(attr(b, "not_expanded")))
   # (a nested variable's missing row: the parent's level as the table prints it,
   # as the code the data hold)
   if ("missing_under" %in% names(spec$analyses)) {
@@ -357,12 +360,12 @@
 #' `tfl_report_codelists()` gives the code lists the ARD program of each
 #' report is written with: the report's own (`codelists:` in its file, a
 #' template's own lists among them), as the sheets' `codelists` rows hold
-#' them, the reports in the TOC's order.  No layer gives a report a list:
-#' the study's code lists (`spec/defaults.yml` `codelists:`) are
-#' `study$codelists`, which a report or a template names where it uses one
-#' (`study$codelists$SEX`), and the levels of the ADaM columns come from the
-#' study's ADaM metadata (`adam_meta:`, `study$adam`); a pattern holds no
-#' list.
+#' them, the reports in the TOC's order.  No layer gives a report a list.
+#' A report that reads a variable the study's own lists (`spec/defaults.yml`
+#' `codelists:`) name, and does not define it itself, takes that list by the
+#' variable's name in its programs; those are not rows the report wrote, and
+#' are not in this result.  The levels of the other ADaM columns come from the
+#' study's ADaM metadata (`adam_meta:`, `study$adam`).
 #'
 #' The ARD holds each row's `value` (the code); its `label` is applied by the
 #' report's table plan (`plan_labels`), and by a figure's legend.
@@ -410,11 +413,15 @@ tfl_report_codelists <- function(study, outputs = NULL, rows = NULL) {
     outputs <- tfl_read_outputs(study$dir, skip_bad = TRUE)
   }
   if (is.null(rows)) rows <- tfl_sheets_from_spec(study, outputs, templates = "expand")$table$codelists
-  .report_codelists(study, outputs, rows)
+  # (`open` and `drop_empty` are marks of the ARD program's own rows, .report_codelists(): not a result)
+  .cl_unused_warn(outputs, study)
+  out <- .report_codelists(study, outputs, rows)
+  out[setdiff(names(out), c("open", "drop_empty"))]
 }
 
 # (`rows`: the reports' own code list rows; `output_id`: only these reports')
-.report_codelists <- function(study, outputs, rows, output_id = NULL) {
+.report_codelists <- function(study, outputs, rows, output_id = NULL, spec = NULL, not_expanded = NULL,
+                              header_cols = NULL) {
   own <- rows
   if (is.data.frame(own) && nrow(own) && "output_id" %in% names(own)) own <- own[!is.na(own$output_id), , drop = FALSE]
   if (is.null(own)) own <- data.frame(output_id = character())
@@ -431,8 +438,6 @@ tfl_report_codelists <- function(study, outputs = NULL, rows = NULL) {
     outputs <- outputs[ids %in% output_id]
     ids <- ids[ids %in% output_id]
   }
-  # (a list that no step of its report uses: a warning, once)
-  .cl_unused_warn(outputs, study)
   # (a report's reference with no rows here: the study must have it all the
   # same; rows with no `list` cell are a list written in place -- a
   # template's report SPEC that adds codes to a reference -- and are the list)
@@ -444,14 +449,71 @@ tfl_report_codelists <- function(study, outputs = NULL, rows = NULL) {
       }
     }
   }
-  # (each report's own rows; no layer gives a list)
+  # (each report's own rows; no layer gives a list.  `open`, `drop_empty`: the
+  # marks of a study list's rows, a column of every result so results bind)
+  own$open <- rep(NA, nrow(own))
+  own$drop_empty <- rep(NA, nrow(own))
   made <- lapply(seq_along(outputs), function(i) own[own$output_id == ids[i], , drop = FALSE])
+  # (the study's own lists by a variable's name, rows flagged `open`, SR1546:
+  # where the ARD definition is given, the ARD program's own rows.  A report
+  # whose template cannot be filled in has no analyses to read)
+  if (!is.null(spec)) {
+    made <- lapply(seq_along(made), function(i) {
+      if (ids[i] %in% not_expanded) return(made[[i]])
+      add <- .report_open_rows(study, spec, outputs[[i]], made[[i]], header_cols[[ids[i]]])
+      if (is.null(add)) made[[i]] else .rbind_fill(made[[i]], add)
+    })
+  }
   # (a report of the rows that is not among the outputs: kept, last)
   rest <- own[!own$output_id %in% ids_all & (is.null(output_id) | own$output_id %in% output_id), , drop = FALSE]
-  out <- do.call(rbind, c(list(own[0L, , drop = FALSE]), made, list(rest)))
+  out <- Reduce(.rbind_fill, c(made, list(rest)), own[0L, , drop = FALSE])
   rownames(out) <- NULL
   # (a reference's rows are the study's list's, whatever the rows given
   # say; a list or code the study has not got stops, naming it: the sheets
   # keep its cell with no code, the programs written from these rows stop)
   .cl_rows_from_study(out, study$codelists %||% list(), "tfl_report_codelists()")
+}
+
+# Two sets of rows in one, a column the other has not got NA
+.rbind_fill <- function(a, b) {
+  for (cn in setdiff(names(b), names(a))) a[[cn]] <- rep(b[[cn]][NA_integer_], nrow(a))
+  for (cn in setdiff(names(a), names(b))) b[[cn]] <- rep(a[[cn]][NA_integer_], nrow(b))
+  rbind(a, b[names(a)])
+}
+
+# The study's lists a report takes by a variable's name (.open_codelists()),
+# as code list rows; NULL for none.  `made`: the rows of its own lists.
+# `header_cols`: the columns of the report's column header, when the caller
+# has filled its template in already (an app): a table's analyses, data rows
+# and lists are then read from the ARD definition `spec` and the report is not
+# resolved again.  Without them, and for a listing or a figure (their content
+# names variables too), the report is resolved
+.report_open_rows <- function(study, spec, o, made, header_cols = NULL) {
+  if (!length(.study_own_codelists(study$codelists %||% list()))) return(NULL)
+  resolved <- isTRUE(attr(o, "resolved"))
+  if (!resolved && is.null(.tpl_spec_of(o))) return(NULL)
+  a <- spec$analyses[spec$analyses$output_id %in% o$id, , drop = FALSE]
+  if (!resolved && !is.null(header_cols) && NROW(a) && identical(o$kind, "table")) {
+    ad <- .adata_of(.adata_sheet(spec), o$id)
+    items <- lapply(seq_len(nrow(a)), function(i) lapply(as.list(a[i, , drop = FALSE]), function(x) {
+      if (is.list(x)) x[[1L]] else x[!is.na(x)]
+    }))
+    cl <- .open_codelists(study, vars = .ard_read_vars(a), own = c(made$variable, names(o$codelists)),
+                          levels_vars = if (nrow(ad)) .levels_vars(ad$levels), from = ad$from, items = items,
+                          cols = header_cols)
+  } else {
+    # (one report's definition that is not valid is its own fault, and said
+    # in the class a caller of several reports catches)
+    if (!resolved) o <- tryCatch(tfl_resolve_output(o, study), error = function(e) {
+      class(e) <- unique(c("tflspec_spec_error", class(e)))
+      stop(e)
+    })
+    cl <- o$codelists
+    cl <- cl[vapply(cl, function(l) isTRUE(attr(l, "open")), NA)]
+  }
+  cl <- cl[setdiff(names(cl), made$variable)]
+  if (!length(cl)) return(NULL)
+  rows <- .codelists_rows(cl, o$id)
+  rows$order <- as.character(rows$order)
+  rows
 }
