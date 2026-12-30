@@ -271,10 +271,6 @@ tfl_fn_defs <- function(step = NULL) {
 
 # An object's name: R's, not a reserved word (`make.names(x) == x`)
 .object_name_re <- "^[.A-Za-z][A-Za-z0-9._]*$"
-.object_name_ok <- function(x) {
-  x <- as.character(x)
-  !is.na(x) & grepl(.object_name_re, x) & make.names(x) == x
-}
 
 #' The definitions of the objects a step holds
 #'

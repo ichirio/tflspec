@@ -518,6 +518,3 @@ tfl_template_to_spec <- function(output, study) {
   }
   out
 }
-
-# A template's parameters a report gives: those marked hidden left out
-.tpl_shown <- function(params) Filter(function(p) !isTRUE(p$hidden), params)

@@ -574,8 +574,6 @@ tfl_fig_parts <- function() .fig_cached("parts", .fig_parts_build)
   reads <- character()
   adata <- character()
   libs <- character()
-  # what each code step makes and does not keep (.fig_kept_check())
-  lost <- list()
   cur <- "df"
   lv_todo <- length(levels) > 0L
   flush <- function() {
@@ -746,11 +744,7 @@ tfl_fig_parts <- function() .fig_cached("parts", .fig_parts_build)
         # name one expression assigns; what else it makes stays in it
         txt <- paste(as.character(s$code), collapse = "\n")
         keep <- if (!is.na(o)) o else .code_one_target(txt)
-        made <- setdiff(.code_assigns(txt), keep)
         out <- c(out, if (!is.null(s$label)) .as_comment(s$label), .code_piece(txt, keep, "name"), "")
-        if (length(made) && !anyNA(made)) {
-          lost[[length(lost) + 1L]] <- list(names = made, at = length(out), part = sprintf("data[%d] code", i))
-        }
         if (!is.na(o)) cur <- o
       },
       # an analysis of the ARD: its row of the ARD definition, not a line here
@@ -759,25 +753,7 @@ tfl_fig_parts <- function() .fig_cached("parts", .fig_parts_build)
   }
   put_levels()
   flush()
-  list(code = out, reads = unique(reads), libs = unique(libs), data = unique(adata), lost = lost)
-}
-
-# A code step keeps one object (its `out`); what else it makes stays in its
-# scope.  A line after it -- its data steps, `later` (the plot) -- that
-# reads one of those stops the program's writing, saying which `out` to give.
-.fig_kept_check <- function(d, later = character()) {
-  code <- c(d$code, later)
-  for (l in d$lost) {
-    after <- code[seq_along(code) > l$at]
-    read <- intersect(l$names, .code_reads(paste(after, collapse = "\n")))
-    if (length(read)) {
-      .ard_stop(sprintf(paste0("%s: its code makes `%s`, which a later line reads; a code step ",
-                               "runs in a scope of its own and keeps only its `out`: say ",
-                               "`out: %s` (another object: a code step of its own)."),
-                        l$part, read[1L], read[1L]))
-    }
-  }
-  invisible(TRUE)
+  list(code = out, reads = unique(reads), libs = unique(libs), data = unique(adata))
 }
 
 # A filter step that warns with `warn` ({n}: the rows left out) when it
@@ -939,17 +915,6 @@ tfl_fig_parts <- function() .fig_cached("parts", .fig_parts_build)
 .fig_session_subjects <- function(output, study, fn) {
   if (!is.null(output$figure) || !length(.fig_output_reads(output))) return(NULL)
   .fig_output_subjects(output, study, fn)
-}
-
-# The subjects made in a session's environment `env`: their code (the data
-# part's, its own reads of the study's files) run in the study folder,
-# with the study's helpers (set_levels(), order_levels())
-.fig_subjects_eval <- function(sj, env, study, output_id) {
-  eval(parse(text = tfl_helpers_code()), env)
-  wd <- setwd(study$dir)
-  on.exit(setwd(wd), add = TRUE)
-  .eval_study_code(sj$code, env, study, ".", output_id = output_id)
-  invisible(env)
 }
 
 # A figure's code with its subjects part first (`sj`: .fig_output_subjects()'s,
@@ -1340,29 +1305,6 @@ tfl_fig_parts <- function() .fig_cached("parts", .fig_parts_build)
 .code_lines <- function(code) {
   code <- unlist(strsplit(paste(code, collapse = "\n"), "\n", fixed = TRUE))
   code[!(code == "" & c(FALSE, utils::head(code, -1L) == ""))]
-}
-
-#' The name of a figure's data in its program
-#'
-#' A figure's data steps make one data frame that its items draw from.  In
-#' the program it is named `<dataset>_sub` (`adtte_sub`, `adsl_sub`), as
-#' the ARD programs name the analysis data made in the data step.  Code of
-#' its own (a `code` step, a `layer_code` item) says `df` and is written
-#' with the name too.  Steps that read no dataset (or an analysis data by
-#' its name) keep `df`, and so do steps whose code has the name already.
-#'
-#' @param design A list whose `data` is the figure's data steps.
-#' @return The name, or `NULL` when the program calls it `df`.
-#' @keywords internal
-#' @noRd
-tfl_fig_data_name <- function(design) {
-  st <- design$data %||% list()
-  hit <- Filter(function(x) identical(x$step, "read"), st)
-  # a read by the name of an analysis data (`data`) has no dataset: `df` stays
-  if (length(hit) && !is.null(hit[[1L]][["data"]])) return(NULL)
-  ds <- if (length(hit)) .fv(hit[[1L]], "dataset", "read")
-  if (is.null(ds)) return(NULL)
-  make.names(gsub("[^a-z0-9]+", "_", tolower(paste(ds, "sub", sep = "_"))))
 }
 
 # The plot part's names: a palette no term uses goes (with its comment);

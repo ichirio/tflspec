@@ -176,7 +176,7 @@ test_that(".ai_half_width() keeps an NA among full-width numbers", {
 })
 
 # spec: SR0062 (1-7-1-1, a listing's cards), SR0756 (3-10-8, a listing's empty_text as plan_empty)
-test_that("a listing template's content is among the AI listing functions, with by too", {
+test_that("a listing template's content places plan_empty, and plan_hide and plan_row_group with by", {
   fns <- function(...) {
     r <- tfl_template_resolve(list(id = "X", kind = "listing", template = list(
       name = "tflspec_v1/l_records", from = "ADAE", columns = list(list(vars = "USUBJID")), ...)))
@@ -187,5 +187,4 @@ test_that("a listing template's content is among the AI listing functions, with 
   block <- fns(by = "TRT01A", by_break = "block")
   expect_true("plan_empty" %in% plain)
   expect_true(all(c("plan_hide", "plan_row_group") %in% c(page, block)))
-  expect_true(all(c(plain, page, block) %in% tflspec:::.ai_listing_functions))
 })

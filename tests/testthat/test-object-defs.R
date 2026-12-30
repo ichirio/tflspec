@@ -13,18 +13,16 @@ test_that("tfl_object_defs() has the objects of the three steps", {
   expect_identical(d$default_name[d$step == "analysis" & d$final], "ard")
 })
 
-test_that("a name matches the pattern and is no reserved word", {
+test_that("the name pattern, and each default's name", {
   p <- unique(tfl_object_defs()$pattern)
   expect_length(p, 1L)
   ok <- c("adsl_sub", ".ard_zz1", "ard", "plan", "content", "plot_1", "obj_2", "Zz.data")
   bad <- c("1st", "_x", "zz-sub", "zz sub", "")
   expect_true(all(grepl(p, ok)))
   expect_false(any(grepl(p, bad)))
-  expect_true(all(tflspec:::.object_name_ok(ok)))
-  expect_false(any(tflspec:::.object_name_ok(c(bad, "if", "TRUE", "NULL", "function", ".2x", NA))))
   # each default with its fields filled in is a good name
   filled <- c("adsl_sub", ".ard_zz", "ard", "plan", "content", "data_1", "obj_1", "plot_1")
-  expect_true(all(tflspec:::.object_name_ok(filled)))
+  expect_true(all(grepl(p, filled) & make.names(filled) == filled))
 })
 
 test_that("the step filter keeps one step; another step stops", {
