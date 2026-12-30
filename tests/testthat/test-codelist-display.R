@@ -151,6 +151,28 @@ test_that("SR0366 SR1560 the study's list colours one group of three; the other 
   expect_identical(cld_scale(now$plot, "colour"), c("#7F7F7F", cld_pal[2L]))
 })
 
+test_that("SR1560 a figure whose content the report writes has the study's list's keys by the variable's name too", {
+  cld_skip()
+  s <- cld_study()
+  withr::local_dir(s$dir)
+  writeLines(c(s$defaults, cld_cl(b = ", colour: \"#7F7F7F\", shape: 17")), file.path("spec", "defaults.yml"))
+  f <- file.path("spec", "outputs", "F-own.yml")
+  code <- function(list = NULL) {
+    writeLines(c("id: F-own", "kind: figure", "label: F",
+                 "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_figure]}", list,
+                 "data:", "  - {id: adsl_saf, from: ADSL, where: {SAFFL: Y}}",
+                 "content:", "  - ggplot: {data: !r adsl_saf}", "  - geom_bar: {mapping: {x: TRT01A}}"), f)
+    on.exit(unlink(f))
+    st <- tfl_read_study_spec(s$dir)
+    paste(cld_quiet(tfl_content_code(cld_quiet(tfl_resolve_output(tfl_read_output(f), st)), study = st)), collapse = "\n")
+  }
+  got <- code()
+  expect_match(got, "cl_trt01a_colour <- c(B = \"#7F7F7F\")", fixed = TRUE)
+  expect_match(got, "cl_trt01a_shape <- c(B = 17)", fixed = TRUE)
+  # (as with the list named by hand)
+  expect_identical(got, code("codelists: {TRT01A: {list: TRT01A}}"))
+})
+
 test_that("SR1560 the figure's argument goes before the list, the report's list before the study's", {
   cld_skip()
   for (t in c("f_km", "f_km_fn", "sample_km_hybrid", "f_box", "f_trend", "f_scatter_ref", "f_rate_plot")) {
@@ -345,10 +367,12 @@ cld_drawn <- function(p) {
   })
 }
 
-test_that("SR1560 the groups with no key are drawn as with no list, whatever the order of the data", {
+test_that("SR1560 the groups with no key are drawn as with the list without keys, whatever the order of the data", {
   cld_skip()
   key <- c("codelists:", "  GRP:", paste0("    - {value: ASI, colour: \"#123456\", fill: \"#654321\", ",
                                          "shape: star, linetype: \"1313\"}"))
+  # (the study's list taken by the variable's name orders the groups too, keys or not)
+  plain <- c("codelists:", "  GRP:", "    - {value: ASI}")
   as_factor <- function(d) lapply(d, function(x) {
     x$GRP <- factor(x$GRP, c("ASI", "EUR", "AME"))
     x
@@ -360,10 +384,10 @@ test_that("SR1560 the groups with no key are drawn as with no list, whatever the
     args <- gsub("by: TRT01A", "by: GRP", cld_reports[[t]])
     args <- gsub("ref_group: A, compare: [B, C]", "ref_group: AME, compare: [ASI, EUR]", args, fixed = TRUE)
     for (data in list(text = identity, factor = as_factor)) {
-      was <- cld_drawn(cld_figure(t, data = data, args = args)$plot)
+      was <- cld_drawn(cld_figure(t, study = plain, data = data, args = args)$plot)
       now <- cld_drawn(cld_figure(t, study = key, data = data, args = args)$plot)
       expect_length(now, length(was))
-      # (ASI's own rows: its colour or fill, which no other group has; with no list, the
+      # (ASI's own rows: its colour or fill, which no other group has; with no key, the
       # one colour of the style that is then in no row)
       mine <- c("#123456", "#654321")
       used <- unlist(lapply(now, function(d) unlist(d[intersect(c("colour", "fill"), names(d))])))

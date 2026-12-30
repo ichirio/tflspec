@@ -389,7 +389,9 @@
   stats::setNames(lapply(names(open), function(v) {
     codes <- .study_list_codes(open[[v]])
     lab <- if (is.null(names(open[[v]]))) rep(NA_character_, length(codes)) else as.character(unname(open[[v]]))
-    structure(lapply(seq_along(codes), function(k) list(value = codes[k], label = lab[k])),
+    # (with the values' colours, shapes and line types, for a figure's groups)
+    shown <- attr(study$codelists, "display")[[v]]
+    structure(lapply(seq_along(codes), function(k) c(list(value = codes[k], label = lab[k]), shown[[codes[k]]])),
               open = TRUE, drop_empty = v %in% gone)
   }), names(open))
 }
