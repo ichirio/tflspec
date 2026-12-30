@@ -4,7 +4,7 @@
 #' `blank_as_na()` (a character column's `""`, and a factor's, as `NA`: what
 #' `study$adam` holds), `set_levels()` (the code lists on a data: each listed column a factor of
 #' the codes in the list's order, as the ARD holds them, no labels; a value
-#' not listed stops the program; the column keeps a `codelist` mark), `set_study_levels()` (the study's own lists on a data for a variable the report did not define itself: the listed codes first, a value the list lacks after them, no stop), `listed_levels()` (the levels of a column `set_levels()` put a list on, the values no record has too; NULL for another column: what a records table's `plan_levels()` reads), `adam_codes()` (the codes of one code list
+#' not listed stops the program; the column keeps a `codelist` mark), `set_study_levels()` (the study's own lists on a data for a variable the report did not define itself: the listed codes first, a value the list lacks after them, no stop), `drop_study_levels()` (after a data's last step: a listed item or visit its records do not have is no level), `listed_levels()` (the levels of a column `set_levels()` put a list on, the values no record has too; NULL for another column: what a records table's `plan_levels()` reads), `adam_codes()` (the codes of one code list
 #' of the study's ADaM metadata, `study$adam_meta`, by its OID, in the list's
 #' order: what `set_levels(SEX = adam_codes("CL.SEX"))` puts on a dataset;
 #' a list the metadata does not have stops the program), `reorder_by()` (a column in another's
@@ -58,7 +58,10 @@
 #' headings' N, apart from its rows), and what a figure reads an ARD with:
 #' `ard_value()` (one statistic, as text),
 #' `ard_stats()` (statistics as a data frame) and `ard_fingerprint()` (the
-#' fingerprint a report's record holds).  Base R, cards,
+#' fingerprint a report's record holds), `param_labels()` (the text shown for
+#' a code of `PARAMCD` that no code list labels: `PARAM`'s in the records, read
+#' when the report runs; a code with two or more texts stays a code) and
+#' `adam_labels()` (the labels define.xml gives a variable's codes).  Base R, cards,
 #' dplyr and rtfreporter's `round_num()` (the study's rounding,
 #' `options(rtfreporter.rounding)`): a study writes them once into a file
 #' of its own (tflplanner:

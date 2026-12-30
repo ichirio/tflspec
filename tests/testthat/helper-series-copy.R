@@ -59,6 +59,10 @@ copy_series_templates <- function(study_dir, templates = NULL, dir = NULL, serie
                                  "code_templates.yml", "setup_code.yml"))
       parts <- parts[file.exists(parts)]
       if (length(parts)) stopifnot(all(file.copy(parts, to)))
+      # (a fixture series is definitions only: tflspec_v1's methods and
+      # statistics, without which no report's analysis is read)
+      need <- setdiff(c("ard_methods.yml", "ard_statistics.yml"), basename(parts))
+      if (length(need)) stopifnot(all(file.copy(file.path(tfl_series_dir("tflspec_v1"), need), to)))
     }
   }
   # (each template with the definitions it extends: its chain is read in

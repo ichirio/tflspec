@@ -845,7 +845,6 @@
 "","","","なし","R/check_spec_define_codes.R: .inplace_codes()"
 "","","","なし","R/check_spec_define_codes.R: .report_datasets()"
 "","","","なし","R/check_spec_header_n.R: .bign_shown()"
-"","","","なし","R/check_spec_header_n.R: .header_n_cols()"
 "","","","なし","R/check_spec_header_n.R: .header_n_groups()"
 "","","","SR0036","R/tpl_chain.R: .cards_over(); R/tpl_resolve.R: tfl_template_resolve() / man/tfl_template_resolve.Rd"
 "","","","SR0094","R/tpl_resolve.R: .tr_fixed_cards_warn(); R/tpl_resolve.R: tfl_template_resolve() / man/tfl_template_resolve.Rd"

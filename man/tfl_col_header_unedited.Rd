@@ -22,6 +22,18 @@ tfl_col_header_unedited(report, template = NULL, study = NULL)
 TRUE when \code{col_header} is absent, \code{~}, or its cells equal the automatic
 header of the report's current arguments; FALSE for an edited one.
 }
+\examples{
+report <- list(id = "T-1", kind = "table", template = list(
+  name = "tflspec_v1/t_summary", population = "SAF", by = "TRT01A",
+  continuous = "AGE"))
+study <- list(settings = list())
+tfl_col_header_unedited(report, study = study)
+# with a header of your own
+report$template$col_header <- list(
+  list(line = "1", cols = "row_label", text = "Arm"),
+  list(line = "1", cols = ".values", span = "each", text = "{col}"))
+tfl_col_header_unedited(report, study = study)
+}
 \seealso{
 \code{\link[=tfl_col_header_auto]{tfl_col_header_auto()}}, \code{\link[=tfl_col_header_fit]{tfl_col_header_fit()}}
 }

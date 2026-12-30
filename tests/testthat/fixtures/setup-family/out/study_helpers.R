@@ -59,12 +59,9 @@ set_levels <- function(data, ...) {
 # an arm in its numeric pair's order), else alphabetically.  A blank is a
 # missing value.  A numeric column is left alone, and so is a column that
 # has none of the list's codes (a list of another dataset's variable of the
-# same name).  `drop_empty`: the variables whose listed value with no
-# record is not a level (the rows of a by-visit table: a parameter the
-# report's data do not have is no row).  set_levels() is the stricter step,
-# for the lists a report names.
-#   set_study_levels(adsl, TRT01A = cl_trt01a, drop_empty = "PARAMCD")
-set_study_levels <- function(data, ..., drop_empty = NULL) {
+# same name).  set_levels() is the stricter step, for the lists a report names.
+#   set_study_levels(adsl, TRT01A = cl_trt01a)
+set_study_levels <- function(data, ...) {
   lists <- list(...)
   for (v in intersect(names(lists), names(data))) {
     if (is.numeric(data[[v]])) next
@@ -79,8 +76,20 @@ set_study_levels <- function(data, ..., drop_empty = NULL) {
         c(intersect(levels(data[[v]]), extra), sort(setdiff(extra, levels(data[[v]]))))
       } else sort(extra, method = "radix")
     }
-    keep <- if (v %in% drop_empty) intersect(values, have) else values
-    data[[v]] <- structure(factor(x, levels = c(keep, extra)), codelist = TRUE)
+    data[[v]] <- structure(factor(x, levels = c(values, extra)), codelist = TRUE)
+  }
+  data
+}
+
+# After a data row's last step, for the study's list of an item or a visit
+# (set_study_levels()): a listed value no record has is no level, so no row
+# and no page (a by-visit table: a parameter the report's data do not have).
+#   rec |> drop_study_levels("PARAMCD", "AVISIT")
+drop_study_levels <- function(data, ...) {
+  for (v in intersect(c(...), names(data))) {
+    x <- data[[v]]
+    if (!isTRUE(attr(x, "codelist"))) next
+    data[[v]] <- structure(factor(x, levels = levels(x)[levels(x) %in% x]), codelist = TRUE)
   }
   data
 }
@@ -415,6 +424,43 @@ blank_as_na <- function(data) {
     data[[v]] <- x
   }
   data
+}
+
+# The text a person reads for each code of PARAMCD, as c(code = text): the
+# label a code list gives it (`...`, the first that has one wins), else the
+# text of PARAM that goes with it in the records (`data`: a dataset, or a
+# list of them), read at run time. A code with two or more texts, or none,
+# or a text another code has too, stays the code. `unlabelled`: the codes a
+# list names without a label. Records that cannot be read (a report made
+# from its ARD alone): the codes are shown, and a message says why.
+param_labels <- function(data, ..., unlabelled = character(), code = "PARAMCD", text = "PARAM") {
+  given <- unlist(lapply(list(...), function(x) if (!is.null(names(x))) unlist(x)))
+  given <- given[!duplicated(names(given)) & !(names(given) %in% unlabelled & given == names(given))]
+  records <- tryCatch(if (is.data.frame(data)) list(data) else data, error = function(e) {
+    message(text, " is not read, so ", code, "'s codes are shown: ", conditionMessage(e))
+    NULL
+  })
+  pairs <- do.call(rbind, lapply(records, function(d) {
+    if (all(c(code, text) %in% names(d))) {
+      data.frame(code = as.character(d[[code]]), text = as.character(d[[text]]))
+    }
+  }))
+  # (plan_labels() takes no empty entry: with nothing to say, a code no record has)
+  nothing <- c("-" = "-")
+  if (is.null(pairs)) return(if (length(given)) given else nothing)
+  pairs <- unique(pairs[!is.na(pairs$code) & !is.na(pairs$text) & nzchar(trimws(pairs$text)), ])
+  one <- !pairs$code %in% pairs$code[duplicated(pairs$code)] &
+    !pairs$text %in% pairs$text[duplicated(pairs$text)] & !pairs$code %in% names(given)
+  out <- c(given, stats::setNames(pairs$text[one], pairs$code[one]))
+  if (length(out)) out else nothing
+}
+
+# The labels define.xml gives the codes of a variable (study$adam_meta's
+# decode), as c(code = label): what param_labels() takes after the study's lists
+adam_labels <- function(variable, meta = study$adam_meta) {
+  lists <- meta$variables$codelist[meta$variables$variable == variable]
+  rows <- meta$codelists[meta$codelists$codelist %in% lists & !is.na(meta$codelists$decode), ]
+  stats::setNames(as.character(rows$decode), rows$value)
 }
 
 # A column in another's order, when the data has it: reorder(factor(x), by)

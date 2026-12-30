@@ -165,9 +165,9 @@
 #' set it with `options(tflspec.fig_style = tfl_read_fig_style(path))`.
 #'
 #' * `settings` (`type`, `key`, `value`): one value per key; `type` blank
-#'   applies to every figure, `km` / `waterfall` / `swimmer` to that type
-#'   (and wins over the blank row).  A key the style has no row of takes the
-#'   built-in row.
+#'   applies to every figure, a figure type (`km`, `waterfall`, `swimmer`,
+#'   `forest`, `trend`, `box`) to that type (and wins over the blank row).
+#'   A key the style has no row of takes the built-in row.
 #' * `colours` (`palette`, `value`, `colour`): a palette whose rows name a
 #'   data `value` colours that value (`response`: CR, PR ...); one whose
 #'   `value` is blank is used in order (`treatment`): **the order of its
@@ -194,6 +194,17 @@
 #' @param path A workbook.
 #' @return `tfl_fig_style()` and `tfl_read_fig_style()`: a list of three data frames;
 #'   `tfl_fig_style_template()`: `path`, invisibly.
+#' @examples
+#' style <- tfl_fig_style()
+#' subset(style$settings, type %in% "km", c(key, value))
+#' # A company's own copy: write the workbook, edit it in Excel, read it back
+#' if (requireNamespace("writexl", quietly = TRUE)) {
+#'   path <- tfl_fig_style_template(tempfile(fileext = ".xlsx"))
+#'   old <- options(tflspec.fig_style = tfl_read_fig_style(path))
+#'   print(head(tfl_fig_style()$colours))
+#'   options(old)
+#'   unlink(path)
+#' }
 #' @export
 tfl_fig_style <- function() {
   s <- .ctx("fig_style")
@@ -429,6 +440,12 @@ pp_themes <- c("boxed", "L_axis", "minimal", "classic")
 #' Named palettes (e.g. `response`) are matched to data values by name;
 #' unnamed palettes are assigned to values in order.
 #' @return A named list of character vectors.
+#' @examples
+#' palettes <- tfl_fig_palettes()
+#' names(palettes)
+#' # The arms take these colours in order
+#' palettes$treatment
+#' palettes$response[c("CR", "PR")]
 #' @export
 tfl_fig_palettes <- function() .fs_palettes()
 

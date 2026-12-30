@@ -31,6 +31,14 @@ The ARD functions and the plan are rtfreporter's:
 \code{help("ard-tables", package = "rtfreporter")}.
 }
 
+\examples{
+f <- system.file("extdata", "ard-spec", "DM.xlsx", package = "tflspec")
+spec <- tfl_read_table_spec(f)
+spec
+spec$tables
+# narrowed to one report
+tfl_read_table_spec(f, output_id = "DM")
+}
 \seealso{
 \code{\link[=tfl_table_spec]{tfl_table_spec()}}
 }

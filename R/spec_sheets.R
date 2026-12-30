@@ -513,14 +513,15 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
     # each with the reference in its `list` cell, which is what is read back;
     # a list or code the study has not got: the cell alone, no codes -- the
     # study opens, the check and the programs say it)
-    for (v in names(o$codelists)) {
+    for (v in names(.written_codelists(o$codelists))) {
       ref <- if (.cl_is_ref(o$codelists[[v]])) o$codelists[[v]]
       vrows <- if (is.null(ref)) o$codelists[[v]] else .cl_ref_rows_or_cell(ref, v, s$codelists, id)
       for (i in seq_along(vrows)) {
         cl <- vrows[[i]]
-        add("codelists", list(output_id = id, variable = v, value = cell(cl$value), label = cell(cl$label),
-                              order = if (is.null(cl$value)) NA_character_ else as.character(i),
-                              under = cell(cl$under), list = if (!is.null(ref)) .cl_ref_cell(ref, paste0("tfl_sheets_from_spec(): ", id, ", ", v)) else NA_character_))
+        add("codelists", c(list(output_id = id, variable = v, value = cell(cl$value), label = cell(cl$label),
+                                order = if (is.null(cl$value)) NA_character_ else as.character(i),
+                                under = cell(cl$under), list = if (!is.null(ref)) .cl_ref_cell(ref, paste0("tfl_sheets_from_spec(): ", id, ", ", v)) else NA_character_),
+                           lapply(cl[intersect(names(cl), .cl_display_keys)], cell)))
       }
     }
     # a template report: its name and arguments on the templates sheet, and
@@ -680,8 +681,10 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
     x <- own_cl[[nm]]
     codes <- as.character(names(x) %||% unname(x))
     lab <- if (is.null(names(x))) rep(NA_character_, length(x)) else as.character(unname(x))
-    lapply(seq_along(codes), function(i) list(name = nm, value = codes[[i]], label = lab[[i]],
-                                              order = as.character(i)))
+    shown <- attr(own_cl, "display")[[nm]]
+    lapply(seq_along(codes), function(i) c(list(name = nm, value = codes[[i]], label = lab[[i]],
+                                                order = as.character(i)),
+                                           lapply(shown[[codes[[i]]]][intersect(names(shown[[codes[[i]]]]), .cl_display_keys)], cell)))
   }), recursive = FALSE)
   if (nrow(s$adam_meta$variables %||% data.frame())) {
     note(NA_character_, "adam_meta", paste0(

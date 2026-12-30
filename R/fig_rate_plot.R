@@ -111,6 +111,9 @@
 #' counted here: n, N, the percentages and the differences are the ARD's.
 #' More rows than `max_rows` are split over pages, on the same axes (the value
 #' is then a list of plots, a page each).
+#' A page with fewer rows than `max_rows` (the last of several, or the only
+#' one) has its figures only as high as its rows, a row as high as on a full
+#' page, the room left empty below.
 #'
 #' @param ard The ARD of the template.
 #' @param params The appearance params, a named list; an unset one takes its
@@ -146,12 +149,28 @@
 #'   - `axis_title_width`, `colours`, `shapes`, `legend_position`,
 #'     `legend_title`, `legend_n`, `conf_level`, `empty_text`.
 #' @param codelists The report's code lists (the groups by their labels).
-#' A page with fewer rows than `max_rows` (the last of several, or the only
-#' one) has its figures only as high as its rows, a row as high as on a full
-#' page, the room left empty below.
 #'
 #' @return A ggplot (a patchwork of four parts), or a list of them, a page each.
 #' @seealso [forest_hr()]
+#' @examples
+#' if (requireNamespace("patchwork", quietly = TRUE)) {
+#'   # two events in two groups of 50; the intervals are made up
+#'   arm <- c("Drug X", "Control"); ae <- c("Nausea", "Rash")
+#'   n <- c(12, 5, 8, 9); d <- (n[c(1, 3)] - n[c(2, 4)]) / 50
+#'   ard <- data.frame(
+#'     analysis_id = rep(c("BIGN", "RATE", "RD_RATE"), c(2, 8, 6)),
+#'     group1 = "TRT01A",
+#'     group1_level = c(NA, NA, rep(arm, 2, each = 2), rep(NA, 6)),
+#'     variable = rep(c("TRT01A", "AEDECOD"), c(2, 14)),
+#'     variable_level = c(arm, rep(ae, each = 4), rep(ae, each = 3)),
+#'     stat_name = c("n", "n", rep(c("n", "p"), 4),
+#'                   rep(c("estimate", "conf.low", "conf.high"), 2)),
+#'     stat = c(50, 50, rbind(n, n / 50), rbind(d, d - 0.15, d + 0.15)))
+#'   g <- rate_plot(ard, list(row_var = "AEDECOD", ref_group = "Control"))
+#'   f <- tempfile(fileext = ".pdf")
+#'   ggplot2::ggsave(f, g, width = 9.5, height = 4)
+#'   unlink(f)
+#' }
 #' @importFrom rlang .data
 #' @export
 rate_plot <- function(ard, params = list(), codelists = NULL) {
@@ -181,8 +200,12 @@ rate_plot <- function(ard, params = list(), codelists = NULL) {
   cl <- .fig_codelist(by, codelists[[by]], env)
   dat$arms <- c(intersect(names(cl), dat$arms), setdiff(dat$arms, names(cl)))
   # (a key of colours and shapes is a group's value or its label: tfl_group_keys())
-  p$colours <- tfl_group_keys(p$colours, dat$arms, by, "colours", codelists[[by]], env)
-  p$shapes <- tfl_group_keys(p$shapes, dat$arms, by, "shapes", codelists[[by]], env)
+  arms <- factor(dat$arms, dat$arms)
+  p$colours <- tfl_group_keys(p$colours, arms, by, "colours", codelists[[by]], env,
+                              rest = unname(tfl_fig_palettes()[["treatment"]]))
+  # (its names of shapes as numbers first: with a code list's shapes beside them, one kind)
+  p$shapes <- unlist(lapply(p$shapes, pp_shape_code, default = 16))
+  p$shapes <- tfl_group_keys(p$shapes, arms, by, "shapes", codelists[[by]], env, rest = .fig_marker_shapes)
   arm_text <- tfl_code_labels(by, codelists[[by]], env)
   arm_lab <- if (isTRUE(p$legend_n) && "BIGN" %in% .fig_fn_chr(as.data.frame(ard)$analysis_id)) {
     tfl_legend_n(as.data.frame(ard), by, codelist = codelists[[by]], env = env)

@@ -197,3 +197,16 @@ test_that("SR1492: coded groups: the report's code list over the study's, its or
   expect_equal(lengths(regmatches(r$text, gregexpr("(N=", r$text, fixed = TRUE))), 6L)
   expect_match(r$text, "(N=0)", fixed = TRUE)
 })
+
+test_that("SR1546 SR1548: the study's list of tests orders and names the pages; a listed test the report does not ask for, or with no record, has no page", {
+  d <- withr::local_tempdir()
+  lsg_study(d)
+  writeLines(c("codelists:", "  PARAMCD:", "    - {value: AST, label: Study Ast}", "    - {value: HGB, label: Study Hgb}",
+               "    - {value: ZZZ, label: Study Nothing}", "    - {value: ALT, label: Study Alt}"),
+             file.path(d, "spec", "defaults.yml"))
+  r <- lsg_run(d, c("  name: tflspec_v1/t_lab_shift_grade", "  param: [ALT, AST]", "  direction: high"))
+  pos <- function(x) regexpr(x, r$text, fixed = TRUE)[[1L]]
+  expect_gt(pos("Study Ast"), 0L)
+  expect_lt(pos("Study Ast"), pos("Study Alt"))
+  expect_false(grepl("Study Hgb|Study Nothing|ZZZ", r$text))
+})

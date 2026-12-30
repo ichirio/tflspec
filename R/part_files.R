@@ -376,6 +376,40 @@
   list(statistics = statistics, methods = methods)
 }
 
+# Has the study in `dir` a copy of a series?
+.study_has_series <- function(dir) {
+  !is.null(dir) && length(.study_series_copies(dirname(.study_series_root(dir)))) > 0L
+}
+
+# A part as the study in `dir` has it, its copy's; the core series' with no
+# study, or one with no copy
+.part_in_study <- function(part, dir = NULL) {
+  if (.study_has_series(dir)) .spec_part_cached(.study_part_file(dir, part), part) else .series_part(part)
+}
+
+# The ARD methods and statistics of the study in `dir` in use from here (what
+# a content's or a program's text reads of them, the Kaplan-Meier fit's
+# interval ...), but for one the caller gave already: the values they had,
+# for .ctx_set() afterwards.  No study folder, or no copy of a series in it:
+# nothing.  A part its copy has not: its error, when it is asked for
+# (.catalog_in_use())
+.study_catalogs_use <- function(dir) {
+  keys <- c("ard_methods", "ard_statistics")
+  keys <- keys[vapply(keys, function(k) is.null(.ctx(k)), NA)]
+  if (!length(keys) || !.study_has_series(dir)) return(list())
+  .ctx_set(lapply(stats::setNames(.standards_parts[keys], keys), function(part) {
+    tryCatch(.part_in_study(part, dir), tflspec_part_missing = function(e) e)
+  }))
+}
+
+# An ARD catalog in use: the caller's or the study's, else (no study) the
+# core series'
+.catalog_in_use <- function(key) {
+  x <- .ctx(key) %||% .series_part(.standards_parts[[key]])
+  if (inherits(x, "condition")) stop(x)
+  x
+}
+
 # `standards` (as tfl_ard_program() takes it) for tfl_check_spec(): each
 # part file read and checked against its keys (.spec_part_file()); one that
 # does not read, or that the study's copy has not (SR0422), is an `error`

@@ -72,6 +72,8 @@
                label = vapply(l, function(e) as.character(e$label %||% NA), ""),
                order = seq_along(l),
                under = vapply(l, function(e) as.character(e$under %||% NA), ""),
+               # (a study's list taken by the variable's name, .fold_open_codelists())
+               open = isTRUE(attr(l, "open")), drop_empty = isTRUE(attr(l, "drop_empty")),
                stringsAsFactors = FALSE)
   })
   do.call(rbind, rows)
@@ -84,6 +86,7 @@
 
 # (the same, with what it calls: attributes libs, reads ...)
 .content_fig_code_out <- function(output, study_dir = NULL) {
+  output$content <- .param_text_content(output)
   series <- .content_fig_series_code(output)
   if (!is.null(series)) return(series)
   # (cards, the template's series' own functions known: sample_km_fn's

@@ -227,6 +227,14 @@
 # A study's dataset (data.yml) by its name in lower case, read from the
 # study folder; NULL when data.yml does not list it
 .study_dataset_read <- function(study, name, dir = ".") {
+  p <- .study_dataset_file(study, name, dir)
+  if (is.null(p)) return(NULL)
+  .ai_read_adam(p, toupper(name), study)
+}
+
+# The file of one of the study's datasets: NULL when the study has none of the
+# name; a file that is not there stops
+.study_dataset_file <- function(study, name, dir = ".") {
   ds <- study$data$datasets %||% list()
   have <- tolower(vapply(ds, function(z) as.character(z$dataset %||% NA_character_)[1L], ""))
   i <- match(tolower(name), have)
@@ -234,7 +242,7 @@
   p <- ds[[i]]$path
   .data_file_must_exist(toupper(name), p, dir)
   if (!grepl("^([A-Za-z]:)?[/\\\\]", p)) p <- file.path(dir, p)
-  .ai_read_adam(p, toupper(name), study)
+  p
 }
 
 # A report's content cards, run: each object made in order, as its program

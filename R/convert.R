@@ -55,12 +55,25 @@
 #'   (`.plan_content_from_sheets()`) when it is there, else none.
 #' @param overwrite Write over files already in `to`?
 #' @param series The series whose styles a report with a blank `template`
-#'   cell names (`<series>/standard_<kind>`); nothing is written into it.
+#'   cell names (`<series>/page_standard`, and for a table or a figure its
+#'   `style_table` or `style_figure`); nothing is written into it.
 #'   `NULL` (the default): the one series `to` has copied.  It is looked
 #'   for only when a report's `template` cell is blank: then none copied, or
 #'   several, stop.
 #' @return Invisibly, a list: `to`, `files` (paths written), `not_converted`
 #'   (a data frame: `output`, `sheet`, `row`, `column`, `reason`, `value`).
+#' @examples
+#' from <- tempfile(); to <- tempfile(); to2 <- tempfile(); dir.create(from)
+#' book <- file.path(from, "table_spec.xlsx")
+#' file.copy(system.file("extdata", "ard-spec", "DM.xlsx", package = "tflspec"),
+#'           book)
+#' r <- tfl_convert_sheets_to_yaml(from, to, series = "tflspec_v1")
+#' names(tfl_read_outputs(r$to))  # the reports, read back
+#' head(r$not_converted)          # what was not carried over as it was
+#' # the same from sheets already in R
+#' sheets <- list(table = tfl_read_table_spec(book))
+#' tfl_yaml_from_sheets(sheets, to2, series = "tflspec_v1")
+#' unlink(c(from, to, to2), recursive = TRUE)
 #' @export
 tfl_convert_sheets_to_yaml <- function(from, to, content_fn = NULL, overwrite = FALSE,
                                        series = NULL) {
@@ -1112,7 +1125,7 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
       m <- list(value = r$value[i])
       if (!is.na(r$label[i])) m$label <- r$label[i]
       if (!is.null(r$under) && !is.na(r$under[i]) && nzchar(r$under[i])) m$under <- r$under[i]
-      m
+      c(m, .cl_display_cells(r, i))
     })
   }
   out

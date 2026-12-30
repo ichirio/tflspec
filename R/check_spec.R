@@ -165,7 +165,9 @@
 #'   of its series' copy (`spec/series/<series>/ard_methods.yml` ...).  Each
 #'   part file is read against its keys: one that does not read is an
 #'   `error` row of part `"file"` (`output_id` `NA`, `item` the file), and the
-#'   reports are checked with tflspec's own for that part.  The
+#'   reports are checked with tflspec's own for that part.  A report that
+#'   needs a part the study's copy of its series does not have has a row of its
+#'   own that names the file.  The
 #'   `options.yml` of the study's series copies is checked against its keys
 #'   too.  A report's analysis may name a method the standard's
 #'   `ard_methods` defines.
@@ -343,6 +345,10 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
   unresolved <- attr(refs, "unresolved")
   rows[[length(rows) + 1L]] <- cbind(refs[c("output_id", "part", "item", "level", "message")],
                                            rule = rep(NA_character_, nrow(refs)))
+  # a report's own list's colours, shapes and line types (the study's lists':
+  # the problems of their read, below)
+  refd <- .check_codelist_display_rows(outs[setdiff(ids, bad)])
+  if (NROW(refd)) rows[[length(rows) + 1L]] <- refd
   # (the reports whose header shows BIGN's N, .bign_shown())
   n_shown <- character()
 
@@ -684,6 +690,8 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
   # (and a column variable's group in the data that the report's list of groups lacks,
   # R/check_spec_groups.R, SR1388)
   rows[[length(rows) + 1L]] <- .nc_check("groups", function(.ids) .check_groups_rows(study, adam, .ids, outs, get_df = get_df), setdiff(ids, bad))
+  # (and a code of PARAMCD that PARAM's text cannot stand for, R/text_partner.R, SR1549)
+  rows[[length(rows) + 1L]] <- .nc_check("param_text", function(.ids) .check_param_text_rows(study, adam, .ids, outs, get_df = get_df), setdiff(ids, bad))
   # (and the datasets and columns an analysis names, R/check_spec_columns.R)
   rows[[length(rows) + 1L]] <- .nc_check("columns", function(.ids) .check_columns_rows(study, adam, .ids, get_df = get_df,
                                                    said = do.call(rbind, rows)$message), setdiff(ids, bad))
