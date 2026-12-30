@@ -30,6 +30,11 @@ dose every 21 days from the first to the last dose; a reduced dose
 follows a related grade >= 3 adverse event (\code{AEACN = "DOSE REDUCED"} in
 \link{adae}).
 }
+\examples{
+# median relative dose intensity (\%) by treatment
+rdi <- adex[adex$PARAMCD == "RDI", ]
+aggregate(AVAL ~ TRT01A, data = rdi, FUN = median)
+}
 \seealso{
 Other oncology sample data:
 \code{\link{adae}},

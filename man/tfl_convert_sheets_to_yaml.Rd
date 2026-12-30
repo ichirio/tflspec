@@ -34,7 +34,8 @@ the package's own bridge from the sheets to the layers
 \item{overwrite}{Write over files already in \code{to}?}
 
 \item{series}{The series whose styles a report with a blank \code{template}
-cell names (\verb{<series>/standard_<kind>}); nothing is written into it.
+cell names (\verb{<series>/page_standard}, and for a table or a figure its
+\code{style_table} or \code{style_figure}); nothing is written into it.
 \code{NULL} (the default): the one series \code{to} has copied.  It is looked
 for only when a report's \code{template} cell is blank: then none copied, or
 several, stop.}
@@ -88,8 +89,8 @@ it is; a blank cell is its kind's style of the series.  The \verb{@<name>} rows 
 page configuration of the sheets) are an old form and stop.  The \code{study}
 sheet's \code{rounding} is the study's \code{spec/options.yml} \verb{rounding:}, which
 keeps its \verb{tokens:}.  A condition is R text in the sheets, whatever form the
-YAML had (a map of variable and value, \verb{\{AESER: Y\}}, is its R condition
-there); written back it is \verb{!r} text, one \verb{!r} for each condition of a list,
+YAML had (a map of variable and value, \code{{AESER: Y}}, is its R condition
+there); written back it is \code{!r} text, one \code{!r} for each condition of a list,
 not the map.  Loose files (a table and a report workbook alone)
 convert too: \code{from} may be a folder holding them.  A report key the sheets
 do not hold -- its \verb{ai:}, the AI's assumptions and points to confirm --
@@ -108,4 +109,17 @@ r$not_converted              # what was not, or changed form (also _not_converte
 tfl_read_outputs(r$to)       # the reports, read back
 
 \if{html}{\out{<div class="sourceCode">}}\preformatted{}\if{html}{\out{</div>}}
+}
+\examples{
+from <- tempfile(); to <- tempfile(); to2 <- tempfile(); dir.create(from)
+book <- file.path(from, "table_spec.xlsx")
+file.copy(system.file("extdata", "ard-spec", "DM.xlsx", package = "tflspec"),
+          book)
+r <- tfl_convert_sheets_to_yaml(from, to, series = "tflspec_v1")
+names(tfl_read_outputs(r$to))  # the reports, read back
+head(r$not_converted)          # what was not carried over as it was
+# the same from sheets already in R
+sheets <- list(table = tfl_read_table_spec(book))
+tfl_yaml_from_sheets(sheets, to2, series = "tflspec_v1")
+unlink(c(from, to, to2), recursive = TRUE)
 }
