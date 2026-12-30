@@ -208,7 +208,8 @@ test_that("SR1455: t_lab_by_visit prints the tests of the report; a visit left o
   expect_match(r$text, "BASELINE", fixed = TRUE)
   expect_false(grepl("WORST POST-BASELINE", r$text, fixed = TRUE))
   # (the narrower first column: the template's own width card)
-  expect_match(r$text, "ALT", fixed = TRUE)
+  # (no list: the test is named by PARAM's text, SR1549)
+  expect_match(r$text, "Alanine Aminotransferase (U/L)", fixed = TRUE)
   lb <- tflspec::adlb[tflspec::adlb$PARAMCD == "ALT" & tflspec::adlb$AVISIT == "BASELINE" &
                         tflspec::adlb$USUBJID %in% tflspec::adsl$USUBJID[tflspec::adsl$SAFFL == "Y"] &
                         !is.na(tflspec::adlb$AVAL), ]
@@ -257,8 +258,9 @@ test_that("SR1458: t_vs_by_visit prints the measurements of the report from ADVS
   r <- t3_run(d, "V-1", c("  name: tflspec_v1/t_vs_by_visit", "  param: [DIABP]"))
   expect_match(r$text, "BASELINE", fixed = TRUE)
   expect_match(r$text, "CYCLE 2 DAY 1", fixed = TRUE)
-  expect_match(r$text, "DIABP", fixed = TRUE)
-  expect_false(grepl("SYSBP", r$text, fixed = TRUE))
+  # (no list: the measurement is named by PARAM's text, SR1549)
+  expect_match(r$text, "Diastolic Blood Pressure (mmHg)", fixed = TRUE)
+  expect_false(grepl("Systolic Blood Pressure", r$text, fixed = TRUE))
 })
 
 test_that("SR1456: AEREL written \"Y\"/\"N\" or \"RELATED\"/\"NOT RELATED\" gives the same numbers in the overview's row and in the related table", {
@@ -313,8 +315,9 @@ test_that("SR1458: t_vs_by_visit prints the mean one decimal and the SD two deci
   r <- t3_run(d, "V-2", c("  name: tflspec_v1/t_vs_by_visit", "  param: [DIABP, WEIGHT]",
                           "  formats: {WEIGHT: {mean: 2, sd: 3}}"))
   tx <- strsplit(r$text, "\\\\row", fixed = FALSE)[[1L]]
-  at <- regexpr("DIABP", r$text, fixed = TRUE)[1L]
-  wt <- regexpr("WEIGHT", r$text, fixed = TRUE)[1L]
+  # (no list: each is headed by PARAM's text, SR1549)
+  at <- regexpr("Diastolic Blood Pressure (mmHg)", r$text, fixed = TRUE)[1L]
+  wt <- regexpr("Weight (kg)", r$text, fixed = TRUE)[1L]
   expect_true(at > 0L && wt > at)
   dia <- substr(r$text, at, wt - 1L)
   wgt <- substr(r$text, wt, nchar(r$text))

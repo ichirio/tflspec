@@ -120,8 +120,9 @@ test_that("t_shift: the worst record by then, counts as dplyr's, a page a parame
   expect_gt(nrow(tr), 0L)
   # a page a parameter, its name in the titles; the Total row printed
   txt <- readLines(r$rtf, warn = FALSE)
-  expect_identical(sum(grepl("Parameter: ALT", txt, fixed = TRUE)), 1L)
-  expect_identical(sum(grepl("Parameter: HGB", txt, fixed = TRUE)), 1L)
+  # (no list: the name is PARAM's text, SR1549)
+  expect_identical(sum(grepl("Parameter: Alanine Aminotransferase (U/L)", txt, fixed = TRUE)), 1L)
+  expect_identical(sum(grepl("Parameter: Hemoglobin (g/L)", txt, fixed = TRUE)), 1L)
   expect_true(any(grepl("Missing", txt, fixed = TRUE)))
   expect_true(any(grepl("Total", txt, fixed = TRUE)))
 })

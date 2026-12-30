@@ -42,6 +42,7 @@
   apart = "tests of independent groups",
   partner = "order columns",
   groups = "group levels",
+  param_text = "texts of PARAM",
   columns = "datasets and columns",
   no_codelist = "variables with no code list",
   where_values = "values of a condition",

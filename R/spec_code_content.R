@@ -415,6 +415,7 @@ tfl_content_run <- function(output, data, study = NULL) {
   # the code lists' labels: the ARD holds the codes, so the plan has them
   if (identical(output$kind, "table")) {
     output$content <- .tpl_labels_items(output$content, output$codelists)
+    output$content <- .param_text_content(output, run = .param_text_run(output, study))
   }
   # plan_levels() the ARD already says: left out, as the program does
   if (identical(output$kind, "table")) output$content <- .levels_prune(output$content, output)
@@ -648,6 +649,7 @@ tfl_content_code <- function(output, data = NULL, plan = "plan", pipe = NULL,
   # the code lists' labels: the ARD holds the codes, so the plan has them
   if (identical(output$kind, "table")) {
     output$content <- .tpl_labels_items(output$content, output$codelists)
+    output$content <- .param_text_content(output)
   }
   # plan_levels() the ARD already says (a code list applied when the ARD is
   # made, the variables in its order): not written (R/spec_levels.R)

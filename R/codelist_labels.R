@@ -45,12 +45,14 @@
   content
 }
 
+# Where a table's items have their plan_labels(); NA for none
+.labels_item_at <- function(content) match("plan_labels", vapply(content, function(it) it$fn %||% "", ""))
+
 .tpl_labels_items0 <- function(content, codelists) {
   if (inherits(content, "tfl_r") || !is.list(content)) return(content)
   dict <- Filter(Negate(is.null), lapply(codelists, .tpl_cl_dict))
   if (!length(dict)) return(content)
-  fn <- vapply(content, function(it) it$fn, "")
-  at <- match("plan_labels", fn)
+  at <- .labels_item_at(content)
   if (is.na(at)) return(.insert_by_rank(content, tfl_item("plan_labels", dict)))
   args <- content[[at]]$args
   # (a code list's entry the item has not got: after the headings, before

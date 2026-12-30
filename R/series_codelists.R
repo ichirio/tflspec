@@ -24,6 +24,7 @@
   probs <- .cl_problems_source(attr(study_cl, "problems"), "study")
   out <- study_cl
   attr(out, "problems") <- NULL
+  bare <- as.list(attr(study_cl, "unlabelled"))
   from <- stats::setNames(rep("study", length(study_cl)), names(study_cl))
   display <- attr(study_cl, "display")
   for (s in .study_series_copies(spec)) {
@@ -53,11 +54,13 @@
         next
       }
       out[[nm]] <- got[[nm]]
+      bare[[nm]] <- attr(got, "unlabelled")[[nm]]
       from[nm] <- src
       display[[nm]] <- attr(got, "display")[[nm]]
     }
   }
   if (length(display)) attr(out, "display") <- display
+  if (length(bare)) attr(out, "unlabelled") <- bare
   if (NROW(probs)) attr(out, "problems") <- probs
   # (where each name is from: "study" or "series <name>"; the study's own,
   # .study_own_codelists(), are what its sheets and its own checks hold)
