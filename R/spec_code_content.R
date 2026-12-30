@@ -455,6 +455,16 @@ tfl_content_run <- function(output, data, study = NULL) {
     return(.content_table_run(sp$rest, get("data", envir = env, inherits = FALSE),
                               kind = output$kind, id = output$id))
   }
+  if (.own_code_leaves_ard(output, steps)) {
+    env <- new.env(parent = globalenv())
+    if (is.data.frame(data)) assign(output$data$object %||% "ard", data, envir = env) else list2env(as.list(data), envir = env)
+    eval(parse(text = steps), env)
+    if (!exists("ard", envir = env, inherits = FALSE)) {
+      .ard_stop("tfl_content_run(): the report's own data code leaves neither `ard` nor `data`.")
+    }
+    return(.content_table_run(output$content, get("ard", envir = env, inherits = FALSE),
+                              kind = output$kind, id = output$id))
+  }
   if (length(steps)) {
     # the steps run as the program runs them: the output's object bound
     # to `data`, and what they leave in `data` is the plan's data
@@ -694,6 +704,13 @@ tfl_content_code <- function(output, data = NULL, plan = "plan", pipe = NULL,
              .content_table_code(sp$rest, data = data %||% "data",
                                  plan = plan, pipe = pipe, kind = output$kind, piped = piped)))
   }
+  if (.own_code_leaves_ard(output, steps)) {
+    # (the ARD the report's own code leaves: normalized in the plan, as any ARD)
+    return(c(strsplit(.code_piece(paste(steps, collapse = "\n"), "ard", "name"), "\n", fixed = TRUE)[[1L]],
+             "", bign_pre("ard"),
+             .content_table_code(output$content, data = "ard", plan = plan, pipe = pipe,
+                                 kind = output$kind, piped = piped)))
+  }
   if (length(steps)) {
     # a listing of a study's records: its data part makes them, the steps
     # in it (the rework: .records_rework()), where the steps stand alone
@@ -780,6 +797,13 @@ tfl_content_code <- function(output, data = NULL, plan = "plan", pipe = NULL,
                       output$kind %||% "table", paste(which(bad), collapse = ", ")))
   }
   unlist(strsplit(vapply(st, as.character, ""), "\n", fixed = TRUE))
+}
+
+# Does a table's own data code (`steps`, .content_r_steps()) leave its ARD, `ard`, and
+# not `data`?  The rule the program's data part has (.rp_makes_data())
+.own_code_leaves_ard <- function(output, steps) {
+  identical(output$kind, "table") && identical(output$data$source, "code") && length(steps) > 0L &&
+    !.rp_makes_data(paste(steps, collapse = "\n"))
 }
 
 #' The line that normalizes a table's ARD
