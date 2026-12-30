@@ -67,3 +67,14 @@ reworks and sorts it, and lays it out:
 \code{content <- as_rtftables(data, listing = lst)}.  The program's setup
 (\code{library(rtfreporter)}) and its report are the caller's.
 }
+\examples{
+spec <- tfl_listing_spec(
+  listings = data.frame(output_id = "L-1", dataset = "ADAE",
+                        sort = "USUBJID"),
+  listing_cols = data.frame(output_id = "L-1",
+                            vars = c("USUBJID", "AEDECOD"),
+                            label = c("Subject", "Preferred term")))
+catalog <- data.frame(dataset = "ADAE", path = "data/adam/adae.xpt",
+                      derive = NA)
+writeLines(tfl_listing_code(spec, datasets = catalog))
+}

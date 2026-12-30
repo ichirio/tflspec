@@ -31,6 +31,12 @@ from the first dose to 30 days after the last; a few start between
 randomisation and the first dose (\code{TRTEMFL = "N"}).  A death before
 progression on treatment is a grade 5 event on the date of death.
 }
+\examples{
+# the five events the most subjects had after the first dose
+te <- adae[adae$TRTEMFL == "Y", ]
+once <- unique(te[c("USUBJID", "AEDECOD")])
+head(sort(table(once$AEDECOD), decreasing = TRUE), 5)
+}
 \seealso{
 Other oncology sample data:
 \code{\link{adex}},

@@ -203,6 +203,16 @@ Only a study given without its folder (\code{study.yml} read as a list, or
 with \verb{series_settings:} stops: a study's series values are in its copy
 of \code{series.yml} (\code{tflplanner::tfl_series_values_set()}).
 }
+\examples{
+report <- list(
+  id = "T-14-1-1", kind = "table",
+  template = list(name = "tflspec_v1/t_dm_baseline",
+                  continuous = "AGE", categorical = c("SEX", "RACE")))
+out <- tfl_template_resolve(report)
+# the arguments used, and where each came from
+attr(out, "args")[c("population", "by", "continuous")]
+attr(out, "origins")[c("population", "by", "continuous")]
+}
 \seealso{
 \code{\link[=tfl_arg_defs]{tfl_arg_defs()}}, \code{tflplanner::tfl_copy_templates()}, \code{\link[=tfl_series_dir]{tfl_series_dir()}}
 }

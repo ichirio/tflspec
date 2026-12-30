@@ -34,6 +34,12 @@ The best response is the confirmed one: a CR or PR seen at one assessment
 only counts as SD, whatever the size then.  A progression can come by a new
 lesion, which no dataset lists.
 }
+\examples{
+# best overall response and the objective response rate by treatment
+bor <- adrs[adrs$PARAMCD == "BOR" & adrs$EFFFL == "Y", ]
+table(bor$TRT01P, bor$AVALC)
+tapply(bor$AVALCAT1 == "Response", bor$TRT01P, mean)
+}
 \seealso{
 Other oncology sample data:
 \code{\link{adae}},

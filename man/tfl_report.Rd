@@ -62,6 +62,19 @@ The ARD functions and the plan are rtfreporter's:
 \code{help("ard-tables", package = "rtfreporter")}.
 }
 
+\examples{
+spec <- tfl_table_spec(
+  report = data.frame(output_id = "T-14-1-1", type = "table"),
+  titles = data.frame(output_id = "T-14-1-1", line = "1",
+                      center = "Demographics"),
+  footnotes = data.frame(output_id = NA, line = "1", left = "Safety set."))
+pages <- rtfreporter::as_rtftables(data.frame(Item = "Age", Value = "75.1"))
+doc <- tfl_report(spec, content = pages)
+f <- tempfile(fileext = ".rtf")
+rtfreporter::generate_rtfreport(doc, f, overwrite = TRUE)
+file.exists(f)
+unlink(f)
+}
 \seealso{
 \code{\link[=tfl_read_table_spec]{tfl_read_table_spec()}}, \code{\link[=tfl_report_path]{tfl_report_path()}}
 }

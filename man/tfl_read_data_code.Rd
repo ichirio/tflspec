@@ -33,3 +33,10 @@ lists it maps to the dataset's variables, as \code{study$adam} has them:
 \code{adsl <- set_levels(adsl, SEX = adam_codes("CL.SEX"))} (the program
 writes \code{study$adam_meta} before it, \code{\link[=tfl_listing_code]{tfl_listing_code()}}).
 }
+\examples{
+catalog <- data.frame(dataset = "ADSL", path = "data/adam/adsl.xpt",
+                      derive = "AGE65 = ifelse(AGE >= 65, 'Y', 'N')")
+writeLines(tfl_read_data_code(catalog, "ADSL"))
+# a dataset that is not in the catalog
+tfl_read_data_code(catalog, "ADAE")
+}

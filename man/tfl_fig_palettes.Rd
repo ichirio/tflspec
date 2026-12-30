@@ -13,3 +13,10 @@ A named list of character vectors.
 Named palettes (e.g. \code{response}) are matched to data values by name;
 unnamed palettes are assigned to values in order.
 }
+\examples{
+palettes <- tfl_fig_palettes()
+names(palettes)
+# The arms take these colours in order
+palettes$treatment
+palettes$response[c("CR", "PR")]
+}

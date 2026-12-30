@@ -16,3 +16,15 @@ A data frame: \code{where} (the output / analysis or sheet), \code{item}
 \description{
 What the ARS does not say
 }
+\examples{
+# a condition with a function call has no ARS form, so it is listed
+sp <- tfl_ard_spec(list(
+  study = data.frame(key = "id", value = "USUBJID"),
+  datasets = data.frame(dataset = "ADSL", path = "adam/ADSL.rds"),
+  populations = data.frame(population_id = "SAF", dataset = "ADSL",
+                           where = "!is.na(SAFFL)"),
+  analyses = data.frame(output_id = "T1", analysis_id = "AGE",
+                        method = "continuous", population_id = "SAF",
+                        by = "TRT01A", variables = "AGE")))
+tfl_ars_unmapped(tfl_ars(sp, purpose = "PRIMARY OUTCOME MEASURE"))
+}

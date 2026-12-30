@@ -59,3 +59,15 @@ A figure program sources it (\code{source("programs/tfl/fig_setup.R")}) and
 ends with \code{tfl_check(plot)}.  \code{tfl_check_fig()} runs the same checks from
 R, against the style in use.
 }
+\examples{
+path <- tempfile(fileext = ".R")
+writeLines(tfl_fig_setup_code(), path, useBytes = TRUE)
+# The script sets the style option, so keep the old value to put back
+old <- options(tflspec.fig_style = getOption("tflspec.fig_style"))
+fig <- new.env()
+source(path, local = fig, encoding = "UTF-8")
+ggplot2::ggplot(mtcars, ggplot2::aes(wt, mpg)) +
+  ggplot2::geom_point() + fig$theme_tfl()
+options(old)
+unlink(path)
+}
