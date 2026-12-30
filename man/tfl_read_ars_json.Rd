@@ -10,14 +10,17 @@ tfl_read_ars_json(path)
 \item{path}{An ARS \code{.json} file.}
 }
 \value{
-A \code{tfl_ars}.  Its profile is \code{"siera"} when its methods carry
-siera code templates, else \code{"cdisc"}.
+A \code{tfl_ars}: the file's JSON as a nested list (\code{id}, \code{analyses},
+\code{methods} ...).  Its attribute \code{profile} is \code{"siera"} when its methods
+carry siera code templates, else \code{"cdisc"}; its attribute \code{unmapped} is
+an empty data frame (\code{where}, \code{item}, \code{reason}).
 }
 \description{
 Reads an ARS v1.0 JSON file -- written by \code{\link[=tfl_write_ars_json]{tfl_write_ars_json()}} or by
-any other tool -- as the model \code{\link[=tfl_ars]{tfl_ars()}} makes.  A reference that
-names nothing (a method, an analysis set, a grouping ...) stops it; a
-missing purpose or reason is warned about.  \code{\link[=tfl_ars_to_specs]{tfl_ars_to_specs()}} turns
+any other tool -- as the model \code{\link[=tfl_ars]{tfl_ars()}} makes.  A problem
+\code{\link[=tfl_check_ars]{tfl_check_ars()}} finds -- a reference that names nothing (a method, an
+analysis set, a grouping ...), a required field missing, an id used twice
+-- stops it; a missing purpose or reason is only warned about.  \code{\link[=tfl_ars_to_specs]{tfl_ars_to_specs()}} turns
 it into specs.
 }
 \examples{

@@ -11,7 +11,8 @@ A data frame: \code{rule}, \code{level}, \code{area}, \code{needs}, \code{checke
 \code{message}, \code{hint}.
 }
 \description{
-The catalog of what \code{\link[=tfl_review_spec]{tfl_review_spec()}} checks: each rule's id, its
+The catalog of what \code{\link[=tfl_review_spec]{tfl_review_spec()}} and \code{\link[=tfl_check_code]{tfl_check_code()}} (area
+\code{program}) check: each rule's id, its
 level (\code{error}: the definition cannot be used; \code{check}: valid, probably
 wrong; \code{hand}: something the rules require is missing, to be set by
 hand), its area, what it needs (\code{spec}: the definition, \code{catalog}: the

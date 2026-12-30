@@ -159,8 +159,7 @@
 #' [tfl_fig_setup_code()] writes it into a helper script for figure programs
 #' written by hand.
 #'
-#' The built-in catalog is taken from the sample programs the generators were
-#' built from.  A company keeps its own in a workbook: write the built-in one
+#' A company keeps its own in a workbook: write the built-in one
 #' with `tfl_fig_style_template()`, edit it, read it with `tfl_read_fig_style()` and
 #' set it with `options(tflspec.fig_style = tfl_read_fig_style(path))`.
 #'
@@ -191,9 +190,13 @@
 #'   by label (a swimmer event named `Death` takes the `Death` row) and the
 #'   figures' own symbols (`censor`, `assessment`).
 #'
-#' @param path A workbook.
-#' @return `tfl_fig_style()` and `tfl_read_fig_style()`: a list of three data frames;
-#'   `tfl_fig_style_template()`: `path`, invisibly.
+#' @param path An `.xlsx` workbook: the one `tfl_fig_style_template()` writes
+#'   (needs writexl) or `tfl_read_fig_style()` reads.  When read, a sheet the
+#'   workbook lacks is the built-in table; a sheet that lacks a column (other
+#'   than `note`), or a sheet named `colors` in place of `colours`, is an error.
+#' @return `tfl_fig_style()` and `tfl_read_fig_style()`: a list of three data
+#'   frames, `settings`, `colours` and `markers`, with the columns above and
+#'   `note`; `tfl_fig_style_template()`: `path`, invisibly.
 #' @examples
 #' style <- tfl_fig_style()
 #' subset(style$settings, type %in% "km", c(key, value))
@@ -439,7 +442,9 @@ pp_themes <- c("boxed", "L_axis", "minimal", "classic")
 #'
 #' Named palettes (e.g. `response`) are matched to data values by name;
 #' unnamed palettes are assigned to values in order.
-#' @return A named list of character vectors.
+#' @return A named list of character vectors, one a palette of the figure
+#'   style in use ([tfl_fig_style()]); a palette matched by value has those
+#'   values as its names.
 #' @examples
 #' palettes <- tfl_fig_palettes()
 #' names(palettes)

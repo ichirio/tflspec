@@ -71,7 +71,7 @@
 #' | rds | the ARD | nothing |
 #' | JSON / YAML | `"rows"` (default): one record per statistic, with each variable's **levels** in order and the column types | the formatting functions (`fmt_fun`); `stat_fmt` keeps their result |
 #' | JSON / YAML | `"nested"`: cards' [cards::as_nested_list()] | the formatting functions, `stat_label`, the id columns, the column types; the levels' order is only the keys' (not guaranteed) |
-#' | XPT | a flat table (version 8; 5 shortens the column names, see below) | factors and their levels, the formatting functions, `warning` / `error`; `stat` becomes text when an analysis gives text as well as numbers |
+#' | XPT | a flat table (version 8; 5 shortens the column names, see below) | factors and their levels, the formatting functions, `warning` / `error`, text beyond 200 characters; `stat` becomes text when an analysis gives text as well as numbers |
 #'
 #' A format that loses something says so in a warning.  [tfl_read_ard()]
 #' reads `"rows"` back (and XPT as far as it can).  XPT version 5 allows
@@ -80,11 +80,14 @@
 #' `OUTID`, `analysis_id` `ANID`, `population_id` `POPID`, `variable`
 #' `VARIABLE`, `context` `CONTEXT`, `stat_fmt` `STATFMT`.
 #'
-#' @param ard An ARD (the study ARD, [tfl_build_ard()], or any cards ARD).
+#' @param ard An ARD (the study ARD, [tfl_build_ard()], or any cards ARD): a
+#'   data frame with `variable`, `stat_name` and `stat`.
 #' @param path The file to write.
 #' @param format `"json"`, `"yaml"`, `"xpt"` or `"rds"`; `NULL` takes it from
-#'   the file's extension.
-#' @param shape For JSON / YAML: `"rows"` or `"nested"`.
+#'   the file's extension (`.json`, `.yaml`, `.yml`, `.xpt`, `.rds`).  XPT
+#'   needs the haven package.
+#' @param shape For JSON / YAML: `"rows"` or `"nested"` (needs the cards
+#'   package).
 #' @param xpt_version For XPT: `8` (default) or `5`.
 #' @return `path`, invisibly, with the attribute `lost`: what the format
 #'   could not keep.
@@ -216,8 +219,11 @@ tfl_write_ard <- function(ard, path, format = NULL, shape = c("rows", "nested"),
 #' An rds is read as it is.
 #'
 #' @param path The file.
-#' @param format As [tfl_write_ard()]; `NULL` from the extension (`.csv` too).
-#' @return A cards ARD (class `card` when cards is installed).
+#' @param format As [tfl_write_ard()], or `"csv"`; `NULL` from the extension
+#'   (`.csv` too).
+#' @return The ARD, a data frame (of class `card` when cards is installed);
+#'   an rds gives the object as it was saved.  A missing file, or a JSON /
+#'   YAML that is not the `"rows"` shape, is an error.
 #' @seealso [tfl_write_ard()]
 #' @examples
 #' ard <- data.frame(variable = "AGE", stat_name = c("N", "mean"),

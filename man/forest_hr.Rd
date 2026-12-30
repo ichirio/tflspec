@@ -9,13 +9,16 @@ forest_hr(ard, params = list(), codelists = NULL)
 \arguments{
 \item{ard}{The ARD: the rows of \code{analysis_id == "HR"} (all rows when
 the ARD has no \code{analysis_id}), stats \code{estimate}, \code{conf.low},
-\code{conf.high}, \code{n_obs} (and \code{n_event} for \code{n_by_arm}).}
+\code{conf.high}, \code{n_obs} (and \code{n_event} for \code{n_by_arm} and \code{min_events}).}
 
 \item{params}{The appearance params, a named list; an unset one takes
-its default:
+its default, and a name not listed here is an error:
 \itemize{
 \item \code{compare}: the arm or arms shown, each against the reference (\code{NULL}:
-every arm with an interval, all but the reference).  An ARD of three
+every arm but the reference; an arm with no estimate has \code{NE} rows).
+The reference is the arm of the ARD's \code{reference_row}, else the first
+arm with no interval; naming it, or an arm the ARD has not, is an
+error.  An ARD of three
 groups or more holds a model of each pair, from the two groups' records.
 \item \code{compare_layout}: how several comparisons are shown (one comparison: one figure,
 this does not apply): \code{"colours"} (the default) one panel, each comparison
@@ -39,7 +42,8 @@ level of \code{conf_level}).
 \item \code{x_breaks}: the x axis's breaks (\code{NULL}: ggplot2's).
 \item \code{x_min}, \code{x_max}: where the x axis starts and ends.  \code{NULL} for both: from the data, even about 1; for one: the other
 end's mirror about 1.  Only what is shown: an interval that goes
-beyond an end has an arrow there, and its text does not change.
+beyond an end has an arrow there, and its text does not change.  An end
+of 0 or less, or a start that is not below the end, is an error.
 \item \code{ref_x}: the hazard ratios where more vertical reference lines are drawn,
 besides the one at 1, as that one (\code{NULL}: none).
 \item \code{size_by_n}: \code{TRUE}: a point's size by its N (\code{FALSE}).
@@ -79,8 +83,8 @@ model, exponentiated, one per condition row (the rows tagged
 overall).  A row a condition, in the ARD's order: the hazard ratio of
 the compared arm and its interval, a dashed line at 1; a heading row
 above each subgroup's levels.  At the right: N (the model's subjects)
-and the hazard ratio with its interval; an interval that cannot be estimated is
-\code{NE}, a row with fewer events than \code{min_events} \code{NC}.  The point, the
+and the hazard ratio with its interval; an interval that cannot be estimated,
+or whose upper end is 1000 or more, is \code{NE}, a row with fewer events than \code{min_events} \code{NC}.  The point, the
 interval's line, the line at 1 and the theme are the figure style
 standard's (\code{\link[=tfl_fig_style]{tfl_fig_style()}}, its \code{forest} rows).
 }

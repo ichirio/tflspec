@@ -7,16 +7,16 @@
 tfl_define_profile(name = "p21")
 }
 \arguments{
-\item{name}{The profile: \code{"p21"}.}
+\item{name}{The profile: \code{"p21"}, the only one; another name is an error.}
 }
 \value{
-A list of four lists.
+A list of six lists, named as the parts above.
 }
 \description{
 Says which sheet and which column of a define spec workbook is what, for
 \code{\link[=tfl_read_define_spec]{tfl_read_define_spec()}}.  \code{"p21"} is the common Pinnacle 21 layout:
-sheets \code{Datasets}, \code{Variables}, \code{Codelists} and \code{Dictionaries}, with
-their usual column names.  A company whose workbook differs changes the
+sheets \code{Datasets}, \code{Variables}, \code{Codelists}, \code{Dictionaries}, \code{ValueLevel}
+and \code{WhereClauses}, with their usual column names.  A company whose workbook differs changes the
 entries that differ, e.g. \code{map = list(variables = list(label = "Variable Label"))} in \code{\link[=tfl_read_define_spec]{tfl_read_define_spec()}}, or edits the whole list and
 passes it as \code{profile}.
 }
@@ -32,8 +32,13 @@ name.  A field set to \code{NA} is not read.  The fields:
 \item \code{codelists}: \code{codelist} (its ID; required), \code{name}, \code{type},
 \code{codelist_code} (the code list's NCI code), \code{order}, \code{value} (the term;
 required), \code{code} (the term's NCI code), \code{decode}, \code{extended};
-\item \code{external} (read when the sheet is there): \code{codelist}, \code{name},
-\code{dictionary}, \code{version}.
+\item \code{external} (read when the sheet is there): \code{codelist} (required),
+\code{name}, \code{dictionary}, \code{version};
+\item \code{value_level} (read when the sheet is there): \code{dataset}, \code{variable}
+(both required), \code{where}, \code{label}, \code{type}, \code{length}, \code{digits}, \code{format},
+\code{codelist}, \code{order};
+\item \code{where_clauses} (read when the sheet is there): \code{id}, \code{variable},
+\code{value} (all three required), \code{dataset}, \code{comparator}.
 }
 }
 \examples{

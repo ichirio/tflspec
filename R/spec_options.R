@@ -266,8 +266,8 @@
 #'
 #' @param study A study read with [tfl_read_study_spec()].
 #' @param value `"sas"` (half away from zero) or `"r"` (half to even) to set
-#'   the rounding; `NULL` (or `NA`, `""`) to say none.  Missing: the
-#'   study's rounding is returned.
+#'   the rounding (in any case); `NULL` (or `NA`, `""`) to say none.  Any
+#'   other value is an error.  Missing: the study's rounding is returned.
 #' @return With `value` missing: `"sas"` or `"r"` (`"r"` when the study
 #'   says none: it is what the programs use then).  Else the study, its `options$rounding` set (write it with
 #'   [tfl_write_study_part()]).

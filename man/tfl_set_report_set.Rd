@@ -13,10 +13,11 @@ tfl_set_report_set(output, population, study = NULL)
 \item{population}{The set's id (\code{"SAF"}); \code{NA} or \code{NULL} takes the set
 away.}
 
-\item{study}{The study (\code{\link[=tfl_read_study_spec]{tfl_read_study_spec()}}), or \code{NULL}: a set it
-does not register stops; its sets' datasets say
-which rows make subjects (a set defined on ADPC), and a template with
-no set parameter is resolved with it.}
+\item{study}{The study (\code{\link[=tfl_read_study_spec]{tfl_read_study_spec()}}), or \code{NULL}.  With it, a
+\code{population} the study does not define is an error, and the datasets of
+the study's sets tell which rows make subjects (a set may be defined on
+ADPC).  A template report whose template has data rows but no set
+parameter needs it, unless its data is a map.}
 }
 \value{
 The report, its set written.
@@ -25,8 +26,10 @@ The report, its set written.
 Writes the set where \code{\link[=tfl_report_set]{tfl_report_set()}} reads it, in one place:
 \enumerate{
 \item a report whose data is a map that reads subjects' records (a
-figure's, a listing's): the map's \code{population}, unless the map names
-none and its subjects rows carry the set (then those rows, 3);
+figure's): the map's \code{population}, unless the map names
+none and its subjects rows carry the set (then those rows, 3).  A
+listing: its records row, when that row takes its subjects from no
+other row and no row carries a set; else the rows of 3;
 \item a template report: its template's set parameter (the one that
 fills the template's subjects row, found from the template, not by a
 name), where \verb{template:} gives it (directly under it, a part, a step section
@@ -46,9 +49,7 @@ replaces theirs, so the report has one set again.
 A template report's own data row over the template's subjects row
 gives no set of its own once the argument is written (written once); a
 data map that says the set beside it (a figure's) says the same set.
-It never writes \verb{common:}; a \code{common: population} the report has is
-taken away (the set is then written once).  A second call with the same
-set changes nothing.
+A second call with the same set changes nothing.
 }
 \examples{
 o <- tfl_output("T-1", "table", template = NULL, ard = list(

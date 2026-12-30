@@ -9,7 +9,8 @@ tfl_report(spec, output_id = NULL, content, study = NULL, tokens = NULL)
 \arguments{
 \item{spec}{A report definition (\code{\link[=tfl_read_table_spec]{tfl_read_table_spec()}}) narrowed to one
 report; or a report of the YAML spec
-(\code{\link[=tfl_output]{tfl_output()}}, resolved: \code{\link[=tfl_resolve_output]{tfl_resolve_output()}}), its \verb{page:} the
+(\code{\link[=tfl_output]{tfl_output()}}, resolved by \code{\link[=tfl_resolve_output]{tfl_resolve_output()}}, or as read with its
+\code{study}), its \verb{page:} the
 calls -- \code{rtf_page}, \code{rtf_style}, \code{rtf_document},
 \code{rtf_tables} / \code{rtf_figures}, \code{rtf_titles}, \code{rtf_footnotes}, each its
 arguments, and the lines of \code{header}, \code{footer}, \code{titles} and \code{footnotes}
@@ -20,8 +21,9 @@ arguments, and the lines of \code{header}, \code{footer}, \code{titles} and \cod
 \item{content}{The report's content: an \code{\link[rtfreporter:table_plan]{rtfreporter::table_plan()}} or \code{rtftable}
 pages for a table or listing, figures for a \code{type = figure} report.  A
 YAML report that places several objects (\verb{page: layout:}): its objects
-by name (\code{\link[=tfl_content_run]{tfl_content_run()}}), each the layout places checked before
-anything is rendered (class \code{tfl_page_layout}).}
+by name (\code{\link[=tfl_content_run]{tfl_content_run()}}).  Each one the layout places is checked
+before anything is rendered; a layout that cannot be filled is an error
+of class \code{tfl_page_layout}.}
 
 \item{study}{For a YAML report: the study (\code{\link[=tfl_read_study_spec]{tfl_read_study_spec()}}), for
 its program (the TOC's \code{program}, else \code{settings: program}, in

@@ -17,7 +17,8 @@ tfl_report_code(
 \arguments{
 \item{spec}{A report definition (\code{\link[=tfl_read_table_spec]{tfl_read_table_spec()}}) narrowed to one
 report; or a report of the YAML spec
-(\code{\link[=tfl_output]{tfl_output()}}, resolved: \code{\link[=tfl_resolve_output]{tfl_resolve_output()}}), its \verb{page:} the
+(\code{\link[=tfl_output]{tfl_output()}}, resolved by \code{\link[=tfl_resolve_output]{tfl_resolve_output()}}, or as read with its
+\code{study}), its \verb{page:} the
 calls -- \code{rtf_page}, \code{rtf_style}, \code{rtf_document},
 \code{rtf_tables} / \code{rtf_figures}, \code{rtf_titles}, \code{rtf_footnotes}, each its
 arguments, and the lines of \code{header}, \code{footer}, \code{titles} and \code{footnotes}
@@ -35,10 +36,10 @@ figures.}
 (\code{\link[=tfl_report_setup_code]{tfl_report_setup_code()}}), so it leaves out what that defines: the
 study's tokens (rtfreporter fills from the document's first, then
 \code{options(rtfreporter.tokens = )}), and the study's header and footer,
-said by name (\code{header_standard}, \code{footer_standard}; a line the report's
-tokens leave empty, a blank \verb{<\{OUTPUT_POPULATION\}>}, is left out when
-the file is written) -- unless the report has its own, written here
-as before.
+said by name (\code{header_page_standard}, \code{footer_page_standard}; a line the
+report's tokens leave empty, a blank \verb{<\{OUTPUT_POPULATION\}>}, is left out
+when the file is written) -- unless the report has its own, which is
+written here.
 \code{FALSE} (default): the program stands alone.  For a YAML report, the
 study's are the page of its copy of the series (\code{page_standard.yml}), the
 report's the page of its template's chain and its own: give the report
@@ -64,8 +65,8 @@ The code, one element per line.
 \description{
 Writes the rtfreporter calls a report definition stands for -- the
 page, the running header and footer, the content, the titles and
-footnotes -- as \code{doc <- rtf_document(...)} and one \verb{doc <- rtf_*(doc, ...)}
-a step: what \code{\link[=tfl_report]{tfl_report()}} does, as a program that needs only
+footnotes -- as one pipe, \code{doc <- rtf_document(...)} followed by one
+\verb{rtf_*()} call a step: what \code{\link[=tfl_report]{tfl_report()}} does, as a program that needs only
 rtfreporter.  The document says its file, \code{rtf_document(file = )} --
 \code{\link[=tfl_report_path]{tfl_report_path()}}'s path -- so \code{generate_rtfreport(doc)} writes it.
 }

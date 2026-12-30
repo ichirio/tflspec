@@ -20,7 +20,8 @@ tfl_col_header_unedited(report, template = NULL, study = NULL)
 }
 \description{
 TRUE when \code{col_header} is absent, \code{~}, or its cells equal the automatic
-header of the report's current arguments; FALSE for an edited one.
+header of the report's current arguments; FALSE for an edited one, or one
+taken away (\code{!unset}).  A template with no \code{col_header} is an error.
 }
 \examples{
 report <- list(id = "T-1", kind = "table", template = list(

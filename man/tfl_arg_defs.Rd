@@ -13,7 +13,8 @@ schema function in the card table \code{inst/spec/arg_tiers.csv} (\code{fn},
 \code{arg}, \code{tier}) takes its arguments' \code{tier} from it: the arguments it
 lists are the function's \code{key} ones (in place of its \verb{visible:} list
 and \code{main: true}), the rest folded; a \verb{tier:} written in schema.yml
-wins.}
+wins.  Give \code{fn} or \code{template}, one of the two; a function the schema
+does not have is an error.}
 
 \item{template}{A template, \code{"<series>/<template>"} (\code{"tflspec_v1/t_summary"}).
 Its file is found in the series folders: the option \code{tflspec.series_dir}
@@ -46,8 +47,8 @@ plain \verb{help:} (English), else the description.}
 from \verb{group:}; groups divide a step.  \code{NA}: the unnamed group.}
 \item{input}{\code{pick}, \code{text}, \code{condition}, \code{table} or \code{r} (an R
 expression, the one form whose field can be written in R; the
-default for a type \code{r}, \code{formula} or \code{guard}, \code{condition} for a
-\code{where}).}
+default for a type \code{r}, \code{formula} or \code{guard}; \code{condition} is what a
+definition such as a \code{where} writes as its \verb{input:}).}
 \item{type}{the data type, in the schema's notation: \code{logical},
 \code{number}, \code{string}, \code{r}, \code{column}, \code{level}, \verb{list<...>} (several),
 \code{enum[a|b]}, \verb{map<...>}, \verb{vec<...>}, \verb{rows<...>} (a table),
@@ -80,8 +81,10 @@ and so does \verb{levels(<arg>)} of an argument of the card (write
 \item{value_labels}{(a list column) the values' labels, a data frame
 \code{value}, \code{label_en}, \code{label_ja} (from the values' \verb{label:} or the
 argument's \verb{labels:} map, value: label); \code{NULL} when none has one.}
-\item{free}{a pick that also takes a value not in the list.}
-\item{ordered}{a pick of several whose order matters.}
+\item{free}{\code{TRUE} for a pick that also takes a value not in the list;
+\code{NA} where this does not apply.}
+\item{ordered}{\code{TRUE} for a pick of several whose order matters; \code{NA}
+where this does not apply.}
 \item{columns}{(a list column) a table's columns, defined the same way;
 \code{"params"} for a template's conditions table (its columns are the item's
 \verb{params:}); in a list, an unnamed \code{"params"} marks where the item's
@@ -142,7 +145,7 @@ column.  Empty for none.}
 \item{description}{one line.}
 \item{editor}{the tflplanner special editor the definition names, from
 \verb{editor:}: one of \code{roles}, \code{cells}, \code{header_lines}, \code{digits},
-\code{levels}, \code{sort_keys} (the closed list kept here); \code{NA} when none (the
+\code{levels}, \code{sort_keys} (no other word is taken); \code{NA} when none (the
 planner draws the field from \code{input} and \code{type}).  A row with an
 editor still has its \code{input}, the value form for the CUI and the AI
 kit.  A schema function's \verb{dots:} may write it too (the \code{...} row).}

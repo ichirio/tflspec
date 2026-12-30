@@ -39,29 +39,32 @@
 #' * Each report's section is in `attr(, "sections")` (named by output id;
 #'   `NA` for none): its `section` column when the map names one, else the
 #'   heading row above it (the text of the last row passed over as a
-#'   heading).  It is not part of the spec: what keeps a report list (an
-#'   app) may keep it.
+#'   heading).  It is not part of the spec; an app that keeps a report list
+#'   may keep it.
 #' * Each report's datasets are in `attr(, "datasets")` (named by output
 #'   id; `NA` for none), from its `datasets` column: "ADSL, ADAE",
 #'   "ADSL / ADAE" or one a line become `"ADSL | ADAE"`.  Not part of the
 #'   spec either.
 #'
-#' @param path An `.xlsx` or `.csv` file, or a data frame holding the TOC's
-#'   rows (its names are the column names; `sheet` and `skip` are then
-#'   ignored).  A data frame lets a caller that has read and reshaped the
-#'   rows itself (tflplanner's import by company rules) use the one reader.
+#' @param path An Excel (`.xlsx`, `.xlsm`, `.xls`) or `.csv` file (another
+#'   extension is an error), or a data frame holding the TOC's rows (its
+#'   names are the column names; `sheet` and `skip` are then ignored), for a
+#'   caller that has read and reshaped the rows itself.
 #' @param map Which column is what: a named character vector or list, the
 #'   names among `output_id` (required), `type`, `title`, `population`,
 #'   `footnote`, `program`, `file`, `note`, `section`, `datasets`, `label`, each the TOC's column name (or
-#'   names, for `title` and `footnote`).  Names are matched ignoring case
-#'   and surrounding blanks.
+#'   names, for `title` and `footnote`).  Column names are matched ignoring
+#'   case and surrounding blanks; one that is not there is an error.
 #' @param sheet The sheet of a workbook (name or number); `NULL` for the
 #'   first.
 #' @param skip Rows above the header row.
 #' @param type_from_id Guess a missing or unreadable kind from the output
 #'   id or the first title.
 #' @return A table spec ([tfl_table_spec()]) holding the report sheets, with
-#'   attributes `guessed` and `skipped`.
+#'   attributes `guessed` (the output ids), `skipped` (a data frame of the
+#'   rows passed over that had something in a mapped column), `sections`,
+#'   `datasets`, `labels`, `first_titles` and `populations` (each named by
+#'   output id).
 #' @examples
 #' toc <- tempfile(fileext = ".csv")
 #' writeLines(c("No.,Kind,Title,Population,Footnotes",

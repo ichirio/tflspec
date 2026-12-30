@@ -9,7 +9,7 @@ tfl_ars_to_specs(ars, table = FALSE)
 \arguments{
 \item{ars}{A \code{\link[=tfl_ars]{tfl_ars()}} or \code{\link[=tfl_read_ars_json]{tfl_read_ars_json()}}.}
 
-\item{table}{Also a table spec.}
+\item{table}{\code{TRUE}: also return a table spec.  Default \code{FALSE}.}
 }
 \value{
 A list: \code{ard} (a \code{\link[=tfl_ard_spec]{tfl_ard_spec()}}), \code{report} (a \code{\link[=tfl_table_spec]{tfl_table_spec()}}
@@ -29,7 +29,8 @@ read as \code{datasets} (without a path: ARS does not say where the ADaM
 is);
 \item the \strong{report spec}: one \code{report} row per output in the list of
 contents' order, its file, and its display's titles, footnotes,
-header and footer;
+header and footer (analyses in no output are in the ARD spec under
+\code{output_id} \code{"UNLISTED"}, with no \code{report} row);
 \item with \code{table = TRUE}, a \strong{table spec} with the \code{variables} rows the
 groupings give: a grouping's listed groups as the variable's \code{levels}.
 }

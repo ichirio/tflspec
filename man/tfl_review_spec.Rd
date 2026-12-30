@@ -20,13 +20,15 @@ was expanded from; \code{\link[=tfl_sheets_from_spec]{tfl_sheets_from_spec()}} w
 makes it), a \code{\link[=tfl_table_spec]{tfl_table_spec()}} the same table as its attribute
 \code{"templates"}: the rules T02 and T04 then say nothing of a name that
 stands in the report's template itself, whether or not its block is on.
-Without it every row is judged.}
+Without it every row is judged.  \code{NULL} (default): no table definition
+is reviewed.}
 
-\item{ard}{The ARD definition: a \code{\link[=tfl_ard_spec]{tfl_ard_spec()}} or a list of its five
-sheets.}
+\item{ard}{The ARD definition: a \code{\link[=tfl_ard_spec]{tfl_ard_spec()}} or a list of its
+sheets (\code{datasets}, \code{populations}, \code{analyses} ...); \code{NULL} (default):
+none.}
 
 \item{listings}{The listing definition: a \code{\link[=tfl_listing_spec]{tfl_listing_spec()}} or a
-list of its two sheets.}
+list of its two sheets; \code{NULL} (default): none.}
 
 \item{output_id}{Only these reports; \code{NULL} reviews every report the
 sheets name, and the study-wide rows (\code{output_id} \code{NA}: the defaults,
@@ -42,7 +44,8 @@ A \code{tfl_review}: a data frame, one row per item -- \code{output_id},
 the analysis_id, \code{variable / context / row} on \code{cells}), \code{field} (the
 column), \code{message}, \code{template} (the sentence the values fill:
 the rule's message or one of \code{\link[=tfl_review_templates]{tfl_review_templates()}}), \code{hint},
-\code{rule}, \code{draft} (\code{FALSE}: set by an import for the rows it brings),
+\code{rule}, \code{draft} (\code{FALSE} here; for a program that imports definitions to
+mark the rows it brings),
 \code{args} (the values that fill \code{template}, for a translation) and
 \code{fix} (a one-step fix, where a rule gives one).  Errors first, then checks, then what to
 set by hand; within a level by report and sheet.

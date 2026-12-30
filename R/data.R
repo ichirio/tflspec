@@ -25,9 +25,10 @@
 #' @format `adsl`: a data frame, one row per screened subject (200 rows), with
 #'   \describe{
 #'     \item{STUDYID, USUBJID, SUBJID, SITEID}{identifiers}
-#'     \item{COUNTRY, REGION1}{country; region (North America, Europe, Asia)}
-#'     \item{AGE, AGEGR1, SEX, RACE, ETHNIC}{demographics (`AGEGR1`: `<65`,
-#'       `>=65`)}
+#'     \item{COUNTRY, REGION1}{country; region (`NORTH AMERICA`, `EUROPE`,
+#'       `ASIA`)}
+#'     \item{AGE, AGEU, AGEGR1, AGEGR1N, SEX, RACE, ETHNIC}{demographics
+#'       (`AGEU`: `YEARS`; `AGEGR1`: `<65`, `>=65`; `AGEGR1N`: 1, 2)}
 #'     \item{ECOGBL, STRATA1}{baseline ECOG (0, 1; 2 in some screen
 #'       failures); randomisation stratum}
 #'     \item{ARM, TRT01P, TRT01A}{planned / actual treatment (factors, Drug X
@@ -130,7 +131,7 @@
 #'   with the subject keys (as in [adex]) and
 #'   \describe{
 #'     \item{PARAMCD, PARAM, PARCAT1}{`ALT`, `AST`, `BILI`, `HGB`, `NEUT`,
-#'       `PLAT`; chemistry or haematology}
+#'       `PLAT`; `CHEMISTRY` or `HEMATOLOGY`}
 #'     \item{AVISIT, AVISITN, ADT, ADY}{visit, date, study day}
 #'     \item{AVAL, BASE, CHG, PCHG}{value, baseline, change, percent change}
 #'     \item{ANRLO, ANRHI, ANRIND, BNRIND}{normal range and indicator (and at
@@ -234,8 +235,9 @@
 #' the simulated study XYZ-ONC-01 (see [adsl]), in months; and a safety
 #' endpoint, the time to the first treatment-emergent skin and subcutaneous
 #' tissue disorder, in days.  PFS: to progression or death, censored at the
-#' last tumour assessment; OS: to death, censored at the cut-off; DOR: from
-#' the first confirmed CR / PR; TTSKIN: the safety set, from the first dose,
+#' last tumour assessment (at randomisation when there is none); OS: to
+#' death, censored at the cut-off; DOR: from the first confirmed CR / PR,
+#' only for the subjects who have one; TTSKIN: the safety set, from the first dose,
 #' censored at the end of the treatment-emergent period (30 days after the
 #' last dose, death or the cut-off).
 #'

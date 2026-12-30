@@ -33,7 +33,8 @@
 #'   [cards::as_cards_fn()] sets it), if any.
 #' @return A data frame of problems as [tfl_check_ard()] (`level`, `check`,
 #'   `message`); no rows: it behaves.  The ARD it gave is the attribute
-#'   `ard`.
+#'   `ard`; there is none when the function is not found or the call gives
+#'   no result.
 #' @examples
 #' if (requireNamespace("cards", quietly = TRUE)) {
 #'   my_summary <- function(data, by, variables, ...) {
@@ -116,12 +117,14 @@ tfl_check_ard_function <- function(fun, data, ..., stat_names = NULL) {
 #' check on cards' example data.  The function is called as an analysis row
 #' calls it: `fun(data, by = , variables = , <args>)`.
 #'
-#' @param name The function's name (`ard_riskdiff`).
+#' @param name The function's name (`ard_riskdiff`): letters, digits, `.`
+#'   and `_`, starting with a letter or `.`.
 #' @param type `"summary"`, `"test"` or `"free"`.
 #' @param file Where to write it (`programs/ard/functions/ard_riskdiff.R`);
 #'   `NULL`: not written, the code is returned.
 #' @param test With `file`, also write `test-<name>.R` next to it.
-#' @param overwrite Replace a file that is there?
+#' @param overwrite Replace a file that is there?  `FALSE` (default): an
+#'   existing file is an error.
 #' @return The function's code, one element per line (invisibly when written).
 #' @seealso [tfl_check_ard_function()]
 #' @examples

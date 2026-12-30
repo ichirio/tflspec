@@ -550,7 +550,7 @@
 #'
 #' | sheet | one row per | holds |
 #' |---|---|---|
-#' | `study` | study fact | the rounding family (`key` / `value`) |
+#' | `study` | study fact | rounding, folders (`key` / `value`) |
 #' | `tables` | report | the roles and the table-wide options |
 #' | `variables` | variable | display label, order, level order |
 #' | `cells` | line of a cell | template, guard, digits |
@@ -562,17 +562,24 @@
 #' | `col_header` | header cell | line, columns, span, text, borders |
 #'
 #' The first five say how the ARD becomes a table data frame; the last
-#' five how that becomes `rtftable` pages.  [rtfreporter::table_plan()] reads them all
-#' (`tfl_table_plan(data, )`), as the first layers of a plan, so a verb
-#' written after it still wins.
+#' five how that becomes `rtftable` pages.  [tfl_table_plan()]
+#' (`tfl_table_plan(data, spec)`) reads them all, as the first layers of a
+#' plan, so a verb written after it still wins.  The `codelists` sheet (the
+#' values' text and order) and the report sheets are listed by
+#' [tfl_spec_columns()].  `codelists` has no argument of its own: give it in
+#' a named list of sheets as `tables`.
 #'
 #' @section `study`:
 #' What is **one for the whole study** by definition, as `key` / `value`
-#' rows.  Today that is `rounding` --- `r` (half to even) or `sas` (half
-#' away from zero), see [rtfreporter::round_num()] --- so that no two tables of one
+#' rows.  `rounding` is `r` (half to even) or `sas` (half
+#' away from zero), see [rtfreporter::round_num()], so that no two tables of one
 #' study can round differently.  Blank is `r` (rtfreporter's own default, unless
 #' `getOption("rtfreporter.rounding")` says otherwise); `sas` is the choice for
-#' numbers that are compared with SAS output.
+#' numbers that are compared with SAS output.  The other keys are
+#' `output_path` (the folder of the RTF files), `program_dir` (the folder of
+#' the programs, for `{PROGRAM}`), `style` (the name of the default page
+#' configuration) and `adam_levels` (`define_xml`, `define_spec` or `none`:
+#' where the ADaM variables' levels come from).
 #'
 #' @section One rule on the other sheets:
 #' Every sheet but `study` starts with `output_id`.  **Blank means a study-wide
@@ -679,6 +686,8 @@
 #'     The key `.stat_group` then names them in `cols` (`TRT01A |
 #'     .stat_group`: N in one column, the rate and CI in the next), and a
 #'     `cells` row's `variable` may be a group's name.  Blank: none.}
+#'   \item{`content_more`}{Further content items that the columns cannot say,
+#'     as YAML text.  Blank: none.}
 #' }
 #'
 #' @section `variables`:
@@ -754,7 +763,7 @@
 #'     pages: the column(s) partitioning the body first, the row budget
 #'     inside each), `heading` (each BY page's name from a template,
 #'     `Treatment: {value} (N={n})`), `heading_at` (where that name prints:
-#'     `section`, `title` or `none`).}
+#'     `section`, `title` or `none`), `na_label`.}
 #'   \item{`group_*`}{`mode` and `collapse` of [rtfreporter::plan_row_group()].
 #'     `group_page = TRUE` is [rtfreporter::plan_paginate_group()]: one page per
 #'     value of `group_col` (blank: the outermost row key), and
@@ -795,15 +804,16 @@
 #' a folded stub is the name given to `stub_name`.  `.values` stands for
 #' every spread column, however many the data turned out to have.
 #' \describe{
+#'   \item{`column`}{The column's name.}
 #'   \item{`rel_width`}{Relative width.  Named columns win over `.values`;
 #'     when widths are given, every printed column needs one.}
 #'   \item{`row_title`}{`TRUE` for a row-heading column.}
 #'   \item{`decimal_split`}{`TRUE` to line up the decimal points
 #'     ([rtfreporter::set_decimal_split()]).}
-#'   Together with `style`'s `auto_width`, these are
-#'   [rtfreporter::plan_columns()].
 #'   \item{`hide`}{`TRUE` to use the column without printing it.}
 #' }
+#' `rel_width`, `row_title` and `decimal_split`, together with `style`'s
+#' `auto_width`, are [rtfreporter::plan_columns()].
 #'
 #' @section `style`:
 #' One row per report, each column an argument of
@@ -855,9 +865,8 @@
 #' }
 #'
 #' @section Reserved for the rest of the report:
-#' A later version will read the sheet `figures` under the same
-#' `output_id` rule,
-#' so the whole RTF deliverable can be defined in one workbook.  They are reported, not refused, when present today.  An
+#' The sheet name `figures` is reserved.  A workbook's `figures` sheet is not
+#' read; a message says so.  An
 #' `about` sheet (`key` / `value`) may state `spec_version`; sheets whose
 #' name starts with `_` are ignored.
 #'
@@ -870,7 +879,8 @@
 #'   vector such as `c(rounding = "sas")`.
 #'
 #' @return An object of class `tfl_table_spec`: a list of the sheets' data
-#'   frames.
+#'   frames.  A problem found in the sheets is an error (class
+#'   `tflspec_table_spec_error`).
 #'
 #' @section The table engine:
 #' The ARD functions and the plan are rtfreporter's:
@@ -1891,15 +1901,20 @@ print.tfl_table_spec <- function(x, ...) {
 #' Read an ARD table definition from a workbook
 #'
 #' @param path An `.xlsx` workbook (needs \pkg{readxl}) with the sheets
-#'   of [tfl_table_spec()] (`study`, `tables`, `variables`, `cells`, `layout`,
-#'   `columns`, `style`, `col_header`) and the report sheets.  Any of them may be absent.  A definition may be
-#'   split over several workbooks (a sheet said once); it is an Excel workbook and nothing else.
+#'   of [tfl_table_spec()] (`study`, `tables`, `variables`, `codelists`,
+#'   `cells`, `digits`, `layout`, `columns`, `style`, `cell_styles`,
+#'   `col_header`) and the report sheets.  Any of them may be absent.  A
+#'   definition may be split over several workbooks, each sheet's rows in one
+#'   of them only (`study` rows may be in several).  Only `.xlsx` files are
+#'   taken.
 #' @param output_id The report to narrow the workbook to.  Rows with a blank
 #'   `output_id` are the study's defaults and stay; a row naming this
 #'   report replaces the default with the same key.  `NULL` (default)
-#'   reads the whole workbook; what needs one report --- [rtfreporter::table_plan()],
+#'   reads the whole workbook; what needs one report --- [tfl_table_plan()],
 #'   [tfl_report()] --- then takes a workbook of one report as it is and
-#'   asks which of several.
+#'   asks which of several.  An id that no row names gets the default rows
+#'   (with a message when rows name other reports, and an error when there
+#'   are then no default rows).
 #'
 #' @return An [tfl_table_spec()].
 #'
@@ -2183,7 +2198,8 @@ tfl_read_table_spec <- function(path, output_id = NULL) {
 #'
 #' @param spec A report definition ([tfl_read_table_spec()]) narrowed to one
 #'   report; or a report of the YAML spec
-#'   ([tfl_output()], resolved: [tfl_resolve_output()]), its `page:` the
+#'   ([tfl_output()], resolved by [tfl_resolve_output()], or as read with its
+#'   `study`), its `page:` the
 #'   calls -- `rtf_page`, `rtf_style`, `rtf_document`,
 #'   `rtf_tables` / `rtf_figures`, `rtf_titles`, `rtf_footnotes`, each its
 #'   arguments, and the lines of `header`, `footer`, `titles` and `footnotes`
@@ -2192,8 +2208,9 @@ tfl_read_table_spec <- function(path, output_id = NULL) {
 #' @param content The report's content: an [rtfreporter::table_plan()] or `rtftable`
 #'   pages for a table or listing, figures for a `type = figure` report.  A
 #'   YAML report that places several objects (`page: layout:`): its objects
-#'   by name ([tfl_content_run()]), each the layout places checked before
-#'   anything is rendered (class `tfl_page_layout`).
+#'   by name ([tfl_content_run()]).  Each one the layout places is checked
+#'   before anything is rendered; a layout that cannot be filled is an error
+#'   of class `tfl_page_layout`.
 #' @param study For a YAML report: the study ([tfl_read_study_spec()]), for
 #'   its program (the TOC's `program`, else `settings: program`, in
 #'   `settings: program_dir`).  A report's titles and footnotes print where
@@ -2287,7 +2304,9 @@ tfl_report <- function(spec, output_id = NULL, content, study = NULL, tokens = N
 #' report's shell (its TOC entry's `shell_code`, which `tflplanner::tfl_ai_prepare()`
 #' reads: a cell of the shell's first rows in the form `t_dem_01` or
 #' `151_t_dem_01`, or `study.yml`'s `ai: shell_code`, a regular
-#' expression).  A part's entry is its number's.  `[ ... ]` is left out
+#' expression).  A part of a report number (an id ending in the part's
+#' letter) with no TOC entry of its own takes the `shell_code` of its number's entry.
+#' `[ ... ]` is left out
 #' when a field in it is empty: `[m{part_no}_]{shell_code}.rtf` is
 #' `m1_151_t_dem_01.rtf` for part a, `151_t_dem_01.rtf` for a report with
 #' no parts.

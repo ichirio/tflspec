@@ -109,7 +109,8 @@
 
 #' The ARD functions an analysis may call
 #'
-#' Every `ard_*()` of cards and cardx that is installed, with what a person
+#' Every `ard_*()` of cards and cardx that is installed, and tflspec's study
+#' helper `ard_adjusted_means` (see [tfl_helpers_code()]), with what a person
 #' reads to choose one: its `category` (the group it is listed under), a
 #' `label` (the heading) and a one-line `description`, and its `shape` --
 #' how it takes its input:
@@ -125,14 +126,13 @@
 #' An analysis row names one of them as its `method` (`cards::ard_summary`),
 #' as it names any function; this list is the catalog that describes them.
 #' A function the catalog does not describe (one a newer cards adds) is
-#' listed too, with `in_catalog = FALSE` and its help page's title as its
-#' label.  `replaced_by` names the new name of an old one.  `offered` is
+#' listed too, with `in_catalog = FALSE`, its help page's title as its
+#' label, category `"Other"` and a blank `description` and `shape`.  `replaced_by` names the new name of an old one.  `offered` is
 #' `FALSE` for what a new analysis is not to choose: the old names and the
 #' functions not offered by design (below); a screen lists them only for
 #' an analysis that already names one.
 #'
-#' The versions it is written for: cards >= 0.8.0 and cardx >= 0.3.4 (the
-#' oldest are tested, and every week what CRAN has now).
+#' The versions it is written for: cards >= 0.8.0 and cardx >= 0.3.4.
 #'
 #' @section Not offered, by design:
 #' Listed, but not for an analysis row:
@@ -145,14 +145,17 @@
 #'   survey.design methods of the summaries): their input is a survey design
 #'   object, not the data frame an analysis row reads;
 #' * **`ard_formals()`**: it records a function's argument values, a
-#'   building block for writing an ARD function, not an analysis.
+#'   building block for writing an ARD function, not an analysis;
+#' * **`ard_adjusted_means`**: tflspec's study helper; an analysis row names
+#'   the keyword `adjusted_means` instead ([tfl_ard_methods()]).
 #'
 #' A company adds its own rows -- its own ARD functions, other headings --
 #' with `options(tflspec.ard_functions = <data frame>)` (the same columns;
 #' a row with the same `call` replaces the built-in one).
 #'
 #' @param installed `TRUE` (default) only the functions that can be called
-#'   here (their package installed); `FALSE` every row of the catalog.
+#'   here (their package installed); `FALSE` also the catalog's rows that
+#'   cannot.
 #' @return A data frame: `call`, `category`, `label`, `description`,
 #'   `shape`, `replaced_by`, `offered`, `program_call` (the function a
 #'   report program calls instead, e.g. the study helper
@@ -217,7 +220,8 @@ tfl_ard_functions <- function(installed = TRUE) {
 #' `denominator`, `statistics`, `number`, `logical`, `choice`, `text`,
 #' `formula`, or `code` (R written as is).  An argument the catalog does not
 #' describe gets one from its default: `TRUE` / `FALSE` -> `logical`, a
-#' number -> `number`, a character vector -> `choice`, else `code`.
+#' number -> `number`, one string -> `text`, a character vector (`c(...)`)
+#' -> `choice`, else (no default too) `code`.
 #' `choices` are the catalog's, or the values of a character vector default
 #' (`method = c("waldcc", "wald", ...)`).
 #'
@@ -243,7 +247,8 @@ tfl_ard_functions <- function(installed = TRUE) {
 #' A company adds its own rows with `options(tflspec.ard_args = <data
 #' frame>)`: `call` (or `*` for every function), `arg`, `kind`, `hint`,
 #' `choices`, `tier`; a row for the same call and argument wins, and a row for the
-#' function wins over a `*` row.
+#' function wins over a `*` row (but a company's `*` row wins over a built-in
+#' row for the function).
 #'
 #' The arguments a function passes on through `...` to the function that
 #' does the work follow its own, with `passed_to` naming that function:
@@ -265,7 +270,7 @@ tfl_ard_functions <- function(installed = TRUE) {
 #' `ard_survival_survdiff(timefix = FALSE)` (to `survival::survdiff()`).  They
 #' are written in `args` like the function's own, and their values are
 #' checked by their kind.  A name neither the function nor the one it
-#' reaches has is said when the spec is read (`exponentaite = TRUE` would
+#' reaches has gives a warning when the spec is read (`exponentaite = TRUE` would
 #' be ignored by broom's `tidy()` method of the model: log hazard ratios).  The catalog is `inst/ard/passed_args.csv`
 #' (`call`, `arg`, `passed_to`, `default`, `kind`, `hint`, `choices`); a
 #' company adds rows with `options(tflspec.ard_passed_args = <data frame>)`.
@@ -276,11 +281,13 @@ tfl_ard_functions <- function(installed = TRUE) {
 #' [tfl_ard_model_args()] lists them.
 #'
 #' @param call The function, as an analysis names it: `"cards::ard_summary"`.
-#' @return A data frame, one row per argument (`...` left out, the
+#'   A function that cannot be found is an error.
+#' @return A data frame, one row per argument (`...` and `fmt_fn` left out, the
 #'   arguments it passes on through `...` after its own): `arg`, `default`,
 #'   `required`, `kind`, `hint`, `choices`, `column`, `passed_to` (`""` for
 #'   the function's own argument), `input` (the GUI type, from `kind`:
-#'   `pick` for a column, a choice, levels or a flag, `text` for a number
+#'   `pick` for the data, columns, a denominator, statistics, a choice,
+#'   levels or a flag, `text` for a number
 #'   or a text, `r` for code and a formula) and `tier` (the display
 #'   attribute: `required` for an argument with no default, else the
 #'   catalog's `tier` column -- `key` shown, `usual` or `other` folded;

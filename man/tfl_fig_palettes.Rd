@@ -7,7 +7,9 @@
 tfl_fig_palettes()
 }
 \value{
-A named list of character vectors.
+A named list of character vectors, one a palette of the figure
+style in use (\code{\link[=tfl_fig_style]{tfl_fig_style()}}); a palette matched by value has those
+values as its names.
 }
 \description{
 Named palettes (e.g. \code{response}) are matched to data values by name;

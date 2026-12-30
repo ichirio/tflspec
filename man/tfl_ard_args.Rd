@@ -7,14 +7,16 @@
 tfl_ard_args(call)
 }
 \arguments{
-\item{call}{The function, as an analysis names it: \code{"cards::ard_summary"}.}
+\item{call}{The function, as an analysis names it: \code{"cards::ard_summary"}.
+A function that cannot be found is an error.}
 }
 \value{
-A data frame, one row per argument (\code{...} left out, the
+A data frame, one row per argument (\code{...} and \code{fmt_fn} left out, the
 arguments it passes on through \code{...} after its own): \code{arg}, \code{default},
 \code{required}, \code{kind}, \code{hint}, \code{choices}, \code{column}, \code{passed_to} (\code{""} for
 the function's own argument), \code{input} (the GUI type, from \code{kind}:
-\code{pick} for a column, a choice, levels or a flag, \code{text} for a number
+\code{pick} for the data, columns, a denominator, statistics, a choice,
+levels or a flag, \code{text} for a number
 or a text, \code{r} for code and a formula) and \code{tier} (the display
 attribute: \code{required} for an argument with no default, else the
 catalog's \code{tier} column -- \code{key} shown, \code{usual} or \code{other} folded;
@@ -32,7 +34,8 @@ text; \code{NA} when it has none and must be given) and, from the catalog
 \code{denominator}, \code{statistics}, \code{number}, \code{logical}, \code{choice}, \code{text},
 \code{formula}, or \code{code} (R written as is).  An argument the catalog does not
 describe gets one from its default: \code{TRUE} / \code{FALSE} -> \code{logical}, a
-number -> \code{number}, a character vector -> \code{choice}, else \code{code}.
+number -> \code{number}, one string -> \code{text}, a character vector (\code{c(...)})
+-> \code{choice}, else (no default too) \code{code}.
 \code{choices} are the catalog's, or the values of a character vector default
 (\code{method = c("waldcc", "wald", ...)}).
 
@@ -57,7 +60,8 @@ gives (one value) and tidy_plus_plus()'s
 
 A company adds its own rows with \verb{options(tflspec.ard_args = <data frame>)}: \code{call} (or \code{*} for every function), \code{arg}, \code{kind}, \code{hint},
 \code{choices}, \code{tier}; a row for the same call and argument wins, and a row for the
-function wins over a \code{*} row.
+function wins over a \code{*} row (but a company's \code{*} row wins over a built-in
+row for the function).
 
 The arguments a function passes on through \code{...} to the function that
 does the work follow its own, with \code{passed_to} naming that function:
@@ -78,7 +82,7 @@ with \code{contrasts_adjust = "none"}, each pair of arms compared by emmeans,
 \code{ard_survival_survdiff(timefix = FALSE)} (to \code{survival::survdiff()}).  They
 are written in \code{args} like the function's own, and their values are
 checked by their kind.  A name neither the function nor the one it
-reaches has is said when the spec is read (\code{exponentaite = TRUE} would
+reaches has gives a warning when the spec is read (\code{exponentaite = TRUE} would
 be ignored by broom's \code{tidy()} method of the model: log hazard ratios).  The catalog is \code{inst/ard/passed_args.csv}
 (\code{call}, \code{arg}, \code{passed_to}, \code{default}, \code{kind}, \code{hint}, \code{choices}); a
 company adds rows with \verb{options(tflspec.ard_passed_args = <data frame>)}.

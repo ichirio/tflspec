@@ -21,7 +21,8 @@ tfl_check_key(study, output_id = NULL, reports = NULL)
 (edits not saved are in it) or the study's folder.  The reports are the
 files of its \verb{spec/outputs/}, unless \code{reports} gives them.}
 
-\item{output_id}{The reports to check; \code{NULL} for every report.}
+\item{output_id}{The reports to check; \code{NULL} for every report.  An id
+the study does not have is an error.}
 
 \item{data}{\code{FALSE} (default): the subjects' data is not read, and a
 problem that needs it is not made.  \code{TRUE}: the data is read (as the

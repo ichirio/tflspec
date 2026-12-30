@@ -117,11 +117,12 @@
 #'
 #' @param ard The ARD of the template.
 #' @param params The appearance params, a named list; an unset one takes its
-#'   default:
+#'   default (a name that is not one of these is an error):
 #'   - `row_var`: the variable whose values are the rows (`NULL`: the rows
 #'     are conditions, named by `row_ids`).
 #'   - `row_ids`: the conditions' ids, in the order written.
-#'   - `row_labels`: the rows' text by the value (`row_var`) or by the id.
+#'   - `row_labels`: the rows' text, a named list by the value (`row_var`) or
+#'     by the id.
 #'   - `ref_group`: the control group of the differences (`NULL`: the group
 #'     that is not compared, with the ARD's one comparison).
 #'   - `compare`: the groups compared with it, each one's difference (the group
@@ -131,11 +132,22 @@
 #'   - `sort_by`: `"risk_diff"` (the largest difference first; a row with no
 #'     estimable difference last) or `"none"` (the order given).
 #'   - `max_rows`: the most rows a page holds (`16`).
-#'   - `heading`: the heading of the row labels.
-#'   - `n_by_arm`: the groups whose n/N is a text column.
-#'   - `risk_diff_text`, `risk_diff_cell`, `risk_diff_header`: the
-#'     difference as a text column.
-#'   - `rate_label`, `risk_diff_label`: the axes' titles.
+#'   - `heading`: the heading of the row labels (`NULL`: none).
+#'   - `n_by_arm`: the groups (their values) whose n/N is a text column
+#'     (`NULL`: none).
+#'   - `risk_diff_text`: the difference and its interval as a text column
+#'     (`TRUE`); `FALSE`: no such column.
+#'   - `risk_diff_cell`: that column's text, with `{estimate}`, `{conf.low}`
+#'     and `{conf.high}`, each with a format after a colon: `.1f` is one
+#'     decimal, with a percent sign after it as a percentage.  By default the
+#'     difference and, in brackets, its interval, as percentages with one
+#'     decimal.  The text is `NE` when the difference or a limit is missing.
+#'   - `risk_diff_header`: that column's heading (`NULL`:
+#'     `"Risk difference (%) (95% CI)"`); with several comparisons, or more
+#'     than two groups, the heading over the columns, each headed by its two
+#'     groups.
+#'   - `rate_label`, `risk_diff_label`: the axes' titles
+#'     (`"Percentage of subjects"`; `NULL`: `"Risk difference (%) (95% CI)"`).
 #'   - `favours`: two labels under the right axis, left and right of 0.  A
 #'     difference is the compared group minus the control group: right of 0 the
 #'     compared group has more subjects, left of 0 fewer.  For adverse events
@@ -146,11 +158,27 @@
 #'   - `widths`: the widths of the row labels, the left and the right figure as
 #'     a ratio (`NULL`: the row labels as wide as the longest name, the figures
 #'     share the rest).
-#'   - `axis_title_width`, `colours`, `shapes`, `legend_position`,
-#'     `legend_title`, `legend_n`, `conf_level`, `empty_text`.
-#' @param codelists The report's code lists (the groups by their labels).
+#'   - `axis_title_width`: the most characters on a line of an axis title
+#'     (`50`); fewer when the figure is narrower.
+#'   - `colours`, `shapes`: the groups' colours and marker shapes, each named
+#'     by the group's value or label (`NULL`: the default ones).
+#'   - `legend_position`: ggplot2's `legend.position` (`"bottom"`).
+#'   - `legend_title`: the legend's title (`""`: none).
+#'   - `legend_n`: `TRUE` adds each group's number of subjects (`BIGN`) to the
+#'     legend (`FALSE`).
+#'   - `conf_level`: the level the headings name (`0.95`); the intervals
+#'     themselves are the ARD's.
+#'   - `empty_text`: the text shown when the ARD has no rows to draw
+#'     (`"No records were reported."`; `""`: nothing).
+#' @param codelists The report's code lists, a list by variable name, each a
+#'   character vector of labels named by their codes: the groups are shown by
+#'   their labels, in the list's order.  `NULL`: the program's
+#'   `cl_<variable>`, else the values.
 #'
-#' @return A ggplot (a patchwork of four parts), or a list of them, a page each.
+#' @return A patchwork of ggplots (the row labels, the two figures and, when
+#'   there are text columns, a fourth part), or, for several pages, a list of
+#'   them, a page each.  When there are no rows to draw, a ggplot with
+#'   `empty_text`.
 #' @seealso [forest_hr()]
 #' @examples
 #' if (requireNamespace("patchwork", quietly = TRUE)) {

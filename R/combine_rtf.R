@@ -8,9 +8,8 @@
 #'
 #' `tfl_combine_rtf()` puts the RTF files of a study's reports into one RTF
 #' file, a cover and a table of contents first when asked, with
-#' [rtfreporter::assemble_rtf()].  It is the SPEC's part of combining a run's
-#' reports: the caller (tflplanner) picks the run and gives its folder of
-#' RTFs and the output file.  With no `output_file` it writes nothing and
+#' [rtfreporter::assemble_rtf()].  It does not pick a run: the caller (such as
+#' tflplanner) gives a run's folder of RTFs and the output file.  With no `output_file` it writes nothing and
 #' lists the reports (what a screen shows to choose from).
 #'
 #' * **The reports and their order:** the study's reports in the order of
@@ -30,9 +29,9 @@
 #'   page's header or titles that print the report's own tokens
 #'   (`{OUTPUT_TITLE}`, `{OUTPUT_POPULATION}`; the series' header prints
 #'   them), their tokens filled, then the page's own `titles` lines; the
-#'   lines joined with a space.  The lines are those the check of the
-#'   printed titles reads (tflplanner's K05); a line that is the number
-#'   itself, or whose token the report leaves empty, is left out.  With
+#'   lines joined with a space.  A line that is the number
+#'   itself, or whose token the report leaves empty, is left out; when no
+#'   line is left, the title is the report's `label`.  With
 #'   `toc = FALSE` no table of contents is written.  The table of contents
 #'   lists the reports in the file's order.
 #' * **A report with no RTF:** without `output_ids`, it is left out of the
@@ -54,7 +53,8 @@
 #' @param rtf_dir A folder of RTF files (a run's output folder), or a
 #'   character vector of RTF files.
 #' @param set `NULL` (default): every report.  A report set's name: only the
-#'   reports whose TOC entry lists it in `sets:`.
+#'   reports whose TOC entry lists it in `sets:`.  A set that no report is
+#'   in is an error.
 #' @param output_file The combined RTF file to write: a single path, in a
 #'   folder that exists.  `NULL` (default): nothing is written; the result
 #'   lists the reports (`rows`).
@@ -62,7 +62,8 @@
 #'   be written over.
 #' @param output_ids `NULL` (default): the reports in the order of their
 #'   numbers.  A
-#'   character vector of report ids: only those reports, in this order.
+#'   character vector of report ids: only those reports, in this order.  An
+#'   id given twice is an error.
 #' @param cover `NULL` (default): no cover page.  A cover page:
 #'   `list(title = , subtitle = , date = , version = )` (and `meta`, more
 #'   lines), as [rtfreporter::assemble_rtf()]'s `cover`; a field left out or

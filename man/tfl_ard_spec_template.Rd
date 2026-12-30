@@ -8,10 +8,12 @@ tfl_ard_spec_template()
 }
 \value{
 A list of data frames: \code{study}, \code{datasets}, \code{populations},
-\code{analysis_data}, \code{analyses}.
+\code{records}, \code{objects}, \code{groups}, \code{analysis_data}, \code{analyses},
+\code{conditions}, \code{ards}.  \code{conditions} has only its key columns, \code{ards}
+those and \code{by}: the others are one for each parameter or call key in use.
 }
 \description{
-The five sheets with their columns and no rows, and the \code{study} key a
+The ten sheets with their columns and no rows, and the \code{study} key a
 new spec starts with: \code{id} (the subject key).  The ARD's place is fixed
 (each report's \verb{output/ard/report/<id>.rds}, a run's collected
 \code{output/ard/ard.rds}), so no key names it.

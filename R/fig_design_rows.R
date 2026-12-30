@@ -220,8 +220,11 @@
 #' listing's records, a records table's rows, a figure's data rows.
 #'
 #' @param output A report ([tfl_output()]).
-#' @return A list: `kind` (`"ard"` or `"records"`) and `data` (the object
-#'   it reads: the ARD's name, or the data row's id; `NA` when not known).
+#' @return A list: `kind` (`"records"` for a listing, a figure, and a report
+#'   whose `data` says `source: dataset`; `"ard"` otherwise) and `data` (the
+#'   object it reads: the ARD's name, or the data row's id or the dataset
+#'   the report's `data` names; `NA` when not known).  Stops when `output`
+#'   is not a report.
 #' @examples
 #' o <- tfl_output("L-1", "listing", template = NULL,
 #'                 data = list(source = "dataset", data = "adae_sub"),

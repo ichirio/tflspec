@@ -55,8 +55,10 @@
 #' @param path A `define.xml`.
 #' @param lang The language of the texts to take (`xml:lang`), e.g. `"en"`
 #'   or `"ja"`.
-#' @return A `tfl_define`: a list of the data frames above, with
-#'   `attr(, "source")` (the file, `"define.xml"`, the Define-XML version).
+#' @return A `tfl_define`: a list of the data frames above (`study` is a
+#'   named list), with `attr(, "source")`, a list: `file`, `kind`
+#'   (`"define.xml"`) and `version` (of Define-XML).  A file that is not
+#'   there, is not XML or is not a Define-XML 1.0, 2.0 or 2.1 is an error.
 #' @seealso [tfl_read_define_spec()] for a define spec workbook;
 #'   [tfl_define_codelists()].
 #' @examples
@@ -456,8 +458,8 @@ print.tfl_define <- function(x, ...) {
 #'
 #' Says which sheet and which column of a define spec workbook is what, for
 #' [tfl_read_define_spec()].  `"p21"` is the common Pinnacle 21 layout:
-#' sheets `Datasets`, `Variables`, `Codelists` and `Dictionaries`, with
-#' their usual column names.  A company whose workbook differs changes the
+#' sheets `Datasets`, `Variables`, `Codelists`, `Dictionaries`, `ValueLevel`
+#' and `WhereClauses`, with their usual column names.  A company whose workbook differs changes the
 #' entries that differ, e.g. `map = list(variables = list(label = "Variable
 #' Label"))` in [tfl_read_define_spec()], or edits the whole list and
 #' passes it as `profile`.
@@ -473,11 +475,16 @@ print.tfl_define <- function(x, ...) {
 #' * `codelists`: `codelist` (its ID; required), `name`, `type`,
 #'   `codelist_code` (the code list's NCI code), `order`, `value` (the term;
 #'   required), `code` (the term's NCI code), `decode`, `extended`;
-#' * `external` (read when the sheet is there): `codelist`, `name`,
-#'   `dictionary`, `version`.
+#' * `external` (read when the sheet is there): `codelist` (required),
+#'   `name`, `dictionary`, `version`;
+#' * `value_level` (read when the sheet is there): `dataset`, `variable`
+#'   (both required), `where`, `label`, `type`, `length`, `digits`, `format`,
+#'   `codelist`, `order`;
+#' * `where_clauses` (read when the sheet is there): `id`, `variable`,
+#'   `value` (all three required), `dataset`, `comparator`.
 #'
-#' @param name The profile: `"p21"`.
-#' @return A list of four lists.
+#' @param name The profile: `"p21"`, the only one; another name is an error.
+#' @return A list of six lists, named as the parts above.
 #' @examples
 #' str(tfl_define_profile()$codelists)
 #' @export
@@ -525,18 +532,19 @@ tfl_define_profile <- function(name = "p21") {
 #' [tfl_read_define()], so [tfl_define_codelists()] takes either.
 #'
 #' * Sheet and column names are matched ignoring case and surrounding
-#'   blanks.  A sheet the profile names that is not there is an error (but
-#'   `external`, `value_level` and `where_clauses` -- Pinnacle 21's
-#'   `Dictionaries`, `ValueLevel` and `WhereClauses` -- read when there: a
-#'   value-level row's `Where Clause` is an id of the `WhereClauses` sheet,
-#'   whose rows (variable, comparator, value) become its R condition); so is
-#'   a required column.  An optional
-#'   column that is not there is read as empty and listed in
-#'   `attr(, "unread")` (part, field, column), for the user to see.
+#'   blanks.  A sheet the profile names that is not there is an error.  The
+#'   exceptions are `external`, `value_level` and `where_clauses` (Pinnacle
+#'   21's `Dictionaries`, `ValueLevel` and `WhereClauses`), which are read
+#'   only when there.  A value-level row's `Where Clause` is an id of the
+#'   `WhereClauses` sheet, whose rows (variable, comparator, value) become
+#'   its R condition.
+#' * A required column that is not there, or a required cell that is empty,
+#'   is an error.  An optional column that is not there is read as empty and
+#'   listed in `attr(, "unread")` (part, field, column).
 #' * A term is `extended` when the profile maps an `extended` column (`Yes`,
 #'   `Y`, `TRUE`, `1`); else when its code list has an NCI code and the term
 #'   has none (how Pinnacle 21 marks a sponsor's term).
-#' * A code list's `kind` is `"item"` when its values have decodes, else
+#' * A code list's `kind` is `"item"` when any of its values has a decode, else
 #'   `"enumerated"`.
 #' * `order`, `length` and `digits` must be whole numbers.
 #'
@@ -776,12 +784,11 @@ tfl_read_define_spec <- function(path, map = NULL, profile = "p21") {
 #'
 #' Turns the code lists of the variables a report uses into rows of the
 #' spec's `codelists` sheet: `value` the coded value, `label` its decode
-#' (blank for an enumerated value: it prints as itself), `order` its order
-#' number.  With `labels`, the variables' labels too, as rows of the
-#' `variables` sheet (`attr(, "variables")`: `output_id`, `variable`,
-#' `label`, `note`): a variable's heading is that sheet's `label` (the code
-#' list of `variable` is an earlier form, moved there when a table spec is
-#' read).  The rows are a draft: nothing is written.
+#' (`NA` when there is none or it equals the value: the value prints as
+#' itself), `order` its order number.  With `labels`, the variables' labels
+#' too, as rows of the `variables` sheet (`attr(, "variables")`:
+#' `output_id`, `variable`, `label`, `note`): a variable's heading is that
+#' sheet's `label`.  The rows are a draft: nothing is written.
 #'
 #' Code lists are per report: every row carries an `output_id`, so it is
 #' required.  Several output ids give the rows once for each.
@@ -792,7 +799,8 @@ tfl_read_define_spec <- function(path, map = NULL, profile = "p21") {
 #' cannot be taken from the define is listed in `attr(, "set_by_hand")`
 #' (`variable`, `reason`): a variable it does not have (also a warning), one
 #' with no code list, one whose code list is an external dictionary
-#' (MedDRA ...).  Each row's `note` says where it came from (`define:
+#' (MedDRA ...) or has no values, and, with `labels`, one with no label or
+#' with labels that differ between datasets (the first is taken).  Each row's `note` says where it came from (`define:
 #' CL.SEX`; `extended` for a sponsor's value), and is never read by the
 #' spec.
 #'

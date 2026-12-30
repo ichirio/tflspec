@@ -15,8 +15,8 @@ tfl_table_plan(data, spec, output_id = NULL, ...)
 \item{output_id}{The table, when the definition has several.}
 
 \item{...}{Roles for \code{\link[rtfreporter:table_plan]{rtfreporter::table_plan()}} (\code{cols}, \code{rows}, \code{label},
-\code{stat}); one given here wins over the workbook's.  Everything else is
-a layer: add its verb after this call.}
+\code{stat}, \code{show_keys}); one given here wins over the workbook's.
+Everything else is a layer (an error here): add its verb after this call.}
 }
 \value{
 An \code{\link[rtfreporter:table_plan]{rtfreporter::table_plan()}}.

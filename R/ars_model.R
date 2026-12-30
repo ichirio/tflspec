@@ -203,8 +203,12 @@
 #'   `levels`;
 #' * a continuous variable is an analysis of the variable; a categorical
 #'   one an analysis of the subject key grouped by the variable, its
-#'   percentage pointing at the output's subject count by group as its
-#'   denominator (added, and said in `unmapped`, when the output has none);
+#'   percentage pointing at its denominator: for a categorical analysis with
+#'   no `denominator`, the subjects with a value of the variable (an added
+#'   analysis, its id ending in `_NONMISS`); else the output's subject count
+#'   by group (added, and said in `unmapped`, when the output has none).  A
+#'   `denominator` that is another data row's subjects has no ARS form and is
+#'   listed in `unmapped`;
 #' * a hierarchy (SOC / PT) is one analysis per depth;
 #' * each method is an `AnalysisMethod` whose operations are its statistics;
 #'   a `custom` or `pkg::function` method carries its code as the
@@ -215,11 +219,13 @@
 #' guessed.  ARS requires a purpose: an analysis without one is written
 #' without it and [tfl_check_ars()] names it.
 #'
-#' @param ard_spec An ARD spec ([tfl_ard_spec()]).
+#' @param ard_spec An ARD spec ([tfl_ard_spec()]), or what [tfl_ard_spec()]
+#'   takes.
 #' @param table_spec,report_spec Optional table / report specs
 #'   ([tfl_read_table_spec()], [tfl_table_spec()]; one object may be
 #'   given for both): the levels of a grouping, and each output's titles,
-#'   footnotes, header, footer and file.
+#'   footnotes, header, footer and file (from `table_spec` when
+#'   `report_spec` is `NULL`).
 #' @param profile `"cdisc"`: the layout of CDISC's examples.  `"siera"`:
 #'   the same, made runnable by siera's `readARS()` (still valid CDISC
 #'   ARS): each method carries an R code template, a proportion with its CI
@@ -227,12 +233,17 @@
 #'   first, ids keep only letters, digits and `_`, and the list of outputs
 #'   is there.  An analysis siera has no template for (a test other than
 #'   chi-square, `missing`, `mean_ci`, `custom` ...) is left out and listed
-#'   by [tfl_ars_unmapped()].  [tfl_ars_ard()] runs it.
+#'   by [tfl_ars_unmapped()].  So is a whole output siera cannot run (fewer
+#'   than three analyses, an analysis without a grouping).  Percentages
+#'   divide by the output's subject count by group.  [tfl_ars_ard()] runs it.
 #' @param study_id The reporting event's id; default the ARD spec's `study`
 #'   key `study_id`, else `"STUDY"`.
 #' @param purpose,reason For analyses whose `purpose` / `reason` is blank:
-#'   one of the CDISC terms, or `NULL`.  `reason` defaults to
-#'   `"SPECIFIED IN SAP"`.
+#'   one of the CDISC terms (in any case), or `NULL`; another value is an
+#'   error.  `purpose`: `"PRIMARY OUTCOME MEASURE"`, `"SECONDARY OUTCOME
+#'   MEASURE"` or `"EXPLORATORY OUTCOME MEASURE"`.  `reason`: `"SPECIFIED IN
+#'   PROTOCOL"`, `"SPECIFIED IN SAP"` (the default), `"DATA DRIVEN"` or
+#'   `"REQUESTED BY REGULATORY AGENCY"`.
 #' @param dataset_names A named character vector: the ADaM name the ARS
 #'   uses for a spec dataset (default: the spec's name in upper case).
 #' @param dir The study folder: the files of the study key `source` (its
@@ -241,7 +252,7 @@
 #' @param columns `profile = "siera"`: the datasets' columns, a named list
 #'   (`list(ADSL = names(adsl), ...)`); with it, an output grouped by a
 #'   column its dataset does not have (one the spec derives: ARS has no
-#'   derivation) is one siera cannot run.  `NULL`: not checked.
+#'   derivation) is left out, as siera cannot run it.  `NULL`: not checked.
 #' @param references The outputs that print another output's analyses (a
 #'   figure printing a table's median and hazard ratio): a data frame
 #'   with `output_id` (the figure), `source` (the table) and `analysis_id`
@@ -252,8 +263,10 @@
 #'   [tfl_ars_unmapped()].
 #' @return A `tfl_ars`: the reporting event as a nested list, with
 #'   attributes `profile`, `unmapped` (a data frame `where`, `item`,
-#'   `reason`: what the ARS does not say) and `ids` (each spec analysis and
-#'   the ARS analyses written for it).
+#'   `reason`: what the ARS does not say) and `ids` (a data frame, one row
+#'   for each ARS analysis: `output_id`, `analysis_id`, `ars_id`, `method`,
+#'   `role`, `variable`, `by`; with `profile = "siera"` also `kind`,
+#'   `siera_id`, `siera_output_id`).
 #' @seealso [tfl_write_ars_json()], [tfl_check_ars()], [tfl_ars_unmapped()]
 #' @examples
 #' sp <- tfl_ard_spec(list(
@@ -945,8 +958,10 @@ tfl_ars <- function(ard_spec, table_spec = NULL, report_spec = NULL,
 #' What the ARS does not say
 #'
 #' @param ars A [tfl_ars()].
-#' @return A data frame: `where` (the output / analysis or sheet), `item`
-#'   (the spec column) and `reason`.
+#' @return A data frame: `where` (the output / analysis, dataset, population
+#'   or table spec sheet), `item` (the spec column or sheet, or what is left
+#'   out, such as `output` or `siera`) and `reason`.  Zero rows when there is
+#'   nothing to list.
 #' @examples
 #' # a condition with a function call has no ARS form, so it is listed
 #' sp <- tfl_ard_spec(list(

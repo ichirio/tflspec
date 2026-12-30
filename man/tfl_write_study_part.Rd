@@ -13,21 +13,23 @@ tfl_write_study_part(study, part, path = NULL, name = NULL)
 rounding and the company's tokens).  (\code{"defaults"} and \code{"patterns"}
 stop.)}
 
-\item{path}{The file; \code{NULL}: the study's own (\code{spec/defaults.yml} ...).}
+\item{path}{The file; \code{NULL}: the study's own (\code{spec/data.yml},
+\code{spec/toc.yml} or \code{spec/options.yml}).}
 
-\item{name}{Removed with \code{part = "patterns"}; a value stops.}
+\item{name}{Not used; giving a value stops.}
 }
 \value{
 \code{path}, invisibly.
 }
 \description{
 Writes the study-level file of one part of a \code{\link[=tfl_read_study_spec]{tfl_read_study_spec()}}
-result -- what a builder changes for the whole study (the rounding every
-report uses, \code{study$options}) -- in the form the reader reads.
+result -- what a program changes for the whole study (such as the rounding
+every report uses, \code{study$options}) -- in the form the reader reads.  The
+file is written whole: comments in it are not kept.
 \code{"defaults"} stops: \code{spec/defaults.yml} holds the whole study's code
-lists, ADaM metadata and figure style, which no builder
-writes here, and the study's page and content defaults are its copy of
-the series (\verb{spec/series/<series>/templates/standard*.yml}).
+lists, ADaM metadata and figure style, which this function does not
+write, and the study's page and content defaults are its copy of
+the series (\verb{spec/series/<series>/templates/}).
 }
 \examples{
 d <- system.file("extdata", "spec-yaml", package = "tflspec")

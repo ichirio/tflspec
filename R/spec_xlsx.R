@@ -10,13 +10,14 @@
 #'
 #' Reads the study's YAML spec (`tfl_read_study_spec()`,
 #' `tfl_read_outputs()`; the files as written, not layered) and writes the
-#' parts that are rows to `path`: `toc`, `datasets`, `populations`,
-#' `analysis_data`, `analyses`, `codelists`, `tokens`, `header`, `footer`,
+#' parts that are rows to `path` (a sheet with no rows is not written, except `_not_in_xlsx`):
+#' `toc`, `datasets`, `populations`, `records`, `objects`, `analysis_data`, `analyses`, `codelists`, `tokens`, `header`, `footer`,
 #' `titles`, `footnotes`, `page`, `report`, `listing_cols`, and
 #' `_not_in_xlsx` (what the workbook does not hold: `content:`, `!r`
 #' values, nested calls, a figure's plot, the data catalog's `groups`).  Lists are written `a | b`;
-#' R text as it is (the columns that hold R are known).  A band's `line` is
-#' its YAML key: a line number, or `first 4` / `last 1` for an entry of the
+#' R text as it is (the columns that hold R are known).  On the `header`,
+#' `footer`, `titles` and `footnotes` sheets, `line` is the YAML key: a line
+#' number, or `first 4` / `last 1` for an entry of the
 #' `first:` / `last:` block (`first` with `(none)` for the block's own
 #' `!unset`); a line key of any other form stops.  The workbook is a
 #' view for Excel.

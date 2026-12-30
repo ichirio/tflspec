@@ -10,11 +10,12 @@ tfl_helpers_code()
 The code, one element per line.
 }
 \description{
-The R code of the functions the programs tflspec writes call:
+The R code of the functions the programs tflspec writes call.  The main
+ones are
 \code{blank_as_na()} (a character column's \code{""}, and a factor's, as \code{NA}: what
 \code{study$adam} holds), \code{set_levels()} (the code lists on a data: each listed column a factor of
 the codes in the list's order, as the ARD holds them, no labels; a value
-not listed stops the program; the column keeps a \code{codelist} mark), \code{listed_levels()} (the levels of a column \code{set_levels()} put a list on, the values no record has too; NULL for another column: what a records table's \code{plan_levels()} reads), \code{adam_codes()} (the codes of one code list
+not listed stops the program; the column keeps a \code{codelist} mark), \code{set_study_levels()} (the study's own lists on a data for a variable the report did not define itself: the listed codes first, a value the list lacks after them, no stop), \code{drop_study_levels()} (after a data's last step: a listed item or visit its records do not have is no level), \code{listed_levels()} (the levels of a column \code{set_levels()} put a list on, the values no record has too; NULL for another column: what a records table's \code{plan_levels()} reads), \code{adam_codes()} (the codes of one code list
 of the study's ADaM metadata, \code{study$adam_meta}, by its OID, in the list's
 order: what \code{set_levels(SEX = adam_codes("CL.SEX"))} puts on a dataset;
 a list the metadata does not have stops the program), \code{reorder_by()} (a column in another's
@@ -72,7 +73,8 @@ a code of \code{PARAMCD} that no code list labels: \code{PARAM}'s in the records
 when the report runs; a code with two or more texts stays a code) and
 \code{adam_labels()} (the labels define.xml gives a variable's codes).  Base R, cards,
 dplyr and rtfreporter's \code{round_num()} (the study's rounding,
-\code{options(rtfreporter.rounding)}): a study writes them once into a file
+\code{options(rtfreporter.rounding)}); some functions also need cardx,
+emmeans, mmrm or ratesci.  A study writes them once into a file
 of its own (tflplanner:
 \code{programs/study_helpers.R}, sourced by its setup) and its programs run
 without tflspec.  \code{\link[=tfl_ard_code]{tfl_ard_code()}}'s whole program (\code{part = "all"})

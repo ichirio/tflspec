@@ -19,7 +19,7 @@
 #'
 #' Writes `adsl <- haven::read_xpt("data/adam/adsl.xpt")` (the reader follows
 #' the file's extension: `.rds`, `.xpt`, `.sas7bdat`, `.csv`, `.parquet`, and `.rda` /
-#' `.RData` holding one dataset)
+#' `.RData` holding one dataset; another extension is an error)
 #' into an object named after the dataset, its derived columns, and
 #' `adsl <- blank_as_na(adsl)` (a blank text value is `NA`, as in the
 #' study's `study$adam`; `blank_as_na()` is a study helper,
@@ -36,7 +36,8 @@
 #'   (an ARD definition's `adam_meta`, which a YAML study's carries under
 #'   `settings: adam_levels: define_xml` or `define_spec`); `NULL` (default): none.
 #' @return The code, one element per line.  A dataset the catalog does not
-#'   have gives a `stop()` line, so the program says so when it runs.
+#'   have, or gives no `path` for, gives a `stop()` line, so the program says
+#'   so when it runs.
 #' @examples
 #' catalog <- data.frame(dataset = "ADSL", path = "data/adam/adsl.xpt",
 #'                       derive = "AGE65 = ifelse(AGE >= 65, 'Y', 'N')")
@@ -129,7 +130,7 @@ tfl_read_data_code <- function(datasets, dataset, adam_meta = NULL) {
   out
 }
 
-#' A listing definition: read, write and check it
+#' A listing definition: make and check it
 #'
 #' A listing is defined in two sheets, keyed by `output_id`:
 #'
@@ -139,14 +140,23 @@ tfl_read_data_code <- function(datasets, dataset, adam_meta = NULL) {
 #'   them, `-` in front for descending); `max_rows` (rows a page);
 #'   `blank_row` (`TRUE` / `FALSE`: a blank row after each record; blank:
 #'   the type's); `wrap` (the name of an R function that breaks a cell into
-#'   lines, `listing_spec(wrap = )`; blank: the type's own rule).
+#'   lines, `listing_spec(wrap = )`; blank: the type's own rule); `align` and
+#'   `record` (`listing_spec(align = , record = )`; `record` is `TRUE`,
+#'   `FALSE` or the name of the hidden record column); `data` (the data_id
+#'   of an analysis data, read in place of `dataset`); `population_id` (the
+#'   analysis set whose subjects are kept; not with `data`); `content_more`
+#'   (further content items, as YAML text).
 #' * `listing_cols`, one row a printed column, in order: `output_id`; `vars`
 #'   (`|` between variables stacked in the column); `label` (the header, `\n`
 #'   for a line break); `width` (characters); `sep` (what separates the
 #'   stacked variables -- quote it, `" / "`, to keep its spaces; blank: the
 #'   type's, `/`); `align` (`left` /
 #'   `center` / `right`; blank: the type's); `collapse_repeats` (`TRUE`
-#'   prints a value once until it changes).
+#'   prints a value once until it changes); `more` (the column's other
+#'   `listing_col()` arguments, as a YAML map).
+#'
+#' `content_more` and `more` are kept for turning the sheets into report
+#' files; [tfl_listing_code()] does not read them.
 #'
 #' `tfl_listing_spec()` makes the definition from those two data frames (or a
 #' list holding them, as a GUI keeps them; other elements are ignored) and
@@ -157,7 +167,10 @@ tfl_read_data_code <- function(datasets, dataset, adam_meta = NULL) {
 #' @param listing_cols The `listing_cols` sheet.
 #' @param check `FALSE` keeps a definition still being written (a listing
 #'   with no dataset yet, a column with no variable) without refusing it.
-#' @return A `tfl_listing_spec`: a list of the two sheets, all text.
+#'   `TRUE` (default): an invalid definition is an error (class
+#'   `tflspec_listing_spec_error`) that lists every problem.
+#' @return A `tfl_listing_spec`: a list of two data frames, `listings` and
+#'   `listing_cols`, all text.
 #' @seealso [tfl_listing_code()] (the program).
 #' @examples
 #' spec <- tfl_listing_spec(
@@ -367,7 +380,7 @@ print.tfl_listing_spec <- function(x, ...) {
 #' @param spec A [tfl_listing_spec()].
 #' @param output_id The listing; may be left out when the definition has one.
 #' @param datasets The data catalog (see [tfl_read_data_code()]); `NULL`:
-#'   `ard`'s.
+#'   `ard`'s.  One of the two is needed, but for `part = "content"`.
 #' @param rework Code run on `data` before it is sorted, or `NULL`.  One
 #'   expression is written as it is; code of several runs in a scope of its
 #'   own, `data <- local({ ...; data })`, so only `data` comes out of it.
@@ -377,13 +390,12 @@ print.tfl_listing_spec <- function(x, ...) {
 #'   `codelists` sheet, or a data frame with `output_id`, `variable`,
 #'   `value`, `label`, `order`): the listing's rows are put on its data
 #'   after its condition (`cl_<variable>` and `set_levels()`, see
-#'   [tfl_helpers_code()]) -- each column of its records that has a list
-#'   (shown, sorted by, or one a column across or a row of a table of the
-#'   records is made from) a factor in its list's order (it sorts so), its
-#'   values as the list has them; a list of a column the records do not
-#'   have changes nothing.  Before them the arms are put in their numeric order by
-#'   `order_levels()` (`TRT01A` by `TRT01AN`; a list wins), so a sort on
-#'   an arm sorts so.  The columns are factors of the codes, in the list's
+#'   [tfl_helpers_code()]): every column of the records that has a list,
+#'   shown or not, becomes a factor in its list's order (it sorts so); a
+#'   list of a column the records do not have changes nothing.  Before that,
+#'   for a listing that reads a dataset itself, the arms are put in their
+#'   numeric order by `order_levels()` (`TRT01A` by `TRT01AN`; a code list
+#'   of the arm wins).  The columns are factors of the codes, in the list's
 #'   order (for sorting); a label, when the display needs one, goes in the
 #'   listing's `rework` code, e.g. `SEX = unname(cl_sex[as.character(SEX)])`.
 #' @param part `"all"` (the whole of it), `"data"` (the data, up to its
@@ -394,11 +406,11 @@ print.tfl_listing_spec <- function(x, ...) {
 #' @param ard The ARD definition ([tfl_ard_spec()]), for a listing that
 #'   reads an analysis data (`data`, a data_id of its report's
 #'   `analysis_data`) or keeps the subjects of an analysis set
-#'   (`population_id`): the program starts with their part of the ARD
-#'   program ([tfl_ard_code()]'s `part = "data"`), and lists the data it
-#'   makes.
+#'   (`population_id`): the program starts with the part of the ARD program
+#'   that makes that data ([tfl_ard_code()]'s `part = "data"`).  Such a
+#'   listing without `ard` is an error, but for `part = "content"`.
 #' @return The code, one element per line; `NULL` when the listing names no
-#'   dataset yet (`part = "content"`: no columns yet).
+#'   `dataset` or `data` yet (`part = "content"`: no columns yet).
 #' @examples
 #' spec <- tfl_listing_spec(
 #'   listings = data.frame(output_id = "L-1", dataset = "ADAE",

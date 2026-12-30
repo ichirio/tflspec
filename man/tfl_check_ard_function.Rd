@@ -21,7 +21,8 @@ the ones the function declares (\code{attr(fun, "stat_names")}, as
 \value{
 A data frame of problems as \code{\link[=tfl_check_ard]{tfl_check_ard()}} (\code{level}, \code{check},
 \code{message}); no rows: it behaves.  The ARD it gave is the attribute
-\code{ard}.
+\code{ard}; there is none when the function is not found or the call gives
+no result.
 }
 \description{
 Calls \code{fun(data, ...)} and checks what it gives: a cards ARD (class

@@ -11,8 +11,8 @@ tfl_report_setup_code(spec)
 several reports serves), or a study's spec (\code{\link[=tfl_read_study_spec]{tfl_read_study_spec()}}).}
 }
 \value{
-The code, one element per line; none when the study has no
-tokens, header or footer.
+The code, one element per line; none (\code{character(0)}) when there
+is nothing to set.
 }
 \description{
 What every report of a study shares, as code written once: the study's
@@ -22,9 +22,13 @@ tokens (the tokens sheet's default rows, a blank \code{output_id}:
 \code{COMPANY}, \code{STUDY_ID} ...) as
 \code{options(rtfreporter.tokens = list(...))}, and its running header and
 footer (the header and footer sheets' default rows) as
-\code{header_standard <- rtf_header(..., drop_empty_rows = TRUE)} and
-\code{footer_standard <- rtf_footer(...)} (a line a report's tokens leave empty
-is left out of that report's file).
+\code{header_page_standard <- rtf_header(..., drop_empty_rows = TRUE)} and
+\code{footer_page_standard <- rtf_footer(...)} (a line a report's tokens leave
+empty is left out of that report's file).  The \code{page_standard} of these
+names is the page configuration's name (for a definition, the study
+sheet's \code{style} when it says one); a page pattern with its own page
+settings gets a header and footer of its name.  The study's rounding, when
+it says one, is set too (\code{options(rtfreporter.rounding = , cards.round_type = )}).
 A study's report programs source it and are written with
 \code{tfl_report_code(setup = TRUE)}: each then says only its own tokens
 (\code{OUTPUT_LABEL}, \code{OUTPUT_TITLE} ...), and the study's values are in one
@@ -36,7 +40,8 @@ the page of its copy of the series (\code{page_standard.yml} \verb{page:}) gives
 study's \code{rtf_document: font_table} (the first font's name),
 \code{rtf_style: font_size_half_points}, \code{header} and
 \code{footer}, and \code{study.yml}'s \verb{tokens:} its tokens -- and the lines are the ones
-\code{tfl_report_code(output, setup = TRUE, study = )} refers to.
+\code{tfl_report_code(output, setup = TRUE, study = )} refers to.  The study's
+rounding and the \verb{options:} of \code{spec/options.yml} are set here too.
 }
 \examples{
 sp <- tfl_table_spec(

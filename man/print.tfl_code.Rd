@@ -7,7 +7,8 @@
 \method{print}{tfl_code}(x, ...)
 }
 \arguments{
-\item{x}{A \code{tfl_code} object.}
+\item{x}{A \code{tfl_code} object: the code of a figure script, a character
+vector.  Its elements are printed with a blank line between them.}
 
 \item{...}{Unused.}
 }

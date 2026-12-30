@@ -42,7 +42,8 @@
 #' `<DATASET>.csv`), the event as ARS JSON, has [siera::readARS()] write
 #' one programme per output, and runs them.  With [tfl_build_ard()] on the
 #' same spec this is a round trip: the ARS says the same analyses as the
-#' spec when the two ARDs hold the same numbers.
+#' spec when the two ARDs hold the same numbers.  It needs the packages
+#' siera and dplyr, and readr for siera's programmes.
 #'
 #' CSV keeps text and numbers; a date becomes text and a code with leading
 #' zeros may become a number.  A variable of the event that is a date, or
@@ -52,7 +53,9 @@
 #' @param adam The ADaM: a named list of data frames, or a folder
 #'   ([tfl_read_adam()]).
 #' @param dir A folder for the CSV files, the JSON and siera's programmes.
-#' @param keep Keep `dir` (by default it is removed on exit).
+#'   Give a new or empty folder: see `keep`.
+#' @param keep Keep `dir`.  With `FALSE` (the default), the whole of `dir` is
+#'   deleted on exit, also files that were in it before the call.
 #' @return The ARD (one data frame, all outputs), with siera's `OutputId`
 #'   and `AnalysisId` given back as the spec's `output_id` and the ARS
 #'   analysis id.  With `keep = TRUE`, attribute `dir`.

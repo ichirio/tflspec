@@ -35,7 +35,8 @@ A list: \code{table} (the table and report sheets, with \code{study}: its
 key \code{rounding} the study's, \code{spec/options.yml} \verb{rounding:}, which
 \code{\link[=tfl_yaml_from_sheets]{tfl_yaml_from_sheets()}} writes back there),
 \code{planner} (the \verb{_tflplanner} sheet: the report list and the setup),
-\code{ard} (the ARD sheets), \code{listing} (\code{listings}, \code{listing_cols}),
+\code{ard} (the ARD sheets), \code{listing} (\code{listings}, \code{listing_cols} and
+\code{figures}, a row a figure with its \code{datasets} and \code{ard}),
 \code{figures} (a figure's design list, by id), \code{study} (study.yml's
 fields), \code{templates} and \code{template_rows} (the template reports; with
 \code{templates = "expand"} both are empty), \code{template_maps} (\code{output_id},
@@ -50,14 +51,16 @@ code a row, \code{label} blank when the list has none), \code{study_options}
 (\code{tokens}: \code{spec/options.yml}'s company tokens, which the default
 rows show and \code{\link[=tfl_yaml_from_sheets]{tfl_yaml_from_sheets()}} keeps out of study.yml),
 \code{not_converted}
-(what the sheets cannot hold).
+(what the sheets cannot hold).  With \code{templates = "expand"}, a report
+that cannot be expanded is kept as it is, with a warning;
+\code{attr(, "not_expanded")} holds the reason, named by report id.
 }
 \description{
-\code{tfl_sheets_from_yaml()} reads a study's YAML spec and gives the sheets
-the workbooks held: for the app's grids and for the generators that
-still read sheets.  The sheets hold reports only: a report's rows are its
-own (the files as written, not layered -- the sheets' readers layer them
-as they always did), and the study's look (its copied series' \code{page_standard}
+\code{tfl_sheets_from_yaml()} reads a study's YAML spec and gives it as sheets
+(data frames), for an app's grids and for functions that read sheets.  A
+report file that cannot be read is left out, with a warning.  The sheets hold reports
+only: a report's rows are its own (the files as written, not layered; what
+reads the sheets layers them), and the study's look (its copied series' \code{page_standard}
 page and \code{style_table} cards) is no row with a blank \code{output_id}: a
 look is edited per series, in that series' copy.  (The study's own tokens,
 \code{study.yml}'s \verb{tokens:}, are the \code{tokens} sheet's rows with a blank

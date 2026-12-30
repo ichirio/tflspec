@@ -10,12 +10,13 @@ rate_plot(ard, params = list(), codelists = NULL)
 \item{ard}{The ARD of the template.}
 
 \item{params}{The appearance params, a named list; an unset one takes its
-default:
+default (a name that is not one of these is an error):
 \itemize{
 \item \code{row_var}: the variable whose values are the rows (\code{NULL}: the rows
 are conditions, named by \code{row_ids}).
 \item \code{row_ids}: the conditions' ids, in the order written.
-\item \code{row_labels}: the rows' text by the value (\code{row_var}) or by the id.
+\item \code{row_labels}: the rows' text, a named list by the value (\code{row_var}) or
+by the id.
 \item \code{ref_group}: the control group of the differences (\code{NULL}: the group
 that is not compared, with the ARD's one comparison).
 \item \code{compare}: the groups compared with it, each one's difference (the group
@@ -25,11 +26,22 @@ comparisons the ARD has, a column \code{compare} of its difference rows).
 \item \code{sort_by}: \code{"risk_diff"} (the largest difference first; a row with no
 estimable difference last) or \code{"none"} (the order given).
 \item \code{max_rows}: the most rows a page holds (\code{16}).
-\item \code{heading}: the heading of the row labels.
-\item \code{n_by_arm}: the groups whose n/N is a text column.
-\item \code{risk_diff_text}, \code{risk_diff_cell}, \code{risk_diff_header}: the
-difference as a text column.
-\item \code{rate_label}, \code{risk_diff_label}: the axes' titles.
+\item \code{heading}: the heading of the row labels (\code{NULL}: none).
+\item \code{n_by_arm}: the groups (their values) whose n/N is a text column
+(\code{NULL}: none).
+\item \code{risk_diff_text}: the difference and its interval as a text column
+(\code{TRUE}); \code{FALSE}: no such column.
+\item \code{risk_diff_cell}: that column's text, with \code{{estimate}}, \code{{conf.low}}
+and \code{{conf.high}}, each with a format after a colon: \verb{.1f} is one
+decimal, with a percent sign after it as a percentage.  By default the
+difference and, in brackets, its interval, as percentages with one
+decimal.  The text is \code{NE} when the difference or a limit is missing.
+\item \code{risk_diff_header}: that column's heading (\code{NULL}:
+\code{"Risk difference (\%) (95\% CI)"}); with several comparisons, or more
+than two groups, the heading over the columns, each headed by its two
+groups.
+\item \code{rate_label}, \code{risk_diff_label}: the axes' titles
+(\code{"Percentage of subjects"}; \code{NULL}: \code{"Risk difference (\%) (95\% CI)"}).
 \item \code{favours}: two labels under the right axis, left and right of 0.  A
 difference is the compared group minus the control group: right of 0 the
 compared group has more subjects, left of 0 fewer.  For adverse events
@@ -39,14 +51,30 @@ the control group's name is the right one (\code{c("Favours Drug A", "Favours Pl
 \item \code{widths}: the widths of the row labels, the left and the right figure as
 a ratio (\code{NULL}: the row labels as wide as the longest name, the figures
 share the rest).
-\item \code{axis_title_width}, \code{colours}, \code{shapes}, \code{legend_position},
-\code{legend_title}, \code{legend_n}, \code{conf_level}, \code{empty_text}.
+\item \code{axis_title_width}: the most characters on a line of an axis title
+(\code{50}); fewer when the figure is narrower.
+\item \code{colours}, \code{shapes}: the groups' colours and marker shapes, each named
+by the group's value or label (\code{NULL}: the default ones).
+\item \code{legend_position}: ggplot2's \code{legend.position} (\code{"bottom"}).
+\item \code{legend_title}: the legend's title (\code{""}: none).
+\item \code{legend_n}: \code{TRUE} adds each group's number of subjects (\code{BIGN}) to the
+legend (\code{FALSE}).
+\item \code{conf_level}: the level the headings name (\code{0.95}); the intervals
+themselves are the ARD's.
+\item \code{empty_text}: the text shown when the ARD has no rows to draw
+(\code{"No records were reported."}; \code{""}: nothing).
 }}
 
-\item{codelists}{The report's code lists (the groups by their labels).}
+\item{codelists}{The report's code lists, a list by variable name, each a
+character vector of labels named by their codes: the groups are shown by
+their labels, in the list's order.  \code{NULL}: the program's
+\verb{cl_<variable>}, else the values.}
 }
 \value{
-A ggplot (a patchwork of four parts), or a list of them, a page each.
+A patchwork of ggplots (the row labels, the two figures and, when
+there are text columns, a fourth part), or, for several pages, a list of
+them, a page each.  When there are no rows to draw, a ggplot with
+\code{empty_text}.
 }
 \description{
 The ggplot of the template \code{f_rate_plot} (its content card \code{rate_plot}): a

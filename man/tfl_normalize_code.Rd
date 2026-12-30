@@ -36,8 +36,10 @@ hierarchy's overall counts (the table definition's
 \code{tables$overall_label}, "Subjects with at least one TEAE", from the
 analysis's \code{args} \code{over_variables = TRUE}) as its \code{overall}; and the
 parallel subgroups stacked into one pair of keys (\code{tables$stack},
-\verb{subgroup = ALL, SEX, AGEGR1}) as its \code{stack}.  A report with none:
-\code{data <- normalize_ard(ard)}.
+\verb{subgroup = ALL, SEX, AGEGR1}) as its \code{stack} (with the \code{stack_sep} and
+\code{stack_nest} of \code{tables}).  A report with none:
+\code{data <- normalize_ard(ard)}.  An \code{overall_label} with no hierarchical
+analysis in \code{ard_spec} (or no \code{ard_spec}) is an error.
 }
 \examples{
 sp <- tfl_table_spec(tables = data.frame(

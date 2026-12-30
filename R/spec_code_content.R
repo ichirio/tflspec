@@ -266,18 +266,24 @@
 #'   found and nothing changes.
 #' @param labels The labels the table's column variable takes (a named
 #'   character vector, code = label, as its `plan_labels()` entry): the
-#'   numbers are named as the columns are.  `NULL`: the codes.
+#'   numbers are named as the columns are.  With several column variables, a
+#'   list of such vectors named by the variable.  `NULL`: the codes.
 #' @param total The Total column's heading, when the table has one
 #'   (`plan_total()`'s label, "Total" when it gives none): its N is the
-#'   groups' sum, under that name.  `NULL` (default): no Total column.
+#'   groups' sum, under that name (a subject in several groups is counted
+#'   once when BIGN has the statistic `N_once`).  `NULL` (default): no Total
+#'   column.
 #' @param page The name of the variable the table's pages are of (a table
 #'   with a page for each value of a subject variable), when BIGN counts by
 #'   it too.  The numbers are then each page's own: `n` is a function of
 #'   the page's data.  `NULL` (default): one table.
 #' @return `tfl_bign_values()`: `list(n = )`, the n of each group named by
 #'   its value (one unnamed number when BIGN has no group), for
-#'   `plan_col_header(values = )`; `NULL` when the ARD has no BIGN row.
-#'   `tfl_bign_drop()`: the ARD without its BIGN rows, nor the rows of the
+#'   `plan_col_header(values = )`; `NULL` when the ARD has no BIGN row.  With
+#'   several column variables the names can join their values with `____`.  A
+#'   group with two different n is an error.
+#'   `tfl_bign_drop()`: the ARD without its BIGN rows (kept as its attribute
+#'   `tfl_bign`, where `tfl_bign_values()` finds them), nor the rows of the
 #'   subjects with a record (`ANY_RECORD`, kept as its attribute
 #'   `tfl_any_record`), which no table prints.
 #' @examples
@@ -323,8 +329,8 @@ tfl_bign_drop <- function(ard) .helpers_env()$bign_drop(ard)
 #' @param output A report ([tfl_output()]), resolved: one whose template is
 #'   not applied yet ([tfl_resolve_output()]) is an error.
 #' @param data The data the content starts from: the ARD (or the normalized
-#'   ARD when the content has no `normalize_ard()` item).  With
-#'   `data.steps` (a table's Rework), the object the output names
+#'   ARD when the content has no `normalize_ard()` item).  For a table with
+#'   `data.steps`, the object the output names
 #'   (`data.object`, `ard` by default): `data` is that object after the
 #'   content's `normalize_ard()` (as it is when the content has none), and
 #'   the steps start from `data`.  For a figure, a
@@ -345,9 +351,11 @@ tfl_bign_drop <- function(ard) .helpers_env()$bign_drop(ard)
 #'   the figure reads is joined to them.  Such a figure given no study, or
 #'   a set the study does not define, is an error: never a figure of every
 #'   subject.
-#' @return For a table, the [rtfreporter::table_plan()]; for a figure, the
-#'   ggplot; for a report that places several objects (`page: layout:`),
-#'   the objects its content makes, a named list.
+#' @return For a table or a listing, the [rtfreporter::table_plan()]; for a
+#'   figure, the ggplot; for a report whose content is its own code, what the
+#'   code leaves in `content`; for a report that places several objects
+#'   (`page: layout:`), the objects its content makes, a named list.  The
+#'   items of another kind of report are not run: an error.
 #' @examples
 #' if (requireNamespace("cards", quietly = TRUE)) {
 #'   ard <- cards::ard_stack(cards::ADSL, .by = ARM,
@@ -504,9 +512,9 @@ tfl_content_run <- function(output, data, study = NULL) {
 #' `table_plan()` pipeline: one line an item, in the items' order, with
 #' their arguments as R takes them (`!r` as code, `{fn:, args:}` as the call
 #' it names, maps and sequences as the vectors and lists each argument
-#' takes; [tfl_schema()]).  An item the report takes from the study's copy
-#' of its series (the `standard_<kind>.yml` cards) or from another
-#' definition on its template's chain says so in a comment above it.  The
+#' takes; [tfl_schema()]).  An item the report does not write itself (one of
+#' the study's defaults, a style or a template) says so in a comment above
+#' it.  The
 #' output is the report folded on its template's chain
 #' (`tfl_resolve_output()`), so no `!unset` is left.
 #'
@@ -528,8 +536,7 @@ tfl_content_run <- function(output, data, study = NULL) {
 #' @param data The name of the object the pipe starts from; `NULL`: the
 #'   output's `data$object`, else `ard` when the content normalizes it
 #'   (a `normalize_ard()` item), else `data`.  A table with `data.steps`
-#'   (its Rework, the old process_code: optional R after `normalize_ard()`
-#'   and before `table_plan()`) starts with `data <- ard |> normalize_ard(...)`
+#'   (optional R after `normalize_ard()` and before `table_plan()`) starts with `data <- ard |> normalize_ard(...)`
 #'   (the content's own item with its arguments; `data <- ard` when it has
 #'   none; `ard` is the output's object), then the steps as they are written,
 #'   which start from `data` and leave `data`, and the pipe starts from
@@ -543,11 +550,12 @@ tfl_content_run <- function(output, data, study = NULL) {
 #' @param template `"call"` (default) or `"items"`.  A figure
 #'   of a series template (`<series>/<template>`, resolved by
 #'   [tfl_template_resolve()]) whose content is a content function's card
-#'   (`km_curves`, `forest_hr`): `content <- km_curves(km_fit = km_fit,
+#'   (`km_curves`, `forest_hr`, `rate_plot`) is written, with `"call"`, as
+#'   the call of that function, such as `content <- km_curves(km_fit = km_fit,
 #'   ard = ard, params = list(...))` (the study's `fig_setup.R` defines it,
-#'   so the program runs without tflspec) -- the template's function,
-#'   with the report's resolved arguments, one a line (the model
-#'   `km_fit` written before it); `"items"` writes its design.
+#'   so the program runs without tflspec), with the report's resolved
+#'   arguments, one a line (`km_curves()`'s model `km_fit` written before
+#'   it).  `"items"` writes the figure from its items instead.
 #' @param study The study ([tfl_read_study_spec()]) or its folder; for a listing
 #'   of records (`data: {source: dataset}`) the code starts with its data
 #'   part, as [tfl_listing_code()] `part = "data"` writes it (the dataset
@@ -794,8 +802,10 @@ tfl_content_code <- function(output, data = NULL, plan = "plan", pipe = NULL,
 #' `tables$overall_label`, "Subjects with at least one TEAE", from the
 #' analysis's `args` `over_variables = TRUE`) as its `overall`; and the
 #' parallel subgroups stacked into one pair of keys (`tables$stack`,
-#' `subgroup = ALL, SEX, AGEGR1`) as its `stack`.  A report with none:
-#' `data <- normalize_ard(ard)`.
+#' `subgroup = ALL, SEX, AGEGR1`) as its `stack` (with the `stack_sep` and
+#' `stack_nest` of `tables`).  A report with none:
+#' `data <- normalize_ard(ard)`.  An `overall_label` with no hierarchical
+#' analysis in `ard_spec` (or no `ard_spec`) is an error.
 #'
 #' @param spec A table definition ([tfl_read_table_spec()], [tfl_table_spec()]).
 #' @param ard_spec The ARD definition ([tfl_ard_spec()]), for the
@@ -911,8 +921,8 @@ tfl_normalize_code <- function(spec, ard_spec = NULL, output_id = NULL,
 #'   [tfl_table_spec()]).
 #' @param output_id The table, when the definition has several.
 #' @param ... Roles for [rtfreporter::table_plan()] (`cols`, `rows`, `label`,
-#'   `stat`); one given here wins over the workbook's.  Everything else is
-#'   a layer: add its verb after this call.
+#'   `stat`, `show_keys`); one given here wins over the workbook's.
+#'   Everything else is a layer (an error here): add its verb after this call.
 #' @return An [rtfreporter::table_plan()].
 #' @seealso [tfl_table_code()], the same steps as code.
 #' @examples

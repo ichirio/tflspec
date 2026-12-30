@@ -72,8 +72,9 @@ data's) is the data part: one data row of \verb{code:}, in the program's order.
 \code{library()} / \code{require()} and \code{print()} are left out.
 }
 
-The calls are read as \code{\link[=tfl_args_from_r]{tfl_args_from_r()}} reads them, ggplot2's
-spellings of before 3.4 / 3.5 as 4.0 writes them.
+The calls are read as \code{\link[=tfl_args_from_r]{tfl_args_from_r()}} reads them: the spellings of
+ggplot2 before 3.4 / 3.5 are written as ggplot2 4.0 writes them.  Code
+that is not R, or that has no plot, is an error.
 }
 \examples{
 code <- c(

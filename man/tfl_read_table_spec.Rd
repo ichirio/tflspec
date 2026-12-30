@@ -8,16 +8,21 @@ tfl_read_table_spec(path, output_id = NULL)
 }
 \arguments{
 \item{path}{An \code{.xlsx} workbook (needs \pkg{readxl}) with the sheets
-of \code{\link[=tfl_table_spec]{tfl_table_spec()}} (\code{study}, \code{tables}, \code{variables}, \code{cells}, \code{layout},
-\code{columns}, \code{style}, \code{col_header}) and the report sheets.  Any of them may be absent.  A definition may be
-split over several workbooks (a sheet said once); it is an Excel workbook and nothing else.}
+of \code{\link[=tfl_table_spec]{tfl_table_spec()}} (\code{study}, \code{tables}, \code{variables}, \code{codelists},
+\code{cells}, \code{digits}, \code{layout}, \code{columns}, \code{style}, \code{cell_styles},
+\code{col_header}) and the report sheets.  Any of them may be absent.  A
+definition may be split over several workbooks, each sheet's rows in one
+of them only (\code{study} rows may be in several).  Only \code{.xlsx} files are
+taken.}
 
 \item{output_id}{The report to narrow the workbook to.  Rows with a blank
 \code{output_id} are the study's defaults and stay; a row naming this
 report replaces the default with the same key.  \code{NULL} (default)
-reads the whole workbook; what needs one report --- \code{\link[rtfreporter:table_plan]{rtfreporter::table_plan()}},
+reads the whole workbook; what needs one report --- \code{\link[=tfl_table_plan]{tfl_table_plan()}},
 \code{\link[=tfl_report]{tfl_report()}} --- then takes a workbook of one report as it is and
-asks which of several.}
+asks which of several.  An id that no row names gets the default rows
+(with a message when rows name other reports, and an error when there
+are then no default rows).}
 }
 \value{
 An \code{\link[=tfl_table_spec]{tfl_table_spec()}}.

@@ -32,13 +32,15 @@ tfl_scatter_points(
 \item{env}{Where the program's code lists are: the caller's.}
 }
 \value{
-A data frame: the records that are drawn, with \code{by} a factor.
+A data frame: the records that are drawn, with \code{x} and \code{y} numeric
+and, when \code{by} is given, \code{by} a factor.
 }
 \description{
 The data of the template \code{f_scatter_ref}: the records (one a subject, or
 one a subject in each panel when \code{facet} is given) checked and made ready
 to draw.  It stops, naming the first subject, when a subject has more than
-one record.  A record with no \code{x} or no \code{y} value is left out, and on a log
+one record.  A record with no \code{x} or no \code{y} value (or one that is not a
+number) is left out, and on a log
 axis a record whose value is 0 or less; each is counted in a message that
 gives the number of subjects (with \code{facet}, of subjects in a panel).  The group variable \code{by} is made a factor in
 the order of the report's code list (\verb{cl_<by>}), else the order it has in

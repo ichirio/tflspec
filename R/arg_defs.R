@@ -949,7 +949,8 @@
 #'   `arg`, `tier`) takes its arguments' `tier` from it: the arguments it
 #'   lists are the function's `key` ones (in place of its `visible:` list
 #'   and `main: true`), the rest folded; a `tier:` written in schema.yml
-#'   wins.
+#'   wins.  Give `fn` or `template`, one of the two; a function the schema
+#'   does not have is an error.
 #' @param template A template, `"<series>/<template>"` (`"tflspec_v1/t_summary"`).
 #'   Its file is found in the series folders: the option `tflspec.series_dir`
 #'   (tflplanner sets it to its home's `standards/series/`), the company
@@ -979,8 +980,8 @@
 #'       from `group:`; groups divide a step.  `NA`: the unnamed group.}
 #'     \item{input}{`pick`, `text`, `condition`, `table` or `r` (an R
 #'       expression, the one form whose field can be written in R; the
-#'       default for a type `r`, `formula` or `guard`, `condition` for a
-#'       `where`).}
+#'       default for a type `r`, `formula` or `guard`; `condition` is what a
+#'       definition such as a `where` writes as its `input:`).}
 #'     \item{type}{the data type, in the schema's notation: `logical`,
 #'       `number`, `string`, `r`, `column`, `level`, `list<...>` (several),
 #'       `enum[a|b]`, `map<...>`, `vec<...>`, `rows<...>` (a table),
@@ -1013,8 +1014,10 @@
 #'     \item{value_labels}{(a list column) the values' labels, a data frame
 #'       `value`, `label_en`, `label_ja` (from the values' `label:` or the
 #'       argument's `labels:` map, value: label); `NULL` when none has one.}
-#'     \item{free}{a pick that also takes a value not in the list.}
-#'     \item{ordered}{a pick of several whose order matters.}
+#'     \item{free}{`TRUE` for a pick that also takes a value not in the list;
+#'       `NA` where this does not apply.}
+#'     \item{ordered}{`TRUE` for a pick of several whose order matters; `NA`
+#'       where this does not apply.}
 #'     \item{columns}{(a list column) a table's columns, defined the same way;
 #'       `"params"` for a template's conditions table (its columns are the item's
 #'       `params:`); in a list, an unnamed `"params"` marks where the item's
@@ -1075,7 +1078,7 @@
 #'     \item{description}{one line.}
 #'     \item{editor}{the tflplanner special editor the definition names, from
 #'       `editor:`: one of `roles`, `cells`, `header_lines`, `digits`,
-#'       `levels`, `sort_keys` (the closed list kept here); `NA` when none (the
+#'       `levels`, `sort_keys` (no other word is taken); `NA` when none (the
 #'       planner draws the field from `input` and `type`).  A row with an
 #'       editor still has its `input`, the value form for the CUI and the AI
 #'       kit.  A schema function's `dots:` may write it too (the `...` row).}

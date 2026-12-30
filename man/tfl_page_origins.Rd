@@ -9,7 +9,8 @@ tfl_page_origins(output, study)
 \arguments{
 \item{output}{A \code{tfl_output} as read from its file (not resolved).}
 
-\item{study}{A \code{tfl_study_spec}.}
+\item{study}{The study, read with \code{\link[=tfl_read_study_spec]{tfl_read_study_spec()}} (a
+\code{tfl_study_spec}; not its folder).}
 }
 \value{
 A data frame, one row a resolved field: \code{key} (a band, a
@@ -22,7 +23,7 @@ of study.yml).
 }
 \description{
 \code{tfl_page_origins()} resolves a report's page as \code{\link[=tfl_resolve_output]{tfl_resolve_output()}}
-does -- the study's page settings (the set \verb{style:} chooses) < the
+does -- the page settings of the report's style (from its template) < the
 template's \verb{page:} < the report's \verb{page:} -- and says, for each resolved
 field, which layer gave it: a call's argument (\code{rtf_page}
 \code{margin_left_in}), a token, or a cell of a band's line.  A band's lines

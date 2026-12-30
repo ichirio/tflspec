@@ -19,8 +19,7 @@ tfl_content_code(
 \item{data}{The name of the object the pipe starts from; \code{NULL}: the
 output's \code{data$object}, else \code{ard} when the content normalizes it
 (a \code{normalize_ard()} item), else \code{data}.  A table with \code{data.steps}
-(its Rework, the old process_code: optional R after \code{normalize_ard()}
-and before \code{table_plan()}) starts with \code{data <- ard |> normalize_ard(...)}
+(optional R after \code{normalize_ard()} and before \code{table_plan()}) starts with \code{data <- ard |> normalize_ard(...)}
 (the content's own item with its arguments; \code{data <- ard} when it has
 none; \code{ard} is the output's object), then the steps as they are written,
 which start from \code{data} and leave \code{data}, and the pipe starts from
@@ -37,10 +36,11 @@ Operator); \code{NULL} follows \code{getOption("rtfreporter.ard_pipe")}, else
 \item{template}{\code{"call"} (default) or \code{"items"}.  A figure
 of a series template (\verb{<series>/<template>}, resolved by
 \code{\link[=tfl_template_resolve]{tfl_template_resolve()}}) whose content is a content function's card
-(\code{km_curves}, \code{forest_hr}): \code{content <- km_curves(km_fit = km_fit, ard = ard, params = list(...))} (the study's \code{fig_setup.R} defines it,
-so the program runs without tflspec) -- the template's function,
-with the report's resolved arguments, one a line (the model
-\code{km_fit} written before it); \code{"items"} writes its design.}
+(\code{km_curves}, \code{forest_hr}, \code{rate_plot}) is written, with \code{"call"}, as
+the call of that function, such as \code{content <- km_curves(km_fit = km_fit, ard = ard, params = list(...))} (the study's \code{fig_setup.R} defines it,
+so the program runs without tflspec), with the report's resolved
+arguments, one a line (\code{km_curves()}'s model \code{km_fit} written before
+it).  \code{"items"} writes the figure from its items instead.}
 
 \item{study}{The study (\code{\link[=tfl_read_study_spec]{tfl_read_study_spec()}}) or its folder; for a listing
 of records (\code{data: {source: dataset}}) the code starts with its data
@@ -60,9 +60,9 @@ Writes the program a report's \verb{content:} stands for -- for a table, the
 \code{table_plan()} pipeline: one line an item, in the items' order, with
 their arguments as R takes them (\code{!r} as code, \verb{\{fn:, args:\}} as the call
 it names, maps and sequences as the vectors and lists each argument
-takes; \code{\link[=tfl_schema]{tfl_schema()}}).  An item the report takes from the study's copy
-of its series (the \verb{standard_<kind>.yml} cards) or from another
-definition on its template's chain says so in a comment above it.  The
+takes; \code{\link[=tfl_schema]{tfl_schema()}}).  An item the report does not write itself (one of
+the study's defaults, a style or a template) says so in a comment above
+it.  The
 output is the report folded on its template's chain
 (\code{tfl_resolve_output()}), so no \code{!unset} is left.
 }

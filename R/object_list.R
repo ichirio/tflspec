@@ -515,8 +515,8 @@
 #' or a value item's default name made from its `id`, a model item's `id`
 #' in lower case), a figure's data steps that name what they make and its
 #' named plots (`- km: [items]`), and the result of each stage (`ard`,
-#' `plan` or `content`, `doc`).  A written name is the R object's name
-#' (card rule 7); a default name is made by the same code that writes the
+#' `plan` or `content`, `doc`).  A written name is the R object's name;
+#' a default name is made by the same code that writes the
 #' program.  For a screen that lists a report's objects, lets a person
 #' pick one where a field names one, rename one ([tfl_output_rename()]) or
 #' delete one ([tfl_output_object_uses()]).
@@ -526,8 +526,8 @@
 #'   the list also has the data the ARD program makes itself (an analysis
 #'   set's subjects, an analysis's own condition), and a data's `used_by`
 #'   the analyses that read it as the program does ([tfl_ard_data_names()]).
-#' @return A data frame, one row an object: `output_id`; `object` (the
-#'   object of a report part: `NA`, one report is one template); `name` (`adsl_sub`,
+#' @return A data frame, one row an object: `output_id`; `object` (always
+#'   `NA`); `name` (`adsl_sub`,
 #'   `km`, an ARD item's default name, `ard`); `id` (an analysis item's id,
 #'   the ARS analysis id; else `NA`); `stage` (`data`, `analysis`,
 #'   `content`, `page`); `kind` (`data`, `object`, `ard`, `model`, `value`,
@@ -841,13 +841,13 @@ tfl_output_rename <- function(output, old, new, study = NULL) {
 
 #' The default name of a new object of a report
 #'
-#' The name a screen and the AI kit give an object a person adds to a
-#' report, so that both give the same: a data row
+#' The default name of an object a person adds to a report, for screens and
+#' AI tools, so that all give the same: a data row
 #' `<dataset, lower case>_sub` (`adsl_sub`; `adsl_sub2`, `adsl_sub3` ...
 #' when the report has it), a new object `<kind>_<n>` (`plot_1`,
 #' `model_1`, `value_1`; a kind tflspec does not know, `obj_<n>`), the
-#' first `<n>` the report does not have.  An ARD item's is the program's,
-#' made from its `id`; a stage's result is `plan` (a table's or a
+#' first `<n>` the report does not have.  An ARD item's name is the one the
+#' program gives it, made from its `id`; a stage's result is `plan` (a table's or a
 #' listing's content), `content` (a figure's) and `doc` (the page).
 #'
 #' @param output A report ([tfl_read_output()]).
@@ -855,7 +855,9 @@ tfl_output_rename <- function(output, old, new, study = NULL) {
 #'   kind of a new object (`"plot"`, `"model"`, `"value"`, `"object"`;
 #'   another: `obj`).
 #' @param from A data row's: what it is made from (`"ADSL"`, a data above).
-#' @param id An ARD item's: its id (the ARS analysis id).
+#'   Needed when `kind` is `"data"`.
+#' @param id An ARD item's: its id (the ARS analysis id).  Needed when
+#'   `kind` is `"ard"`.
 #' @return The name, a string.
 #' @examples
 #' out <- tfl_output("T-1", "table", template = NULL)

@@ -10,7 +10,7 @@ tfl_fill_widths(study_dir = ".", output_id = NULL, assumption = TRUE)
 \item{study_dir}{The study folder.}
 
 \item{output_id}{The reports, by id; \code{NULL} (default): every report in
-\verb{spec/outputs/}.}
+\verb{spec/outputs/}.  An id with no report is an error.}
 
 \item{assumption}{Add the assumption for each report written (default
 \code{TRUE}).}
@@ -28,19 +28,21 @@ characters), the row headings the rest -- one value column 70:30, two
 60:20:20, three 55:15:15:15; when that leaves the row headings less
 than their content (at most 30 characters), value columns of 8
 characters (a cell on two lines), unless that leaves the row headings
-less than two value columns (16 characters): then all columns equal and
-the row headings two;
-a listing's columns get a width from their variables and headers (the
-first guess; see below).  Each
+less than both their content and two value columns (16 characters): then
+all columns equal and the row headings two;
+a listing's columns get their widths as described below.  Each
 report it writes widths into gets an assumption in
-\verb{spec/_assumptions.yml} (item \code{widths}): the widths are the default ones,
-set for now.  Its program (\code{\link[=tfl_report_code]{tfl_report_code()}}) then writes them too.
+\verb{spec/_assumptions.yml} (item \code{widths}), which records that the widths
+were filled in and are yet to be confirmed.  Its program
+(\code{\link[=tfl_report_code]{tfl_report_code()}}) then writes them too.
 }
 \details{
-A report that says its widths is left as it is.  A table that cannot be
-built (its data missing) is left too, and named in a message.
+A report that says its widths, or whose content is R code, is left as it
+is.  A table that cannot be built (its data missing) is left too, and
+named in a message.
 
-A listing (code, or a listing template: l_records) whose data can be read gets
+A listing (with its columns in its content, or on a listing template:
+l_records) whose data can be read gets
 its widths from \code{rtfreporter::fit_listing_widths()} instead: the records
 as its program reads them (its \code{where}, its subjects), the report's page
 and font, written as whole numbers (\code{listing_col(width = )}; for the
@@ -49,8 +51,9 @@ argument, written beside \verb{name:}), and
 its assumption's value is \verb{fitted widths} (else \verb{default widths}).  A
 column that has a width is never changed; the others are fitted around it.
 Where the data cannot be read (no ADaM yet, a column the data lacks, an
-older rtfreporter, columns too many for the page), a code listing gets
-the first guess, as above, and the template is left as it is.  Reading
+older rtfreporter, columns too many for the page), a listing with its
+columns in its content gets a first guess from its variables' names and
+headers, and a template listing is left as it is.  Reading
 the data never makes the function fail.
 }
 \examples{

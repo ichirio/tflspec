@@ -36,7 +36,9 @@
 #'   between two; `NA` for a list).  Zero rows when every reference is the
 #'   study's.  Attribute
 #'   `unresolved`: the reports whose own code lists name a list or a code
-#'   the study has not got (they cannot be resolved).
+#'   the study has not got (they cannot be resolved), and those whose
+#'   references cannot be read (an `error` row with the reason, `item`
+#'   `""`).
 #' @seealso [tfl_check_spec()], [tfl_study_refs()]
 #' @examples
 #' d <- system.file("extdata", "spec-yaml", package = "tflspec")

@@ -9,7 +9,7 @@
 with the subject keys (as in \link{adex}) and
 \describe{
 \item{PARAMCD, PARAM, PARCAT1}{\code{ALT}, \code{AST}, \code{BILI}, \code{HGB}, \code{NEUT},
-\code{PLAT}; chemistry or haematology}
+\code{PLAT}; \code{CHEMISTRY} or \code{HEMATOLOGY}}
 \item{AVISIT, AVISITN, ADT, ADY}{visit, date, study day}
 \item{AVAL, BASE, CHG, PCHG}{value, baseline, change, percent change}
 \item{ANRLO, ANRHI, ANRIND, BNRIND}{normal range and indicator (and at

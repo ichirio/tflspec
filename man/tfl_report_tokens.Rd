@@ -24,7 +24,8 @@ stops, naming the token and the report.  For a YAML report
 (\code{\link[=tfl_output]{tfl_output()}}) only.}
 }
 \value{
-A named character vector (none: empty).
+A character vector of the values, named by token; empty when there
+is none.
 }
 \description{
 The values a report's header, footer, titles and footnotes fill their
@@ -35,8 +36,8 @@ preview of the page.
 }
 \details{
 For a YAML report with its \code{study}, the set is the full resolved one: the
-study's \verb{tokens:} over options.yml's (a token the page says that neither
-gives: its series copies' options.yml \verb{tokens:}), and the study's fields as the tokens
+study's \verb{tokens:} over options.yml's (for a token the page uses that neither
+gives, the one in its series copy's options.yml \verb{tokens:}), and the study's fields as the tokens
 \verb{STUDY_<FIELD>} (\code{study_id} gives \code{{STUDY_ID}}, \code{title} \code{{STUDY_TITLE}}, and
 so on): the fields marked \code{token: true} in \code{inst/spec/study_fields.yml}
 (\code{\link[=tfl_study_fields]{tfl_study_fields()}}).  Only a marked field is a token; file bookkeeping

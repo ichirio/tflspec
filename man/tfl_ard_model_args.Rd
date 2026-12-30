@@ -11,14 +11,18 @@ tfl_ard_model_args(method, package = "base")
 \code{"pkg::fun"}.}
 
 \item{package}{The package \code{method} is in, as cardx's \verb{package =}
-(\code{"base"}: the search path, stats then survival).}
+(\code{"base"}: stats, then survival, then base).  Not used
+when \code{method} is \code{"pkg::fun"}.}
 }
 \value{
 A data frame, one row per argument the installed model function
-takes (\code{formula}, \code{data}, \code{x}, \code{y} and \code{...} left out; those its \code{...} reach
-after its own): \code{fn}, \code{arg}, \code{default}, \code{kind}, \code{hint}, \code{choices},
-\code{described} (whether the catalog describes it).  NULL when the
-function cannot be found.
+takes (\code{formula}, \code{data}, \code{x}, \code{y}, \code{object}, \code{specs} and \code{...} left out;
+those its \code{...} reach after its own): \code{fn} (\code{"pkg::fun"}), \code{arg},
+\code{default} (as text; \code{NA} or blank when there is none), \code{kind} (the kind
+of value: \code{"logical"}, \code{"number"}, \code{"choice"}, \code{"text"}, \code{"variable"},
+\code{"family"} ...), \code{hint} (a note on it), \code{choices} (its words, \code{" | "}
+between them), \code{described} (whether the catalog describes it).  \code{NULL}
+when the function cannot be found.
 }
 \description{
 cardx fits some models itself: \code{ard_survival_survfit()} the Kaplan-Meier
@@ -87,8 +91,8 @@ gives differences on the log scale instead of ratios) and \code{nesting}
 (\code{"SITEID \%in\% COUNTRY"} or a list).
 
 The catalog is \code{inst/ard/model_args.csv} (\code{fn}, \code{arg}, \code{default},
-\code{kind}, \code{hint}, \code{choices}); a company adds rows with
-\verb{options(tflspec.ard_model_args = <data frame>)}.
+\code{kind}, \code{hint}, \code{choices}); a company adds rows, or replaces those of the
+same \code{fn} and \code{arg}, with \verb{options(tflspec.ard_model_args = <data frame>)}.
 }
 \examples{
 tfl_ard_model_args("survfit", "survival")

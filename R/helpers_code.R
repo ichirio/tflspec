@@ -1,6 +1,7 @@
 #' The functions a study's generated programs call
 #'
-#' The R code of the functions the programs tflspec writes call:
+#' The R code of the functions the programs tflspec writes call.  The main
+#' ones are
 #' `blank_as_na()` (a character column's `""`, and a factor's, as `NA`: what
 #' `study$adam` holds), `set_levels()` (the code lists on a data: each listed column a factor of
 #' the codes in the list's order, as the ARD holds them, no labels; a value
@@ -63,7 +64,8 @@
 #' when the report runs; a code with two or more texts stays a code) and
 #' `adam_labels()` (the labels define.xml gives a variable's codes).  Base R, cards,
 #' dplyr and rtfreporter's `round_num()` (the study's rounding,
-#' `options(rtfreporter.rounding)`): a study writes them once into a file
+#' `options(rtfreporter.rounding)`); some functions also need cardx,
+#' emmeans, mmrm or ratesci.  A study writes them once into a file
 #' of its own (tflplanner:
 #' `programs/study_helpers.R`, sourced by its setup) and its programs run
 #' without tflspec.  [tfl_ard_code()]'s whole program (`part = "all"`)

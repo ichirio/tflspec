@@ -19,12 +19,14 @@ tfl_ars(
 )
 }
 \arguments{
-\item{ard_spec}{An ARD spec (\code{\link[=tfl_ard_spec]{tfl_ard_spec()}}).}
+\item{ard_spec}{An ARD spec (\code{\link[=tfl_ard_spec]{tfl_ard_spec()}}), or what \code{\link[=tfl_ard_spec]{tfl_ard_spec()}}
+takes.}
 
 \item{table_spec, report_spec}{Optional table / report specs
 (\code{\link[=tfl_read_table_spec]{tfl_read_table_spec()}}, \code{\link[=tfl_table_spec]{tfl_table_spec()}}; one object may be
 given for both): the levels of a grouping, and each output's titles,
-footnotes, header, footer and file.}
+footnotes, header, footer and file (from \code{table_spec} when
+\code{report_spec} is \code{NULL}).}
 
 \item{profile}{\code{"cdisc"}: the layout of CDISC's examples.  \code{"siera"}:
 the same, made runnable by siera's \code{readARS()} (still valid CDISC
@@ -33,14 +35,17 @@ is an analysis of the variable, each output's subject count comes
 first, ids keep only letters, digits and \verb{_}, and the list of outputs
 is there.  An analysis siera has no template for (a test other than
 chi-square, \code{missing}, \code{mean_ci}, \code{custom} ...) is left out and listed
-by \code{\link[=tfl_ars_unmapped]{tfl_ars_unmapped()}}.  \code{\link[=tfl_ars_ard]{tfl_ars_ard()}} runs it.}
+by \code{\link[=tfl_ars_unmapped]{tfl_ars_unmapped()}}.  So is a whole output siera cannot run (fewer
+than three analyses, an analysis without a grouping).  Percentages
+divide by the output's subject count by group.  \code{\link[=tfl_ars_ard]{tfl_ars_ard()}} runs it.}
 
 \item{study_id}{The reporting event's id; default the ARD spec's \code{study}
 key \code{study_id}, else \code{"STUDY"}.}
 
 \item{purpose, reason}{For analyses whose \code{purpose} / \code{reason} is blank:
-one of the CDISC terms, or \code{NULL}.  \code{reason} defaults to
-\code{"SPECIFIED IN SAP"}.}
+one of the CDISC terms (in any case), or \code{NULL}; another value is an
+error.  \code{purpose}: \code{"PRIMARY OUTCOME MEASURE"}, \code{"SECONDARY OUTCOME MEASURE"} or \code{"EXPLORATORY OUTCOME MEASURE"}.  \code{reason}: \code{"SPECIFIED IN PROTOCOL"}, \code{"SPECIFIED IN SAP"} (the default), \code{"DATA DRIVEN"} or
+\code{"REQUESTED BY REGULATORY AGENCY"}.}
 
 \item{dataset_names}{A named character vector: the ADaM name the ARS
 uses for a spec dataset (default: the spec's name in upper case).}
@@ -61,13 +66,15 @@ one whose analyses are not in the ARS is listed by
 \item{columns}{\code{profile = "siera"}: the datasets' columns, a named list
 (\code{list(ADSL = names(adsl), ...)}); with it, an output grouped by a
 column its dataset does not have (one the spec derives: ARS has no
-derivation) is one siera cannot run.  \code{NULL}: not checked.}
+derivation) is left out, as siera cannot run it.  \code{NULL}: not checked.}
 }
 \value{
 A \code{tfl_ars}: the reporting event as a nested list, with
 attributes \code{profile}, \code{unmapped} (a data frame \code{where}, \code{item},
-\code{reason}: what the ARS does not say) and \code{ids} (each spec analysis and
-the ARS analyses written for it).
+\code{reason}: what the ARS does not say) and \code{ids} (a data frame, one row
+for each ARS analysis: \code{output_id}, \code{analysis_id}, \code{ars_id}, \code{method},
+\code{role}, \code{variable}, \code{by}; with \code{profile = "siera"} also \code{kind},
+\code{siera_id}, \code{siera_output_id}).
 }
 \description{
 Writes what the ARD spec analyses -- and, when given, what the table and
@@ -89,8 +96,12 @@ becomes a \code{WhereClause});
 \code{levels};
 \item a continuous variable is an analysis of the variable; a categorical
 one an analysis of the subject key grouped by the variable, its
-percentage pointing at the output's subject count by group as its
-denominator (added, and said in \code{unmapped}, when the output has none);
+percentage pointing at its denominator: for a categorical analysis with
+no \code{denominator}, the subjects with a value of the variable (an added
+analysis, its id ending in \verb{_NONMISS}); else the output's subject count
+by group (added, and said in \code{unmapped}, when the output has none).  A
+\code{denominator} that is another data row's subjects has no ARS form and is
+listed in \code{unmapped};
 \item a hierarchy (SOC / PT) is one analysis per depth;
 \item each method is an \code{AnalysisMethod} whose operations are its statistics;
 a \code{custom} or \verb{pkg::function} method carries its code as the

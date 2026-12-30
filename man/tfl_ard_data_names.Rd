@@ -38,7 +38,8 @@ part reads its data again with its own.
 \value{
 A data frame: \code{output_id}, \code{analysis_id} (an analysis that runs
 inside another -- a stack's, a strata's -- is not listed: it reads its
-parent's), \code{data} (the name; \code{"NULL"} for an analysis that reads none).
+parent's), \code{data} (the name; \code{"NULL"} for an analysis that reads none,
+or that reads another item's object, its \code{from}).
 }
 \description{
 The names \code{\link[=tfl_ard_code]{tfl_ard_code()}} gives the data it makes itself: an analysis

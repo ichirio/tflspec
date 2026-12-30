@@ -13,11 +13,15 @@ tfl_fig_style_template(path)
 tfl_read_fig_style(path)
 }
 \arguments{
-\item{path}{A workbook.}
+\item{path}{An \code{.xlsx} workbook: the one \code{tfl_fig_style_template()} writes
+(needs writexl) or \code{tfl_read_fig_style()} reads.  When read, a sheet the
+workbook lacks is the built-in table; a sheet that lacks a column (other
+than \code{note}), or a sheet named \code{colors} in place of \code{colours}, is an error.}
 }
 \value{
-\code{tfl_fig_style()} and \code{tfl_read_fig_style()}: a list of three data frames;
-\code{tfl_fig_style_template()}: \code{path}, invisibly.
+\code{tfl_fig_style()} and \code{tfl_read_fig_style()}: a list of three data
+frames, \code{settings}, \code{colours} and \code{markers}, with the columns above and
+\code{note}; \code{tfl_fig_style_template()}: \code{path}, invisibly.
 }
 \description{
 Every look-and-feel value of a figure -- font sizes, line widths, tick
@@ -29,8 +33,7 @@ designer's templates take their defaults from it, and
 written by hand.
 }
 \details{
-The built-in catalog is taken from the sample programs the generators were
-built from.  A company keeps its own in a workbook: write the built-in one
+A company keeps its own in a workbook: write the built-in one
 with \code{tfl_fig_style_template()}, edit it, read it with \code{tfl_read_fig_style()} and
 set it with \code{options(tflspec.fig_style = tfl_read_fig_style(path))}.
 \itemize{

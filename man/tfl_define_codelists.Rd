@@ -35,12 +35,11 @@ A data frame of the \code{codelists} sheet's columns, all character:
 \description{
 Turns the code lists of the variables a report uses into rows of the
 spec's \code{codelists} sheet: \code{value} the coded value, \code{label} its decode
-(blank for an enumerated value: it prints as itself), \code{order} its order
-number.  With \code{labels}, the variables' labels too, as rows of the
-\code{variables} sheet (\code{attr(, "variables")}: \code{output_id}, \code{variable},
-\code{label}, \code{note}): a variable's heading is that sheet's \code{label} (the code
-list of \code{variable} is an earlier form, moved there when a table spec is
-read).  The rows are a draft: nothing is written.
+(\code{NA} when there is none or it equals the value: the value prints as
+itself), \code{order} its order number.  With \code{labels}, the variables' labels
+too, as rows of the \code{variables} sheet (\code{attr(, "variables")}:
+\code{output_id}, \code{variable}, \code{label}, \code{note}): a variable's heading is that
+sheet's \code{label}.  The rows are a draft: nothing is written.
 }
 \details{
 Code lists are per report: every row carries an \code{output_id}, so it is
@@ -52,7 +51,8 @@ ADVS and of ADLB) that is an error naming them: give \code{datasets}.  What
 cannot be taken from the define is listed in \code{attr(, "set_by_hand")}
 (\code{variable}, \code{reason}): a variable it does not have (also a warning), one
 with no code list, one whose code list is an external dictionary
-(MedDRA ...).  Each row's \code{note} says where it came from (\code{define: CL.SEX}; \code{extended} for a sponsor's value), and is never read by the
+(MedDRA ...) or has no values, and, with \code{labels}, one with no label or
+with labels that differ between datasets (the first is taken).  Each row's \code{note} says where it came from (\code{define: CL.SEX}; \code{extended} for a sponsor's value), and is never read by the
 spec.
 }
 \examples{

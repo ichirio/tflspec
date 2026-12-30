@@ -43,15 +43,15 @@ columns, a data set or an analysis set -- \code{by}, \code{variables}, \code{str
 name; also a name or a number that a card of tflspec's own puts into
 the program as it is, \code{time} of \code{km_curves}), \code{text} (the code a text stands for where a function looks it
 up, parses it or evaluates its braces: \code{fun: median} in
-\code{stat_summary()} is \code{median()}, a facet's \code{AVISIT}, \code{"\{f(x)\}"} in any
+\code{stat_summary()} is \code{median()}, a facet's \code{AVISIT}, \code{"{f(x)}"} in any
 text; \code{inst/spec/text_code.csv} lists the arguments), \code{object} (the
 name the report gives a data row or an object of its own),
 \code{param} (a template argument whose declared kind is a number,
 a yes/no or a choice: \code{expr} \code{NULL} with an \code{error} naming the kind
 when the value is not of it; an argument of kind \code{r} is a \code{field} row,
-read as R; every other is a \code{plain} row, its text, which the resolved
-read finds again where the template puts it into its R) or \code{unreadable} (a place or a
-file that could not be read);
+read as R), \code{plain} (the text of any other template argument, which
+\code{resolved = TRUE} finds again where the template puts it into its R)
+or \code{unreadable} (a place or a file that could not be read);
 \item \code{text}: the expression's text (a \code{name} row: the function as
 written);
 \item \code{expr}: a list column, the parsed expressions (a list: the
@@ -66,10 +66,10 @@ tflspec ships (not one a study or an option adds), hold
 the function, its package matched); a \code{text} row: \code{TRUE} when the
 text stands where a function's name is taken and names a described
 function of the report's series; \code{NA} on the other rows.
+}
 
 Its attribute \code{own_functions} has the functions of the reports' series
 by name: \code{TRUE} one with its description, \code{FALSE} one without.
-}
 }
 \description{
 Every R expression of a study's or a report's SPEC, one row each, read

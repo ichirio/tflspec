@@ -10,8 +10,8 @@ tfl_study_rounding(study, value)
 \item{study}{A study read with \code{\link[=tfl_read_study_spec]{tfl_read_study_spec()}}.}
 
 \item{value}{\code{"sas"} (half away from zero) or \code{"r"} (half to even) to set
-the rounding; \code{NULL} (or \code{NA}, \code{""}) to say none.  Missing: the
-study's rounding is returned.}
+the rounding (in any case); \code{NULL} (or \code{NA}, \code{""}) to say none.  Any
+other value is an error.  Missing: the study's rounding is returned.}
 }
 \value{
 With \code{value} missing: \code{"sas"} or \code{"r"} (\code{"r"} when the study

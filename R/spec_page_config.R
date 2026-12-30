@@ -418,7 +418,7 @@
 #' Where each field of a report's page comes from
 #'
 #' `tfl_page_origins()` resolves a report's page as [tfl_resolve_output()]
-#' does -- the study's page settings (the set `style:` chooses) < the
+#' does -- the page settings of the report's style (from its template) < the
 #' template's `page:` < the report's `page:` -- and says, for each resolved
 #' field, which layer gave it: a call's argument (`rtf_page`
 #' `margin_left_in`), a token, or a cell of a band's line.  A band's lines
@@ -427,7 +427,8 @@
 #' page settings' `last` lines.
 #'
 #' @param output A `tfl_output` as read from its file (not resolved).
-#' @param study A `tfl_study_spec`.
+#' @param study The study, read with [tfl_read_study_spec()] (a
+#'   `tfl_study_spec`; not its folder).
 #' @return A data frame, one row a resolved field: `key` (a band, a
 #'   setting function or `tokens`), `block` (`"first"`, `"body"` or
 #'   `"last"` for a band's line, else `NA`), `line` (the line's number in

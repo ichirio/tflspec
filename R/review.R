@@ -15,7 +15,8 @@
 
 #' The rules of the review
 #'
-#' The catalog of what [tfl_review_spec()] checks: each rule's id, its
+#' The catalog of what [tfl_review_spec()] and [tfl_check_code()] (area
+#' `program`) check: each rule's id, its
 #' level (`error`: the definition cannot be used; `check`: valid, probably
 #' wrong; `hand`: something the rules require is missing, to be set by
 #' hand), its area, what it needs (`spec`: the definition, `catalog`: the
@@ -95,7 +96,9 @@ tfl_review_rules <- function() {
 #' most rows the template is the rule's message ([tfl_review_rules()]);
 #' the rules whose message is the whole sentence (`%s`) take one of these
 #' when the check knows its words: a table against its ARD (T06, T07), a
-#' listing's columns (L01, L02).  An app translates a template once and puts the values in.
+#' listing's columns (L01, L02).  T06, T07 and L02 are rules of tflplanner's
+#' study review, so [tfl_review_rules()] does not list them.  An app
+#' translates a template once and puts the values in.
 #'
 #' @return A data frame: `rule`, `name`, `template`.
 #' @seealso [tfl_review_spec()], [tfl_review_rules()]
@@ -155,11 +158,13 @@ tfl_review_templates <- function() {
 #'   makes it), a [tfl_table_spec()] the same table as its attribute
 #'   `"templates"`: the rules T02 and T04 then say nothing of a name that
 #'   stands in the report's template itself, whether or not its block is on.
-#'   Without it every row is judged.
-#' @param ard The ARD definition: a [tfl_ard_spec()] or a list of its five
-#'   sheets.
+#'   Without it every row is judged.  `NULL` (default): no table definition
+#'   is reviewed.
+#' @param ard The ARD definition: a [tfl_ard_spec()] or a list of its
+#'   sheets (`datasets`, `populations`, `analyses` ...); `NULL` (default):
+#'   none.
 #' @param listings The listing definition: a [tfl_listing_spec()] or a
-#'   list of its two sheets.
+#'   list of its two sheets; `NULL` (default): none.
 #' @param output_id Only these reports; `NULL` reviews every report the
 #'   sheets name, and the study-wide rows (`output_id` `NA`: the defaults,
 #'   the data).
@@ -171,7 +176,8 @@ tfl_review_templates <- function() {
 #'   the analysis_id, `variable / context / row` on `cells`), `field` (the
 #'   column), `message`, `template` (the sentence the values fill:
 #'   the rule's message or one of [tfl_review_templates()]), `hint`,
-#'   `rule`, `draft` (`FALSE`: set by an import for the rows it brings),
+#'   `rule`, `draft` (`FALSE` here; for a program that imports definitions to
+#'   mark the rows it brings),
 #'   `args` (the values that fill `template`, for a translation) and
 #'   `fix` (a one-step fix, where a rule gives one).  Errors first, then checks, then what to
 #'   set by hand; within a level by report and sheet.

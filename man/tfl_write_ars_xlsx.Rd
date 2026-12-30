@@ -9,9 +9,11 @@ tfl_write_ars_xlsx(ars, path, overwrite = FALSE)
 \arguments{
 \item{ars}{A \code{\link[=tfl_ars]{tfl_ars()}} or \code{\link[=tfl_read_ars_json]{tfl_read_ars_json()}}.}
 
-\item{path}{Destination \code{.xlsx}.}
+\item{path}{Destination \code{.xlsx} (another extension is an error).  Writing needs
+the writexl package.}
 
-\item{overwrite}{Replace an existing file.}
+\item{overwrite}{Replace an existing file.  With \code{FALSE} (the default), an
+existing file is an error.}
 }
 \value{
 \code{path}, invisibly.

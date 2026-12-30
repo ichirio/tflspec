@@ -58,9 +58,13 @@ part reads its data again with its own.
 \value{
 The ARD (with \code{output_id}, \code{analysis_id}, \code{population_id}),
 invisibly; with \code{save}, also written to the study's \verb{output/ard/} folder
-(\verb{output/ard/report/<report id>.rds}, as the program saves it).
+(\verb{output/ard/report/<report id>.rds}, as the program saves it, and the
+study ARD collected from those files, \code{output/ard/ard.rds}).
 }
 \description{
 Runs \code{\link[=tfl_ard_code]{tfl_ard_code()}} from the study folder: the ARD is exactly what the
-code gives.
+code gives.  An analysis whose call stops with an error stops the build,
+and the error names it.  When \code{spec} is a study and \code{output_id} is \code{NULL}, a report
+whose template cannot be filled in does not stop the others: they are
+built first, then the function stops and names the reports left out.
 }

@@ -22,8 +22,8 @@ A list: \code{width_in}, \code{height_in} (inches, two decimals) and
 \description{
 How big a figure report's figure is drawn and placed: the report sheet's
 \code{figure_width_in} / \code{figure_height_in}, each a number of inches (that
-size), \code{fit} (the page's body) or blank (the figure's own size, as
-rtfreporter places an image: \code{native}).  The body is the page (the page
+size), \code{fit} (the page's body; \verb{fit 80\%} is that share of it) or blank
+(the figure's own size, as rtfreporter places an image: \code{native}).  The body is the page (the page
 sheet's \code{width_in} / \code{height_in}, else its \code{paper_size} in its
 \code{orientation}) less its margins; its height less, too, the report's
 title and footnote lines (and a line between each and the figure), at

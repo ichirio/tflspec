@@ -11,8 +11,8 @@ tfl_content_run(output, data, study = NULL)
 not applied yet (\code{\link[=tfl_resolve_output]{tfl_resolve_output()}}) is an error.}
 
 \item{data}{The data the content starts from: the ARD (or the normalized
-ARD when the content has no \code{normalize_ard()} item).  With
-\code{data.steps} (a table's Rework), the object the output names
+ARD when the content has no \code{normalize_ard()} item).  For a table with
+\code{data.steps}, the object the output names
 (\code{data.object}, \code{ard} by default): \code{data} is that object after the
 content's \code{normalize_ard()} (as it is when the content has none), and
 the steps start from \code{data}.  For a figure, a
@@ -36,9 +36,11 @@ a set the study does not define, is an error: never a figure of every
 subject.}
 }
 \value{
-For a table, the \code{\link[rtfreporter:table_plan]{rtfreporter::table_plan()}}; for a figure, the
-ggplot; for a report that places several objects (\verb{page: layout:}),
-the objects its content makes, a named list.
+For a table or a listing, the \code{\link[rtfreporter:table_plan]{rtfreporter::table_plan()}}; for a
+figure, the ggplot; for a report whose content is its own code, what the
+code leaves in \code{content}; for a report that places several objects
+(\verb{page: layout:}), the objects its content makes, a named list.  The
+items of another kind of report are not run: an error.
 }
 \description{
 Runs what \code{\link[=tfl_content_code]{tfl_content_code()}} writes: the same items, in the same order,

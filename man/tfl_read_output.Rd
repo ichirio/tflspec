@@ -15,22 +15,22 @@ tfl_write_output(x, path)
 \item{x}{A \code{tfl_output}.}
 }
 \value{
-\code{tfl_read_output()}: a \code{tfl_output}, or a list of them.
+\code{tfl_read_output()}: a \code{tfl_output}.
 \code{tfl_write_output()}: \code{path}, invisibly.
 }
 \description{
 \code{tfl_read_output()} reads \verb{spec/outputs/<id>.yml}: the \code{!r} and \code{!unset}
 tags become \code{\link[=tfl_r]{tfl_r()}} and \code{\link[=tfl_unset]{tfl_unset()}}, a \verb{\{fn:, args:\}} map a
 \code{\link[=tfl_call]{tfl_call()}}, and each item of \verb{content:} (\code{- plan_cells: {...}}) a
-\code{\link[=tfl_item]{tfl_item()}} with \code{from = "own"}.  A file whose top is \verb{outputs:} holds
-several reports (a family written in one go): a list of them comes
-back, each with the file's \verb{base:} merged under it as a plain list (the
-layering with \code{defaults} is not done here).  \code{tfl_write_output()}
+\code{\link[=tfl_item]{tfl_item()}} with \code{from = "own"}.  A file holds one report: the top keys
+\verb{outputs:} and \verb{base:} are not accepted.  A file that is missing or is not
+a map, lacks \code{id}, \code{kind} or \code{template}, or has a key a report does not
+take is an error.  \code{tfl_write_output()}
 writes one report back in the same form.
 }
 \section{Several objects in one report}{
 
-One report (one RTF, one template) can hold several objects on its pages
+One report (one RTF, one template) can hold several objects on its pages.
 Its content makes them, each named: object cards
 (\verb{- \{name, from, calls\}}: \code{from} the object it starts from -- \code{ard}, the
 report's \code{data}, an object made above or a study dataset of
@@ -48,9 +48,9 @@ object may keep the fixed name \code{plan}; two or more are named.  No
 layout places that the content does not make, one placed twice, or one
 that is not a table (a \code{table_plan}, a data frame, \code{rtftable} pages)
 stops (class \code{tfl_page_layout}); a table made, not placed and not used
-by another object is a note of \code{tfl_check_spec(build = TRUE)}.  Tables and
-listings for now; figures in a layout come later (a figure placed
-stops, class \code{tfl_page_layout_phase2}).  The old \verb{contents:} key stops
+by another object is a note of \code{tfl_check_spec(build = TRUE)}.  A layout
+takes tables and listings only (a figure placed
+stops, class \code{tfl_page_layout_phase2}).  A \verb{contents:} key stops
 with the form to write instead.  \code{\link[=tfl_run_output]{tfl_run_output()}} makes the RTF;
 \code{\link[=tfl_content_run]{tfl_content_run()}} makes the objects.
 

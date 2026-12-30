@@ -33,9 +33,8 @@ A company standard kept as a workbook says its look in the rows with a
 blank \code{output_id} of the page and table sheets: the page (paper, margins,
 font and size), the running header and footer lines, and the table cards
 every table starts from (cells, stub, blank rows, column header, columns,
-style).  Those rows used to be copied into each study's defaults; a look
-is now a series' (a study takes it by copying the series:
-tflplanner::tfl_copy_templates()).  This writes those rows into the
+style).  A look belongs to a series (a study takes it by copying the
+series: tflplanner::tfl_copy_templates()).  This writes those rows into the
 files of one series:
 }
 \details{
@@ -68,7 +67,7 @@ the report rows (a report's rows are its own file,
 \code{spec/options.yml} \verb{tokens:}), a sheet or a column the table spec has
 not got, the \code{study} sheet's settings and
 the report sheet's \code{file} and \code{program} (a study's), the rows of a page
-configuration of the sheets (\verb{@<name>}, an old form: a series' other
+configuration of the sheets (\verb{@<name>}, not converted: a series' other
 style is a definition file of the series, \verb{templates/<name>.yml}) and a page column that is no page setting.  One
 message says what was written and what was left out.
 }

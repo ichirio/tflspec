@@ -24,14 +24,17 @@
 #' Read a CDISC ARS reporting event from JSON
 #'
 #' Reads an ARS v1.0 JSON file -- written by [tfl_write_ars_json()] or by
-#' any other tool -- as the model [tfl_ars()] makes.  A reference that
-#' names nothing (a method, an analysis set, a grouping ...) stops it; a
-#' missing purpose or reason is warned about.  [tfl_ars_to_specs()] turns
+#' any other tool -- as the model [tfl_ars()] makes.  A problem
+#' [tfl_check_ars()] finds -- a reference that names nothing (a method, an
+#' analysis set, a grouping ...), a required field missing, an id used twice
+#' -- stops it; a missing purpose or reason is only warned about.  [tfl_ars_to_specs()] turns
 #' it into specs.
 #'
 #' @param path An ARS `.json` file.
-#' @return A `tfl_ars`.  Its profile is `"siera"` when its methods carry
-#'   siera code templates, else `"cdisc"`.
+#' @return A `tfl_ars`: the file's JSON as a nested list (`id`, `analyses`,
+#'   `methods` ...).  Its attribute `profile` is `"siera"` when its methods
+#'   carry siera code templates, else `"cdisc"`; its attribute `unmapped` is
+#'   an empty data frame (`where`, `item`, `reason`).
 #' @seealso [tfl_ars_to_specs()], [tfl_check_ars()]
 #' @examples
 #' sp <- tfl_ard_spec(list(
@@ -221,7 +224,8 @@ tfl_read_ars_json <- function(path) {
 #'   is);
 #' * the **report spec**: one `report` row per output in the list of
 #'   contents' order, its file, and its display's titles, footnotes,
-#'   header and footer;
+#'   header and footer (analyses in no output are in the ARD spec under
+#'   `output_id` `"UNLISTED"`, with no `report` row);
 #' * with `table = TRUE`, a **table spec** with the `variables` rows the
 #'   groupings give: a grouping's listed groups as the variable's `levels`.
 #'
@@ -233,7 +237,7 @@ tfl_read_ars_json <- function(path) {
 #' listed in `unmapped`.
 #'
 #' @param ars A [tfl_ars()] or [tfl_read_ars_json()].
-#' @param table Also a table spec.
+#' @param table `TRUE`: also return a table spec.  Default `FALSE`.
 #' @return A list: `ard` (a [tfl_ard_spec()]), `report` (a [tfl_table_spec()]
 #'   holding the report sheets) and, with `table = TRUE`, `table`.
 #'   Attribute `unmapped`: a data frame `where`, `item`, `reason`.

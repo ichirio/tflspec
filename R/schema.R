@@ -40,7 +40,7 @@
 #' the type of a value where the spec writes it differently from R (a YAML
 #' map for a named vector, a list of rows for a data frame, `!r` for an
 #' expression), and the grammar of `...` for the functions whose body is
-#' `...` (`plan_cells()`, `plan_digits()`, `plan_sort()` and ten more).
+#' `...` (`plan_cells()`, `plan_digits()`, `plan_sort()` and others).
 #' The same file is what the GUI's help and the AI kit's schema read.
 #'
 #' A figure's functions: the file has a card for those a clinical figure
@@ -49,11 +49,11 @@
 #' `expand_limits()`, coordinates, complete themes, `theme()` and its
 #' parts `theme_sub_*()`, elements, guides, positions, `annotation_*()`,
 #' a facet's `vars()` and labellers); any other function of a plot
-#' `ggplot2` exports (`coord_quickmap`, `geom_sf_text`) is its
-#' formals.  `ggplot2`'s other spellings (`scale_color_manual`,
+#' `ggplot2` exports (`coord_quickmap`, `geom_sf_text`) is described by
+#' its own arguments.  `ggplot2`'s other spellings (`scale_color_manual`,
 #' `guide_colorbar`, `theme_grey`, `stat_bin2d`) read as the card of the
-#' function they spell, and the code keeps the name written.  So
-#' are the extension packages' (ggsurvfit's `add_risktable()` and themes,
+#' function they spell, and the code keeps the name written.  The schema
+#' covers the extension packages too (ggsurvfit's `add_risktable()` and themes,
 #' ggrepel, ggh4x's facets and strips, ggtext's elements, ggnewscale,
 #' patchwork's arrangement): those a clinical figure uses have a card, any
 #' other of a plot is named `pkg::fn` (`ggh4x::facet_manual`).  The

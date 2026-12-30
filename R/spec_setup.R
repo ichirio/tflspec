@@ -17,8 +17,8 @@
 #'
 #' * the study's rounding (`spec/options.yml` `rounding:`; see
 #'   [tfl_read_study_spec()]) as one `options()` call, `rtfreporter.rounding`
-#'   and `cards.round_type`; none when the study says no rounding;
-#' * the study's lists: `study$codelists`, its code lists by name
+#'   and `cards.round_type`; a study that says no rounding gets `r`;
+#' * when the study has a dataset, the study's lists: `study$codelists`, its code lists by name
 #'   (`spec/defaults.yml` `codelists:`, `list(SEX = c(F = "Female", M =
 #'   "Male"), ...)`), which a report or a template refers to by name, and
 #'   `study$adam_meta`, its ADaM metadata in a define's shape
@@ -55,7 +55,7 @@
 #' adam_meta's levels: `define_xml` or `define_spec` (the file whose levels
 #' were applied to adam_meta) as above, or `none` (the default, also when
 #' the key is not there): `study$adam` is `study$adam_org` with blanks as
-#' `NA` only.  `codelists` (an older value) is an error.  `study$codelists` and `study$adam_meta` are written either
+#' `NA` only.  Any other value (`codelists` too) is an error.  `study$codelists` and `study$adam_meta` are written either
 #' way, so a report's explicit reference to a study code list works under
 #' `none` too.  `study$adam` always has its blanks as `NA`, and
 #' `study$adam_org` is always the dataset as the file has it.  The setup's
@@ -89,7 +89,7 @@ tfl_study_setup_code <- function(study) {
   rnd <- .study_rounding(study)
   ct <- .cards_round_type(rnd)
   ro <- c(list("options", rtfreporter.rounding = rnd), if (!is.null(ct)) list(cards.round_type = ct))
-  # (a study that sets none uses sas, and the comment says so: SR0357)
+  # (a study that sets none uses .rounding_default(), and the comment says so: SR0357)
   out <- c(if (is.null(.study_rounding(study, default = FALSE)))
              c(sprintf("# the study sets no rounding, so %s is used;", rnd),
                "# `rounding: sas` in spec/options.yml is the choice for numbers compared with SAS output")

@@ -15,7 +15,7 @@ stat \code{n}, from \verb{cards::ard_tabulate(variables = <by>)}.  A level
 without such a row has no N in its legend.  \code{NULL}: no N.}
 
 \item{params}{The appearance params, a named list; an unset one takes
-its default:
+its default, and a name not listed here is an error:
 \itemize{
 \item \code{time_unit}: the unit the time is in, for the x axis's title (\code{"days"});
 the data's step (\code{tte_time()}) has converted AVAL to it.
@@ -27,8 +27,9 @@ title wraps onto a new line, at the spaces between words (\code{50});
 \code{NULL}, \code{NA} or \code{tfl_unset()}: no wrap.
 \item \code{x_breaks}, \code{y_breaks}: the breaks of the time axis and of the y axis
 (0 to 1); \code{NULL}: the time axis's by \code{time_unit} (every 3 months, 4 weeks,
-1 year or 7 days; a longer step when more than 12 would be drawn), and the
-figure style's step.
+1 year or 7 days; a longer step when more than 12 would be drawn, a finer
+one on a very short axis, but not for days; for a unit other than days, weeks, months or
+years, ggplot2's own), and the figure style's step.
 \item \code{x_min}, \code{x_max}, \code{y_min}, \code{y_max}: where the axes start and end (the
 time axis starts at 0, the y axis is 0 to 1); \code{NULL}: those.  Only what
 is shown: the estimates do not change.  An axis that starts after 0
@@ -39,7 +40,8 @@ hides the start of the curves.
 \item \code{legend_n}: \code{FALSE}: the legend's names without their N (\code{TRUE}).
 \item \code{colours}, \code{shapes}, \code{linetypes}: each group's curve colour, censor
 mark shape and line type, named by the group (\code{NULL}: the palette, the
-figure style's mark, solid).
+figure style's mark, solid).  With \code{shapes} or \code{linetypes}, name every
+group: a group not named gets no censor mark, or no line.
 \item \code{ref_x}, \code{ref_y}: the times and the y values of reference lines drawn in
 the figure style's reference line (\code{NULL}: none).
 }}

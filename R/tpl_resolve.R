@@ -22,7 +22,7 @@
 #'
 #' Reads the report's template (`template: name: <series>/<template>`), puts
 #' the report's arguments (directly under `template:`, next to `name:`;
-#' `template: args:` and step sections holding arguments are old forms and
+#' `template: args:` and step sections holding arguments are not accepted and
 #' stop) over the template's defaults, resolves the
 #' series' and the study's values (`!series`, `!study`, `!fixed`), fills in
 #' the `"{name}"` spots of the template's `data:` rows, analysis items,
@@ -88,6 +88,8 @@
 #'     `if:` takes `is:` or `has:`, not both.}
 #'   \item{`last: x`}{the last element of the list `x`.}
 #'   \item{`but_last: x`}{all but the last (nothing for fewer than two).}
+#'   \item{`first: x`}{the first element of the list `x`.}
+#'   \item{`rest: x`}{all but the first (nothing for fewer than two).}
 #'   \item{`join: x, sep: s`}{the elements as one text, `s` between them
 #'     (default `", "`).}
 #'   \item{`keys: x, prefix: p`}{a map `p1: x1, p2: x2, ...`.}
@@ -199,7 +201,8 @@
 #' with `series_settings:` stops: a study's series values are in its copy
 #' of `series.yml` (`tflplanner::tfl_series_values_set()`).
 #'
-#' @param report A report SPEC (a list, as read) or its file.
+#' @param report A report SPEC (a list, as read, or a `tfl_output`) or its
+#'   file.
 #' @param template A template, `"<series>/<template>"`; default the report's
 #'   `template: name:`.
 #' @param study The study: the study folder, its `study.yml` file, or

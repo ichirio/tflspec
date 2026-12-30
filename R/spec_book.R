@@ -34,7 +34,9 @@
 #'
 #' @param sheet Sheet names to keep the rows of, or `NULL` for every row.
 #'   A row naming several sheets (`"titles / footnotes"`) is kept for each.
-#' @return A data frame: `sheet`, `column`, `description`, `example`.
+#' @return A data frame of text columns: `sheet`, `column` (`NA` on a sheet's
+#'   own row), `description`, `example` (`NA` when there is none).  A name in
+#'   `sheet` that is no sheet gives no rows, without an error.
 #' @examples
 #' head(tfl_spec_columns("tables"))
 #' tfl_spec_columns("analyses")

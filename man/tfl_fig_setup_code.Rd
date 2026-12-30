@@ -53,7 +53,8 @@ e.g. when the table's data was converted by \code{tte_time()});
 The script also sets \code{options(tflspec.fig_style =)} to the same tables
 (\code{colours} rebuilt from \code{tfl_palettes}), so that \code{\link[=km_curves]{km_curves()}} and
 \code{\link[=forest_hr]{forest_hr()}}, which read the style from that option, draw with the
-study's treatment colours like the rest of the program.
+study's treatment colours like the rest of the program.  The script
+defines these figure functions too (with \code{rate_plot()}).
 
 A figure program sources it (\code{source("programs/tfl/fig_setup.R")}) and
 ends with \code{tfl_check(plot)}.  \code{tfl_check_fig()} runs the same checks from

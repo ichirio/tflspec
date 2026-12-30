@@ -41,7 +41,7 @@
     "The study's datasets.",
     "The objects made above in this report, of one kind (objects(<kind>)); never the study's datasets.",
     "The statistics' names.",
-    "The study's format sets (the values of `formats`); none listed until format sets are built.",
+    "The study's format sets (the values of `formats`).",
     "The study's styles.",
     "The study's figure style's colours in their order, or its marker shapes (figure_style(<palette|marker>)).",
     "The tokens to insert: the study's fields ({STUDY_ID}, {STUDY_TITLE} ...), then study.yml's and options.yml's `tokens:`.",

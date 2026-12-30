@@ -294,7 +294,10 @@
 #'
 #' The study's ARD definition from its sheets (data frames), checked.
 #'
-#' @param x A list of the sheets (data frames).
+#' @param x A list of the sheets (data frames): `study`, `datasets`,
+#'   `populations` and `analyses`, and, when used, `records`, `objects`,
+#'   `groups`, `analysis_data`, `conditions` and `ards`.
+#'   [tfl_ard_spec_template()] shows their columns.
 #' @param statistics,methods The catalogs ([tfl_ard_statistics()],
 #'   [tfl_ard_methods()]) to use instead of the current ones: a data frame,
 #'   or the path of its part file (`ard_statistics.yml`, `ard_methods.yml`:
@@ -340,8 +343,8 @@
 #' of its denominator, however many rows a subject has there; any other
 #' counts records, over the denominator's records.  A `subjects` row that says
 #' no denominator, subjects or population has its own subjects as `N`.  A
-#' `custom` analysis takes neither (its code says it), and a method whose
-#' function has no such argument is refused.
+#' `custom` analysis takes no `strata` and no `denominator` (its code says
+#' them), and a method whose function has no such argument is refused.
 #'
 #' `method` is a keyword of [tfl_ard_methods()], a `pkg::function`, or a
 #' function of the study's own: the study key `source` (on the `study`
@@ -352,7 +355,8 @@
 #' (`conf.level = 0.9`), and one that does not parse is refused.  An
 #' argument a column also gives (`by`, `variables`, `strata`,
 #' `denominator`, `statistics`, `overall`) may not be in both: write it
-#' in one place.
+#' in one place.  In `args`, `statistics` is called `statistic` and
+#' `overall` is called `.overall`.
 #' @return An `tfl_ard_spec`: a list of the sheets.
 #' @export
 tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
@@ -1343,7 +1347,7 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
 #'   part reads its data again with its own.
 #'   `NULL` (default): the data as read.
 #' @inheritParams tfl_ard_spec
-#' @return The code, one element per line.
+#' @return A character vector: the code, one element per line.
 #' @export
 tfl_ard_code <- function(spec, output_id = NULL, save = TRUE,
                           part = c("all", "setup", "body", "data"),
@@ -1508,11 +1512,12 @@ tfl_ard_code <- function(spec, output_id = NULL, save = TRUE,
 #' `"missing"`).  An ARD built from a definition whose fingerprint differs
 #' from the one now is outdated.  A column blank in every analysis row of
 #' the output does not count, so a column added to the definition later
-#' leaves the fingerprints as they were.  The study key `adam_levels`
+#' leaves the fingerprints as they were.  The format sets the analyses
+#' name count too.  The study key `adam_levels`
 #' (study.yml's `settings: adam_levels`, which [tfl_sheets_from_spec()] puts
-#' on the `study` sheet when it is `none`) counts: `none` gives another
-#' fingerprint than `codelists`, the default, which leaves it as it was.
-#' Under `codelists`, the study's ADaM metadata (`spec$adam_meta`, which a
+#' on the `study` sheet when it is not `none`) counts: `define_xml` or
+#' `define_spec` gives another fingerprint than `none`, the default.
+#' Under `define_xml` or `define_spec`, the study's ADaM metadata (`spec$adam_meta`, which a
 #' YAML study's ARD definition carries: [tfl_read_study_spec()]'s
 #' `adam_meta` for the study's datasets) counts too, for the datasets the
 #' output reads: each variable it maps and the codes it puts on it, in
@@ -1526,7 +1531,7 @@ tfl_ard_code <- function(spec, output_id = NULL, save = TRUE,
 #' file) and its path with `/` (`R\fns.R` and `R/fns.R` the same file).
 #'
 #' @param spec An [tfl_ard_spec()].
-#' @param output_id The output.
+#' @param output_id The `output_id` of one output.
 #' @param dir The study folder, which `source` files are relative to.
 #' @param codelists As [tfl_ard_code()]: they change the ARD, so they are
 #'   part of the fingerprint (only when there are some): their codes, order
@@ -1625,13 +1630,17 @@ tfl_ard_spec_hash <- function(spec, output_id, dir = ".", codelists = NULL) {
 #' Make the study's ARD from its definition
 #'
 #' Runs [tfl_ard_code()] from the study folder: the ARD is exactly what the
-#' code gives.
+#' code gives.  An analysis whose call stops with an error stops the build,
+#' and the error names it.  When `spec` is a study and `output_id` is `NULL`, a report
+#' whose template cannot be filled in does not stop the others: they are
+#' built first, then the function stops and names the reports left out.
 #'
 #' @inheritParams tfl_ard_code
 #' @param dir The study folder (the code's working directory).
 #' @return The ARD (with `output_id`, `analysis_id`, `population_id`),
 #'   invisibly; with `save`, also written to the study's `output/ard/` folder
-#'   (`output/ard/report/<report id>.rds`, as the program saves it).
+#'   (`output/ard/report/<report id>.rds`, as the program saves it, and the
+#'   study ARD collected from those files, `output/ard/ard.rds`).
 #' @export
 tfl_build_ard <- function(spec, dir = ".", output_id = NULL, save = TRUE,
                       statistics = NULL, methods = NULL, codelists = NULL) {
@@ -1775,9 +1784,10 @@ tfl_build_ard <- function(spec, dir = ".", output_id = NULL, save = TRUE,
 #' One output's part of the study ARD
 #'
 #' @param ard The study ARD ([tfl_build_ard()]).
-#' @param output_id The output.
-#' @return Its rows, without the id columns: what [rtfreporter::normalize_ard()]
-#'   takes.
+#' @param output_id The `output_id` of the output (or several).  One the ARD
+#'   does not have is an error.
+#' @return Its rows, without the columns `output_id`, `analysis_id` and
+#'   `population_id`: what [rtfreporter::normalize_ard()] takes.
 #' @export
 tfl_ard_for <- function(ard, output_id) {
   if (!is.data.frame(ard) || !"output_id" %in% names(ard)) {
@@ -1802,16 +1812,18 @@ tfl_ard_for <- function(ard, output_id) {
 #' The call an analysis row of the definition stands for, written as the
 #' `code` of a `custom` analysis (where `data` and `population` are the
 #' analysis's data and analysis set), with the formats its method gives by
-#' default written out: an analysis the columns cannot say starts from what
-#' they say now, and gives the same ARD.  The definition keeps the R (the
-#' program written from it is never edited).
+#' default written out.  To write an analysis that the columns cannot
+#' express, start from this code: it gives the same ARD.  Keep the R in the
+#' definition; the program written from it is not edited.
 #'
 #' @param spec A `tfl_ard_spec` (or the list of its sheets).
-#' @param output_id,analysis_id The analysis.
+#' @param output_id,analysis_id The `output_id` and `analysis_id` of one
+#'   analysis.  Stops when there is no such row.
 #' @return A list: `code` (the R; `NA` for an analysis that runs others
 #'   inside it, or one run inside another), `formats` (the row's `formats`
 #'   with its method's defaults, as the column writes them; `NA` for none),
-#'   `method` (`"custom"`).
+#'   `method` (`"custom"`).  For an analysis that is `custom` already, `code`
+#'   and `formats` are the row's own.
 #' @export
 tfl_ard_as_custom <- function(spec, output_id, analysis_id) {
   x <- spec
@@ -2057,7 +2069,8 @@ tfl_ard_as_custom <- function(spec, output_id, analysis_id) {
 #' @inheritParams tfl_ard_code
 #' @return A data frame: `output_id`, `analysis_id` (an analysis that runs
 #'   inside another -- a stack's, a strata's -- is not listed: it reads its
-#'   parent's), `data` (the name; `"NULL"` for an analysis that reads none).
+#'   parent's), `data` (the name; `"NULL"` for an analysis that reads none,
+#'   or that reads another item's object, its `from`).
 #' @examples
 #' tfl_ard_data_names(tfl_ard_spec_template())
 #' @export

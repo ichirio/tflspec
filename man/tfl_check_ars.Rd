@@ -12,9 +12,11 @@ tfl_check_ars(ars, schema = TRUE, profile = NULL)
 \item{schema}{Check against the JSON Schema too (needs jsonvalidate;
 skipped with a message when it is not installed).}
 
-\item{profile}{\code{"siera"} checks also what siera needs to run it (three
-analyses an output, one analysis set an output and of one condition,
-a code template for each method, ids of letters, digits and \verb{_}).
+\item{profile}{\code{"cdisc"} or \code{"siera"}.  \code{"siera"} also checks what siera
+needs to run it: the sections siera reads are there, each output has at
+least three analyses and only one analysis set, an analysis set has one
+condition, each method has a code template, and ids hold only letters,
+digits and \verb{_}.
 Default: the profile the \code{tfl_ars()} was written with, else \code{"cdisc"}.}
 }
 \value{

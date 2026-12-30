@@ -5,8 +5,8 @@
 #' sum of diameters; `SDIAM` over time), `ADLOT` (lines of therapy), `ADAE`,
 #' `ADLB` (ALT / AST / BILI) and `ADPC` (concentrations).
 #'
-#' @param n Number of subjects.
-#' @param seed Random seed.
+#' @param n Number of subjects, 2 or more.
+#' @param seed Random seed.  The call sets the session's random seed.
 #' @return A named list of data frames.
 #' @examples
 #' adam <- tfl_example_adam(n = 20)

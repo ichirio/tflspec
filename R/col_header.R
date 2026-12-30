@@ -194,7 +194,8 @@
 #' what `col_header` is when it is absent or `~`.  A template's own default
 #' header (a child template's) is that header while it has a line for each
 #' column of the report; one that has not gives way to the automatic header.
-#' Read from the template, no data needed.
+#' Read from the template, no data needed.  A template with no `col_header`,
+#' or with no automatic header, is an error.
 #'
 #' @param report A table report (a list as a report file reads, or its file).
 #' @param template The template's name; `NULL` for the report's own.
@@ -235,7 +236,8 @@ tfl_col_header_auto <- function(report, template = NULL, study = NULL) {
 #' Is a report's column header the automatic one?
 #'
 #' TRUE when `col_header` is absent, `~`, or its cells equal the automatic
-#' header of the report's current arguments; FALSE for an edited one.
+#' header of the report's current arguments; FALSE for an edited one, or one
+#' taken away (`!unset`).  A template with no `col_header` is an error.
 #'
 #' @inheritParams tfl_col_header_auto
 #' @return `TRUE` or `FALSE`.
@@ -297,7 +299,9 @@ tfl_col_header_unedited <- function(report, template = NULL, study = NULL) {
 #'   with two such lines on purpose is not touched while no variable goes.
 #' @return A list: `header` (the cells, as [tfl_col_header_auto()] returns them,
 #'   with the attributes `"lines"` and `"keys"`), `added` and `removed` (the variables or
-#'   columns whose line or cell was added or taken out, in order).
+#'   columns whose line or cell was added or taken out, in order).  A header
+#'   taken away (`!unset`) gives a `header` of no rows, without the
+#'   attributes.  A template with no `col_header` is an error.
 #' @seealso [tfl_col_header_auto()], [tfl_col_header_unedited()]
 #' @examples
 #' report <- list(id = "T-1", kind = "table", template = list(

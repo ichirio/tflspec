@@ -29,7 +29,8 @@
 #' The script also sets `options(tflspec.fig_style =)` to the same tables
 #' (`colours` rebuilt from `tfl_palettes`), so that [km_curves()] and
 #' [forest_hr()], which read the style from that option, draw with the
-#' study's treatment colours like the rest of the program.
+#' study's treatment colours like the rest of the program.  The script
+#' defines these figure functions too (with `rate_plot()`).
 #'
 #' A figure program sources it (`source("programs/tfl/fig_setup.R")`) and
 #' ends with `tfl_check(plot)`.  `tfl_check_fig()` runs the same checks from
