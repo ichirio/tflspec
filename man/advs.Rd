@@ -21,6 +21,12 @@ advs
 Weight, blood pressure and pulse of the simulated study XYZ-ONC-01 (see
 \link{adsl}) on day 1 of each cycle.
 }
+\examples{
+# subjects whose systolic pressure reached 140 mmHg on treatment
+sbp <- advs[advs$PARAMCD == "SYSBP" & advs$ONTRTFL \%in\% "Y", ]
+peak <- aggregate(AVAL ~ USUBJID + TRT01A, data = sbp, FUN = max)
+table(peak$TRT01A, peak$AVAL >= 140)
+}
 \seealso{
 Other oncology sample data:
 \code{\link{adae}},

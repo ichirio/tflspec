@@ -31,6 +31,12 @@ The best response in \link{adrs} is the confirmed one, so a subject with SD can
 have a sum 30\% or more below baseline once.  A progression can come by a new
 lesion, which no dataset lists, at any sum.
 }
+\examples{
+# each subject's best percent change from baseline (a waterfall plot's bars)
+post <- adtr[!adtr$ABLFL \%in\% "Y" & !is.na(adtr$PCHG), ]
+best <- aggregate(PCHG ~ USUBJID + TRT01P, data = post, FUN = min)
+table(best$TRT01P, shrunk_30_percent = best$PCHG <= -30)
+}
 \seealso{
 Other oncology sample data:
 \code{\link{adae}},
