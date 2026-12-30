@@ -246,11 +246,12 @@
     r <- r[order(is.na(o), o, seq_len(nrow(r))), , drop = FALSE]
     lab <- if (is.null(r$label)) rep(NA_character_, nrow(r)) else as.character(r$label)
     lab[!is.na(lab) & !nzchar(trimws(lab))] <- NA_character_
-    out[[trimws(nm)]] <- if (all(is.na(lab))) as.list(as.character(r$value)) else
+    shown <- lapply(seq_len(nrow(r)), function(i) .cl_display_cells(r, i))
+    out[[trimws(nm)]] <- if (all(is.na(lab)) && !length(unlist(shown))) as.list(as.character(r$value)) else
       lapply(seq_len(nrow(r)), function(i) {
         m <- list(value = as.character(r$value[i]))
         if (!is.na(lab[i])) m$label <- lab[i]
-        m
+        c(m, shown[[i]])
       })
   }
   out
@@ -388,7 +389,9 @@
   stats::setNames(lapply(names(open), function(v) {
     codes <- .study_list_codes(open[[v]])
     lab <- if (is.null(names(open[[v]]))) rep(NA_character_, length(codes)) else as.character(unname(open[[v]]))
-    structure(lapply(seq_along(codes), function(k) list(value = codes[k], label = lab[k])),
+    # (with the values' colours, shapes and line types, for a figure's groups)
+    shown <- attr(study$codelists, "display")[[v]]
+    structure(lapply(seq_along(codes), function(k) c(list(value = codes[k], label = lab[k]), shown[[codes[k]]])),
               open = TRUE, drop_empty = v %in% gone)
   }), names(open))
 }

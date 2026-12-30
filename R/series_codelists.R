@@ -26,6 +26,7 @@
   attr(out, "problems") <- NULL
   bare <- as.list(attr(study_cl, "unlabelled"))
   from <- stats::setNames(rep("study", length(study_cl)), names(study_cl))
+  display <- attr(study_cl, "display")
   for (s in .study_series_copies(spec)) {
     y <- tryCatch(.series_read_yaml(.series_spec_file(file.path(spec, .study_file("series"), s))), error = function(e) NULL)
     cl <- y$codelists
@@ -41,9 +42,10 @@
     for (nm in names(got)) {
       if (nm %in% names(study_cl)) next
       if (nm %in% names(out)) {
-        if (!identical(unclass(out[[nm]]), unclass(got[[nm]]))) {
+        if (!identical(unclass(out[[nm]]), unclass(got[[nm]])) ||
+            !identical(display[[nm]], attr(got, "display")[[nm]])) {
           msg <- sprintf(paste0(
-            "code list %s: %s and %s each have it, with different codes or labels; the study reads %s's. ",
+            "code list %s: %s and %s each have it, with different codes, labels or display attributes; the study reads %s's. ",
             "Write the list the study uses in spec/defaults.yml `codelists:` (the study's list is used whole)."),
             nm, from[[nm]], src, from[[nm]])
           probs <- rbind(probs, .cl_problem(nm, NA_character_, "error", msg, src))
@@ -54,8 +56,10 @@
       out[[nm]] <- got[[nm]]
       bare[[nm]] <- attr(got, "unlabelled")[[nm]]
       from[nm] <- src
+      display[[nm]] <- attr(got, "display")[[nm]]
     }
   }
+  if (length(display)) attr(out, "display") <- display
   if (length(bare)) attr(out, "unlabelled") <- bare
   if (NROW(probs)) attr(out, "problems") <- probs
   # (where each name is from: "study" or "series <name>"; the study's own,
@@ -72,6 +76,8 @@
   if (is.null(from) || !length(cl)) return(cl)
   own <- names(cl)[from[names(cl)] %in% "study"]
   out <- cl[own]
+  display <- attr(cl, "display")[own]
+  if (length(display <- display[!vapply(display, is.null, NA)])) attr(out, "display") <- display
   attr(out, "problems") <- attr(cl, "problems")
   out
 }
