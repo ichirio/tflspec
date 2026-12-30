@@ -156,13 +156,13 @@ test_that("SR1560 a figure whose content the report writes has the study's list'
   s <- cld_study()
   withr::local_dir(s$dir)
   writeLines(c(s$defaults, cld_cl(b = ", colour: \"#7F7F7F\", shape: 17")), file.path("spec", "defaults.yml"))
-  f <- file.path("spec", "outputs", "F-own.yml")
+  f <- file.path(s$dir, "spec", "outputs", "F-own.yml")
+  withr::defer(unlink(f))
   code <- function(list = NULL) {
     writeLines(c("id: F-own", "kind: figure", "label: F",
                  "template: {name: [tflspec_v1/page_standard, tflspec_v1/style_figure]}", list,
                  "data:", "  - {id: adsl_saf, from: ADSL, where: {SAFFL: Y}}",
                  "content:", "  - ggplot: {data: !r adsl_saf}", "  - geom_bar: {mapping: {x: TRT01A}}"), f)
-    on.exit(unlink(f))
     st <- tfl_read_study_spec(s$dir)
     paste(cld_quiet(tfl_content_code(cld_quiet(tfl_resolve_output(tfl_read_output(f), st)), study = st)), collapse = "\n")
   }
