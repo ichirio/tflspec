@@ -79,6 +79,17 @@ test_that("SR1224 a group that colours, shapes or linetypes do not name looks as
   expect_equal(keys(c(B = "triangle"), "shapes", rest = "plus"), c(A = 3, B = 17, C = 3))
   expect_identical(keys(c(B = "black"), "colours"), c(A = pal[[1L]], B = "black", C = pal[[3L]]))
   expect_identical(keys(list(B = "dashed"), "linetypes"), c(A = "solid", B = "dashed", C = "solid"))
+  expect_identical(keys(c(B = 2), "linetypes"), c(A = "solid", B = "dashed", C = "solid"))
+  # a character of the font is a mark too; a style's blank mark is none
+  expect_equal(keys(c(B = "triangle"), "shapes", rest = "|"), c(A = 124, B = 17, C = 124))
+  expect_equal(keys(c(B = "|"), "shapes"), c(A = 19, B = 124, C = 19))
+  expect_equal(keys(c(B = 124), "shapes"), c(A = 19, B = 124, C = 19))
+  expect_equal(keys(c(B = "triangle"), "shapes", rest = NA), c(A = NA, B = 17, C = NA))
+  expect_error(keys(c(B = "tringle"), "shapes"), "is not a point shape", fixed = TRUE)
+  # a partly named set beside a code list with line types: the list fills it
+  cl_trt01a_linetype <- c(B = "dotted")
+  expect_identical(tfl_group_keys(c(A = "dashed", "solid"), g, "TRT01A", "linetypes"),
+                   c(A = "dashed", B = "dotted", C = "solid"))
 })
 
 # every point and line of the figure `p` has its look: a group ggplot2 has no

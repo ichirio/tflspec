@@ -510,8 +510,8 @@ tfl_group_keys <- function(x = NULL, groups, var = NULL, arg = "colours", codeli
   # argument's values with no names go by the order, and are all there is).
   # ggplot2 draws no line and no point of a group its manual scale leaves out
   over <- function(x) {
-    if (length(x) && (is.null(names(x)) || !all(nzchar(names(x))))) return(x)
-    if (is.null(listed) && (!length(x) || all(lv %in% names(x)))) return(x)
+    if (length(x) && is.null(names(x))) return(x)
+    if (is.null(listed) && (!length(x) || !all(nzchar(names(x))) || all(lv %in% names(x)))) return(x)
     # (with no `rest`, what a scale draws with no list: the style's palette --
     # by name where it names its colours, grey50 a group it does not name --,
     # a dot, a solid line)
@@ -522,11 +522,23 @@ tfl_group_keys <- function(x = NULL, groups, var = NULL, arg = "colours", codeli
         ifelse(is.na(at), "grey50", at)
       }
     })
-    # (shapes as numbers: a number among names would be read as a letter)
+    # (one kind of value for all groups: a number among names would be read as a
+    # letter, or as a dash pattern.  A shape may be a character of the font, `|`;
+    # a style's blank mark is none)
     num <- function(v) {
+      if (arg == "linetypes") {
+        n <- match(as.character(v), 0:6)
+        return(ifelse(is.na(n), as.character(v), .cl_linetype_names[n]))
+      }
       if (arg != "shapes") return(v)
       n <- .cl_shape_number(v)
-      if (anyNA(n)) stop("`shapes`: \"", v[is.na(n)][1L], "\" is not a point shape (a number from 0 to 25, or a name).",
+      v <- as.character(v)
+      font <- is.na(n) & grepl("^(3[2-9]|[4-9][0-9]|1[01][0-9]|12[0-7])$", v)
+      n[font] <- as.numeric(v[font])
+      sign <- is.na(n) & !is.na(v) & nchar(v) == 1L
+      n[sign] <- vapply(v[sign], utf8ToInt, 0L)
+      bad <- is.na(n) & !is.na(v)
+      if (any(bad)) stop("`shapes`: \"", v[bad][1L], "\" is not a point shape (a number from 0 to 25, or a name).",
                          call. = FALSE)
       n
     }
