@@ -661,7 +661,7 @@ test_that("SR1072 SR0861 f_rate_plot: the order is sort_by, as t_hierarchy's; so
   expect_false("sort" %in% names(y$params))
 })
 
-test_that("SR1224 f_rate_plot: with one group named in shapes or colours, every group is drawn", {
+test_that("SR1224 SR1563: f_rate_plot: with one group named in shapes or colours, every group is drawn", {
   rp_skip()
   skip_if_not_installed("patchwork")
   for (x in c("  shapes: {Control: triangle}", "  colours: {Control: black}")) {

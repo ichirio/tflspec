@@ -929,3 +929,8 @@
 "","","","SR1462","R/ard_code.R: .item_missing(); R/spec_ard.R: .ard_spec_of_study(); R/ard_spec.R: .missing_under_codes(); R/ard_spec.R: tfl_ard_code() / man/tfl_ard_code.Rd"
 "","","","SR1463","R/check_spec_nest.R: .check_nest_rows(); R/check_spec.R: tfl_check_spec() / man/tfl_check_spec.Rd"
 "","","","SR1553","R/check_spec_data_rows.R: .then_twice_rows(); R/check_spec.R: tfl_check_spec() / man/tfl_check_spec.Rd"
+"test-fig-group-keys.R","SR1224 SR1563: a group that colours, shapes or linetypes do not name looks as with nothing given","ST1068","SR1563",""
+"test-fig-group-keys.R","SR1224 SR1563: f_km and f_scatter_ref: with one group named, every group is drawn","ST1069","SR1563",""
+"test-fig-group-keys.R","SR1224 SR1563: f_trend and f_box: with one group named, every group is drawn","ST1070","SR1563",""
+"test-fig-group-keys.R","SR1224 SR1563: km_curves(): with one group named, every group is drawn","ST1071","SR1563",""
+"test-tpl-rate-plot.R","SR1224 SR1563: f_rate_plot: with one group named in shapes or colours, every group is drawn","ST1072","SR1563",""

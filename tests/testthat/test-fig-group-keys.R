@@ -70,7 +70,7 @@ test_that("SR1410 tfl_group_keys(): values with no names go by the order of the 
   expect_error(tfl_group_keys(c(Q = "red", "blue"), g, "TRT01A"), "names \"Q\"", fixed = FALSE)
 })
 
-test_that("SR1224 a group that colours, shapes or linetypes do not name looks as with nothing given", {
+test_that("SR1224 SR1563: a group that colours, shapes or linetypes do not name looks as with nothing given", {
   g <- c("A", "B", "C")
   keys <- function(x, arg, ...) tfl_group_keys(x, g, "TRT01A", arg, ...)
   pal <- tfl_fig_palettes()[["treatment"]]
@@ -103,7 +103,7 @@ fgk_all_drawn <- function(p, info) {
 }
 fgk_one_group <- c("  linetypes: {Control: dashed}", "  shapes: {Control: triangle}", "  colours: {Control: black}")
 
-test_that("SR1224 f_km and f_scatter_ref: with one group named, every group is drawn", {
+test_that("SR1224 SR1563: f_km and f_scatter_ref: with one group named, every group is drawn", {
   skip_on_cran()
   skip_if_not_installed("haven")
   skip_if_not_installed("cards")
@@ -126,7 +126,7 @@ test_that("SR1224 f_km and f_scatter_ref: with one group named, every group is d
   for (x in fgk_one_group[2:3]) fgk_all_drawn(plot_of(sc, x), paste("f_scatter_ref", x))
 })
 
-test_that("SR1224 f_trend and f_box: with one group named, every group is drawn", {
+test_that("SR1224 SR1563: f_trend and f_box: with one group named, every group is drawn", {
   bds_skip()
   skip_if_not_installed("patchwork")
   d <- bds_study(withr::local_tempdir())
@@ -144,7 +144,7 @@ test_that("SR1224 f_trend and f_box: with one group named, every group is drawn"
   }
 })
 
-test_that("SR1224 km_curves(): with one group named, every group is drawn", {
+test_that("SR1224 SR1563: km_curves(): with one group named, every group is drawn", {
   expect_identical(unname(fgk_km(linetypes = list(`Drug X` = "dashed"))$get_scales("linetype")$map(c("A", "B"))),
                    c("dashed", "solid"))
   expect_false(anyNA(fgk_km(shapes = list(`Drug X` = 17))$get_scales("shape")$map(c("A", "B"))))
