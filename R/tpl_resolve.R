@@ -215,6 +215,15 @@
 #'   named character vector: `"rtf_page"`, `"rtf_page.margin_top_in"`,
 #'   `"header"`, `"header.first"`, `"header.first.1"`, `"footer.1"` ...).
 #' @seealso [tfl_arg_defs()], `tflplanner::tfl_copy_templates()`, [tfl_series_dir()]
+#' @examples
+#' report <- list(
+#'   id = "T-14-1-1", kind = "table",
+#'   template = list(name = "tflspec_v1/t_dm_baseline",
+#'                   continuous = "AGE", categorical = c("SEX", "RACE")))
+#' out <- tfl_template_resolve(report)
+#' # the arguments used, and where each came from
+#' attr(out, "args")[c("population", "by", "continuous")]
+#' attr(out, "origins")[c("population", "by", "continuous")]
 #' @export
 tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   .tr_resolve(report, template, study)

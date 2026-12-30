@@ -36,8 +36,20 @@ texts; a column variable with no line (a \code{by} added, \code{worst_var} or
 variable before it; the line of a variable that has gone is taken out; the
 risk difference's cell is added when it is on and taken out when it is off;
 cells on a column that is not on the page (a Total turned off) are taken
-out.  Lines are numbered again.  A header that is the automatic one (or
-absent) is the automatic header of the new arguments.
+out.  Lines are numbered again.  A header that is absent or \code{~} gives the
+automatic header of the new arguments.
+}
+\examples{
+report <- list(id = "T-1", kind = "table", template = list(
+  name = "tflspec_v1/t_summary", population = "SAF", by = "TRT01A",
+  continuous = "AGE", col_header = list(
+    list(line = "1", cols = "row_label", text = "Parameter"),
+    list(line = "1", cols = ".values", span = "each", text = "{col}"))))
+# a second column variable is added: the first one gets a line of its own
+report$template$by <- c("TRT01A", "SEX")
+fit <- tfl_col_header_fit(report, study = list(settings = list()))
+fit$header[, c("line", "cols", "span", "text")]
+fit$added
 }
 \seealso{
 \code{\link[=tfl_col_header_auto]{tfl_col_header_auto()}}, \code{\link[=tfl_col_header_unedited]{tfl_col_header_unedited()}}

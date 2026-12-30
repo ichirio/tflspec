@@ -255,6 +255,17 @@
 #'   `reason`: what the ARS does not say) and `ids` (each spec analysis and
 #'   the ARS analyses written for it).
 #' @seealso [tfl_write_ars_json()], [tfl_check_ars()], [tfl_ars_unmapped()]
+#' @examples
+#' sp <- tfl_ard_spec(list(
+#'   study = data.frame(key = "id", value = "USUBJID"),
+#'   datasets = data.frame(dataset = "ADSL", path = "adam/ADSL.rds"),
+#'   populations = data.frame(population_id = "SAF", dataset = "ADSL",
+#'                            where = "SAFFL == \"Y\""),
+#'   analyses = data.frame(output_id = "T1", analysis_id = "AGE",
+#'                         method = "continuous", population_id = "SAF",
+#'                         by = "TRT01A", variables = "AGE")))
+#' ars <- tfl_ars(sp, study_id = "XMP-1", purpose = "PRIMARY OUTCOME MEASURE")
+#' ars
 #' @export
 tfl_ars <- function(ard_spec, table_spec = NULL, report_spec = NULL,
                     profile = c("cdisc", "siera"), study_id = NULL,
@@ -936,6 +947,17 @@ tfl_ars <- function(ard_spec, table_spec = NULL, report_spec = NULL,
 #' @param ars A [tfl_ars()].
 #' @return A data frame: `where` (the output / analysis or sheet), `item`
 #'   (the spec column) and `reason`.
+#' @examples
+#' # a condition with a function call has no ARS form, so it is listed
+#' sp <- tfl_ard_spec(list(
+#'   study = data.frame(key = "id", value = "USUBJID"),
+#'   datasets = data.frame(dataset = "ADSL", path = "adam/ADSL.rds"),
+#'   populations = data.frame(population_id = "SAF", dataset = "ADSL",
+#'                            where = "!is.na(SAFFL)"),
+#'   analyses = data.frame(output_id = "T1", analysis_id = "AGE",
+#'                         method = "continuous", population_id = "SAF",
+#'                         by = "TRT01A", variables = "AGE")))
+#' tfl_ars_unmapped(tfl_ars(sp, purpose = "PRIMARY OUTCOME MEASURE"))
 #' @export
 tfl_ars_unmapped <- function(ars) {
   attr(ars, "unmapped") %||% data.frame(where = character(),

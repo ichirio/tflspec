@@ -38,6 +38,12 @@ of a parameter is a row of its own as well, \code{AVISIT}
 \code{"WORST POST-BASELINE"} (\code{AVISITN} 99): a copy of the record with the
 highest grade (the earliest of equal grades), \code{ONTRTFL} blank.
 }
+\examples{
+# ALT shift table: baseline grade by worst grade after baseline
+worst <- adlb[adlb$PARAMCD == "ALT" &
+                adlb$AVISIT == "WORST POST-BASELINE", ]
+table(baseline = worst$BTOXGR, worst = worst$ATOXGR)
+}
 \seealso{
 Other oncology sample data:
 \code{\link{adae}},

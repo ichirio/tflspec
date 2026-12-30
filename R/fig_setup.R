@@ -44,6 +44,17 @@
 #'   `tfl_check_fig()`: invisibly, a list: `problems` (each also a warning
 #'   starting "Figure check:"), `notes`, `fingerprint` (an md5 of the drawn
 #'   data, to tell whether a figure changed between two runs).
+#' @examples
+#' path <- tempfile(fileext = ".R")
+#' writeLines(tfl_fig_setup_code(), path, useBytes = TRUE)
+#' # The script sets the style option, so keep the old value to put back
+#' old <- options(tflspec.fig_style = getOption("tflspec.fig_style"))
+#' fig <- new.env()
+#' source(path, local = fig, encoding = "UTF-8")
+#' ggplot2::ggplot(mtcars, ggplot2::aes(wt, mpg)) +
+#'   ggplot2::geom_point() + fig$theme_tfl()
+#' options(old)
+#' unlink(path)
 #' @export
 tfl_fig_setup_code <- function(style = tfl_fig_style(), date = Sys.Date()) {
   tables <- .fig_style_code(.fs_fill(style))

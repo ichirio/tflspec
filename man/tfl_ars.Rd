@@ -102,6 +102,18 @@ analyses' own \code{purpose} / \code{reason} columns (or the arguments), never
 guessed.  ARS requires a purpose: an analysis without one is written
 without it and \code{\link[=tfl_check_ars]{tfl_check_ars()}} names it.
 }
+\examples{
+sp <- tfl_ard_spec(list(
+  study = data.frame(key = "id", value = "USUBJID"),
+  datasets = data.frame(dataset = "ADSL", path = "adam/ADSL.rds"),
+  populations = data.frame(population_id = "SAF", dataset = "ADSL",
+                           where = "SAFFL == \"Y\""),
+  analyses = data.frame(output_id = "T1", analysis_id = "AGE",
+                        method = "continuous", population_id = "SAF",
+                        by = "TRT01A", variables = "AGE")))
+ars <- tfl_ars(sp, study_id = "XMP-1", purpose = "PRIMARY OUTCOME MEASURE")
+ars
+}
 \seealso{
 \code{\link[=tfl_write_ars_json]{tfl_write_ars_json()}}, \code{\link[=tfl_check_ars]{tfl_check_ars()}}, \code{\link[=tfl_ars_unmapped]{tfl_ars_unmapped()}}
 }

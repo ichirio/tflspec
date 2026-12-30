@@ -565,8 +565,8 @@
 #' | `cell_styles` | styling | the cells chosen, bold, italic, colour |
 #' | `col_header` | header cell | line, columns, span, text, borders |
 #'
-#' The first four say how the ARD becomes a table data frame; the last
-#' four how that becomes `rtftable` pages.  [rtfreporter::table_plan()] reads them all
+#' The first five say how the ARD becomes a table data frame; the last
+#' five how that becomes `rtftable` pages.  [rtfreporter::table_plan()] reads them all
 #' (`tfl_table_plan(data, )`), as the first layers of a plan, so a verb
 #' written after it still wins.
 #'
@@ -881,6 +881,15 @@
 #' `help("ard-tables", package = "rtfreporter")`.
 #'
 #' @seealso [tfl_read_table_spec()]
+#' @examples
+#' spec <- tfl_table_spec(
+#'   study = c(rounding = "sas"),
+#'   tables = data.frame(output_id = "T1", cols = "TRT01A",
+#'                       rows = "group1 = variable"),
+#'   cells = data.frame(variable = "continuous", row = "Mean (SD)",
+#'                      template = "{mean} ({sd})", digits = "1,2"))
+#' spec
+#' spec$cells
 #' @export
 tfl_table_spec <- function(tables = NULL, variables = NULL, cells = NULL,
                        study = NULL, layout = NULL, columns = NULL,
@@ -1903,6 +1912,13 @@ print.tfl_table_spec <- function(x, ...) {
 #' `help("ard-tables", package = "rtfreporter")`.
 #'
 #' @seealso [tfl_table_spec()]
+#' @examples
+#' f <- system.file("extdata", "ard-spec", "DM.xlsx", package = "tflspec")
+#' spec <- tfl_read_table_spec(f)
+#' spec
+#' spec$tables
+#' # narrowed to one report
+#' tfl_read_table_spec(f, output_id = "DM")
 #' @export
 tfl_read_table_spec <- function(path, output_id = NULL) {
   if (!is.character(path) || !length(path)) {
@@ -2203,6 +2219,18 @@ tfl_read_table_spec <- function(path, output_id = NULL) {
 #' `help("ard-tables", package = "rtfreporter")`.
 #'
 #' @seealso [tfl_read_table_spec()], [tfl_report_path()]
+#' @examples
+#' spec <- tfl_table_spec(
+#'   report = data.frame(output_id = "T-14-1-1", type = "table"),
+#'   titles = data.frame(output_id = "T-14-1-1", line = "1",
+#'                       center = "Demographics"),
+#'   footnotes = data.frame(output_id = NA, line = "1", left = "Safety set."))
+#' pages <- rtfreporter::as_rtftables(data.frame(Item = "Age", Value = "75.1"))
+#' doc <- tfl_report(spec, content = pages)
+#' f <- tempfile(fileext = ".rtf")
+#' rtfreporter::generate_rtfreport(doc, f, overwrite = TRUE)
+#' file.exists(f)
+#' unlink(f)
 #' @export
 tfl_report <- function(spec, output_id = NULL, content, study = NULL, tokens = NULL) {
   if (!is.null(output_id) && !(is.character(output_id) &&
@@ -2246,8 +2274,9 @@ tfl_report <- function(spec, output_id = NULL, content, study = NULL, tokens = N
 
 #' Where a report's RTF file goes
 #'
-#' `file.path(study$output_path, report$file)`, with `{output_id}` filled:
-#' the path [rtfreporter::generate_rtfreport()] writes to.  For a report of
+#' `file.path(study$output_path, report$file)`, with `{output_id}` filled
+#' (the file alone when the study says no `output_path`): the path
+#' [rtfreporter::generate_rtfreport()] writes to.  For a report of
 #' the YAML spec ([tfl_output()]): its own `file` (its TOC entry's), else
 #' `study.yml`'s `settings: file`
 #' (`"{output_id}.rtf"` when none says it), in `settings: output_path` as
@@ -2273,8 +2302,8 @@ tfl_report <- function(spec, output_id = NULL, content, study = NULL, tokens = N
 #'   its settings and TOC.
 #' @inheritParams tfl_report
 #' @param layout The study's folders ([tfl_study_layout()]), `NULL`: the default
-#'   layout.  The RTF goes to `settings: output_path` when the study names one,
-#'   else to the layout's `tfl` folder.
+#'   layout.  A YAML report's RTF goes to `settings: output_path` when the
+#'   study names one, else to the layout's `tfl` folder.
 #' @return A single path.
 #'
 #' @section The table engine:
@@ -2282,6 +2311,15 @@ tfl_report <- function(spec, output_id = NULL, content, study = NULL, tokens = N
 #' `help("ard-tables", package = "rtfreporter")`.
 #'
 #' @seealso [tfl_report()]
+#' @examples
+#' spec <- tfl_table_spec(
+#'   study = c(output_path = "output/tfl"),
+#'   report = data.frame(output_id = "T-14-1-1", type = "table"))
+#' tfl_report_path(spec)
+#' # a report of the YAML spec needs its study
+#' d <- system.file("extdata", "spec-yaml", package = "tflspec")
+#' tfl_report_path(tfl_read_outputs(d)[["T-14-1-1"]],
+#'                 study = tfl_read_study_spec(d))
 #' @export
 tfl_report_path <- function(spec, output_id = NULL, study = NULL, layout = NULL) {
   old_layout <- .layout_follow(layout, "tfl_report_path()")
