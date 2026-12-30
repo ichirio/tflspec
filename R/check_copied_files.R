@@ -16,7 +16,7 @@
     # (a value of the wrong type stops the read too: its row says it better)
     if (!is.null(e) && !nrow(type)) {
       .check_rows(output_id = NA_character_, part = "file", item = basename(f), level = "error",
-                  message = .ai_one_line(conditionMessage(e)))
+                  message = paste("the copied template cannot be read:", .ai_one_line(conditionMessage(e))))
     }
   raw <- tryCatch(.yaml_read_file(f, handlers = .yaml_handlers()), error = function(e) NULL)
   rbind(type, own, .closed_maps_rows(raw, basename(f), "template"), .check_template_param_rows(f, series, dir, notes))

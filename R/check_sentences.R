@@ -75,7 +75,10 @@
                              "does not list; they come after the listed ones."),
   K31_none = "%s: the study's code list %s (spec/defaults.yml) has none of the data's values (%s); it is not applied.",
   K31_none_more = paste0("%s: the study's code list %s (spec/defaults.yml) has none of the data's values ",
-                         "(%s and others); it is not applied."))
+                         "(%s and others); it is not applied."),
+  no_step = paste0("`%s`: the param `%s` has no `step:`: write `step:` and one of %s ",
+                   "(the step where a person sets it)."),
+  odd_step = "`%s`: the param `%s` has `step: %s`: it is one of %s.")
 
 # A row said by a fixed sentence and its values (see above): its text is the
 # template filled; the place a screen opens stays the row's own.

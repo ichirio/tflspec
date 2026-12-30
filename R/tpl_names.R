@@ -160,23 +160,21 @@
 
 # A param's `step:` (spec 1-8-2, SR0073): the step of the report where a person sets it,
 # written and one of .arg_steps (a definition without one would be listed under `analysis`
-# with no word).  Nothing is asked about where the param is used.  A data frame of
-# name, says (the sentence, without the template).
+# with no word).  Nothing is asked about where the param is used.  A list of the param's
+# name, the name of its sentence (.check_sentences) and its values after the template's.
 .tpl_step_problems <- function(y) {
+  steps <- paste(.arg_steps, collapse = ", ")
   out <- lapply(names(y$params), function(p) {
     d <- y$params[[p]]
     st <- if (is.list(d) && !is.object(d)) d[["step"]]
     if (inherits(st, "tfl_tagged")) st <- st$value
     st <- as.character(unlist(st))
-    say <- if (!length(st)) {
-      sprintf("has no `step:`: write `step:` and one of %s (the step where a person sets it).",
-              paste(.arg_steps, collapse = ", "))
-    } else if (length(st) != 1L || !st %in% .arg_steps) {
-      sprintf("has `step: %s`: it is one of %s.", paste(st, collapse = ", "), paste(.arg_steps, collapse = ", "))
+    if (!length(st)) list(name = p, says = "no_step", args = c(p, steps))
+    else if (length(st) != 1L || !st %in% .arg_steps) {
+      list(name = p, says = "odd_step", args = c(p, paste(st, collapse = ", "), steps))
     }
-    if (!is.null(say)) data.frame(name = p, says = say, stringsAsFactors = FALSE)
   })
-  do.call(rbind, c(list(data.frame(name = character(), says = character())), out))
+  Filter(Negate(is.null), out)
 }
 
 # tfl_check_spec(): the params of a copied template `f` of series `series`, once for the
@@ -189,14 +187,14 @@
   # (NULL: a definition it extends does not read, that file's own row)
   y <- tryCatch(.tpl_def(nm, dir), error = function(e) NULL)
   if (is.null(y)) return(rows[[1L]])
-  st <- .tpl_step_problems(y)
-  # (a param of a definition it extends: that file's own error)
-  by <- attr(y, "from")$params[st$name]
-  st <- st[is.na(by) | by == sub("^.*/", "", nm), , drop = FALSE]
-  if (nrow(st)) {
-    rows[[2L]] <- .check_rows(
-      output_id = NA_character_, part = "file", item = paste0(basename(f), ": ", st$name), level = "error",
-      message = sprintf("`%s`: the param `%s` %s", nm, st$name, st$says))
+  by <- unlist(attr(y, "from")$params)
+  for (st in .tpl_step_problems(y)) {
+    # (a param of a definition it extends: that file's own error)
+    own <- by[st$name]
+    if (length(own) && !is.na(own) && own != sub("^.*/", "", nm)) next
+    rows[[length(rows) + 1L]] <- .check_say(
+      .check_sentences[[st$says]], c(nm, st$args), output_id = NA_character_, part = "file",
+      item = paste0(basename(f), ": ", st$name), level = "error")
   }
   un <- if (notes) .tpl_unused_params(y)
   if (length(un)) {
