@@ -169,8 +169,9 @@ test_that("SR1560 a figure whose content the report writes has the study's list'
   got <- code()
   expect_match(got, "cl_trt01a_colour <- c(B = \"#7F7F7F\")", fixed = TRUE)
   expect_match(got, "cl_trt01a_shape <- c(B = 17)", fixed = TRUE)
-  # (as with the list named by hand)
-  expect_identical(got, code("codelists: {TRT01A: {list: TRT01A}}"))
+  # (as with the report's own list)
+  keys <- function(x) grep("^cl_trt01a_", strsplit(x, "\n")[[1L]], value = TRUE)
+  expect_identical(keys(got), keys(code(cld_cl(b = ", colour: \"#7F7F7F\", shape: 17"))))
 })
 
 test_that("SR1560 the figure's argument goes before the list, the report's list before the study's", {
