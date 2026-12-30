@@ -210,6 +210,12 @@
 #'   outer first (what `{col1}`, `{col2}` ... stand for; no `risk_diff`, no
 #'   Total).
 #' @seealso [tfl_col_header_unedited()], [tfl_col_header_fit()]
+#' @examples
+#' report <- list(id = "T-1", kind = "table", template = list(
+#'   name = "tflspec_v1/t_summary", population = "SAF", by = "TRT01A",
+#'   continuous = "AGE"))
+#' header <- tfl_col_header_auto(report, study = list(settings = list()))
+#' header[, c("line", "cols", "span", "text")]
 #' @export
 tfl_col_header_auto <- function(report, template = NULL, study = NULL) {
   r <- .ch_resolved(report, template, study)
@@ -234,6 +240,17 @@ tfl_col_header_auto <- function(report, template = NULL, study = NULL) {
 #' @inheritParams tfl_col_header_auto
 #' @return `TRUE` or `FALSE`.
 #' @seealso [tfl_col_header_auto()], [tfl_col_header_fit()]
+#' @examples
+#' report <- list(id = "T-1", kind = "table", template = list(
+#'   name = "tflspec_v1/t_summary", population = "SAF", by = "TRT01A",
+#'   continuous = "AGE"))
+#' study <- list(settings = list())
+#' tfl_col_header_unedited(report, study = study)
+#' # with a header of your own
+#' report$template$col_header <- list(
+#'   list(line = "1", cols = "row_label", text = "Arm"),
+#'   list(line = "1", cols = ".values", span = "each", text = "{col}"))
+#' tfl_col_header_unedited(report, study = study)
 #' @export
 tfl_col_header_unedited <- function(report, template = NULL, study = NULL) {
   r <- .ch_resolved(report, template, study)
@@ -267,8 +284,8 @@ tfl_col_header_unedited <- function(report, template = NULL, study = NULL) {
 #' variable before it; the line of a variable that has gone is taken out; the
 #' risk difference's cell is added when it is on and taken out when it is off;
 #' cells on a column that is not on the page (a Total turned off) are taken
-#' out.  Lines are numbered again.  A header that is the automatic one (or
-#' absent) is the automatic header of the new arguments.
+#' out.  Lines are numbered again.  A header that is absent or `~` gives the
+#' automatic header of the new arguments.
 #'
 #' @inheritParams tfl_col_header_auto
 #' @param was The report before the change (as `report` is given), or `NULL`.
@@ -282,6 +299,17 @@ tfl_col_header_unedited <- function(report, template = NULL, study = NULL) {
 #'   with the attributes `"lines"` and `"keys"`), `added` and `removed` (the variables or
 #'   columns whose line or cell was added or taken out, in order).
 #' @seealso [tfl_col_header_auto()], [tfl_col_header_unedited()]
+#' @examples
+#' report <- list(id = "T-1", kind = "table", template = list(
+#'   name = "tflspec_v1/t_summary", population = "SAF", by = "TRT01A",
+#'   continuous = "AGE", col_header = list(
+#'     list(line = "1", cols = "row_label", text = "Parameter"),
+#'     list(line = "1", cols = ".values", span = "each", text = "{col}"))))
+#' # a second column variable is added: the first one gets a line of its own
+#' report$template$by <- c("TRT01A", "SEX")
+#' fit <- tfl_col_header_fit(report, study = list(settings = list()))
+#' fit$header[, c("line", "cols", "span", "text")]
+#' fit$added
 #' @export
 tfl_col_header_fit <- function(report, template = NULL, study = NULL, was = NULL) {
   r <- .ch_resolved(report, template, study)
