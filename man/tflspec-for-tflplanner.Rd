@@ -48,6 +48,7 @@
 \alias{.calls_helper}
 \alias{.ch_frame}
 \alias{.ch_lines}
+\alias{.check_copied_files}
 \alias{.check_rel_path}
 \alias{.content_parts}
 \alias{.content_to_check}

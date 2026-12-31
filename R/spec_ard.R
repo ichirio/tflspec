@@ -29,8 +29,7 @@
 # analysis that is a call (not a custom one's code, not a subject flag).
 .ard_call_lines <- function(res, r, data, name) {
   node <- .call_as_cl(res$call)
-  comment <- if (!is.na(r$label)) .as_comment(sprintf("%s: %s", r$analysis_id, r$label)) else
-    sprintf("# %s", r$analysis_id)
+  comment <- .as_comment(if (is.na(r$label)) r$analysis_id else sprintf("%s: %s", r$analysis_id, r$label))
   if (isTRUE(res$overall)) {
     comment <- c(comment, "# (and the Total column: the same call without `by`)")
     # (the Total counts the subjects of the groups only: a value of `by`)
