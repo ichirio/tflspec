@@ -14,6 +14,7 @@
 "R/arg_defs.R",".arg_type_problem"
 "R/ars_model.R","tfl_ars"
 "R/ars_model.R","tfl_ars_unmapped"
+"R/check_copied_files.R",".check_copied_files"
 "R/check_spec.R",".check_rel_path"
 "R/check_spec.R","tfl_check_fix_text"
 "R/check_spec.R","tfl_check_reports"

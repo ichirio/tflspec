@@ -48,6 +48,7 @@
 \alias{.calls_helper}
 \alias{.ch_frame}
 \alias{.ch_lines}
+\alias{.check_copied_files}
 \alias{.check_rel_path}
 \alias{.cl_is_ref}
 \alias{.cl_ref_from_cell}
