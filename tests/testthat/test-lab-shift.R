@@ -116,3 +116,28 @@ test_that("SR1459: t_lab_shift: the percentages divide by the group's subjects w
   hg <- wst(drop(tflspec::adlb), "HGB", "Control")
   expect_true(grepl(cell(sum(hg$BNRIND == "NORMAL" & hg$ANRIND == "NORMAL"), nrow(hg)), txt2, fixed = TRUE))
 })
+
+test_that("SR1319, #1326: t_lab_shift by two variables: the table builds, a header line each, the cells and the Total by plain R", {
+  d <- withr::local_tempdir()
+  txt <- lsl_run(d, where = c("  where: AVISIT == \"WORST POST-BASELINE\"", "  by: [TRT01A, SEX]", "  total: true"))
+  txt <- gsub("\\u160?", " ", txt, fixed = TRUE)
+  lb <- tflspec::adlb[tflspec::adlb$PARAMCD == "ALT" & tflspec::adlb$AVISIT == "WORST POST-BASELINE", ]
+  lb <- merge(as.data.frame(lb)[c("USUBJID", "BNRIND", "ANRIND")],
+              as.data.frame(tflspec::adsl)[c("USUBJID", "TRT01A", "SEX")])
+  cell <- function(x) {
+    n <- sum(x$BNRIND == "NORMAL" & x$ANRIND == "HIGH")
+    sprintf("%d (%.1f)", n, 100 * n / nrow(x))
+  }
+  # the body's rows as their cells; the NORMAL (baseline) row, whose HIGH is the third of each column's three
+  rows <- lapply(strsplit(txt, "\\row", fixed = TRUE)[[1L]], function(r)
+    regmatches(r, gregexpr("(?<=li0\\\\ri0 )[^\\\\{}]*(?=\\\\cell)", r, perl = TRUE))[[1L]])
+  got <- trimws(Filter(function(r) identical(r[1L], "NORMAL"), rows)[[1L]][-1L])
+  arms <- expand.grid(sex = c("F", "M"), arm = c("Drug X", "Control"), stringsAsFactors = FALSE)
+  want <- vapply(seq_len(nrow(arms)), function(i) cell(lb[lb$TRT01A == arms$arm[i] & lb$SEX == arms$sex[i], ]), "")
+  expect_identical(got[c(3, 6, 9, 12)], want)
+  expect_identical(got[15], cell(lb))
+  # the header: each group with its N once, then its two values of the second variable
+  head <- gsub("[^A-Za-z0-9()=]", "", substr(txt, 1L, lsl_pos(txt, "Baseline")))
+  expect_match(head, "DrugX(N=80)cellqcli0ri0Control(N=78)", fixed = TRUE)
+  expect_match(head, "Fcellqcli0ri0Mcellqcli0ri0Fcellqcli0ri0Mcell", fixed = TRUE)
+})
