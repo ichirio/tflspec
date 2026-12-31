@@ -422,31 +422,42 @@
   for (k in intersect(names(standards), names(.standards_parts))) {
     x <- standards[[k]]
     # (a part the study's copy has not: its error, .study_standards())
-    v <- if (inherits(x, "tflspec_part_missing")) x else
-      tryCatch(.spec_part_file(x, .standards_parts[[k]]), error = function(e) e)
-    if (inherits(v, "error")) {
-      item <- if (inherits(x, "tflspec_part_missing")) basename(x$file) else
-        if (is.character(x) && length(x) == 1L) basename(x) else k
-      rows[[length(rows) + 1L]] <- .check_rows(output_id = NA_character_, part = "file", item = item,
-                                               level = "error", message = .ai_one_line(conditionMessage(v)))
-      standards[[k]] <- NULL
-    } else {
-      standards[[k]] <- v
-    }
+    item <- if (inherits(x, "tflspec_part_missing")) basename(x$file) else
+      if (is.character(x) && length(x) == 1L) basename(x) else k
+    r <- .check_part_rows(x, .standards_parts[[k]], item)
+    rows[[length(rows) + 1L]] <- r
+    # (one that does not read: NULL, the check goes on with the core series')
+    standards[[k]] <- attr(r, "part")
   }
   if (!is.null(dir)) {
     root <- .study_series_root(dir)
     for (s in .study_series_copies(dirname(root))) {
-      f <- file.path(root, s, .study_file("options"))
-      if (!file.exists(f)) next
-      y <- tryCatch(.yaml_read_spec(f, handlers = .yaml_handlers()), error = function(e) e)
-      rows[[length(rows) + 1L]] <- if (inherits(y, "error")) {
-        .check_rows(output_id = NA_character_, part = "file", item = basename(f), level = "error",
-                    message = paste("the YAML cannot be read:", .ai_one_line(conditionMessage(y))))
-      } else {
-        .spec_keys_check_rows(.options_yml_key_problems(y, file.path(s, basename(f))))
-      }
+      rows[[length(rows) + 1L]] <- .check_copied_options_rows(root, s)
     }
   }
   list(standards = standards, rows = do.call(rbind, rows))
+}
+
+# The row of a part `x` (a path, a data frame, a missing part's error) that does not
+# read, none when it does; the part read in the attribute `part`
+.check_part_rows <- function(x, part, item) {
+  v <- if (inherits(x, "tflspec_part_missing")) x else
+    tryCatch(.spec_part_file(x, part), error = function(e) e)
+  if (inherits(v, "error")) {
+    return(.check_rows(output_id = NA_character_, part = "file", item = item, level = "error",
+                       message = .ai_one_line(conditionMessage(v))))
+  }
+  structure(.check_rows(), part = v)
+}
+
+# The rows of the options.yml of the study's copy of series `s` (under `root`)
+.check_copied_options_rows <- function(root, s) {
+  f <- file.path(root, s, .study_file("options"))
+  if (!file.exists(f)) return(.check_rows())
+  y <- tryCatch(.yaml_read_spec(f, handlers = .yaml_handlers()), error = function(e) e)
+  if (inherits(y, "error")) {
+    return(.check_rows(output_id = NA_character_, part = "file", item = basename(f), level = "error",
+                       message = paste("the YAML cannot be read:", .ai_one_line(conditionMessage(y)))))
+  }
+  .spec_keys_check_rows(.options_yml_key_problems(y, file.path(s, basename(f))))
 }

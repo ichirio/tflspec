@@ -154,7 +154,12 @@ test_that("a study's copy with the old keys or no `name:` says to copy the serie
   writeLines(c("template: oldtpl", "params: {}"), file.path(td, "oldtpl.yml"))
   writeLines(c("label: No name"), file.path(td, "noname.yml"))
   e <- expect_error(tflspec:::.tpl_def("tflspec_chain/oldtpl", st), class = "tflspec_spec_keys")
-  expect_match(conditionMessage(e), "copy the series again with tflplanner::tfl_recopy_templates\\(.*tflspec_chain/oldtpl")
+  # (all the study has not changed in one call, an old copy being old in many files; the one alone too)
+  expect_match(conditionMessage(e), "copy the series again with with(tflplanner::tfl_template_status(", fixed = TRUE)
+  expect_match(conditionMessage(e), "(every template the study has not changed; oldtpl alone: ", fixed = TRUE)
+  expect_match(conditionMessage(e), "tflplanner::tfl_recopy_templates\\(.*tflspec_chain/oldtpl")
+  call <- sub("^.*copy the series again with (.*) \\(every template.*$", "\\1", gsub("\n", " ", conditionMessage(e)))
+  expect_identical(all.names(parse(text = call)[[1L]])[1:2], c("with", "::"))
   expect_error(tflspec:::.tpl_def("tflspec_chain/noname", st),
                "this copy does not: the study's copy of series tflspec_chain is older than this tflspec: copy the series again with")
 })
