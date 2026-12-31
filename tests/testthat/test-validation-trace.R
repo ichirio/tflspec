@@ -294,6 +294,13 @@ test_that("the deviations: one whole record per requirement, each with its risk"
   active <- fr$id[fr$status == "active"]
   expect(all(ids %in% active), paste("Deviations for requirements that are not implemented:",
                                      paste(setdiff(ids, active), collapse = " ")))
+  # the number an item starts with is the one requirements.csv gives for its id
+  num <- function(x) sub(" .*", "", x)
+  old <- !vapply(seq_len(nrow(dev)), function(i) {
+    num(dev$item[i]) %in% num(fr$notes[fr$id %in% strsplit(dev$ids[i], " ", fixed = TRUE)[[1L]]])
+  }, logical(1))
+  expect(!any(old), paste("Deviations quoting another number than requirements.csv:",
+                          paste(dev$ids[old], num(dev$item[old]), collapse = ", ")))
 })
 
 test_that("no new gap: an implemented requirement is tested, or a deviation with its risk", {

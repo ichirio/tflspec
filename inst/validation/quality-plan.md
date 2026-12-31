@@ -69,7 +69,7 @@ To be done before the first release:
 
 - trace the parts of the specification that are not traced yet, and the
   exported functions listed in `exports_not_traced.csv`, or state in this plan
-  what is left out.
+  what is left out.  Owner: maintainers; before the tag.
 
 ## 3a. Test design, and why it shows the requirements are met
 
@@ -237,8 +237,10 @@ When a test is added, its row is removed.
 To be done before the first release:
 
 - check each mapping and record it in `traceability_review.csv`, and make a
-  test fail for a mapping with no record;
-- review each deviation and accept it.
+  test fail for a mapping with no record.  Owner: maintainer as developer;
+  before the tag.
+- review each deviation and accept it.  Owner: author / maintainer; before
+  the tag.
 
 ## 4. Acceptance criteria
 
@@ -266,6 +268,7 @@ The conclusion is the maintainers' own; no third-party audit is made.
 To be done before the first release:
 
 - make the CI run that judges these criteria and concludes (section 6).
+  Owner: maintainers; before the tag.
 
 ## 5. Environments
 
@@ -293,11 +296,8 @@ checkout, on R release and the oldest R `DESCRIPTION` names.
 `tflplanner-suite` (by hand) runs tflplanner's tests with this tflspec.
 `cran-readiness` (by hand) checks what a CRAN submission needs.
 
-To be done before the first release:
-
-- a local run on a maintainer's PC (Windows, R 4.6.1) as a required
-  environment, with a script that records it and the record kept in the
-  repository.
+A local run on a maintainer's PC (Windows) is not required: the CI
+*windows-latest* job covers that system.  One may be added for reference.
 
 ## 6. The documents, and when
 
@@ -325,7 +325,8 @@ there and in `NEWS.md`.
 To be done before the first release:
 
 - make the Quality Report, the Traceability Matrix file attached with it, and
-  the CI workflow that makes them at a published release.
+  the CI workflow that makes them at a published release.  Owner: maintainers;
+  before the tag.
 
 ## 7. Roles and responsibilities
 
