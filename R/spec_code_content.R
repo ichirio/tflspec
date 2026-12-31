@@ -687,10 +687,12 @@ tfl_content_code <- function(output, data = NULL, plan = "plan", pipe = NULL,
     output$content <- .bign_header_items(output$content, tfl_r("bign"))
     bign_n <- isTRUE(attr(output$content, "used"))
     attr(output$content, "used") <- NULL
+    # (a Total of the groups: an analysis counts it, `overall`)
+    overall <- any(vapply(output$ard$analyses, function(a) isTRUE(.ard_yes(a$overall %||% NA)), NA))
   }
   bign_pre <- function(obj) if (bign) c(if (sorted) sprintf("stop_sorted_twice(%s)", obj), .bign_code(obj, n = bign_n,
                                                    labels = .bign_labels(output$content, .bign_vars(output$content)),
-                                                   total = .bign_total(output$content),
+                                                   total = if (bign_n || overall) .bign_total(output$content),
                                                    page = .bign_page(output$content, output)))
   # the object the pipe starts from: the output's own name for it, else
   # the ARD when the content normalizes it, else the normalized data
