@@ -567,6 +567,19 @@ test_that("SR1499: ADSL itself with a row for each treatment, no `subjects_by`: 
     expect_match(if (is.null(y$stop)) "a table" else y$stop, if (startsWith(t, "sample_")) own else says,
                  fixed = TRUE, info = t)
   }
+  # a header that shows no N: the written program stops too (it reads BIGN for the Total alone)
+  l <- c("spec_version: 3", "kind: table", "label: Crossover", "template:", "  name: tflspec_v1/t_summary", "  population: SAF",
+         "  by: [TRTA]", "  continuous: ~", "  categorical: [SEX]", XO_TOTAL, "  col_header:",
+         "    - {line: '1', cols: row_label, text: ' '}", "    - {line: '1', cols: .values, span: each, text: '{col}'}", "content: []")
+  writeLines(c("id: XO", l), file.path(d, "spec", "outputs", "XO.yml"))
+  withr::local_dir(d)
+  st <- tfl_read_study_spec(d)
+  run <- new.env(parent = globalenv())
+  eval(parse(text = tfl_helpers_code(), encoding = "UTF-8"), envir = run)
+  code <- suppressMessages(suppressWarnings(c(tfl_ard_code(st, output_id = "XO", save = FALSE, dir = d),
+    tfl_content_code(tfl_resolve_output(tfl_read_output(file.path(d, "spec", "outputs", "XO.yml")), st)))))
+  expect_error(suppressMessages(suppressWarnings(eval(parse(text = c("library(rtfreporter)", code)), envir = run))),
+               says, fixed = TRUE)
   # an ordinary study's ARD has no such row
   e <- .helpers_env()
   a <- e$tag_ard(e$ard_or_none(adsl, cards::ard_tabulate, variables = SEX), "R", "BIGN")

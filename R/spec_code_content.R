@@ -230,7 +230,8 @@
 }
 
 # The same, as the program's lines on its ARD object `obj`: `bign`, the
-# header's values, when a heading reads it, then the ARD without BIGN's
+# header's values, when a heading reads it (with a Total and no such
+# heading, the call alone, for its stop), then the ARD without BIGN's
 # rows -- the study's helpers (study_helpers.R: bign_values(),
 # bign_drop()), so the program runs without tflspec (A10, 2026-11-24)
 .bign_code <- function(obj, n = TRUE, labels = NULL, total = NULL, page = NULL) {
@@ -245,6 +246,10 @@
                    if (is.null(lab)) "" else paste0(", labels = ", lab),
                    if (is.null(total)) "" else paste0(", total = ", q(total)),
                    if (is.null(page)) "" else paste0(", page = ", q(page))),
+    # (a header that shows no N: BIGN is still read, for bign_values() stops
+    # a Total that would count a subject twice)
+    if (!n && !is.null(total)) c("# (a Total: stops when it would count a subject more than once)",
+                                 sprintf("invisible(bign_values(%s, total = %s))", obj, q(total))),
     sprintf("%s <- bign_drop(%s)", obj, obj),
     "")
 }
@@ -682,10 +687,12 @@ tfl_content_code <- function(output, data = NULL, plan = "plan", pipe = NULL,
     output$content <- .bign_header_items(output$content, tfl_r("bign"))
     bign_n <- isTRUE(attr(output$content, "used"))
     attr(output$content, "used") <- NULL
+    # (a Total of the groups: an analysis counts it, `overall`)
+    overall <- any(vapply(output$ard$analyses, function(a) isTRUE(.ard_yes(a$overall %||% NA)), NA))
   }
   bign_pre <- function(obj) if (bign) c(if (sorted) sprintf("stop_sorted_twice(%s)", obj), .bign_code(obj, n = bign_n,
                                                    labels = .bign_labels(output$content, .bign_vars(output$content)),
-                                                   total = .bign_total(output$content),
+                                                   total = if (bign_n || overall) .bign_total(output$content),
                                                    page = .bign_page(output$content, output)))
   # the object the pipe starts from: the output's own name for it, else
   # the ARD when the content normalizes it, else the normalized data
