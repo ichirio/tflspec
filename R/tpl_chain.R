@@ -81,6 +81,10 @@
 # "arg" (each tag a tfl_tagged value, .arg_yaml_handlers(): tfl_arg_defs()).
 .tpl_def <- function(template, study_dir = NULL, tags = c("series", "arg")) {
   tags <- match.arg(tags)
+  # (in a pass, R/call_once.R, its files are looked at once)
+  .once("tpl_def", list(template, study_dir, tags), function() .tpl_def_now(template, study_dir, tags))
+}
+.tpl_def_now <- function(template, study_dir, tags) {
   template <- .tpl_name_in(template)
   leaf <- .template_file(template, study_dir)
   # (kept while the files of its folder are the same: every report of a
