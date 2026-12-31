@@ -54,6 +54,24 @@ fk_page <- function(extra = character()) {
   tfl_template_resolve(tfl_read_output(f), study = list(settings = list()))$page$rtf_figures
 }
 
+test_that("a report of the YAML spec: its size as its program draws it", {
+  fig <- function(...) {
+    tfl_output("F-1", kind = "figure", label = "KM", template = NULL, page = list(
+      rtf_page = list(paper_size = "letter", orientation = "landscape"),
+      titles = list(`1` = list(center = "{OUTPUT_LABEL}"), `2` = list(center = "{OUTPUT_TITLE}")), ...))
+  }
+  own <- tfl_fig_page_size(fig(), native = c(7, 4))
+  expect_equal(c(own$width_in, own$height_in), c(7, 4))
+  expect_identical(own$mode, c(width = "native", height = "native"))
+  expect_equal(tfl_fig_page_size(fig(rtf_figures = list(width_twips = 8640L)))$width_in, 6)
+  fit <- list(width_twips = "fit", height_twips = "fit")
+  full <- tfl_fig_page_size(fig(rtf_figures = fit))
+  expect_equal(full$width_in, 9.5)
+  # a running header takes its line of the height
+  less <- tfl_fig_page_size(fig(rtf_figures = fit, header = list(`1` = list(left = "Study"))))
+  expect_lt(less$height_in, full$height_in)
+})
+
 test_that("ST1310 SR1496 f_km: summary below fills the page; inside or no summary keeps the figure style's size", {
   skip_on_cran()
   expect_identical(fk_page("  summary_stats: [n]"), list(width_twips = "fit 80%", height_twips = "fit"))
