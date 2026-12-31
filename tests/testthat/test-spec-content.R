@@ -347,6 +347,35 @@ test_that("a table of records, a report's own data code and a figure keep their 
     class = "tflspec_old_form")
 })
 
+test_that("a table's own data code that leaves `ard`: normalized in the plan, its code once in the program", {
+  code <- "ard <- cards::ard_stack(cards::ADSL, .by = ARM, cards::ard_tabulate(variables = SEX))"
+  out <- spec_output("table", "T-1", data = list(source = "code", code = tfl_r(code)),
+                     content = list(tfl_item("normalize_ard", list()),
+                                    tfl_item("table_plan", list(cols = "ARM", rows = list(group = "variable")))))
+  txt <- tfl_content_code(out, pipe = "|>")
+  expect_identical(txt[1:2], c(code, ""))
+  expect_true(all(c("plan <- ard |>", "  normalize_ard() |>") %in% txt))
+  # the program: the code in its data part, and not again in the report part
+  prog <- unlist(strsplit(tfl_report_program(
+    list(id = "T-14-1-1", type = "table", program = "T-14-1-1.R", file = "T-14-1-1.rtf", ard_object = "ard",
+         process = NA, steps = list(data = code),
+         output = local({
+           o <- tfl_read_outputs(system.file("extdata", "spec-yaml", package = "tflspec"))[["T-14-1-1"]]
+           o$data <- list(source = "code", code = tfl_r(code))
+           o
+         })),
+    study = tfl_read_study_spec(system.file("extdata", "spec-yaml", package = "tflspec")),
+    date = as.Date("2026-01-01"), generator = "tflspec 0.0.0"), "\n", fixed = TRUE))
+  expect_identical(sum(grepl("cards::ard_stack(", prog, fixed = TRUE)), 1L)
+  expect_true("plan <- ard |>" %in% prog)
+  expect_false(any(grepl("data <- local(", prog, fixed = TRUE)))
+  skip_if_not_installed("cards")
+  # the preview goes the same way
+  p <- spec_content_run(out, NULL)
+  expect_s3_class(p, "table_plan")
+  expect_true("SEX" %in% p$data$variable)
+})
+
 test_that("a Rework starts from the output's own object name", {
   skip_if_not_installed("cards")
   ard <- cards::ard_stack(cards::ADSL, .by = ARM, cards::ard_tabulate(variables = c(SEX, RACE)))
