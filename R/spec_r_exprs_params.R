@@ -279,7 +279,9 @@
 # name that reaches R, the names that derived value is made of.  A `{name}` in
 # quotes ("{empty_text}") is a text: the filling holds it by escaping what is
 # in it (.r_text_escape()).
-.tpl_reach_core <- function(srcs) {
+# Made from the definitions alone, asked for each report on them: kept.
+.tpl_reach_core <- function(srcs) .keep_pure("tpl_reach", srcs, function() .tpl_reach_core_now(srcs))
+.tpl_reach_core_now <- function(srcs) {
   # (the names of the spots outside quotes)
   names_in <- function(x) {
     out <- character()
