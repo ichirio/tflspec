@@ -176,6 +176,6 @@ test_that("the shipped templates' params, merged along extends:, all have a step
   expect_gt(length(files), 0L)
   for (f in files) {
     y <- .tpl_def(paste0("tflspec_v1/", sub("[.]yml$", "", f)), NULL)
-    expect_identical(.tpl_step_problems(y)$name, character(), info = f)
+    expect_length(.tpl_step_problems(y), 0L)
   }
 })

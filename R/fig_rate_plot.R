@@ -228,8 +228,12 @@ rate_plot <- function(ard, params = list(), codelists = NULL) {
   cl <- .fig_codelist(by, codelists[[by]], env)
   dat$arms <- c(intersect(names(cl), dat$arms), setdiff(dat$arms, names(cl)))
   # (a key of colours and shapes is a group's value or its label: tfl_group_keys())
-  p$colours <- tfl_group_keys(p$colours, dat$arms, by, "colours", codelists[[by]], env)
-  p$shapes <- tfl_group_keys(p$shapes, dat$arms, by, "shapes", codelists[[by]], env)
+  arms <- factor(dat$arms, dat$arms)
+  p$colours <- tfl_group_keys(p$colours, arms, by, "colours", codelists[[by]], env,
+                              rest = unname(tfl_fig_palettes()[["treatment"]]))
+  # (its names of shapes as numbers first: with a code list's shapes beside them, one kind)
+  p$shapes <- unlist(lapply(p$shapes, pp_shape_code, default = 16))
+  p$shapes <- tfl_group_keys(p$shapes, arms, by, "shapes", codelists[[by]], env, rest = .fig_marker_shapes)
   arm_text <- tfl_code_labels(by, codelists[[by]], env)
   arm_lab <- if (isTRUE(p$legend_n) && "BIGN" %in% .fig_fn_chr(as.data.frame(ard)$analysis_id)) {
     tfl_legend_n(as.data.frame(ard), by, codelist = codelists[[by]], env = env)
@@ -348,6 +352,10 @@ rate_plot <- function(ard, params = list(), codelists = NULL) {
     v <- .fig_fn_num(bign$stat)[.fig_fn_chr(bign$variable_level) %in% x & .fig_fn_chr(bign$stat_name) %in% "n"]
     if (length(v)) v[[1L]] else NA_real_
   }, 0), arms)
+  # a group with no subject is not drawn: not in the legend, the axis nor the
+  # difference columns (a list's value no record has, SR1527)
+  arms <- arms[!(big %in% 0)]
+  big <- big[arms]
   by_row <- !is.null(p$row_var)
   ids <- if (by_row) "RATE" else as.character(p$row_ids)
   rd_ids <- if (by_row) "RD_RATE" else paste0("RD_", ids)
@@ -389,7 +397,8 @@ rate_plot <- function(ard, params = list(), codelists = NULL) {
     have <- one_cmp
     d$.cmp <- rep(one_cmp, nrow(d))
   }
-  cmps <- if (length(p$compare)) p$compare else have
+  # (the groups the ARD has a difference of, and that have subjects)
+  cmps <- if (length(p$compare)) p$compare else intersect(have, arms)
   if (!all(cmps %in% arms)) {
     stop(sprintf("rate_plot(): the group compared, %s, is not a group of the ARD (%s).",
                  paste(setdiff(cmps, arms), collapse = ", "), paste(arms, collapse = ", ")), call. = FALSE)

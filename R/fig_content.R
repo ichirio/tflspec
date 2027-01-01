@@ -1096,7 +1096,7 @@ tfl_plot <- function(name, items = list(), from = "own", input = NULL, form = c(
 .fig_content_code <- function(output, name = "content") {
   parts <- .fig_split_content(output$content)
   lv <- .codelist_levels(.codelists_rows(output$codelists, output$id), output$id)
-  head <- if (length(lv)) .codelists_head(lv)
+  head <- c(if (length(lv)) .codelists_head(lv), .cl_display_lines(.cl_display_of_output(output)))
   plots <- parts$plots
   one <- length(plots) == 1L
   pre <- character()

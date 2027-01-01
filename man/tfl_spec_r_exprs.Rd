@@ -36,11 +36,14 @@ strings is a row):
 step's \code{where}, \code{expr}, \code{code}, \code{args}), \code{figure} (the code a figure
 card makes of an argument's text, \verb{labels:}), \code{name} (a field that
 names a function: a card, a value \verb{\{fn:, package:\}}, an analysis'
-\code{method}), \code{column} (a field of a data or analysis row that names
-columns, a data set or an analysis set -- \code{by}, \code{variables}, \code{strata},
-\code{groups}, \code{dataset}, \code{data}, \code{population_id}, \code{from}, \code{keep} ... --:
-\code{expr} the names, or \code{NULL} with an \code{error} when the text is no plain
-name; also a name or a number that a card of tflspec's own puts into
+\code{method}), \code{column} (a field of a data or analysis row, or of a row
+of data.yml, that names columns, a data set, an analysis set or a row
+-- \code{id}, \code{parent}, \code{by}, \code{variables}, \code{strata}, \code{groups}, \code{dataset},
+\code{data}, \code{population}, \code{population_id}, \code{from}, \code{subjects_in},
+\code{denominator}, \code{add}, \code{keep}, \code{arrange}, \code{join} ... --:
+\code{expr} the names (of an id, the text), or \code{NULL} with an \code{error} when
+the text is no plain name (no id); also a name or a number that a
+card of tflspec's own puts into
 the program as it is, \code{time} of \code{km_curves}), \code{text} (the code a text stands for where a function looks it
 up, parses it or evaluates its braces: \code{fun: median} in
 \code{stat_summary()} is \code{median()}, a facet's \code{AVISIT}, \code{"{f(x)}"} in any

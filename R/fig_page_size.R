@@ -11,11 +11,18 @@
 #' (its text the size its theme says) and the report places it so; the
 #' dpi only sets how many pixels it has.
 #'
-#' @param spec A report definition ([tfl_read_table_spec()], [tfl_table_spec()]).
+#' A report of the YAML spec says its size under `page: rtf_figures:`, or on its
+#' `rtfplot` item, and its size is the one its program draws: a figure that
+#' fills the page leaves room for its header and footer too, and for the long
+#' titles and footnotes as they wrap.
+#'
+#' @param spec A report definition ([tfl_read_table_spec()], [tfl_table_spec()]);
+#'   or a report of the YAML spec ([tfl_output()]), as read or resolved.
 #' @param output_id The report, when `spec` defines several.
 #' @param native The figure's own size in inches, `c(width, height)`: what
 #'   a blank gives (a study's figure style says it by the figure's kind;
 #'   rtfreporter draws a plot at 6.5 x 4.5).
+#' @param study For a YAML report as read: the study ([tfl_read_study_spec()]).
 #' @return A list: `width_in`, `height_in` (inches, two decimals) and
 #'   `mode` (`c(width = , height = )`: `"native"`, `"fit"` or `"fixed"`).
 #' @examples
@@ -28,7 +35,12 @@
 #'                       center = c("Figure 14.2.1", "Kaplan-Meier")))
 #' tfl_fig_page_size(sp, "F-1")
 #' @export
-tfl_fig_page_size <- function(spec, output_id = NULL, native = c(6.5, 4.5)) {
+tfl_fig_page_size <- function(spec, output_id = NULL, native = c(6.5, 4.5), study = NULL) {
+  if (inherits(spec, "tfl_output")) {
+    if (!isTRUE(attr(spec, "resolved")) && !is.null(study)) spec <- tfl_resolve_output(spec, study)
+    img <- if (.fig_new_content(spec$content)) .fig_split_content(spec$content)$image
+    return(.fig_report_size(img, spec$page %||% list(), .output_tokens(spec, study), native))
+  }
   sp <- .ard_spec_scope(.as_spec(spec, "table", "tfl_fig_page_size"), output_id)
   r <- .ard_spec_report_row(sp)
   pg <- if (nrow(sp$page)) .ard_spec_typed(sp$page[1L, ], "page") else list()

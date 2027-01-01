@@ -49,11 +49,14 @@
 #'     step's `where`, `expr`, `code`, `args`), `figure` (the code a figure
 #'     card makes of an argument's text, `labels:`), `name` (a field that
 #'     names a function: a card, a value `{fn:, package:}`, an analysis'
-#'     `method`), `column` (a field of a data or analysis row that names
-#'     columns, a data set or an analysis set -- `by`, `variables`, `strata`,
-#'     `groups`, `dataset`, `data`, `population_id`, `from`, `keep` ... --:
-#'     `expr` the names, or `NULL` with an `error` when the text is no plain
-#'     name; also a name or a number that a card of tflspec's own puts into
+#'     `method`), `column` (a field of a data or analysis row, or of a row
+#'     of data.yml, that names columns, a data set, an analysis set or a row
+#'     -- `id`, `parent`, `by`, `variables`, `strata`, `groups`, `dataset`,
+#'     `data`, `population`, `population_id`, `from`, `subjects_in`,
+#'     `denominator`, `add`, `keep`, `arrange`, `join` ... --:
+#'     `expr` the names (of an id, the text), or `NULL` with an `error` when
+#'     the text is no plain name (no id); also a name or a number that a
+#'     card of tflspec's own puts into
 #'     the program as it is, `time` of `km_curves`), `text` (the code a text stands for where a function looks it
 #'     up, parses it or evaluates its braces: `fun: median` in
 #'     `stat_summary()` is `median()`, a facet's `AVISIT`, `"{f(x)}"` in any
@@ -231,6 +234,7 @@ tfl_spec_r_exprs <- function(spec, study = NULL, resolved = FALSE) {
                                                      paste0(r$file, ": ", paste(lf$at, collapse = "$")))
     }
   }
+  rows[[length(rows) + 1L]] <- .r_exprs_column_rows(unclass(study)$data, NA_character_)
   do.call(rbind, rows)
 }
 

@@ -230,7 +230,8 @@
 }
 
 # The same, as the program's lines on its ARD object `obj`: `bign`, the
-# header's values, when a heading reads it, then the ARD without BIGN's
+# header's values, when a heading reads it (with a Total and no such
+# heading, the call alone, for its stop), then the ARD without BIGN's
 # rows -- the study's helpers (study_helpers.R: bign_values(),
 # bign_drop()), so the program runs without tflspec (A10, 2026-11-24)
 .bign_code <- function(obj, n = TRUE, labels = NULL, total = NULL, page = NULL) {
@@ -245,6 +246,10 @@
                    if (is.null(lab)) "" else paste0(", labels = ", lab),
                    if (is.null(total)) "" else paste0(", total = ", q(total)),
                    if (is.null(page)) "" else paste0(", page = ", q(page))),
+    # (a header that shows no N: BIGN is still read, for bign_values() stops
+    # a Total that would count a subject twice)
+    if (!n && !is.null(total)) c("# (a Total: stops when it would count a subject more than once)",
+                                 sprintf("invisible(bign_values(%s, total = %s))", obj, q(total))),
     sprintf("%s <- bign_drop(%s)", obj, obj),
     "")
 }
@@ -461,6 +466,16 @@ tfl_content_run <- function(output, data, study = NULL) {
     assign("data", x, envir = env)
     eval(parse(text = steps), env)
     return(.content_table_run(sp$rest, get("data", envir = env, inherits = FALSE),
+                              kind = output$kind, id = output$id))
+  }
+  if (.own_code_leaves_ard(output, steps)) {
+    env <- new.env(parent = globalenv())
+    if (is.data.frame(data)) assign(output$data$object %||% "ard", data, envir = env) else list2env(as.list(data), envir = env)
+    eval(parse(text = steps), env)
+    if (!exists("ard", envir = env, inherits = FALSE)) {
+      .ard_stop("tfl_content_run(): the report's own data code leaves neither `ard` nor `data`.")
+    }
+    return(.content_table_run(output$content, get("ard", envir = env, inherits = FALSE),
                               kind = output$kind, id = output$id))
   }
   if (length(steps)) {
@@ -680,10 +695,12 @@ tfl_content_code <- function(output, data = NULL, plan = "plan", pipe = NULL,
     output$content <- .bign_header_items(output$content, tfl_r("bign"))
     bign_n <- isTRUE(attr(output$content, "used"))
     attr(output$content, "used") <- NULL
+    # (a Total of the groups: an analysis counts it, `overall`)
+    overall <- any(vapply(output$ard$analyses, function(a) isTRUE(.ard_yes(a$overall %||% NA)), NA))
   }
   bign_pre <- function(obj) if (bign) c(if (sorted) sprintf("stop_sorted_twice(%s)", obj), .bign_code(obj, n = bign_n,
                                                    labels = .bign_labels(output$content, .bign_vars(output$content)),
-                                                   total = .bign_total(output$content),
+                                                   total = if (bign_n || overall) .bign_total(output$content),
                                                    page = .bign_page(output$content, output)))
   # the object the pipe starts from: the output's own name for it, else
   # the ARD when the content normalizes it, else the normalized data
@@ -701,6 +718,13 @@ tfl_content_code <- function(output, data = NULL, plan = "plan", pipe = NULL,
              .content_steps_code(steps), "", bign_pre(data %||% "data"),
              .content_table_code(sp$rest, data = data %||% "data",
                                  plan = plan, pipe = pipe, kind = output$kind, piped = piped)))
+  }
+  if (.own_code_leaves_ard(output, steps)) {
+    # (the ARD the report's own code leaves: normalized in the plan, as any ARD)
+    return(c(strsplit(.code_piece(paste(steps, collapse = "\n"), "ard", "name"), "\n", fixed = TRUE)[[1L]],
+             "", bign_pre("ard"),
+             .content_table_code(output$content, data = "ard", plan = plan, pipe = pipe,
+                                 kind = output$kind, piped = piped)))
   }
   if (length(steps)) {
     # a listing of a study's records: its data part makes them, the steps
@@ -788,6 +812,13 @@ tfl_content_code <- function(output, data = NULL, plan = "plan", pipe = NULL,
                       output$kind %||% "table", paste(which(bad), collapse = ", ")))
   }
   unlist(strsplit(vapply(st, as.character, ""), "\n", fixed = TRUE))
+}
+
+# Does a table's own data code (`steps`, .content_r_steps()) leave its ARD, `ard`, and
+# not `data`?  The rule the program's data part has (.rp_makes_data())
+.own_code_leaves_ard <- function(output, steps) {
+  identical(output$kind, "table") && identical(output$data$source, "code") && length(steps) > 0L &&
+    !.rp_makes_data(paste(steps, collapse = "\n"))
 }
 
 #' The line that normalizes a table's ARD

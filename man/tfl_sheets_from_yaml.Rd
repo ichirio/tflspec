@@ -7,7 +7,12 @@
 \usage{
 tfl_sheets_from_yaml(dir, templates = c("sheet", "expand"))
 
-tfl_sheets_from_spec(study, outputs, templates = c("sheet", "expand"))
+tfl_sheets_from_spec(
+  study,
+  outputs,
+  templates = c("sheet", "expand"),
+  groups = c("content", "codelists", "report", "ard", "listing", "figures", "study")
+)
 }
 \arguments{
 \item{dir}{The study folder (or its \verb{spec/}).}
@@ -26,6 +31,18 @@ called on purpose.  \code{"expand"}: the report is expanded first
 sheets, for what is made from the items (the ARD, the preview).}
 
 \item{study}{The study's spec, as \code{\link[=tfl_read_study_spec]{tfl_read_study_spec()}} reads it.}
+
+\item{groups}{Which sheets to make (all of them by default).  \code{"content"}:
+the table sheets of \code{table} other than those below (\code{tables},
+\code{variables}, \code{cells}, ...).  \code{"codelists"}: \code{table$codelists},
+\code{study_codelists}.  \code{"report"}: \code{table}'s \code{report}, \code{page}, \code{header},
+\code{footer}, \code{titles}, \code{footnotes} and \code{tokens}, \code{planner}, \code{templates},
+\code{template_rows}, \code{template_maps}.  \code{"ard"}, \code{"listing"}, \code{"figures"}:
+the element of that name.  \code{"study"}: \code{table$study}, \code{study},
+\code{study_options}.  A group not asked for is not made (nor checked): it is
+there, with no rows (\code{study}: \code{NULL}), and \code{not_converted} says nothing
+of it.  The sheets of the groups asked for are those of a call for all.
+The content group is the slow one (each table's items are read back).}
 
 \item{outputs}{The reports, as \code{\link[=tfl_read_outputs]{tfl_read_outputs()}} reads them: a list of
 \code{tfl_output} (as written, not resolved), named by id.}

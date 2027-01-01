@@ -526,6 +526,14 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
   if (any(dup)) add(which(dup)[1L], "analysis_id", sprintf(
     "output_id / analysis_id repeated: %s",
     paste(unique(paste(a$output_id, a$analysis_id)[dup]), collapse = ", ")))
+  # (the id heads the analysis as one line, `name` is an object of the program)
+  tag <- gsub("\\s+", " ", paste(a$output_id, a$analysis_id, sep = " / "))
+  for (i in grep("[\r\n]", a$analysis_id)) add(i, "analysis_id", sprintf("%s: an `id` is one line", tag[i]))
+  nm <- trimws(as.character(a$name %||% rep(NA, nrow(a))))
+  for (i in which(!is.na(nm) & nzchar(nm) & make.names(nm) != nm)) {
+    add(i, "name", sprintf("%s: `name: %s` is no name of an R object: letters, digits, `.` and `_`, a letter first",
+                           tag[i], gsub("\\s+", " ", nm[i])))
+  }
   pr <- c(pr, list(.ard_parent_problems(a), .adata_problems(x, a), .ard_groups_problems(x, a)))
   for (i in which(!is.na(a$post %||% rep(NA, nrow(a))))) {
     tag <- paste(a$output_id[i], a$analysis_id[i], sep = " / ")

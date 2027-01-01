@@ -327,10 +327,23 @@
   .ard_spec_sheet_read(d, sheet, allowed)
 }
 .ard_spec_sheet_empty <- new.env(parent = emptyenv())
+# (columns a sheet has only when some row has a value: a code list's colours,
+# shapes and line types for figures)
+.ard_spec_optional <- list(codelists = c("colour", "fill", "shape", "linetype"))
+# a cell as it is read: trimmed, a blank one empty (most columns are all empty)
+.ard_spec_trimmed <- function(v) {
+  i <- which(!is.na(v))
+  if (length(i)) {
+    v[i] <- trimws(v[i])
+    v[i][!nzchar(v[i])] <- NA_character_
+  }
+  v
+}
 .ard_spec_sheet_read <- function(d, sheet, allowed) {
   if (is.null(d)) d <- data.frame()
   d <- as.data.frame(d, stringsAsFactors = FALSE, check.names = FALSE)
   names(d) <- trimws(names(d))
+  allowed <- c(allowed, intersect(.ard_spec_optional[[sheet]], names(d)))
   extra <- setdiff(names(d), c(allowed, "note"))
   if (length(extra)) {
     home <- vapply(extra, function(cn) {
@@ -358,12 +371,11 @@
   out <- lapply(allowed, function(cn) {
     v <- if (cn %in% names(d)) d[[cn]] else rep(NA, n)
     if (identical(cn, "order")) return(suppressWarnings(as.numeric(v)))
-    v <- trimws(as.character(v))
-    v[!is.na(v) & !nzchar(v)] <- NA_character_
-    v
+    .ard_spec_trimmed(as.character(v))
   })
-  out <- as.data.frame(stats::setNames(out, allowed),
-                       stringsAsFactors = FALSE)
+  # (columns of one length, under names of the schema: as.data.frame() would
+  # look at each again, most of this reader's time)
+  out <- structure(out, names = allowed, row.names = .set_row_names(n), class = "data.frame")
   if ("note" %in% names(d)) out$note <- as.character(d$note)
   body <- setdiff(allowed, "output_id")
   keep <- rowSums(!is.na(out[body])) > 0L
@@ -954,12 +966,12 @@ tfl_table_spec <- function(tables = NULL, variables = NULL, cells = NULL,
       d <- tryCatch(as.data.frame(args[[sh]], stringsAsFactors = FALSE,
                                   check.names = FALSE), error = function(e) NULL)
       extra <- if (is.null(d)) character() else
-        setdiff(trimws(names(d)), c(.ard_spec_schema()[[sh]], "note"))
+        setdiff(trimws(names(d)), c(.ard_spec_schema()[[sh]], .ard_spec_optional[[sh]], "note"))
       put(.spec_problem(conditionMessage(e), sh,
                         field = if (length(extra)) extra[1L] else ""))
       if (!is.null(d)) {
         names(d) <- trimws(names(d))
-        d <- d[intersect(names(d), c(.ard_spec_schema()[[sh]], "note"))]
+        d <- d[intersect(names(d), c(.ard_spec_schema()[[sh]], .ard_spec_optional[[sh]], "note"))]
       }
       tryCatch(.ard_spec_sheet(d, sh), error = function(e) .ard_spec_sheet(NULL, sh))
     })

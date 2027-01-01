@@ -52,10 +52,10 @@
 #' @param ars A [tfl_ars()] written with `profile = "siera"`.
 #' @param adam The ADaM: a named list of data frames, or a folder
 #'   ([tfl_read_adam()]).
-#' @param dir A folder for the CSV files, the JSON and siera's programmes.
-#'   Give a new or empty folder: see `keep`.
-#' @param keep Keep `dir`.  With `FALSE` (the default), the whole of `dir` is
-#'   deleted on exit, also files that were in it before the call.
+#' @param dir A folder for the CSV files, the JSON and siera's programmes: a new
+#'   one, or one with nothing in it.  A folder with files in it is an error.
+#' @param keep `TRUE` keeps what was written.  By default it is removed at the
+#'   end; a folder that was there before stays.
 #' @return The ARD (one data frame, all outputs), with siera's `OutputId`
 #'   and `AnalysisId` given back as the spec's `output_id` and the ARS
 #'   analysis id.  With `keep = TRUE`, attribute `dir`.
@@ -92,6 +92,13 @@ tfl_ars_ard <- function(ars, adam, dir = tempfile("tfl_ars_"), keep = FALSE) {
   # an event the profile left no analysis in: siera has nothing to run (and
   # stops on the empty list of contents with an error of its own)
   if (!length(ars$analyses)) .ard_stop(.ars_siera_none("tfl_ars_ard()", attr(ars, "unmapped")))
+  there <- dir.exists(dir)
+  if (!there && file.exists(dir)) {
+    .ard_stop(sprintf("%s is a file: give a new or an empty folder as `dir`.", dir))
+  }
+  if (there && length(list.files(dir, all.files = TRUE, no.. = TRUE))) {
+    .ard_stop(sprintf("The folder %s has files in it: give a new or an empty folder as `dir`.", dir))
+  }
   .ard_need("siera", "tfl_ars_ard()")
   .ard_need("dplyr", "tfl_ars_ard()")
   adam <- tfl_read_adam(adam)
@@ -116,9 +123,15 @@ tfl_ars_ard <- function(ars, adam, dir = tempfile("tfl_ars_"), keep = FALSE) {
   }
   adam_dir <- file.path(dir, "adam")
   prog_dir <- file.path(dir, "programmes")
+  if (!keep) {
+    # (all in it is this call's: it was empty.  The names as they are: `[1]` is
+    # no pattern)
+    on.exit(unlink(path.expand(
+      if (there) list.files(dir, all.files = TRUE, full.names = TRUE, no.. = TRUE) else dir),
+      recursive = TRUE, expand = FALSE), add = TRUE)
+  }
   dir.create(adam_dir, recursive = TRUE, showWarnings = FALSE)
   dir.create(prog_dir, recursive = TRUE, showWarnings = FALSE)
-  if (!keep) on.exit(unlink(dir, recursive = TRUE), add = TRUE)
   for (d in used$datasets) {
     .csv_write(adam[[d]], file.path(adam_dir, paste0(d, ".csv")), na = "")
   }

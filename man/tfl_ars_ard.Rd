@@ -12,11 +12,11 @@ tfl_ars_ard(ars, adam, dir = tempfile("tfl_ars_"), keep = FALSE)
 \item{adam}{The ADaM: a named list of data frames, or a folder
 (\code{\link[=tfl_read_adam]{tfl_read_adam()}}).}
 
-\item{dir}{A folder for the CSV files, the JSON and siera's programmes.
-Give a new or empty folder: see \code{keep}.}
+\item{dir}{A folder for the CSV files, the JSON and siera's programmes: a new
+one, or one with nothing in it.  A folder with files in it is an error.}
 
-\item{keep}{Keep \code{dir}.  With \code{FALSE} (the default), the whole of \code{dir} is
-deleted on exit, also files that were in it before the call.}
+\item{keep}{\code{TRUE} keeps what was written.  By default it is removed at the
+end; a folder that was there before stays.}
 }
 \value{
 The ARD (one data frame, all outputs), with siera's \code{OutputId}

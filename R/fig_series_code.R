@@ -92,7 +92,7 @@
   }
   code <- c(if (is.character(tp)) sprintf("# template %s: the figure content %s()", tp, e$fn)
             else sprintf("# the figure content %s()", e$fn),
-            model, fs_on,
+            model, fs_on, .cl_display_lines(.cl_display_of_output(output)),
             sprintf("%s <- %s(", name, fn),
             call_args, params,
             ")")

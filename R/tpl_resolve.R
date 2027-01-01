@@ -342,6 +342,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   env <- pe$env
   args_env <- pe$args_env
   origins <- pe$origins
+  display <- pe$display
   # `when:` on the template's data rows, analysis items and content cards
   # and on the report's own cards: read once the params and derive: are set,
   # before anything is filled; an item whose condition fails is not placed
@@ -494,6 +495,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   # (the data rows the report renamed, old id by new id: the check says it)
   if (length(renamed)) attr(out, "renamed") <- stats::setNames(names(renamed), unname(renamed))
   attr(out, "args") <- args_env
+  if (length(display)) attr(out, "cl_display") <- display
   # (the header's facts, R/col_header.R: the column variables it must name,
   # the columns it must have a cell on, the columns that are not on the page)
   ch <- .tr_col_header_info(env, "col_header" %in% names(given))
@@ -683,6 +685,14 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   labels <- attr(study, "variable_labels")
   attr(env, "removed") <- removed
   attr(env, "codelists") <- .tr_codelists_over(report$codelists, attr(study, "codelists"))
+  # (a figure's groups' colours, shapes and line types of the code lists,
+  # R/codelist_display.R: before derive:, which asks whether they are given)
+  by <- if ("by" %in% defs$name && identical(.tpl_kind_of(def = chain_def), "figure")) as.character(unlist(env$by))
+  display <- if (length(by) == 1L) .cl_display(by, report$codelists, attr(study, "codelists"))
+  if (length(display)) {
+    env <- .cl_display_args(env, defs$name, tpl$derive, display)
+    display <- stats::setNames(list(display), by)
+  }
   env <- .tr_derive(tpl$derive, env, defs$name, template, asked, labels, reach = .tpl_reach_core(list(tpl)),
                     soft = !strict)
   if (strict) {
@@ -691,7 +701,7 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
     .tr_check_header_fit(env, given, template, who, dflt[["col_header"]])
   }
   list(env = env, args_env = args_env, origins = origins, labels = labels,
-       missing = missing, problems = c(bad, attr(env, "bad")))
+       missing = missing, problems = c(bad, attr(env, "bad")), display = display)
 }
 
 # The percentages' denominator a report's data row of one row a subject and
