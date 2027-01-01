@@ -67,9 +67,14 @@ test_that(".r_walk(): the ARD's fields by their kind: where, derive, then / code
   expect_match(r$message, "piece `X = (`", fixed = TRUE)
   r <- walk(ad(derive = tfl_r("FLAG = ifelse(is.na(AESER) | AESER != \"Y\", 0, 1) | paste(AEDECOD)")))
   expect_match(r$message, "piece `paste(AEDECOD)` is not `name = expression`", fixed = TRUE)
-  # then and code: code blocks, several expressions; the line when it has lines
+  # code: several expressions; the line when it has lines
   r <- walk(ad(then = tfl_r("dplyr::filter(")))
   expect_identical(r$item, "analysis$analysis_data$adae_sub$then")
+  # then: as the program writes it, piped onto the row's data; R that is no step of a pipe would stop it
+  for (x in c("data$AGE", "1 + 1", "filter", "filter(A)\nmutate(B = 1)")) {
+    expect_match(walk(ad(then = tfl_r(x)))$message, "it is not the steps of a pipe", fixed = TRUE, info = x)
+  }
+  expect_identical(nrow(walk(ad(then = tfl_r("# why\nfilter(A) |>\n  stats::lm(Y ~ X, data = _)")))), 0L)
   r <- walk(an(code = tfl_r("fit <- lm(AVAL ~ TRT01A, data = data)\ncards::ard_summary(data,")))
   expect_identical(r$item, "analysis$analyses$AE$code")
   expect_match(r$message, "(line 2: unexpected end of input)", fixed = TRUE)

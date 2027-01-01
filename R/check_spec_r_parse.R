@@ -16,11 +16,11 @@
 # The fields of R of a report's `analysis:` (analysis_data, analyses) and of
 # data.yml (populations, records, datasets): no schema (they are a sheet's
 # columns), a fixed kind each.  `where` one condition; `derive` pieces
-# `name = expression` between `|`; `then` and `code` R code, several
-# expressions; `args` the arguments of a call; `post` steps between `|`.
+# `name = expression` between `|`; `then` steps of a pipe; `code` R code,
+# several expressions; `args` the arguments of a call; `post` steps between `|`.
 # Such a field is R whether or not it is written `!r` (the ARD program
 # pastes it either way), so its plain text is read too.
-.r_ard_kinds <- c(where = "where", derive = "derive", then = "code", code = "code",
+.r_ard_kinds <- c(where = "where", derive = "derive", then = "then", code = "code",
                   args = "args", post = "post", levels = "derive")
 
 # The `error` rows of every `!r` of the reports `ids` of `outs` (reports
@@ -263,8 +263,8 @@
 # or `formula`; a `call` alternative names its own function, not `~`) takes
 # `cond ~ text`, so `~ text` alone is no guard.  The ARD's kinds
 # (.r_ard_kinds): `args` reads as a call's arguments (.args_problem()),
-# `derive` and `post` piece by piece, `where` as one condition, `code` as
-# the rest.
+# `derive` and `post` piece by piece, `where` as one condition, `then` as
+# piped onto the data, `code` as the rest.
 .r_parse_problem <- function(text, kinds = character()) {
   if ("args" %in% kinds) {
     m <- .r_parse_message(.args_problem(text), text)
@@ -289,6 +289,12 @@
       }
     }
     return(NULL)
+  }
+  if ("then" %in% kinds) {
+    # (read as the program writes it, piped onto the row's data)
+    ex <- tryCatch(parse(text = paste0("data |>\n", text), keep.source = FALSE), error = function(err) NULL)
+    if (length(ex) == 1L) return(NULL)
+    return(.r_parse_problem(text) %||% "it is not the steps of a pipe, such as `mutate(...) |> filter(...)`")
   }
   if ("post" %in% kinds) {
     for (piece in .split_post(text)) {
