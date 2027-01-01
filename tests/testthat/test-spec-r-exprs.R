@@ -118,3 +118,67 @@ test_that("`registered`: the series' function, its package matched (SR1184)", {
   expect_false(r$registered)
   expect_false(one("base::system")$registered)
 })
+
+# The fields of a row that hold no name and no R, each with why
+.exprs_no_name <- c(
+  label = "free text", any_label = "free text", purpose = "free text", reason = "free text",
+  missing_label = "free text, quoted in the program", note = "a person's memo, not read",
+  path = "a file's path, quoted in the program", level = "a word of a dataset's level",
+  type = "a word of a closed set", overall = "yes or no", optional = "yes or no",
+  missing_row = "yes or no", statistics = "statistics' names, quoted in the program",
+  formats = "format strings by statistic, quoted in the program",
+  ref = "another report's analysis, not worked out: nothing of it is in the program")
+
+test_that("every field of a row is listed, or holds no name and no R (SR1184)", {
+  # the grammar: a report's data and analysis rows, data.yml's rows
+  report <- list(data = .yaml_known_keys$data, analysis = .yaml_known_keys$analysis)
+  study <- sapply(c("populations", "records", "datasets"), simplify = FALSE,
+                  function(s) .spec_keys_of(paste0("data_", s)))
+  expect_identical(setdiff(names(.exprs_no_name), unlist(c(report, study))), character())
+  # a row with its id and the one field, filled
+  row <- function(base, k) {
+    base[[k]] <- switch(k, conditions = , ards = list(list(by = "ZZ")),
+                        analysis_ids = list(AGE = "ZZ"), "ZZ")
+    list(base)
+  }
+  listed <- function(r, part, k) any(grepl(paste0(part, "\\$[^$]*\\$", k, "(\\$|$)"), r$item))
+  missing <- character()
+  d <- withr::local_tempdir()
+  for (part in names(report)) for (k in report[[part]]) {
+    base <- if (part == "data") list(id = "d1", from = "ADSL") else
+      list(id = "A1", method = "continuous", variables = "AGE")
+    y <- list(id = "T-1", kind = "table", template = list(name = "tflspec_v1/t_summary"), label = "x")
+    y[[part]] <- row(base, k)
+    yaml::write_yaml(y, file.path(d, "T-1.yml"))
+    if (!listed(tfl_spec_r_exprs(d), part, k)) missing <- c(missing, paste(part, k))
+  }
+  s <- withr::local_tempdir()
+  dir.create(file.path(s, "spec"))
+  writeLines(c("spec_version: 3", "study_id: DMY-001"), file.path(s, "study.yml"))
+  for (part in names(study)) for (k in study[[part]]) {
+    base <- if (part == "datasets") list(dataset = "ADSL") else list(id = "SAF", dataset = "ADSL")
+    yaml::write_yaml(stats::setNames(list(row(base, k)), part), file.path(s, "spec", "data.yml"))
+    if (!listed(tfl_spec_r_exprs(s), part, k)) missing <- c(missing, paste(part, k))
+  }
+  expect_identical(missing[!sub("^.* ", "", missing) %in% names(.exprs_no_name)], character())
+})
+
+test_that("ordinary ids and analysis sets are rows without an error (SR1184)", {
+  d <- withr::local_tempdir()
+  .exprs_draft(d, "T-8", c(
+    "analysis:",
+    "  - {id: ae_soc, method: continuous, variables: [AGE], population: SAF}",
+    "  - {id: AE-SOC.2, parent: ae_soc, variables: [AGE], population_id: FAS}",
+    "  - {id: summary, method: continuous, variables: [AGE], denominator: column}",
+    "  - {id: 'ae soc', method: continuous, variables: [AGE], denominator: 86}"))
+  r <- tfl_spec_r_exprs(d)
+  r <- r[grepl("\\$(id|parent|population|population_id|denominator)$", r$item) & r$kind == "column", ]
+  ok <- r[r$text != "ae soc", ]
+  expect_setequal(ok$text, c("ae_soc", "SAF", "AE-SOC.2", "ae_soc", "FAS", "summary"))
+  expect_true(all(is.na(ok$error)))
+  # an id is text in the program, an analysis set a name
+  expect_identical(ok$expr[[which(ok$text == "summary")]], list("summary"))
+  expect_identical(ok$expr[[which(ok$text == "SAF")]], list(as.name("SAF")))
+  # not an id
+  expect_null(r$expr[[which(r$text == "ae soc")]])
+})
