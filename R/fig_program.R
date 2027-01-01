@@ -600,7 +600,7 @@ tfl_fig_content_from_r <- function(code) {
       # (fig_save_pages(file, content, ...) is ggsave(filename, plot, ...)
       # for the pages of a figure, a file a page: the same image item)
       e[[1L]] <- as.name("ggsave")
-      image <- .fig_prog_image(e)
+      image <- .fig_prog_image(.fig_prog_subst(e, consts))
       pa <- as.list(.fig_name_args(e, .fig_find_fun("ggsave")))$plot
       if (is.name(pa)) shown <- as.character(pa)
       next
@@ -687,16 +687,18 @@ tfl_fig_content_from_r <- function(code) {
     content <- read_plot(plots[[nm]], nm)
   }
   content <- c(content, list(image %||% tfl_item(.fig_image_fn(), list())))
-  # (a plot function still called in the data part: its definition kept)
-  if (length(plot_fns)) {
-    own <- line_const %in% names(plot_fns)
-    used <- unlist(lapply(data_lines[!own], function(l) {
+  # an object of constants, or a plot function, is the data part's no more, but
+  # where its name is left: in the plot, or in a line that is kept
+  repeat {
+    kept <- !nzchar(line_const) | line_const %in% left
+    used <- unlist(lapply(data_lines[kept], function(l) {
       tryCatch(all.names(parse(text = l, keep.source = FALSE)), error = function(err) character())
     }))
-    left <- c(left, intersect(names(plot_fns), used))
+    more <- intersect(line_const[!kept], used)
+    if (!length(more)) break
+    left <- c(left, more)
   }
-  # an object of constants is the data part's no more, but where its name is left
-  data_lines <- data_lines[!nzchar(line_const) | line_const %in% left]
+  data_lines <- data_lines[kept]
   # the data part: one data row of `code:` (spec 1-10), named for the
   # object it makes last (the one its value is)
   rows <- if (length(data_lines)) {
