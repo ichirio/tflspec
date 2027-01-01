@@ -492,8 +492,7 @@
     if (!is.na(tpl)) .rp_code_block(tpl) else c(
       "# TODO: the plot, e.g.",
       "#   plot <- ggplot2::ggplot(adsl, ggplot2::aes(AGE)) + ggplot2::geom_histogram()"),
-    paste0("stop(\"tflplanner: the plot of ", r$program,
-           " is still to be written.\")"))
+    .rp_todo(r, "plot"))
   setup <- file.path(ctx$layout[["programs_tfl"]], .setup_file_names[["fig_setup"]])
   c(c(paste0("# the data: ", paste(ds, collapse = ", "), " (data catalog)"),
       unlist(lapply(ds, function(d) .rp_read_dataset_lines(ctx, d))),
@@ -771,6 +770,11 @@
     "")
 }
 
+# The line of a part nobody has defined yet: the program stops there and says which
+.rp_todo <- function(r, what) {
+  paste0("stop(\"tflplanner: the ", what, " of ", r$program, " is still to be written.\")")
+}
+
 # The part of a program between its setup and its report when a step is
 # the report's own code: its data (the datasets it registers and its ARD
 # read, its code; or as the definition makes it), then its content (its
@@ -782,8 +786,7 @@
   dc <- .rp_is_code_step(r, "data")
   cc <- .rp_is_code_step(r, "content")
   if (identical(type, "figure")) .rp_fig_design(ctx)
-  todo <- function(what) paste0("stop(\"tflplanner: the ", what, " of ", r$program,
-                                " is still to be written.\")")
+  todo <- function(what) .rp_todo(r, what)
   data <- if (dc) {
     code <- r$steps$data
     c(.rp_section("data: your code"),
@@ -871,6 +874,10 @@
   # a listing defined in rows: its process code is a rework of `data`
   if (identical(type, "listing")) {
     l <- .rp_listing_lines(ctx, rework = proc)
+    # (no columns yet: it stops, as a table or a figure with nothing defined does)
+    if (!is.null(l) && todo && is.null(.rp_listing_lines(ctx, part = "content"))) {
+      return(c(.rp_listing_lines(ctx, rework = proc, part = "data"), "", .rp_todo(r, "listing's columns")))
+    }
     if (!is.null(l)) return(l)
   }
   # a figure: its cards' or content key's code, or (none yet) its datasets
@@ -895,8 +902,7 @@
   }
   if (is.na(code)) {
     if (!todo) return(NULL)
-    stop_todo <- paste0("stop(\"tflplanner: the data part of ",
-                        r$program, " is still to be written.\")")
+    stop_todo <- .rp_todo(r, "data part")
     body <- switch(type,
       figure = c(
         "# TODO: make the figure(s), e.g.",
@@ -975,7 +981,10 @@
         if (!is.null(y)) {
           # (a template's items, not its tfl_tpl() call: the program runs
           # without tflspec, 6-2-7)
-          tfl_content_code(.rp_code_content(y), pipe = "|>", template = "items")
+          # (the report's own data code stands in the data part)
+          ro <- .rp_code_content(y)
+          if (.rp_is_code_step(r, "data")) ro$data$code <- NULL
+          tfl_content_code(ro, pipe = "|>", template = "items")
         } else {
           tryCatch(tfl_table_code(sp, id, pipe = "|>", ard_spec = .rp_value(ctx$shared$ard_spec)),
                    error = function(e) tfl_table_code(sp, id, pipe = "|>"))

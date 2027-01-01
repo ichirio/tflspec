@@ -248,6 +248,32 @@ test_that("the makers say what is wrong with their arguments", {
   expect_error(tfl_ard_program(sp, "T9"), "No analyses for T9")
 })
 
+test_that("a listing without columns yet stops and says so, as a table or a figure with nothing defined", {
+  x <- prog_fx_inputs("edited")
+  id <- names(Filter(function(v) identical(v$type, "listing") && !is.null(v$listing) && !isTRUE(v$template_listing) &&
+                       is.na(v$steps$data) && is.na(v$steps$content), x$reports))[1L]
+  made <- function(x, ...) {
+    code <- tfl_report_program(x$reports[[id]], study = x$study, shared = x$shared, standards = x$standards,
+                               attached = x$attached, study_code = x$study_code, layout = x$layout,
+                               date = x$date, ...)
+    unlist(strsplit(code, "\n", fixed = TRUE))
+  }
+  stops <- function(code) grep("^stop\\(", code, value = TRUE)
+  expect_length(stops(made(x)), 0L)
+  l <- .rp_value(x$shared$listings)
+  l$listing_cols <- l$listing_cols[!l$listing_cols$output_id %in% id, , drop = FALSE]
+  x$shared$listings <- l
+  code <- made(x)
+  expect_identical(stops(code), sprintf("stop(\"tflplanner: the listing's columns of %s is still to be written.\")",
+                                        x$reports[[id]]$program))
+  # (its data stay, before the stop; nothing is laid out of no columns)
+  expect_true(any(grepl("^data <- ", code)))
+  expect_false(any(grepl("listing_spec(", code, fixed = TRUE)))
+  expect_no_error(parse(text = code))
+  # what a preview reads is as it was
+  expect_length(stops(made(x, part = "data", todo = FALSE)), 0L)
+})
+
 # ---- one study setup (tflspec#1038) ------------------------------------------
 
 # a program's setup sources: the files it source()s at its head (before its

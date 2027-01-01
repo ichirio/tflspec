@@ -2218,8 +2218,7 @@
              list(.fmt_step(fmt, !is.null(fmt_fun))), ps$after, .relevel_step(x, r),
              list(.tag_step(r$analysis_id, pid)))
   # every analysis says its id above it; its label too when it has one
-  comment <- if (!is.na(r$label)) .as_comment(sprintf("%s: %s", r$analysis_id, r$label)) else
-    sprintf("# %s", r$analysis_id)
+  comment <- .as_comment(if (is.na(r$label)) r$analysis_id else sprintf("%s: %s", r$analysis_id, r$label))
   if (total) comment <- c(comment, "# (and the Total column: the same call without `by`)")
   if (identical(form, "subjects")) {
     # a subject-level flag: has the subject any record of the data?

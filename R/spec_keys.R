@@ -1002,8 +1002,10 @@
     e("define_xml", "adam_meta", function(m, at) names(.adam_meta_parts()), "error", "R/adam_meta.R .adam_meta_read()", "`adam_meta:`"),
     e("define_xml", c("adam_meta", "*", "[]"), function(m, at) names(.adam_meta_parts()[[at[2L]]]), "error", "R/adam_meta.R", "a row of `adam_meta:`"),
     # R/codelist_ref.R (value, label, order)
-    e("report", c("codelists", "*", "[]"), c("value", "label", "order"), "warning", "R/codelist_ref.R", "a code list entry"),
-    e("defaults", c("codelists", "*", "[]"), c("value", "label", "order"), "warning", "R/codelist_ref.R", "a code list entry"),
+    e("report", c("codelists", "*", "[]"), function(m, at) c("value", "label", "order", .cl_display_keys, if ("color" %in% names(m)) "color"),
+      "warning", "R/codelist_ref.R, R/codelist_display.R", "a code list entry"),
+    e("defaults", c("codelists", "*", "[]"), function(m, at) c("value", "label", "order", .cl_display_keys, if ("color" %in% names(m)) "color"),
+      "warning", "R/codelist_ref.R, R/codelist_display.R", "a code list entry"),
     # R/spec_study.R, R/combine_rtf.R, R/spec_report.R (the TOC's entry)
     e("toc", character(), c("spec_version", "outputs"), "warning", "R/spec_study.R", "toc.yml"),
     e("toc", c("outputs", "[]"), c("id", "kind", "label", "section", "population", "datasets", "sets", "shell_code", "file", "title"),
@@ -1058,6 +1060,9 @@
         p$text[unk] <- sprintf("is not a key of %s and is not read: what it sets is lost. A memo goes in a `#` comment. %s",
                                en$label, who)
       }
+      # (a param's old key for where its value goes, as .arg_passes_to() says it)
+      p$text[unk & grepl("(^|: )maps_to$", p$key) & "passes_to" %in% keys] <-
+        "is no longer read; write `passes_to:` (the same value)."
       p$text[near] <- paste0(p$text[near], " It is not read as it stands. ", who)
       rows[[length(rows) + 1L]] <- data.frame(
         output_id = output_id, part = "file", item = paste0(basename(file), ": ", p$key), level = en$level,
@@ -1116,12 +1121,9 @@
   for (f in if (dir.exists(am)) list.files(am, "[.]ya?ml$", full.names = TRUE)) {
     rows[[length(rows) + 1L]] <- .closed_maps_rows(rd(f), basename(f), "define_xml")
   }
-  sd <- .study_path("series", dir)
-  for (f in if (dir.exists(sd)) list.files(sd, "[.]ya?ml$", recursive = TRUE, full.names = TRUE)) {
-    if (basename(dirname(f)) == "templates") rows[[length(rows) + 1L]] <- .closed_maps_rows(rd(f), basename(f), "template")
-  }
-  # (a param of a template that nothing uses: a note on the template, R/tpl_names.R, SR1537)
-  rows[[length(rows) + 1L]] <- .check_template_param_rows(dir)
+  # (each copied template on its own, R/check_copied_files.R)
+  tpl <- .copied_template_files(dir)
+  for (f in names(tpl)) rows[[length(rows) + 1L]] <- .check_copied_template_rows(f, tpl[[f]], dir)
   od <- .outputs_dir(dir)
   for (f in if (outputs && dir.exists(od)) list.files(od, "[.]ya?ml$", recursive = TRUE, full.names = TRUE)) {
     rows[[length(rows) + 1L]] <- .closed_maps_rows(rd(f), basename(f), "report",

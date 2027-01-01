@@ -62,6 +62,19 @@ test_that("each entry says a wrong key at its level, with the near key and the k
   expect_identical(r$level, c("warning", "error"))
 })
 
+test_that("a param's old `maps_to:` names `passes_to:`, a column's too (SR1525)", {
+  y <- yaml::yaml.load(paste(c(
+    "params:", "  p: {type: string, maps_to: t.x}",
+    "  q: {type: table, columns: {c: {type: string, maps_to: t.y}}}"), collapse = "\n"))
+  r <- tflspec:::.closed_maps_rows(y, "t.yml", "template")
+  expect_identical(r$level, c("error", "error"))
+  expect_identical(r$message, sprintf("`%s`: is no longer read; write `passes_to:` (the same value).",
+                                      c("params: p: maps_to", "params: q: columns: c: maps_to")))
+  # (another unknown key keeps its own line)
+  r <- tflspec:::.closed_maps_rows(yaml::yaml.load("params: {p: {type: string, zzz: 1}}"), "t.yml", "template")
+  expect_match(r$message, "is not a key of a param and is not read", fixed = TRUE)
+})
+
 test_that("a figure style's old `colors:` stops and names `colours:` (SR0723)", {
   y <- list(figure_style = list(colors = list(list(palette = "p", colour = "red"))))
   for (kind in c("defaults", "template")) {

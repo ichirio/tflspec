@@ -185,6 +185,48 @@ test_that("tfl_ars_ard() needs the siera profile and the data it reads", {
                "ADAE")
 })
 
+test_that("tfl_ars_ard() removes what it wrote and nothing else: a folder with files in it is refused", {
+  skip_if_not_installed("siera", "0.5.6")
+  skip_if_not_installed("cards")
+  skip_if_not_installed("dplyr")
+  local_mocked_bindings(.ars_run_programme = function(path) data.frame(stat = 1))
+  ars <- tfl_ars(siera_spec(), profile = "siera")
+  adsl <- as.data.frame(cards::ADSL)
+  adsl$TRTA <- adsl$TRT01A
+  adam <- list(ADSL = adsl, ADAE = as.data.frame(cards::ADAE))
+  run <- function(dir, ...) suppressMessages(suppressWarnings(tfl_ars_ard(ars, adam, dir = dir, ...)))
+  top <- withr::local_tempdir()
+  mine <- file.path(top, "study", "adam", "ADSL.csv")
+  dir.create(dirname(mine), recursive = TRUE)
+  writeLines("mine", mine)
+  expect_error(run(file.path(top, "study")), "has files in it", fixed = TRUE)
+  expect_identical(readLines(mine), "mine")
+  empty <- file.path(top, "empty")
+  dir.create(empty)
+  run(empty)
+  expect_true(dir.exists(empty))
+  expect_identical(list.files(empty, all.files = TRUE, no.. = TRUE), character())
+  run(file.path(top, "new"))
+  expect_false(dir.exists(file.path(top, "new")))
+  run(file.path(top, "kept"), keep = TRUE)
+  expect_true(file.exists(file.path(top, "kept", "ars.json")))
+  # a file is no folder
+  note <- file.path(top, "notes.txt")
+  writeLines("mine", note)
+  expect_error(run(note), "is a file", fixed = TRUE)
+  expect_identical(readLines(note), "mine")
+  # a name with brackets is that folder's, not a pattern for its neighbour's
+  mine <- file.path(top, "run1", "adam", "ADSL.csv")
+  dir.create(dirname(mine), recursive = TRUE)
+  writeLines("mine", mine)
+  run(file.path(top, "run[1]"))
+  expect_false(dir.exists(file.path(top, "run[1]")))
+  dir.create(file.path(top, "run[1]"))
+  run(file.path(top, "run[1]"))
+  expect_identical(list.files(file.path(top, "run[1]")), character())
+  expect_identical(readLines(mine), "mine")
+})
+
 test_that("the siera profile leaves out what siera cannot run, so the file runs (#239)", {
   sp <- siera_spec()
   dm <- sp$analyses$output_id == "DM"

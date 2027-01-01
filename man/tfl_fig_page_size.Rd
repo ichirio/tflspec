@@ -4,16 +4,19 @@
 \alias{tfl_fig_page_size}
 \title{A figure's size on its report's page}
 \usage{
-tfl_fig_page_size(spec, output_id = NULL, native = c(6.5, 4.5))
+tfl_fig_page_size(spec, output_id = NULL, native = c(6.5, 4.5), study = NULL)
 }
 \arguments{
-\item{spec}{A report definition (\code{\link[=tfl_read_table_spec]{tfl_read_table_spec()}}, \code{\link[=tfl_table_spec]{tfl_table_spec()}}).}
+\item{spec}{A report definition (\code{\link[=tfl_read_table_spec]{tfl_read_table_spec()}}, \code{\link[=tfl_table_spec]{tfl_table_spec()}});
+or a report of the YAML spec (\code{\link[=tfl_output]{tfl_output()}}), as read or resolved.}
 
 \item{output_id}{The report, when \code{spec} defines several.}
 
 \item{native}{The figure's own size in inches, \code{c(width, height)}: what
 a blank gives (a study's figure style says it by the figure's kind;
 rtfreporter draws a plot at 6.5 x 4.5).}
+
+\item{study}{For a YAML report as read: the study (\code{\link[=tfl_read_study_spec]{tfl_read_study_spec()}}).}
 }
 \value{
 A list: \code{width_in}, \code{height_in} (inches, two decimals) and
@@ -30,6 +33,12 @@ title and footnote lines (and a line between each and the figure), at
 the page's font size.  A report program draws the figure at this size
 (its text the size its theme says) and the report places it so; the
 dpi only sets how many pixels it has.
+}
+\details{
+A report of the YAML spec says its size under \verb{page: rtf_figures:}, or on its
+\code{rtfplot} item, and its size is the one its program draws: a figure that
+fills the page leaves room for its header and footer too, and for the long
+titles and footnotes as they wrap.
 }
 \examples{
 sp <- tfl_table_spec(
