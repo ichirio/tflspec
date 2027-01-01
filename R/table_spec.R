@@ -330,6 +330,15 @@
 # (columns a sheet has only when some row has a value: a code list's colours,
 # shapes and line types for figures)
 .ard_spec_optional <- list(codelists = c("colour", "fill", "shape", "linetype"))
+# a cell as it is read: trimmed, a blank one empty (most columns are all empty)
+.ard_spec_trimmed <- function(v) {
+  i <- which(!is.na(v))
+  if (length(i)) {
+    v[i] <- trimws(v[i])
+    v[i][!nzchar(v[i])] <- NA_character_
+  }
+  v
+}
 .ard_spec_sheet_read <- function(d, sheet, allowed) {
   if (is.null(d)) d <- data.frame()
   d <- as.data.frame(d, stringsAsFactors = FALSE, check.names = FALSE)
@@ -362,12 +371,11 @@
   out <- lapply(allowed, function(cn) {
     v <- if (cn %in% names(d)) d[[cn]] else rep(NA, n)
     if (identical(cn, "order")) return(suppressWarnings(as.numeric(v)))
-    v <- trimws(as.character(v))
-    v[!is.na(v) & !nzchar(v)] <- NA_character_
-    v
+    .ard_spec_trimmed(as.character(v))
   })
-  out <- as.data.frame(stats::setNames(out, allowed),
-                       stringsAsFactors = FALSE)
+  # (columns of one length, under names of the schema: as.data.frame() would
+  # look at each again, most of this reader's time)
+  out <- structure(out, names = allowed, row.names = .set_row_names(n), class = "data.frame")
   if ("note" %in% names(d)) out$note <- as.character(d$note)
   body <- setdiff(allowed, "output_id")
   keep <- rowSums(!is.na(out[body])) > 0L

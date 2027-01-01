@@ -508,3 +508,21 @@ test_that("a file hashed for a template's definition and for a run's record: bot
   expect_identical(.fp_file_md5_kept(g), md5(g))
   expect_identical(.file_md5(g), md5(g))
 })
+
+test_that("in a pass the files of a template's folder are looked at once, however often its definition is asked for", {
+  co_skip()
+  d <- co_study(1L)
+  n <- 0L
+  key <- .tpl_def_key
+  local_mocked_bindings(.tpl_def_key = function(...) {
+    n <<- n + 1L
+    key(...)
+  })
+  each <- lapply(1:3, function(i) .tpl_def("tflspec_v1/t_summary", d))
+  expect_identical(n, 3L)
+  .call_once_open()
+  withr::defer(.call_once_close())
+  once <- lapply(1:3, function(i) .tpl_def("tflspec_v1/t_summary", d))
+  expect_identical(n, 4L)
+  expect_identical(once, each)
+})

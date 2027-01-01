@@ -81,7 +81,9 @@
 .tpl_undefined <- function(y) {
   have <- c(names(y$params), names(y$derive))
   # (a card's `when:` has its own line, "not a param of the template")
-  hit <- Filter(function(r) !r$name %in% have && !.tpl_slot_name(r$name), .tpl_refs(y, skip = "when"))
+  # (made from the template alone, asked for each report on it: kept)
+  hit <- .keep_pure("tpl_undefined", y, function()
+    Filter(function(r) !r$name %in% have && !.tpl_slot_name(r$name), .tpl_refs(y, skip = "when")))
   # (a statistic of a cell: the statistics are asked for only here; a study
   # whose series has no such file stops with the file's name)
   if (length(hit)) {
