@@ -1,0 +1,18 @@
+pandoc: 3.8.3
+pkgdown: 2.2.1
+pkgdown_sha: ~
+articles:
+  articles/ard-spec: ard-spec.html
+  articles/ars: ars.html
+  articles/figures: figures.html
+  articles/listings: listings.html
+  articles/reports: reports.html
+  articles/series-authoring: series-authoring.html
+  articles/series-templates: series-templates.html
+  articles/spec-rules: spec-rules.html
+  articles/table-spec: table-spec.html
+  articles/tflspec: tflspec.html
+last_built: 2027-01-01T14:20Z
+urls:
+  reference: https://ichirio.github.io/tflspec/reference
+  article: https://ichirio.github.io/tflspec/articles

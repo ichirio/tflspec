@@ -1,0 +1,735 @@
+# tflspec
+
+[![License: Apache
+2.0](https://img.shields.io/badge/license-Apache_2.0-blue.svg)](https://www.apache.org/licenses/LICENSE-2.0)
+
+Specifications for clinical **tables, listings and figures**, as Excel
+workbooks (and YAML for figures): what is analysed, how it is laid out,
+how the report is dressed. tflspec turns a spec into the object it
+stands for and into the R program that makes it;
+[rtfreporter](https://github.com/ichirio/rtfreporter) renders the RTF,
+and [tflplanner](https://github.com/ichirio/tflplanner) is the GUI on
+top.
+
+    tflplanner   the GUI; installing it installs the other two
+        |
+    tflspec      specs -> objects and code (needs rtfreporter, cards at run time)
+        |
+    rtfreporter  the RTF renderer; usable on its own
+
+Working with an AI assistant? The AI kit (its manual,
+`tflplanner::tflplanner_ai_manual()`, and the `tfl_ai_*()` functions) is
+in the tflplanner package.
+
+The examples use the package’s oncology sample study, XYZ-ONC-01 (Drug X
+vs Control): simulated ADaM datasets `adsl`, `adex`, `adae`, `adlb`,
+`advs`, `adrs`, `adtr` and `adtte`
+([`?adsl`](https://ichirio.github.io/tflspec/reference/adsl.md)), and an
+example study folder that writes and runs its programs,
+`system.file("examples", "onco", package = "tflspec")`.
+
+Status: early development (0.0.x). Discussion and sample code:
+[Discussions](https://github.com/ichirio/tflspec/discussions).
+
+R 4.1 or later; analyses that use cardx (e.g. t-tests, confidence
+intervals) need R 4.2 or later.
+
+## Concept
+
+- **A spec becomes readable code.** The program tflspec writes from a
+  spec is short and plain, close to what a statistical programmer writes
+  by hand and easy to maintain – a program people can read, copy and
+  finish by hand.
+- **The typical cases, kept simple.** The spec’s columns cover the
+  analyses and table layouts most studies use, so that the code written
+  from them stays simple; they do not try to cover every possible
+  design.
+- **R code inside the spec.** What the columns cannot say is written in
+  the spec as R – a condition, a derived column, an argument, a step
+  after the ARD, or a whole program for a report – and the written
+  program places it where it belongs.
+- **Shared setup, per-report values.** What all reports share (header,
+  footer, page style, and study information such as the company name,
+  analysis type and protocol ID) is written once as setup code; each
+  report’s program carries only its own values. The company’s font and
+  size are the `page` sheet’s study row (a blank `output_id`), and a
+  report’s own row wins.
+  [`tfl_report_setup_code()`](https://ichirio.github.io/tflspec/reference/tfl_report_setup_code.md)
+  writes that font, the study’s tokens and the running header and footer
+  once, as a setup script (say `report_setup.R`) that every report
+  program written with `tfl_report_code(setup = TRUE)` sources. Code
+  lists, like analysis data, belong to a report (`output_id` on every
+  `codelists` row), so one report’s factor levels and variable labels
+  never reach another’s.
+- **Spec -\> code, one way.** The spec is the source (written by
+  tflplanner or edited directly) and the program is written from it; the
+  program is not edited in place.
+
+## The one workflow
+
+``` text
+ADaM ──(ARD spec)──> ARD ──(table spec)──> plan ──(report spec)──> RTF
+          tfl_ard_code()      tfl_table_code()       tfl_report_code()
+          tfl_build_ard()     tfl_table_plan()       tfl_report()
+```
+
+Each spec can be **run** or **written out as a program** from the same
+list of steps, so the object and the program cannot disagree. The
+written program is what a study keeps: it needs rtfreporter and cards,
+not tflspec. What a spec makes is checked against the same thing written
+by hand: the ARD value by value, a table’s RTF byte by byte.
+
+## ARD spec
+
+A workbook of four sheets: `study` (the subject key, where the ARD
+goes), `datasets` (the data and its derived columns), `populations` (the
+analysis sets) and `analyses`, one cards / cardx call a row. A
+*population* is what ICH E9 and the CDISC Analysis Results Standard call
+an analysis set:
+[`tfl_ars()`](https://ichirio.github.io/tflspec/reference/tfl_ars.md)
+writes each one as an ARS `AnalysisSet`, and an analysis’s
+`population_id` as its `analysisSetId`.
+
+| output_id | analysis_id | method | dataset | population_id | by | variables | args |
+|----|----|----|----|----|----|----|----|
+| T-14-1-1 | AGE | continuous |  | SAF | TRT01A | AGE |  |
+| T-14-3-1 | TEAE | hierarchical | ADAE | SAF | TRT01A | AEBODSYS \| AEDECOD | over_variables = TRUE |
+| T-14-2-2 | KM | cardx::ard_survival_survfit | ADTTE | ITT |  | TRT01P | y = “survival::Surv(AVAL, 1 - CNSR)”, times = c(6, 12) |
+
+``` r
+
+spec <- tfl_ard_spec(sheets)            # the sheets, a list of data frames
+cat(tfl_ard_code(spec), sep = "\n")     # the cards / cardx program
+ard  <- tfl_build_ard(spec)             # or run it: one study ARD
+```
+
+`method` is a keyword
+([`tfl_ard_methods()`](https://ichirio.github.io/tflspec/reference/tfl_ard_methods.md)),
+any `pkg::function`, or a function of the study’s own (study key
+`source`) – for what cards and cardx have no function for. `strata` and
+`denominator` are columns; anything else goes in `args`, as R.
+
+## Table spec
+
+The table’s roles and the rtfreporter plan verbs, one sheet a grain:
+`tables`, `variables`, `cells`, `layout`, `columns`, `style`,
+`cell_styles`, `col_header`.
+
+``` r
+
+spec <- tfl_table_spec(sheets)          # the table and report sheets
+plan <- tfl_table_plan(normalize_ard(tfl_ard_for(ard, "DM")), spec)
+tfl_table_code(spec)                     # or the program: table_plan() |> plan_*()
+```
+
+## Report spec
+
+The page, the running header and footer, the titles and footnotes, a
+watermark: sheets `report`, `page`, `header`, `footer`, `titles`,
+`footnotes`.
+
+``` r
+
+doc <- tfl_report(spec, content = plan)
+generate_rtfreport(doc, tfl_report_path(spec), overwrite = TRUE)
+tfl_report_code(spec, content = "plan")  # or the program
+```
+
+## Listing spec
+
+Two sheets keyed by `output_id`: `listings` (the dataset, `where`,
+`sort`, rows a page) and `listing_cols` (one row a printed column).
+
+``` r
+
+spec  <- tfl_listing_spec(listings, listing_cols)
+tfl_listing_code(spec, "L-16-2-7", datasets = catalog)   # the program
+```
+
+## Figures
+
+A figure is a report on one of the series’ figure templates, with its
+arguments; its content is function calls (`content:`), and its program
+draws it with ggplot2 (+ ggsurvfit / patchwork). A ggplot2 script
+becomes a figure’s content with
+[`tfl_fig_content_from_r()`](https://ichirio.github.io/tflspec/reference/tfl_fig_content_from_r.md).
+
+| KM with the number at risk | forest plot | mean by visit |
+|----|----|----|
+| ![A Kaplan-Meier plot by arm with the number at risk under the x axis](reference/figures/quick_km_risk.png) | ![A forest plot of hazard ratios by subgroup with their intervals](reference/figures/type_forest_hr.png) | ![Mean and standard error by visit, one line per arm, with n under the axis](reference/figures/type_mean_se_n.png) |
+
+[`tfl_fig_style()`](https://ichirio.github.io/tflspec/reference/tfl_fig_style.md)
+holds every look-and-feel value of a study’s figures.
+
+## CDISC ARS
+
+The ARD spec as CDISC’s Analysis Results Standard, and back:
+
+``` r
+
+ars <- tfl_ars(ard_spec, table_spec, report_spec)
+tfl_write_ars_json(ars, "ars.json"); tfl_check_ars(ars)
+tfl_ars_to_specs(tfl_read_ars_json("theirs.json"))   # anyone's ARS as specs
+```
+
+## Column names
+
+Table, listing and report columns are rtfreporter’s argument names (a
+`layout` column is the verb’s prefix and its argument: `pages_max_rows`
+is `plan_paginate_rows(max_rows = )`); ARD columns are cards’ (`by`,
+`variables`, `strata`, `denominator`), with two exceptions: `statistics`
+(cards’ `statistic`) and `formats` (tflspec’s own). A column whose value
+has a unit says it (`_twips`, `_in`, `_half_points`; `rel_width` is a
+relative width). One argument is written in one place: a column, or
+`args`, never both. Every column is described on its header cell’s
+comment and by
+[`tfl_spec_columns()`](https://ichirio.github.io/tflspec/reference/tfl_spec_columns.md).
+
+## Citation
+
+If tflspec helps your work, please cite it with `citation("tflspec")`.
+The statistics of the tables come from
+[cards](https://pharmaverse.github.io/cards/) and
+[cardx](https://insightsengineering.github.io/cardx/); please cite those
+too (`citation("cards")`, `citation("cardx")`).
+
+## Acknowledgements
+
+tflspec stands on the work of many others, and we are grateful to their
+authors.
+
+- **[cards](https://pharmaverse.github.io/cards/) and
+  [cardx](https://insightsengineering.github.io/cardx/)**: the analysis
+  results data (ARD) that every ARD spec is written for, an outcome of
+  the [pharmaverse](https://pharmaverse.org/) community’s work on
+  analysis results data.
+- **[ggplot2](https://ggplot2.tidyverse.org/)** and its extensions
+  ([ggsurvfit](https://www.danieldsjoberg.com/ggsurvfit/),
+  [patchwork](https://patchwork.data-imaginist.com) and others): the
+  figure code tflspec writes is their code.
+- **[CDISC](https://www.cdisc.org/)**: the Analysis Results Standard,
+  whose JSON Schema is included unchanged (`inst/ars/`, MIT; see
+  `inst/COPYRIGHTS`), and
+  **[siera](https://clymbclinical.github.io/siera/)**, which reads ARS.
+
+tflspec is an independent project and is not affiliated with, or
+endorsed by, the authors of these packages or CDISC.
+
+## License
+
+Apache License 2.0 © 2026 Yoichi Masui. See
+[LICENSE.md](https://ichirio.github.io/tflspec/LICENSE.md). The CDISC
+ARS JSON Schema in `inst/ars/` keeps its own MIT licence (see
+`inst/COPYRIGHTS`).
+
+# Package index
+
+## ARD spec and ARD code
+
+The analyses of a study as a workbook – its datasets, analysis sets,
+analysis data and one cards / cardx call per `analyses` row – and the
+short R program it stands for
+([`tfl_ard_code()`](https://ichirio.github.io/tflspec/reference/tfl_ard_code.md)),
+or that program run
+([`tfl_build_ard()`](https://ichirio.github.io/tflspec/reference/tfl_build_ard.md)):
+one study ARD.
+
+- [`tfl_ard_spec()`](https://ichirio.github.io/tflspec/reference/tfl_ard_spec.md)
+  : Make and check an ARD definition
+- [`tfl_ard_spec_template()`](https://ichirio.github.io/tflspec/reference/tfl_ard_spec_template.md)
+  : An empty ARD spec
+- [`tfl_ard_code()`](https://ichirio.github.io/tflspec/reference/tfl_ard_code.md)
+  : The R code that makes the study's ARD
+- [`tfl_ard_data_names()`](https://ichirio.github.io/tflspec/reference/tfl_ard_data_names.md)
+  : The data each analysis reads, by its name in the ARD program
+- [`tfl_build_ard()`](https://ichirio.github.io/tflspec/reference/tfl_build_ard.md)
+  : Make the study's ARD from its definition
+- [`tfl_ard_for()`](https://ichirio.github.io/tflspec/reference/tfl_ard_for.md)
+  : One output's part of the study ARD
+- [`tfl_ard_spec_hash()`](https://ichirio.github.io/tflspec/reference/tfl_ard_spec_hash.md)
+  : A fingerprint of one output's ARD definition
+
+### Methods, statistics and functions of one’s own
+
+What a `method` may name: the keywords, any cards / cardx function and
+its arguments, an analysis written as R (`custom`), a function of the
+study’s own.
+
+- [`tfl_ard_methods()`](https://ichirio.github.io/tflspec/reference/tfl_ard_methods.md)
+  : The methods an analysis row may name
+
+- [`tfl_ard_statistics()`](https://ichirio.github.io/tflspec/reference/tfl_ard_statistics.md)
+  : The statistics an ARD analysis may ask for
+
+- [`tfl_read_ard_methods()`](https://ichirio.github.io/tflspec/reference/tfl_read_ard_methods.md)
+  [`tfl_read_ard_statistics()`](https://ichirio.github.io/tflspec/reference/tfl_read_ard_methods.md)
+  [`tfl_write_ard_methods()`](https://ichirio.github.io/tflspec/reference/tfl_read_ard_methods.md)
+  [`tfl_write_ard_statistics()`](https://ichirio.github.io/tflspec/reference/tfl_read_ard_methods.md)
+  : Read and write the ARD methods and statistics part files
+
+- [`tfl_read_code_templates()`](https://ichirio.github.io/tflspec/reference/tfl_read_code_templates.md)
+  [`tfl_write_code_templates()`](https://ichirio.github.io/tflspec/reference/tfl_read_code_templates.md)
+  [`tfl_read_setup_code()`](https://ichirio.github.io/tflspec/reference/tfl_read_code_templates.md)
+  [`tfl_write_setup_code()`](https://ichirio.github.io/tflspec/reference/tfl_read_code_templates.md)
+  : Read and write the code templates and the setup code part files
+
+- [`tfl_formats()`](https://ichirio.github.io/tflspec/reference/tfl_formats.md)
+  : A SPEC's formats, checked once, as the ARD or plan_digits() writes
+  them
+
+- [`tfl_ard_functions()`](https://ichirio.github.io/tflspec/reference/tfl_ard_functions.md)
+  : The ARD functions an analysis may call
+
+- [`tfl_ard_args()`](https://ichirio.github.io/tflspec/reference/tfl_ard_args.md)
+  : The arguments of one ARD function, and how each is filled in
+
+- [`tfl_ard_model_args()`](https://ichirio.github.io/tflspec/reference/tfl_ard_model_args.md)
+  :
+
+  The arguments of a model cardx fits: `method.args`
+
+- [`tfl_ard_as_custom()`](https://ichirio.github.io/tflspec/reference/tfl_ard_as_custom.md)
+  : An analysis as R: the code of a custom analysis
+
+- [`tfl_ard_function_template()`](https://ichirio.github.io/tflspec/reference/tfl_ard_function_template.md)
+  : Start an ARD function of one's own from a template
+
+## The functions the programs call
+
+The code of the functions the generated programs call as they run (the
+code lists on a data, the ids in front, the formats, the study ARD),
+which a study keeps in a file of its own: its programs run without
+tflspec.
+
+- [`tfl_helpers_code()`](https://ichirio.github.io/tflspec/reference/tfl_helpers_code.md)
+  : The functions a study's generated programs call
+- [`tfl_study_layout()`](https://ichirio.github.io/tflspec/reference/tfl_study_layout.md)
+  : The folder layout of a study
+
+## Data, analysis data and populations
+
+The `datasets`, `populations` and `analysis_data` sheets of the ARD spec
+say what is read and how the analysis data are made (see
+[`tfl_ard_spec()`](https://ichirio.github.io/tflspec/reference/tfl_ard_spec.md));
+these write the line that reads a dataset and give data to try things
+on.
+
+- [`tfl_read_data_code()`](https://ichirio.github.io/tflspec/reference/tfl_read_data_code.md)
+  : The code that reads one dataset of a data catalog
+- [`tfl_read_adam()`](https://ichirio.github.io/tflspec/reference/tfl_read_adam.md)
+  : Read ADaM datasets
+- [`tfl_example_adam()`](https://ichirio.github.io/tflspec/reference/tfl_example_adam.md)
+  : Example ADaM-like data for trying tflspec
+
+### An oncology sample study
+
+Simulated ADaM datasets of one oncology study, XYZ-ONC-01 (Drug X vs
+Control), that agree with one another; its SAP and CRF outline are in
+`system.file("sample", "onco", package = "tflspec")`.
+
+- [`adsl`](https://ichirio.github.io/tflspec/reference/adsl.md) :
+  Oncology sample study XYZ-ONC-01: subject level (ADSL)
+- [`adex`](https://ichirio.github.io/tflspec/reference/adex.md) :
+  Oncology sample study XYZ-ONC-01: exposure (ADEX)
+- [`adae`](https://ichirio.github.io/tflspec/reference/adae.md) :
+  Oncology sample study XYZ-ONC-01: adverse events (ADAE)
+- [`adlb`](https://ichirio.github.io/tflspec/reference/adlb.md) :
+  Oncology sample study XYZ-ONC-01: laboratory (ADLB)
+- [`advs`](https://ichirio.github.io/tflspec/reference/advs.md) :
+  Oncology sample study XYZ-ONC-01: vital signs (ADVS)
+- [`adrs`](https://ichirio.github.io/tflspec/reference/adrs.md) :
+  Oncology sample study XYZ-ONC-01: tumour response (ADRS)
+- [`adtr`](https://ichirio.github.io/tflspec/reference/adtr.md) :
+  Oncology sample study XYZ-ONC-01: tumour sizes (ADTR)
+- [`adtte`](https://ichirio.github.io/tflspec/reference/adtte.md) :
+  Oncology sample study XYZ-ONC-01: time to event (ADTTE)
+
+## Document import
+
+A study’s define (Define-XML 2.0 / 2.1, or the workbook it is made from)
+read by rule: its datasets, variables and code lists, and a report’s
+code lists and labels as `codelists` rows.
+
+- [`tfl_read_define()`](https://ichirio.github.io/tflspec/reference/tfl_read_define.md)
+  : Read a Define-XML (2.0 or 2.1; a 1.0 for its datasets, variables and
+  code lists)
+
+- [`tfl_read_define_spec()`](https://ichirio.github.io/tflspec/reference/tfl_read_define_spec.md)
+  : Read a define spec workbook (an import profile)
+
+- [`tfl_define_profile()`](https://ichirio.github.io/tflspec/reference/tfl_define_profile.md)
+  : An import profile for a define spec workbook
+
+- [`tfl_define_codelists()`](https://ichirio.github.io/tflspec/reference/tfl_define_codelists.md)
+  :
+
+  A define's code lists as a report's `codelists` rows
+
+## Spec files (YAML)
+
+A study’s spec as files: one report a file, its `content:` a list of
+items, one function call each; read, layered over the study’s defaults,
+checked against the schema, written as code, and converted from the
+workbooks.
+
+- [`tfl_read_study_spec()`](https://ichirio.github.io/tflspec/reference/tfl_read_study_spec.md)
+  [`tfl_read_outputs()`](https://ichirio.github.io/tflspec/reference/tfl_read_study_spec.md)
+  : Read a study's YAML spec
+- [`tfl_read_output()`](https://ichirio.github.io/tflspec/reference/tfl_read_output.md)
+  [`tfl_write_output()`](https://ichirio.github.io/tflspec/reference/tfl_read_output.md)
+  : Read and write a report's YAML file
+- [`tfl_resolve_output()`](https://ichirio.github.io/tflspec/reference/tfl_resolve_output.md)
+  : A report folded on its template's chain
+- [`tfl_page_origins()`](https://ichirio.github.io/tflspec/reference/tfl_page_origins.md)
+  : Where each field of a report's page comes from
+- [`tfl_set_report_set()`](https://ichirio.github.io/tflspec/reference/tfl_set_report_set.md)
+  : Write a report's analysis set
+- [`tfl_styles()`](https://ichirio.github.io/tflspec/reference/tfl_styles.md)
+  : The style definitions of a study's series
+- [`tfl_run_output()`](https://ichirio.github.io/tflspec/reference/tfl_run_output.md)
+  : Build a report's RTF from its YAML file
+- [`tfl_output_objects()`](https://ichirio.github.io/tflspec/reference/tfl_output_objects.md)
+  : A report's named objects, and where each is used
+- [`tfl_default_name()`](https://ichirio.github.io/tflspec/reference/tfl_default_name.md)
+  : The default name of a new object of a report
+- [`tfl_write_study_part()`](https://ichirio.github.io/tflspec/reference/tfl_write_study_part.md)
+  : Write one part of a study's YAML spec
+- [`tfl_study_rounding()`](https://ichirio.github.io/tflspec/reference/tfl_study_rounding.md)
+  : The study's rounding, on every report
+- [`tfl_study_fields()`](https://ichirio.github.io/tflspec/reference/tfl_study_fields.md)
+  : The fields of study.yml
+- [`tfl_schema()`](https://ichirio.github.io/tflspec/reference/tfl_schema.md)
+  : The spec schema: the arguments a spec item may give, and their types
+- [`tfl_arg_defs()`](https://ichirio.github.io/tflspec/reference/tfl_arg_defs.md)
+  : The definitions of the arguments a card takes
+- [`tfl_choice_sources()`](https://ichirio.github.io/tflspec/reference/tfl_choice_sources.md)
+  : The closed list of choice sources
+- [`tfl_args_to_r()`](https://ichirio.github.io/tflspec/reference/tfl_args_to_r.md)
+  [`tfl_args_from_r()`](https://ichirio.github.io/tflspec/reference/tfl_args_to_r.md)
+  : An item's arguments as R, and R as an item's arguments
+- [`tfl_schema_check()`](https://ichirio.github.io/tflspec/reference/tfl_schema_check.md)
+  : Check one spec item against the schema
+- [`tfl_check_spec()`](https://ichirio.github.io/tflspec/reference/tfl_check_spec.md)
+  : Check a study's SPEC against the packages installed: one call
+- [`tfl_check_findings()`](https://ichirio.github.io/tflspec/reference/tfl_check_findings.md)
+  [`tfl_check_key()`](https://ichirio.github.io/tflspec/reference/tfl_check_findings.md)
+  : A report's problems as the review's table, and the key of its result
+- [`tfl_spec_r_exprs()`](https://ichirio.github.io/tflspec/reference/tfl_spec_r_exprs.md)
+  : The R expressions of a SPEC
+- [`tfl_study_refs()`](https://ichirio.github.io/tflspec/reference/tfl_study_refs.md)
+  : The study's code lists a report refers to
+- [`tfl_check_study_refs()`](https://ichirio.github.io/tflspec/reference/tfl_check_study_refs.md)
+  : Check the references to the study's code lists, in memory
+- [`tfl_data_code()`](https://ichirio.github.io/tflspec/reference/tfl_data_code.md)
+  : The code that makes the objects a report's content reads
+- [`tfl_schema_help()`](https://ichirio.github.io/tflspec/reference/tfl_schema_help.md)
+  : The help of a spec item's argument
+- [`tfl_content_code()`](https://ichirio.github.io/tflspec/reference/tfl_content_code.md)
+  : The code of a report's content, from its spec file
+- [`tfl_content_run()`](https://ichirio.github.io/tflspec/reference/tfl_content_run.md)
+  : Make a report's content, from its spec file, without its code
+- [`tfl_content_source()`](https://ichirio.github.io/tflspec/reference/tfl_content_source.md)
+  : What a report's content reads
+- [`tfl_bign_values()`](https://ichirio.github.io/tflspec/reference/tfl_bign_values.md)
+  [`tfl_bign_drop()`](https://ichirio.github.io/tflspec/reference/tfl_bign_values.md)
+  : BIGN: the column headings' N, apart from the table's rows
+- [`tfl_convert_sheets_to_yaml()`](https://ichirio.github.io/tflspec/reference/tfl_convert_sheets_to_yaml.md)
+  [`tfl_yaml_from_sheets()`](https://ichirio.github.io/tflspec/reference/tfl_convert_sheets_to_yaml.md)
+  : Convert a study's definition sheets to the YAML spec
+- [`tfl_write_spec_xlsx()`](https://ichirio.github.io/tflspec/reference/tfl_write_spec_xlsx.md)
+  : Write the flat view of a study's YAML spec as a workbook
+- [`tfl_sheets_from_yaml()`](https://ichirio.github.io/tflspec/reference/tfl_sheets_from_yaml.md)
+  [`tfl_sheets_from_spec()`](https://ichirio.github.io/tflspec/reference/tfl_sheets_from_yaml.md)
+  : The YAML spec as sheets
+
+## Table spec and table plan
+
+A table as a workbook: its roles and the rtfreporter plan verbs it
+stands for, as a plan
+([`tfl_table_plan()`](https://ichirio.github.io/tflspec/reference/tfl_table_plan.md))
+or as code
+([`tfl_table_code()`](https://ichirio.github.io/tflspec/reference/tfl_table_code.md));
+a plan written in code back to a workbook.
+
+- [`tfl_table_spec()`](https://ichirio.github.io/tflspec/reference/tfl_table_spec.md)
+  : A workbook-shaped definition of how an ARD becomes a table
+- [`tfl_table_plan()`](https://ichirio.github.io/tflspec/reference/tfl_table_plan.md)
+  : A table's plan from its definition
+- [`tfl_normalize_code()`](https://ichirio.github.io/tflspec/reference/tfl_normalize_code.md)
+  : The line that normalizes a table's ARD
+- [`tfl_table_code()`](https://ichirio.github.io/tflspec/reference/tfl_table_code.md)
+  : The code of a table's plan, from its definition
+- [`tfl_fill_widths()`](https://ichirio.github.io/tflspec/reference/tfl_fill_widths.md)
+  : Write the default column widths into the reports that have none
+- [`tfl_col_header_auto()`](https://ichirio.github.io/tflspec/reference/tfl_col_header_auto.md)
+  : The automatic column header of a table report
+- [`tfl_col_header_fit()`](https://ichirio.github.io/tflspec/reference/tfl_col_header_fit.md)
+  : Fit an edited column header to a report's arguments
+- [`tfl_col_header_unedited()`](https://ichirio.github.io/tflspec/reference/tfl_col_header_unedited.md)
+  : Is a report's column header the automatic one?
+
+## Template SPEC
+
+A report’s YAML file may be a template SPEC, `template: {name, args}`,
+naming a template of a series:
+[`tfl_resolve_output()`](https://ichirio.github.io/tflspec/reference/tfl_resolve_output.md)
+resolves it and
+[`tfl_template_to_spec()`](https://ichirio.github.io/tflspec/reference/tfl_template_to_spec.md)
+writes it out as its items.
+
+- [`tfl_template_to_spec()`](https://ichirio.github.io/tflspec/reference/tfl_template_to_spec.md)
+  : A template report written out as its items
+- [`tfl_template_resolve()`](https://ichirio.github.io/tflspec/reference/tfl_template_resolve.md)
+  : A report's template with its values filled in
+
+## Template SPEC, series
+
+A series is a versioned folder of template SPECs (`tflspec_v1`, …) with
+its common values in `series.yml`. A study copies the series and the
+templates its reports use into `spec/series/<series>/` (tflplanner’s
+`tfl_copy_templates()`), reads only its copy and changes it there.
+
+- [`tfl_series_dir()`](https://ichirio.github.io/tflspec/reference/tfl_series_dir.md)
+  [`tfl_series_read()`](https://ichirio.github.io/tflspec/reference/tfl_series_dir.md)
+  : Series of templates
+- [`tfl_series_look_from_sheets()`](https://ichirio.github.io/tflspec/reference/tfl_series_look_from_sheets.md)
+  : Write a workbook's study-wide look into a series
+
+## Report spec, titles, footnotes, headers and tokens
+
+The page, the running header and footer, the titles and footnotes, the
+tokens: the document around a table, a listing or a figure.
+
+- [`tfl_report()`](https://ichirio.github.io/tflspec/reference/tfl_report.md)
+  : Build a report's RTF document from its definition
+- [`tfl_report_code()`](https://ichirio.github.io/tflspec/reference/tfl_report_code.md)
+  : The code of a report's document, from its definition
+- [`tfl_report_setup_code()`](https://ichirio.github.io/tflspec/reference/tfl_report_setup_code.md)
+  : The study's setup code for its report programs
+- [`tfl_study_setup_code()`](https://ichirio.github.io/tflspec/reference/tfl_study_setup_code.md)
+  : The lines of the study's setup file that tflspec owns
+- [`tfl_report_tokens()`](https://ichirio.github.io/tflspec/reference/tfl_report_tokens.md)
+  : A report's tokens
+- [`tfl_report_path()`](https://ichirio.github.io/tflspec/reference/tfl_report_path.md)
+  : Where a report's RTF file goes
+- [`tfl_combine_rtf()`](https://ichirio.github.io/tflspec/reference/tfl_combine_rtf.md)
+  : Combine a study's report RTFs into one RTF with a table of contents
+
+## Listings
+
+Two sheets keyed by `output_id`, the pages and the program.
+
+- [`tfl_listing_spec()`](https://ichirio.github.io/tflspec/reference/tfl_listing_spec.md)
+  : A listing definition: read, write and check it
+- [`tfl_listing_code()`](https://ichirio.github.io/tflspec/reference/tfl_listing_code.md)
+  : The code that makes a listing from its definition
+
+## Figures
+
+A figure report’s content: function calls, and the ggplot2 script it
+stands for.
+
+- [`tfl_fig_content_from_r()`](https://ichirio.github.io/tflspec/reference/tfl_fig_content_from_r.md)
+  : A ggplot2 program as a figure's content
+- [`tfl_fig_page_size()`](https://ichirio.github.io/tflspec/reference/tfl_fig_page_size.md)
+  : A figure's size on its report's page
+- [`tfl_r()`](https://ichirio.github.io/tflspec/reference/tfl_r.md)
+  [`tfl_unset()`](https://ichirio.github.io/tflspec/reference/tfl_r.md)
+  [`tfl_call()`](https://ichirio.github.io/tflspec/reference/tfl_r.md)
+  [`tfl_item()`](https://ichirio.github.io/tflspec/reference/tfl_r.md)
+  [`tfl_output()`](https://ichirio.github.io/tflspec/reference/tfl_r.md)
+  : R objects of the YAML spec
+
+### Figure content functions
+
+The ggplot a figure template names in its `figure:` key, drawn from what
+the template’s analysis makes (a model, the ARD).
+
+- [`km_curves()`](https://ichirio.github.io/tflspec/reference/km_curves.md)
+  : Kaplan-Meier curves: the figure content of f_km_fn
+
+- [`forest_hr()`](https://ichirio.github.io/tflspec/reference/forest_hr.md)
+  : Hazard ratio by subgroup: the figure content of f_forest_hr
+
+- [`rate_plot()`](https://ichirio.github.io/tflspec/reference/rate_plot.md)
+  : Rates by group beside the risk difference: the figure content of
+  f_rate_plot
+
+- [`tfl_km_summary()`](https://ichirio.github.io/tflspec/reference/tfl_km_summary.md)
+  : The summary table of a KM figure, from the ARD
+
+- [`tfl_legend_n()`](https://ichirio.github.io/tflspec/reference/tfl_legend_n.md)
+  : Each group's name with its N, for a figure's legend
+
+- [`tfl_code_labels()`](https://ichirio.github.io/tflspec/reference/tfl_code_labels.md)
+  : A variable's labels in the report's code list, for a figure
+
+- [`tfl_group_keys()`](https://ichirio.github.io/tflspec/reference/tfl_group_keys.md)
+  :
+
+  The groups a figure's `colours`, `shapes` or `linetypes` name, by
+  their values
+
+- [`tfl_scatter_points()`](https://ichirio.github.io/tflspec/reference/tfl_scatter_points.md)
+  : The points of a scatter plot, a subject each
+
+- [`tfl_check_groups()`](https://ichirio.github.io/tflspec/reference/tfl_check_groups.md)
+  : Stop when the data have fewer groups than an analysis needs
+
+- [`tfl_check_ref()`](https://ichirio.github.io/tflspec/reference/tfl_check_ref.md)
+  : Stop when a reference group is not one of the data's groups
+
+### Figure style
+
+Every look-and-feel value of a study’s figures, in one place.
+
+- [`tfl_fig_style()`](https://ichirio.github.io/tflspec/reference/tfl_fig_style.md)
+  [`tfl_fig_style_template()`](https://ichirio.github.io/tflspec/reference/tfl_fig_style.md)
+  [`tfl_read_fig_style()`](https://ichirio.github.io/tflspec/reference/tfl_fig_style.md)
+  : The figure style standard
+- [`tfl_fig_setup_code()`](https://ichirio.github.io/tflspec/reference/tfl_fig_setup_code.md)
+  [`tfl_check_fig()`](https://ichirio.github.io/tflspec/reference/tfl_fig_setup_code.md)
+  : The helper script of a study's figure programs
+- [`tfl_time_unit_days()`](https://ichirio.github.io/tflspec/reference/tfl_time_unit_days.md)
+  : The days in a week, a month and a year
+- [`tfl_fig_palettes()`](https://ichirio.github.io/tflspec/reference/tfl_fig_palettes.md)
+  : Colour palette presets
+
+### Figure types
+
+The catalogue of figure types.
+
+- [`tfl_fig_types()`](https://ichirio.github.io/tflspec/reference/tfl_fig_types.md)
+  : Figure types and styles
+- [`tfl_fig_catalog()`](https://ichirio.github.io/tflspec/reference/tfl_fig_catalog.md)
+  : Catalogue of clinical figure types
+
+## CDISC ARS export and import
+
+The specs as CDISC’s Analysis Results Standard (JSON, and CDISC’s Excel
+template to read), run by siera; anyone’s ARS back as specs.
+
+- [`tfl_ars()`](https://ichirio.github.io/tflspec/reference/tfl_ars.md)
+  : The specs as a CDISC ARS reporting event
+- [`tfl_write_ars_json()`](https://ichirio.github.io/tflspec/reference/tfl_write_ars_json.md)
+  : Write a CDISC ARS reporting event as JSON
+- [`tfl_write_ars_xlsx()`](https://ichirio.github.io/tflspec/reference/tfl_write_ars_xlsx.md)
+  : Write a CDISC ARS reporting event as CDISC's Excel template
+- [`tfl_ars_unmapped()`](https://ichirio.github.io/tflspec/reference/tfl_ars_unmapped.md)
+  : What the ARS does not say
+- [`tfl_ars_ard()`](https://ichirio.github.io/tflspec/reference/tfl_ars_ard.md)
+  : Make the ARD of a CDISC ARS reporting event with siera
+- [`tfl_read_ars_json()`](https://ichirio.github.io/tflspec/reference/tfl_read_ars_json.md)
+  : Read a CDISC ARS reporting event from JSON
+- [`tfl_ars_to_specs()`](https://ichirio.github.io/tflspec/reference/tfl_ars_to_specs.md)
+  : A CDISC ARS reporting event as tflspec specs
+
+## The YAML spec (one file a report)
+
+The study’s definition as YAML – `study.yml`, `spec/data.yml`,
+`spec/defaults.yml`, `spec/patterns/`, `spec/toc.yml`, one
+`spec/outputs/<id>.yml` a report – its objects, the layering of a report
+over its defaults, the one-time conversion of the sheets, and the flat
+view as a workbook.
+
+- [`tfl_r()`](https://ichirio.github.io/tflspec/reference/tfl_r.md)
+  [`tfl_unset()`](https://ichirio.github.io/tflspec/reference/tfl_r.md)
+  [`tfl_call()`](https://ichirio.github.io/tflspec/reference/tfl_r.md)
+  [`tfl_item()`](https://ichirio.github.io/tflspec/reference/tfl_r.md)
+  [`tfl_output()`](https://ichirio.github.io/tflspec/reference/tfl_r.md)
+  : R objects of the YAML spec
+- [`tfl_report_params()`](https://ichirio.github.io/tflspec/reference/tfl_report_params.md)
+  : Write all of a template's arguments in a report SPEC, or only those
+  it sets
+- [`tfl_plot()`](https://ichirio.github.io/tflspec/reference/tfl_plot.md)
+  : A plot of a figure's content: its name and its items
+- [`tfl_read_output()`](https://ichirio.github.io/tflspec/reference/tfl_read_output.md)
+  [`tfl_write_output()`](https://ichirio.github.io/tflspec/reference/tfl_read_output.md)
+  : Read and write a report's YAML file
+- [`tfl_read_study_spec()`](https://ichirio.github.io/tflspec/reference/tfl_read_study_spec.md)
+  [`tfl_read_outputs()`](https://ichirio.github.io/tflspec/reference/tfl_read_study_spec.md)
+  : Read a study's YAML spec
+- [`tfl_resolve_output()`](https://ichirio.github.io/tflspec/reference/tfl_resolve_output.md)
+  : A report folded on its template's chain
+- [`tfl_convert_sheets_to_yaml()`](https://ichirio.github.io/tflspec/reference/tfl_convert_sheets_to_yaml.md)
+  [`tfl_yaml_from_sheets()`](https://ichirio.github.io/tflspec/reference/tfl_convert_sheets_to_yaml.md)
+  : Convert a study's definition sheets to the YAML spec
+- [`tfl_write_spec_xlsx()`](https://ichirio.github.io/tflspec/reference/tfl_write_spec_xlsx.md)
+  : Write the flat view of a study's YAML spec as a workbook
+
+## Reading and writing workbooks, the TOC
+
+An old table definition workbook is read; a company’s table of contents
+becomes report specs, and an ARD a JSON / YAML / XPT copy.
+
+- [`tfl_read_table_spec()`](https://ichirio.github.io/tflspec/reference/tfl_read_table_spec.md)
+  : Read an ARD table definition from a workbook
+- [`tfl_spec_columns()`](https://ichirio.github.io/tflspec/reference/tfl_spec_columns.md)
+  : What each column of a spec workbook means
+- [`tfl_read_toc()`](https://ichirio.github.io/tflspec/reference/tfl_read_toc.md)
+  : Read a table of contents (TOC) as report specs
+- [`tfl_write_ard()`](https://ichirio.github.io/tflspec/reference/tfl_write_ard.md)
+  : Write the study ARD as JSON, YAML or XPT
+- [`tfl_read_ard()`](https://ichirio.github.io/tflspec/reference/tfl_read_ard.md)
+  : Read an ARD written by tfl_write_ard()
+
+## Checks
+
+What went wrong, said before a report is made: an ARD and what a table
+reads from it, a function of one’s own, the ARS, a figure, a report’s
+own code.
+
+- [`tfl_check_ard()`](https://ichirio.github.io/tflspec/reference/tfl_check_ard.md)
+  : Check an ARD before a report uses it
+- [`tfl_check_code()`](https://ichirio.github.io/tflspec/reference/tfl_check_code.md)
+  : Check a report's own code against the rules
+- [`tfl_check_ard_function()`](https://ichirio.github.io/tflspec/reference/tfl_check_ard_function.md)
+  : Try an ARD function of one's own
+- [`tfl_ard_conditions()`](https://ichirio.github.io/tflspec/reference/tfl_ard_conditions.md)
+  : What went wrong while an ARD was made
+- [`tfl_check_ars()`](https://ichirio.github.io/tflspec/reference/tfl_check_ars.md)
+  : Check a CDISC ARS reporting event
+
+## Review of the whole definition
+
+Every report’s problems at once, one row each: what cannot be used, what
+is probably wrong and what to set by hand; with the facts of the data
+and of each report’s ARD.
+
+- [`tfl_review_spec()`](https://ichirio.github.io/tflspec/reference/tfl_review_spec.md)
+  : Review a study's definition
+- [`tfl_review_rules()`](https://ichirio.github.io/tflspec/reference/tfl_review_rules.md)
+  : The rules of the review
+- [`tfl_review_templates()`](https://ichirio.github.io/tflspec/reference/tfl_review_templates.md)
+  : The sentences of the review beyond its rules
+
+## Helpers
+
+- [`tflspec_code_options`](https://ichirio.github.io/tflspec/reference/tflspec_code_options.md)
+  : How the generated programs name folders and packages
+- [`print(`*`<tfl_code>`*`)`](https://ichirio.github.io/tflspec/reference/print.tfl_code.md)
+  : Code object of a figure script
+
+# Articles
+
+### The workflow
+
+- [The ARD
+  spec](https://ichirio.github.io/tflspec/articles/ard-spec.md):
+- [The table
+  spec](https://ichirio.github.io/tflspec/articles/table-spec.md):
+- [Reports: headers, footers, titles, footnotes and
+  tokens](https://ichirio.github.io/tflspec/articles/reports.md):
+- [Writing a SPEC: data lines, analyses, study data and
+  figures](https://ichirio.github.io/tflspec/articles/spec-rules.md):
+- [Series base templates: t_summary and
+  t_hierarchy](https://ichirio.github.io/tflspec/articles/series-templates.md):
+- [Writing a
+  series](https://ichirio.github.io/tflspec/articles/series-authoring.md):
+
+### Listings, figures and ARS
+
+- [Listings](https://ichirio.github.io/tflspec/articles/listings.md):
+- [Figures](https://ichirio.github.io/tflspec/articles/figures.md):
+- [CDISC ARS export and
+  import](https://ichirio.github.io/tflspec/articles/ars.md):
