@@ -18,6 +18,7 @@
 "R/check_spec.R",".check_rel_path"
 "R/check_spec.R","tfl_check_fix_text"
 "R/check_spec.R","tfl_check_reports"
+"R/codelist_ref.R",".cl_ref_from_cell"
 "R/convert.R",".conv_is_tpl_spec"
 "R/convert.R",".data_items"
 "R/convert.R",".analysis_items"

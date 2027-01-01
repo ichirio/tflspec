@@ -1,8 +1,9 @@
-# The fields of a report's data and analysis rows that name columns, data
-# sets or analysis sets, as rows of tfl_spec_r_exprs() (kind `column`): the
-# text of each name, with its parse as names -- or, when the text is no
-# plain name (a call, a function written in place), `expr` NULL and an
-# `error` that says what may stand there, so that a caller fails closed.
+# The fields of the data and analysis rows that name columns, data sets,
+# analysis sets or a row (and of data.yml's rows), as rows of
+# tfl_spec_r_exprs() (kind `column`): the text of each name, with its parse
+# as names (an id: as a text) -- or, when the text is no plain name (a call,
+# a function written in place), `expr` NULL and an `error` that says what
+# may stand there, so that a caller fails closed.
 # Knowledge, not a judgment: a person's own SPEC may keep a column selection
 # there; a check of an AI's draft refuses (R/field_text.R has the kinds).
 
@@ -13,30 +14,73 @@
   .r_exprs_texts(v)
 }
 
+# The keys a file writes for a column of the grammar (.ard_row_kinds())
+# under another name
+.r_exprs_keys <- list(analyses = c(id = "analysis_id", population = "population_id",
+                                   analysis_ids = "analysis_id"),
+                      analysis_data = c(population = "population_id"),
+                      populations = c(id = "population_id"), records = c(id = "record_id"))
+
+# The columns of words or R that hold names: each takes a text of the field
+# and gives its names
+.r_exprs_held <- list(
+  subjects_in = function(t) setdiff(t, "none"),
+  denominator = function(t) {
+    num <- .den_numbers(t)
+    if (t %in% .den_words || (!is.null(num) && !anyNA(num))) character() else t
+  },
+  add = function(t) .split_bar(t),
+  params = function(t) .split_bar(t),
+  arrange = function(t) .arrange_reads(.split_bar(t)),
+  join = function(t) {
+    if (!startsWith(t, "join(")) return(t)
+    unlist(lapply(.join_parts(t), function(j) if (is.null(j)) t else c(j$data, j$vars, names(j$vars), j$by)),
+           use.names = FALSE)
+  },
+  missing_under = function(t) {
+    unlist(lapply(.split_bar(t), function(p) {
+      m <- regmatches(p, regexec("^([^=]*)=([^:]*):", p))[[1L]]
+      if (length(m)) trimws(m[-1L]) else p
+    }))
+  },
+  analysis_per = function(t) {
+    p <- .split_bar(t)
+    setdiff(p[!grepl("^(level|ids):", p)], "level")
+  })
+
 .r_exprs_column_rows <- function(x, id) {
   rows <- list(.r_exprs_rows())
   one <- function(part, key, f, texts, kind) {
     for (t in texts) {
-      parts <- if (kind == "names") trimws(strsplit(t, "|", fixed = TRUE)[[1L]]) else trimws(t)
+      parts <- if (kind == "held") .r_exprs_held[[f]](trimws(t)) else
+        if (kind == "names") trimws(strsplit(t, "|", fixed = TRUE)[[1L]]) else trimws(t)
       parts <- parts[nzchar(parts)]
       if (identical(f, "by")) parts <- setdiff(parts, "(none)")
       if (!length(parts)) next
-      ok <- grepl(.fld_rx_name, parts)
+      ok <- grepl(if (kind == "id") .fld_rx_id else .fld_rx_name, parts)
       item <- paste(c(part, key, f), collapse = "$")
       rows[[length(rows) + 1L]] <<- if (all(ok)) {
-        .r_exprs_rows(id, part, item, "column", t, expr = lapply(parts, as.name))
+        # (an id is no object of the program by itself: a text)
+        .r_exprs_rows(id, part, item, "column", t, expr = lapply(parts, if (kind == "id") identity else as.name))
       } else {
         .r_exprs_rows(id, part, item, "column", t, error = sprintf(
           paste("`%s` holds `%s`, and only %s may stand there; R is written as `!r` where a field takes R (a column selection: `!r starts_with(\"AE\")`)"),
           f, gsub("\\s+", " ", t),
-          if (kind == "names") "plain column names (letters, digits, `.` and `_`), several joined by `|`"
-          else "a plain name (letters, digits, `.` and `_`)"))
+          switch(kind,
+                 names = "plain column names (letters, digits, `.` and `_`), several joined by `|`",
+                 id = "a name made of letters, digits, `.`, `_` and `-`",
+                 "a plain name (letters, digits, `.` and `_`)")))
       }
     }
   }
+  # the keys of a sheet's rows that hold names, by the grammar: `name` and
+  # `new_id` are rows of the kind `object` already, `output_id` is no key
   cols <- function(sheet) {
     k <- .ard_row_kinds(sheet)
-    k[k %in% c("name", "names")]
+    also <- .r_exprs_keys[[sheet]]
+    k[names(also)] <- k[also]
+    k[intersect(names(k), names(.r_exprs_held))] <- "held"
+    k[k %in% c("name", "names", "id", "held") & !names(k) %in% c("output_id", "name", "new_id")]
   }
   scan_list <- function(entries, part, sheet, under = NULL) {
     if (!is.list(entries) || !length(entries) || !is.null(names(entries))) return(invisible())
@@ -44,7 +88,8 @@
     for (i in seq_along(entries)) {
       e <- entries[[i]]
       if (!is.list(e) || inherits(e, "tfl_r")) next
-      key <- if (is.null(under)) as.character(unlist(e$id %||% e$analysis_id %||% e$data_id %||% i))[1L] else c(under, i)
+      key <- if (!is.null(under)) c(under, i) else
+        as.character(unlist(e$id %||% e$analysis_id %||% e$data_id %||% (if (sheet == "datasets") e$dataset) %||% i))[1L]
       for (f in intersect(names(e), names(kinds))) one(part, key, f, .r_exprs_plain_texts(e[[f]]), kinds[[f]])
       # (the rows one analysis has of its own: `ards: [{by: ...}]`, `conditions:`)
       if (identical(sheet, "analyses")) for (s in .ard_open_sheets) scan_list(e[[s]], part, s, c(key, s))
@@ -57,6 +102,13 @@
       key <- as.character(d[[idcol]][i] %||% i)
       for (f in intersect(names(d), names(kinds))) one(part, key, f, .r_exprs_plain_texts(d[[f]][i]), kinds[[f]])
     }
+  }
+  # (the study's data.yml: `x` its value, `id` NA)
+  if (is.na(id)) {
+    for (s in c("populations", "records", "datasets")) scan_list(x[[s]], paste0(.study_file("data"), ": ", s), s)
+    out <- do.call(rbind, rows)
+    out$part <- rep("study", nrow(out))
+    return(out)
   }
   # (a report as it is read: its rows in `ard`; as its YAML reads: `analysis:` and `data:`)
   rows_of <- function(raw, read, part, sheet, idcol) {
@@ -279,7 +331,9 @@
 # name that reaches R, the names that derived value is made of.  A `{name}` in
 # quotes ("{empty_text}") is a text: the filling holds it by escaping what is
 # in it (.r_text_escape()).
-.tpl_reach_core <- function(srcs) {
+# Made from the definitions alone, asked for each report on them: kept.
+.tpl_reach_core <- function(srcs) .keep_pure("tpl_reach", srcs, function() .tpl_reach_core_now(srcs))
+.tpl_reach_core_now <- function(srcs) {
   # (the names of the spots outside quotes)
   names_in <- function(x) {
     out <- character()

@@ -151,12 +151,8 @@
   for (nm in names(sp)) {
     d <- sp[[nm]]
     if (!is.data.frame(d) || !nrow(d)) next
-    for (j in seq_along(d)) {
-      if (!is.character(d[[j]])) next
-      v <- trimws(d[[j]])
-      v[!is.na(v) & !nzchar(v)] <- NA_character_
-      d[[j]] <- v
-    }
+    text <- vapply(d, is.character, NA)
+    d[text] <- lapply(d[text], .ard_spec_trimmed)
     if ("output_id" %in% names(d) && !is.na(id)) d$output_id[is.na(d$output_id)] <- id
     sp[[nm]] <- d
   }

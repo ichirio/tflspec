@@ -109,8 +109,7 @@
     # worked out from the page; blank, the figure's own size
     # (a size that fills the page: the page's other lines counted, the long
     # ones as they wrap)
-    running <- length(.page_band(pg, "header", tokens)) + length(.page_band(pg, "footer", tokens))
-    sz <- .fig_image_size(img, pg, function(w) .fig_fit_lines(tt, fn, pg, running, w))
+    sz <- .fig_report_size(img, pg, tokens)
     twips <- function(v) as.integer(round(v * 1440))
     if (!is.null(img)) {
       # drawn at its size on the page, at its resolution: what the page
@@ -359,12 +358,21 @@
 # render_height (a number, or fit: the page's body), else the page's
 # rtf_figures (twips), else the figure's own; `page` the report's page:
 # (resolved), `lines` its titles' and footnotes' lines
-.fig_image_size <- function(img, page, lines = 0L) {
+.fig_image_size <- function(img, page, lines = 0L, native = c(6.5, 4.5)) {
   fa <- .page_args(page$rtf_figures)
   pg <- c(.page_args(page$rtf_page), .page_style(page))
   r <- list(figure_width_in = img$render_width %||% .page_twips_in(fa$width_twips),
             figure_height_in = img$render_height %||% .page_twips_in(fa$height_twips))
-  .fig_page_size(r, pg, lines)
+  .fig_page_size(r, pg, lines, native)
+}
+
+# ... as the report places it: a size that fills the page leaves room for the
+# page's other lines, the long ones as they wrap
+.fig_report_size <- function(img, page, tokens, native = c(6.5, 4.5)) {
+  band <- function(b) .page_band(page, b, tokens)
+  running <- length(band("header")) + length(band("footer"))
+  .fig_image_size(img, page, function(w) .fig_fit_lines(band("titles"), band("footnotes"), page, running, w),
+                  native)
 }
 
 # the report's entry of the study's TOC
