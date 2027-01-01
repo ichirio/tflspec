@@ -98,7 +98,10 @@ test_that("tfl_spec_r_exprs() gives the fields that name columns as rows, a call
   col <- r[r$kind == "column", ]
   good <- col[is.na(col$error), ]
   expect_true(all(c("analysis$A1$variables", "analysis$A1$by", "analysis$A2$strata") %in% good$item))
-  expect_true(all(vapply(good$expr, function(e) all(vapply(e, is.name, NA)), NA)))
+  # (names; an id is a text)
+  ids <- grepl("\\$id$", good$item)
+  expect_true(all(vapply(good$expr[!ids], function(e) all(vapply(e, is.name, NA)), NA)))
+  expect_identical(good$expr[ids], list(list("A1"), list("A2")))
   bad <- col[!is.na(col$error), ]
   expect_setequal(bad$item, c("data$adae_sub$keep", "analysis$A2$variables"))
   expect_true(all(vapply(bad$expr, is.null, NA)))
