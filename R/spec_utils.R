@@ -170,14 +170,19 @@
   if (!is.list(x) || is.data.frame(x)) refuse()
   switch(kind,
     ard = {
-      if (inherits(x, "tfl_ard_spec")) x
-      else if ("analyses" %in% names(x)) structure(x, class = "tfl_ard_spec")
+      # (the one form behind this door: the sheets shaped -- the defaults
+      # tfl_ard_spec() sets, among them the subjects a records row keeps,
+      # SR0237 -- once; tfl_ard_spec() has marked its own)
+      if (inherits(x, "tfl_ard_spec") && isTRUE(attr(x, "tflspec_subjects_in"))) x
+      else if (inherits(x, "tfl_ard_spec") || "analyses" %in% names(x)) .ard_spec_shaped(x)
       else refuse()
     },
     table = {
       sheets <- c("study", names(.ard_spec_schema()))
       if (inherits(x, "tfl_table_spec")) x
-      else if (length(names(x)) && all(names(x) %in% sheets)) tfl_table_spec(x)
+      # (a sheet whose name starts with `_` is ignored, tfl_table_spec()'s
+      # rule: tfl_sheets_from_spec() gives an inner `_templates`)
+      else if (length(names(x)) && all(names(x) %in% sheets | startsWith(names(x), "_"))) tfl_table_spec(x)
       else refuse()
     },
     listing = if (inherits(x, "tfl_listing_spec")) x else refuse())

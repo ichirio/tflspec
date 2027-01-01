@@ -141,7 +141,7 @@
     if (identical(k, "code")) {
       txt <- paste(as.character(s$code), collapse = "\n")
       keep <- if (!is.na(o)) o else .code_one_target(txt)
-      body <- c(if (!is.null(s$label)) paste("#", s$label), txt)
+      body <- c(if (!is.null(s$label)) .as_comment(s$label), txt)
       if (!is.na(a) && a %in% names(items)) {
         item_more(a, paste(body, collapse = "\n"), pipe = FALSE)
         next
@@ -223,7 +223,8 @@
 #' @return A list: `kind` (`"ard"` or `"records"`) and `data` (the object
 #'   it reads: the ARD's name, or the data row's id; `NA` when not known).
 #' @examples
-#' o <- tfl_output("L-1", "listing", template = NULL, data = list(source = "dataset", data = "adae_sub"),
+#' o <- tfl_output("L-1", "listing", template = NULL,
+#'                 data = list(source = "dataset", data = "adae_sub"),
 #'                 ard = list(analysis_data = list(list(id = "adae_sub", from = "ADAE"))))
 #' tfl_content_source(o)
 #' @export

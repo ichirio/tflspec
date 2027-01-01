@@ -35,10 +35,10 @@ with \code{tfl_fig_style_template()}, edit it, read it with \code{tfl_read_fig_s
 set it with \code{options(tflspec.fig_style = tfl_read_fig_style(path))}.
 \itemize{
 \item \code{settings} (\code{type}, \code{key}, \code{value}): one value per key; \code{type} blank
-applies to every figure, \code{km} / \code{waterfall} / \code{swimmer} to that type
-(and wins over the blank row).  A key the style has no row of takes the
-built-in row.
-\item \code{colors} (\code{palette}, \code{value}, \code{colour}): a palette whose rows name a
+applies to every figure, a figure type (\code{km}, \code{waterfall}, \code{swimmer},
+\code{forest}, \code{trend}, \code{box}) to that type (and wins over the blank row).
+A key the style has no row of takes the built-in row.
+\item \code{colours} (\code{palette}, \code{value}, \code{colour}): a palette whose rows name a
 data \code{value} colours that value (\code{response}: CR, PR ...); one whose
 \code{value} is blank is used in order (\code{treatment}): \strong{the order of its
 rows is the arms' colour order} -- the first row colours the first
@@ -60,5 +60,17 @@ the wrapped title.
 \item \code{markers} (\code{marker}, \code{shape}, \code{fill}, \code{colour}, \code{size}): event markers
 by label (a swimmer event named \code{Death} takes the \code{Death} row) and the
 figures' own symbols (\code{censor}, \code{assessment}).
+}
+}
+\examples{
+style <- tfl_fig_style()
+subset(style$settings, type \%in\% "km", c(key, value))
+# A company's own copy: write the workbook, edit it in Excel, read it back
+if (requireNamespace("writexl", quietly = TRUE)) {
+  path <- tfl_fig_style_template(tempfile(fileext = ".xlsx"))
+  old <- options(tflspec.fig_style = tfl_read_fig_style(path))
+  print(head(tfl_fig_style()$colours))
+  options(old)
+  unlink(path)
 }
 }

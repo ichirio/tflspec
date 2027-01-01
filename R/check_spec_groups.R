@@ -56,16 +56,18 @@
 
 # The values of `v` the report's analyses count (by `v`), as the data hold
 # them; NULL when none can be known here
-.groups_in_data <- function(x, ad, ao, v, get_df, subj) {
+.groups_in_data <- function(x, ad, ao, v, get_df, subj, anywhere = FALSE) {
   have <- NULL
   used <- character()
-  for (i in which(vapply(seq_len(nrow(ao)), function(k) v %in% .split_bar(ao$by[k]), NA))) {
+  # (`anywhere`: a variable the analysis counts, not only one it splits by)
+  reads <- function(k) c(.split_bar(ao$by[k]), if (anywhere) c(.split_bar(ao$strata[k]), .split_bar(ao$variables[k])))
+  for (i in which(vapply(seq_len(nrow(ao)), function(k) v %in% reads(k), NA))) {
     if (!length(.n_known_vars(ad, ao[i, ], v, counts = FALSE))) next
     ds <- .n_rows_from(x, ad, ao[i, ])
     if (is.na(ds)) next
     df <- get_df(ds)
     if (!is.data.frame(df) || !v %in% names(df)) next
-    df <- .n_keep(df, .n_rows_where(x, ad, ao[i, ], ds))
+    df <- .n_keep(df, .n_rows_where(x, ad, ao[i, ], ds), id = ao$output_id[i], at = paste("analysis", ao$analysis_id[i]))
     if (!is.null(df)) df <- .n_keep_subjects(df, .n_subject_sets(x, ad, ao[i, ], ds), subj, get_df)
     if (is.null(df)) next
     have <- c(have, as.character(df[[v]]))
@@ -115,6 +117,69 @@
   out
 }
 
+# The values of `v` in the records a report shows, for a report whose
+# analyses do not read it (a listing, a figure): those of its last data rows
+# (no other row is made from them), as their conditions, their analysis set
+# and their subjects keep them; a variable their dataset does not have, as
+# the set of their subjects has it.  A condition that cannot be known here:
+# nothing is said.  NULL for none
+.values_shown <- function(o, x, ad, v, get_df, subj) {
+  have <- NULL
+  used <- character()
+  joined <- c(ad$from, ad$subjects_in, .adata_joined(ad, ad$data_id), .adata_code_reads(ad, ad$data_id))
+  for (id in setdiff(ad$data_id, joined)) {
+    r <- list(data = id)
+    ds <- .adata_dataset(ad, id)
+    df <- if (!is.na(ds)) get_df(ds)
+    if (!is.data.frame(df)) next
+    df <- .n_keep(df, .n_rows_where(x, ad, r, ds))
+    sets <- .n_subject_sets(x, ad, r, ds)
+    if (!is.null(df)) df <- .n_keep_subjects(df, sets, subj, get_df)
+    if (is.null(df)) next
+    if (v %in% names(df)) {
+      have <- c(have, as.character(df[[v]]))
+      used <- c(used, ds)
+      next
+    }
+    for (st in sets) {
+      sd <- .n_keep(get_df(st$dataset), st$where)
+      if (is.null(sd) || !v %in% names(sd)) next
+      have <- c(have, as.character(sd[[v]][sd[[subj]] %in% df[[subj]]]))
+      used <- c(used, st$dataset)
+    }
+  }
+  have <- trimws(have[!is.na(have)])
+  if (length(used)) structure(unique(have[nzchar(have)]), datasets = unique(used))
+}
+
+# SR1547: the study's own lists a report takes by a variable's name
+# (.fold_open_codelists(), attribute `open`): a value the data of the analysis
+# set have that the list lacks (it comes after the listed ones: a warning with
+# the variable and the values), and a list with none of the data's values (it
+# is not applied: a note).  A row a variable, each a fixed sentence
+# (R/check_sentences.R) with at most five of the data's values.
+.open_lists_report <- function(id, o, x, ao, ad, get_df, subj) {
+  rows <- list(.check_rows())
+  for (v in names(o$codelists)) {
+    cl <- o$codelists[[v]]
+    if (!isTRUE(attr(cl, "open"))) next
+    have <- .groups_in_data(x, ad, ao, v, get_df, subj, anywhere = TRUE)
+    if (!length(have)) have <- .values_shown(o, x, ad, v, get_df, subj)
+    # (a numeric column is left alone: nothing to say)
+    if (!length(have) || any(vapply(attr(have, "datasets"), function(d) is.numeric(get_df(d)[[v]]), NA))) next
+    codes <- vapply(cl, function(r) as.character(r$value), "")
+    none <- !length(intersect(have, codes))
+    values <- if (none) as.vector(have) else setdiff(have, codes)
+    if (!length(values)) next
+    key <- paste0(if (none) "K31_none" else "K31_unlisted", if (length(values) > 5L) "_more")
+    said <- .where_values_text(values, 5L)
+    rows[[length(rows) + 1L]] <- .check_say(
+      .check_sentences[[key]], if (none) c(v, v, said) else c(v, said, v),
+      rule = "K31", output_id = id, part = "content", item = "codelists", level = if (none) "note" else "warning")
+  }
+  do.call(rbind, rows)
+}
+
 # SR1464, SR1483: a risk difference with a control group (`ref_group`) and no
 # `compare`, on a column variable whose groups in the data are three or more
 # and which the report gives no list of, stops when the program runs (the pairs'
@@ -143,7 +208,10 @@
   if (is.null(adam) || isFALSE(adam) || is.null(study$dir) || !length(ids)) return(.check_rows())
   x <- tryCatch(suppressMessages(suppressWarnings(.check_ard_spec(study))),
                 error = function(e) NULL)
-  if (is.null(x) || !nrow(x$analyses %||% data.frame())) return(.check_rows())
+  if (is.null(x)) return(.check_rows())
+  # (no analyses and no list of the study's own: nothing to look at)
+  lists <- length(.study_own_codelists(study$codelists %||% list())) > 0L
+  if (!lists && !nrow(x$analyses %||% data.frame())) return(.check_rows())
   # (the data as the files hold them: a define's levels on them would stop at the very value looked for)
   if (!identical(tryCatch(.study_adam_levels(study), error = function(e) "none"), "none")) {
     raw <- study
@@ -160,9 +228,18 @@
   ads <- .adata_sheet(x)
   subj <- .subject_key(x)
   rows <- list(.check_rows())
-  for (id in intersect(ids, unique(stats::na.omit(a$output_id)))) {
+  counted <- unique(stats::na.omit(a$output_id))
+  for (id in if (lists) ids else intersect(ids, counted)) {
     o <- tryCatch(tfl_resolve_output(outs[[id]], study), error = function(e) NULL)
     if (is.null(o) || !is.list(o$content) || inherits(o$content, "tfl_r")) next
+    # (a break here is the check's own, said as R/check_spec_not_checked.R says one; the group checks below still run)
+    rows[[length(rows) + 1L]] <- tryCatch(
+      .open_lists_report(id, o, x, a[a$output_id %in% id, , drop = FALSE], .adata_of(ads, id), get_df, subj),
+      error = function(e) {
+        .nc_add("own", id, why = gsub("\\s+", " ", conditionMessage(e)))
+        .check_rows()
+      })
+    if (!id %in% counted) next
     msg <- tryCatch(.groups_report(id, o, x, a[a$output_id %in% id, , drop = FALSE],
                                    .adata_of(ads, id), get_df, cl, subj, study),
                     error = function(e) character())

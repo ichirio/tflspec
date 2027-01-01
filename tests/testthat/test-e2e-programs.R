@@ -82,3 +82,62 @@ test_that("a denominator's by column the subjects' data lacks (AESEV): the recor
   expect_setequal(unique(unlist(a$group2_level[a$group2 %in% "AESEV"])),
                   unique(adae$AESEV[adae$TRTEMFL == "Y"]))
 })
+
+# t_ae_sev_soc_pt (SR1512): the template alone, and with the toxicity grade,
+# end to end; the subjects at their worst level of a row, counted in plain R
+sev_plain <- function(var, levs, key = NULL, value = NULL) {
+  adsl <- tflspec::adsl
+  adsl$TRT01A <- as.character(adsl$TRT01A)
+  saf <- adsl[adsl$SAFFL %in% "Y" & !is.na(adsl$TRT01A) & nzchar(adsl$TRT01A), c("USUBJID", "TRT01A")]
+  ae <- tflspec::adae[tflspec::adae$TRTEMFL %in% "Y", setdiff(names(tflspec::adae), "TRT01A")]
+  ae <- merge(ae, saf, by = "USUBJID")
+  if (!is.null(key)) ae <- ae[ae[[key]] %in% value, ]
+  ae$rank <- match(as.character(ae[[var]]), levs)
+  w <- stats::aggregate(rank ~ USUBJID + TRT01A, ae, max)
+  tab <- table(factor(w$TRT01A, unique(saf$TRT01A)), factor(levs[w$rank], levs))
+  stats::setNames(as.integer(t(tab)), paste(rep(rownames(tab), each = length(levs)), levs))
+}
+sev_ard <- function(ard, var, levs, key = NULL, value = NULL) {
+  a <- ard[ard$stat_name == "n" & ard$analysis_id != "BIGN", ]
+  chr <- function(x) vapply(x, function(y) paste(y, collapse = "|"), "")
+  a <- if (is.null(key)) a[chr(a$variable) == "..ard_hierarchical_overall..", ] else a[chr(a$variable) == key & chr(a$variable_level) == value, ]
+  a <- a[chr(a$group2) == var, ]
+  arms <- unique(chr(a$group1_level))
+  stats::setNames(as.integer(unlist(a$stat)), paste(chr(a$group1_level), chr(a$group2_level)))[
+    paste(rep(arms, each = length(levs)), levs)]
+}
+sev_run <- function(extra = NULL) {
+  d <- ep_study(withr::local_tempdir(.local_envir = parent.frame()), c("adsl", "adae"))
+  writeLines(c("id: T-SEV", "kind: table", "label: TEAE by severity", "template:",
+               "  name: tflspec_v1/t_ae_sev_soc_pt", extra), file.path(d, "spec", "outputs", "T-SEV.yml"))
+  ep_run_child(d, "T-SEV")
+}
+
+test_that("SR1512: t_ae_sev_soc_pt with its defaults: the subjects at their worst AESEV, as plain R counts them", {
+  ep_skip()
+  r <- sev_run()
+  expect_false(is.null(r$ard), info = paste(r$out, collapse = "\n"))
+  lv <- c("MILD", "MODERATE", "SEVERE")
+  expect_equal(sev_ard(r$ard, "AESEV", lv), sev_plain("AESEV", lv))
+  expect_equal(sev_ard(r$ard, "AESEV", lv, "AEBODSYS", "GASTROINTESTINAL DISORDERS"),
+               sev_plain("AESEV", lv, "AEBODSYS", "GASTROINTESTINAL DISORDERS"))
+  expect_equal(sev_ard(r$ard, "AESEV", lv, "AEDECOD", "Diarrhoea"),
+               sev_plain("AESEV", lv, "AEDECOD", "Diarrhoea"))
+})
+
+test_that("SR1512: t_ae_sev_soc_pt with the toxicity grade (ATOXGR, 1 to 5), as plain R counts them", {
+  ep_skip()
+  r <- sev_run(c("  worst_var: ATOXGR", "  worst_levels: [\"1\", \"2\", \"3\", \"4\", \"5\"]"))
+  expect_false(is.null(r$ard), info = paste(r$out, collapse = "\n"))
+  lv <- as.character(1:5)
+  expect_equal(sev_ard(r$ard, "ATOXGR", lv), sev_plain("ATOXGR", lv))
+  expect_equal(sev_ard(r$ard, "ATOXGR", lv, "AEDECOD", "Neutropenia"),
+               sev_plain("ATOXGR", lv, "AEDECOD", "Neutropenia"))
+})
+
+test_that("SR1512: t_ae_sev_soc_pt adds no processing: t_hierarchy's, with its own defaults and the footnote", {
+  tp <- .series_read_yaml(system.file("series", "tflspec_v1", "templates", "t_ae_sev_soc_pt.yml", package = "tflspec"))
+  expect_identical(tp$extends, "t_hierarchy")
+  expect_null(tp$data); expect_null(tp$analysis); expect_null(tp$content)
+  expect_match(tp$page$footnotes[["1"]]$left, "once in each row, at the worst severity", fixed = TRUE)
+})

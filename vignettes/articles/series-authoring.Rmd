@@ -438,6 +438,15 @@ file is parsed, never run, to read the definition. Name the package in
 `series.yml` (`package:`). A study's `study_setup.R` loads the functions
 from its copy's `R/`.
 
+A helper that a data row's `then:` calls and that adds no column (it
+checks, reorders or drops records) can say so, so that the review's check of
+the columns against the data still reads past it: write the line
+`# adds-no-column:` and a few words in the comment right above its
+definition (`name <- function(...)`), in a series' `R/` file or in the study
+helpers. Without the line the review cannot know what the helper does to the
+columns, and leaves the analyses on that data out of the check (no false
+error, nothing said).
+
 ### The rule
 
 Write a series function by these rules:

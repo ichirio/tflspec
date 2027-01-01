@@ -599,13 +599,16 @@ tfl_plot <- function(name, items = list(), from = "own", input = NULL, form = c(
 .fig_term_text <- function(e, width = 76L) {
   one <- .fig_deparse(e)
   if (nchar(one) <= width || !is.call(e)) return(one)
-  a <- as.list(e)[-1L]
-  nm <- names(a) %||% rep("", length(a))
-  parts <- vapply(seq_along(a), function(i) {
-    v <- .fig_deparse(a[[i]])
-    if (nzchar(nm[i])) paste(nm[i], "=", v) else v
-  }, "")
-  paste0(.fig_deparse(e[[1L]]), "(\n  ", paste(parts, collapse = ",\n  "), "\n)")
+  parts <- vapply(seq_along(e)[-1L], function(i) .fig_arg_text(e[i]), "")
+  paste0(sub("\\(\\)$", "", .fig_deparse(e[1L])), "(\n  ", paste(parts, collapse = ",\n  "), "\n)")
+}
+
+# One argument of a call (`a`, a list of one, named or not) as the call's one
+# line has it: a name that is not syntactic in backticks, its own and the
+# value's
+.fig_arg_text <- function(a) {
+  one <- .fig_deparse(as.call(c(list(as.name("f")), as.list(a))))
+  substr(one, 3L, nchar(one) - 1L)
 }
 
 # A call's argument as an item's value: a constant as it is, a column of
@@ -1092,7 +1095,7 @@ tfl_plot <- function(name, items = list(), from = "own", input = NULL, form = c(
 .fig_content_code <- function(output, name = "content") {
   parts <- .fig_split_content(output$content)
   lv <- .codelist_levels(.codelists_rows(output$codelists, output$id), output$id)
-  head <- if (length(lv)) .codelists_head(lv)
+  head <- c(if (length(lv)) .codelists_head(lv), .cl_display_lines(.cl_display_of_output(output)))
   plots <- parts$plots
   one <- length(plots) == 1L
   pre <- character()
@@ -1158,7 +1161,7 @@ tfl_plot <- function(name, items = list(), from = "own", input = NULL, form = c(
       }
       lines <- if (length(layer_code)) {
         c(.fig_plus_chain("p", terms, p$input, joins),
-          unlist(lapply(layer_code, function(x) c(paste("#", x$label %||% "the layer's own code"), x$stmt))),
+          unlist(lapply(layer_code, function(x) c(.as_comment(x$label %||% "the layer's own code"), x$stmt))),
           sprintf("%s <- p", target))
       } else {
         .fig_plus_chain(target, terms, p$input, joins)
@@ -1198,8 +1201,8 @@ tfl_plot <- function(name, items = list(), from = "own", input = NULL, form = c(
 .fig_cards_style <- function(output) {
   fs <- attr(output, "figure_style", exact = TRUE)
   if (!length(fs)) return(NULL)
-  c("# the figure style of the template's style (its figure_style:)",
-    unlist(.fig_style_code(fs), use.names = FALSE), "")
+  c("# the figure style of the template's style (its figure_style:): what differs from the setup's",
+    .fig_style_set_code(fs), "")
 }
 
 # `target <- a +` then each term on its line
@@ -1264,10 +1267,7 @@ tfl_plot <- function(name, items = list(), from = "own", input = NULL, form = c(
     # (by a design's letter, A = p_km, as the content names them)
     pl <- if (!is.null(a$plots)) {
       w_pl <- .fig_wrap_plots_lang(a$plots, .fig_plot_name(""))
-      vapply(seq_along(w_pl), function(i) {
-        k <- names(w_pl)[i] %||% ""
-        paste0(if (nzchar(k)) paste0(k, " = "), .fig_deparse(w_pl[[i]]))
-      }, "")
+      vapply(seq_along(w_pl), function(i) .fig_arg_text(w_pl[i]), "")
     } else syms
     a$plots <- NULL
     rest <- if (length(a)) .fig_deparse(.fig_item_lang(tfl_item("f", a)))

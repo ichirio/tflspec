@@ -44,9 +44,12 @@
     t("report", "note", "any"),
     t("report", "ggplot2_version", "text"),
     t("report_ai", c("assumptions", "confirm"), "any"),
+    t("defaults", "spec_version", "integer"),
     t("defaults", c("codelists", "adam_meta", "figure_style"), "map"),
+    t("options", "spec_version", "integer"),
     t("options", c("rounding"), "text"),
     t("options", c("tokens", "options"), "map"),
+    t("template", "spec_version", "integer"),
     t("template", c("name", "label"), "any"),
     t("template", "ai", "logical"),
     t("template", "extends", "text|list"),
@@ -54,6 +57,7 @@
                     "figure_style"), "any"),
     # spec/data.yml's sets, a series' series.yml and a `page:` line: closed
     # lists (SR0004); their values are read where they are used, no type yet
+    t("data_yml", "spec_version", "integer"),
     t("data_yml", c("datasets", "populations", "records", "objects", "groups"), "any"),
     t("data_datasets", c("dataset", "level", "path", "derive"), "any"),
     t("data_populations", c("id", "dataset", "where", "derive", "label"), "any"),
@@ -150,19 +154,11 @@
                                 p$found))
 }
 
-# The rows of the study's own files (study.yml, defaults.yml, options.yml,
-# the templates its series copies hold)
+# The rows of the study's own files (study.yml, defaults.yml, options.yml;
+# the templates its series copies hold: R/check_copied_files.R)
 .spec_key_type_study_rows <- function(dir) {
   if (is.null(dir)) return(.check_rows())
-  rows <- list(
-    .spec_key_type_rows(.study_path("study", dir), "study"),
-    .spec_key_type_rows(.study_path("defaults", dir), "defaults"),
-    .spec_key_type_rows(.study_path("options", dir), "options"))
-  sd <- .study_path("series", dir)
-  if (dir.exists(sd)) {
-    for (f in list.files(sd, "[.]ya?ml$", recursive = TRUE, full.names = TRUE)) {
-      if (basename(dirname(f)) == "templates") rows[[length(rows) + 1L]] <- .spec_key_type_rows(f, "template")
-    }
-  }
-  do.call(rbind, rows)
+  rbind(.spec_key_type_rows(.study_path("study", dir), "study"),
+        .spec_key_type_rows(.study_path("defaults", dir), "defaults"),
+        .spec_key_type_rows(.study_path("options", dir), "options"))
 }

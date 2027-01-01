@@ -72,6 +72,8 @@
                label = vapply(l, function(e) as.character(e$label %||% NA), ""),
                order = seq_along(l),
                under = vapply(l, function(e) as.character(e$under %||% NA), ""),
+               # (a study's list taken by the variable's name, .fold_open_codelists())
+               open = isTRUE(attr(l, "open")), drop_empty = isTRUE(attr(l, "drop_empty")),
                stringsAsFactors = FALSE)
   })
   do.call(rbind, rows)
@@ -84,6 +86,7 @@
 
 # (the same, with what it calls: attributes libs, reads ...)
 .content_fig_code_out <- function(output, study_dir = NULL) {
+  output$content <- .param_text_content(output)
   series <- .content_fig_series_code(output)
   if (!is.null(series)) return(series)
   # (cards, the template's series' own functions known: sample_km_fn's
@@ -239,6 +242,8 @@
 .schema_ggplot_entry <- function(fn) {
   pkg <- if (grepl("::", fn, fixed = TRUE)) sub("::.*$", "", fn) else "ggplot2"
   nm <- sub("^.*::", "", fn)
+  # (it is called below to see its layer: only what is named as one)
+  if (!.schema_layer_name(nm)) return(NULL)
   if (!requireNamespace(pkg, quietly = TRUE)) return(NULL)
   f <- tryCatch(getExportedValue(pkg, nm), error = function(e) NULL)
   if (!is.function(f)) return(NULL)
@@ -271,6 +276,10 @@
   intersect(c("key_glyph", "layout"), names(formals(ggplot2::layer)))
 }
 
+# Whether a function is named as a layer: only such a one is called, with no
+# arguments, to see its layer
+.schema_layer_name <- function(fn) grepl("^(geom|stat|annotation)_[A-Za-z0-9._]+$", sub("^.*:::?", "", fn))
+
 # A figure's `geom` layer (`geom: geom_area`, `aes:`, `params:`) checked
 # against the layer function's own schema: the function exists, each
 # aesthetic and each parameter is one it knows (an unknown one warns, as
@@ -283,6 +292,12 @@
     return(invisible())
   }
   ent <- .schema_ggplot_entry(g)
+  # (a company's own layer function under another name: found, not called to
+  # see its layer, and the check says so)
+  if (is.null(ent) && !.schema_layer_name(g) && is.function(.fn_lookup(g))) {
+    .not_checked_add(g)
+    return(invisible())
+  }
   if (is.null(ent)) {
     bad("geom", sprintf("%s is no ggplot2 layer function the installed packages have", g))
     return(invisible())

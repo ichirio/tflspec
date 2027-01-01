@@ -10,6 +10,15 @@
 # is NA.  A letter beyond ASCII stays as it is where R runs in UTF-8 (the
 # code stays readable); in another locale base R would write it as
 # <U+30C6>, which R does not read back, so it is written テ there.
+# A text as comment lines: a line break in it (a label written with "\n") makes
+# lines, each with its "# ", so the comment never lets text out as code.  No
+# break: "# " and the text, as paste("#", text) wrote it
+.as_comment <- function(text, lead = "# ") {
+  y <- unlist(strsplit(as.character(text), "\r?\n"), use.names = FALSE)
+  if (!length(y)) y <- ""
+  paste0(lead, y)
+}
+
 q <- function(x) {
   x <- enc2utf8(as.character(x))
   out <- encodeString(x, quote = '"')

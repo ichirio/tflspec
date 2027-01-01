@@ -44,6 +44,12 @@ lsb_report <- function(id, tpl, more = character()) {
     "template:", "  name: tflspec_v1/t_listing_summary", "  population: SAF", tpl, more)
 }
 
+op_env_lsb <- function() {
+  e <- new.env()
+  sys.source(system.file("helpers", "study_helpers.R", package = "tflspec"), envir = e)
+  e
+}
+
 lsb_tpl <- c("  from: ADPP", "  by: [TRT01A]", "  param_var: PARCAT1", "  across: PARAMCD")
 
 # The report written to the study, as its code SPEC; its ARD and RTF
@@ -281,4 +287,72 @@ test_that("t_listing_summary: a code list's value no record has is a column, emp
   expect_match(code, "plan_levels(PARAMCD = listed_levels(data[[\"PARAMCD\"]]))", fixed = TRUE)
   expect_match(paste(tfl_data_code("LS-2", st)$data, collapse = "\n"),
                "set_levels(PARAMCD = intersect(cl_paramcd, c(\"TMAX\", \"CMAX\")))", fixed = TRUE)
+})
+
+test_that("SR1529 t_listing_summary: a second record with a value in a cell stops, equal or not, without a subject's ID; the check says it before", {
+  lsb_skip()
+  d <- lsb_study(withr::local_tempdir())
+  base <- lsb_adpp()
+  put <- function(x) haven::write_xpt(tflspec:::.ai_chr(x), file.path(d, "adam", "adpp.xpt"))
+  again <- function(p, i, by = 0) {
+    x <- base[which(base$PARAMCD == p)[i], ]
+    x$AVAL <- x$AVAL + by
+    x
+  }
+  stops <- function(tpl = lsb_tpl) tryCatch({
+    lsb_run(d, "L-1", lsb_report("L-1", tpl), rtf = FALSE)
+    "made"
+  }, error = conditionMessage)
+  says <- function() {
+    ck <- suppressMessages(suppressWarnings(tfl_check_spec(d)))
+    unique(ck$message[grepl("counts records, not subjects", ck$message)])
+  }
+  one <- lsb_run(d, "L-1", lsb_report("L-1", lsb_tpl), rtf = FALSE)$ard
+  expect_length(says(), 0L)
+  # the same value twice (a repeat reading, a value carried forward), then another value
+  for (by in c(0, 1)) {
+    put(rbind(base, again("CMAX", 5L, by)))
+    m <- stops()
+    expect_match(m, paste0("1 subject has more than one record with a value in one column of PARAMCD (CMAX: 1 subject).  The listing ",
+                           "shows an equal value once and its summary would count each record: give a condition in `where`"), fixed = TRUE)
+    expect_no_match(m, substr(base$USUBJID[1L], 1L, 10L), fixed = TRUE)
+    expect_match(says(), "PARAMCD=CMAX has 7 records of 6 subjects", fixed = TRUE)
+  }
+  put(rbind(base, again("CMAX", c(1L, 5L)), again("TMAX", 5L), again("AUCLST", 3L)))
+  expect_match(stops(), "3 subjects have more than one record .* \\(CMAX: 2 subjects, ")
+  # a condition that picks one record; records without a value do no harm
+  x <- transform(rbind(base, again("CMAX", 5L)), ANL01FL = c(rep("Y", nrow(base)), ""))
+  put(x)
+  expect_identical(stops(c(lsb_tpl, "  where: !r ANL01FL == \"Y\"")), "made")
+  expect_length(says(), 0L)
+  put(rbind(base, again("CMAX", c(2L, 2L))))
+  r <- lsb_run(d, "L-1", lsb_report("L-1", lsb_tpl), rtf = FALSE)$ard
+  num <- function(a) unlist(a$stat[a$stat_name %in% c("N", "mean", "sd")])
+  expect_equal(num(r), num(one))
+})
+
+test_that("SR1529 one_value_each(): a cell is a row's, a page's and a column's; another period, a missing value or another row is no second record", {
+  f <- op_env_lsb()$one_value_each
+  x <- data.frame(USUBJID = c("S1", "S1", "S2"), TRTA = c("A", "B", "A"), VISIT = "1", P = "CMAX", AVAL = c(1, 1, 2))
+  expect_identical(f(x, "AVAL", "P", by = "TRTA"), x)
+  expect_error(f(x, "AVAL", "P"), "1 subject has more than one record with a value in one column of P (CMAX: 1 subject)", fixed = TRUE)
+  x$TRTA <- "A"
+  x$VISIT <- c("1", "2", "1")
+  # (a row for each visit: the row's text has it)
+  expect_identical(f(x, "AVAL", "P", by = "TRTA", row = c("USUBJID", "VISIT")), x)
+  x$VISIT <- "1"
+  x$AVAL[2] <- NA
+  expect_identical(f(x, "AVAL", "P", by = "TRTA"), x)
+  many <- expand.grid(USUBJID = c("S1", "S2"), P = paste0("P", 1:5), N = 1:2)
+  expect_error(f(transform(many, AVAL = 1), "AVAL", "P"), "2 subjects have .*P1: 2 subjects, P2: 2 subjects, P3: 2 subjects, and 2 more columns")
+})
+
+test_that("SR1529 the check of several records a subject reads past the steps that change no record", {
+  f <- tflspec:::.nsub_then
+  expect_identical(f("drop_no_group(c(\"TRTA\"))"), list("TRTA"))
+  expect_identical(f("drop_no_group(c(\"TRTA\", \"SEX\")) |> one_value_each(\"AVAL\", \"P\", by = c(\"TRTA\"))"), list(c("TRTA", "SEX")))
+  expect_identical(f("dplyr::mutate(X = 1)"), list())
+  expect_identical(f(character()), list())
+  for (t in c("dplyr::filter(X == 1)", "dplyr::filter(X == 1) |> drop_no_group(c(\"TRTA\"))", "drop_no_group(c(\"TRTA\")) |> dplyr::distinct(USUBJID)",
+              "drop_no_group(my_groups)", "drop_no_group(")) expect_null(f(t), info = t)
 })

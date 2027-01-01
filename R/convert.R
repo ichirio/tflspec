@@ -25,7 +25,10 @@
 #' it is; a blank cell is its kind's style of the series.  The `@<name>` rows of the page sheets (a
 #' page configuration of the sheets) are an old form and stop.  The `study`
 #' sheet's `rounding` is the study's `spec/options.yml` `rounding:`, which
-#' keeps its `tokens:`.  Loose files (a table and a report workbook alone)
+#' keeps its `tokens:`.  A condition is R text in the sheets, whatever form the
+#' YAML had (a map of variable and value, `{AESER: Y}`, is its R condition
+#' there); written back it is `!r` text, one `!r` for each condition of a list,
+#' not the map.  Loose files (a table and a report workbook alone)
 #' convert too: `from` may be a folder holding them.  A report key the sheets
 #' do not hold -- its `ai:`, the AI's assumptions and points to confirm --
 #' is kept from the report's file in `to` it writes over.
@@ -52,12 +55,25 @@
 #'   (`.plan_content_from_sheets()`) when it is there, else none.
 #' @param overwrite Write over files already in `to`?
 #' @param series The series whose styles a report with a blank `template`
-#'   cell names (`<series>/standard_<kind>`); nothing is written into it.
+#'   cell names (`<series>/page_standard`, and for a table or a figure its
+#'   `style_table` or `style_figure`); nothing is written into it.
 #'   `NULL` (the default): the one series `to` has copied.  It is looked
 #'   for only when a report's `template` cell is blank: then none copied, or
 #'   several, stop.
 #' @return Invisibly, a list: `to`, `files` (paths written), `not_converted`
 #'   (a data frame: `output`, `sheet`, `row`, `column`, `reason`, `value`).
+#' @examples
+#' from <- tempfile(); to <- tempfile(); to2 <- tempfile(); dir.create(from)
+#' book <- file.path(from, "table_spec.xlsx")
+#' file.copy(system.file("extdata", "ard-spec", "DM.xlsx", package = "tflspec"),
+#'           book)
+#' r <- tfl_convert_sheets_to_yaml(from, to, series = "tflspec_v1")
+#' names(tfl_read_outputs(r$to))  # the reports, read back
+#' head(r$not_converted)          # what was not carried over as it was
+#' # the same from sheets already in R
+#' sheets <- list(table = tfl_read_table_spec(book))
+#' tfl_yaml_from_sheets(sheets, to2, series = "tflspec_v1")
+#' unlink(c(from, to, to2), recursive = TRUE)
 #' @export
 tfl_convert_sheets_to_yaml <- function(from, to, content_fn = NULL, overwrite = FALSE,
                                        series = NULL) {
@@ -194,10 +210,13 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
 
   files <- character()
   put <- function(rel, x) {
+    # (data.yml, defaults.yml and toc.yml carry the SPEC's version, SR0011)
+    if (rel %in% .study_path(c("data", "defaults", "toc")) && (is.null(names(x)) || !"spec_version" %in% names(x))) {
+      x <- c(list(spec_version = .spec_version), if (length(x)) x)
+    }
     f <- file.path(to, rel)
     dir.create(dirname(f), recursive = TRUE, showWarnings = FALSE)
-    writeLines(yaml::as.yaml(x, indent.mapping.sequence = TRUE, handlers = .yaml_out_handlers()),
-               f, useBytes = TRUE)
+    .write_utf8_lf(yaml::as.yaml(x, indent.mapping.sequence = TRUE, handlers = .yaml_out_handlers()), f)
     files <<- c(files, f)
   }
 
@@ -735,6 +754,67 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
   })
 }
 
+# The rows of the analysis_data sheet of report `id` as its data: items, a row
+# an item in the rows' order: the bridge's (.conv_output()) and tflplanner's,
+# which puts a changed cell into the report's own item
+.data_items <- function(rows, id, note = function(...) NULL) {
+  lapply(.conv_rows(rows, note, id, "analysis_data", r_cols = c("where", "derive", "code", "then"),
+                    list_cols = c("subjects_by", "add", "arrange", "keep", "distinct"),
+                    rename = c(data_id = "id", population_id = "population")), .data_row_out)
+}
+
+# The arguments of plan_listing() the rows of a listing's sheets make (`lr`
+# its listings row, `lc` its listing_cols rows): its columns, listing_col()
+# calls, and the row's own; the bridge's (.conv_output()) and tflplanner's,
+# which puts a changed cell into the listing's own item
+.listing_args <- function(lr, lc, id, note = function(...) NULL) {
+  cols <- .conv_rows(lc, note, id, "listing_cols", list_cols = "vars", drop = c("output_id", "note", "more"))
+  # (a column's other arguments: its row's more, YAML)
+  col_more <- if ("more" %in% names(lc)) lc$more else rep(NA_character_, NROW(lc))
+  args <- list(cols = lapply(seq_along(cols), function(i)
+    tfl_call("listing_col", c(cols[[i]], .sheet_more_in(col_more[i])))))
+  if (!NROW(lr)) return(args)
+  # (its note is the report's `note:`, kept: not one of the row's
+  # arguments, so not said to be lost)
+  lr1 <- lr[1L, , drop = FALSE]
+  lr1$note <- NULL
+  more <- .conv_rows(lr1, note, id, "listings",
+                     drop = c("output_id", "note", "dataset", "data", "population_id", "where", "sort", "max_rows", "blank_row",
+                              "content_more"))[[1L]]
+  # (record: TRUE / FALSE, or the record column's name)
+  if (!is.null(more$record)) more$record <- .listing_record_value(more$record)
+  c(args, more)
+}
+
+# ... the rows of its analyses sheet as its analysis items, each with its
+# condition rows and calls from their sheets
+.analysis_items <- function(rows, conditions = NULL, ards = NULL, id, note = function(...) NULL) {
+  out <- .conv_rows(rows, note, id, "analyses", r_cols = c("where", "args", "post", "code", "derive"),
+                    list_cols = c("by", "strata", "variables", "statistics", "formats", "params"),
+                    rename = c(analysis_id = "id", population_id = "population"))
+  lapply(out, function(m) {
+    # a denominator of numbers: a number, or a map by the by's values
+    if (!is.null(m$denominator)) m$denominator <- .den_yaml(m$denominator)
+    # (an object item's type after its id, as it is written, #1268)
+    if (!is.null(m$type)) m <- m[c("id", "type", setdiff(names(m), c("id", "type")))]
+    if (inherits(m$by, "tfl_unset")) m$by <- list()
+    # an item's levels a map; its condition rows and calls from their sheets
+    if (is.character(m$levels)) m$levels <- .levels_map(m$levels)
+    cd <- .item_cond_rows(conditions, id, m$id, as.character(unlist(m$params)))
+    if (!is.null(cd)) m$conditions <- .cond_rows_yaml(cd)
+    ar <- .item_ards_rows(ards, id, m$id)
+    if (!is.null(ar)) {
+      m$ards <- lapply(ar, function(e) {
+        for (k in intersect(c("by", "strata", "variables", "statistics"), names(e))) {
+          e[[k]] <- as.list(.split_bar(e[[k]]))
+        }
+        e
+      })
+    }
+    m
+  })
+}
+
 # a page text cell as the sheets mean it, so the YAML says what the sheets
 # say: a written \n a line break; a line's left / center / right cell
 # quoted its text, spaces kept ("  Indented") (.ard_spec_value(type =
@@ -1045,7 +1125,7 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
       m <- list(value = r$value[i])
       if (!is.na(r$label[i])) m$label <- r$label[i]
       if (!is.null(r$under) && !is.na(r$under[i]) && nzchar(r$under[i])) m$under <- r$under[i]
-      m
+      c(m, .cl_display_cells(r, i))
     })
   }
   out
@@ -1228,24 +1308,10 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
     steps <- if (!is.null(prow) && nrow(prow) && !is.na(prow$process_code[1L])) .steps_from_cell(prow$process_code[1L])
     # rtfreporter's chain: plan_listing(listing_col(...), ..., type, sep ...)
     # |> plan_blanks(where = "records") |> plan_paginate_rows(max_rows)
-    cols <- .conv_rows(lc, note, id, "listing_cols", list_cols = "vars", drop = c("output_id", "note", "more"))
-    # (a column's other arguments: its row's more, YAML)
-    col_more <- if ("more" %in% names(lc)) lc$more else rep(NA_character_, nrow(lc))
-    args <- list(cols = lapply(seq_along(cols), function(i)
-      tfl_call("listing_col", c(cols[[i]], .sheet_more_in(col_more[i])))))
+    args <- .listing_args(lr, lc, id, note)
     blank_row <- NULL
     more_items <- list()
     if (nrow(lr)) {
-      # (its note is the report's `note:`, kept: not one of the row's
-      # arguments, so not said to be lost)
-      lr1 <- lr[1L, , drop = FALSE]
-      lr1$note <- NULL
-      more <- .conv_rows(lr1, note, id, "listings",
-                         drop = c("output_id", "note", "dataset", "data", "population_id", "where", "sort", "max_rows", "blank_row",
-                                  "content_more"))[[1L]]
-      # (record: TRUE / FALSE, or the record column's name)
-      if (!is.null(more$record)) more$record <- .listing_record_value(more$record)
-      args <- c(args, more)
       if (!is.na(lr$blank_row[1L]) && identical(lr$blank_row[1L], "TRUE")) blank_row <- TRUE
       # the items the columns cannot say (content_more, YAML): plan_listing()'s
       # other arguments joined to its own, the rest after the sheet's items
@@ -1385,36 +1451,9 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
     }
     ad <- ard$analysis_data
     if (!is.null(ad$output_id)) ad <- ad[!is.na(ad$output_id) & ad$output_id == id, , drop = FALSE]
-    if (nrow(ad)) ard_part$analysis_data <- .conv_rows(ad, note, id, "analysis_data", r_cols = c("where", "derive", "code", "then"),
-                                                    list_cols = c("subjects_by", "add", "arrange", "keep", "distinct"), rename = c(data_id = "id", population_id = "population"))
-    if (nrow(ad)) ard_part$analysis_data <- lapply(ard_part$analysis_data, .data_row_out)
+    if (nrow(ad)) ard_part$analysis_data <- .data_items(ad, id, note)
     an <- ard$analyses[!is.na(ard$analyses$output_id) & ard$analyses$output_id == id, , drop = FALSE]
-    if (nrow(an)) {
-      ard_part$analyses <- .conv_rows(an, note, id, "analyses", r_cols = c("where", "args", "post", "code", "derive"),
-                                      list_cols = c("by", "strata", "variables", "statistics", "formats", "params"),
-                                      rename = c(analysis_id = "id", population_id = "population"))
-      # a denominator of numbers: a number, or a map by the by's values
-      ard_part$analyses <- lapply(ard_part$analyses, function(m) {
-        if (!is.null(m$denominator)) m$denominator <- .den_yaml(m$denominator)
-        # (an object item's type after its id, as it is written, #1268)
-        if (!is.null(m$type)) m <- m[c("id", "type", setdiff(names(m), c("id", "type")))]
-        if (inherits(m$by, "tfl_unset")) m$by <- list()
-        # an item's levels a map; its condition rows and calls from their sheets
-        if (is.character(m$levels)) m$levels <- .levels_map(m$levels)
-        cd <- .item_cond_rows(ard$conditions, id, m$id, as.character(unlist(m$params)))
-        if (!is.null(cd)) m$conditions <- .cond_rows_yaml(cd)
-        ar <- .item_ards_rows(ard$ards, id, m$id)
-        if (!is.null(ar)) {
-          m$ards <- lapply(ar, function(e) {
-            for (k in intersect(c("by", "strata", "variables", "statistics"), names(e))) {
-              e[[k]] <- as.list(.split_bar(e[[k]]))
-            }
-            e
-          })
-        }
-        m
-      })
-    }
+    if (nrow(an)) ard_part$analyses <- .analysis_items(an, ard$conditions, ard$ards, id, note)
   }
   # a figure's statistics steps: analysis items (objects) of its own
   if (length(fig_items)) ard_part$analyses <- c(ard_part$analyses, fig_items)

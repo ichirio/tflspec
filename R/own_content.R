@@ -129,7 +129,7 @@
     # one (its global one): adam_codes() reads the `study$adam_meta` the
     # code's head makes (#1057: helpers in an environment of their own did
     # not see it).  The data are what the code made, the helpers aside.
-    env <- new.env(parent = .own_code_parent(FALSE))
+    env <- new.env(parent = .own_code_parent(FALSE, dir))
     eval(parse(text = tfl_helpers_code()), env)
     helpers <- c(ls(env), "study")
     wd <- setwd(dir)
@@ -152,21 +152,59 @@
     if (!is.null(a$output_id)) a <- a[a$output_id %in% output$id, , drop = FALSE]
     data$ard <- a
   }
+  # a figure that reads another report's ARD (`ard_source: table:<id>`): the
+  # program reads it from that report's file, so the content has it as `ard`
+  if (identical(output$kind, "figure") && is.null(data$ard) && !.own_has_analyses(output)) {
+    src <- .reads_fig_source(output, output$id, FALSE)
+    if (identical(src$kind, "table")) data$ard <- .own_source_ard(src$id, output$id, study, dir)
+  }
   data
+}
+
+# The ARD of the report `id` that figure `fig` reads (`ard_source:
+# table:<id>`): its saved file (output/ard/report/<id>.rds) when it is there
+# and was made from the definition as it is now, else built from the
+# definition (not saved).  A report that is not in the study, or whose ARD
+# cannot be made, stops with its name and the figure's.
+.own_source_ard <- function(id, fig, study, dir = ".") {
+  say <- function(why) stop(sprintf("%s reads the ARD of %s (`ard_source: table:%s`), %s",
+                                    fig, id, id, why), call. = FALSE)
+  have <- tryCatch(names(tfl_read_outputs(dir, skip_bad = TRUE)), error = function(e) NULL)
+  if (!is.null(have) && !id %in% have) say("and there is no report with that id in the study.")
+  f <- file.path(dir, .report_ard_file(id))
+  rec <- sub("\\.rds$", ".csv", f)
+  if (file.exists(f) && file.exists(rec)) {
+    now <- tryCatch({
+      code <- tfl_ard_code(study, output_id = id, part = "body", save = TRUE, dir = dir)
+      m <- regmatches(code, regexpr("definition = \"[^\"]*\"", code))
+      if (length(m)) sub("^definition = \"(.*)\"$", "\\1", m[1L])
+    }, error = function(e) NULL)
+    was <- tryCatch(.csv_read(rec, colClasses = "character")$definition[1L], error = function(e) NULL)
+    if (length(now) && length(was) && identical(now, was)) {
+      a <- tryCatch(readRDS(f), error = function(e) NULL)
+      if (is.data.frame(a) && nrow(a)) return(a)
+    }
+  }
+  a <- tryCatch(suppressMessages(tfl_build_ard(study, dir = dir, output_id = id, save = FALSE)),
+                error = function(e) say(sprintf("which cannot be made: %s", conditionMessage(e))))
+  if (!NROW(a)) say("which has no rows: no record meets its analysis set and `where`.")
+  if (!is.null(a$output_id)) a <- a[a$output_id %in% id, , drop = FALSE]
+  a
 }
 
 # ---- the run ---------------------------------------------------------------------------
 
 # What a report's own code finds by name, as in its program: the packages
 # the program has attached -- the study setup's library() lines (cards,
-# dplyr, rtfreporter: the core series' setup_code.yml) and, for a
+# dplyr, rtfreporter: setup_code.yml of the copy of its series in the study
+# folder `dir`, the core series' with none) and, for a
 # figure, fig_setup.R's (ggplot2, patchwork) and ggsurvfit -- whether or not the session
 # has attached them (#1057: plan_style() was not found without
 # library(rtfreporter)).  Each package's exports in an environment of its
 # own, the last attached nearest the code, as on a program's search path;
 # then the session's global environment.  Made once a session.
-.own_code_parent <- function(fig = FALSE) {
-  code <- .series_part("setup_code")$code
+.own_code_parent <- function(fig = FALSE, dir = NULL) {
+  code <- .part_in_study("setup_code", dir)$code
   pkgs <- sub("^library\\((\\w+)\\)$", "\\1", grep("^library\\(\\w+\\)$", code, value = TRUE))
   # (a figure's: those of fig_setup.R, and ggsurvfit, which its program attaches
   # when its code calls survfit2() or ggsurvfit(); a package not installed is
@@ -194,10 +232,10 @@
 # the analysis data, `ard`; a data frame: the output's object, `ard` by
 # default), the data's steps, then the code; what it leaves in `content`
 # is the content, held to the contract
-.content_own_run <- function(output, data) {
+.content_own_run <- function(output, data, dir = NULL) {
   fig <- identical(output$kind, "figure")
   # (the packages its program has attached, whatever the session has: #1057)
-  env <- new.env(parent = .own_code_parent(fig))
+  env <- new.env(parent = .own_code_parent(fig, dir))
   named <- is.list(data) && !is.data.frame(data) && !is.null(names(data))
   if (named) {
     # the code reads the objects by their names (adsl, adae, adsl_f, ard)

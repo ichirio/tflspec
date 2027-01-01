@@ -1,5 +1,5 @@
 # The value maker of the every-argument walks (test-every-arg-yaml.R,
-# test-every-param-yaml.R): for one row of tfl_arg_defs(), 2-3 values that
+# helper-every-param-walk.R): for one row of tfl_arg_defs(), 2-3 values that
 # its type takes and that differ from its default, `!unset` too where the
 # argument allows it.  A type or an input form this file does not know stops,
 # naming the function and the argument: a new one cannot slip through.
@@ -217,6 +217,7 @@ as_special <- list(
   `tflspec_v1/t_shift.by` = function() list("TRT01P"),
   `tflspec_v1/sample_shift_fn.by` = function() list("TRT01P"),
   `tflspec_v1/t_hierarchy.analysis_ids` = function() list(list(ANY = "ANY_AE", L2 = "PT"), tfl_unset()),
+  `tflspec_v1/t_ae_sev_soc_pt.analysis_ids` = function() list(list(ANY = "ANY_AE", L2 = "PT"), tfl_unset()),
   # (the BDS templates: the sample ADLB's parameters and statistics)
   `tflspec_v1/t_by_visit.param` = function() list(c("AST", "HGB")),
   `tflspec_v1/t_by_visit.statistics` = function() list(c("N", "mean", "sd")),
@@ -304,6 +305,7 @@ as_special <- list(
     statistics = c("A", "B"), format = c("A", "B"), label = c("A", "B"), order = c("A", "B"),
     stringsAsFactors = FALSE)),
   `tflspec_v1/t_hierarchy.hierarchy` = function() list(c("AESOC", "AEDECOD")),
+  `tflspec_v1/t_ae_sev_soc_pt.hierarchy` = function() list(c("AESOC", "AEDECOD")),
   `tflspec_v1/t_pk_conc.statistics` = function() list(c("p25", "p75"), tfl_unset()),
   `tflspec_v1/t_listing_summary.statistics` = function() list(c("p25", "p75"), tfl_unset()),
   `tflspec_v1/t_listing_summary.analysis_ids` = function() list(list(CHEMISTRY = "CHEM")),
@@ -316,13 +318,19 @@ as_special <- list(
   `tflspec_v1/t_shift.post` = function() list("ATOXGR", tfl_unset()),
   `tflspec_v1/t_shift.param_var` = function() list("PARAM", tfl_unset()),
   `tflspec_v1/t_hierarchy.sort_by` = function() list("levels", list(AEDECOD = "levels")),
+  `tflspec_v1/t_ae_sev_soc_pt.sort_by` = function() list("levels", list(AEDECOD = "levels")),
   `tflspec_v1/t_hierarchy.sort_column` = function() list("AEDECOD", tfl_unset()),
+  `tflspec_v1/t_ae_sev_soc_pt.sort_column` = function() list("AEDECOD", tfl_unset()),
   # (the risk difference's two groups and the worst level's column: the sample
   # data's)
   `tflspec_v1/t_hierarchy.ref_group` = function() list("Control"),
+  `tflspec_v1/t_ae_sev_soc_pt.ref_group` = function() list("Control"),
   `tflspec_v1/t_hierarchy.compare` = function() list("Drug X"),
+  `tflspec_v1/t_ae_sev_soc_pt.compare` = function() list("Drug X"),
   `tflspec_v1/t_hierarchy.risk_diff_method` = function() list("newcombe"),
+  `tflspec_v1/t_ae_sev_soc_pt.risk_diff_method` = function() list("newcombe"),
   `tflspec_v1/t_hierarchy.conf_level` = function() list(0.9),
+  `tflspec_v1/t_ae_sev_soc_pt.conf_level` = function() list(0.9),
   `tflspec_v1/t_event.ref_group` = function() list("Control"),
   `tflspec_v1/t_event.compare` = function() list("Drug X"),
   `tflspec_v1/t_event.risk_diff_method` = function() list("newcombe"),
@@ -337,7 +345,7 @@ as_special <- list(
   `tflspec_v1/t_response.compare` = function() list("Drug X"),
   `tflspec_v1/t_response.risk_diff_method` = function() list("newcombe"),
   `tflspec_v1/t_response.responders` = function() list("CR"),
-  `tflspec_v1/t_response.stats` = function() list(c("categories", "rate")),
+  `tflspec_v1/t_response.rows` = function() list(c("categories", "rate")),
   `tflspec_v1/t_response.labels` = function() list(list(rate_head = "Text A", responders = "Text B")),
   `tflspec_v1/t_response.formats` = function() list(list(rate = 2L)),
   `tflspec_v1/t_response.test` = function() list("chisq"),
@@ -346,14 +354,16 @@ as_special <- list(
   `tflspec_v1/t_survival.compare` = function() list("Drug X"),
   `tflspec_v1/t_survival.ties` = function() list("breslow"),
   `tflspec_v1/t_survival.strata` = function() list("STRATA1"),
-  `tflspec_v1/t_survival.stats` = function() list(c("events", "median", "range")),
+  `tflspec_v1/t_survival.rows` = function() list(c("events", "median", "range")),
   `tflspec_v1/t_survival.times` = function() list(c(6, 12)),
   `tflspec_v1/t_survival.labels` = function() list(list(events = "Text A", median = "Text B")),
   `tflspec_v1/t_survival.formats` = function() list(list(median = 2L)),
   # (an argument with a range, min: and max:: values inside it)
   `tflspec_v1/f_scatter_ref.point_alpha` = function() list(0.5, 0.25),
   `tflspec_v1/t_hierarchy.worst_var` = function() list("AESEV"),
+  `tflspec_v1/t_ae_sev_soc_pt.worst_var` = function() list("ATOXGR"),
   `tflspec_v1/t_hierarchy.worst_levels` = function() list(c("MILD", "MODERATE", "SEVERE")),
+  `tflspec_v1/t_ae_sev_soc_pt.worst_levels` = function() list(c("1", "2", "3", "4", "5")),
   # (statistics of the catalog the default cells do not name: the ARD has more)
   `tflspec_v1/t_summary.statistics` = function() list(c("p25", "p75"), "geo_mean", tfl_unset()),
   # (a variable nests under one level of one parent)
@@ -364,6 +374,18 @@ as_special <- list(
   `tflspec_v1/t_dm_baseline.statistics` = function() list(c("p25", "p75"), "geo_mean", tfl_unset()),
   `tflspec_v1/sample_dm_rows.statistics` = function() list(c("p25", "p75"), "geo_mean", tfl_unset())
 )
+
+# (the third tier changes only a layout's defaults: its params are the layout's, so are their samples)
+as_kids <- c(t_ae_overview = "t_event", t_ae_soc_pt = "t_hierarchy", t_ae_ser_soc_pt = "t_hierarchy",
+              t_lab_by_visit = "t_by_visit", t_ae_related_soc_pt = "t_hierarchy", t_ae_disc_soc_pt = "t_hierarchy",
+              t_vs_by_visit = "t_by_visit")
+for (as_kid in names(as_kids)) {
+  as_child <- as_kids[[as_kid]]
+  as_from <- grep(paste0("^tflspec_v1/", as_child, "[.]"), names(as_special), value = TRUE)
+  for (as_k in as_from) {
+    as_special[[sub(paste0("/", as_child, "[.]"), paste0("/", as_kid, "."), as_k)]] <- as_special[[as_k]]
+  }
+}
 
 #' 2-3 values of an argument, valid for its type and not its default
 #'

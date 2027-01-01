@@ -37,12 +37,17 @@
 # the next step for a series the study copied before this tflspec (its copy
 # lacks files the series now has): copy the series again; the files the study
 # has already are kept.  `template`: one definition whose own file is old (its
-# keys), copied again over the study's, the file as it was kept in spec/.backup/.
+# keys): the others copied with it are as old, so every one the study has not
+# changed is copied again, the files as they were kept in spec/.backup/.
 .study_series_copy_hint <- function(study_dir, series, template = NULL) {
   call <- if (is.null(template)) {
     sprintf("tflplanner::tfl_copy_templates(%s, series = %s)", q(study_dir), q(series))
   } else {
-    sprintf("tflplanner::tfl_recopy_templates(%s, %s)", q(study_dir), q(paste0(series, "/", template)))
+    # (one call: an old copy is old in many files, and one a run stops at the next)
+    sprintf(paste0("with(tflplanner::tfl_template_status(%1$s), tflplanner::tfl_recopy_templates(%1$s, ",
+                   "paste0(series, \"/\", template)[status == \"source_changed\"])) ",
+                   "(every template the study has not changed; %2$s alone: tflplanner::tfl_recopy_templates(%1$s, %3$s))"),
+            q(study_dir), template, q(paste0(series, "/", template)))
   }
   sprintf("the study's copy of series %s is older than this tflspec: copy the series again with %s",
           series, call)

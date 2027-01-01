@@ -65,7 +65,7 @@ test_that("the setup programs are tflplanner's, byte for byte (golden fixtures)"
   expect_false(identical(x$standards$setup_code, b$setup_code))
   fs <- tfl_fig_style()
   expect_false(identical(x$standards$figure_settings, fs$settings))
-  expect_false(identical(x$standards$figure_colors, fs$colors))
+  expect_false(identical(x$standards$figure_colours, fs$colours))
   expect_false(identical(x$standards$figure_markers, fs$markers))
   progs <- setup_fx_programs(x)
   expect_setequal(names(progs), sub("[.]R$", "", list.files(setup_fx("out"))))
@@ -297,4 +297,11 @@ test_that("the ARD section's library() lines are not counted as attached", {
   # outside that section they count
   expect_true("survival" %in% tfl_setup_values(list(
     tfl_setup_program("study_setup", setup = "library(survival)")))$attached)
+})
+
+test_that("the data check's `# adds-no-column:` lines stay in the package's helper file and are not written into a study", {
+  pkg <- readLines(system.file("helpers", "study_helpers.R", package = "tflspec"), encoding = "UTF-8")
+  expect_true(any(grepl("^#\\s*adds-no-column\\b", pkg)))
+  expect_false(any(grepl("adds-no-column", tfl_helpers_code(), fixed = TRUE)))
+  expect_identical(tfl_helpers_code(), pkg[!grepl("^#\\s*adds-no-column\\b", pkg)])
 })

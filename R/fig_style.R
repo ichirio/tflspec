@@ -11,7 +11,7 @@
 #
 #   settings  type, key, value   one value; `type` blank = every figure,
 #                                km / waterfall / swimmer = that type only
-#   colors    palette, value, colour   named palettes (value = the data value
+#   colours   palette, value, colour   named palettes (value = the data value
 #                                it colours) and ordered ones (value blank)
 #   markers   marker, shape, fill, colour, size   event and symbol markers
 
@@ -115,7 +115,7 @@
   pal <- function(palette, value, colour, note = "") {
     .fs_df(palette = palette, value = value, colour = colour, note = note)
   }
-  colors <- rbind(
+  colours <- rbind(
     # the arms in order (their rows' order): Okabe-Ito, colour-blind safe
     pal("treatment", NA, c("#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00",
                            "#56B4E9"),
@@ -146,7 +146,7 @@
        "swimmer sample: response at each assessment (fill = response)"),
     mk("best_response", "15", NA, NA, "2.2", "legend of the best-response bars"),
     mk("censor", "4", NA, NA, "3", "KM sample: x"))
-  list(settings = settings, colors = colors, markers = markers)
+  list(settings = settings, colours = colours, markers = markers)
 }
 
 #' The figure style standard
@@ -165,10 +165,10 @@
 #' set it with `options(tflspec.fig_style = tfl_read_fig_style(path))`.
 #'
 #' * `settings` (`type`, `key`, `value`): one value per key; `type` blank
-#'   applies to every figure, `km` / `waterfall` / `swimmer` to that type
-#'   (and wins over the blank row).  A key the style has no row of takes the
-#'   built-in row.
-#' * `colors` (`palette`, `value`, `colour`): a palette whose rows name a
+#'   applies to every figure, a figure type (`km`, `waterfall`, `swimmer`,
+#'   `forest`, `trend`, `box`) to that type (and wins over the blank row).
+#'   A key the style has no row of takes the built-in row.
+#' * `colours` (`palette`, `value`, `colour`): a palette whose rows name a
 #'   data `value` colours that value (`response`: CR, PR ...); one whose
 #'   `value` is blank is used in order (`treatment`): **the order of its
 #'   rows is the arms' colour order** -- the first row colours the first
@@ -194,11 +194,23 @@
 #' @param path A workbook.
 #' @return `tfl_fig_style()` and `tfl_read_fig_style()`: a list of three data frames;
 #'   `tfl_fig_style_template()`: `path`, invisibly.
+#' @examples
+#' style <- tfl_fig_style()
+#' subset(style$settings, type %in% "km", c(key, value))
+#' # A company's own copy: write the workbook, edit it in Excel, read it back
+#' if (requireNamespace("writexl", quietly = TRUE)) {
+#'   path <- tfl_fig_style_template(tempfile(fileext = ".xlsx"))
+#'   old <- options(tflspec.fig_style = tfl_read_fig_style(path))
+#'   print(head(tfl_fig_style()$colours))
+#'   options(old)
+#'   unlink(path)
+#' }
 #' @export
 tfl_fig_style <- function() {
   s <- .ctx("fig_style")
   if (is.null(s)) return(.fig_style_builtin())
   b <- .fig_style_builtin()
+  if (!is.null(s[["colors"]])) stop(.fig_style_colors_text("a figure style's `colors`", "`colours`"), call. = FALSE)
   for (k in names(b)) if (is.null(s[[k]])) s[[k]] <- b[[k]]
   .fs_fill(s)
 }
@@ -236,6 +248,9 @@ tfl_fig_style_template <- function(path) {
 tfl_read_fig_style <- function(path) {
   b <- .fig_style_builtin()
   have <- readxl::excel_sheets(path)
+  if ("colors" %in% have && !"colours" %in% have) {
+    stop(.fig_style_colors_text("the sheet `colors` of a figure style workbook", "the sheet `colours`"), call. = FALSE)
+  }
   out <- lapply(names(b), function(sh) {
     if (!sh %in% have) return(b[[sh]])
     d <- as.data.frame(readxl::read_excel(path, sh, col_types = "text",
@@ -270,7 +285,7 @@ tfl_read_fig_style <- function(path) {
 
 # The palettes as tfl_fig_palettes() gives them.
 .fs_palettes <- function(style = tfl_fig_style()) {
-  cl <- style$colors
+  cl <- style$colours
   cl <- cl[!is.na(cl$palette) & !is.na(cl$colour), , drop = FALSE]
   out <- lapply(split(cl, factor(cl$palette, levels = unique(cl$palette))),
                 function(d) {
@@ -288,7 +303,7 @@ tfl_read_fig_style <- function(path) {
 #   figure_style:
 #     settings:
 #       - {type: km, key: theme, value: classic}
-#     colors: [...]   # palette, value, colour
+#     colours: [...]   # palette, value, colour
 #     markers: [...]  # marker, shape, fill, colour, size
 #
 # (tflplanner copies the company's at the study's start, as it does the
@@ -303,6 +318,7 @@ tfl_read_fig_style <- function(path) {
   .keep_pure("fig_style_study", figure_style, function() .fig_style_study_now(figure_style))
 }
 .fig_style_study_now <- function(figure_style) {
+  if ("colors" %in% names(figure_style)) stop(.fig_style_colors_text(), call. = FALSE)
   b <- .fig_style_builtin()
   for (k in intersect(names(b), names(figure_style))) {
     rows <- figure_style[[k]]
@@ -318,6 +334,13 @@ tfl_read_fig_style <- function(path) {
     b[[k]] <- do.call(rbind, lapply(rows, one))
   }
   .fs_fill(b)
+}
+
+# The old name of the colour table (SR0723): a table, a workbook's sheet or a setup
+# file's key called `colors` is not read
+.fig_style_colors_text <- function(what = "`figure_style: colors:`", new = "`figure_style: colours:`") {
+  sprintf("%s is the old name of the colour table: write %s (its rows have `colour`, and the params are `colours`).",
+          what, new)
 }
 
 # A `figure_style.<key>` (or `figure_style.<type>.<key>`) reference's
@@ -417,6 +440,12 @@ pp_themes <- c("boxed", "L_axis", "minimal", "classic")
 #' Named palettes (e.g. `response`) are matched to data values by name;
 #' unnamed palettes are assigned to values in order.
 #' @return A named list of character vectors.
+#' @examples
+#' palettes <- tfl_fig_palettes()
+#' names(palettes)
+#' # The arms take these colours in order
+#' palettes$treatment
+#' palettes$response[c("CR", "PR")]
 #' @export
 tfl_fig_palettes <- function() .fs_palettes()
 

@@ -7,7 +7,7 @@
 # for the study (tfl_resolve_output()), its code (tfl_content_code(),
 # tfl_report_code(), tfl_ard_code()) must differ from the code with the
 # param absent -- or the param is display-only by the template's
-# definition.  dev-rep RULES section 4.  The study is the fictional sample
+# definition.  The study is the fictional sample
 # study's data (as_study()).  Fictional data only.
 
 # (each template's report: ep_reports, helper-every-param.R)
@@ -88,8 +88,8 @@ ep_with <- list(
   # (the response table's comparison: with its control group; the test with its p-value)
   t_response.compare = list(list("analysis", "ref_group", "Control")),
   t_response.risk_diff_method = list(list("analysis", "ref_group", "Control")),
-  t_response.test = list(list("analysis", "ref_group", "Control"), list("content", "stats", c("rate", "pvalue"))),
-  t_response.strata = list(list("analysis", "ref_group", "Control"), list("content", "stats", c("rate", "pvalue")),
+  t_response.test = list(list("analysis", "ref_group", "Control"), list("content", "rows", c("rate", "pvalue"))),
+  t_response.strata = list(list("analysis", "ref_group", "Control"), list("content", "rows", c("rate", "pvalue")),
                            list("analysis", "test", "cmh")),
   # (the comparisons' params: with a control group)
   t_survival.compare = list(list("analysis", "ref_group", "Control")),
@@ -100,13 +100,12 @@ ep_with <- list(
 # A param whose value changes nothing in the code, and why (one a line;
 # `template.param`, or `template.param=value` for one value).
 ep_allow <- c(
-  l_records.formats = "a listing counts nothing: formats is kept as every template has it",
   "f_box.x_angle=\"0\"" = "the default, level",
   "f_trend.x_angle=\"0\"" = "the default, level",
   t_hierarchy.risk_diff_method = "newcombe is the one method: its only value is the default",
   t_disposition.analysis_ids = "a disposition counts categories: the ids are of t_summary's continuous variables",
   t_disposition.statistics = "a disposition counts categories: the statistics are of t_summary's continuous variables",
-  "f_rate_plot.sort=\"risk_diff\"" = "the default for a variable's values",
+  "f_rate_plot.sort_by=\"risk_diff\"" = "the default for a variable's values",
   f_rate_plot.risk_diff_method = "newcombe is the one method: its only value is the default",
   t_response.risk_diff_method = "newcombe is the one method: its only value is the default",
   t_event.risk_diff_method = "newcombe is the one method: its only value is the default"
@@ -114,15 +113,23 @@ ep_allow <- c(
 
 # Values that stop with a message of their own, as they should
 ep_stops <- c(
-  "t_hierarchy.from=!unset" = "a row reads the data row rec_sub, whose dataset is the argument from; give from"
+  "t_hierarchy.from=!unset" = "a row reads the data row rec_sub, whose dataset is the argument from; give from",
+  # (the severity table's columns are worst_var's: an event count is the other layout)
+  "t_ae_sev_soc_pt.event_count=TRUE" = "event_count and worst_var are two layouts of the columns; give one of them"
 )
 
-# (t_lab_shift changes only t_shift's defaults: its params go with t_shift's partners, allowances and stops)
-for (ep_nm in c("ep_with", "ep_allow", "ep_stops")) {
-  ep_obj <- get(ep_nm)
-  ep_hit <- ep_obj[startsWith(names(ep_obj), "t_shift.")]
-  names(ep_hit) <- sub("^t_shift[.]", "t_lab_shift.", names(ep_hit))
-  assign(ep_nm, c(ep_obj, ep_hit))
+# (the third tier and t_lab_shift change only a layout's defaults: its params go with the layout's partners, allowances and stops)
+ep_kids <- c(t_ae_overview = "t_event", t_ae_soc_pt = "t_hierarchy", t_ae_ser_soc_pt = "t_hierarchy",
+              t_lab_by_visit = "t_by_visit", t_ae_related_soc_pt = "t_hierarchy", t_ae_disc_soc_pt = "t_hierarchy",
+              t_vs_by_visit = "t_by_visit", t_lab_shift = "t_shift")
+for (ep_kid in names(ep_kids)) {
+  ep_child <- ep_kids[[ep_kid]]
+  for (ep_nm in c("ep_with", "ep_allow", "ep_stops")) {
+    ep_obj <- get(ep_nm)
+    ep_hit <- ep_obj[startsWith(names(ep_obj), paste0(ep_child, "."))]
+    names(ep_hit) <- sub(paste0("^", ep_child, "[.]"), paste0(ep_kid, "."), names(ep_hit))
+    assign(ep_nm, c(ep_obj, ep_hit))
+  }
 }
 
 # Cases a GitHub issue holds (each skipped with its number), by
@@ -254,55 +261,30 @@ for (ep_nm in c("ep_with", "ep_allow", "ep_stops")) {
   assign(ep_nm, c(ep_obj, ep_hit))
 }
 
-test_that("every template in the package has a report here", {
-  expect_setequal(paste0("tflspec_v1/", names(ep_reports)), ep_templates())
-})
+# (t_ae_sev_soc_pt changes only t_hierarchy's defaults: its params go with t_hierarchy's partners, allowances and stops)
+for (ep_nm in c("ep_with", "ep_allow", "ep_stops")) {
+  ep_obj <- get(ep_nm)
+  ep_hit <- ep_obj[startsWith(names(ep_obj), "t_hierarchy.")]
+  names(ep_hit) <- sub("^t_hierarchy[.]", "t_ae_sev_soc_pt.", names(ep_hit))
+  assign(ep_nm, c(ep_obj, ep_hit))
+}
+# (the risk difference and the event count are other layouts of the columns than worst_var: they are tried with it unset)
+for (ep_k in c("ref_group", "compare", "risk_diff_method", "conf_level", "risk_diff_cell", "min_diff", "event_count_header")) {
+  ep_n <- paste0("t_ae_sev_soc_pt.", ep_k)
+  ep_with[[ep_n]] <- c(ep_with[[ep_n]], list(list("analysis", "worst_var", tfl_unset())))
+}
 
-test_that("every template param survives the YAML file and reaches the code", {
-  skip_on_cran()
-  skip_if_not_installed("haven")
+# The walk is three test files, a third of the templates each (one file over
+# all of them ran up to the runner's limit of time a file): every template
+# is in one of them, by its place in the list.
+ep_walk_part <- function(part, of = 3L) {
+  tpls <- ep_templates()
+  tpls <- tpls[(seq_along(tpls) - 1L) %% of + 1L == part]
   d <- ep_study(withr_tempdir())
   first_only <- identical(Sys.getenv("CI"), "true")
-  for (tpl in ep_templates()) {
+  for (tpl in tpls) {
     r <- ep_walk_tpl(d, tpl, first_only = first_only)
     p <- ep_problems(r[is.na(ep_issue_of(r)), , drop = FALSE])
     expect(length(p) == 0L, paste(c(paste0(tpl, ":"), p), collapse = "\n  "))
   }
-})
-
-test_that("the series' count_cell is the count's cell of every table that counts", {
-  d <- ep_study(withr_tempdir())
-  tables <- c("t_summary", "t_event", "t_hierarchy", "t_shift")
-  cells <- function() {
-    st <- tfl_read_study_spec(d)
-    os <- tfl_read_outputs(d)
-    vapply(tables, function(nm) {
-      o <- suppressMessages(tfl_resolve_output(os[[paste0("X-", nm)]], st))
-      cards <- Filter(function(i) identical(i$fn, "plan_cells"), o$content)
-      paste(unlist(lapply(cards, function(i) as.character(unlist(i$args$categorical)))), collapse = " | ")
-    }, "")
-  }
-  # (a 0 is style_table's `0`, but in the shift table)
-  zero <- c("n == 0 ~ '0' | ", "n == 0 ~ '0' | ", "n == 0 ~ '0' | ", "")
-  expect_identical(unname(cells()), paste0(zero, "{n} ({p:.1f%})"))
-  set_series_values(d, "tflspec_v1", list(count_cell = "{n} [{p:.0f%}]"))
-  expect_identical(unname(cells()), paste0(zero, "{n} [{p:.0f%}]"))
-})
-
-# the cases an issue holds: they pass once it is fixed (then take them off
-# ep_issues and this skip)
-for (iss in unique(ep_issues)) {
-  local({
-    n <- iss
-    test_that(paste0("the template cases of ", n, " survive the YAML file"), {
-      skip(n)
-      d <- ep_study(withr_tempdir())
-      tpls <- paste0("tflspec_v1/", unique(sub("[.].*$", "", names(ep_issues)[ep_issues == n])))
-      for (tpl in tpls) {
-        r <- ep_walk_tpl(d, tpl)
-        p <- ep_problems(r[ep_issue_of(r) %in% n, , drop = FALSE])
-        expect(length(p) == 0L, paste(c(paste0(tpl, ":"), p), collapse = "\n  "))
-      }
-    })
-  })
 }

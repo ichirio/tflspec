@@ -102,16 +102,7 @@ ea_own_key <- c("ard_hierarchical.id", "ard_stack_hierarchical.id", "ard_categor
 
 # Cases a GitHub issue holds (each skipped with its number): `fn.arg` for
 # every value, `fn.arg=!unset` or `fn.arg=<value>` for one
-ea_issues <- c(
-  # !unset in a data row or an analysis stops the ARD program
-  as_tag("tflspec#926", paste0(c(
-    paste0("data.", c("population", "subjects_in", "derive", "arrange", "add", "join",
-                       "levels")),
-    paste0("analysis.", c("statistics", "denominator", "overall", "formats", "post")),
-    paste0(c("ard_tabulate", "ard_tabulate_value", "ard_hierarchical", "ard_stack_hierarchical",
-             "ard_categorical_ci"), ".denominator"),
-    "ard_stack_hierarchical.overall"), "=!unset"))
-)
+ea_issues <- character()
 
 # the issue a walk's row is held by, or NA
 ea_issue_of <- function(r, issues = ea_issues) {
@@ -304,6 +295,26 @@ test_that("arg_samples() knows every argument of the code SPEC", {
     }
   }
   expect_gt(n, 350L)
+})
+
+test_that("a data row's and an analysis's `!unset` is the key left out, in the program too", {
+  skip_on_cran()
+  d <- as_study(withr_tempdir())
+  o <- tfl_read_outputs(d)[["T-14-1-1"]]
+  st <- tfl_read_study_spec(d)
+  for (fn in c("data", "analysis")) {
+    h <- ea_hosts(fn)
+    if (fn == "data") h$base$subjects_in <- "adsl_sub"
+    code <- function(args) ea_code(st, ea_write_read(d, ea_put(o, fn, h, args)), TRUE)$code
+    absent <- code(h$base)
+    expect_no_match(absent, "^ERROR:", all = TRUE)
+    defs <- tfl_arg_defs(fn = fn)
+    # (new_id renames a template's row; `by: !unset` says "no columns")
+    for (k in setdiff(defs$name[defs$unset == "omit"], c(names(h$base), "new_id"))) {
+      expect_identical(code(c(h$base, stats::setNames(list(tfl_unset()), k))), absent, info = paste(fn, k))
+    }
+  }
+  ea_write_read(d, o)
 })
 
 test_that("every code-SPEC argument survives the YAML file and reaches the code", {

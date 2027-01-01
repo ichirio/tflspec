@@ -37,28 +37,6 @@ pg_lines <- function(template, ..., by = "TRT01A", pool = TRUE, then = NULL, kin
     if (length(then)) c("data:", "  - id: adsl_sub", paste0("    then: !r '", then, "'")), "content: []")
 }
 
-# the RTF of a report: its rows' cells, or the message it stops with
-pg_run <- function(d, lines, id = "PG-1") {
-  f <- file.path(d, "spec", "outputs", paste0(id, ".yml"))
-  writeLines(c(paste0("id: ", id), lines), f)
-  on.exit(unlink(f))
-  p <- tryCatch(suppressWarnings(suppressMessages(tfl_run_output(f, dir = d))), error = function(e) conditionMessage(e))
-  if (!file.exists(p)) return(list(stop = p))
-  s <- paste(readLines(p, warn = FALSE), collapse = "\n")
-  rows <- regmatches(s, gregexpr("\\\\trowd[\\s\\S]*?\\\\row\\b", s, perl = TRUE))[[1L]]
-  cells <- lapply(rows, function(r) {
-    x <- strsplit(r, "\\\\cell(?![a-z])", perl = TRUE)[[1L]]
-    x <- gsub("\\\\u-?[0-9]+ ?\\??", " ", x)
-    trimws(gsub("\\s+", " ", gsub("[{} ]", " ", gsub("\\\\'[0-9a-f]{2}|\\\\~|\\\\[a-z]+-?[0-9]* ?", " ", x))))
-  })
-  list(rows = cells, text = s)
-}
-# the value cells of the row whose first cell is `label`
-pg_row <- function(x, label) {
-  hit <- Filter(function(r) identical(r[1L], label), x$rows)
-  if (length(hit)) gsub(" +", " ", hit[[1L]][-c(1L, length(hit[[1L]]))])
-}
-
 pg_skip <- function() {
   skip_on_cran()
   skip_if_not_installed("haven")
@@ -152,4 +130,15 @@ test_that("SR1446: no pooled group: a report's own then leaves the table as it i
   b <- pg_run(d, pg_lines("t_hierarchy", "  total: true", pool = FALSE, then = "dplyr::mutate(X = 1)"))
   expect_null(a$stop)
   expect_identical(same(a), same(b))
+})
+
+test_that("SR1446 the ARD of a pooled group holds no subject's ID, nor does its file", {
+  pg_skip()
+  for (p in c("ratesci", "cardx")) skip_if_not_installed(p)
+  d <- id_named(pg_study(withr::local_tempdir("pooled")))
+  for (l in list(pg_lines("t_event", "  from: ADAE", "  total: true", "  events:", "    - {id: ANY, label: Any event}"),
+                 pg_lines("t_hierarchy", "  ref_group: Placebo"), pg_lines("t_summary", "  population: SAF", "  categorical: [SEX]"))) {
+    a <- expect_ard_no_id(d, l, l[5L])
+    expect_identical(a$stat_label[a$stat_name %in% "N_twice"], "Subjects in several groups", info = l[5L])
+  }
 })

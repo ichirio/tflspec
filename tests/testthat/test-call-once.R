@@ -11,6 +11,9 @@ co_skip <- function() {
 # A study of `m` template reports of the sample data, a t_summary and a
 # t_event in turn
 co_study <- function(m, env = parent.frame()) {
+  # (the work kept across calls is dropped whole past its size, .pure_memo_max: after many
+  # other test files in one session that came in the middle of a count here)
+  rm(list = ls(.pure_memo, all.names = TRUE), envir = .pure_memo)
   d <- file.path(withr::local_tempdir(.local_envir = env), "study")
   dir.create(file.path(d, "adam"), recursive = TRUE)
   for (x in c("adsl", "adae")) {
@@ -241,6 +244,72 @@ test_that("guard: a report's fold and its file's read are kept across calls whil
   expect_gte(co_cold_counts(function() co_programs(d))$fold, 4L)
 })
 
+test_that("guard: a report's sheets, its rows, its page and its header are read from one fold", {
+  co_skip()
+  d <- co_study(1L)
+  st <- tfl_read_study_spec(d)
+  o <- tfl_read_outputs(d)[["T-1"]]
+  readers <- list(sheets = function() tfl_template_to_spec(o, st), rows = function() tfl_resolve_output(o, st),
+                  page = function() tfl_page_origins(o, st), header = function() tfl_col_header_auto(o, study = st),
+                  scoped = function() tfl_with_series_fns(o, tfl_template_to_spec(o, st), study = st))
+  got <- co_cold_counts(function() lapply(readers, function(f) f()))
+  expect_identical(got$fold, 1L)
+  expect_identical(got$value$scoped, got$value$sheets)
+  # (as each gives it with nothing kept; the header as from the plain list, which is not kept)
+  alone <- lapply(readers, function(f) {
+    rm(list = ls(.pure_memo, all.names = TRUE), envir = .pure_memo)
+    f()
+  })
+  expect_identical(got$value, alone)
+  expect_identical(got$value$header, tfl_col_header_auto(.output_to_list(o), study = .tr_study_of(st)))
+  # `col_header: ~`, as a report written in full has it: no fold of its own either
+  full <- o
+  full$template$args["col_header"] <- list(NULL)
+  got <- co_cold_counts(function() list(tfl_resolve_output(full, st), tfl_col_header_auto(full, study = st)))
+  expect_identical(got$fold, 1L)
+  expect_identical(got$value[[2L]], alone$header)
+  # an edited header: the automatic one is still that of the report without it
+  h <- o
+  h$template$args$col_header <- .ch_cells(alone$header)
+  h$template$args$col_header[[1L]]$text <- "Mine"
+  expect_identical(tfl_col_header_auto(h, study = st), alone$header)
+  expect_false(tfl_col_header_unedited(h, study = st))
+  expect_true(tfl_col_header_unedited(o, study = st))
+})
+
+test_that("a company series with an analysis method of its own: its report's header asked first, then its sheets", {
+  co_skip()
+  d <- co_study(1L)
+  root <- file.path(d, "spec", "series")
+  unlink(root, recursive = TRUE)
+  acme <- acme_series(root)
+  # (the method is the copy's alone: tflspec's own methods have none of its name)
+  m <- tfl_read_ard_methods(file.path(acme, "ard_methods.yml"))
+  own <- m[m$method == "continuous", ]
+  own$method <- "acme_summary"
+  tfl_write_ard_methods(rbind(m, own), file.path(acme, "ard_methods.yml"))
+  t <- file.path(acme, "templates", "t_summary.yml")
+  l <- readLines(t, encoding = "UTF-8")
+  expect_true(any(grepl("^ +method: continuous$", l)))
+  writeLines(sub("^( +method: )continuous$", "\\1acme_summary", l), t, useBytes = TRUE)
+  f <- file.path(d, "spec", "outputs", "T-1.yml")
+  writeLines(sub("tflspec_v1/", "acme_v1/", readLines(f), fixed = TRUE), f)
+  st <- tfl_read_study_spec(d)
+  o <- tfl_read_outputs(d)[["T-1"]]
+  readers <- list(header = function() tfl_col_header_auto(o, study = st), sheets = function() tfl_template_to_spec(o, st),
+                  rows = function() tfl_resolve_output(o, st))
+  clear <- function() rm(list = ls(.pure_memo, all.names = TRUE), envir = .pure_memo)
+  clear()
+  got <- co_cold_counts(function() lapply(readers, function(f) f()))
+  expect_identical(got$fold, 1L)
+  expect_true("acme_summary" %in% unlist(lapply(got$value$sheets$ard$analyses, `[[`, "method")))
+  expect_identical(got$value, lapply(readers, function(f) {
+    clear()
+    f()
+  }))
+  expect_false("acme_summary" %in% tfl_ard_methods()$method)
+})
+
 test_that("a report's fold and the study's setup code read no report's file (tflplanner#1203)", {
   co_skip()
   skip_if_not_installed("rtfreporter")
@@ -424,4 +493,18 @@ test_that("a table given as its file says it and with its tokens is resolved onc
     expect_identical(n, 1L, label = paste(o$id, "resolves"))
     expect_identical(both, one)
   }
+})
+
+test_that("a file hashed for a template's definition and for a run's record: both ways, in either order", {
+  # (the two memos had one name: the second to read a path found the other's entry and stopped with
+  # "$ operator is invalid for atomic vectors")
+  f <- withr::local_tempfile(lines = "one", fileext = ".yml")
+  g <- withr::local_tempfile(lines = "two", fileext = ".yml")
+  md5 <- function(x) unname(tools::md5sum(x))
+  f <- normalizePath(f, "/")
+  g <- normalizePath(g, "/")
+  expect_identical(.file_md5(f), md5(f))
+  expect_identical(.fp_file_md5_kept(f), md5(f))
+  expect_identical(.fp_file_md5_kept(g), md5(g))
+  expect_identical(.file_md5(g), md5(g))
 })

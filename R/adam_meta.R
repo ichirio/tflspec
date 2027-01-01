@@ -139,6 +139,7 @@
     probs[[length(probs) + 1L]] <<- data.frame(list = nm, code = code, level = level,
                                                message = message, stringsAsFactors = FALSE)
   }
+  bare <- list()
   out <- lapply(seq_along(rows_of), function(i) {
     rows <- rows_of[[i]]
     nm <- names(rows_of)[i]
@@ -160,10 +161,24 @@
     keep <- !duplicated(codes)
     lab <- .tpl_cl_dict(rows[keep])
     codes <- codes[keep]
+    # (the codes the list names without a label: the list's text of them is the
+    # code, which PARAM's may stand for, R/text_partner.R)
+    none <- codes[!.cl_labelled(rows[keep])]
+    if (length(none)) bare[[nm]] <<- none
     # (a list whose labels are its codes: the codes alone)
     if (is.null(lab) || all(names(lab) == unname(lab))) codes else lab
   })
   names(out) <- names(rows_of)
+  # (the values' colours, shapes and line types for figures, R/codelist_display.R:
+  # beside the lists, which stay codes and labels)
+  display <- lapply(rows_of, .cl_display_rows)
+  display <- display[!vapply(display, is.null, NA)]
+  for (nm in names(display)) {
+    wrong <- .cl_display_problems(display[[nm]], nm)
+    for (i in seq_len(NROW(wrong))) prob(nm, wrong$code[i], "error", wrong$message[i])
+  }
+  if (length(display)) attr(out, "display") <- display
+  if (length(bare)) attr(out, "unlabelled") <- bare
   if (length(probs)) attr(out, "problems") <- do.call(rbind, probs)
   out
 }

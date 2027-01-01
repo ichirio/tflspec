@@ -155,7 +155,7 @@ tfl_ard_function_template <- function(name, type = c("summary", "test", "free"),
       .ard_stop(sprintf("%s is there already: overwrite = TRUE to replace it.", path))
     }
     dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
-    writeLines(enc2utf8(lines), path, useBytes = TRUE)
+    .write_utf8_lf(lines, path)
   }
   put(code, file)
   if (isTRUE(test)) {
@@ -234,7 +234,7 @@ tfl_ard_function_info <- function(files) {
         rhs[[2L]] else NULL
     if (is.null(fun)) next
     sn <- if (!identical(fn, "function") && !is.null(rhs$stat_names)) {
-      v <- tryCatch(eval(rhs$stat_names, baseenv()), error = function(e) NULL)
+      v <- .known_eval(rhs$stat_names)
       if (is.character(v)) v else character()
     } else character()
     rox <- .ard_fn_roxygen(lines, refs[[i]][1L])

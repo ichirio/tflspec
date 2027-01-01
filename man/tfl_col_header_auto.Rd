@@ -22,7 +22,7 @@ none.  Attribute \code{"lines"}: a data frame (\code{line}, \code{variable}), th
 variable each line stands for (\code{NA} for none; \code{risk_diff} for the risk
 difference's line); the same answer the check of an edited header
 gives.  Attribute \code{"keys"}: the column variables of the table,
-outer first (what \verb{\{col1\}}, \verb{\{col2\}} ... stand for; no \code{risk_diff}, no
+outer first (what \code{{col1}}, \code{{col2}} ... stand for; no \code{risk_diff}, no
 Total).
 }
 \description{
@@ -32,6 +32,13 @@ what \code{col_header} is when it is absent or \code{~}.  A template's own defau
 header (a child template's) is that header while it has a line for each
 column of the report; one that has not gives way to the automatic header.
 Read from the template, no data needed.
+}
+\examples{
+report <- list(id = "T-1", kind = "table", template = list(
+  name = "tflspec_v1/t_summary", population = "SAF", by = "TRT01A",
+  continuous = "AGE"))
+header <- tfl_col_header_auto(report, study = list(settings = list()))
+header[, c("line", "cols", "span", "text")]
 }
 \seealso{
 \code{\link[=tfl_col_header_unedited]{tfl_col_header_unedited()}}, \code{\link[=tfl_col_header_fit]{tfl_col_header_fit()}}

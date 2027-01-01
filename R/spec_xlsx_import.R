@@ -280,6 +280,8 @@ tfl_import_spec_xlsx <- function(dir, path, write = TRUE) {
         if (!is.na(pv$label[i])) m$label <- pv$label[i]
         un <- if (is.null(pv$under) || is.na(pv$under[i]) || !nzchar(pv$under[i])) NULL else pv$under[i]
         if (!is.null(un)) m$under <- un
+        shown <- .cl_display_cells(pv, i)
+        m <- c(m, shown)
         key <- paste(if (is.na(id)) "" else id, v, pv$value[i], sep = " / ")
         if (is.na(j)) { rows[[length(rows) + 1L]] <- m; st$added <- c(st$added, paste0("codelists: ", key)) }
         else if (!identical(.flat_text(rows[[j]]$label), .flat_text(m$label))) {
@@ -291,6 +293,13 @@ tfl_import_spec_xlsx <- function(dir, path, write = TRUE) {
           st$changes[[length(st$changes) + 1L]] <- data.frame(sheet = "codelists", key = key, column = "under",
                                                             from = .flat_text(rows[[j]]$under), to = .flat_text(un), stringsAsFactors = FALSE)
           rows[[j]]$under <- un
+        }
+        # (colour, fill, shape, linetype: of a workbook that has the column)
+        for (k in intersect(.cl_display_keys, if (!is.na(j)) names(pv))) {
+          if (identical(.flat_text(rows[[j]][[k]]), .flat_text(shown[[k]]))) next
+          st$changes[[length(st$changes) + 1L]] <- data.frame(sheet = "codelists", key = key, column = k,
+                                                            from = .flat_text(rows[[j]][[k]]), to = .flat_text(shown[[k]]), stringsAsFactors = FALSE)
+          rows[[j]][[k]] <- shown[[k]]
         }
       }
       y$codelists[[v]] <- rows
@@ -473,7 +482,8 @@ tfl_import_spec_xlsx <- function(dir, path, write = TRUE) {
   # a study the check cannot read before the import has no old error, every
   # error of the converted result is new)
   if (!inherits(old, "error")) {
-    key <- function(d) paste(d$output_id, d$part, d$item, d$message, sep = "")
+    key <- function(d) paste(d$output_id, d$part, d$item, d$message, sep = "
+")
     add <- add[!key(add) %in% key(err(old)), , drop = FALSE]
   }
   if (nrow(add)) {
@@ -489,7 +499,7 @@ tfl_import_spec_xlsx <- function(dir, path, write = TRUE) {
 
 .imp_write_yaml <- function(y, f) {
   dir.create(dirname(f), recursive = TRUE, showWarnings = FALSE)
-  writeLines(yaml::as.yaml(y, indent.mapping.sequence = TRUE, handlers = .yaml_out_handlers()), f, useBytes = TRUE)
+  .write_utf8_lf(yaml::as.yaml(y, indent.mapping.sequence = TRUE, handlers = .yaml_out_handlers()), f)
 }
 
 # Is a sheet of the workbook other than the rows it was written from?  Text

@@ -213,7 +213,11 @@ tfl_read_study_spec <- function(dir) {
     adam_meta = .adam_meta_read(dflt$adam_meta, .study_file("defaults")),
     # the figure style standard the study keeps (defaults.yml's figure_style:)
     figure_style = dflt$figure_style %||% list(),
-    toc = rd(file.path(spec, .study_file("toc"))) %||% list(),
+    toc = {
+      toc <- rd(file.path(spec, .study_file("toc"))) %||% list()
+      .spec_keys_raise(.spec_version_rows(toc, file.path("spec", .study_file("toc"))))
+      toc
+    },
     dir = normalizePath(dir, "/", mustWork = FALSE)),
     class = "tfl_study_spec")
   out
@@ -378,7 +382,10 @@ tfl_resolve_output <- function(output, study, provenance = FALSE, tokens = NULL)
   # its template's series' functions (tflspec#1096): in scope while it is
   # resolved, and kept on the result for its code and checks
   # (.with_series_fns())
-  fns <- .series_fns_for(output, .series_study_dir(study))
+  dir <- .series_study_dir(study)
+  fns <- .series_fns_for(output, dir)
+  old <- .study_catalogs_use(dir)
+  if (length(old)) on.exit(.ctx_set(old), add = TRUE)
   out <- .with_series_fns_value(fns, .report_fold(output, study, provenance, tokens,
                                                   who = "tfl_resolve_output()"))
   if (!is.null(fns)) attr(out, "series_fns") <- fns
@@ -890,10 +897,12 @@ tfl_write_study_part <- function(study, part, path = NULL, name = NULL) {
     data = .calls_out(study$data),
     toc = study$toc,
     options = .options_out(study$options))
+  # (a file this writer writes carries the SPEC's version, first: SR0011)
+  if (is.list(y)) y <- c(list(spec_version = .spec_version), y[setdiff(names(y), "spec_version")])
   if (is.null(path)) path <- file.path(.spec_dir(study$dir), paste0(part, ".yml"))
   dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
   txt <- yaml::as.yaml(y, indent.mapping.sequence = TRUE, handlers = .yaml_out_handlers())
-  writeLines(txt, path, useBytes = TRUE)
+  .write_utf8_lf(txt, path)
   invisible(path)
 }
 

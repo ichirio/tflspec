@@ -80,16 +80,11 @@
   v[!is.na(v) & nzchar(trimws(v))]
 }
 
-# `v` as one text, at most `cap` of them, the rest counted
-.where_values_text <- function(v, cap = 8L) {
-  q <- paste0("\"", utils::head(v, cap), "\"", collapse = ", ")
-  if (length(v) > cap) sprintf("%s and %d more", q, length(v) - cap) else q
+# `v` as one text, at most `cap` of them
+.where_values_text <- function(v, cap = Inf) {
+  # (a value's line break as a space: a sentence is one line)
+  paste0("\"", gsub("[\r\n]+", " ", utils::head(v, cap)), "\"", collapse = ", ")
 }
-
-# The fixed sentence of the row; its four values in order
-.where_value_template <- paste0(
-  "`%s`: the data and the code list of %s have no %s. The values there are %s. ",
-  "Change it with `where` in the report.")
 
 # The check's rows.  `outs`: the reports as read, for their own code lists
 # and the key a condition stands in
@@ -136,14 +131,17 @@
       if (any(vals %in% c(there, codes))) next
       if ("Y" %in% vals && all(there %in% "N")) next
       shown <- unique(c(there, setdiff(codes, there)))
-      args <- c(m$text, m$var, .where_values_text(vals), .where_values_text(shown))
+      # (at most five of the data's values, then "and others": the sentence's other form)
+      more <- length(shown) > 5L
+      tpl <- .check_sentences[[if (more) "K36_more" else "K36"]]
+      args <- c(m$text, m$var, .where_values_text(vals), .where_values_text(shown, 5L))
       key <- .where_key(o, m$text)
       dat <- cd$src == "data"
-      msg <- paste0(cd$output_id, ": ", do.call(sprintf, c(list(.where_value_template), as.list(args))))
+      msg <- paste0(cd$output_id, ": ", do.call(sprintf, c(list(tpl), as.list(args))))
       row <- .check_rows(output_id = cd$output_id, part = "ard", item = paste(cd$tag, "/ where"),
                          level = "warning", message = msg, rule = "K36")
       .check_run$fields[[.check_field_key(row)]] <- list(
-        template = .where_value_template, args = args,
+        template = tpl, args = args,
         sheet = if (dat) "analysis_data" else "analyses", row = cd$row, field = key)
       rows[[length(rows) + 1L]] <- row
     }

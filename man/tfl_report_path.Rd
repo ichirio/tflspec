@@ -4,7 +4,7 @@
 \alias{tfl_report_path}
 \title{Where a report's RTF file goes}
 \usage{
-tfl_report_path(spec, output_id = NULL, study = NULL)
+tfl_report_path(spec, output_id = NULL, study = NULL, layout = NULL)
 }
 \arguments{
 \item{spec}{A report definition (\code{\link[=tfl_read_table_spec]{tfl_read_table_spec()}}) narrowed to one
@@ -14,13 +14,18 @@ report; or a report of the YAML spec (\code{\link[=tfl_output]{tfl_output()}}).}
 
 \item{study}{For a YAML report: the study (\code{\link[=tfl_read_study_spec]{tfl_read_study_spec()}}), for
 its settings and TOC.}
+
+\item{layout}{The study's folders (\code{\link[=tfl_study_layout]{tfl_study_layout()}}), \code{NULL}: the default
+layout.  A YAML report's RTF goes to \code{settings: output_path} when the
+study names one, else to the layout's \code{tfl} folder.}
 }
 \value{
 A single path.
 }
 \description{
-\code{file.path(study$output_path, report$file)}, with \code{{output_id}} filled:
-the path \code{\link[rtfreporter:generate_rtfreport]{rtfreporter::generate_rtfreport()}} writes to.  For a report of
+\code{file.path(study$output_path, report$file)}, with \code{{output_id}} filled
+(the file alone when the study says no \code{output_path}): the path
+\code{\link[rtfreporter:generate_rtfreport]{rtfreporter::generate_rtfreport()}} writes to.  For a report of
 the YAML spec (\code{\link[=tfl_output]{tfl_output()}}): its own \code{file} (its TOC entry's), else
 \code{study.yml}'s \code{settings: file}
 (\code{"{output_id}.rtf"} when none says it), in \code{settings: output_path} as
@@ -47,6 +52,16 @@ The ARD functions and the plan are rtfreporter's:
 \code{help("ard-tables", package = "rtfreporter")}.
 }
 
+\examples{
+spec <- tfl_table_spec(
+  study = c(output_path = "output/tfl"),
+  report = data.frame(output_id = "T-14-1-1", type = "table"))
+tfl_report_path(spec)
+# a report of the YAML spec needs its study
+d <- system.file("extdata", "spec-yaml", package = "tflspec")
+tfl_report_path(tfl_read_outputs(d)[["T-14-1-1"]],
+                study = tfl_read_study_spec(d))
+}
 \seealso{
 \code{\link[=tfl_report]{tfl_report()}}
 }

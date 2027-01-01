@@ -68,7 +68,14 @@
 #' study's) has (rule `"K36"`): it keeps no row, and the message says which values there are.
 #' Not said for a form other than these, a variable a step of the report makes,
 #' a `Y` where the data has only `N` and blanks, or several values when one is
-#' known.  The packages' installed versions come with it, as an attribute.  A GUI's check button and the AI's run call it.
+#' known.  With `adam`, an `error` (`part` `"ard"`, rule `"K37"`) for a condition, as R or as a
+#' map, that reads a variable the data lack, with the nearest name there is; said only where the
+#' columns are known (no `code`, `then` or `keep` step on the way, nothing outside the data like
+#' `x$y` or `pkg::f`); and a `note` (rule `"K38"`) for a blank asked for (`~`) of a variable that
+#' has none in the data.  A report that gives a value to a condition argument of its template
+#' (`where`, `subject_where`, every `input: condition`) and does not read a variable the template's
+#' own default condition reads gets a `warning` (`part` `"template"`, rule `"K39"`) that shows the
+#' default no longer applied (`TRTEMFL == "Y"`); the replacing itself stays.  The packages' installed versions come with it, as an attribute.  A GUI's check button and the AI's run call it.
 #'
 #' A table's column header N: a header text with `{n}` (and no `values` of
 #' its own) takes each column's N from the report's `BIGN` analysis.  A
@@ -158,7 +165,9 @@
 #'   of its series' copy (`spec/series/<series>/ard_methods.yml` ...).  Each
 #'   part file is read against its keys: one that does not read is an
 #'   `error` row of part `"file"` (`output_id` `NA`, `item` the file), and the
-#'   reports are checked with tflspec's own for that part.  The
+#'   reports are checked with tflspec's own for that part.  A report that
+#'   needs a part the study's copy of its series does not have has a row of its
+#'   own that names the file.  The
 #'   `options.yml` of the study's series copies is checked against its keys
 #'   too.  A report's analysis may name a method the standard's
 #'   `ard_methods` defines.
@@ -250,6 +259,8 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
                  methods = std$standards$ard_methods %||% .series_part("methods"))
   rows <- list(.check_rows(), key_rows, std$rows)
   if (study_wide) rows[[length(rows) + 1L]] <- .spec_key_type_study_rows(study$dir)
+  # (maps its readers do not close: a row each key, R/spec_keys.R .closed_maps())
+  if (study_wide) rows[[length(rows) + 1L]] <- .closed_maps_study_rows(study$dir)
   add <- function(...) rows[[length(rows) + 1L]] <<- .check_rows(...)
   one <- function(x) .ai_one_line(conditionMessage(x))
 
@@ -305,7 +316,7 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
         lab <- unlist(o$label)
         if (!length(lab) || all(is.na(lab) | !nzchar(trimws(as.character(lab))))) {
           add(output_id = o$id, part = "report", item = "label", level = "error",
-              message = "the report has no `label:`: every report has one (its title, {OUTPUT_TITLE}).")
+              message = .no_label_text)
         }
       }
     }
@@ -316,6 +327,8 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
     outs[names(ov)] <- ov
     bad <- setdiff(bad, names(ov))
   }
+  # (the study's series copies' R/ files: a wrong file is a row, its functions' siblings stay known, #1618)
+  rows[[length(rows) + 1L]] <- .series_fn_check_rows(study$dir)
   ids <- output_id %||% c(names(outs), bad)
   miss <- setdiff(ids, c(names(outs), bad))
   if (length(miss)) {
@@ -332,6 +345,10 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
   unresolved <- attr(refs, "unresolved")
   rows[[length(rows) + 1L]] <- cbind(refs[c("output_id", "part", "item", "level", "message")],
                                            rule = rep(NA_character_, nrow(refs)))
+  # a report's own list's colours, shapes and line types (the study's lists':
+  # the problems of their read, below)
+  refd <- .check_codelist_display_rows(outs[setdiff(ids, bad)])
+  if (NROW(refd)) rows[[length(rows) + 1L]] <- refd
   # (the reports whose header shows BIGN's N, .bign_shown())
   n_shown <- character()
 
@@ -362,6 +379,23 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
           item = paste0("codelists: ", if (is.na(sp$list[i])) "" else sp$list[i], src),
           level = sp$level[i], message = sp$message[i])
     }
+    # a file name pattern (the study's `settings: file` / `program`, a TOC
+    # entry's own `file` / `program`) with a `{...}` that is not one of its fields:
+    # the name would be written as it stands for every report
+    # (a `settings:`, `toc:` or entry written as a text or a list is not read here:
+    # its own row of the file check says what it should be, 0008)
+    stg <- if (is.list(study$study) && is.list(study$study$settings)) study$study$settings else list()
+    pats <- list(list(NA_character_, stg$file, "settings: file"),
+                 list(NA_character_, stg$program, "settings: program"))
+    toc_outs <- if (is.list(study$toc) && is.list(study$toc$outputs)) study$toc$outputs else list()
+    for (e in toc_outs) {
+      if (!is.list(e)) next
+      for (k in c("file", "program")) pats[[length(pats) + 1L]] <- list(e$id %||% NA_character_, e[[k]], paste0("toc: ", k))
+    }
+    for (pt in pats) {
+      msg <- .file_name_unknown(pt[[2L]])
+      if (!is.null(msg)) add(output_id = pt[[1L]], part = "study", item = pt[[3L]], level = "error", message = msg)
+    }
     # a study code list named like an ADaM column adam_meta does not map:
     # study$adam has no levels of it (the name is not a mapping).  It reads the
     # datasets' columns: not with `adam = FALSE`, which reads no data
@@ -377,7 +411,17 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
   # tflspec#1096: set for each report's step, the study's back after)
   sf_was <- .series_fns_scope()
   on.exit(.series_fns_scope(sf_was), add = TRUE)
+  .not_checked_open()
+  on.exit(.not_checked_close(), add = TRUE)
+  not_checked <- function(prev) {
+    for (m in .not_checked_take()) {
+      add(output_id = prev, part = "ard", item = "functions", level = "note", message = m)
+    }
+  }
+  prev <- NA_character_
   for (id in setdiff(ids, bad)) {
+    if (!is.na(prev)) not_checked(prev)
+    prev <- id
     o <- outs[[id]]
     .series_fns_scope(.series_fns_for(o, .series_study_dir(study)))
     for (m in c(.blank_entry_notes(o$ard$analysis_data, c("where", "derive", "code", "then")),
@@ -432,10 +476,15 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
           NULL
         }),
         warning = function(w) {
+          # (an argument the installed cards / cardx function does not have, or
+          # of the wrong kind, SR0259, K21: a warning -- the program stops, or
+          # the name goes through `...` and a wrong number is made quietly;
+          # the other findings of the read are notes)
+          lv <- if (inherits(w, "tflspec_ard_arg_warning")) "warning" else "note"
           for (m in strsplit(conditionMessage(w), "\n  ", fixed = TRUE)[[1L]]) {
             at <- regmatches(m, regexec("^([^ ]+) / ([^:]+): ", m))[[1L]]
             add(output_id = if (length(at)) at[2L] else id, part = "ard",
-                item = if (length(at)) at[3L] else "", level = "note",
+                item = if (length(at)) at[3L] else "", level = lv,
                 message = if (length(at)) substring(m, nchar(at[1L]) + 1L) else m)
           }
           invokeRestart("muffleWarning")
@@ -453,7 +502,13 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
       rows[[length(rows) + 1L]] <- .check_own_fn_rows(own_fns, o, id, study)
     }
     # (a rounding argument is an error of the report, SR0359)
-    ro <- tryCatch(tfl_resolve_output(o, study, tokens = tokens), error = function(e) e)
+    ro <- tryCatch(withCallingHandlers(tfl_resolve_output(o, study, tokens = tokens),
+      # (an argument's text with a backslash before a quote, inside the template's quotes:
+      # printed as written now, a note)
+      tfl_hand_escape = function(m) {
+        add(output_id = id, part = "template", item = paste0("template$args$", m$arg), level = "note",
+            message = conditionMessage(m))
+      }), error = function(e) e)
     if (inherits(ro, "error")) {
       # (a kind its template does not make: the chain's row said it, once)
       if (inherits(ro, "tflspec_kind_mismatch")) next
@@ -499,11 +554,19 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
     rows[[length(rows) + 1L]] <- .check_static_rows(o, id, study)
     # its analysis set against the study: data.yml's sets, the TOC's line
     rows[[length(rows) + 1L]] <- .check_set_rows(o, id, study, ro)
+    # an own figure's records row kept to the subjects, said as a note (R/check_subjects_note.R)
+    rows[[length(rows) + 1L]] <- .check_subjects_note_rows(o, id, ro)
+    # a records row that reads every subject beside a set not named adsl_sub (SR1556)
+    rows[[length(rows) + 1L]] <- .check_reads_all_rows(o, id, ro)
+    # the header's text of the set against the data's (R/check_spec_set_text.R)
+    rows[[length(rows) + 1L]] <- .check_set_text_rows(o, id, study, ro)
     # the names its fields give: a figure's that nothing above makes, a
     # table's named block (R/object_list.R)
     rows[[length(rows) + 1L]] <- .check_object_rows(ro, id, study_ds)
     # digits by a value of a variable the ARD does not group its rows by
     rows[[length(rows) + 1L]] <- .check_digit_key_rows(ro, id)
+    # plan_cells() keys that name nothing, and so make no cells (R/check_spec_static.R)
+    rows[[length(rows) + 1L]] <- .check_cell_key_rows(ro, id)
     # a denominator its calls split by a column besides the groups (K27)
     rows[[length(rows) + 1L]] <- .check_den_split_rows(ro, id)
     # a column header's N with no BIGN to take it from (R/check_spec_header_n.R)
@@ -586,6 +649,8 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
     }
   }
   .series_fns_scope(sf_was)
+  if (!is.na(prev)) not_checked(prev)
+  # (what the checks after this read, a condition of a function not known here: the study's note)
   # (with the study's data, each dataset read once for the data checks: a
   # `!=` that drops the rows where the variable is NA)
   # (the data checks' ARD definition: of these reports, built once)
@@ -594,33 +659,66 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
   .check_ard$value <- NULL
   on.exit({ .check_ard$ids <- NULL; .check_ard$value <- NULL }, add = TRUE)
   get_df <- if (!is.null(adam) && !isFALSE(adam) && !is.null(study$dir)) .ne_na_reader(study, adam)
-  rows[[length(rows) + 1L]] <- .check_ne_na_rows(study, adam, setdiff(ids, bad), study_wide,
-                                                 get_df = get_df)
+  .nc_open()
+  on.exit(.nc_close(), add = TRUE)
+  rows[[length(rows) + 1L]] <- .nc_check("ne_na", function(.ids) .check_ne_na_rows(study, adam, .ids, study_wide,
+                                                 get_df = get_df), setdiff(ids, bad))
   # (and a table's header N and its counts: a column variable of two data that
   # differs for a subject, R/check_spec_n.R)
-  rows[[length(rows) + 1L]] <- .check_n_rows(study, adam, intersect(setdiff(ids, bad), n_shown),
-                                             get_df = get_df)
+  rows[[length(rows) + 1L]] <- .nc_check("n", function(.ids) .check_n_rows(study, adam, .ids,
+                                             get_df = get_df), intersect(setdiff(ids, bad), n_shown))
   # (and an n of subjects that counts a subject more than once in a group,
   # R/check_spec_n_subjects.R)
-  rows[[length(rows) + 1L]] <- .check_n_subject_rows(study, adam, setdiff(ids, bad), get_df = get_df)
+  rows[[length(rows) + 1L]] <- .nc_check("n_subjects", function(.ids) .check_n_subject_rows(study, adam, .ids, get_df = get_df), setdiff(ids, bad))
   # (and a nested variable that has a value outside the parent's level, R/check_spec_nest.R)
-  rows[[length(rows) + 1L]] <- .check_nest_rows(study, adam, setdiff(ids, bad), get_df = get_df)
+  rows[[length(rows) + 1L]] <- .nc_check("nest", function(.ids) .check_nest_rows(study, adam, .ids, get_df = get_df), setdiff(ids, bad))
   # (and a data row's subjects_by, a column of both data, R/check_spec_subjects_by.R)
-  rows[[length(rows) + 1L]] <- .check_subjects_by_rows(study, adam, setdiff(ids, bad), get_df = get_df)
+  rows[[length(rows) + 1L]] <- .nc_check("subjects_by", function(.ids) .check_subjects_by_rows(study, adam, .ids, get_df = get_df), setdiff(ids, bad))
+  # (and a level of the worst-level column that worst_levels lacks, R/check_spec_worst.R)
+  rows[[length(rows) + 1L]] <- .nc_check("worst", function(.ids) .check_worst_rows(study, adam, .ids, get_df = get_df), setdiff(ids, bad))
+  # (and the groups and the other factors of adjusted means, R/check_spec_lsmeans.R)
+  rows[[length(rows) + 1L]] <- .nc_check("lsmeans", function(.ids) .check_lsmeans_rows(study, adam, .ids, get_df = get_df), setdiff(ids, bad))
+  # (and a group of the by variable the template leaves out of the output when it has no record, R/check_spec_group_gone.R)
+  rows[[length(rows) + 1L]] <- .nc_check("group_gone", function(.ids) .check_group_gone_rows(study, adam, .ids, outs, get_df = get_df), setdiff(ids, bad))
+  # (and a nested count's records with no value of one of its variables, R/check_spec_no_term.R)
+  rows[[length(rows) + 1L]] <- .nc_check("no_term", function(.ids) .check_no_term_rows(study, adam, .ids, get_df = get_df), setdiff(ids, bad))
+  # (and a test of independent groups on a subject's own groups, R/check_spec_apart.R)
+  rows[[length(rows) + 1L]] <- .nc_check("apart", function(.ids) .check_apart_rows(study, adam, .ids, get_df = get_df), setdiff(ids, bad))
   # (and a column whose numeric partner is not one to one with it, which
   # order_levels() then leaves in today's order, R/check_spec_partner.R)
-  rows[[length(rows) + 1L]] <- .check_partner_rows(study, adam, setdiff(ids, bad), get_df = get_df)
+  rows[[length(rows) + 1L]] <- .nc_check("partner", function(.ids) .check_partner_rows(study, adam, .ids, get_df = get_df), setdiff(ids, bad))
   # (and a column variable's group in the data that the report's list of groups lacks,
   # R/check_spec_groups.R, SR1388)
-  rows[[length(rows) + 1L]] <- .check_groups_rows(study, adam, setdiff(ids, bad), outs, get_df = get_df)
+  rows[[length(rows) + 1L]] <- .nc_check("groups", function(.ids) .check_groups_rows(study, adam, .ids, outs, get_df = get_df), setdiff(ids, bad))
+  # (and a code of PARAMCD that PARAM's text cannot stand for, R/text_partner.R, SR1549)
+  rows[[length(rows) + 1L]] <- .nc_check("param_text", function(.ids) .check_param_text_rows(study, adam, .ids, outs, get_df = get_df), setdiff(ids, bad))
   # (and the datasets and columns an analysis names, R/check_spec_columns.R)
-  rows[[length(rows) + 1L]] <- .check_columns_rows(study, adam, setdiff(ids, bad), get_df = get_df,
-                                                   said = do.call(rbind, rows)$message)
+  rows[[length(rows) + 1L]] <- .nc_check("columns", function(.ids) .check_columns_rows(study, adam, .ids, get_df = get_df,
+                                                   said = do.call(rbind, rows)$message), setdiff(ids, bad))
   # (and a variable with no code list: its order and its empty levels, R/check_spec_no_codelist.R)
-  rows[[length(rows) + 1L]] <- .check_no_codelist_rows(study, adam, setdiff(ids, bad), outs, get_df = get_df)
+  rows[[length(rows) + 1L]] <- .nc_check("no_codelist", function(.ids) .check_no_codelist_rows(study, adam, .ids, outs, get_df = get_df), setdiff(ids, bad))
   # (and a condition's value that neither the data nor the code list has, R/check_spec_where_values.R)
-  rows[[length(rows) + 1L]] <- .check_where_values_rows(study, adam, setdiff(ids, bad), outs, get_df = get_df)
+  rows[[length(rows) + 1L]] <- .nc_check("where_values", function(.ids) .check_where_values_rows(study, adam, .ids, outs, get_df = get_df), setdiff(ids, bad))
+  # (and a condition's variable the data lack, a blank asked for where the data have none, R/check_spec_where_columns.R)
+  rows[[length(rows) + 1L]] <- .nc_check("where_columns", function(.ids) .check_where_columns_rows(study, adam, .ids, outs, get_df = get_df), setdiff(ids, bad))
+  # (and a template's default condition a report's own value replaces and no longer reads, R/check_spec_where_dropped.R)
+  rows[[length(rows) + 1L]] <- .nc_check("where_dropped", function(.ids) .check_where_dropped_rows(study, .ids, outs), setdiff(ids, bad))
+  # (the functions a report's condition names that are not known here, the study's note)
+  not_checked(NA_character_)
+  .not_checked_close()
+  # (and what the checks could not work out, one row a report, R/check_spec_not_checked.R)
+  rows[[length(rows) + 1L]] <- .nc_rows(ids = ids, rows = do.call(rbind, rows))
   out <- do.call(rbind, rows)
+  # (a plan_cells() key the schema's check has said is a row's label: that line says more, the key's
+  # own check (R/check_spec_static.R) is left out)
+  lab <- grepl("is a row's label", out$message, fixed = TRUE)
+  if (any(lab)) {
+    key_of <- function(m, rx) ifelse(grepl(rx, m), sub(paste0(".*", rx, ".*"), "\\1", m), NA_character_)
+    said <- paste(out$output_id[lab], key_of(out$message[lab], "plan_cells: `([^`]*)` is a row's label"))
+    dup <- grepl("^plan_cells[(][)] names `", out$message) &
+      paste(out$output_id, key_of(out$message, "^plan_cells[(][)] names `([^`]*)`")) %in% said
+    out <- out[!dup, , drop = FALSE]
+  }
   out <- out[is.na(out$output_id) | out$output_id %in% ids, , drop = FALSE]
   if (isTRUE(build) && !is.null(study$dir)) {
     # the reports the checks pass: built, so that no row means it can be made
@@ -844,14 +942,18 @@ tfl_check_fix_text <- function(problems, language = "en", output_id = NULL) {
     if (!nrow(p)) next
     where <- ifelse(nzchar(p$item), paste0(p$part, ", ", p$item), p$part)
     items <- sprintf("- %s (%s): %s", toupper(p$level), where, p$message)
+    # (a draft with warnings only is not refused)
+    refused <- any(p$level %in% "error")
     txt <- if (ja) c(
-      sprintf("\u4e0b\u66f8\u304d `%s`\uff08%s\uff09\u3092\u76f4\u3057\u3066\u304f\u3060\u3055\u3044\u3002\u691c\u67fb\u3067\u53d7\u3051\u4ed8\u3051\u3089\u308c\u307e\u305b\u3093\u3067\u3057\u305f\u3002", file, id),
+      sprintf("\u4e0b\u66f8\u304d `%s`\uff08%s\uff09\u3092\u76f4\u3057\u3066\u304f\u3060\u3055\u3044\u3002%s", file, id,
+              if (refused) "\u691c\u67fb\u3067\u53d7\u3051\u4ed8\u3051\u3089\u308c\u307e\u305b\u3093\u3067\u3057\u305f\u3002" else
+                "\u30c1\u30a7\u30c3\u30af\u3067\u6b21\u306e\u3053\u3068\u304c\u898b\u3064\u304b\u308a\u307e\u3057\u305f\u3002"),
       sprintf("\u5f62\u306f `ai/AGENTS.md` \u3068 `%s` \u3092\u3082\u3046\u4e00\u5ea6\u8aad\u3093\u3067\u304f\u3060\u3055\u3044\u3002", ins),
       "\u4e0b\u306e\u9805\u76ee\u3060\u3051\u3092\u76f4\u3057\u3001\u305d\u308c\u4ee5\u5916\u3068 `ai:` \u306e\u90e8\u5206\u306f\u305d\u306e\u307e\u307e\u6b8b\u3057\u3066\u304f\u3060\u3055\u3044\u3002",
       "", items, "",
       "\u76f4\u3057\u3066\u4fdd\u5b58\u3057\u305f\u3089\u3001\u3053\u3053\u3067\u77e5\u3089\u305b\u3066\u304f\u3060\u3055\u3044\u3002\u4eba\u304c\u3082\u3046\u4e00\u5ea6\u691c\u67fb\u3057\u307e\u3059\u3002"
     ) else c(
-      sprintf("Fix the draft `%s` (%s): the check refused it.", file, id),
+      sprintf("Fix the draft `%s` (%s): %s.", file, id, if (refused) "the check refused it" else "the check found what follows"),
       sprintf("Read `ai/AGENTS.md` and `%s` again for the form.", ins),
       "Change only what is listed below; keep everything else, and the `ai:` block, as it is.",
       "", items, "",
@@ -896,3 +998,8 @@ tfl_check_fix_text <- function(problems, language = "en", output_id = NULL) {
   d <- if (is.list(y)) y[["data"]]
   is.list(d) && length(names(d)) > 0L && any(nzchar(names(d)))
 }
+
+# The check's sentence for a report with no `label:` (5-1-5-1-1): what it is,
+# and where to write it (the app has the label as the report's Description)
+.no_label_text <- paste0("the report has no `label:`: every report has one (its title, {OUTPUT_TITLE}); ",
+                         "write it in `label:` (the report's Description in the app).")

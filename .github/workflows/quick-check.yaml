@@ -106,7 +106,25 @@ jobs:
         run: cat(R.version.string, "\n")
 
       - name: Install the package
-        run: R CMD INSTALL --no-docs --no-multiarch .
+        run: R CMD INSTALL --no-multiarch .
+
+      # (what R CMD check's "code/documentation mismatches" says, in a second:
+      # a help page whose usage is not the function's, as when the code changed
+      # and `devtools::document()` was not run; or an argument described that is
+      # not in the usage)
+      - name: Help pages match the code
+        shell: Rscript {0}
+        run: |
+          x <- tools::codoc("tflspec")
+          if (length(x)) {
+            print(x)
+            stop("The help pages' usage differs from the code: run devtools::document().")
+          }
+          d <- tools::checkDocFiles("tflspec")
+          if (length(d)) {
+            print(d)
+            stop("A help page describes an argument the function does not have, or leaves one out.")
+          }
 
       # The test files run in 4 R processes side by side (the runner has 4
       # cores), each file in one of them: .github/run-tests.R

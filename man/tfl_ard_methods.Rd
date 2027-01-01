@@ -13,7 +13,10 @@ function: \code{subjects}, \code{code}; blank: it calls \code{call}) and
 \code{blank_as_missing} (\code{true}: the report program counts a blank text value
 as missing, not as a level) and \code{min_n} (the values a group needs: a
 group with fewer non-missing values of a variable gives missing
-statistics, never an error; blank: no limit).
+statistics, never an error; blank: no limit) and \code{makes} (the variables
+the call names by itself, from its arguments: \code{probs=prob | times=time}
+says that an analysis with \verb{probs =} has the variable \code{prob} and one with
+\verb{times =} has \code{time}; the review counts them as analysed; blank: none).
 }
 \description{
 An analysis's \code{method} is one of these keywords, or the name of any

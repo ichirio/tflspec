@@ -42,7 +42,7 @@ of \code{study_setup.R}.  \code{NULL}: none (the section says so).}
 
 \item{standards}{The company's inputs: a list with any of \code{about},
 \code{setup_code} (a data frame or the path of its part file,
-\code{\link[=tfl_read_setup_code]{tfl_read_setup_code()}}), \code{figure_settings}, \code{figure_colors} and
+\code{\link[=tfl_read_setup_code]{tfl_read_setup_code()}}), \code{figure_settings}, \code{figure_colours} and
 \code{figure_markers}, the company standards' tables, and \code{ard_statistics} and \code{ard_methods},
 the ARD catalogs (as \code{\link[=tfl_ard_program]{tfl_ard_program()}} takes them, a data frame or
 the path of its part file: \code{study_setup.R}'s \code{tfl_stats} and
@@ -63,7 +63,10 @@ its rounding is set once, in its common section.)}
 \item{fig_libs}{The packages the study's designed figures use:
 \code{fig_setup.R} attaches ggplot2, patchwork and dplyr, then these.}
 
-\item{layout}{The study's folders (\code{\link[=tfl_study_layout]{tfl_study_layout()}}).}
+\item{layout}{The study's folders (\code{\link[=tfl_study_layout]{tfl_study_layout()}}).  A report's RTF goes
+to the folder its \verb{settings: output_path} names; the layout's \code{tfl} folder
+is the one only when the study names none (the setting wins over the
+layout).  The ARD files of the reports go to the layout's \code{ard} folder.}
 
 \item{date}{The date the banner says (and \code{company_setup.R}'s copy date).}
 

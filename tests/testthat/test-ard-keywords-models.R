@@ -54,8 +54,10 @@ test_that("a keyword of a cardx analysis writes its function's call", {
   rows <- list(
     list(method = "cmh", population_id = "SAF", by = "TRT01A",
          variables = "AGEGR1", strata = "SEX"),
+    # (no other variable in the model: with one the keyword's program looks at
+    # its levels first, means_over(), SR1501)
     list(method = "lsmeans", population_id = "SAF",
-         args = "formula = AGE ~ TRT01A + SEX, method = \"lm\""),
+         args = "formula = AGE ~ TRT01A, method = \"lm\""),
     list(method = "km", dataset = "ADTTE", population_id = "SAF",
          variables = "TRTA",
          args = "y = \"survival::Surv(AVAL, 1 - CNSR)\", times = 60"),
@@ -107,7 +109,8 @@ test_that("a keyword of a cardx analysis writes its function's call", {
       any(grepl("tfl_ard_min_n(", a, fixed = TRUE)) &&
         any(grepl(paste0(fn, ","), a, fixed = TRUE))
     } else {
-      any(grepl(paste0(fn, "("), a, fixed = TRUE))
+      # (Kaplan-Meier: passed to ard_or_none(), for a table of no record, SR1545)
+      any(grepl(paste0(fn, if (r$method == "km") "," else "("), a, fixed = TRUE))
     }
     expect_true(called, label = r$method)
   }

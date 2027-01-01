@@ -67,7 +67,10 @@ it once, at its end), \code{report_ard_file()} (a report's file),
 headings' N, apart from its rows), and what a figure reads an ARD with:
 \code{ard_value()} (one statistic, as text),
 \code{ard_stats()} (statistics as a data frame) and \code{ard_fingerprint()} (the
-fingerprint a report's record holds).  Base R, cards,
+fingerprint a report's record holds), \code{param_labels()} (the text shown for
+a code of \code{PARAMCD} that no code list labels: \code{PARAM}'s in the records, read
+when the report runs; a code with two or more texts stays a code) and
+\code{adam_labels()} (the labels define.xml gives a variable's codes).  Base R, cards,
 dplyr and rtfreporter's \code{round_num()} (the study's rounding,
 \code{options(rtfreporter.rounding)}): a study writes them once into a file
 of its own (tflplanner:

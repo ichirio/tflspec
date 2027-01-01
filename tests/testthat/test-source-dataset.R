@@ -119,7 +119,10 @@ test_that("SR1286 a report template writes the source dataset in its definition"
     if (length(up) != 1L || grepl("^(page|style)_", up)) next
     d <- sd_params(up)
     for (i in seq_len(nrow(d))) {
-      expect_identical(y$params[[d$name[[i]]]]$default, d$default[[i]], info = paste(nm, d$name[[i]]))
+      got <- y$params[[d$name[[i]]]]$default
+      # (a layout with no default for it, `from` of t_event and t_by_visit: the report template gives one)
+      if (is.null(d$default[[i]])) expect_true(is.character(got) && length(got) == 1L, info = paste(nm, d$name[[i]]))
+      else expect_identical(got, d$default[[i]], info = paste(nm, d$name[[i]]))
     }
   }
 })

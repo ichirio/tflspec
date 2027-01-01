@@ -8,24 +8,25 @@
 #'
 #' @name tflspec-for-tflplanner
 #' @aliases .adam_meta_used .adata_chain .adata_dataset .adata_of .adata_pop
+#'   .adata_subjects_in_default
 #'   .ai_asm_write .ai_assumption_value .ai_confirm_rows .ai_facts_series
 #'   .ai_folder_assumptions .ai_half_width .ai_has_widths .ai_id_key
 #'   .ai_id_regex .ai_id_type .ai_is_ja .ai_listing_widths_set .ai_one_line
 #'   .ai_paths_from_ai .ai_read_adam .ai_spec_settings .ai_table_widths
 #'   .ai_widths_again .ai_widths_assumptions .ai_widths_on_read
 #'   .ai_widths_print .ai_widths_read .ai_widths_remember .ai_widths_unset
-#'   .ai_write_text .ard_need .ard_read_problems .ard_read_vars
+#'   .ai_write_text .analysis_items .ard_need .ard_read_problems .ard_read_vars
 #'   .ard_spec_shaped .ard_spec_split .ard_stop .arg_type_problem .arrange_re
 #'   .bar_names .call_once_close .call_once_open .calls_helper .ch_frame
-#'   .ch_lines .check_rel_path .content_parts .content_to_check
-#'   .conv_is_tpl_spec .csv_read .csv_write .data_file_must_exist
+#'   .ch_lines .check_copied_files .check_rel_path .content_parts .content_to_check
+#'   .conv_is_tpl_spec .csv_read .csv_write .data_file_must_exist .data_items
 #'   .define_vl_empty .derive_names .fig_pkg_env .fig_strip_library .file_safe
 #'   .is_map .is_part .is_r .items_by_row .join_names .levels_reads
-#'   .listing_data_of .method_kind .method_variables .na_or .na_scalar
+#'   .listing_args .listing_data_of .listing_row .method_kind .method_variables .na_or .na_scalar
 #'   .old_form_text .output_from_list .outputs_dir .own_content_data
 #'   .page_config_flat .page_known .page_output_tokens_used .parts_objects
-#'   .pop_unknown_text .population_flags .report_fold_series .report_set
-#'   .review_ard_sheets .review_empty .review_finish .review_flat
+#'   .pop_unknown_text .population_flags .report_codelists .report_fold_series
+#'   .report_set .review_ard_sheets .review_empty .review_finish .review_flat
 #'   .review_kind_names .review_levels .review_rows .review_source
 #'   .review_templates .rounding_default .rounding_lines .row_note .rv
 #'   .schema_formals .schema_split .series_spec_file .series_style_below
@@ -34,10 +35,11 @@
 #'   .spec_version .split_bar .study_file .study_files .study_part_file
 #'   .study_path .study_rounding_option .study_series_root .study_set_ids
 #'   .study_spec_or_null .style_def_page .style_series_default .subject_data
-#'   .subject_key .table_spec_problems .toc_fields .tpl_args_placed
+#'   .subject_key .table_spec_problems .then_made .toc_fields .tpl_args_placed
 #'   .tpl_changed_args .tpl_is_file_name .tpl_is_style_name .tpl_set_arg
 #'   .tpl_source_in .tpl_spec_in .tpl_spec_of .yaml_flow_tags .yaml_handlers
 #'   .yaml_out_handlers .yaml_read .yaml_read_file .yaml_write pp_shape_names
+#'   .where_in .where_to_map .where_to_r
 #' @section .ch_frame() and .ch_lines():
 #' A column header's cells, and the line each cell stands on, for a header card
 #' that locks lines by the rule of `col_header`'s check.
@@ -54,6 +56,21 @@
 #' each key (or `must` column) a cell of the line names, by a span of its
 #' name or `{col}` / `{col1}` in the text; one row with `NA` for a line that
 #' names none.
+#' @section .where_to_r() and .where_to_map():
+#' A condition written as a map of variable and value (`{AESER: Y}`,
+#' `{AESEV: [MODERATE, SEVERE]}`, `~` a blank) and the R it says.
+#' `.where_to_r(map)`: `map` a named list (the YAML map as read: a text, a
+#' number, a list of them, NULL for `~`); the value is the R condition as one
+#' text, the variables joined with `&`; an error with the way to write it for
+#' what a map may not hold.  `.where_to_map(r)`: `r` a condition as R text;
+#' the value is the map it says, or NULL when it does not fit one (a range,
+#' "not", an "or" across variables, a function, one variable twice).  It reads
+#' the blank forms `is.na(X) | X == ""` and `X %in% c("Y", NA, "")`.  A map
+#' made into R and back is the same map (a "007" stays text, 1 a number).
+#' `.where_in(w)`: a data row's `where` as the file writes it (a map, a list of
+#' maps and `!r` texts, one `!r`) as the report holds it: the condition as R, with
+#' the form it was written in beside it, so that the file is written again as a map
+#' while the R is the one the map says; a changed condition is a new value and has no form.
 #' @keywords internal
 #' @rawNamespace export(.adam_meta_used)
 #' @rawNamespace export(.adata_chain)
@@ -85,6 +102,7 @@
 #' @rawNamespace export(.ai_widths_remember)
 #' @rawNamespace export(.ai_widths_unset)
 #' @rawNamespace export(.ai_write_text)
+#' @rawNamespace export(.analysis_items)
 #' @rawNamespace export(.ard_need)
 #' @rawNamespace export(.ard_read_problems)
 #' @rawNamespace export(.ard_read_vars)
@@ -99,6 +117,7 @@
 #' @rawNamespace export(.calls_helper)
 #' @rawNamespace export(.ch_frame)
 #' @rawNamespace export(.ch_lines)
+#' @rawNamespace export(.check_copied_files)
 #' @rawNamespace export(.check_rel_path)
 #' @rawNamespace export(.content_parts)
 #' @rawNamespace export(.content_to_check)
@@ -106,6 +125,7 @@
 #' @rawNamespace export(.csv_read)
 #' @rawNamespace export(.csv_write)
 #' @rawNamespace export(.data_file_must_exist)
+#' @rawNamespace export(.data_items)
 #' @rawNamespace export(.define_vl_empty)
 #' @rawNamespace export(.derive_names)
 #' @rawNamespace export(.fig_pkg_env)
@@ -117,6 +137,8 @@
 #' @rawNamespace export(.items_by_row)
 #' @rawNamespace export(.join_names)
 #' @rawNamespace export(.levels_reads)
+#' @rawNamespace export(.listing_args)
+#' @rawNamespace export(.listing_row)
 #' @rawNamespace export(.listing_data_of)
 #' @rawNamespace export(.method_kind)
 #' @rawNamespace export(.method_variables)
@@ -132,6 +154,7 @@
 #' @rawNamespace export(.parts_objects)
 #' @rawNamespace export(.pop_unknown_text)
 #' @rawNamespace export(.population_flags)
+#' @rawNamespace export(.report_codelists)
 #' @rawNamespace export(.report_fold_series)
 #' @rawNamespace export(.report_set)
 #' @rawNamespace export(.review_ard_sheets)
@@ -171,6 +194,7 @@
 #' @rawNamespace export(.style_def_page)
 #' @rawNamespace export(.style_series_default)
 #' @rawNamespace export(.subject_data)
+#' @rawNamespace export(.adata_subjects_in_default)
 #' @rawNamespace export(.subject_key)
 #' @rawNamespace export(.table_spec_problems)
 #' @rawNamespace export(.toc_fields)
@@ -181,8 +205,12 @@
 #' @rawNamespace export(.tpl_set_arg)
 #' @rawNamespace export(.tpl_source_in)
 #' @rawNamespace export(.tpl_spec_in)
+#' @rawNamespace export(.then_made)
 #' @rawNamespace export(.tpl_spec_of)
 #' @rawNamespace export(.yaml_flow_tags)
+#' @rawNamespace export(.where_in)
+#' @rawNamespace export(.where_to_map)
+#' @rawNamespace export(.where_to_r)
 #' @rawNamespace export(.yaml_handlers)
 #' @rawNamespace export(.yaml_out_handlers)
 #' @rawNamespace export(.yaml_read)

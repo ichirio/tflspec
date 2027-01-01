@@ -54,7 +54,8 @@ test_that("every template of the series reads, with valid new columns", {
       # top at their default (canon 11-12, 11-19 P2 (2), 12-21)
       filt <- d$name %in% c("where", "subject_where")
       on_top <- c("population", "hierarchy", "time_unit", "param_var", "conditions", "subgroup_vars",
-                  "cells", "count_cell", "value_cell", "col_header", "labels", "by", "row_var", "events")
+                  "cells", "count_cell", "value_cell", "col_header", "labels", "by", "row_var", "events",
+                  "worst_var", "worst_levels")
       expect_true(all(d$name[!filt & d$tier == "key"] %in% on_top), info = tpl)
       expect_true(all(d$tier[filt] == "key"), info = tpl)
       n <- n + 1L
@@ -139,7 +140,7 @@ test_that("a template's groups:, labels, help, unset, passes_to and member_of", 
     "    default: true",
     "    tier: key",
     "    group: look",
-    "    maps_to: plan_blanks.where",
+    "    passes_to: plan_blanks.where",
     "  heading:",
     "    type: string",
     "    unset: stop",
@@ -192,7 +193,7 @@ test_that("a template's groups:, labels, help, unset, passes_to and member_of", 
   expect_identical(d$unset[r("by")], "stop")
   expect_identical(d$unset[r("blanks")], "omit")
   expect_identical(d$unset[r("heading")], "stop")
-  # maps_to is read as passes_to
+  # passes_to
   expect_identical(d$passes_to[[r("blanks")]], "plan_blanks.where")
   expect_identical(d$passes_to[[r("heading")]], c("plan_stub.heading", "plan_col_header.header.stub"))
   expect_identical(d$passes_to[[r("by")]], character())
@@ -277,7 +278,9 @@ test_that("a bad tier, unset, group, member_of, passes_to or label stops", {
   expect_identical(t1(list(unset = "step_off"))$unset, "step_off")
   expect_error(t1(list(passes_to = "plan_blanks")), "passes_to: is")
   expect_error(t1(list(passes_to = "plan blanks.where")), "passes_to: is")
-  expect_error(t1(list(passes_to = "a.b", maps_to = "a.b")), "write passes_to: only")
+  # maps_to is an old form: an error that says to write passes_to
+  expect_error(t1(list(maps_to = "a.b")), "`maps_to:` is no longer read; write `passes_to:`")
+  expect_error(t1(list(passes_to = "a.b", maps_to = "a.b")), "write `passes_to:`")
   expect_error(t1(list(member_of = "nope")), "member_of \"nope\" is not another argument")
   expect_error(t1(list(member_of = "a")), "not another argument")
   expect_error(t1(list(label = list(en = "A", de = "B"))), "label is a text or")
@@ -358,4 +361,51 @@ test_that("figure_style(<palette|marker>) is a choice word", {
   expect_error(.arg_check_choices("figure_style(fonts)", "x"), "figure_style\\(<kind>\\)")
   expect_error(.arg_check_choices("figure_style", "x"), "figure_style\\(<kind>\\)")
   expect_error(.arg_check_choices("figure_styles(palette)", "x"), "unknown choice source")
+})
+
+test_that("a template's argument cannot be called name or args; any other name is free (SR1541)", {
+  for (nm in c("name", "args")) {
+    y <- list(params = stats::setNames(list(list(type = "string", default = "x")), nm))
+    e <- tryCatch(tflspec:::.arg_defs_template("t_x", y, NULL), error = conditionMessage)
+    expect_match(e, sprintf("`%s` cannot be an argument's name", nm), fixed = TRUE)
+    # the words name both reserved keys and say what to do
+    expect_match(e, "`name:`, `args:`", fixed = TRUE)
+    expect_match(e, "Choose another name", fixed = TRUE)
+  }
+  for (nm in c("version", "series", "label", "label_x")) {
+    y <- list(params = stats::setNames(list(list(type = "string", default = "x")), nm))
+    expect_identical(tflspec:::.arg_defs_template("t_x", y, NULL)$name, nm)
+  }
+})
+
+test_that("params called version, series and label are given by a report file and are in the program (SR1541)", {
+  skip_if_not_installed("haven")
+  d <- as_study(withr::local_tempdir())
+  writeLines(c(
+    "name: t_free", "label: Free names",
+    "params:",
+    "  version:", "    type: string", "    input: text", "    default: v0",
+    "    step: content", "    tier: other", "    description: A text.",
+    "  series:", "    type: string", "    input: text", "    default: s0",
+    "    step: content", "    tier: other", "    description: A text.",
+    "  label:", "    type: string", "    input: text", "    default: l0",
+    "    step: content", "    tier: other", "    description: A text.",
+    "data:", "  - {id: d1, from: ADSL}",
+    "analysis:", "  - {id: A1, method: categorical, data: d1, variables: [SEX]}",
+    "content:",
+    "  - table_plan: {cols: SEX}",
+    "  - plan_empty: {text: \"{version}|{series}|{label}\"}",
+    "page:", "  titles: ~", "  footnotes: ~"),
+    file.path(d, "spec", "series", "tflspec_v1", "templates", "t_free.yml"))
+  writeLines(c("id: X-1", "kind: table", "label: X-1", "template:",
+               "  name: tflspec_v1/t_free", "  version: V-9", "  series: S-9", "  label: L-9"),
+             file.path(d, "spec", "outputs", "X-1.yml"))
+  st <- tfl_read_study_spec(d)
+  o <- tfl_read_outputs(d)[["X-1"]]
+  r <- list(id = "X-1", type = "table", program = "X-1.R", file = "X-1.rtf", output = o, spec_output = o)
+  code <- tfl_report_program(r, study = st, shared = list(ard = tflspec:::.ard_spec_of_study(st)$spec),
+                             date = as.Date("2026-01-01"), generator = "tflspec 0.0.0")
+  # the three values reach the generated program, in the order the card writes them
+  expect_true(any(grepl("V-9|S-9|L-9", code, fixed = TRUE)))
+  expect_false(any(grepl("v0|s0|l0", code, fixed = TRUE)))
 })

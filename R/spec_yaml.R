@@ -540,7 +540,44 @@ tfl_read_output <- function(path) {
   list(int = one, `int#oct` = one, `float#fix` = one, `float#exp` = one)
 }
 
+# the keys whose value is a condition (a map of variable and value in them)
+.where_keys <- c("where", "subject_where", "blq")
+
+# The reader of a YAML text.  An empty value (`{AESER: }`) is NULL like `~` and
+# `null`, as everywhere, except inside the map of a condition (a `where`,
+# SR1534): there it is read as a mark (.tfl_empty()), which the condition's
+# function refuses with a sentence.  The marks are made by a `null` handler
+# (it is given the text: "" for the empty one) and put back to NULL in one walk.
 .yaml_load <- function(txt, handlers, label, template_text = NULL) {
+  if (!"null" %in% names(handlers)) handlers <- c(handlers, list(null = .yaml_null_mark))
+  .yaml_marks_clean(.yaml_load0(txt, handlers, label, template_text))
+}
+
+.yaml_null_mark <- function(x) if (identical(as.character(x), "")) .tfl_empty() else NULL
+
+# NULL for every mark that does not stand in a condition's map: a map (or a
+# list) inside a `where`, `subject_where` or `blq`, outside a template's
+# definition of its params (`params:`, `columns:`: there `where:` is a
+# declaration, its keys are words of the definition)
+.yaml_marks_clean <- function(x, inside = FALSE, decl = FALSE) {
+  if (inherits(x, "tfl_empty")) return(NULL)
+  if (!is.list(x) || is.object(x)) return(x)
+  nm <- names(x)
+  for (i in seq_along(x)) {
+    k <- if (is.null(nm)) "" else nm[[i]]
+    d <- decl || k %in% c("params", "columns")
+    child <- x[[i]]
+    # (a mark in a map or list of a condition stays; a key's own empty value is none)
+    if (inherits(child, "tfl_empty")) {
+      x[i] <- list(if (inside && !d) child)
+      next
+    }
+    x[i] <- list(.yaml_marks_clean(child, !d && (inside || k %in% .where_keys), d))
+  }
+  x
+}
+
+.yaml_load0 <- function(txt, handlers, label, template_text = NULL) {
   # (a quick look at the text first: a number R would print differently has a
   # leading zero or a zero after the point; a file with none is read as before)
   if (!grepl("(?<![[:alnum:]_.])(0[0-9]+|[0-9]+[.][0-9]*0|[0-9][0-9_]*_[0-9_]+)(?![[:alnum:]_.])",
@@ -574,6 +611,14 @@ tfl_read_output <- function(path) {
     }
     return(num)
   }
+  # (a value of a condition, `where: {SITEID: 001}`: a number that begins with
+  # a zero is the text as written, any other number is a number, SR1533)
+  if (is.numeric(num) && is.character(as_text) && length(as_text) == length(num) && !is.object(num) &&
+      any(path %in% .where_keys) && any(grepl("^[-+]?0[0-9]+$", as_text))) {
+    z <- grepl("^[-+]?0[0-9]+$", as_text)
+    return(if (length(num) == 1L) as_text else if (all(z)) as_text else
+      lapply(seq_along(num), function(i) if (z[[i]]) as_text[[i]] else num[[i]]))
+  }
   if (is.numeric(num) && is.character(as_text) && length(as_text) == length(num) &&
       !is.object(num) && !identical(as.character(num), as_text) && (.yaml_text_slot(path) ||
                         (is.function(template_text) && isTRUE(template_text(path, top))))) {
@@ -587,6 +632,7 @@ tfl_read_output <- function(path) {
 # of the SPEC's lists (toc.yml's reports, data.yml's, a report's data rows,
 # analyses and content items), the tokens, a page's
 # titles, footnotes, header and footer lines, a code list's value and label
+# (and its codes, the short form's own list)
 .yaml_text_slot <- function(path) {
   keys <- path[nzchar(path)]
   if (!length(keys)) return(FALSE)
@@ -604,7 +650,23 @@ tfl_read_output <- function(path) {
   if ("tokens" %in% keys) return(TRUE)
   if (keys[[1L]] == "page" && any(keys %in% c("titles", "footnotes", "header", "footer")) &&
       !last %in% "row_height_twips") return(TRUE)
-  "codelists" %in% keys && last %in% c("value", "label")
+  # (the levels of a column written in a report: a level-order card's lists, an
+  # analysis' `levels` and `groups`)
+  if (any(keys[-1L] %in% .yaml_levels_cards()) && keys[[1L]] %in% c("content", "template")) return(TRUE)
+  if (keys[[1L]] %in% c("analysis", "analyses") && any(keys[-1L] %in% c("levels", "groups"))) return(TRUE)
+  # (a code list: the value and label of a row, the codes of `{list: , codes: }`, and
+  # the short form's own list, `SITEID: [001, 002]`: the name's value or an item of it)
+  i <- match("codelists", keys)
+  !is.na(i) && (last %in% c("value", "label", "codes") || length(keys) == i + 1L)
+}
+
+# The cards whose arguments are a variable's values (the schema's `levels`
+# editor: plan_levels)
+.yaml_levels_cards <- function() {
+  .once("yaml_levels_cards", list(), function() {
+    s <- tryCatch(tfl_schema(), error = function(e) list())
+    names(s)[vapply(s, function(e) is.list(e) && identical(e$dots$editor, "levels"), NA)]
+  })
 }
 
 # Is the value at `path` a report's template argument of a text type (string,
@@ -1339,7 +1401,7 @@ tfl_write_output <- function(x, path) {
   txt <- yaml::as.yaml(y, indent.mapping.sequence = TRUE, handlers = .yaml_out_handlers())
   txt <- .tpl_name_flow(txt)
   dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
-  writeLines(txt, path, useBytes = TRUE)
+  .write_utf8_lf(txt, path)
   invisible(path)
 }
 
@@ -1404,7 +1466,7 @@ tfl_write_output <- function(x, path) {
     # (a figure's data rows)
     if (is.list(y$data) && is.null(names(y$data))) y$data <- lapply(y$data, .data_row_out)
   }
-  if (length(x$codelists)) y$codelists <- x$codelists
+  if (length(.written_codelists(x$codelists))) y$codelists <- .written_codelists(x$codelists)
   y$content <- if (inherits(x$content, "tfl_r")) x$content else .items_to_list(x$content)
   # (DP-2: place pending, see S1)  a table's rework steps: the first item
   if (rw_out) y$content <- c(list(list(rework = .calls_out(x$data))), y$content)

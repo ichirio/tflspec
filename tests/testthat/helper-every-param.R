@@ -1,5 +1,5 @@
 # A report of every template of the package's series, for the tests that walk
-# them all (test-every-param-yaml.R, test-report-params.R)
+# them all (test-every-param-yaml-1.R to -3.R, test-report-params.R)
 
 # each template's report: what a report of it needs (its required args, by
 # step, and its own data rows); the other params at their defaults
@@ -10,7 +10,17 @@ ep_reports <- list(
   # variables are the report's)
   t_dm_baseline = c("kind: table", "template:", "  name: tflspec_v1/t_dm_baseline",
                      "  continuous: [AGE]", "  categorical: [SEX]"),
+  t_ae_sev_soc_pt = c("kind: table", "template:", "  name: tflspec_v1/t_ae_sev_soc_pt"),
   t_disposition = c("kind: table", "template:", "  name: tflspec_v1/t_disposition", "  population: SAF"),
+  # (the third tier: a layout's defaults for one kind of report; the lab
+  # report's tests stay the report's)
+  t_ae_overview = c("kind: table", "template:", "  name: tflspec_v1/t_ae_overview"),
+  t_ae_soc_pt = c("kind: table", "template:", "  name: tflspec_v1/t_ae_soc_pt"),
+  t_ae_ser_soc_pt = c("kind: table", "template:", "  name: tflspec_v1/t_ae_ser_soc_pt"),
+  t_lab_by_visit = c("kind: table", "template:", "  name: tflspec_v1/t_lab_by_visit", "  param: [ALT]"),
+  t_ae_related_soc_pt = c("kind: table", "template:", "  name: tflspec_v1/t_ae_related_soc_pt"),
+  t_ae_disc_soc_pt = c("kind: table", "template:", "  name: tflspec_v1/t_ae_disc_soc_pt"),
+  t_vs_by_visit = c("kind: table", "template:", "  name: tflspec_v1/t_vs_by_visit", "  param: [DIABP]"),
   t_lab_shift = c("kind: table", "template:", "  name: tflspec_v1/t_lab_shift", "  param: [ALT]", "  where: AVISIT == \"WORST POST-BASELINE\""),
   t_lab_shift_grade = c("kind: table", "template:", "  name: tflspec_v1/t_lab_shift_grade", "  param: [ALT]", "  direction: high"),
   f_forest_hr = c("kind: figure", "template:", "  name: tflspec_v1/f_forest_hr", "  ref_group: Drug X",

@@ -53,10 +53,17 @@
   rbind(d[!k_d %in% k_own, , drop = FALSE], own[names(d)])
 }
 
+# The study helper of that name, NULL when there is none
+.study_helper <- function(call) {
+  f <- if (is.character(call) && length(call) == 1L && !is.na(call) && startsWith(call, "ard_")) .helpers_env()[[call]]
+  if (is.function(f)) f
+}
+
 # `pkg::fun` -> the function, or NULL when it cannot be found
 .ard_fun <- function(call) {
   if (!grepl("::", call, fixed = TRUE)) {
-    return(tryCatch(get(call, mode = "function"), error = function(e) NULL))
+    # (a study helper as a method, ard_adjusted_means(): the helpers' own)
+    return(tryCatch(get(call, mode = "function"), error = function(e) .study_helper(call)))
   }
   pkg <- sub("::.*$", "", call)
   fn <- sub("^.*::", "", call)
@@ -149,8 +156,9 @@
 #' @return A data frame: `call`, `category`, `label`, `description`,
 #'   `shape`, `replaced_by`, `offered`, `program_call` (the function a
 #'   report program calls instead, e.g. the study helper
-#'   `ard_hierarchical_or_none` for `cards::ard_stack_hierarchical`; blank:
-#'   the function itself), `installed`, `in_catalog`.
+#'   `ard_hierarchical_or_none` for `cards::ard_stack_hierarchical`;
+#'   `ard_or_none`: the function through that helper; blank: the function
+#'   itself), `installed`, `in_catalog`.
 #' @seealso [tfl_ard_args()] for one function's arguments;
 #'   [tfl_ard_methods()] for the keywords an analysis may name.
 #' @examples

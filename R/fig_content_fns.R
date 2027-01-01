@@ -15,8 +15,11 @@
 # writes that call).  A later figure adds its entry here.
 #   fn      the exported function's name
 #   model   the model object the function's first argument takes: its name in
-#           the program and the call that makes it, with the template's
-#           arguments in {braces} (NULL: the function takes the ARD only)
+#           the program and a function that gives the call that makes it, with
+#           the template's arguments in {braces}; its `ct` is the KM fit's
+#           interval, asked for only by who writes the call
+#           (.km_conf_type_default(); survfit's own, log, is not written).
+#           NULL: the function takes the ARD only
 #   params  the template's arguments that go into the function's `params`
 #   titles  those of them that are axis titles: the program writes them
 #           wrapped at the `axis_title_width` it passes (.fig_wrap_title())
@@ -28,18 +31,17 @@
 #           labels ...; 3 given").  One place: the function itself and
 #           tfl_template_resolve() (a series report's values) read it.
 .fig_content_table <- function() {
-  # the KM fit's interval: the KM method's default of the ARD methods in use
-  # (log-log in the sample standard); survfit's own, log, is not written
-  ct <- .km_conf_type_default()
   list(
     km_curves = list(
       fn = "km_curves",
       model = list(
         arg = "km_fit",
-        call = paste0("ggsurvfit::survfit2(", .tte_surv("{time}", "{censor}"), " ~ {by}, ",
-                      "data = adtte_sub",
-                      if (!is.null(ct) && !identical(ct, "log")) sprintf(", conf.type = \"%s\"", ct),
-                      ")")),
+        call = function(ct = NULL) {
+          paste0("ggsurvfit::survfit2(", .tte_surv("{time}", "{censor}"), " ~ {by}, ",
+                 "data = adtte_sub",
+                 if (!is.null(ct) && !identical(ct, "log")) sprintf(", conf.type = \"%s\"", ct),
+                 ")")
+        }),
       params = c("time_unit", "x_label", "y_label", "axis_title_width", "x_breaks", "y_breaks",
                  "x_min", "x_max", "y_min", "y_max", "legend_position", "legend_title", "legend_n",
                  "colours", "shapes", "linetypes", "ref_x", "ref_y"),
@@ -58,7 +60,7 @@
     rate_plot = list(
       fn = "rate_plot",
       model = NULL,
-      params = c("row_var", "row_ids", "row_labels", "ref_group", "compare", "sort", "max_rows", "heading",
+      params = c("row_var", "row_ids", "row_labels", "ref_group", "compare", "sort_by", "max_rows", "heading",
                  "n_by_arm", "risk_diff_text", "risk_diff_cell", "risk_diff_header", "rate_label",
                  "risk_diff_label", "favours", "rate_max", "rate_breaks", "risk_diff_min",
                  "risk_diff_max", "risk_diff_breaks", "widths", "axis_title_width", "colours",
@@ -118,7 +120,7 @@
 # The names a figure content's model call reads ({by}, {time}, {censor})
 .fig_model_args <- function(e) {
   if (is.null(e$model)) return(character())
-  m <- regmatches(e$model$call, gregexpr("[{][A-Za-z_.]+[}]", e$model$call))[[1L]]
+  m <- regmatches(e$model$call(), gregexpr("[{][A-Za-z_.]+[}]", e$model$call()))[[1L]]
   unique(gsub("[{}]", "", m))
 }
 
@@ -332,14 +334,11 @@ km_curves <- function(km_fit, ard = NULL, params = list(), codelists = NULL) {
   by <- if (is.null(km_fit$strata)) NULL else sub("=.*$", "", names(km_fit$strata)[[1L]])
   # (a key is a group's value or its label: tfl_group_keys())
   penv <- parent.frame()
-  given <- function(x, arg) {
-    x <- unlist(x)
-    if (length(x)) {
-      x <- tfl_group_keys(x, lv, by, arg, codelists[[by %||% ""]], penv)
-      x[intersect(lv, names(x))]  # (a group not named gets none)
-    }
+  given <- function(x, arg, rest = NULL) {
+    x <- tfl_group_keys(unlist(x), factor(lv, unique(lv)), by, arg, codelists[[by %||% ""]], penv, rest = rest)
+    if (length(x)) x[intersect(lv, names(x))]
   }
-  col <- given(p$colours, "colours")
+  col <- given(p$colours, "colours", rest = unname(pal))
   pal[names(col)] <- col
   # (each group's label in the report's code list, as the program has it)
   txt <- if (is.null(by)) lv else tfl_code_labels(by, codelists[[by]], parent.frame())(lv)
@@ -348,7 +347,7 @@ km_curves <- function(km_fit, ard = NULL, params = list(), codelists = NULL) {
   shape <- if (shape %in% names(pp_shape_names)) pp_shape_names[[shape]] else shape
   x_label <- gsub("{time_unit}", tools::toTitleCase(as.character(p$time_unit)), p$x_label, fixed = TRUE)
   x_label <- .fig_wrap_title(x_label, w)
-  shp <- given(p$shapes, "shapes")
+  shp <- given(p$shapes, "shapes", rest = shape)
   lty <- given(p$linetypes, "linetypes")
   stroke <- as.numeric(opt("censor_stroke", 0.6))
   size <- as.numeric(opt("censor_size", 3))
@@ -463,7 +462,8 @@ tfl_code_labels <- function(var, codelist = NULL, env = parent.frame()) {
 #' text is one group's value and another's label, the value wins.  A key of a
 #' group the code list has but this report's data has not is let through (a
 #' study writes its colours once for all its reports).  A key that is neither
-#' stops, naming the groups.  A group with no key has none (the palette's).
+#' stops, naming the groups.  A group with no key, beside one that has a key,
+#' looks as it does when nothing is given (`rest`).
 #' Values with no names at all are let through as they are (they go by the
 #' order of the groups, as ever); of a partly named `x` only the names there
 #' are translated and checked.
@@ -475,13 +475,81 @@ tfl_code_labels <- function(var, codelist = NULL, env = parent.frame()) {
 #' @param var The group variable's name.
 #' @param arg The argument's name, for the message.
 #' @param codelist,env The groups' code list, as tfl_code_labels() takes it.
-#' @return `x` with its names made the groups' values.
+#' @param fill `TRUE` for a fill scale: a value's `fill`, else its `colour`.
+#' @param rest What a group with no value of its own gets where another group
+#'   has one, in the groups' order (repeated); `NULL`: what a scale draws with
+#'   nothing given -- the figure style's treatment colours (by the group's name
+#'   where the palette names them), a dot, a solid line.
+#'
+#' A code list's values may carry `colour`, `fill`, `shape` and `linetype`
+#' (`{value: Placebo, colour: "#7F7F7F"}`); a figure's program holds them as
+#' `cl_<variable>_colour` and so on, which are read here (from `env`).  A
+#' group's value is then taken from `x`, else from the code list, else from
+#' `rest`.
+#' @return `x` with its names made the groups' values, one value for each group
+#'   of the data; `x` as it is where its values have no names.
 #' @examples
 #' tfl_group_keys(c(`Drug X` = "red"), c("A", "B"), "TRT01A",
 #'                codelist = c(A = "Drug X", B = "Control"))
 #' @export
-tfl_group_keys <- function(x, groups, var = NULL, arg = "colours", codelist = NULL, env = parent.frame()) {
-  if (!length(x)) return(x)
+tfl_group_keys <- function(x = NULL, groups, var = NULL, arg = "colours", codelist = NULL, env = parent.frame(),
+                           fill = FALSE, rest = NULL) {
+  # the code list's own, cl_<variable>_colour ... (one variable's)
+  own <- function(attr) {
+    if (length(var) == 1L && !is.na(var)) get0(paste0("cl_", gsub("[^a-z0-9]+", "_", tolower(var)), "_", attr), envir = env)
+  }
+  listed <- own(switch(arg, shapes = "shape", linetypes = "linetype", "colour"))
+  if (arg == "colours") {
+    fills <- own("fill")
+    # (a value with no fill is filled with its colour; a list that says a
+    # fill alone leaves the lines their colours of the style)
+    if (length(fills)) listed <- if (fill) c(fills, listed[setdiff(names(listed), names(fills))]) else listed %||% fills[0L]
+  }
+  lv <- .group_levels(groups)
+  # each group's: the argument's, else the list's, else the style's (the
+  # argument's values with no names go by the order, and are all there is).
+  # ggplot2 draws no line and no point of a group its manual scale leaves out
+  over <- function(x) {
+    if (length(x) && is.null(names(x))) return(x)
+    if (is.null(listed) && (!length(x) || !all(nzchar(names(x))) || all(lv %in% names(x)))) return(x)
+    # (with no `rest`, what a scale draws with no list: the style's palette --
+    # by name where it names its colours, grey50 a group it does not name --,
+    # a dot, a solid line)
+    base <- rest %||% switch(arg, shapes = 19, linetypes = "solid", {
+      pal <- tfl_fig_palettes()[["treatment"]]
+      if (is.null(names(pal))) pal else {
+        at <- unname(pal)[match(lv, names(pal))]
+        ifelse(is.na(at), "grey50", at)
+      }
+    })
+    # (one kind of value for all groups: a number among names would be read as a
+    # letter, or as a dash pattern.  A shape may be a character of the font, `|`;
+    # a style's blank mark is none)
+    num <- function(v) {
+      if (arg == "linetypes") {
+        n <- match(as.character(v), 0:6)
+        return(ifelse(is.na(n), as.character(v), .cl_linetype_names[n]))
+      }
+      if (arg != "shapes") return(v)
+      n <- .cl_shape_number(v)
+      v <- as.character(v)
+      font <- is.na(n) & grepl("^(3[2-9]|[4-9][0-9]|1[01][0-9]|12[0-7])$", v)
+      n[font] <- as.numeric(v[font])
+      sign <- is.na(n) & !is.na(v) & nchar(v) == 1L
+      n[sign] <- vapply(v[sign], utf8ToInt, 0L)
+      bad <- is.na(n) & !is.na(v)
+      if (any(bad)) stop("`shapes`: \"", v[bad][1L], "\" is not a point shape (a number from 0 to 25, or a name).",
+                         call. = FALSE)
+      n
+    }
+    out <- stats::setNames(num(rep_len(unname(base), length(lv))), lv)
+    for (v in list(listed, x)) {
+      at <- intersect(lv, names(v))
+      if (length(at)) out[at] <- num(unlist(v[at]))
+    }
+    out
+  }
+  if (!length(x)) return(over(x))
   key <- names(x)
   # (values without names go by the order of the groups, as ever; only the names
   # there are get translated and checked)
@@ -490,8 +558,6 @@ tfl_group_keys <- function(x, groups, var = NULL, arg = "colours", codelist = NU
   named <- nzchar(key)
   if (!any(named)) return(x)
   cl <- .fig_codelist(var, codelist, env)
-  lv <- if (is.factor(groups)) levels(droplevels(groups)) else unique(as.character(groups))
-  lv <- lv[!is.na(lv)]
   lab <- if (length(cl)) ifelse(is.na(m <- unname(cl)[match(lv, names(cl))]), lv, m) else lv
   to <- vapply(key[named], function(k) {
     if (k %in% lv) return(k)
@@ -511,7 +577,36 @@ tfl_group_keys <- function(x, groups, var = NULL, arg = "colours", codelist = NU
          call. = FALSE)
   }
   names(x)[named] <- unname(to)
-  x
+  over(x)
+}
+
+# A point shape as ggplot2's number: a number 0 to 25 or a name of ggplot2's
+# (censor_shape's `x` too); NA for another
+.cl_shape_numbers <- c(
+  "square open" = 0, "circle open" = 1, "triangle open" = 2, "plus" = 3, "cross" = 4,
+  "diamond open" = 5, "triangle down open" = 6, "square cross" = 7, "asterisk" = 8,
+  "diamond plus" = 9, "circle plus" = 10, "star" = 11, "square plus" = 12, "circle cross" = 13,
+  "square triangle" = 14, "triangle square" = 14, "square" = 15, "circle small" = 16,
+  "triangle" = 17, "diamond" = 18, "circle" = 19, "bullet" = 20, "circle filled" = 21,
+  "square filled" = 22, "diamond filled" = 23, "triangle filled" = 24, "triangle down filled" = 25)
+.cl_shape_number <- function(v) {
+  v <- as.character(v)
+  out <- unname(.cl_shape_numbers[v])
+  digits <- grepl("^([0-9]|1[0-9]|2[0-5])$", v)
+  out[digits] <- as.numeric(v[digits])
+  out[v == "x"] <- 4
+  out
+}
+
+# The groups in the order ggplot2 draws them: a factor's levels (those no
+# record has dropped), else the values as a discrete scale of ggplot2 itself
+# orders them; numbers by value, as factor() does.  The missing are no group
+.group_levels <- function(g) {
+  if (is.numeric(g)) g <- factor(g)
+  s <- ggplot2::scale_colour_discrete()
+  s$train(g)
+  lv <- as.character(s$get_limits())
+  lv[!is.na(lv)]
 }
 
 #' Each group's name with its N, for a figure's legend
@@ -714,7 +809,9 @@ forest_hr <- function(ard, params = list(), codelists = NULL) {
   ci <- sprintf("(%s%% CI)", .ci_pct(p$conf_level))
   hdr <- p$hr_header %||% paste("HR", ci)
   if (length(attr(est, "comparison")) > 1L) {
-    return(.forest_hr_many(est, p, arms, hdr, ci, w, tfl_code_labels(by, codelists[[by %||% ""]], env)))
+    return(.forest_hr_many(est, p, arms, hdr, ci, w, tfl_code_labels(by, codelists[[by %||% ""]], env),
+                           # (a comparison's colour and shape: its group's, where the code list says)
+                           function(cmps, arg, rest) tfl_group_keys(NULL, factor(cmps, unique(cmps)), by, arg, env = env, rest = rest)))
   }
   .forest_hr_one(est, p, arms, hdr, ci, w)
 }
@@ -782,7 +879,7 @@ forest_hr <- function(ard, params = list(), codelists = NULL) {
 
 # Several comparisons (`est` has a column `comparison`), by p$compare_layout.  A comparison's
 # name: its group and the reference's, by their labels (`lab`)
-.forest_hr_many <- function(est, p, arms, hdr, ci, w, lab) {
+.forest_hr_many <- function(est, p, arms, hdr, ci, w, lab, listed) {
   lay <- match.arg(as.character(p$compare_layout), c("colours", "pages", "panels"))
   cmps <- attr(est, "comparison")
   ref <- attr(est, "reference")
@@ -853,8 +950,10 @@ forest_hr <- function(ard, params = list(), codelists = NULL) {
   opt <- function(k, d) { x <- o[[k]]; if (is.null(x) || identical(x, "")) d else x }
   base_size <- as.numeric(opt("base_size", 10))
   line_width <- as.numeric(opt("line_width", 0.5))
-  pal <- stats::setNames(rep_len(unname(tfl_fig_palettes()[["treatment"]]), K), names_k)
-  shapes <- stats::setNames(rep_len(c(15L, 16L, 17L, 18L, 8L, 3L), K), names_k)
+  marks <- c(15L, 16L, 17L, 18L, 8L, 3L)
+  by_place <- unname(tfl_fig_palettes()[["treatment"]])
+  pal <- stats::setNames(rep_len(unname(listed(cmps, "colours", by_place) %||% by_place), K), names_k)
+  shapes <- stats::setNames(rep_len(unname(listed(cmps, "shapes", marks) %||% marks), K), names_k)
   y_labels <- if (isTRUE(p$bold_headings)) {
     as.expression(Map(function(l, hd) {
       if (hd) bquote(bold(.(l))) else if (startsWith(l, " ")) bquote(phantom("MM") * .(trimws(l))) else l
@@ -863,7 +962,8 @@ forest_hr <- function(ard, params = list(), codelists = NULL) {
   # (the common drawing: a colour and a shape for each comparison, by `grp`)
   pts$grp <- pts$comparison
   g <- .fig_interval_layers(ggplot2::ggplot(pts, ggplot2::aes(x = .data$estimate, y = .data$y)),
-                            pts, ref = 1, opt = opt, size_by_n = p$size_by_n, ref_more = p$ref_x, by_group = TRUE)
+                            pts, ref = 1, opt = opt, size_by_n = p$size_by_n, ref_more = p$ref_x, by_group = TRUE,
+                            all_groups = !all(names_k %in% pts$grp))
   if (!is.null(p$favours)) g <- g + .fig_favours_layer(p$favours, 1, -0.3, base_size)
   given <- .forest_hr_limits(p$x_min, p$x_max)
   ends <- .fig_interval_arrows(pts, lim, log = TRUE)
@@ -871,8 +971,8 @@ forest_hr <- function(ard, params = list(), codelists = NULL) {
   ends$grp <- NULL
   if (nrow(ends)) g <- g + .fig_arrow_layer(ends, line_width)
   g +
-    ggplot2::scale_colour_manual(values = pal, name = NULL) +
-    ggplot2::scale_shape_manual(values = shapes, name = NULL) +
+    ggplot2::scale_colour_manual(values = pal, name = NULL, limits = names_k) +
+    ggplot2::scale_shape_manual(values = shapes, name = NULL, limits = names_k) +
     ggplot2::scale_x_log10(breaks = p$x_breaks %||% ggplot2::waiver(), limits = lim,
                            oob = function(x, ...) x,
                            expand = if (length(given)) ggplot2::expansion() else ggplot2::waiver()) +
@@ -920,19 +1020,25 @@ forest_hr <- function(ard, params = list(), codelists = NULL) {
     v <- val[cond == cnd & arm %in% a_lv & sn == s]
     if (length(v)) v[[1L]] else NA_real_
   }
-  # the arms compared with the reference: those with an interval; the
-  # reference: the arm with none (an ARD of three groups or more holds each
-  # pair's model, the reference's rows once)
-  arms <- unique(arm[!is.na(arm) & sn == "conf.low" & !is.na(val)])
+  # the reference and the arms compared with it: all the others, one with no
+  # estimate (no event) too, whose rows are NE (an ARD of three groups or more
+  # holds each pair's model, the reference's rows once)
+  ref <- .forest_hr_ref(a, arm, sn, val, compare)
+  arms <- setdiff(ref$arms, ref$ref)
   if (is.null(compare)) {
-    if (!length(arms)) stop("forest_hr(): the HR rows have no arm with an interval.", call. = FALSE)
+    if (!length(arms) || !ref$known) stop("forest_hr(): the HR rows have no arm with an interval.", call. = FALSE)
     compare <- arms
   } else if (!all(compare %in% arms)) {
-    stop(sprintf("forest_hr(): `compare` (%s) is the reference arm or not an arm of the HR rows; one of %s.",
-                 paste(setdiff(compare, arms), collapse = ", "), paste(arms, collapse = ", ")), call. = FALSE)
+    bad <- setdiff(compare, ref$arms)
+    if (!length(bad)) bad <- ref$ref
+    stop(sprintf("forest_hr(): `compare` (%s) %s%s.", paste(bad, collapse = ", "),
+                 # (records of the reference alone: the HR rows name no arm)
+                 if (!length(ref$arms)) "is the reference arm or not an arm of the HR rows" else
+                   if (identical(bad, ref$ref)) "is the reference arm" else "is not an arm of the HR rows",
+                 if (length(arms)) paste("; one of", paste(arms, collapse = ", ")) else ""), call. = FALSE)
   }
   comparison <- compare
-  refs <- setdiff(unique(arm[!is.na(arm)]), arms)
+  refs <- ref$ref
   key <- data.frame(subgroup = sub[match(conds, cond)], level = lvl[match(conds, cond)], stringsAsFactors = FALSE)
   one <- function(cmp) {
     .forest_hr_rows_one(cmp, key, conds, cond, arm, sn, val, get, refs, n_by_arm, cell, min_events)
@@ -944,6 +1050,26 @@ forest_hr <- function(ard, params = list(), codelists = NULL) {
   attr(out, "comparison") <- comparison
   attr(out, "reference") <- if (length(refs)) refs[[1L]]
   out
+}
+
+# The arms of the HR rows and the reference among them: the level the ARD names
+# (its statistic `reference_row`); in an ARD that names none, the first arm
+# that has no interval in any row.  With other factors in the model, the arms are the
+# levels of the variable `compare` is of, else of the first one
+.forest_hr_ref <- function(a, arm, sn, val, compare = NULL) {
+  v <- if ("variable" %in% names(a)) .fig_fn_chr(a$variable) else rep("", nrow(a))
+  own <- !is.na(arm) & v %in% c(v[arm %in% compare], v[!is.na(arm)])[1L]
+  arms <- unique(arm[own])
+  # (TRUE, or its text)
+  yes <- vapply(a$stat, function(x) length(x) > 0L && as.character(x[[1L]]) %in% "TRUE", NA)
+  ref <- unique(arm[own & sn == "reference_row" & yes])
+  if (!length(ref)) {
+    has <- unique(arm[own & sn == "conf.low" & !is.na(val)])
+    # (none has one: the first arm, `known` FALSE)
+    ref <- setdiff(arms, has)
+    return(list(arms = arms, ref = utils::head(ref, 1L), known = length(has) > 0L))
+  }
+  list(arms = arms, ref = ref[[1L]], known = TRUE)
 }
 
 # The rows of one comparison arm; its N is the pair's own: the arm's n_obs and

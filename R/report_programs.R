@@ -462,12 +462,10 @@
                            attached = union(user, c(.ard_pkgs, .ard_base_pkgs))))
   on.exit(.ctx_set(old), add = TRUE)
   items <- .records_expand(x, x$analyses)
-  # (its values and models read data with its code lists on, as its ARD does)
-  lv <- if (.rp_has_objects(ctx)) {
-    .levels_less_rows(x, .codelist_levels_by(
-      .rp_value(ctx$shared$codelists), .item_attach(x, items[items$output_id %in% id, , drop = FALSE])))[[id]]
-  }
-  sj <- tryCatch(.fig_subjects_part(x, id, pop, data = data, items = items, levels = lv),
+  # (the figure draws from this data: every list of the report on it, whether
+  # an analysis reads the variable or not)
+  sj <- tryCatch(.fig_subjects_part(x, id, pop, data = data, items = items,
+                                    levels = .data_levels(x, .rp_value(ctx$shared$codelists), id)),
                  tfl_fig_subjects = function(e) stop_line(conditionMessage(e)))
   if (!is.null(sj$subjects)) sj$code <- .drop_attached_ns(sj$code)
   sj
@@ -944,6 +942,10 @@
                " (data catalog)"), reads)
 }
 
+# The comment line a report's program has when its page prints {OUTPUT_TITLE}
+# and the report has no title (tflplanner's official run reads it and warns)
+.untitled_marker <- "# untitled: the page prints {OUTPUT_TITLE} and the report has no title (label:)"
+
 # The report part of a report program, written out from its definition: the
 # table's plan, the document around it and where it goes.  A definition
 # that does not hold yet gives a stop() line saying why, so the program is
@@ -973,7 +975,10 @@
         if (!is.null(y)) {
           # (a template's items, not its tfl_tpl() call: the program runs
           # without tflspec, 6-2-7)
-          tfl_content_code(.rp_code_content(y), pipe = "|>", template = "items")
+          # (the report's own data code stands in the data part)
+          ro <- .rp_code_content(y)
+          if (.rp_is_code_step(r, "data")) ro$data$code <- NULL
+          tfl_content_code(ro, pipe = "|>", template = "items")
         } else {
           tryCatch(tfl_table_code(sp, id, pipe = "|>", ard_spec = .rp_value(ctx$shared$ard_spec)),
                    error = function(e) tfl_table_code(sp, id, pipe = "|>"))
@@ -1003,8 +1008,13 @@
                 .rp_report_path_code(tfl_report_path(sp, id), id)))
     },
     # a figure from an ARD: the definition of that ARD it was made from
-    if (!is.na(.rp_fig_ard_need(ctx))) "record_report(report_id, ard = ard_built)"
-    else "record_report(report_id)"),
+    # (a report whose page prints {OUTPUT_TITLE} and which has no title: a
+    # comment line says so, for the official run to warn -- the setup and a
+    # titled report's program stay as they are)
+    c(if (!is.null(y) && isTRUE(tryCatch(.output_untitled(y$output, y$study), error = function(e) FALSE)))
+        .untitled_marker,
+      if (!is.na(.rp_fig_ard_need(ctx))) "record_report(report_id, ard = ard_built)"
+      else "record_report(report_id)")),
     error = function(e) sprintf(
       "stop(%s)", q(paste0("tflplanner: the definition of ",
                                       id, " does not hold: ",
@@ -1107,8 +1117,10 @@
 # ---- the code context ---------------------------------------------------------
 
 # the options a report or ARD program's makers read, from the arguments
-.rp_context <- function(attached, study_code, series_dir, layout) {
-  c(if (isTRUE(study_code)) list(paths = .setup_path_vars(layout),
+.rp_context <- function(attached, study_code, series_dir, layout, standards = NULL) {
+  c(Filter(Negate(is.null), list(ard_methods = .spec_part_file(standards$ard_methods, "methods"),
+                                 ard_statistics = .spec_part_file(standards$ard_statistics, "statistics"))),
+    if (isTRUE(study_code)) list(paths = .setup_path_vars(layout),
                                  attached = as.character(attached), study_setup = TRUE),
     if (length(series_dir)) list(series_dir = as.character(series_dir)))
 }
@@ -1193,7 +1205,10 @@
 #'   [tfl_setup_program()] takes it.
 #' @param series_dir The folders the template series are looked for in
 #'   (before tflspec's own).
-#' @param layout The study's folders ([tfl_study_layout()]).
+#' @param layout The study's folders ([tfl_study_layout()]).  A report's RTF goes
+#'   to the folder its `settings: output_path` names; the layout's `tfl` folder
+#'   is the one only when the study names none (the setting wins over the
+#'   layout).  The ARD files of the reports go to the layout's `ard` folder.
 #' @param date The date the banner says.
 #' @param generator What made the program, as its banner's `Generated` line
 #'   says it. `NULL`: `"tflspec"` and its version.
@@ -1272,7 +1287,7 @@ tfl_report_program <- function(report, study = NULL, shared = list(), standards 
   .with_code_context(.with_series_fns(report$output, switch(part,
     program = .rp_program(ctx, date, generator),
     data = .rp_data_lines(ctx, todo = todo)), study_dir = .series_study_dir(study)),
-    .rp_context(attached, study_code, series_dir, layout))
+    .rp_context(attached, study_code, series_dir, layout, standards))
 }
 
 #' A study's ARD program
@@ -1285,7 +1300,9 @@ tfl_report_program <- function(report, study = NULL, shared = list(), standards 
 #' ([tfl_ard_code()]) and puts its rows into the study ARD with its
 #' definition's fingerprint.
 #'
-#' @param spec The study's ARD definition ([tfl_ard_spec()]).
+#' @param spec The study's ARD definition ([tfl_ard_spec()]).  Its element
+#'   `figures` (the ids of the reports that are figures) keeps a figure's model
+#'   or value that no item making an ARD reads out of the program.
 #' @param output_id The output.
 #' @param standards The company's inputs: a list with any of
 #'   `ard_statistics` and `ard_methods` (the catalogs, see
@@ -1334,7 +1351,7 @@ tfl_ard_program <- function(spec, output_id, standards = list(), dir = ".",
   if (.call_once_open()) on.exit(.call_once_close(), add = TRUE)
   ctx <- list(standards = standards, layout = layout)
   .with_code_context(.rp_ard_one(ctx, spec, output_id, date, generator, dir, codelists),
-                     .rp_context(attached, study_code, NULL, layout))
+                     .rp_context(attached, study_code, NULL, layout, standards))
 }
 
 # The ARD section of study_setup.R (tfl_setup_program()): what every ARD

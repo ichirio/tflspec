@@ -36,7 +36,7 @@
     unique = "method", required = c("method", "call", "kind"), present = character(),
     blank = "", check = function(d, where) .ard_part_check(d, "methods", where),
     cols = c("method", "label", "call", "kind", "defaults", "statistics", "formats", "note",
-             "form", "blank_as_missing", "min_n"),
+             "form", "blank_as_missing", "min_n", "makes"),
     read = "tfl_read_ard_methods", write = "tfl_write_ard_methods"),
   statistics = list(
     file = "ard_statistics.yml", rows = "statistics", what = "ARD statistics",
@@ -376,6 +376,40 @@
   list(statistics = statistics, methods = methods)
 }
 
+# Has the study in `dir` a copy of a series?
+.study_has_series <- function(dir) {
+  !is.null(dir) && length(.study_series_copies(dirname(.study_series_root(dir)))) > 0L
+}
+
+# A part as the study in `dir` has it, its copy's; the core series' with no
+# study, or one with no copy
+.part_in_study <- function(part, dir = NULL) {
+  if (.study_has_series(dir)) .spec_part_cached(.study_part_file(dir, part), part) else .series_part(part)
+}
+
+# The ARD methods and statistics of the study in `dir` in use from here (what
+# a content's or a program's text reads of them, the Kaplan-Meier fit's
+# interval ...), but for one the caller gave already: the values they had,
+# for .ctx_set() afterwards.  No study folder, or no copy of a series in it:
+# nothing.  A part its copy has not: its error, when it is asked for
+# (.catalog_in_use())
+.study_catalogs_use <- function(dir) {
+  keys <- c("ard_methods", "ard_statistics")
+  keys <- keys[vapply(keys, function(k) is.null(.ctx(k)), NA)]
+  if (!length(keys) || !.study_has_series(dir)) return(list())
+  .ctx_set(lapply(stats::setNames(.standards_parts[keys], keys), function(part) {
+    tryCatch(.part_in_study(part, dir), tflspec_part_missing = function(e) e)
+  }))
+}
+
+# An ARD catalog in use: the caller's or the study's, else (no study) the
+# core series'
+.catalog_in_use <- function(key) {
+  x <- .ctx(key) %||% .series_part(.standards_parts[[key]])
+  if (inherits(x, "condition")) stop(x)
+  x
+}
+
 # `standards` (as tfl_ard_program() takes it) for tfl_check_spec(): each
 # part file read and checked against its keys (.spec_part_file()); one that
 # does not read, or that the study's copy has not (SR0422), is an `error`
@@ -388,31 +422,42 @@
   for (k in intersect(names(standards), names(.standards_parts))) {
     x <- standards[[k]]
     # (a part the study's copy has not: its error, .study_standards())
-    v <- if (inherits(x, "tflspec_part_missing")) x else
-      tryCatch(.spec_part_file(x, .standards_parts[[k]]), error = function(e) e)
-    if (inherits(v, "error")) {
-      item <- if (inherits(x, "tflspec_part_missing")) basename(x$file) else
-        if (is.character(x) && length(x) == 1L) basename(x) else k
-      rows[[length(rows) + 1L]] <- .check_rows(output_id = NA_character_, part = "file", item = item,
-                                               level = "error", message = .ai_one_line(conditionMessage(v)))
-      standards[[k]] <- NULL
-    } else {
-      standards[[k]] <- v
-    }
+    item <- if (inherits(x, "tflspec_part_missing")) basename(x$file) else
+      if (is.character(x) && length(x) == 1L) basename(x) else k
+    r <- .check_part_rows(x, .standards_parts[[k]], item)
+    rows[[length(rows) + 1L]] <- r
+    # (one that does not read: NULL, the check goes on with the core series')
+    standards[[k]] <- attr(r, "part")
   }
   if (!is.null(dir)) {
     root <- .study_series_root(dir)
     for (s in .study_series_copies(dirname(root))) {
-      f <- file.path(root, s, .study_file("options"))
-      if (!file.exists(f)) next
-      y <- tryCatch(.yaml_read_spec(f, handlers = .yaml_handlers()), error = function(e) e)
-      rows[[length(rows) + 1L]] <- if (inherits(y, "error")) {
-        .check_rows(output_id = NA_character_, part = "file", item = basename(f), level = "error",
-                    message = paste("the YAML cannot be read:", .ai_one_line(conditionMessage(y))))
-      } else {
-        .spec_keys_check_rows(.options_yml_key_problems(y, file.path(s, basename(f))))
-      }
+      rows[[length(rows) + 1L]] <- .check_copied_options_rows(root, s)
     }
   }
   list(standards = standards, rows = do.call(rbind, rows))
+}
+
+# The row of a part `x` (a path, a data frame, a missing part's error) that does not
+# read, none when it does; the part read in the attribute `part`
+.check_part_rows <- function(x, part, item) {
+  v <- if (inherits(x, "tflspec_part_missing")) x else
+    tryCatch(.spec_part_file(x, part), error = function(e) e)
+  if (inherits(v, "error")) {
+    return(.check_rows(output_id = NA_character_, part = "file", item = item, level = "error",
+                       message = .ai_one_line(conditionMessage(v))))
+  }
+  structure(.check_rows(), part = v)
+}
+
+# The rows of the options.yml of the study's copy of series `s` (under `root`)
+.check_copied_options_rows <- function(root, s) {
+  f <- file.path(root, s, .study_file("options"))
+  if (!file.exists(f)) return(.check_rows())
+  y <- tryCatch(.yaml_read_spec(f, handlers = .yaml_handlers()), error = function(e) e)
+  if (inherits(y, "error")) {
+    return(.check_rows(output_id = NA_character_, part = "file", item = basename(f), level = "error",
+                       message = paste("the YAML cannot be read:", .ai_one_line(conditionMessage(y)))))
+  }
+  .spec_keys_check_rows(.options_yml_key_problems(y, file.path(s, basename(f))))
 }

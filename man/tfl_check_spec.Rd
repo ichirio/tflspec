@@ -82,7 +82,9 @@ of them).  \code{NULL} (default): the study's copied standard, the part files
 of its series' copy (\verb{spec/series/<series>/ard_methods.yml} ...).  Each
 part file is read against its keys: one that does not read is an
 \code{error} row of part \code{"file"} (\code{output_id} \code{NA}, \code{item} the file), and the
-reports are checked with tflspec's own for that part.  The
+reports are checked with tflspec's own for that part.  A report that
+needs a part the study's copy of its series does not have has a row of its
+own that names the file.  The
 \code{options.yml} of the study's series copies is checked against its keys
 too.  A report's analysis may name a method the standard's
 \code{ard_methods} defines.}
@@ -174,7 +176,14 @@ neither the data nor the variable's code list (the report's, else the
 study's) has (rule \code{"K36"}): it keeps no row, and the message says which values there are.
 Not said for a form other than these, a variable a step of the report makes,
 a \code{Y} where the data has only \code{N} and blanks, or several values when one is
-known.  The packages' installed versions come with it, as an attribute.  A GUI's check button and the AI's run call it.
+known.  With \code{adam}, an \code{error} (\code{part} \code{"ard"}, rule \code{"K37"}) for a condition, as R or as a
+map, that reads a variable the data lack, with the nearest name there is; said only where the
+columns are known (no \code{code}, \code{then} or \code{keep} step on the way, nothing outside the data like
+\code{x$y} or \code{pkg::f}); and a \code{note} (rule \code{"K38"}) for a blank asked for (\code{~}) of a variable that
+has none in the data.  A report that gives a value to a condition argument of its template
+(\code{where}, \code{subject_where}, every \code{input: condition}) and does not read a variable the template's
+own default condition reads gets a \code{warning} (\code{part} \code{"template"}, rule \code{"K39"}) that shows the
+default no longer applied (\code{TRTEMFL == "Y"}); the replacing itself stays.  The packages' installed versions come with it, as an attribute.  A GUI's check button and the AI's run call it.
 
 A table's column header N: a header text with \code{{n}} (and no \code{values} of
 its own) takes each column's N from the report's \code{BIGN} analysis.  A

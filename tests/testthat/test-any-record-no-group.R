@@ -27,3 +27,12 @@ test_that("SR1275: BIGN with `by: []` (no columns): ANY_RECORD counts by BIGN's 
   r2 <- tflspec:::.any_record_rows(a, outs, NULL, tabs)
   expect_identical(r2$by[r2$analysis_id %in% "ANY_RECORD"], "SITEID | TRT01A")
 })
+
+test_that("SR1275: a table with only statistics across (`cols: .stat_group`) needs no `by: []`: no group, no stop (#1568)", {
+  expect_identical(.table_group_cols(".stat_group"), character())
+  expect_identical(.table_group_cols("TRT01A | variable | .stat_group"), "TRT01A")
+  a <- data.frame(output_id = "R1", analysis_id = "VAL", method = "continuous", data = "rec_sub", population_id = "SAF",
+                  variables = "AVAL", by = "AVISIT", statistics = "N | mean", parent = NA_character_, type = NA_character_)
+  r <- .any_record_rows(a, list(list(id = "R1", kind = "table")), NULL, data.frame(output_id = "R1", cols = ".stat_group"))
+  expect_identical(r$by[r$analysis_id %in% "ANY_RECORD"], NA_character_)
+})

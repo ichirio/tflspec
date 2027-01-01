@@ -159,7 +159,7 @@ tfl_sheets_from_yaml <- function(dir, templates = c("sheet", "expand")) {
                                "put them on the parent."), a$id %||% "?", a$parent))
     }
     a <- .analysis_keys_carried(a, id)
-    m <- lapply(a, cell); m$analysis_id <- m$id; m$id <- NULL
+    m <- .cells_with_where(a, cell); m$analysis_id <- m$id; m$id <- NULL
     if (!is.null(m$population)) { m$population_id <- m$population; m$population <- NULL }
     if (!is.null(a$ref)) note(id, paste0("analyses.", a$id), "a reference to another report's analysis (ref) has no sheet")
     analyses[[length(analyses) + 1L]] <- c(list(output_id = id), m)
@@ -196,12 +196,14 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
   # report is its items on the sheets (the template it still names, the
   # one its items fold on, is no templates row)
   not_expanded <- character()
+  expanded_from <- character()
   if (identical(templates, "expand")) {
     outs <- lapply(outs, function(o) {
       if (is.null(.tpl_spec_of(o)) || !is.null(style_of(o))) return(o)
       tryCatch({
         x <- tfl_template_to_spec(o, s)
         attr(x, "expanded") <- TRUE
+        expanded_from[o$id] <<- .tpl_spec_of(o)$name
         x
       }, error = function(e) {
         # (said here, and kept in the result's "not_expanded": the ARD and
@@ -401,11 +403,11 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
   }
   ard$datasets <- .rows_df(lapply(s$data$datasets %||% list(), function(e) lapply(e, cell)), .ard_spec_sheets$datasets)
   ard$populations <- .rows_df(lapply(s$data$populations %||% list(), function(e) {
-    m <- lapply(e, cell); if (!is.null(m$id)) { m$population_id <- m$id; m$id <- NULL }; m
+    m <- .cells_with_where(e, cell); if (!is.null(m$id)) { m$population_id <- m$id; m$id <- NULL }; m
   }), .ard_spec_sheets$populations)
   # named sets of records (data.yml `records:`)
   ard$records <- .rows_df(lapply(s$data$records %||% list(), function(e) {
-    m <- lapply(e, cell); if (!is.null(m$id)) { m$record_id <- m$id; m$id <- NULL }; m
+    m <- .cells_with_where(e, cell); if (!is.null(m$id)) { m$record_id <- m$id; m$id <- NULL }; m
   }), .ard_spec_sheets$records)
   # named values: the study's (data.yml `objects:`), then the reports'
   objs <- lapply(s$data$objects %||% list(), function(e) {
@@ -416,7 +418,7 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
   ard$groups <- .rows_df(unlist(lapply(s$data$groups %||% list(), function(g) {
     lapply(g$levels %||% list(), function(l) {
       list(group_id = cell(g$id), label = cell(g$label), level = cell(l$level),
-           where = cell(l$where))
+           where = if (is.null(l$where)) cell(l$where) else .where_flat(l$where))
     })
   }), recursive = FALSE), .ard_spec_sheets$groups)
   adata <- list(); analyses <- list(); cond_rows <- list(); ards_rows <- list()
@@ -511,14 +513,15 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
     # each with the reference in its `list` cell, which is what is read back;
     # a list or code the study has not got: the cell alone, no codes -- the
     # study opens, the check and the programs say it)
-    for (v in names(o$codelists)) {
+    for (v in names(.written_codelists(o$codelists))) {
       ref <- if (.cl_is_ref(o$codelists[[v]])) o$codelists[[v]]
       vrows <- if (is.null(ref)) o$codelists[[v]] else .cl_ref_rows_or_cell(ref, v, s$codelists, id)
       for (i in seq_along(vrows)) {
         cl <- vrows[[i]]
-        add("codelists", list(output_id = id, variable = v, value = cell(cl$value), label = cell(cl$label),
-                              order = if (is.null(cl$value)) NA_character_ else as.character(i),
-                              under = cell(cl$under), list = if (!is.null(ref)) .cl_ref_cell(ref, paste0("tfl_sheets_from_spec(): ", id, ", ", v)) else NA_character_))
+        add("codelists", c(list(output_id = id, variable = v, value = cell(cl$value), label = cell(cl$label),
+                                order = if (is.null(cl$value)) NA_character_ else as.character(i),
+                                under = cell(cl$under), list = if (!is.null(ref)) .cl_ref_cell(ref, paste0("tfl_sheets_from_spec(): ", id, ", ", v)) else NA_character_),
+                           lapply(cl[intersect(names(cl), .cl_display_keys)], cell)))
       }
     }
     # a template report: its name and arguments on the templates sheet, and
@@ -678,8 +681,10 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
     x <- own_cl[[nm]]
     codes <- as.character(names(x) %||% unname(x))
     lab <- if (is.null(names(x))) rep(NA_character_, length(x)) else as.character(unname(x))
-    lapply(seq_along(codes), function(i) list(name = nm, value = codes[[i]], label = lab[[i]],
-                                              order = as.character(i)))
+    shown <- attr(own_cl, "display")[[nm]]
+    lapply(seq_along(codes), function(i) c(list(name = nm, value = codes[[i]], label = lab[[i]],
+                                                order = as.character(i)),
+                                           lapply(shown[[codes[[i]]]][intersect(names(shown[[codes[[i]]]]), .cl_display_keys)], cell)))
   }), recursive = FALSE)
   if (nrow(s$adam_meta$variables %||% data.frame())) {
     note(NA_character_, "adam_meta", paste0(
@@ -796,6 +801,15 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
        not_converted = if (length(nc)) do.call(rbind, nc) else
          data.frame(output = character(), part = character(), reason = character(), stringsAsFactors = FALSE))
   attr(out, "not_expanded") <- not_expanded
+  # the template each expanded report came from, an inner sheet of the table
+  # sheets (`_templates`, no part of their grammar, never written to a file):
+  # tfl_review_spec() leaves a template's own variables and cells rows out of
+  # T02 and T04 by it (SR1510)
+  if (length(expanded_from)) {
+    out$table[["_templates"]] <- structure(
+      data.frame(output_id = names(expanded_from), template = unname(expanded_from),
+                 stringsAsFactors = FALSE), study_dir = s$dir)
+  }
   out
 }
 
@@ -830,6 +844,16 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
   paste(as.character(v), collapse = " | ")
 }
 
+# A map's fields as sheet cells, a `where` as ONE condition (.where_flat():
+# a list of conditions is "and", never the " | " of the lists that mean each)
+.cells_with_where <- function(e, cell) {
+  m <- lapply(e, cell)
+  if (is.list(e) && !is.null(e[["where"]]) && !inherits(e[["where"]], c("tfl_unset", "tfl_call"))) {
+    m["where"] <- list(.where_flat(e[["where"]], paste0("`", as.character(unlist(e[["id"]]) %||% "?")[1L], "`, `where`")))
+  }
+  m
+}
+
 # An item's rows (its conditions: a data frame or a list of maps; its
 # ards: a list of maps) as sheet rows: output_id, analysis_id, row, then
 # the row's cells (`cell`); a row's own analysis_id as row_analysis_id
@@ -843,7 +867,7 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
   }
   if (!is.list(rows) || !is.null(names(rows))) return(list())
   lapply(seq_along(rows), function(k) {
-    m <- lapply(rows[[k]], cell)
+    m <- .cells_with_where(rows[[k]], cell)
     if (!is.null(m$analysis_id)) { m$row_analysis_id <- m$analysis_id; m$analysis_id <- NULL }
     c(list(output_id = output_id, analysis_id = analysis_id, row = as.character(k)), m)
   })
@@ -899,7 +923,7 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
 .analysis_keys_carried <- function(a, output_id) {
   who <- sprintf("analysis %s (report %s)", a$id %||% "?", output_id %||% "?")
   known <- .yaml_known_keys$analysis
-  for (k in intersect(names(a), setdiff(known, "ref"))) {
+  for (k in intersect(names(a), setdiff(known, c("ref", "where")))) {
     v <- a[[k]]
     if (!is.list(v) || is.object(v) || is.null(names(v)) || !length(v)) next
     # (`missing_under`: {variable: {parent: level}}, plan_nest()'s form; its text

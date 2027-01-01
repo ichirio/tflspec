@@ -58,6 +58,15 @@ test_that("SR0413 a file that cannot be read is an error of that report alone; t
   expect_identical(names(ja), "T-BAD")
   expect_match(ja[["T-BAD"]], "下書き `spec/outputs/T-BAD.yml`", fixed = TRUE)
   expect_identical(length(tfl_check_fix_text(p, output_id = "T-OK")), 0L)
+  # (a draft with warnings only is not refused: said so, the rest of the text the same)
+  expect_match(fx[["T-ERR"]], "the check refused it.", fixed = TRUE)
+  w <- p
+  w$level[w$output_id %in% "T-ERR" & w$level == "error"] <- "warning"
+  en <- tfl_check_fix_text(w, output_id = "T-ERR")[["T-ERR"]]
+  expect_match(en, "`spec/outputs/T-ERR.yml` (T-ERR): the check found what follows.", fixed = TRUE)
+  expect_identical(sub("the check found what follows", "the check refused it", gsub("- WARNING", "- ERROR", en, fixed = TRUE), fixed = TRUE),
+                   fx[["T-ERR"]])
+  expect_match(tfl_check_fix_text(w, language = "ja", output_id = "T-ERR")[["T-ERR"]], "を直してください。チェックで次のことが見つかりました。", fixed = TRUE)
   # the study's reports still read for the programs: the bad file left out, with a warning
   expect_warning(outs <- tfl_read_outputs(d, skip_bad = TRUE), "T-BAD.yml")
   expect_setequal(names(outs), c("T-OK", "T-ERR"))

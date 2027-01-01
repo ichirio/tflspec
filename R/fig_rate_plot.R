@@ -27,8 +27,8 @@
     return(sprintf("compare has the control group, %s; the groups compared are the others.", p$ref_group))
   }
   if (anyDuplicated(p$compare)) return("compare names a group twice.")
-  if (!is.null(p$sort) && !p$sort %in% c("risk_diff", "none")) {
-    return("sort is risk_diff (the largest risk difference first) or none (the order given).")
+  if (!is.null(p$sort_by) && !p$sort_by %in% c("risk_diff", "none")) {
+    return("sort_by is risk_diff (the largest risk difference first) or none (the order given).")
   }
   w <- p$widths
   if (!is.null(w) && (!is.numeric(w) || length(w) != 3L || anyNA(w) || any(w <= 0))) {
@@ -111,6 +111,9 @@
 #' counted here: n, N, the percentages and the differences are the ARD's.
 #' More rows than `max_rows` are split over pages, on the same axes (the value
 #' is then a list of plots, a page each).
+#' A page with fewer rows than `max_rows` (the last of several, or the only
+#' one) has its figures only as high as its rows, a row as high as on a full
+#' page, the room left empty below.
 #'
 #' @param ard The ARD of the template.
 #' @param params The appearance params, a named list; an unset one takes its
@@ -125,7 +128,7 @@
 #'     minus the control group) in the right figure; several are drawn each
 #'     in its group's colour and marker shape, a text column each (`NULL`: the
 #'     comparisons the ARD has, a column `compare` of its difference rows).
-#'   - `sort`: `"risk_diff"` (the largest difference first; a row with no
+#'   - `sort_by`: `"risk_diff"` (the largest difference first; a row with no
 #'     estimable difference last) or `"none"` (the order given).
 #'   - `max_rows`: the most rows a page holds (`16`).
 #'   - `heading`: the heading of the row labels.
@@ -146,17 +149,33 @@
 #'   - `axis_title_width`, `colours`, `shapes`, `legend_position`,
 #'     `legend_title`, `legend_n`, `conf_level`, `empty_text`.
 #' @param codelists The report's code lists (the groups by their labels).
-#' A page with fewer rows than `max_rows` (the last of several, or the only
-#' one) has its figures only as high as its rows, a row as high as on a full
-#' page, the room left empty below.
 #'
 #' @return A ggplot (a patchwork of four parts), or a list of them, a page each.
 #' @seealso [forest_hr()]
+#' @examples
+#' if (requireNamespace("patchwork", quietly = TRUE)) {
+#'   # two events in two groups of 50; the intervals are made up
+#'   arm <- c("Drug X", "Control"); ae <- c("Nausea", "Rash")
+#'   n <- c(12, 5, 8, 9); d <- (n[c(1, 3)] - n[c(2, 4)]) / 50
+#'   ard <- data.frame(
+#'     analysis_id = rep(c("BIGN", "RATE", "RD_RATE"), c(2, 8, 6)),
+#'     group1 = "TRT01A",
+#'     group1_level = c(NA, NA, rep(arm, 2, each = 2), rep(NA, 6)),
+#'     variable = rep(c("TRT01A", "AEDECOD"), c(2, 14)),
+#'     variable_level = c(arm, rep(ae, each = 4), rep(ae, each = 3)),
+#'     stat_name = c("n", "n", rep(c("n", "p"), 4),
+#'                   rep(c("estimate", "conf.low", "conf.high"), 2)),
+#'     stat = c(50, 50, rbind(n, n / 50), rbind(d, d - 0.15, d + 0.15)))
+#'   g <- rate_plot(ard, list(row_var = "AEDECOD", ref_group = "Control"))
+#'   f <- tempfile(fileext = ".pdf")
+#'   ggplot2::ggsave(f, g, width = 9.5, height = 4)
+#'   unlink(f)
+#' }
 #' @importFrom rlang .data
 #' @export
 rate_plot <- function(ard, params = list(), codelists = NULL) {
   p <- .fig_fn_params(params, list(row_var = NULL, row_ids = NULL, row_labels = NULL,
-                                   ref_group = NULL, compare = NULL, sort = "risk_diff", max_rows = 16,
+                                   ref_group = NULL, compare = NULL, sort_by = "risk_diff", max_rows = 16,
                                    heading = NULL, n_by_arm = NULL, risk_diff_text = TRUE,
                                    risk_diff_cell = .rate_plot_cell_default, risk_diff_header = NULL,
                                    rate_label = "Percentage of subjects", risk_diff_label = NULL,
@@ -181,14 +200,18 @@ rate_plot <- function(ard, params = list(), codelists = NULL) {
   cl <- .fig_codelist(by, codelists[[by]], env)
   dat$arms <- c(intersect(names(cl), dat$arms), setdiff(dat$arms, names(cl)))
   # (a key of colours and shapes is a group's value or its label: tfl_group_keys())
-  p$colours <- tfl_group_keys(p$colours, dat$arms, by, "colours", codelists[[by]], env)
-  p$shapes <- tfl_group_keys(p$shapes, dat$arms, by, "shapes", codelists[[by]], env)
+  arms <- factor(dat$arms, dat$arms)
+  p$colours <- tfl_group_keys(p$colours, arms, by, "colours", codelists[[by]], env,
+                              rest = unname(tfl_fig_palettes()[["treatment"]]))
+  # (its names of shapes as numbers first: with a code list's shapes beside them, one kind)
+  p$shapes <- unlist(lapply(p$shapes, pp_shape_code, default = 16))
+  p$shapes <- tfl_group_keys(p$shapes, arms, by, "shapes", codelists[[by]], env, rest = .fig_marker_shapes)
   arm_text <- tfl_code_labels(by, codelists[[by]], env)
   arm_lab <- if (isTRUE(p$legend_n) && "BIGN" %in% .fig_fn_chr(as.data.frame(ard)$analysis_id)) {
     tfl_legend_n(as.data.frame(ard), by, codelist = codelists[[by]], env = env)
   } else arm_text
   rows <- dat$rows
-  if (identical(p$sort, "risk_diff")) {
+  if (identical(p$sort_by, "risk_diff")) {
     est <- rows$estimate
     rows <- rows[order(is.na(est), -est, seq_len(nrow(rows))), , drop = FALSE]
   }

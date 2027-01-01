@@ -73,12 +73,15 @@
 #'   `blank_as_missing` (`true`: the report program counts a blank text value
 #'   as missing, not as a level) and `min_n` (the values a group needs: a
 #'   group with fewer non-missing values of a variable gives missing
-#'   statistics, never an error; blank: no limit).
+#'   statistics, never an error; blank: no limit) and `makes` (the variables
+#'   the call names by itself, from its arguments: `probs=prob | times=time`
+#'   says that an analysis with `probs =` has the variable `prob` and one with
+#'   `times =` has `time`; the review counts them as analysed; blank: none).
 #' @examples
 #' tfl_ard_methods()[, c("method", "label", "note")]
 #' @export
 tfl_ard_methods <- function() {
-  src <- getOption("tflspec.ard_methods") %||% .series_part("methods")
+  src <- .catalog_in_use("ard_methods")
   # (asked for each analysis a report has: made again only when its source
   # is not the one it was made from)
   if (!is.null(.ard_methods_memo$src) && identical(.ard_methods_memo$src, src)) {
@@ -141,7 +144,7 @@ tfl_ard_methods <- function() {
 #' head(tfl_ard_statistics("continuous"))
 #' @export
 tfl_ard_statistics <- function(kind = NULL) {
-  d <- getOption("tflspec.ard_statistics") %||% .series_part("statistics")
+  d <- .catalog_in_use("ard_statistics")
   if (!is.null(kind)) d <- d[d$kind %in% kind, , drop = FALSE]
   rownames(d) <- NULL
   d

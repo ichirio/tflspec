@@ -59,8 +59,8 @@ that each fact is written once:\tabular{lll}{
 }
 
 
-The first four say how the ARD becomes a table data frame; the last
-four how that becomes \code{rtftable} pages.  \code{\link[rtfreporter:table_plan]{rtfreporter::table_plan()}} reads them all
+The first five say how the ARD becomes a table data frame; the last
+five how that becomes \code{rtftable} pages.  \code{\link[rtfreporter:table_plan]{rtfreporter::table_plan()}} reads them all
 (\code{tfl_table_plan(data, )}), as the first layers of a plan, so a verb
 written after it still wins.
 }
@@ -386,6 +386,16 @@ The ARD functions and the plan are rtfreporter's:
 \code{help("ard-tables", package = "rtfreporter")}.
 }
 
+\examples{
+spec <- tfl_table_spec(
+  study = c(rounding = "sas"),
+  tables = data.frame(output_id = "T1", cols = "TRT01A",
+                      rows = "group1 = variable"),
+  cells = data.frame(variable = "continuous", row = "Mean (SD)",
+                     template = "{mean} ({sd})", digits = "1,2"))
+spec
+spec$cells
+}
 \seealso{
 \code{\link[=tfl_read_table_spec]{tfl_read_table_spec()}}
 }

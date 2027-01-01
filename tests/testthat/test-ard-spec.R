@@ -255,3 +255,17 @@ test_that("a keyword's function name is the keyword's analysis", {
   expect_true(any(grepl("ard_tabulate_rows(", tfl_ard_code(own, save = FALSE),
                         fixed = TRUE)))
 })
+
+test_that("an analysis's id is one line and its `name` a name of R: else the definition is not valid", {
+  a <- function(...) spec_df(utils::modifyList(
+    list(output_id = "T-1", analysis_id = "AGE", population_id = "SAF", dataset = "ADSL", by = "TRTA",
+         method = "continuous", variables = "AGE"), list(...)))
+  expect_error(toy_spec(a(analysis_id = "AGE\nfirst <- 1")), "T-1 / AGE first <- 1: an `id` is one line", fixed = TRUE)
+  expect_error(toy_spec(a(name = "age one")), "`name: age one` is no name of an R object", fixed = TRUE)
+  expect_error(toy_spec(a(name = "a; b")), "is no name of an R object", fixed = TRUE)
+  for (ok in list(a(), a(analysis_id = "Mean AGE (1)"), a(name = "age_1"), a(name = "Age.fit"))) {
+    x <- toy_spec(ok)
+    expect_s3_class(x, "tfl_ard_spec")
+    expect_no_error(parse(text = tfl_ard_code(x, save = FALSE)))
+  }
+})

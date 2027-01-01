@@ -327,10 +327,14 @@
   .ard_spec_sheet_read(d, sheet, allowed)
 }
 .ard_spec_sheet_empty <- new.env(parent = emptyenv())
+# (columns a sheet has only when some row has a value: a code list's colours,
+# shapes and line types for figures)
+.ard_spec_optional <- list(codelists = c("colour", "fill", "shape", "linetype"))
 .ard_spec_sheet_read <- function(d, sheet, allowed) {
   if (is.null(d)) d <- data.frame()
   d <- as.data.frame(d, stringsAsFactors = FALSE, check.names = FALSE)
   names(d) <- trimws(names(d))
+  allowed <- c(allowed, intersect(.ard_spec_optional[[sheet]], names(d)))
   extra <- setdiff(names(d), c(allowed, "note"))
   if (length(extra)) {
     home <- vapply(extra, function(cn) {
@@ -561,8 +565,8 @@
 #' | `cell_styles` | styling | the cells chosen, bold, italic, colour |
 #' | `col_header` | header cell | line, columns, span, text, borders |
 #'
-#' The first four say how the ARD becomes a table data frame; the last
-#' four how that becomes `rtftable` pages.  [rtfreporter::table_plan()] reads them all
+#' The first five say how the ARD becomes a table data frame; the last
+#' five how that becomes `rtftable` pages.  [rtfreporter::table_plan()] reads them all
 #' (`tfl_table_plan(data, )`), as the first layers of a plan, so a verb
 #' written after it still wins.
 #'
@@ -877,6 +881,15 @@
 #' `help("ard-tables", package = "rtfreporter")`.
 #'
 #' @seealso [tfl_read_table_spec()]
+#' @examples
+#' spec <- tfl_table_spec(
+#'   study = c(rounding = "sas"),
+#'   tables = data.frame(output_id = "T1", cols = "TRT01A",
+#'                       rows = "group1 = variable"),
+#'   cells = data.frame(variable = "continuous", row = "Mean (SD)",
+#'                      template = "{mean} ({sd})", digits = "1,2"))
+#' spec
+#' spec$cells
 #' @export
 tfl_table_spec <- function(tables = NULL, variables = NULL, cells = NULL,
                        study = NULL, layout = NULL, columns = NULL,
@@ -911,6 +924,9 @@ tfl_table_spec <- function(tables = NULL, variables = NULL, cells = NULL,
 # is then read without the columns it does not read; a cell that is not
 # what its column takes is one problem.
 .table_spec_problems <- function(args) {
+  # (`_templates`, the template of each report beside the sheets, is no sheet
+  # of the grammar: tfl_review_spec() reads it, nothing else does)
+  if (!is.null(names(args))) args <- args[names(args) != "_templates"]
   pr <- list()
   # (a check with no problem adds no rows)
   put <- function(p) if (NROW(p)) pr[[length(pr) + 1L]] <<- p
@@ -932,12 +948,12 @@ tfl_table_spec <- function(tables = NULL, variables = NULL, cells = NULL,
       d <- tryCatch(as.data.frame(args[[sh]], stringsAsFactors = FALSE,
                                   check.names = FALSE), error = function(e) NULL)
       extra <- if (is.null(d)) character() else
-        setdiff(trimws(names(d)), c(.ard_spec_schema()[[sh]], "note"))
+        setdiff(trimws(names(d)), c(.ard_spec_schema()[[sh]], .ard_spec_optional[[sh]], "note"))
       put(.spec_problem(conditionMessage(e), sh,
                         field = if (length(extra)) extra[1L] else ""))
       if (!is.null(d)) {
         names(d) <- trimws(names(d))
-        d <- d[intersect(names(d), c(.ard_spec_schema()[[sh]], "note"))]
+        d <- d[intersect(names(d), c(.ard_spec_schema()[[sh]], .ard_spec_optional[[sh]], "note"))]
       }
       tryCatch(.ard_spec_sheet(d, sh), error = function(e) .ard_spec_sheet(NULL, sh))
     })
@@ -1896,6 +1912,13 @@ print.tfl_table_spec <- function(x, ...) {
 #' `help("ard-tables", package = "rtfreporter")`.
 #'
 #' @seealso [tfl_table_spec()]
+#' @examples
+#' f <- system.file("extdata", "ard-spec", "DM.xlsx", package = "tflspec")
+#' spec <- tfl_read_table_spec(f)
+#' spec
+#' spec$tables
+#' # narrowed to one report
+#' tfl_read_table_spec(f, output_id = "DM")
 #' @export
 tfl_read_table_spec <- function(path, output_id = NULL) {
   if (!is.character(path) || !length(path)) {
@@ -2129,17 +2152,18 @@ tfl_read_table_spec <- function(path, output_id = NULL) {
 
 # `{output_id}` -- and the parts of its number (R/file_names.R) -- in a
 # report's file or program name.
-.ard_spec_fill_id <- function(x, id) .file_name_fill(x, id)
+.ard_spec_fill_id <- function(x, id, kind = NULL) .file_name_fill(x, id, list(kind = kind))
 
 .ard_spec_report_row <- function(sp) {
   r <- if (nrow(sp$report)) .ard_spec_typed(sp$report[1L, ], "report") else list()
   id <- attr(sp, "output_id") %||% NA_character_
-  r$file <- .ard_spec_fill_id(r$file %||% "{output_id}.rtf", id)
+  kind <- r[["type"]]
+  r$file <- .ard_spec_fill_id(r$file %||% "{output_id}.rtf", id, kind)
   # the program: said in the sheet, else left to rtfreporter -- the file
   # name of the program that runs, and the report's ID only when no file
   # name is found (program_fallback)
   # (exact names: `r$program` would match `program_fallback` partially)
-  r[["program"]] <- .ard_spec_fill_id(r[["program"]], id)
+  r[["program"]] <- .ard_spec_fill_id(r[["program"]], id, kind)
   if (is.null(r[["program"]]) && !is.na(id)) r[["program_fallback"]] <- id
   r
 }
@@ -2195,6 +2219,18 @@ tfl_read_table_spec <- function(path, output_id = NULL) {
 #' `help("ard-tables", package = "rtfreporter")`.
 #'
 #' @seealso [tfl_read_table_spec()], [tfl_report_path()]
+#' @examples
+#' spec <- tfl_table_spec(
+#'   report = data.frame(output_id = "T-14-1-1", type = "table"),
+#'   titles = data.frame(output_id = "T-14-1-1", line = "1",
+#'                       center = "Demographics"),
+#'   footnotes = data.frame(output_id = NA, line = "1", left = "Safety set."))
+#' pages <- rtfreporter::as_rtftables(data.frame(Item = "Age", Value = "75.1"))
+#' doc <- tfl_report(spec, content = pages)
+#' f <- tempfile(fileext = ".rtf")
+#' rtfreporter::generate_rtfreport(doc, f, overwrite = TRUE)
+#' file.exists(f)
+#' unlink(f)
 #' @export
 tfl_report <- function(spec, output_id = NULL, content, study = NULL, tokens = NULL) {
   if (!is.null(output_id) && !(is.character(output_id) &&
@@ -2238,8 +2274,9 @@ tfl_report <- function(spec, output_id = NULL, content, study = NULL, tokens = N
 
 #' Where a report's RTF file goes
 #'
-#' `file.path(study$output_path, report$file)`, with `{output_id}` filled:
-#' the path [rtfreporter::generate_rtfreport()] writes to.  For a report of
+#' `file.path(study$output_path, report$file)`, with `{output_id}` filled
+#' (the file alone when the study says no `output_path`): the path
+#' [rtfreporter::generate_rtfreport()] writes to.  For a report of
 #' the YAML spec ([tfl_output()]): its own `file` (its TOC entry's), else
 #' `study.yml`'s `settings: file`
 #' (`"{output_id}.rtf"` when none says it), in `settings: output_path` as
@@ -2264,6 +2301,9 @@ tfl_report <- function(spec, output_id = NULL, content, study = NULL, tokens = N
 #' @param study For a YAML report: the study ([tfl_read_study_spec()]), for
 #'   its settings and TOC.
 #' @inheritParams tfl_report
+#' @param layout The study's folders ([tfl_study_layout()]), `NULL`: the default
+#'   layout.  A YAML report's RTF goes to `settings: output_path` when the
+#'   study names one, else to the layout's `tfl` folder.
 #' @return A single path.
 #'
 #' @section The table engine:
@@ -2271,8 +2311,19 @@ tfl_report <- function(spec, output_id = NULL, content, study = NULL, tokens = N
 #' `help("ard-tables", package = "rtfreporter")`.
 #'
 #' @seealso [tfl_report()]
+#' @examples
+#' spec <- tfl_table_spec(
+#'   study = c(output_path = "output/tfl"),
+#'   report = data.frame(output_id = "T-14-1-1", type = "table"))
+#' tfl_report_path(spec)
+#' # a report of the YAML spec needs its study
+#' d <- system.file("extdata", "spec-yaml", package = "tflspec")
+#' tfl_report_path(tfl_read_outputs(d)[["T-14-1-1"]],
+#'                 study = tfl_read_study_spec(d))
 #' @export
-tfl_report_path <- function(spec, output_id = NULL, study = NULL) {
+tfl_report_path <- function(spec, output_id = NULL, study = NULL, layout = NULL) {
+  old_layout <- .layout_follow(layout, "tfl_report_path()")
+  if (!is.null(old_layout)) on.exit(.ctx_set(old_layout), add = TRUE)
   if (inherits(spec, "tfl_output")) {
     if (!inherits(study, "tfl_study_spec")) {
       .ard_stop("tfl_report_path(): a YAML report needs its `study` (tfl_read_study_spec()).")
@@ -2338,9 +2389,11 @@ tfl_report_overwrite <- function(output, study = NULL) {
   set <- study$study$settings
   # (a part's entry is its number's: its shell_code)
   entry <- .file_toc_entry(study, id)
+  # (the report's kind, when its entry does not say it)
+  if (is.null(entry[["kind"]]) && !is.null(output$kind)) entry[["kind"]] <- output$kind
   file <- .file_name_fill(.page_toc_entry(study, id)[["file"]] %||%
                             set$file %||% "{output_id}.rtf", id, entry)
   out <- set$output_path
-  if (is.null(out) || length(out) != 1L || is.na(out) || !nzchar(out)) out <- tfl_study_layout()[["tfl"]]
+  if (is.null(out) || length(out) != 1L || is.na(out) || !nzchar(out)) out <- .layout_dir("tfl")
   file.path(out, file)
 }

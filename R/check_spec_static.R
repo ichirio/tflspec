@@ -59,9 +59,9 @@
     any(vapply(.data_rows(o), function(a) !is.null(a[["from"]]), logical(1)))
   row_sets <- unlist(lapply(.data_rows(o), function(a) a[["population"]]))
   if (reads && is.na(.report_set(o)) && !length(stats::na.omit(row_sets))) {
-    add(part = "data", item = "data$population", level = "warning", message = paste0(
-      "the ", o$kind, " reads subjects' records and has no analysis set: write `population:` on its ",
-      "data or its analysis data rows (a population of spec/data.yml)"))
+    rows[[length(rows) + 1L]] <- .check_say(
+      .check_sentences[[paste0("no_set_", o$kind)]], character(), output_id = id,
+      part = "data", item = "data$population", level = "warning")
   }
   do.call(rbind, rows)
 }
@@ -111,6 +111,13 @@
       if (length(row_sets)) paste("its rows' sets:", paste(row_sets, collapse = ", ")) else "its rows name none",
       op))
   }
+  # (SR1554: the set is carried by a data row, but one nothing reads: the analyses read
+  # another of the same dataset with no set, so the numbers are of every subject)
+  if (!is.na(op) && length(data_rows) && op %in% row_sets) {
+    m <- .set_unread_text(o, ro, data_rows, op)
+    if (!is.null(m)) rows[[length(rows) + 1L]] <- .check_say(m$template, m$args, rule = "K41", output_id = id,
+                                                          part = "data", item = "data$population", level = "warning")
+  }
   toc <- Filter(function(e) identical(e$id, id), study$toc$outputs %||% list())
   tp <- if (length(toc)) .na_scalar(unlist(toc[[1L]][["population"]])) else NA_character_
   if (!is.na(tp) && !is.na(op) && !identical(tp, op)) {
@@ -122,13 +129,109 @@
   # a TOC line of a report whose data names no set (.planner_set(), any
   # kind): the sheets keep the data as it is, not the TOC's line
   if (!is.na(tp) && is.na(op) && is.na(.planner_set(o, tp, tryCatch(.tpl_spec_of(o), error = function(e) NULL)))) {
-    add(part = "data", item = "toc$population", level = "warning", message = sprintf(paste0(
-      "the TOC says analysis set %s and the report's data names none: the report reads all subjects, and ",
-      "the sheets do not keep the TOC's line; write `population: %s` on its data (a table's: on its ",
-      "subjects row, tfl_set_report_set()), or remove it from the TOC"),
-      tp, tp))
+    rows[[length(rows) + 1L]] <- .check_say(
+      .check_sentences[["toc_only"]], c(tp, tp), output_id = id,
+      part = "data", item = "toc$population", level = "warning")
   }
   do.call(rbind, rows)
+}
+
+# The data rows of a report something reads (SR1554): an analysis (`data:`, a
+# `denominator`, the `ards:` entries and conditions it holds), content or a
+# data map that names a data, and the data a read data is made of -- its
+# `from`, `subjects_in`, `join`, the data its code names (.adata_used(), the
+# one reader the ARD program takes its rows by).  `rows`: the report's data
+# rows (lists with `id`); the ids read, in the rows' order; NULL when nothing
+# of the report names a data (a report half written: no analyses yet)
+.data_rows_read <- function(ro, rows) {
+  ids <- vapply(rows, function(a) .na_scalar(unlist(a[["id"]])), "")
+  if (!length(rows) || anyNA(ids)) return(NULL)
+  named <- function(x) {
+    if (!is.list(x)) return(character())
+    nm <- names(x) %||% rep("", length(x))
+    unlist(lapply(seq_along(x), function(i) {
+      if (nm[[i]] %in% c("data", "denominator")) {
+        v <- unlist(x[[i]], use.names = FALSE)
+        c(if (is.character(v)) as.character(v), named(x[[i]]))
+      } else named(x[[i]])
+    }))
+  }
+  d <- ro[["data"]]
+  roots <- unique(c(named(ro[["ard"]][["analyses"]]), named(ro[["content"]]),
+                    if (is.list(d) && !is.null(names(d))) unlist(d[["data"]]), named(ro[["ards"]])))
+  # (and a data named in R text: a `!r` value, a `rework:`, code that reads it
+  # by its id; any text of the report outside its own data rows that parses as
+  # R and holds the id as a name -- a read the ARD's reader cannot see)
+  texts <- function(x) {
+    if (is.character(x)) return(as.character(x))
+    if (is.list(x)) return(unlist(lapply(x, texts), use.names = FALSE))
+    character()
+  }
+  rest <- ro[setdiff(names(ro), c("data", "id", "kind", "label", "template", "page", "tokens"))]
+  rest[["ard"]] <- rest[["ard"]][setdiff(names(rest[["ard"]]), "analysis_data")]
+  code <- unique(c(texts(rest), if (is.list(d) && !is.null(names(d))) texts(d)))
+  code <- code[nzchar(code)]
+  nm <- unlist(lapply(code, function(x) tryCatch(all.names(parse(text = x, keep.source = FALSE)),
+                                                 error = function(e) character())))
+  roots <- intersect(unique(c(roots, nm, code)), ids)
+  if (!length(roots)) return(NULL)
+  col <- function(k) vapply(rows, function(a) .na_scalar(unlist(a[[k]])), "")
+  join <- vapply(rows, function(a) {
+    j <- a[["join"]]
+    if (is.character(j)) paste(j, collapse = "|") else if (is.list(j)) {
+      paste0("join(", vapply(j, function(e) .na_scalar(unlist(e[["data"]])), ""), ", x)", collapse = "|")
+    } else NA_character_
+  }, "")
+  ad <- data.frame(data_id = ids, from = col("from"), population_id = col("population"),
+                   subjects_in = col("subjects_in"), join = join, code = col("code"),
+                   then = col("then"), stringsAsFactors = FALSE)
+  .adata_used(ad, data.frame(data = roots, stringsAsFactors = FALSE))
+}
+
+# The warning (SR1554) for a report whose page names set `op` that a data row
+# carries and nothing reads: the data the analyses read carry none of it, so
+# the numbers are of every subject of the dataset.  NULL when the report is
+# quiet: a template report, a report whose analyses read no data row of its
+# own, a read data that carries the set (itself or in the data it is made
+# of), no unread data that has it.  `rows`: the data rows with their sets
+# (.entry_pop_inject())
+.set_unread_text <- function(o, ro, rows, op) {
+  # (a template report: its rows are the template's, read by its own cards)
+  tn <- tryCatch(.tpl_spec_of(o)$name, error = function(e) NULL)
+  if (!is.null(tn) && !all(grepl("^(page|style|standard)_", basename(.tpl_name_parts(tn))))) return(NULL)
+  read <- .data_rows_read(ro, rows)
+  if (is.null(read)) return(NULL)
+  ids <- vapply(rows, function(a) .na_scalar(unlist(a[["id"]])), "")
+  own <- vapply(rows, function(a) .na_scalar(unlist(a[["population"]])), "")
+  names(own) <- ids
+  ad <- data.frame(data_id = ids, from = vapply(rows, function(a) .na_scalar(unlist(a[["from"]])), ""),
+                   population_id = unname(own),
+                   subjects_in = vapply(rows, function(a) .na_scalar(unlist(a[["subjects_in"]])), ""),
+                   stringsAsFactors = FALSE)
+  # (a read data carries the set when its own or the data it keeps subjects of does)
+  if (any(vapply(read, function(r) identical(.adata_pop(ad, r), op), NA))) return(NULL)
+  # (an analysis of its own set, no analysis data: carries it)
+  an <- Filter(is.list, ro[["ard"]][["analyses"]] %||% list())
+  if (any(vapply(an, function(a) identical(.na_scalar(unlist(a[["population"]])), op), NA))) return(NULL)
+  unread <- setdiff(ids[!is.na(own) & own == op & vapply(rows, .set_row_carries, NA)], read)
+  if (!length(unread)) return(NULL)
+  # (the set each read data counts: its own, or its subjects')
+  eff <- vapply(read, function(r) .adata_pop(ad, r), "")
+  sets <- unique(eff[!is.na(eff)])
+  # (the data to change: the one made of the unread one's dataset with no set;
+  # none or several: the data the analyses read)
+  from <- vapply(rows, function(a) .na_scalar(unlist(a[["from"]])), "")
+  names(from) <- ids
+  same <- read[is.na(eff) & from[read] %in% from[unread[[1L]]]]
+  target <- if (length(same) == 1L) same else paste(read, collapse = ", ")
+  # (a sentence an app can translate: its template and its values; the two differ in what the numbers are of)
+  if (length(sets)) {
+    list(template = .check_sentences[["K41_set"]],
+         args = c(op, paste(read, collapse = ", "), paste(sets, collapse = ", "), op, target, paste(unread, collapse = ", ")))
+  } else {
+    list(template = .check_sentences[["K41_all"]],
+         args = c(op, paste(read, collapse = ", "), op, target, paste(unread, collapse = ", ")))
+  }
 }
 
 # Every text in a report's content and template arguments, with where it is
@@ -334,10 +437,173 @@
         "analysis %s: its denominator %s has %s, a column its calls count by besides the groups (%s), ",
         "so each percentage is of the subjects with the same %s, not of the group's. For the percent of ",
         "the subjects of %s, name a data row of its own, one record a subject%s: ",
-        "`{id: <name>, from: %s, distinct: [%s]}`"),
+        "`{id: <name>, from: %s, distinct: [%s]}`%s"),
         a[["id"]] %||% "?", d, paste(split, collapse = ", "),
         paste(c(groups, if (!length(groups)) "none"), collapse = ", "), paste(split, collapse = ", "), d,
-        if (length(per)) paste0(" and ", paste(per, collapse = ", ")) else "", d, keys))
+        if (length(per)) paste0(" and ", paste(per, collapse = ", ")) else "", d, keys,
+        if ("PARAMCD" %in% groups) {
+          ". For a laboratory shift, t_lab_shift or t_lab_shift_grade do this themselves"
+        } else ""))
   }
   do.call(rbind, out)
+}
+
+# plan_cells() keys that name nothing (spec 9-1-1-11, SR1526; `contnuous:`): rtfreporter
+# matches a key to an analysis variable, a stat group, an ARD context, a kind
+# (`continuous`, `categorical`) or `default`; a key that is none matches nothing, so its
+# cells are not made and no message says so (the run goes on; the whole
+# continuous block was gone from the RTF).  An error here, with the near name.
+# Where the names cannot be known -- the data steps are R, the data is a dataset or code, an
+# analysis is code, a card is the study's own function -- a warning.  No data
+# is needed: the names the report writes (every name and word of its
+# analyses, data rows, data and the other cards) are the names it knows.
+.cell_key_fixed <- c("default", "continuous", "categorical")
+# the verbs whose `...` takes cell templates by name: the schema's dots that take `cell_rows()`
+# (plan_cells), not a branch on the verb's name (F12)
+.cell_fns <- function() names(Filter(function(s) grepl("call<cell_rows>", s$dots$type %||% "", fixed = TRUE), tfl_schema()))
+# the contexts the ARD may name (cards' contexts, rtfreporter's table, and the methods' names)
+.cell_key_contexts <- function() {
+  m <- tfl_ard_methods()
+  calls <- as.character(m$call)
+  # (a method's context is its call's name without the package and `ard_`: cardx's `stats_t_test`,
+  # `emmeans_emmeans`; the variables a call names by itself: `makes`, and the package's own
+  # functions' in .cell_own_names)
+  ctx <- sub("^ard_", "", sub("^.*::", "", calls[grepl("ard_", calls, fixed = TRUE)]))
+  makes <- if ("makes" %in% names(m)) {
+    sub("^.*=\\s*", "", trimws(unlist(strsplit(stats::na.omit(as.character(m$makes)), "|", fixed = TRUE))))
+  }
+  c("attributes", "categorical", "continuous", "dichotomous", "hierarchical", "missing", "total_n",
+    "tabulate", "summary", "risk_diff", "survival", "stat_groups",
+    as.character(m$method), ctx, makes, unlist(.cell_own_names, use.names = FALSE))
+}
+# the variables the package's own ARD functions name by themselves (R/ard_catalog.R `makes` has the ones an
+# argument decides): ard_adjusted_means()'s records are `adj_mean` and `adj_diff`
+.cell_own_names <- list(ard_adjusted_means = c("adj_mean", "adj_diff"))
+# every name and word a piece of a report writes
+.cell_vocab <- function(x) {
+  out <- character()
+  walk <- function(v) {
+    if (inherits(v, "tfl_unset")) return(invisible())
+    if (is.list(v)) {
+      out <<- c(out, names(v))
+      for (e in v) walk(e)
+    } else if (is.character(v)) {
+      out <<- c(out, unlist(strsplit(v, "[^A-Za-z0-9_.]+")))
+    }
+    invisible()
+  }
+  walk(x)
+  unique(out[nzchar(out)])
+}
+# the plan_cells() items of `content` (a part's too): list(item, own: names the part brings)
+.cell_items <- function(content, part_fn = .spec_part$fn) {
+  out <- list()
+  for (it in if (is.list(content) && !inherits(content, "tfl_r")) content) {
+    if (!is.list(it)) next
+    if (isTRUE(it$fn %in% .cell_fns())) out[[length(out) + 1L]] <- list(it = it, part = NULL)
+    if (identical(it$fn, part_fn) && is.list(it$args$content)) {
+      for (q in .cell_items(it$args$content, part_fn)) {
+        out[[length(out) + 1L]] <- list(it = q$it, part = it)
+      }
+    }
+  }
+  out
+}
+# the rows of one plan_cells() item: `keys` its names, `vocab` what the report knows,
+# `unknown` why the names cannot be known (NULL: they can)
+.cell_key_rows_of <- function(keys, vocab, unknown, id, where) {
+  keys <- setdiff(keys, c("", "stats", "value", "na", "notes", .cell_key_fixed))
+  keys <- keys[!grepl("[{]", keys)]
+  known <- unique(c(.cell_key_fixed, vocab, .cell_key_contexts()))
+  bad <- setdiff(keys, known)
+  if (!length(bad)) return(NULL)
+  rows <- lapply(bad, function(k) {
+    near <- .near_name(k, c(.cell_key_fixed, vocab, .cell_key_contexts()))
+    .check_rows(output_id = id, part = "content", item = sprintf("plan_cells(%s)", k),
+                level = if (is.null(unknown)) "error" else "warning",
+                message = paste0(
+                  sprintf("%s names `%s`: that is none of an analysis variable, a stat group, an ARD context, a kind (%s) or `default`%s, so it matches nothing and its cells are not made; the run goes on and says nothing.",
+                          where, k, paste0("`", setdiff(.cell_key_fixed, "default"), "`", collapse = ", "),
+                          if (is.null(unknown)) " of this report" else ""),
+                  if (!is.na(near)) sprintf(" Did you mean `%s`?", near) else "",
+                  if (!is.null(unknown)) paste0(" (A warning: ", unknown, ", so the names cannot be known here.)") else ""))
+  })
+  do.call(rbind, rows)
+}
+.check_cell_key_rows <- function(ro, id) {
+  if (!identical(ro$kind %||% "table", "table") || !is.list(ro$content) || inherits(ro$content, "tfl_r")) return(NULL)
+  items <- .cell_items(ro$content)
+  if (!length(items)) return(NULL)
+  an <- ro$ard$analyses
+  unknown <- NULL
+  if (!identical((if (is.list(ro$data)) ro$data$source) %||% "ard", "ard")) {
+    unknown <- "the report's data is a dataset or its own code"
+  } else if (length(tryCatch(.content_r_steps(ro), error = function(e) "x"))) {
+    unknown <- "the report reworks its data with R"
+  } else if (inherits(an, "tfl_r") || (length(an) && any(vapply(an, function(a)
+      !is.list(a) || identical(a$method, "custom") || !is.null(a$code), NA)))) {
+    unknown <- "an analysis is code"
+  } else if (!length(an) && !length(.data_rows(ro))) {
+    unknown <- "the report's analyses are not in the file"
+  } else {
+    own <- setdiff(unique(vapply(ro$content, function(i) as.character(i$fn %||% ""), "")), "")
+    if (any(!own %in% names(tfl_schema()))) unknown <- "a card is the study's own function"
+  }
+  strip <- function(content) {
+    content <- Filter(function(i) !(is.list(i) && isTRUE(i$fn %in% .cell_fns())), content)
+    lapply(content, function(i) {
+      if (is.list(i) && identical(i$fn, .spec_part$fn) && is.list(i$args$content)) i$args$content <- strip(i$args$content)
+      i
+    })
+  }
+  others <- strip(ro$content)
+  vocab <- .cell_vocab(list(ro$ard, .data_rows(ro), ro$data, others))
+  out <- lapply(items, function(z) {
+    pv <- if (!is.null(z$part)) .cell_vocab(list(z$part$args$data, z$part$args$name)) else character()
+    pu <- unknown %||% if (!is.null(z$part) && !identical((z$part$args$data$source %||% "ard"), "ard"))
+      "the part's data is a dataset or its own code"
+    .cell_key_rows_of(names(z$it$args), c(vocab, pv), pu, id, "plan_cells()")
+  })
+  do.call(rbind, out)
+}
+
+# A template's own plan_cells() keys (the template as written: its params' names
+# and defaults, derive, analysis, data and the other cards are what it knows;
+# a key with a `{param}` is the user's)
+.check_cell_key_template_rows <- function(y, file) {
+  if (!is.list(y) || !is.list(y$content)) return(NULL)
+  cf <- .cell_fns()
+  has <- function(i) is.list(i) && any(names(i) %in% cf)
+  cells_of <- function(i) i[[intersect(names(i), cf)[1L]]]
+  walk <- function(content) {
+    out <- list()
+    for (it in content) {
+      if (!is.list(it)) next
+      if (has(it) && is.list(cells_of(it))) out[[length(out) + 1L]] <- names(cells_of(it))
+      pa <- it[[.spec_part$fn]]
+      if (is.list(pa) && is.list(pa$content)) out <- c(out, walk(pa$content))
+    }
+    out
+  }
+  keysets <- walk(y$content)
+  if (!length(keysets)) return(NULL)
+  strip <- function(content) {
+    content <- Filter(function(i) !has(i), content)
+    lapply(content, function(i) {
+      pa <- if (is.list(i)) i[[.spec_part$fn]]
+      if (is.list(pa) && is.list(pa$content)) i[[.spec_part$fn]]$content <- strip(pa$content)
+      i
+    })
+  }
+  others <- strip(y$content)
+  vocab <- .cell_vocab(list(y[setdiff(names(y), "content")], others))
+  unknown <- if (!is.null(y$data$steps) || identical(y$data$source, "code") || !is.null(y$analysis$code)) {
+    "the template reworks its data with R"
+  }
+  rows <- lapply(keysets, function(k) .cell_key_rows_of(k, vocab, unknown, NA_character_, "plan_cells()"))
+  r <- do.call(rbind, rows)
+  if (is.null(r)) return(NULL)
+  r$part <- "file"
+  r$item <- paste0(basename(file), ": ", r$item)
+  r
 }

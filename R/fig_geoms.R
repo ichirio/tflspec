@@ -13,10 +13,9 @@
 .fig_registry <- new.env(parent = emptyenv())
 
 # A value built from the catalog and the figure style standard, kept until
-# the style changes: a new style (options(tflspec.fig_style =)) is a new key; so are a company's
-# ARD methods (options(tflspec.ard_methods =)), whose KM default a piece reads.
+# the style changes: a new style (options(tflspec.fig_style =)) is a new key.
 .fig_cached <- function(what, build) {
-  key <- list(.ctx("fig_style"), .ctx("ard_methods"))
+  key <- .ctx("fig_style")
   hit <- .fig_registry$cache[[what]]
   if (!is.null(hit) && identical(hit$key, key)) return(hit$value)
   value <- build()

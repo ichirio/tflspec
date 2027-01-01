@@ -99,13 +99,13 @@
   inf <- file.info(path, extra_cols = FALSE)
   key <- paste(format(as.numeric(inf$mtime), digits = 17), inf$size)
   id <- normalizePath(path, "/", mustWork = FALSE)
-  hit <- .file_md5_memo[[id]]
+  hit <- .fp_file_md5_memo[[id]]
   if (!is.null(hit) && identical(hit$key, key)) return(hit$md5)
   md5 <- .fp_file_md5(path)
-  assign(id, list(key = key, md5 = md5), envir = .file_md5_memo)
+  assign(id, list(key = key, md5 = md5), envir = .fp_file_md5_memo)
   md5
 }
-.file_md5_memo <- new.env(parent = emptyenv())
+.fp_file_md5_memo <- new.env(parent = emptyenv())
 
 .fp_bytes_md5 <- function(bytes) {
   # (R 4.5 and later hash the bytes themselves: a file written and read for

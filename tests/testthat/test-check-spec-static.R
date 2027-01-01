@@ -84,6 +84,14 @@ test_that("SR1189 (K27): a denominator a call splits by a column besides the gro
   expect_identical(p$item, "SHIFT$denominator")
   expect_match(p$message, "rec_sub has ANRIND", fixed = TRUE)
   expect_match(p$message, "`{id: <name>, from: rec_sub, distinct: [USUBJID, PARAMCD]}`", fixed = TRUE)
+  # the cure first, then the laboratory templates that do it themselves
+  expect_match(p$message, "distinct: [USUBJID, PARAMCD]}`. For a laboratory shift, t_lab_shift or t_lab_shift_grade do this themselves",
+               fixed = TRUE)
+  # t_shift's description of its denominator says it too, in both languages
+  y <- paste(readLines(system.file("series/tflspec_v1/templates/t_shift.yml", package = "tflspec"),
+                       encoding = "UTF-8"), collapse = "\n")
+  expect_match(y, "laboratory shift use t_lab_shift or t_lab_shift_grade, which do it", fixed = TRUE)
+  expect_match(y, "臨床検査のシフトには、これを自分で行う t_lab_shift か t_lab_shift_grade", fixed = TRUE)
   # a row made from it keeping every column: the same
   p <- .check_den_split_rows(res("t_shift", denominator = "lb_all",
                                  data = list(list(id = "lb_all", from = "rec_sub", where = "!is.na(ANRIND)"))), "T1")

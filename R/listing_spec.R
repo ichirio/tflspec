@@ -37,6 +37,12 @@
 #'   `settings: adam_levels: define_xml` or `define_spec`); `NULL` (default): none.
 #' @return The code, one element per line.  A dataset the catalog does not
 #'   have gives a `stop()` line, so the program says so when it runs.
+#' @examples
+#' catalog <- data.frame(dataset = "ADSL", path = "data/adam/adsl.xpt",
+#'                       derive = "AGE65 = ifelse(AGE >= 65, 'Y', 'N')")
+#' writeLines(tfl_read_data_code(catalog, "ADSL"))
+#' # a dataset that is not in the catalog
+#' tfl_read_data_code(catalog, "ADAE")
 #' @export
 tfl_read_data_code <- function(datasets, dataset, adam_meta = NULL) {
   r <- datasets[!is.na(datasets$dataset) & datasets$dataset == dataset, ,
@@ -393,6 +399,16 @@ print.tfl_listing_spec <- function(x, ...) {
 #'   makes.
 #' @return The code, one element per line; `NULL` when the listing names no
 #'   dataset yet (`part = "content"`: no columns yet).
+#' @examples
+#' spec <- tfl_listing_spec(
+#'   listings = data.frame(output_id = "L-1", dataset = "ADAE",
+#'                         sort = "USUBJID"),
+#'   listing_cols = data.frame(output_id = "L-1",
+#'                             vars = c("USUBJID", "AEDECOD"),
+#'                             label = c("Subject", "Preferred term")))
+#' catalog <- data.frame(dataset = "ADAE", path = "data/adam/adae.xpt",
+#'                       derive = NA)
+#' writeLines(tfl_listing_code(spec, datasets = catalog))
 #' @export
 tfl_listing_code <- function(spec, output_id = NULL, datasets = NULL,
                              rework = NULL, type = "multiline",

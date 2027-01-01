@@ -235,7 +235,7 @@
 # cardx::ard_car_anova(x = lm(..., data = data))).  A function that cannot
 # be looked up (its package not installed) takes `data` first.
 .data_arg <- function(fn, has) {
-  f <- tryCatch(eval(str2lang(fn)), error = function(e) NULL)
+  f <- .fn_lookup(fn)
   if (!is.function(f)) return("data")
   fm <- names(formals(f))
   if ("data" %in% fm || !length(fm)) return("data")
@@ -332,7 +332,14 @@
 #' `denominator` says what the percentages are of: `population`, `row`,
 #' `column` or `cell`, another population, a dataset, an analysis data,
 #' an object, or numbers (`86`, or `c("Drug X" = 86, "Placebo" = 85)`, each
-#' named by a value of the one `by`); blank is the method's default.  A
+#' named by a value of the one `by`); blank is the method's default.  Both
+#' parts of a percentage are of what the analysis counts: where it counts
+#' subjects (`method: subjects`, the nested and the worst-level counts, the
+#' headings' N `BIGN`, any analysis of a data of one row a subject), `n` and
+#' `N` are the distinct subjects, by the study's subject key, of its data and
+#' of its denominator, however many rows a subject has there; any other
+#' counts records, over the denominator's records.  A `subjects` row that says
+#' no denominator, subjects or population has its own subjects as `N`.  A
 #' `custom` analysis takes neither (its code says it), and a method whose
 #' function has no such argument is refused.
 #'
@@ -388,7 +395,14 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
   }
   # an argument the installed function does not have: said now, with the
   # version, rather than by the program when it runs
-  w <- c(.ard_args_unknown(x), .strat_ci_problems(x), .den_population_warnings(x),
+  # (SR0259: its own warning, of its own class, so that tfl_check_spec() keeps
+  # its level -- a warning -- and the other findings are notes)
+  k <- .ard_args_unknown(x)
+  if (length(k)) {
+    warning(structure(class = c("tflspec_ard_arg_warning", "warning", "condition"),
+                      list(message = paste(k, collapse = "\n  "), call = NULL)))
+  }
+  w <- c(.strat_ci_problems(x), .den_population_warnings(x),
          .arrange_distinct_warnings(x),
          if (blank_notes) .blank_text_notes(x))
   if (length(w)) warning(paste(w, collapse = "\n  "), call. = FALSE)
@@ -418,10 +432,27 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
     d$data_id[i], gsub("\\s*\\|\\s*", ", ", d$distinct[i]))
 }
 
+# "(none)", what a sheet has for a key's `!unset`: the key left out (its
+# argument definition says `unset: omit`), so blank, whatever the column.
+# `but`: the columns whose "(none)" says more (`by`: no columns, said so)
+.none_left_out <- function(d, but = character()) {
+  if (!is.data.frame(d)) return(d)
+  for (cn in setdiff(names(d), but)) {
+    v <- d[[cn]]
+    # (a column of text as a whole, no cell of it alone: a study has thousands)
+    none <- if (is.character(v)) grepl("(none)", v, fixed = TRUE) & trimws(v) %in% "(none)" else
+      vapply(v, function(v) is.character(v) && length(v) == 1L && trimws(v) %in% "(none)", NA)
+    if (any(none)) d[[cn]][none] <- NA
+  }
+  d
+}
+
 # The sheets as tfl_ard_spec() reads them: the analysis data in shape (none,
 # written before it was added: empty), a column a definition does not have
 # yet (written before it was added) blank
 .ard_spec_shaped <- function(x) {
+  # (before the default below: `subjects_in: !unset` is a row without it)
+  x$analysis_data <- .none_left_out(x$analysis_data)
   # (a records row with no `subjects_in` keeps the subjects of the report's
   # subject-level row adsl_sub, above it -- spec 1-10-3-1 SR0237; a report
   # with none above it: every subject, no error.  Once: shaped, `none` is
@@ -432,11 +463,9 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
   }
   attr(x, "tflspec_subjects_in") <- TRUE
   x$analysis_data <- .adata_sheet(x)
-  # `by` "(none)": no columns, said so (.by_needed_problems()); for the
-  # program, no by
-  if (is.data.frame(x$analyses) && !is.null(x$analyses$by)) {
-    x$analyses$by[trimws(x$analyses$by) %in% "(none)"] <- NA_character_
-  }
+  # (`by` "(none)": no columns, said so -- .by_needed_problems() reads it
+  # before this)
+  x$analyses <- .none_left_out(x$analyses)
   # (a definition without condition-defined groups: none; a row of blanks
   # is no level)
   g <- x$groups
@@ -493,6 +522,14 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
   if (any(dup)) add(which(dup)[1L], "analysis_id", sprintf(
     "output_id / analysis_id repeated: %s",
     paste(unique(paste(a$output_id, a$analysis_id)[dup]), collapse = ", ")))
+  # (the id heads the analysis as one line, `name` is an object of the program)
+  tag <- gsub("\\s+", " ", paste(a$output_id, a$analysis_id, sep = " / "))
+  for (i in grep("[\r\n]", a$analysis_id)) add(i, "analysis_id", sprintf("%s: an `id` is one line", tag[i]))
+  nm <- trimws(as.character(a$name %||% rep(NA, nrow(a))))
+  for (i in which(!is.na(nm) & nzchar(nm) & make.names(nm) != nm)) {
+    add(i, "name", sprintf("%s: `name: %s` is no name of an R object: letters, digits, `.` and `_`, a letter first",
+                           tag[i], gsub("\\s+", " ", nm[i])))
+  }
   pr <- c(pr, list(.ard_parent_problems(a), .adata_problems(x, a), .ard_groups_problems(x, a)))
   for (i in which(!is.na(a$post %||% rep(NA, nrow(a))))) {
     tag <- paste(a$output_id[i], a$analysis_id[i], sep = " / ")
@@ -882,7 +919,7 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
     return(sprintf("`%s` is not a call (a function with its arguments, the ARD left out)",
                    step))
   }
-  f <- tryCatch(eval(e[[1L]]), error = function(e) NULL)
+  f <- .fn_lookup(fn)
   if (is.function(f) && !length(formals(f))) {
     return(sprintf("%s takes no ARD", fn))
   }
@@ -925,12 +962,17 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
   d <- d[!duplicated(d[c("variable", "value")]), , drop = FALSE]
   lab <- if (is.null(d$label)) rep(NA_character_, nrow(d)) else as.character(d$label)
   lab[!is.na(lab) & !nzchar(trimws(lab))] <- NA
+  open <- if (is.null(d$open)) rep(NA, nrow(d)) else d$open
+  drop <- if (is.null(d$drop_empty)) rep(NA, nrow(d)) else d$drop_empty
   lapply(split(seq_len(nrow(d)), factor(d$variable, levels = unique(d$variable))),
          function(i) {
            v <- as.character(d$value[i])
            l <- lab[i]
-           if (all(is.na(l))) return(v)
-           stats::setNames(ifelse(is.na(l), v, l), v)
+           out <- if (all(is.na(l))) v else stats::setNames(ifelse(is.na(l), v, l), v)
+           # (a list the report did not write, taken by the variable's name: SR1546)
+           if (all(open[i] %in% TRUE)) attr(out, "open") <- TRUE
+           if (all(open[i] %in% TRUE) && all(drop[i] %in% TRUE)) attr(out, "drop_empty") <- TRUE
+           out
          })
 }
 .codelist_memo <- new.env(parent = emptyenv())
@@ -1011,7 +1053,12 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
 # values, and a narrowed list is `intersect(cl_x, c(...))` (.narrow_expr()).
 .codelist_codes_only <- function(levels) {
   if (!length(levels)) return(levels)
-  lapply(levels, function(cl) if (is.null(names(cl))) cl else names(cl))
+  lapply(levels, function(cl) {
+    out <- if (is.null(names(cl))) cl else names(cl)
+    if (isTRUE(attr(cl, "open"))) attr(out, "open") <- TRUE
+    if (isTRUE(attr(cl, "drop_empty"))) attr(out, "drop_empty") <- TRUE
+    out
+  })
 }
 
 # An analysis row's `missing_under` with each level as its code: the level of
@@ -1049,6 +1096,16 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
   lv <- lapply(stats::setNames(outs, outs), function(o)
     .codelist_levels(codelists, o, .ard_read_vars(a[a$output_id == o, , drop = FALSE])))
   if (all(lengths(lv) == 0L)) NULL else lv
+}
+
+# Every code list of one report, its own and those taken by a variable's
+# name, for data no analysis need read: a figure drawn from the data, a
+# report with no analyses (SR1546); NULL for none
+.data_levels <- function(x, codelists, output_id) {
+  lv <- .codelist_codes_only(.codelist_levels(codelists, output_id))
+  if (!length(lv)) return(NULL)
+  lv <- .levels_less_rows(x, stats::setNames(list(lv), output_id))[[1L]]
+  if (length(lv)) lv
 }
 
 # ... without the variables a data row of the report gives their levels (SR1200)
@@ -1099,8 +1156,9 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
   fn <- if (is.na(k)) m else keys$call[k]
   # (no method: a value or a model its code makes)
   if (is.na(fn) || startsWith(fn, "(")) return(NULL)
-  f <- tryCatch(eval(str2lang(fn)), error = function(e) NULL)
-  if (is.function(f)) f else NULL
+  f <- .fn_lookup(fn)
+  if (is.null(f) && grepl("::", fn, fixed = TRUE)) .not_checked_add(fn)
+  f
 }
 
 # Why `pkg::fn` cannot be called: its package is installed but has no such
@@ -1173,7 +1231,7 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
 .takes_fmt_fun <- function(fn, form = "") {
   if (identical(form, "subjects")) fn <- "cards::ard_tabulate_value"
   if (startsWith(fn, "(") || !grepl("::", fn, fixed = TRUE)) return(FALSE)
-  f <- tryCatch(eval(str2lang(fn)), error = function(e) NULL)
+  f <- .fn_lookup(fn)
   if (!is.function(f)) return(fn %in% .fmt_fun_known)
   if ("fmt_fun" %in% names(formals(f))) return(TRUE)
   m <- tryCatch(utils::getS3method(sub("^.*::", "", fn), "data.frame",
@@ -1382,9 +1440,14 @@ tfl_ard_code <- function(spec, output_id = NULL, save = TRUE,
     if (length(output_id) != 1L) {
       .ard_stop("tfl_ard_code(part = \"data\") is one report's data: give its `output_id`.")
     }
-    return(.drop_attached_ns(.ard_data_part(x, output_id, data = data,
-                                            levels = lv_full[[output_id]], items = a,
+    # (and the report's lists no analysis reads: a figure draws from the data)
+    all <- .data_levels(x, codelists, output_id)
+    levels <- c(lv_full[[output_id]], all[setdiff(names(all), names(lv_full[[output_id]]))])
+    return(.drop_attached_ns(.ard_data_part(x, output_id, data = data, levels = levels, items = a,
                                             objects = objects)))
+  }
+  own_src <- function() {
+    .source_files_code(.fp_path(.split_bar(.study_value(x, "source", NA))), study_dir %||% dir)
   }
   if (part == "body") {
     # one report's: its ARD into the study's, with its definition's
@@ -1395,13 +1458,13 @@ tfl_ard_code <- function(spec, output_id = NULL, save = TRUE,
            args = list(definition = q(.ard_output_hash(x, a$output_id[1L], dir,
                                                          codelists))))
     }
-    body <- .ard_body_lines(x, a, lv, save = sv)
+    body <- .qualify_ns(.ard_body_lines(x, a, lv, save = sv), own_src())
     out <- .drop_attached_ns(body)
     attr(out, "data_names") <- attr(body, "data_names")
     return(out)
   }
   stats_used <- unlist(lapply(a$statistics, .split_bar))
-  body <- .ard_body_lines(x, a, lv)
+  body <- .qualify_ns(.ard_body_lines(x, a, lv), own_src())
   tail <- if (save) {
     ids <- unique(a$output_id)
     hashes <- vapply(ids, function(id) .ard_output_hash(x, id, dir, codelists), "")
@@ -1410,9 +1473,9 @@ tfl_ard_code <- function(spec, output_id = NULL, save = TRUE,
       paste0("  ", encodeString(ids, quote = "`"), " = ", q(unname(hashes)),
              c(rep(",", length(ids) - 1L), ""))
     }
-    c("# each report's ARD into its own file (output/ard/report/<id>.rds), with",
+    c(paste0("# each report's ARD into its own file (", .layout_dir("ard"), "/report/<id>.rds), with"),
       "# the fingerprint of its definition (tfl_ard_spec_hash()); then the study",
-      "# ARD collected from those files (output/ard/ard.rds)",
+      paste0("# ARD collected from those files (", .layout_dir("ard"), "/ard.rds)"),
       "definitions <- c(", defs, ")",
       "for (id in names(definitions)) {",
       "  save_ard(ard[ard$output_id == id, , drop = FALSE], id, definition = definitions[[id]])",
@@ -1425,8 +1488,7 @@ tfl_ard_code <- function(spec, output_id = NULL, save = TRUE,
   # (and the study's own function files, `source`: they run in the program
   # and may call a helper the body does not; one that cannot be read leaves
   # the whole helper file in)
-  src <- .source_files_code(.fp_path(.split_bar(.study_value(x, "source", NA))),
-                            study_dir %||% dir)
+  src <- own_src()
   used <- if (!is.null(src)) {
     .fig_helpers_carried(c(.ard_common_lines(stats_used, x), body, tail, src))
   } else {
@@ -1499,6 +1561,10 @@ tfl_ard_spec_hash <- function(spec, output_id, dir = ".", codelists = NULL) {
     p <- file.path(dir, f)
     if (file.exists(p)) .fp_file_md5_kept(p) else "missing"
   }, "")
+  # (the data rows as the build reads them, shaped: a blank `subjects_in` beside
+  # adsl_sub is adsl_sub (SR0237), `none` is blank: not one fingerprint for
+  # the two; a sheet shaped by the mark stays as it is)
+  if (!isTRUE(attr(spec, "tflspec_subjects_in"))) spec$analysis_data <- .ard_spec_shaped(spec)$analysis_data
   ad <- .adata_of(.adata_sheet(spec), output_id)
   ad <- ad[ad$data_id %in% .adata_used(ad, a), , drop = FALSE]
   # a column added since (subjects_in, keep) blank in every row does not count
@@ -1538,6 +1604,12 @@ tfl_ard_spec_hash <- function(spec, output_id, dir = ".", codelists = NULL) {
     if (length(lv <- .codelist_codes_only(
       .codelist_levels(codelists, output_id, .ard_read_vars(.item_attach(spec, a))))))
       .fp_lines(lv, "codelists"),
+    # (the lists taken by a variable's name, not written by the report: strict
+    # or open changes the ARD, SR1546)
+    if (length(lv) && any(op <- vapply(lv, function(cl) isTRUE(attr(cl, "open")), NA)))
+      paste("open:", paste(names(lv)[op], collapse = ", ")),
+    if (length(lv) && any(dr <- vapply(lv, function(cl) isTRUE(attr(cl, "drop_empty")), NA)))
+      paste("drop_empty:", paste(names(lv)[dr], collapse = ", ")),
     # (and their `under`, only when some value has one)
     if (length(un <- .codelist_under(codelists, output_id,
                                      .ard_read_vars(.item_attach(spec, a)))))
@@ -1640,7 +1712,7 @@ tfl_build_ard <- function(spec, dir = ".", output_id = NULL, save = TRUE,
   on.exit(setwd(owd), add = TRUE)
   # (the packages the program attaches found around it, whether or not the
   # session has attached them, as a report's own code has them: #1057)
-  e <- new.env(parent = .own_code_parent())
+  e <- new.env(parent = .own_code_parent(dir = dir))
   # (the series' own functions an analysis calls, as study_setup.R's
   # source() loop defines them for the program)
   .ard_series_fns_eval(spec, e)
@@ -1776,7 +1848,7 @@ tfl_ard_as_custom <- function(spec, output_id, analysis_id) {
   given <- c(.args_given(r$args), if (!is.na(r$strata)) "strata",
              if (!is.na(r$denominator)) "denominator")
   has <- function(arg) arg %in% given
-  den <- .den_code(r$denominator, x, pop, subj, population = "population", by = r$by)
+  den <- .den_code(r$denominator, x, pop, subj, population = "population", by = r$by, r = r)
   body <- .analysis_body(r, keys, subj, has, den)
   k <- .method_key(r$method, keys)
   fmt <- .analysis_fmt(r, keys, x, k)
@@ -2135,8 +2207,8 @@ tfl_ard_data_names <- function(spec, output_id = NULL, codelists = NULL) {
     # (a value or a model: not in the ARD, the table's columns do not read it)
     if (.item_type(a[i, ]) != "ard") next
     if (.item_calls_by(a, ards, i)) next
-    cols <- trimws(strsplit(tables$cols[k], "[,|]")[[1L]])
-    cols <- cols[nzchar(cols)]
+    cols <- .table_group_cols(tables$cols[k])
+    if (!length(cols)) next
     v <- .split_bar(a$variables[i])
     if (length(v) && all(v %in% cols)) next
     # (the study's N: no by)
@@ -2169,6 +2241,8 @@ tfl_ard_data_names <- function(spec, output_id = NULL, codelists = NULL) {
 # checks it empty); NA when the function is not known (not installed, R
 # code).
 .method_takes_by <- function(m) {
+  # (a study helper: its groups are its model's, its `by` a name among its args)
+  if (!is.null(.study_helper(.method_call(m)))) return(FALSE)
   f <- .method_fun(m)
   if (is.null(f)) return(NA)
   has <- function(f) any(c("by", ".by") %in% names(formals(f)))

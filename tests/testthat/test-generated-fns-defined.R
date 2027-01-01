@@ -17,7 +17,15 @@
 # each argument set switches other parts on, so their calls are scanned too.
 gf_reports <- list(
   t_dm_baseline = list("table", list(continuous = list("AGE"), categorical = list("SEX"))),
+  t_ae_sev_soc_pt = list("table", list()),
   t_disposition = list("table", list(population = "SAF")),
+  t_ae_overview = list("table", list()),
+  t_ae_soc_pt = list("table", list()),
+  t_ae_ser_soc_pt = list("table", list()),
+  t_lab_by_visit = list("table", list(param = list("ALT"))),
+  t_ae_related_soc_pt = list("table", list()),
+  t_ae_disc_soc_pt = list("table", list()),
+  t_vs_by_visit = list("table", list(param = list("DIABP"))),
   t_lab_shift = list("table", list(param = list("ALT"), where = tfl_r("AVISIT == \"WORST POST-BASELINE\""))),
   t_lab_shift_grade = list("table", list(param = list("ALT"), direction = "high")),
   f_forest_hr = list("figure", list(param = "OS", ref_group = "Control", subgroup_vars = list("SEX"), by = "TRT01A", conditions = list(
@@ -69,11 +77,11 @@ gf_reports <- list(
     by = list("TRT01A"), across = "AVISIT")),
   t_response = list("table", list(population = "ITT", param = "BOR", by = list("TRT01A"))),
   `t_response#compare` = list("table", list(population = "ITT", param = "BOR", by = list("TRT01A"), ref_group = "Control",
-                                            stats = list("rate", "diff", "odds_ratio", "pvalue"), test = "cmh",
+                                            rows = list("rate", "diff", "odds_ratio", "pvalue"), test = "cmh",
                                             strata = list("STRATA1"))),
   t_shift = list("table", list(by = list("TRT01A"))),
   t_survival = list("table", list(population = "ITT", param = "PFS", by = "TRT01A", ref_group = "Control",
-                                        stats = list("events", "median", "quartiles", "rate", "hr", "pvalue"),
+                                        rows = list("events", "median", "quartiles", "rate", "hr", "pvalue"),
                                         times = list(6, 12))),
   t_summary = list("table", list(population = "SAF", by = list("TRT01A"), continuous = list("AGE"),
                                        categorical = list("SEX"))),
@@ -107,7 +115,7 @@ gf_templates <- function() {
 gf_study <- function(root) {
   d <- file.path(root, "study")
   dir.create(file.path(d, "adam"), recursive = TRUE)
-  for (x in c("adsl", "adae", "adlb", "adtte", "adrs")) {
+  for (x in c("adsl", "adae", "adlb", "adtte", "adrs", "advs")) {
     haven::write_xpt(tflspec:::.ai_chr(getExportedValue("tflspec", x)),
                      file.path(d, "adam", paste0(x, ".xpt")))
   }

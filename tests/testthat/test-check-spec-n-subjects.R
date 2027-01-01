@@ -2,7 +2,7 @@
 # once in a group (SR1212-SR1214).  A summary by arm, parameter and visit
 # of laboratory data with a retest at a visit (fictional data).
 
-nsub_study <- function(where = NA_character_, derive = NA_character_,
+nsub_study <- function(where = NA_character_, derive = NA_character_, then = NA_character_,
                        by = c("TRT01A", "PARAMCD", "AVISIT")) {
   skip_if_not_installed("haven")
   skip_if_not_installed("cards")
@@ -24,6 +24,7 @@ nsub_study <- function(where = NA_character_, derive = NA_character_,
   dat <- list(id = "adlb_alt", from = "ADLB", population = "SAF")
   if (!is.na(where)) dat$where <- where
   if (!is.na(derive)) dat$derive <- derive
+  if (!is.na(then)) dat$then <- then
   o <- tfl_set_report_set(spec_output("table", "T-LB", label = "ALT by visit",
     ard = list(analysis_data = list(dat),
                analyses = list(list(id = "VALUE", method = "continuous", data = "adlb_alt",
@@ -55,6 +56,14 @@ test_that("SR1212 SR1213 a retest at a visit: the n of subjects counts records, 
 
 test_that("the data row's where keeps one record a visit: no warning", {
   expect_identical(nrow(nsub_rows(nsub_study(where = "ANL01FL == \"Y\""))), 0L)
+})
+
+test_that("SR1214 a then of more steps than a mutate(): nothing is said, also when the last one is a mutate()", {
+  one <- "dplyr::distinct(USUBJID, PARAMCD, AVISIT, .keep_all = TRUE)"
+  mut <- "dplyr::mutate(AVALC = as.character(AVAL))"
+  expect_identical(nrow(nsub_rows(nsub_study(then = paste(one, "|>", mut)))), 0L)
+  # (the mutate() alone changes nobody's number of records)
+  expect_identical(nrow(nsub_rows(nsub_study(then = mut))), 1L)
 })
 
 test_that("a group the data row's derive makes is looked at", {
