@@ -86,8 +86,11 @@ tfl_helpers_code <- function() {
 # The functions the study helpers define, in the file's order: each
 # top-level `name <- function(...)` of tfl_helpers_code(), its lines as the
 # file has them, by name.  Parsed, so a one-line function (order_arms()),
-# a dot-named one and a body's own braces are read right
+# a dot-named one and a body's own braces are read right.  The file is the
+# package's own: read once a session
+.study_helper_cache <- new.env(parent = emptyenv())
 .study_helper_defs <- function() {
+  if (!is.null(.study_helper_cache$defs)) return(.study_helper_cache$defs)
   ex <- parse(text = tfl_helpers_code(), keep.source = TRUE)
   is_fn <- vapply(ex, function(e) {
     op <- if (is.call(e)) e[[1L]]
@@ -96,7 +99,7 @@ tfl_helpers_code <- function() {
   }, NA)
   defs <- lapply(attr(ex, "srcref")[is_fn], as.character)
   names(defs) <- vapply(ex[is_fn], function(e) as.character(e[[2L]]), "")
-  defs
+  .study_helper_cache$defs <- defs
 }
 
 # The lines of the study helpers `fns` (names), in the file's order: each
