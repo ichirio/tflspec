@@ -789,16 +789,25 @@
   rows
 }
 
+# whether a card is a figure's named plot, as the reader knows one
+# (.item_from_list()): its value is cards, not arguments
+.tpl_is_plot <- function(card) {
+  v <- if (is.list(card) && length(names(card))) card[[1L]]
+  is.list(v) && !is.object(v) && length(v) > 0L && is.null(names(v)) &&
+    all(vapply(v, function(x) is.list(x) || inherits(x, "tfl_r"), NA))
+}
+
 # The cards over the cards above (plan 12.3): the creator cards
 # (inst/spec/kinds.yml `creators:`) first, in that order, one each, a later
 # definition's merged into the one above by argument (`<arg>: !unset`
 # removes it); a creator takes no `id:` and no `!unset`.  The modifier cards
 # follow in chain order: one with an `id:` an earlier one has replaces it
 # there, `- <fn>: !unset` with `id: x` removes the card of id x (one there
-# must be, of the same function); any other is appended.  One `id:` names one
-# card of a definition.  A function is known by its name (`pkg::` aside).  A
-# list that is not cards (`!r`) replaces whole.  `from`: the definition each
-# card came from.  list(cards, from)
+# must be, of the same function); any other is appended.  A figure's named plot
+# (`- box: [cards]`) is laid over the plot of that name above by the same
+# rules.  One `id:` names one card of a definition.  A function is known by
+# its name (`pkg::` aside).  A list that is not cards (`!r`) replaces whole.
+# `from`: the definition each card came from.  list(cards, from)
 .cards_over <- function(base, over, nm, from = character()) {
   if (!is.list(over) || is.object(over) || !is.null(names(over))) {
     return(list(cards = over, from = rep(nm, length(over))))
@@ -819,6 +828,12 @@
     fn0 <- .schema_fn_name(fn)
     id <- .tpl_card_ids(list(card))
     where <- sprintf("template %s: content: %s", nm, if (is.na(fn)) "a card" else fn)
+    k <- if (.tpl_is_plot(card)) Position(function(b) .tpl_is_plot(b) && identical(.tpl_card_fn(b), fn), base)
+    if (!is.null(k) && !is.na(k)) {
+      base[[k]][[fn]] <- .cards_over(base[[k]][[fn]], card[[fn]], nm)$cards
+      from[k] <- nm
+      next
+    }
     if (!is.na(fn) && fn0 %in% creators) {
       if (!is.na(id) || .tpl_is_unset(card[[fn]])) {
         stop(where, ": a creator card (", paste(creators, collapse = ", "), ") has no `id:` and no ",

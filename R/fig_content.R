@@ -59,6 +59,11 @@
 #' a forest plot and its text column) gives each one a name and its items:
 #' in a report file `- km: [items]`.  `tfl_plot()` is that entry.
 #'
+#' In a report whose template has a plot of that name, the items are laid on
+#' it, after the template's: `- box: [{geom_hline: {yintercept: 5}}]` adds a
+#' line to the plot `box` of `f_box`.  An item with the `id:` of one of the
+#' template's items changes that item.
+#'
 #' @param name The plot's name (`km`; the code calls it `p_km`): a letter,
 #'   then letters, digits or `_`.
 #' @param items Its items ([tfl_item()]), the plot's first item first.
@@ -158,10 +163,13 @@ tfl_plot <- function(name, items = list(), from = "own", input = NULL, form = c(
     }
     f <- if (length(p$items)) .schema_fn_name(p$items[[1L]]$fn %||% "") else ""
     if (!identical(f, ".r") && !.fig_is_p_fn(f)) {
+      others <- setdiff(unlist(lapply(plots, `[[`, "name")), p$name)
       .ard_stop(sprintf(paste0("A figure's plot%s starts with the function that makes it ",
-                               "(%s, or !r), not `%s`."),
+                               "(%s, or !r), not `%s`.%s"),
                         if (is.null(p$name)) "" else paste0(" `", p$name, "`"),
-                        paste(.fn_def_plot_fns("make"), collapse = ", "), f))
+                        paste(.fn_def_plot_fns("make"), collapse = ", "), f,
+                        if (length(others)) paste0(" To lay items on a plot the figure has, give its name: ",
+                                                   paste(others, collapse = ", "), ".") else ""))
     }
   }
   img <- content[tail & fns == .fig_image_fn()]
