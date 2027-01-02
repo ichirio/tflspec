@@ -977,3 +977,18 @@ test_that("the KM summary frame: every row is as high as the others and the heig
   expect_equal(a[4], 30)
   expect_equal(h(12)[1:3], rep(15, 3))
 })
+
+test_that("a report's own line goes before the summary table, which makes two plots of the figure", {
+  f <- withr::local_tempfile(fileext = ".yml")
+  writeLines(c("id: F-9", "kind: figure", "template:", "  name: tflspec_v1/f_km", "  population: FAS",
+               "  by: TRT01P", "  param: OS", "  ref_group: Placebo", "  summary_stats: [n, events]",
+               "content:", "  - geom_vline: {xintercept: 6}", "    id: geom_vline_1",
+               "  - theme: {legend.position: top}"), f)
+  o <- tfl_resolve_output(tfl_read_output(f), structure(kmc_study, class = "tfl_study_spec"))
+  fns <- kmc_fns(o)
+  expect_identical(utils::tail(fns, 4L), c("geom_vline", "theme", "tfl_km_summary", "rtfplot"))
+  # (the items of no summary stay as they are)
+  x <- list(tfl_item("geom_line"), tfl_item("rtfplot"), tfl_item("geom_point"))
+  expect_identical(vapply(.fig_image_last(x), `[[`, "", "fn"), c("geom_line", "geom_point", "rtfplot"))
+  expect_identical(.fig_image_last(list()), list())
+})
