@@ -1574,9 +1574,7 @@ tfl_ard_spec_hash <- function(spec, output_id, dir = ".", codelists = NULL) {
   ad <- ad[setdiff(names(ad), later[vapply(later, function(cn) all(is.na(ad[[cn]])), NA)])]
   pops <- spec$populations[spec$populations$population_id %in%
                              c(a$population_id, ad$population_id), , drop = FALSE]
-  # (with the datasets their `then:` reads)
-  dss <- spec$datasets[spec$datasets$dataset %in%
-                         .datasets_read(spec$datasets, c(a$dataset, pops$dataset, ad$from)), , drop = FALSE]
+  dss <- spec$datasets[spec$datasets$dataset %in% .ard_datasets_read(spec$datasets, a, ad, pops), , drop = FALSE]
   # (a dataset without R of its own: the text it always had, so no ARD is out of date)
   dss$derive <- rep(NA_character_, nrow(dss))
   if (all(is.na(dss$then))) dss$then <- NULL

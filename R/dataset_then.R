@@ -42,6 +42,17 @@
   out
 }
 
+# The datasets the ARD of `a`, `ad`, `pops` (rows of the analyses, the analysis data
+# and the populations) is made from, with those a `then:` reads.  One that only the
+# R of a data row reads (`study$adam$<NAME>`) is among them for its own `then:`
+.ard_datasets_read <- function(cat, a, ad, pops) {
+  ds <- .datasets_read(cat, c(a$dataset, pops$dataset, ad$from))
+  if (is.null(cat$then) || all(is.na(cat$then))) return(ds)
+  own <- unlist(lapply(unique(c(ad$code, ad$then, ad$join)), function(x) .then_reads(x)$name))
+  own <- .datasets_read(cat, cat$dataset[toupper(cat$dataset) %in% toupper(own)])
+  union(ds, own[!is.na(cat$then[match(own, cat$dataset)])])
+}
+
 # What is wrong with the `then:`s of a catalog: a row a problem (`dataset`,
 # `message`; `what`: "parse", it does not read as R, which the walk of every `!r`
 # says too, "unknown", "self" or "circle"; `names`: the datasets it is about).

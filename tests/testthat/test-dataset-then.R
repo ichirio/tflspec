@@ -98,6 +98,13 @@ test_that("a study's file: derive stops, a bad then is a row, a changed then is 
   other <- setdiff(a0$analyses$output_id, mine)
   expect_gt(length(other), 0L)
   expect_identical(md5(a0, other[1L]), md5(a1, other[1L]))
+  # (and one whose data row reads the dataset in its R)
+  reads <- function(a) {
+    i <- which(a$analysis_data$output_id == other[1L])[1L]
+    a$analysis_data$then[i] <- "dplyr::semi_join(study$adam$ADAE, by = \"USUBJID\")"
+    md5(a, other[1L])
+  }
+  expect_false(identical(reads(a0), reads(a1)))
 })
 
 test_that("a program that reads the files itself reads first what a then reads, and the checks leave such a dataset (4-3-7-4, 4-3-7-6)", {
