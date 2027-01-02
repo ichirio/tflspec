@@ -55,6 +55,22 @@ test_that("a name inside aes() is a column, an object of the data stays its name
   expect_true(inherits(x$content[[3]]$args$values, "tfl_r"))
 })
 
+test_that("an object of constants stays where a kept data line names it, and gives ggsave() its size", {
+  kept <- c('ids <- c("A", "B")', 'pick <- function(d) d[d$USUBJID %in% ids, ]', 'cut <- 3', 'sm <- subset(pick(adlb), AVAL > cut)')
+  x <- tfl_fig_content_from_r(c(
+    kept[1:3], "w <- 16", "pd <- position_dodge(0.3)", kept[4],
+    "p <- ggplot(sm, aes(AVISITN, AVAL)) + geom_point(position = pd) + geom_hline(yintercept = cut)",
+    'ggsave("f.png", p, width = w, height = 10)'))
+  # (the constant a kept function names too; one only the plot or ggsave() uses is read in)
+  code <- as.character(x$data[[1]]$code)
+  env <- list2env(list(adlb = data.frame(USUBJID = c("A", "B", "C"), AVAL = c(1, 4, 9))), parent = globalenv())
+  eval(parse(text = code), env)
+  expect_identical(env$sm$AVAL, 4)
+  expect_false(any(c("w", "pd") %in% ls(env)))
+  expect_equal(x$content[[3]]$args$yintercept, 3)
+  expect_equal(unlist(x$content[[4]]$args[c("render_width", "render_height")], use.names = FALSE), c(16, 10))
+})
+
 test_that("a theme object of several terms is its terms; theme_set() is the plot's theme", {
   code <- c('my_theme <- theme_bw(base_size = 9) + theme(legend.position = "bottom")',
             'theme_set(theme_classic())',
