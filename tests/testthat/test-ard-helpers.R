@@ -585,3 +585,10 @@ test_that("SR1020 keep_min_pct(): a subjects ARD keeps the conditions that reach
   b <- cards::ard_tabulate(adsl, variables = TRT01A)
   expect_identical(nrow(e$keep_min_pct(dplyr::bind_rows(b, x$ard), 99, "any")), nrow(b))
 })
+
+test_that("the study helpers' file is read once a session", {
+  one <- .study_helper_defs()
+  local_mocked_bindings(tfl_helpers_code = function() stop("read again"))
+  expect_identical(.study_helper_defs(), one)
+  expect_true(all(c("tfl_check_groups", "fmt_num") %in% .study_helper_fns()))
+})
