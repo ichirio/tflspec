@@ -40,13 +40,9 @@
 
 # {name} and {name:spec}: name and spec of each token of a text
 .cell_tokens <- function(txt) {
-  tok <- regmatches(txt, gregexpr("[{][^{}]+[}]", txt))[[1L]]
-  lapply(tok, function(t) {
-    inner <- substr(t, 2L, nchar(t) - 1L)
-    at <- regexpr(":", inner, fixed = TRUE)
-    if (at < 0L) list(token = t, name = inner, spec = NULL)
-    else list(token = t, name = substr(inner, 1L, at - 1L),
-              spec = substr(inner, at + 1L, nchar(inner)))
+  lapply(.ard_tokens(txt), function(t) {
+    p <- .ard_token_parts(t)
+    list(token = t, name = p$name, spec = if (grepl(":", t, fixed = TRUE)) p$spec)
   })
 }
 

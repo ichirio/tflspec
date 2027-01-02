@@ -524,8 +524,6 @@ tfl_page_origins <- function(output, study) {
 # report over it
 .page_config_flat <- function(set) .page_resolve(set$page, NULL, NULL)
 
-# The page the sheets' default rows hold: the study's `standard` page
-
 # The study's page: the style `standard` of its one series (the study's
 # copy, .report_fold_series()), folded, as the blocks; the page its setup's
 # fonts and every `standard_*` report start from

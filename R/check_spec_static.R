@@ -32,7 +32,7 @@
 
 # A2 R5: the analysis set of a figure or listing (`o`, as written) and of
 # its data steps: the rows of the check's frame (.check_rows())
-.check_population_rows <- function(o, id, pops) {
+.check_population_rows <- function(o, id) {
   rows <- list(.check_rows())
   add <- function(...) rows[[length(rows) + 1L]] <<- .check_rows(output_id = id, ...)
   # (A2-T Q3, tflspec#997) several sets on the rows that make subjects: the
@@ -341,7 +341,7 @@
     }
   }
   # a figure's or listing's analysis set (A2 R5)
-  rows[[length(rows) + 1L]] <- .check_population_rows(o, id, study$data$populations)
+  rows[[length(rows) + 1L]] <- .check_population_rows(o, id)
   do.call(rbind, rows)
 }
 
