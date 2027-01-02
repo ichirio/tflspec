@@ -99,10 +99,12 @@ test_that("a study's file: derive stops, a bad then is a row, a changed then is 
   expect_gt(length(other), 0L)
   expect_identical(md5(a0, other[1L]), md5(a1, other[1L]))
   # (and one whose data row reads the dataset in its R)
+  used <- a0$analysis_data[a0$analysis_data$output_id %in% other, ]
+  used <- used[paste(used$output_id, used$data_id) %in% paste(a0$analyses$output_id, a0$analyses$data), ][1L, ]
   reads <- function(a) {
-    i <- which(a$analysis_data$output_id == other[1L])[1L]
+    i <- which(a$analysis_data$output_id == used$output_id & a$analysis_data$data_id == used$data_id)
     a$analysis_data$then[i] <- "dplyr::semi_join(study$adam$ADAE, by = \"USUBJID\")"
-    md5(a, other[1L])
+    md5(a, used$output_id)
   }
   expect_false(identical(reads(a0), reads(a1)))
 })

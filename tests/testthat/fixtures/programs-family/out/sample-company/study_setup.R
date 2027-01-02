@@ -111,8 +111,8 @@ study$adam_meta <- list(
   )
 )
 
-# the study's input data, read when first used: study$adam_org (the ADaM as read,
-# with the catalog's derive), study$adam (blanks as NA, then the levels of the code
+# the study's input data, read when first used: study$adam_org (the ADaM
+# as the file has it), study$adam (blanks as NA, then the levels of the code
 # lists adam_meta maps to its variables; adam_levels: define_xml)
 delayedAssign(
   "adsl",
