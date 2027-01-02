@@ -942,4 +942,5 @@
 "test-tpl-rate-plot.R","SR1224 SR1563: f_rate_plot: with one group named in shapes or colours, every group is drawn","ST1072","SR1224 SR1563",""
 "test-fig-plot-items.R","SR1565: a report's items of its template's plot are laid after the template's; an item of the same id changes it","ST1074","SR1565",""
 "test-fig-plot-items.R","SR1566: a plot the template has not, with no function that makes it, is an error that names the template's plots","ST1075","SR1566",""
+"test-fig-plot-items.R","SR1565: every item of the box, trend and scatter plots has an id, one item each; a report's of that id takes its place","ST1077","SR1565",""
 "test-fig-arrangement.R","SR1567: a report's wrap_plots changes the arguments it names of its template's, in place","ST1076","SR1567",""
