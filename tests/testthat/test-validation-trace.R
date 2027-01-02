@@ -169,13 +169,22 @@ test_that("the kit's CSV files are strict CSV, every record whole", {
   field <- "(\"(?:[^\"]|\"\")*+\"|[^,\"]*+)"
   record <- paste0("^", field, "(?:,", field, ")*+$")
   for (f in c("requirements.csv", "traceability_matrix.csv", "deviations.csv",
-              "exports_not_traced.csv", "traceability_review.csv")) {
+              "exports_not_traced.csv", "traceability_review.csv", "requirements_en.csv")) {
     lines <- readLines(.tr_path(f), encoding = "UTF-8", warn = FALSE)
     expect_identical(which(!grepl(record, lines, perl = TRUE)), integer(0),
                      label = paste(f, "lines that are not strict CSV"))
     n <- utils::count.fields(.tr_path(f), sep = ",", quote = "\"")
     expect_true(all(n == n[1L]), label = paste(f, "has the same number of fields in every record"))
   }
+})
+
+test_that("the requirements in English: one row for each, made from a Japanese text", {
+  en <- .tr_read("requirements_en.csv")
+  expect_named(en, c("id", "statement", "ja_md5"))
+  expect_false(anyDuplicated(en$id) > 0L)
+  expect_match(en$ja_md5, "^[0-9a-f]{32}$")
+  # (English only: a Japanese word left is a row not finished)
+  expect_identical(en$id[is.na(en$statement) | grepl("[^ -~]", en$statement)], character())
 })
 
 test_that("the matrix: its tests are there, once, one ft each, to implemented requirements", {
@@ -285,6 +294,13 @@ test_that("the deviations: one whole record per requirement, each with its risk"
   active <- fr$id[fr$status == "active"]
   expect(all(ids %in% active), paste("Deviations for requirements that are not implemented:",
                                      paste(setdiff(ids, active), collapse = " ")))
+  # the number an item starts with is the one requirements.csv gives for its id
+  num <- function(x) sub(" .*", "", x)
+  old <- !vapply(seq_len(nrow(dev)), function(i) {
+    num(dev$item[i]) %in% num(fr$notes[fr$id %in% strsplit(dev$ids[i], " ", fixed = TRUE)[[1L]]])
+  }, logical(1))
+  expect(!any(old), paste("Deviations quoting another number than requirements.csv:",
+                          paste(dev$ids[old], num(dev$item[old]), collapse = ", ")))
 })
 
 test_that("no new gap: an implemented requirement is tested, or a deviation with its risk", {
