@@ -55,7 +55,8 @@ ap_programs <- function(d, cases) {
   holds <- Filter(function(id) !is.null(tryCatch(tfl_ard_spec(of(id)), error = function(e) NULL)), names(cases))
   std <- list(ard_statistics = tfl_ard_statistics(), ard_methods = tfl_ard_methods())
   put("study_setup.R", tfl_setup_program("study_setup", meta = list(study_id = "ADD-1"), study = st, ard = tfl_ard_spec(of(holds)),
-                                          setup = "library(rtfreporter)", standards = std))
+                                          standards = std))
+  put("company_setup.R", tfl_setup_program("company_setup", meta = list(study_id = "ADD-1")))
   put("study_helpers.R", tfl_helpers_code())
   put("tfl/fig_setup.R", tfl_setup_program("fig_setup", meta = list(study_id = "ADD-1"), study = st,
                                               standards = std, fig_libs = "ggsurvfit"))

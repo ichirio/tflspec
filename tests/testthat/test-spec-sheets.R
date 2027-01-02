@@ -29,8 +29,8 @@ test_that("a workbook -> YAML -> sheets makes the same table code, and the page 
 test_that("the sheets of the fixture study come back: the report list, the page parts, the ARD", {
   d <- system.file("extdata", "spec-yaml", package = "tflspec")
   sh <- tfl_sheets_from_yaml(d)
-  expect_identical(sh$planner$output_id, c(NA, "T-14-1-1"))
-  expect_identical(sh$planner$population[2L], "SAF")
+  expect_identical(sh$planner$output_id, "T-14-1-1")
+  expect_identical(sh$planner$population, "SAF")
   rp <- sh$table$report
   expect_identical(rp$type[rp$output_id %in% "T-14-1-1"], "table")
   # the sheets hold reports only: the study's page, its copied series'

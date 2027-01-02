@@ -22,7 +22,7 @@ rbg_std <- function(x) x$standards[intersect(c("ard_statistics", "ard_methods"),
 # the study's setup program, one report's program, one ARD program
 rbg_setup <- function(x) {
   tfl_setup_program("study_setup", meta = x$study$study[c("study_id", "title")], study = x$study,
-                    ard = x$ard$spec, setup = x$shared$setup, standards = rbg_std(x),
+                    ard = x$ard$spec, standards = rbg_std(x),
                     attached = x$attached, layout = x$layout, date = x$date, generator = "tflspec 0.0.0")
 }
 
@@ -147,7 +147,10 @@ test_that("SR0454 a generated program does not need tflspec: it carries the func
 
 test_that("SR0881 the setup program loads every package the programs run with", {
   x <- rbg_inputs()
-  lib <- sub("^library\\((.*)\\)$", "\\1", grep("^library\\(", rbg_setup(x), value = TRUE))
+  # the setup as a program runs it: the company's code, then study_setup.R
+  setup <- c(tfl_setup_program("company_setup", meta = x$study$study["study_id"], layout = x$layout,
+                               date = x$date), rbg_setup(x))
+  lib <- sub("^library\\((.*)\\)$", "\\1", grep("^library\\(", setup, value = TRUE))
   called <- all.names(parse(text = c(rbg_ard(x, "T-14-1-1"), rbg_report(x, "T-14-1-1")),
                             keep.source = FALSE))
   # a call of each package's own is in the programs, and the package is loaded

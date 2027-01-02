@@ -98,6 +98,7 @@
 .spec_keys_old <- local({
   # one line per old key: the map it was a key of, the key, its old form
   rows <- list(
+    c("study", "setup", "study_setup"),
     c("study", "series_settings", "series_settings"),
     c("study", "series", "study_series"),
     c("settings", "titles_at", "titles_at"),

@@ -14,13 +14,13 @@
 #' `inst/spec/study_fields.yml` is the token `STUDY_<FIELD upper-cased>` of
 #' the study: `study_id` gives `{STUDY_ID}`, `title` `{STUDY_TITLE}`, and a
 #' key `study_x` would give `STUDY_X`.  Only a marked field is a token,
-#' whatever its value is: the maps (`tokens:`, `settings:` ...), R code
-#' (`setup:`) and file bookkeeping fields (`spec_version`, `created`,
-#' `updated`, which are not study facts) are not marked and make no token.
+#' whatever its value is: the maps (`tokens:`, `settings:` ...) and file
+#' bookkeeping fields (`spec_version`, `created`, `updated`, which are not
+#' study facts) are not marked and make no token.
 #' Screens use the same mark for the tokens they offer to insert.
 #'
 #' @return A data frame, one row a field in the order a file writes them:
-#'   `key`, `type` (`"text"`, `"integer"`, `"map"`, `"code"` or
+#'   `key`, `type` (`"text"`, `"integer"`, `"map"` or
 #'   `"timestamp"`), `label_en`, `label_ja`, `token` (is it a token?) and
 #'   `token_name` (`"STUDY_ID"` ...; `NA` when it is not one).
 #' @seealso [tfl_report_tokens()] (the tokens a report prints),

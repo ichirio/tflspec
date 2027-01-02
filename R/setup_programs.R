@@ -4,7 +4,7 @@
 #                             study is made and never again
 #   programs/study_setup.R    the one setup every ARD and report program
 #                             sources (tflspec#1038): the study's folders,
-#                             what it is, its setup code, rounding and data,
+#                             what it is, rounding and data,
 #                             the helpers (section common), the ARD programs'
 #                             packages, statistics and formats (section
 #                             ARD), the reports' font, tokens, header,
@@ -129,11 +129,10 @@ tfl_builtin_standards <- function() {
 #'   once per program run, and is written in three sections, each starting
 #'   with a line of its own (`# ==== common: ...`, `# ==== ARD: ...`,
 #'   `# ==== page: ...`):
-#'   - common, what every program uses: the company's code, the study's own
-#'     setup code (`setup`), the study's folders (`path_adam` ...: the
-#'     `layout`) and fields (`study_id`, `study_title` ...: `meta`), its
-#'     rounding (once, for every program) and data ([tfl_study_setup_code()]
-#'     of `study`) and the helpers (`study_helpers.R`);
+#'   - common, what every program uses: the company's code, the study's
+#'     folders (`path_adam` ...: the `layout`) and fields (`study_id`,
+#'     `study_title` ...: `meta`), its rounding (once, for every program) and
+#'     data ([tfl_study_setup_code()] of `study`) and the helpers (`study_helpers.R`);
 #'   - ARD, what the ARD programs use (from `ard`, the study's ARD
 #'     definition, and the ARD catalogs of `standards`): `library()` of what
 #'     the study's setup does not attach, the study's own analysis functions
@@ -176,9 +175,6 @@ tfl_builtin_standards <- function() {
 #'   page section).  `NULL`: none.
 #' @param ard The study's ARD definition ([tfl_ard_spec()]): the ARD section
 #'   of `study_setup.R`.  `NULL`: none (the section says so).
-#' @param setup The study's own setup code (a string; lines joined by
-#'   `"\n"`), written once in `study_setup.R` after the company's code.
-#'   `NA` or `NULL`: none.
 #' @param standards The company's inputs: a list with any of `about`,
 #'   `setup_code` (a data frame or the path of its part file,
 #'   [tfl_read_setup_code()]), `figure_settings`, `figure_colours` and
@@ -210,7 +206,7 @@ tfl_builtin_standards <- function() {
 #'   (`spec/series/<series>/`).  `NULL` (the default): every copy in
 #'   `study`'s folder whose `series.yml` names a `package:`.
 #'   `study_setup.R` loads them in its common section, after the company's
-#'   and the study's setup code: a copy with `R/` by `source()` of its files
+#'   code: a copy with `R/` by `source()` of its files
 #'   (sorted), one without by `library(<package>)`; two series with a
 #'   function of one name stop.  `record_report()`'s fingerprint then has
 #'   the md5s of the `R/` files too.
@@ -224,7 +220,7 @@ tfl_builtin_standards <- function() {
 #' @keywords internal
 #' @export
 tfl_setup_program <- function(file, meta = list(), study = NULL, ard = NULL,
-                              setup = NA_character_, standards = list(),
+                              standards = list(),
                               attached = character(), study_code = TRUE,
                               fig_libs = character(), layout = tfl_study_layout(),
                               date = Sys.Date(),
@@ -235,7 +231,6 @@ tfl_setup_program <- function(file, meta = list(), study = NULL, ard = NULL,
   force(meta)
   force(study)
   force(ard)
-  force(setup)
   force(standards)
   force(attached)
   force(fig_libs)
@@ -259,10 +254,6 @@ tfl_setup_program <- function(file, meta = list(), study = NULL, ard = NULL,
   if (!is.null(ard) && !inherits(ard, "tfl_ard_spec")) {
     stop(fn, ": `ard` is the study's ARD definition (tfl_ard_spec()), or NULL.", call. = FALSE)
   }
-  if (identical(setup, NA)) setup <- NA_character_
-  if (!is.null(setup) && (!is.character(setup) || length(setup) != 1L)) {
-    stop(fn, ": `setup` is the study's setup code, one string (or NA).", call. = FALSE)
-  }
   layout <- .layout_check(layout, c("programs_ard", "programs_tfl", "tfl"), fn)
   vars <- .setup_path_vars(layout)
   # (the series whose functions study_setup.R loads: read before the context)
@@ -275,7 +266,7 @@ tfl_setup_program <- function(file, meta = list(), study = NULL, ard = NULL,
     } else list(),
     list())
   .with_code_context(switch(file,
-    study_setup = .setup_study_setup(meta, study, ard, setup, standards, attached,
+    study_setup = .setup_study_setup(meta, study, ard, standards, attached,
                                      layout, date, generator, sfns),
     company_setup = .setup_company_seed(meta, standards, layout, date),
     study_user = .setup_user_seed(layout),
@@ -315,7 +306,7 @@ tfl_setup_program <- function(file, meta = list(), study = NULL, ard = NULL,
 
 # ---- programs/study_setup.R
 
-.setup_study_setup <- function(meta, study, ard, setup, standards, attached, layout,
+.setup_study_setup <- function(meta, study, ard, standards, attached, layout,
                                date, generator, sfns = list()) {
   p <- .setup_paths(layout)
   f <- .setup_file_names
@@ -332,9 +323,6 @@ tfl_setup_program <- function(file, meta = list(), study = NULL, ard = NULL,
       layout), study_ctx)
   }
   page_part <- .with_code_context(if (!is.null(study)) tfl_report_setup_code(study), study_ctx)
-  own <- if (!is.null(setup) && !is.na(setup) && nzchar(trimws(setup))) {
-    .rp_split_lines(.rp_code_block(setup))
-  }
   c(.program_banner(
       paste("Program    :", p[["study_setup"]]),
       "What every ARD and report program of the study starts with (fig_setup.R",
@@ -368,9 +356,6 @@ tfl_setup_program <- function(file, meta = list(), study = NULL, ard = NULL,
     "if (file.exists(.tfl_free[[\"company\"]])) source(.tfl_free[[\"company\"]], local = environment())",
     "",
     .setup_study_body(meta, study, layout),
-    # (where the programs ran it before: after the study's folders, data and
-    # helpers)
-    if (length(own)) c("# ---- the study's setup code (the study's Setup code)", own, ""),
     .setup_series_fns_lines(sfns),
     .setup_section_line("ard", "what the ARD programs use"),
     "",

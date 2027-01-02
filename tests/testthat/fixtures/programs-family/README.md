@@ -335,3 +335,10 @@ old form's stop (`ERROR: ...`).  `in/*.rds` did not change.
   sample-company}/tfl/F-14-2-3.R` and `F-14-2-4.R`, their `data/` parts and
   `ard/F-14-2-4.R`, which are programs again.  `in/edited.rds` keeps the
   Plot Designer form on purpose (`test-a2-figures.R` reads its stop).
+
+- 2027-01-02: the key `setup:` of study.yml ended (the study's code is
+  `programs/study_user.R`).  It was taken out of `study/sample/study.yml`
+  and `study/sample-company/study.yml` by hand, and its block out of
+  `out/{sample,sample-company,edited}/study_setup.R` (written again by the
+  generators).  `in/*.rds` are as frozen: their `shared$setup` is no longer
+  read.

@@ -9,7 +9,6 @@ tfl_setup_program(
   meta = list(),
   study = NULL,
   ard = NULL,
-  setup = NA_character_,
   standards = list(),
   attached = character(),
   study_code = TRUE,
@@ -35,10 +34,6 @@ page section).  \code{NULL}: none.}
 
 \item{ard}{The study's ARD definition (\code{\link[=tfl_ard_spec]{tfl_ard_spec()}}): the ARD section
 of \code{study_setup.R}.  \code{NULL}: none (the section says so).}
-
-\item{setup}{The study's own setup code (a string; lines joined by
-\code{"\\n"}), written once in \code{study_setup.R} after the company's code.
-\code{NA} or \code{NULL}: none.}
 
 \item{standards}{The company's inputs: a list with any of \code{about},
 \code{setup_code} (a data frame or the path of its part file,
@@ -78,7 +73,7 @@ call (\code{\link[=tfl_series_read]{tfl_series_read()}}): the names of the study
 (\verb{spec/series/<series>/}).  \code{NULL} (the default): every copy in
 \code{study}'s folder whose \code{series.yml} names a \verb{package:}.
 \code{study_setup.R} loads them in its common section, after the company's
-and the study's setup code: a copy with \verb{R/} by \code{source()} of its files
+code: a copy with \verb{R/} by \code{source()} of its files
 (sorted), one without by \verb{library(<package>)}; two series with a
 function of one name stop.  \code{record_report()}'s fingerprint then has
 the md5s of the \verb{R/} files too.}
@@ -103,11 +98,10 @@ once per program run, and is written in three sections, each starting
 with a line of its own (\verb{# ==== common: ...}, \verb{# ==== ARD: ...},
 \verb{# ==== page: ...}):
 \itemize{
-\item common, what every program uses: the company's code, the study's own
-setup code (\code{setup}), the study's folders (\code{path_adam} ...: the
-\code{layout}) and fields (\code{study_id}, \code{study_title} ...: \code{meta}), its
-rounding (once, for every program) and data (\code{\link[=tfl_study_setup_code]{tfl_study_setup_code()}}
-of \code{study}) and the helpers (\code{study_helpers.R});
+\item common, what every program uses: the company's code, the study's
+folders (\code{path_adam} ...: the \code{layout}) and fields (\code{study_id},
+\code{study_title} ...: \code{meta}), its rounding (once, for every program) and
+data (\code{\link[=tfl_study_setup_code]{tfl_study_setup_code()}} of \code{study}) and the helpers (\code{study_helpers.R});
 \item ARD, what the ARD programs use (from \code{ard}, the study's ARD
 definition, and the ARD catalogs of \code{standards}): \code{library()} of what
 the study's setup does not attach, the study's own analysis functions

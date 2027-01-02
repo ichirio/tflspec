@@ -128,6 +128,7 @@ old_form_triggers <- list(
   options_name = function() of_study(options = c("options:", "  foo.bar: 1")),
   defaults_force = function() of_study(defaults = "force: {}"),
   options_rounding = function() of_study(options = c("options:", "  rtfreporter.rounding: sas")),
+  study_setup = function() of_study("setup: library(cards)"),
   series_settings = function() of_study(c("series_settings:", "  a_v1: {}")),
   contents = function() of_report("kind: table", "contents: {}"),
   ard_key = function() of_report("kind: table", "ard: {}"),
@@ -198,6 +199,14 @@ test_that("SR0635 each old form stops where it is read, naming its form (or sayi
       grepl(f$instead[f$id == id], conditionMessage(e), fixed = TRUE)
     expect_true(said, info = paste(id, ":", conditionMessage(e)))
   }
+})
+
+test_that("study.yml setup: stops and says the code goes into programs/study_user.R", {
+  e <- of_study(c("setup: !r |-", "  library(cards)"))
+  expect_s3_class(e, c("tflspec_old_form", "tflspec_spec_keys", "tflspec_spec_form"))
+  expect_identical(e$problems$form, "study_setup")
+  expect_match(conditionMessage(e), "setup", fixed = TRUE)
+  expect_match(conditionMessage(e), "is written in programs/study_user.R", fixed = TRUE)
 })
 
 test_that("defaults.yml page: stops as an old form, whatever it holds: the page is the copied series'", {

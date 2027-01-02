@@ -51,7 +51,7 @@ The content group is the slow one (each table's items are read back).}
 A list: \code{table} (the table and report sheets, with \code{study}: its
 key \code{rounding} the study's, \code{spec/options.yml} \verb{rounding:}, which
 \code{\link[=tfl_yaml_from_sheets]{tfl_yaml_from_sheets()}} writes back there),
-\code{planner} (the \verb{_tflplanner} sheet: the report list and the setup),
+\code{planner} (the \verb{_tflplanner} sheet: the report list),
 \code{ard} (the ARD sheets), \code{listing} (\code{listings}, \code{listing_cols} and
 \code{figures}, a row a figure with its \code{datasets} and \code{ard}),
 \code{figures} (a figure's design list, by id), \code{study} (study.yml's
