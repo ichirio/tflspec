@@ -488,7 +488,7 @@ tfl_report_codelists <- function(study, outputs = NULL, rows = NULL) {
 # resolved again.  Without them, and for a listing or a figure (their content
 # names variables too), the report is resolved
 .report_open_rows <- function(study, spec, o, made, header_cols = NULL) {
-  if (!length(.study_own_codelists(study$codelists %||% list()))) return(NULL)
+  if (!length(.study_own_codelists(.lists_plain(study$codelists) %||% list()))) return(NULL)
   resolved <- isTRUE(attr(o, "resolved"))
   if (!resolved && is.null(.tpl_spec_of(o))) return(NULL)
   a <- spec$analyses[spec$analyses$output_id %in% o$id, , drop = FALSE]

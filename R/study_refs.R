@@ -60,10 +60,13 @@
 # checked, not pruned in silence: tfl_check_study_refs() (tfl_check_spec()).
 .study_refs_prune <- function(content, lists) {
   if (inherits(content, "tfl_r") || !is.list(content)) return(content)
+  # (only the lists the content names are asked for, R/lists_asked.R)
+  lists <- .lists_plain(lists)
   have <- names(lists)
   labelled <- names(Filter(function(l) !is.null(names(l)), lists))
   one <- function(v, have) {
     if (.has_study_ref(v)) {
+      .lists_ask(.study_ref_names(v))
       txt <- as.character(unclass(v))
       e <- tryCatch(str2lang(txt), error = function(err) NULL)
       if (is.null(e)) return(v)

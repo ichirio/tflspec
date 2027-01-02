@@ -62,13 +62,14 @@
     # (the key problems it raised, raised again: gathered by a reader that
     # gathers them, R/spec_keys.R, else they stop as the first time)
     for (p in hit$key_problems) .spec_keys_raise(p)
+    .lists_ask(hit$lists)
     return(hit$value)
   }
   outer <- .spec_keys_state$log
   .spec_keys_state$log <- list()
   on.exit(.spec_keys_state$log <- if (!is.null(outer)) c(outer, .spec_keys_state$log), add = TRUE)
-  hit <- .with_conditions_kept(f)
-  hit$key_problems <- .spec_keys_state$log
+  made <- .lists_asked(function() .with_conditions_kept(f))
+  hit <- c(made$value, list(key_problems = .spec_keys_state$log, lists = made$asked))
   .call_once$keep[[k]] <- hit
   hit$value
 }
@@ -145,13 +146,14 @@
     # (the key problems it raised, raised again: gathered by a reader that
     # gathers them, R/spec_keys.R, else they stop as the first time)
     for (p in hit$key_problems) .spec_keys_raise(p)
+    .lists_ask(hit$lists)
     return(hit$value)
   }
   outer <- .spec_keys_state$log
   .spec_keys_state$log <- list()
   on.exit(.spec_keys_state$log <- if (!is.null(outer)) c(outer, .spec_keys_state$log), add = TRUE)
-  hit <- .with_conditions_kept(f)
-  hit$key_problems <- .spec_keys_state$log
+  made <- .lists_asked(function() .with_conditions_kept(f))
+  hit <- c(made$value, list(key_problems = .spec_keys_state$log, lists = made$asked))
   if (length(.pure_memo) >= .pure_memo_max) rm(list = ls(.pure_memo, all.names = TRUE), envir = .pure_memo)
   .pure_memo[[k]] <- hit
   hit$value

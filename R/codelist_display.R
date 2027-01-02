@@ -87,6 +87,7 @@
   if (!is.character(v) || length(v) != 1L || is.na(v)) return(NULL)
   study <- attr(study_cl, "display")
   l <- report_cl[[v]]
+  .lists_ask(c(v, if (.cl_is_ref(l)) as.character(l$list)))
   report <- if (.cl_is_ref(l)) {
     d <- study[[as.character(l$list)]]
     if (length(l$codes)) d[intersect(names(d), unlist(l$codes))] else d
