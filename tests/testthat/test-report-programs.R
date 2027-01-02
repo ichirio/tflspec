@@ -214,7 +214,7 @@ test_that("the table_data template keeps analysis_id (the report splits BIGN off
 
 test_that("tflspec's own company inputs when none are given", {
   b <- tfl_builtin_standards()
-  expect_identical(b$code_templates$name, c("table_data", "table_process", "figure_plot", "setup"))
+  expect_identical(b$code_templates$name, c("table_data", "table_process", "figure_plot"))
   # the default company home's inputs are tflspec's own: a program made
   # with `standards` left out is the one made with them
   x <- prog_fx_inputs("sample")

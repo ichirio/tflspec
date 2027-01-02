@@ -60,21 +60,23 @@ test_that("each check of the reader stops, saying the row and what to write", {
   expect_error(tfl_read_setup_code(code_file(c("spec_version: 3", "setup: []"), env)),
                "a key it does not take: `setup`")
   # a row's keys: a closed list, a typo named
-  expect_error(tfl_read_code_templates(ct("  - {name: setup, cod: x}")),
+  expect_error(tfl_read_code_templates(ct("  - {name: table_data, cod: x}")),
                "row 1: a key it does not take: `cod` \\(did you mean `code`\\?\\)")
   # a template's name: given, once, one of the built-in's
   expect_error(tfl_read_code_templates(ct("  - {code: x}")), "row\\(s\\) 1 give no `name`")
-  expect_error(tfl_read_code_templates(ct("  - {name: setup}", "  - {name: setup, code: x}")),
-               "row 2: name setup appears twice")
+  expect_error(tfl_read_code_templates(ct("  - {name: table_data}", "  - {name: table_data, code: x}")),
+               "row 2: name table_data appears twice")
   expect_error(tfl_read_code_templates(ct("  - {name: table_dat, code: x}")),
                "row 1: `name` table_dat is not a code template \\(did you mean table_data\\?\\)")
+  # a copy of a series with the entry no program writes: it reads as before
+  expect_identical(tfl_read_code_templates(ct("  - {name: setup, note: old}"))$name, "setup")
   # every setup row gives its code (a blank line is code: "")
   expect_error(tfl_read_setup_code(sc("  - {note: a line}")), "row 1 gives no `code`")
   # the code: parsed, never run; curly quotes stop
-  expect_error(tfl_read_code_templates(ct("  - {name: setup, code: 'x <- (1'}")),
-               "row 1, `name` setup: `code` does not read as R")
-  expect_error(tfl_read_code_templates(ct("  - {name: setup, code: 'stop(\u201cno\u201d)'}")),
-               "row 1, `name` setup: `code` has curly quotes .*R needs straight quotes")
+  expect_error(tfl_read_code_templates(ct("  - {name: table_data, code: 'x <- (1'}")),
+               "row 1, `name` table_data: `code` does not read as R")
+  expect_error(tfl_read_code_templates(ct("  - {name: table_data, code: 'stop(\u201cno\u201d)'}")),
+               "row 1, `name` table_data: `code` has curly quotes .*R needs straight quotes")
   expect_error(tfl_read_setup_code(sc("  - {code: 'library(dplyr)'}", "  - {code: 'message(\u2018x\u2019)'}")),
                "row 2: `code` has curly quotes")
   # a template's tokens read as names; another {...} stays as it is
