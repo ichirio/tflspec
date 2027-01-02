@@ -72,7 +72,7 @@ test_that("a condition that runs but gives no TRUE/FALSE for the records is said
 })
 
 test_that("a condition the gate refuses is not evaluated by the runner", {
-  trace <- file.path(withr::local_tempdir(), "trace.txt")
+  trace <- file.path(normalizePath(withr::local_tempdir(), winslash = "/"), "trace.txt")
   s <- nc_study(where = sprintf("file.create(\"%s\")", trace))
   n <- nc_rows(tfl_check_spec(s$dir, "T-LB", adam = s$adam))
   expect_false(file.exists(trace))
