@@ -805,7 +805,9 @@
 # there, `- <fn>: !unset` with `id: x` removes the card of id x (one there
 # must be, of the same function); any other is appended.  A figure's named plot
 # (`- box: [cards]`) is laid over the plot of that name above by the same
-# rules.  One `id:` names one card of a definition.  A function is known by
+# rules; the card that arranges the plots (wrap_plots), one for a figure, is
+# merged by argument as a creator, in its place.  One `id:` names one card of a
+# definition.  A function is known by
 # its name (`pkg::` aside).  A list that is not cards (`!r`) replaces whole.
 # `from`: the definition each card came from.  list(cards, from)
 .cards_over <- function(base, over, nm, from = character()) {
@@ -831,6 +833,12 @@
     k <- if (.tpl_is_plot(card)) Position(function(b) .tpl_is_plot(b) && identical(.tpl_card_fn(b), fn), base)
     if (!is.null(k) && !is.na(k)) {
       base[[k]][[fn]] <- .cards_over(base[[k]][[fn]], card[[fn]], nm)$cards
+      from[k] <- nm
+      next
+    }
+    k <- if (is.na(id) && fn0 %in% .fig_arrange_fns()) match(fn0, fn_of(base)) else NA_integer_
+    if (!is.na(k) && !.tpl_is_unset(card[[fn]])) {
+      base[[k]] <- .tpl_card_args_over(base[[k]], card, fn)
       from[k] <- nm
       next
     }

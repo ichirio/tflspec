@@ -63,6 +63,8 @@
 #' it, after the template's: `- box: [{geom_hline: {yintercept: 5}}]` adds a
 #' line to the plot `box` of `f_box`.  An item with the `id:` of one of the
 #' template's items changes that item.
+#' `- wrap_plots: {heights: [1, 0.3]}` changes the heights of the template's
+#' arrangement, and leaves its other arguments.
 #'
 #' @param name The plot's name (`km`; the code calls it `p_km`): a letter,
 #'   then letters, digits or `_`.

@@ -1264,6 +1264,12 @@ tfl_read_output <- function(path) {
   tfl_plot(nm, lapply(calls, .item_from_list), input = from, form = "map")
 }
 
+# A named plot's value: a sequence of items, each a map or `!r`
+.is_plot_items <- function(x) {
+  is.list(x) && !is.object(x) && length(x) > 0L && is.null(names(x)) &&
+    all(vapply(x, function(a) is.list(a) || inherits(a, "tfl_r"), NA))
+}
+
 # `- plan_cells: {...}` (a map of one key) as a tfl_item
 .item_from_list <- function(el) {
   # a figure's item that is R (`- !r p + annotate(...)`)
@@ -1316,8 +1322,7 @@ tfl_read_output <- function(path) {
       .fig_tfl_image_stop(.spec_read_file(), args)
     }
     # a figure's named plot: `- km: [items]`, a sequence of items
-    if (is.list(args) && length(args) && is.null(names(args)) &&
-        all(vapply(args, function(a) is.list(a) || inherits(a, "tfl_r"), NA))) {
+    if (.is_plot_items(args)) {
       return(tfl_plot(names(el), lapply(args, .item_from_list)))
     }
     if (!is.list(args)) {

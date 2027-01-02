@@ -63,3 +63,23 @@ test_that("SR1566: a plot the template has not, with no function that makes it, 
   expect_error(tfl_content_code(r, study = st),
                "`boxes` starts with the function that makes it .*not `geom_hline`.*give its name: box, n_plot")
 })
+
+test_that("SR1565: every item of the box, trend and scatter plots has an id, one item each; a report's of that id takes its place", {
+  for (tp in c("f_box", "f_trend", "f_scatter_ref")) {
+    content <- .tpl_def(paste0("tflspec_v1/", tp))$content
+    plots <- Filter(function(x) names(x)[1L] %in% c("box", "trend", "scatter", "n_plot"), content)
+    items <- unlist(lapply(plots, function(x) x[[1L]]), recursive = FALSE)
+    items <- Filter(function(x) names(x)[1L] != "ggplot", items)
+    ids <- vapply(items, function(x) as.character(x$id %||% ""), "")
+    expect_false(any(ids == ""), info = tp)
+    expect_identical(anyDuplicated(ids), 0L, info = tp)
+  }
+  d <- withr::local_tempdir()
+  tplfig_study(d, c("adsl", "adlb"))
+  st <- tfl_read_study_spec(d)
+  none <- tfl_resolve_output(fpi_report("  []"), st)
+  r <- tfl_resolve_output(fpi_report(c("  - box:", "      - labs: {x: Week}", "        id: labels")), st)
+  expect_identical(fpi_fns(r, "box"), fpi_fns(none, "box"))
+  item <- Find(function(i) identical(i$id, "labels"), r$content[[1L]]$items)
+  expect_identical(item$args, list(x = "Week"))
+})

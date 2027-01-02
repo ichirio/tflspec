@@ -868,6 +868,7 @@
 "","","","SR1564","R/fig_content_fns.R: forest_hr() / man/forest_hr.Rd"
 "","","","SR1565","R/tpl_chain.R: .cards_over(); R/fig_content.R: tfl_plot() / man/tfl_plot.Rd"
 "","","","SR1566","R/fig_content.R: tfl_plot() / man/tfl_plot.Rd"
+"","","","SR1567","R/tpl_chain.R: .cards_over(); R/fig_content.R: tfl_plot() / man/tfl_plot.Rd"
 "","","","SR1393","R/check_spec_data_rows.R: .tpl_data_row_rows(); R/tpl_chain.R: .tpl_chain_check_rows(); R/check_spec.R: tfl_check_spec() / man/tfl_check_spec.Rd"
 "","","","SR1394","R/check_spec_data_rows.R: .tpl_data_row_rows(); R/tpl_chain.R: .tpl_chain_check_rows(); R/check_spec.R: tfl_check_spec() / man/tfl_check_spec.Rd"
 "","","","SR1395","R/tpl_chain.R: .tpl_dangling_rows(); R/check_spec.R: tfl_check_spec() / man/tfl_check_spec.Rd"
@@ -941,3 +942,5 @@
 "test-tpl-rate-plot.R","SR1224 SR1563: f_rate_plot: with one group named in shapes or colours, every group is drawn","ST1072","SR1224 SR1563",""
 "test-fig-plot-items.R","SR1565: a report's items of its template's plot are laid after the template's; an item of the same id changes it","ST1074","SR1565",""
 "test-fig-plot-items.R","SR1566: a plot the template has not, with no function that makes it, is an error that names the template's plots","ST1075","SR1566",""
+"test-fig-plot-items.R","SR1565: every item of the box, trend and scatter plots has an id, one item each; a report's of that id takes its place","ST1077","SR1565",""
+"test-fig-arrangement.R","SR1567: a report's wrap_plots changes the arguments it names of its template's, in place","ST1076","SR1567",""

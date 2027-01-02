@@ -2246,7 +2246,12 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
     !(is.list(card) && !is.object(card) && !is.null(names(card)) && length(card) &&
         all(names(card) %in% .card_reserved))
   }, NA)
-  cards[keep]
+  lapply(cards[keep], function(card) {
+    # (a named plot, `- box: [items]`: its items too)
+    fn <- if (is.list(card) && !is.object(card)) setdiff(names(card), .card_reserved)
+    if (length(fn) == 1L && .is_plot_items(card[[fn]])) card[[fn]] <- .tr_cards_drop(card[[fn]])
+    card
+  })
 }
 
 # The definitions of a chain that are its style (root first, up to the
