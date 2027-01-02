@@ -125,6 +125,12 @@
   names(p)[!is.na(p) & p == place]
 }
 
+# ... and of those that arrange the plots, the ones that begin the arrangement
+# (wrap_plots), not the ones added to it (plot_layout)
+.fig_arrange_fns <- function() {
+  Filter(function(fn) identical(.schema_entry(fn)[["join"]], "|>"), .fn_def_plot_fns("arrangement"))
+}
+
 # The table built from a schema (a list by function, as schema.yml) and an
 # analysis method catalog (tfl_ard_methods()'s columns `method`, `label`,
 # `call`).  The rules:

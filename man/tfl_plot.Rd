@@ -46,6 +46,8 @@ In a report whose template has a plot of that name, the items are laid on
 it, after the template's: \verb{- box: [\{geom_hline: \{yintercept: 5\}\}]} adds a
 line to the plot \code{box} of \code{f_box}.  An item with the \verb{id:} of one of the
 template's items changes that item.
+\verb{- wrap_plots: \{heights: [1, 0.3]\}} changes the heights of the template's
+arrangement, and leaves its other arguments.
 }
 \examples{
 tfl_plot("risk", list(tfl_item("tfl_risk_panel", list(fit = "fit"))))
