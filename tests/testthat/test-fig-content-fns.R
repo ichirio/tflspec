@@ -178,18 +178,22 @@ test_that("forest_hr()'s text rounds by the study's rule, as a table's {x:.2f}",
   expect_true(grepl("0.12 (0.06, ", forest_hr(hr)$data$txt, fixed = TRUE))
 })
 
-test_that("forest_hr(): a conf.high of 1000 or more, or infinite, prints NE and draws no point or line", {
+test_that("SR1564: forest_hr(): a conf.high of 1000 or more, or infinite, prints NE, draws no point or line, and is said in the log", {
   skip_if_not_installed("ggplot2", "3.5.2")
   one <- function(hi) data.frame(analysis_id = "HR", variable = "TRT01A", variable_level = "Drug X",
                                  stat_name = c("estimate", "conf.low", "conf.high"),
                                  stat = c(2, 0.5, hi), stringsAsFactors = FALSE)
   for (hi in c(1000, 5e6, Inf)) {
-    p <- forest_hr(one(hi))
+    # nothing is replaced silently: the row and the model's own numbers in the log
+    said <- testthat::capture_messages(p <- forest_hr(one(hi)))
+    expect_length(said, 1L)
+    expect_match(said, sprintf("ALL, Drug X: shown as NE, the interval has no end below 1000; the model gave 2 (0.5, %s).",
+                               format(hi, trim = TRUE)), fixed = TRUE)
     expect_identical(trimws(p$data$txt), "NE")
     expect_true(all(is.na(p$data[c("estimate", "conf.low", "conf.high")])))
   }
   # (just under the limit: drawn and printed)
-  p <- forest_hr(one(999))
+  expect_no_message(p <- forest_hr(one(999)))
   expect_false(identical(trimws(p$data$txt), "NE"))
   expect_false(anyNA(p$data[c("estimate", "conf.low", "conf.high")]))
 })
