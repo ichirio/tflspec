@@ -5,7 +5,7 @@ datasets:
   - dataset: ADAE
     level: ADaM
     path: data/adam/adae.xpt
-    derive: AEDUR = AENDY - ASTDY + 1
+    then: dplyr::mutate(AEDUR = AENDY - ASTDY + 1)
   - dataset: ADLB
     level: ADaM
     path: data/adam/adlb.sas7bdat

@@ -1141,6 +1141,18 @@ say_no_records <- function(data, text) {
   data
 }
 
+# The data after the study's own R of it (spec/data.yml: the dataset's
+# `then:`), a data frame again; an error names the dataset, whichever program
+# reads it first.
+#   study$adam_org$adae |> blank_as_na() |> adam_then("ADAE", \(data) data |> dplyr::filter(TRTEMFL == "Y"))
+adam_then <- function(data, dataset, then) {
+  force(data)
+  no <- function(text) stop(sprintf("%s: its `then:` in spec/data.yml: %s", dataset, text), call. = FALSE)
+  out <- tryCatch(then(data), error = function(e) no(conditionMessage(e)))
+  if (!is.data.frame(out)) no(sprintf("its result is no data frame (%s)", paste(class(out), collapse = "/")))
+  out
+}
+
 # The missing value of a category as a level of its own, but only where there
 # is a missing value: a column of a table that counts the records with no
 # category (a shift table's category after baseline); `x` as it is when none

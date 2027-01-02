@@ -32,10 +32,9 @@
 #'   (`delayedAssign()`): `study$adam_org`, an environment with one object per
 #'   dataset of its data catalog (`spec/data.yml`, or the `datasets` sheet),
 #'   ADSL first, the others in the catalog's order, as the file has it
-#'   (`adsl`: `readRDS(file.path(path_adam, "adsl.rds"))`, with
-#'   `|> dplyr::mutate(...)` for a dataset that has a `derive`); and
+#'   (`adsl`: `readRDS(file.path(path_adam, "adsl.rds"))`); and
 #'   `study$adam`, the same datasets with blanks as `NA` (`blank_as_na()`:
-#'   a `""` of a character column or of a factor) and then the levels of the
+#'   a `""` of a character column or of a factor), then the levels of the
 #'   code lists `study$adam_meta` maps to the dataset's variables
 #'   (`set_levels(SEX = adam_codes("CL.SEX"), ...)`: each mapped column a
 #'   factor of its list's codes in their order, no labels; the values as
@@ -43,7 +42,10 @@
 #'   a list is never put on a column because of its name, and value-level
 #'   lists are never put on.  A dataset with no mapped variable is read with
 #'   blanks as `NA` only (a message says so when the file is sourced and no
-#'   dataset gets levels).  The reader follows
+#'   dataset gets levels).  Last, the R of a dataset's `then:`, piped onto
+#'   the data (`then: !r dplyr::filter(SAFFL == "Y")`): it may add or drop
+#'   columns and records, and reads another dataset as `study$adam$<NAME>`.
+#'   The reader follows
 #'   the file's extension and the folder variables of option
 #'   `tflspec.paths`, as in the ARD program.  The last lines make the
 #'   objects the ARD, listing and figure programs read (`adsl`) the
@@ -149,7 +151,7 @@ tfl_study_setup_code <- function(study) {
   if (inherits(study, "tfl_study_spec")) study$codelists %||% list() else list()
 }
 
-# The study's data catalog as a data frame (dataset, path, derive), ADSL
+# The study's data catalog as a data frame (dataset, path, then), ADSL
 # first and the others as the catalog has them: from the YAML study's
 # data.yml, or the `datasets` sheet of a spec of the sheets; none: no rows
 .study_catalog <- function(study) {
@@ -157,17 +159,17 @@ tfl_study_setup_code <- function(study) {
     d <- lapply(study$data$datasets %||% list(), function(z)
       data.frame(dataset = as.character(z$dataset %||% NA_character_)[1L],
                  path = as.character(z$path %||% NA_character_)[1L],
-                 derive = as.character(z$derive %||% NA_character_)[1L],
+                 then = .then_text(z$then),
                  stringsAsFactors = FALSE))
     if (length(d)) do.call(rbind, d)
   } else if (is.data.frame(study$datasets)) {
     d <- study$datasets
     data.frame(dataset = as.character(d$dataset), path = as.character(d$path),
-               derive = as.character(if (is.null(d$derive)) rep(NA_character_, nrow(d)) else d$derive),
+               then = vapply(if (is.null(d$then)) rep(NA_character_, nrow(d)) else as.character(d$then), .then_text, "", USE.NAMES = FALSE),
                stringsAsFactors = FALSE)
   }
   if (is.null(ds) || !nrow(ds)) return(data.frame(dataset = character(), path = character(),
-                                                 derive = character(), stringsAsFactors = FALSE))
+                                                 then = character(), stringsAsFactors = FALSE))
   ds <- ds[!is.na(ds$dataset) & nzchar(ds$dataset) & !is.na(ds$path) & nzchar(ds$path), , drop = FALSE]
   ds[order(toupper(ds$dataset) != .subject_data()), , drop = FALSE]
 }
@@ -175,25 +177,24 @@ tfl_study_setup_code <- function(study) {
 # The study's lists and input data: `study`, with its code lists by name
 # (study$codelists) and its ADaM metadata (study$adam_meta, the rows of the
 # catalog's datasets), always; then two environments read when first used,
-# study$adam_org (each dataset as the file has it, with the catalog's
-# derive) and study$adam (blank_as_na() on it, then, under adam_levels
-# define_xml or define_spec, set_levels() of the code lists adam_meta maps to that
-# dataset's variables: adam_codes("<OID>")).  The last lines make the
+# study$adam_org (each dataset as the file has it) and study$adam
+# (blank_as_na() on it, then, under adam_levels define_xml or define_spec,
+# set_levels() of the code lists adam_meta maps to that dataset's variables:
+# adam_codes("<OID>"), then the dataset's own `then:`, R/dataset_then.R).  The last lines make the
 # objects the ARD, listing and figure programs read (`adsl`) the datasets
 # of study$adam: the generated programs always read study$adam.
 .study_data_lines <- function(ds, codelists = list(), meta = NULL, adam_levels = "none") {
   if (!nrow(ds)) return(character())
   if (is.null(meta)) meta <- .adam_meta_empty()
+  bad <- .dataset_then_problems(ds)
+  if (nrow(bad)) stop(paste0("spec/data.yml: datasets: ", bad$dataset, ": ", bad$message, collapse = "\n"), call. = FALSE)
   nm <- .r_name(ds$dataset)
   delayed <- function(name, expr, env) {
     # (an argument a line when the call is long: readable code)
     .lay(.cl("delayedAssign", list(q(name), expr, assign.env = env)))
   }
   org <- vapply(seq_len(nrow(ds)), function(i) {
-    d <- .split_bar(ds$derive[i])
-    code <- .make_code(".x", .reader(ds$path[i]),
-                       if (length(d)) sprintf("dplyr::mutate(%s)", paste(d, collapse = ", ")))
-    delayed(nm[i], sub("^[.]x <- ", "", code), "study$adam_org")
+    delayed(nm[i], .reader(ds$path[i]), "study$adam_org")
   }, "")
   # study$adam: the same with blanks as NA (blank_as_na()), then adam_meta's
   # levels (set_levels()) for the variables it maps in that dataset
@@ -201,9 +202,10 @@ tfl_study_setup_code <- function(study) {
   steps <- lapply(ds$dataset, function(d) if (!none) .adam_meta_step(meta, d))
   adam <- vapply(seq_len(nrow(ds)), function(i) {
     src <- paste0("study$adam_org$", nm[i])
-    expr <- if (!is.null(steps[[i]])) {
-      step <- gsub("\n", "\n  ", .lay(steps[[i]], lead = 4L), fixed = TRUE)
-      paste0(src, " |>\n  blank_as_na() |>\n  ", step)
+    step <- if (!is.null(steps[[i]])) gsub("\n", "\n  ", .lay(steps[[i]], lead = 4L), fixed = TRUE)
+    then <- .dataset_then_step(ds$then[i], ds$dataset[i], env = "study$adam")
+    expr <- if (length(c(step, then))) {
+      paste(c(src, "blank_as_na()", step, then), collapse = " |>\n  ")
     } else {
       .cl("blank_as_na", list(src))
     }
@@ -211,12 +213,12 @@ tfl_study_setup_code <- function(study) {
   }, "")
   leveled <- any(!vapply(steps, is.null, NA))
   what <- if (none) {
-    "# with the catalog's derive), study$adam (blanks as NA; adam_levels: none, so no levels)"
+    "# as the file has it), study$adam (blanks as NA; adam_levels: none, so no levels)"
   } else if (leveled) {
-    c("# with the catalog's derive), study$adam (blanks as NA, then the levels of the code",
+    c("# as the file has it), study$adam (blanks as NA, then the levels of the code",
       sprintf("# lists adam_meta maps to its variables; adam_levels: %s)", adam_levels))
   } else {
-    c("# with the catalog's derive), study$adam (blanks as NA; adam_meta maps no variable of",
+    c("# as the file has it), study$adam (blanks as NA; adam_meta maps no variable of",
       "# its datasets to a code list)")
   }
   code <- c("study <- list(adam_org = new.env(), adam = new.env())", "",
@@ -225,8 +227,10 @@ tfl_study_setup_code <- function(study) {
             "# the study's ADaM metadata: each variable's code list, and the code lists",
             "# (spec/defaults.yml adam_meta:)",
             .adam_meta_lines(meta, ds$dataset), "",
-            "# the study's input data, read when first used: study$adam_org (the ADaM as read,",
-            what, org, adam,
+            "# the study's input data, read when first used: study$adam_org (the ADaM",
+            what,
+            if (any(!is.na(ds$then))) "# and last the R of spec/data.yml, a dataset's `then:`: adam_then()",
+            org, adam,
             if (!none && !leveled) {
               "message(\"adam_meta maps no variable: study$adam is study$adam_org with blanks as NA.\")"
             },

@@ -277,7 +277,7 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
   # spec/data.yml: the data catalog
   if (!is.null(ard)) {
     data <- list()
-    if (nrow(ard$datasets)) data$datasets <- .conv_rows(ard$datasets, note, NA, "datasets")
+    if (nrow(ard$datasets)) data$datasets <- .conv_rows(ard$datasets, note, NA, "datasets", r_cols = "then")
     if (nrow(ard$populations)) {
       data$populations <- .conv_rows(ard$populations, note, NA, "populations",
                                      r_cols = c("where", "derive"), rename = c(population_id = "id"))

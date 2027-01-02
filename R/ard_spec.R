@@ -18,7 +18,7 @@
 #
 #   study        key / value: id (the subject key, USUBJID), output (where
 #                the ARD goes)
-#   datasets     dataset, path, derive           the analysis data
+#   datasets     dataset, path, then             the analysis data
 #   populations  population_id, dataset, where,  analysis sets (and the
 #                derive, label                   denominators; `label`: the
 #                                                text a header prints)
@@ -43,7 +43,7 @@
 
 .ard_spec_sheets <- list(
   study = c("key", "value"),
-  datasets = c("dataset", "level", "path", "derive"),
+  datasets = c("dataset", "level", "path", "then"),
   populations = c("population_id", "dataset", "where", "derive", "label"),
   records = c("record_id", "dataset", "where", "label", "any_label"),
   objects = c("output_id", "object_id", "code", "label"),
@@ -265,6 +265,10 @@
   cols <- .ard_spec_sheets[[sheet]]
   d <- as.data.frame(d, stringsAsFactors = FALSE)
   if (identical(sheet, "analysis_data")) .adata_label_check(d)
+  # (a dataset's `derive` ended: an empty column is dropped, a value in it stops)
+  if (identical(sheet, "datasets")) for (ds in d$dataset[!is.na(d[["derive"]]) & nzchar(trimws(d[["derive"]]))]) {
+    .old_form_stop("datasets_derive", paste("datasets", ds), was = "its `derive`")
+  }
   # (a conditions or ards sheet: its params' or keys' columns after its own)
   if (sheet %in% .ard_open_sheets) cols <- c(cols, setdiff(names(d), c(cols, "note")))
   out <- lapply(cols, function(c) {
@@ -1127,13 +1131,6 @@ tfl_ard_spec <- function(x, statistics = NULL, methods = NULL) {
 
 .r_name <- function(x) make.names(tolower(x))
 
-# `NAME = expr | NAME = expr` as a transform() call on `obj`
-.derive_code <- function(obj, derive) {
-  d <- .split_bar(derive)
-  if (!length(d)) return(NULL)
-  sprintf("%s <- transform(%s, %s)", obj, obj, paste(d, collapse = ", "))
-}
-
 .reader <- function(path) {
   .data_code(path, .path_code(path))
 }
@@ -1577,8 +1574,12 @@ tfl_ard_spec_hash <- function(spec, output_id, dir = ".", codelists = NULL) {
   ad <- ad[setdiff(names(ad), later[vapply(later, function(cn) all(is.na(ad[[cn]])), NA)])]
   pops <- spec$populations[spec$populations$population_id %in%
                              c(a$population_id, ad$population_id), , drop = FALSE]
+  # (with the datasets their `then:` reads)
   dss <- spec$datasets[spec$datasets$dataset %in%
-                         c(a$dataset, pops$dataset, ad$from), , drop = FALSE]
+                         .datasets_read(spec$datasets, c(a$dataset, pops$dataset, ad$from)), , drop = FALSE]
+  # (a dataset without R of its own: the text it always had, so no ARD is out of date)
+  dss$derive <- rep(NA_character_, nrow(dss))
+  if (all(is.na(dss$then))) dss$then <- NULL
   # (adam_levels: one line when levels go on -- the same for define_xml and
   # define_spec, whose levels both come from adam_meta; none, the default,
   # none: a study that does not say it keeps its fingerprints)
@@ -1873,7 +1874,7 @@ tfl_ard_as_custom <- function(spec, output_id, analysis_id) {
 # (`X == ""`, `X != ""`, `nzchar(X)`) in an R field of the definition finds
 # nothing there: one note a place, `<id> / <field>: <text>: in study$adam a
 # blank is NA -- write is.na(X)` (`!is.na(X)` for `!= ""` and `nzchar(X)`).
-# The fields: populations where / derive, records where, datasets derive,
+# The fields: populations where / derive, records where, datasets then,
 # analysis data where / derive / code / then, analyses where / post / code.
 .blank_text_notes <- function(x) {
   id <- function(d) {
@@ -1883,7 +1884,7 @@ tfl_ard_as_custom <- function(spec, output_id, analysis_id) {
   }
   sheets <- list(
     list(x$populations, c("where", "derive")), list(x$records, "where"),
-    list(x$datasets, "derive"), list(.adata_sheet(x), c("where", "derive", "code", "then")),
+    list(x$datasets, "then"), list(.adata_sheet(x), c("where", "derive", "code", "then")),
     list(x$analyses, c("where", "post", "code")))
   out <- character()
   for (s in sheets) {

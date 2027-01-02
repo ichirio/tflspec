@@ -315,9 +315,9 @@ tfl_ars <- function(ard_spec, table_spec = NULL, report_spec = NULL,
     toupper(d)
   }
   for (i in seq_len(nrow(x$datasets))) {
-    if (!is.na(x$datasets$derive[i])) {
-      miss(x$datasets$dataset[i], "datasets$derive",
-           "ARS reads the ADaM as it is: a derivation belongs in the ADaM")
+    if (!is.na(x$datasets$then[i])) {
+      miss(x$datasets$dataset[i], "datasets$then",
+           "ARS reads the ADaM as it is: what changes it belongs in the ADaM")
     }
   }
 

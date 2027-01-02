@@ -115,14 +115,14 @@ ssc_yaml_study <- function(data_lines, defaults = "codelists: {}") {
 }
 ssc_data_yaml <- c("datasets:",
                    "  - dataset: ADAE", "    path: data/adam/adae.rds",
-                   "    derive: AEDUR = AENDY - ASTDY + 1",
+                   "    then: dplyr::mutate(AEDUR = AENDY - ASTDY + 1)",
                    "  - dataset: ADSL", "    path: data/adam/adsl.xpt")
 ssc_sheets <- function(rounding = NULL) {
   tfl_ard_spec(list(
     study = data.frame(key = c("id", if (!is.null(rounding)) "rounding"),
                        value = c("USUBJID", rounding)),
     datasets = data.frame(dataset = c("ADAE", "ADSL"), path = c("adae.rds", "adsl.rds"),
-                          derive = c("AEDUR = AENDY - ASTDY + 1", NA)),
+                          then = c("dplyr::mutate(AEDUR = AENDY - ASTDY + 1)", NA)),
     populations = data.frame(population_id = "SAF", dataset = "ADSL", where = "SAFFL == \"Y\""),
     analysis_data = data.frame(output_id = "F-1", data_id = "adae_sub", from = "ADAE",
                                population_id = "SAF"),
@@ -133,7 +133,7 @@ ssc_sheets <- function(rounding = NULL) {
 
 # a long delayedAssign() as the setup writes it: an argument a line
 ssc_wrapped <- function(name, expr, env) {
-  c("delayedAssign(", sprintf("  \"%s\",", name), paste0("  ", expr, ","),
+  c("delayedAssign(", sprintf("  \"%s\",", name), paste0("  ", expr, c(rep("", length(expr) - 1L), ",")),
     paste0("  assign.env = ", env), ")")
 }
 # the lines one after another in the code
@@ -153,12 +153,14 @@ ssc_no_lists <- function(...) {
     "  variables = tibble::tribble(~dataset, ~variable, ~codelist),",
     "  codelists = tibble::tribble(~codelist, ~value)",
     ")", "",
-    "# the study's input data, read when first used: study$adam_org (the ADaM as read,",
-    "# with the catalog's derive), study$adam (blanks as NA; adam_meta maps no variable of",
+    "# the study's input data, read when first used: study$adam_org (the ADaM",
+    "# as the file has it), study$adam (blanks as NA; adam_meta maps no variable of",
     "# its datasets to a code list)",
+    "# and last the R of spec/data.yml, a dataset's `then:`: adam_then()",
     c(...),
     "delayedAssign(\"adsl\", blank_as_na(study$adam_org$adsl), assign.env = study$adam)",
-    "delayedAssign(\"adae\", blank_as_na(study$adam_org$adae), assign.env = study$adam)",
+    ssc_wrapped("adae", c("study$adam_org$adae |>", "  blank_as_na() |>", "  adam_then(\"ADAE\", \\(data) data |>",
+                          "    dplyr::mutate(AEDUR = AENDY - ASTDY + 1))"), "study$adam"),
     "message(\"adam_meta maps no variable: study$adam is study$adam_org with blanks as NA.\")",
     "",
     "# (the objects the ARD, listing and figure programs read: study$adam's)",
@@ -171,8 +173,7 @@ test_that("tfl_study_setup_code() reads the study's datasets: the YAML study", {
   code <- tfl_study_setup_code(st)
   expect_identical(code, ssc_no_lists(
     ssc_wrapped("adsl", "haven::read_xpt(\"data/adam/adsl.xpt\")", "study$adam_org"),
-    ssc_wrapped("adae", "readRDS(\"data/adam/adae.rds\") |> dplyr::mutate(AEDUR = AENDY - ASTDY + 1)",
-                "study$adam_org")))
+    ssc_wrapped("adae", "readRDS(\"data/adam/adae.rds\")", "study$adam_org")))
   expect_true(all(nchar(code) <= 100L))
   # the rounding first, as it was
   st <- tfl_study_rounding(st, "sas")
@@ -200,8 +201,7 @@ test_that("tfl_study_setup_code() reads the study's datasets: the sheets", {
   code <- tfl_study_setup_code(lv(ssc_sheets()))
   expect_identical(code, ssc_no_lists(
     "delayedAssign(\"adsl\", readRDS(\"adsl.rds\"), assign.env = study$adam_org)",
-    ssc_wrapped("adae", "readRDS(\"adae.rds\") |> dplyr::mutate(AEDUR = AENDY - ASTDY + 1)",
-                "study$adam_org")))
+    "delayedAssign(\"adae\", readRDS(\"adae.rds\"), assign.env = study$adam_org)"))
   expect_identical(tfl_study_setup_code(lv(ssc_sheets("r")))[-(1:4)], code[-(1:5)])
   sp <- tfl_table_spec(
     tables = data.frame(output_id = "T1", cols = "TRT01A", stringsAsFactors = FALSE),
@@ -287,7 +287,7 @@ ssc_lists_study <- function(defaults = ssc_meta) {
   ssc_yaml_study(c("datasets:",
                    "  - dataset: ADSL", "    path: adsl.rds",
                    "  - dataset: ADAE", "    path: adae.rds",
-                   "    derive: AEDUR = AENDY - ASTDY + 1"), defaults)
+                   "    then: dplyr::mutate(AEDUR = AENDY - ASTDY + 1)"), defaults)
 }
 # the setup's code run in an environment of its own, with the helpers
 ssc_eval <- function(code, path_adam = NULL) {
@@ -324,8 +324,7 @@ test_that("the setup writes study$codelists, study$adam_meta and both environmen
   # (the catalog's datasets only: no ADVS row, no CL.VS)
   expect_false(any(grepl("ADVS|CL.VS", code)))
   expect_true("delayedAssign(\"adsl\", readRDS(\"adsl.rds\"), assign.env = study$adam_org)" %in% code)
-  expect_true(ssc_has(code, ssc_wrapped(
-    "adae", "readRDS(\"adae.rds\") |> dplyr::mutate(AEDUR = AENDY - ASTDY + 1)", "study$adam_org")))
+  expect_true("delayedAssign(\"adae\", readRDS(\"adae.rds\"), assign.env = study$adam_org)" %in% code)
   # each dataset's adam line: blanks as NA, then the lists adam_meta maps in it
   expect_true(ssc_has(code, c(
     "delayedAssign(", "  \"adsl\",", "  study$adam_org$adsl |>", "    blank_as_na() |>",
@@ -333,7 +332,8 @@ test_that("the setup writes study$codelists, study$adam_meta and both environmen
     "  assign.env = study$adam", ")")))
   expect_true(ssc_has(code, c(
     "delayedAssign(", "  \"adae\",", "  study$adam_org$adae |>", "    blank_as_na() |>",
-    "    set_levels(AESEV = adam_codes(\"CL.AESEV\")),",
+    "    set_levels(AESEV = adam_codes(\"CL.AESEV\")) |>", "    adam_then(\"ADAE\", \\(data) data |>",
+    "      dplyr::mutate(AEDUR = AENDY - ASTDY + 1)),",
     "  assign.env = study$adam", ")")))
   # no cl_* object of the study
   expect_false(any(grepl("^cl_", code)))
@@ -380,7 +380,7 @@ test_that("a list is put on a column adam_meta maps, never by its name", {
   expect_true(any(grepl("    set_levels(RACE = adam_codes(\"CL.RACE\")),", code, fixed = TRUE)))
   expect_false(any(grepl("SEX = adam_codes", code, fixed = TRUE)))
   # ADAE: none mapped, blanks as NA only
-  expect_true("delayedAssign(\"adae\", blank_as_na(study$adam_org$adae), assign.env = study$adam)" %in% code)
+  expect_true(ssc_has(code, c("  study$adam_org$adae |>", "    blank_as_na() |>", "    adam_then(\"ADAE\", ")))
   # value-level lists are never put on
   st <- ssc_lists_study(c(
     "adam_meta:",

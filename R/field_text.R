@@ -50,7 +50,7 @@
 #   words   words of the column's own set, read by the reader of the column
 .ard_field_kinds <- list(
   study = c(key = "words", value = "text"),
-  datasets = c(dataset = "name", level = "words", path = "text", derive = "r"),
+  datasets = c(dataset = "name", level = "words", path = "text", then = "r"),
   populations = c(population_id = "name", dataset = "name", where = "r", derive = "r", label = "text"),
   records = c(record_id = "id", dataset = "name", where = "r", label = "text", any_label = "text"),
   objects = c(output_id = "id", object_id = "name", code = "r", label = "text"),

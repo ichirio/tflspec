@@ -40,7 +40,7 @@
 #'   so when it runs.
 #' @examples
 #' catalog <- data.frame(dataset = "ADSL", path = "data/adam/adsl.xpt",
-#'                       derive = "AGE65 = ifelse(AGE >= 65, 'Y', 'N')")
+#'                       then = "dplyr::mutate(AGE65 = ifelse(AGE >= 65, 'Y', 'N'))")
 #' writeLines(tfl_read_data_code(catalog, "ADSL"))
 #' # a dataset that is not in the catalog
 #' tfl_read_data_code(catalog, "ADAE")
@@ -52,18 +52,21 @@ tfl_read_data_code <- function(datasets, dataset, adam_meta = NULL) {
     return(sprintf("stop(\"tflspec: dataset %s is not in the data catalog.\")",
                    dataset))
   }
-  # (the study's setup file has read it, with its derive: tflspec.study_setup)
+  # (the study's setup file has read it, with its `then:`: tflspec.study_setup)
   if (isTRUE(.ctx("study_setup"))) return(character())
-  obj <- .r_name(dataset)
-  # (the blanks as NA after the derive, then adam_meta's levels, as
-  # study$adam has them)
-  lv <- .adam_meta_step(adam_meta, dataset)
-  .drop_attached_ns(c(sprintf("%s <- %s", obj, .reader(r$path[1L])),
-                      .derive_code(obj, r$derive[1L]),
-                      sprintf("%s <- blank_as_na(%s)", obj, obj),
-                      if (!is.null(lv)) {
-                        paste(obj, "<-", .lay(.cl(lv$fn, c(list(obj), lv$args)), lead = nchar(obj) + 4L))
-                      }))
+  # (the datasets its `then:` reads first)
+  one <- function(ds) {
+    r <- datasets[datasets$dataset %in% ds, , drop = FALSE]
+    obj <- .r_name(ds)
+    # (the blanks as NA, adam_meta's levels, then its `then:`, as study$adam has them)
+    lv <- .adam_meta_step(adam_meta, ds)
+    th <- .dataset_then_step(r$then[1L], ds)
+    c(sprintf("%s <- %s", obj, .reader(r$path[1L])),
+      sprintf("%s <- blank_as_na(%s)", obj, obj),
+      if (!is.null(lv)) paste(obj, "<-", .lay(.cl(lv$fn, c(list(obj), lv$args)), lead = nchar(obj) + 4L)),
+      if (!is.null(th)) sprintf("%s <- %s |>\n  %s", obj, obj, th))
+  }
+  .drop_attached_ns(unlist(lapply(.datasets_read(datasets, dataset), one)))
 }
 
 .r_sort <- function(sort) {

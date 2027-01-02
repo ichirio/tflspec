@@ -34,7 +34,7 @@ df <- function(...) data.frame(..., stringsAsFactors = FALSE)
 | Sheet | One row per | Holds |
 |---|---|---|
 | `study` | key | `id` (the subject key), `output` (where the ARD goes), `source` (R files of the study's own functions) |
-| `datasets` | dataset | `dataset`, `level`, `path` (relative to the study folder), `derive` (columns made on reading) |
+| `datasets` | dataset | `dataset`, `level`, `path` (relative to the study folder), `then` (R piped onto the data after it is read) |
 | `populations` | analysis set | `population_id`, `dataset`, `where`, `derive` |
 | `analysis_data` | named data of a report | `output_id`, `data_id`, `from`, `population_id`, `subjects_in`, `where`, `add`, `join`, `derive`, `arrange`, `keep`, `distinct`, `levels`, `then`, `code` |
 | `analyses` | analysis | `output_id`, `analysis_id`, `method`, `data` or `dataset` + `population_id`, `where`, `by`, `strata`, `variables`, `statistics`, `denominator`, `formats`, `args`, `code`, `parent`, `post`, ... |

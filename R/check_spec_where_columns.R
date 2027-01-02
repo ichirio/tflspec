@@ -11,7 +11,7 @@
 #  Said only where the check is sure the columns are known:
 #    - the dataset is read from the study's data (`adam`), and the columns
 #      are those of the dataset and of what the report's rows make or bring
-#      (`add`, `derive`, `join`, the data rows above, the dataset's and the
+#      (`add`, `derive`, `join`, the data rows above, the
 #      population's own `derive`: .sby_columns());
 #    - not for a row with `code`, `then` or `keep` (R steps: the columns they
 #      make are not known), nor a condition that reaches outside the data:

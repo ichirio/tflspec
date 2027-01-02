@@ -113,16 +113,20 @@
 # found: no warning).  `adam` TRUE: the study's file, read once; else the
 # data given.
 .ne_na_reader <- function(study, adam) {
+  # (a dataset with R of its own, `then:`, is not the file's: not known here)
+  made <- .study_catalog(study)
+  made <- toupper(made$dataset[!is.na(made$then)])
   if (!isTRUE(adam)) {
     adam <- tryCatch(pp_prep_adam(adam), error = function(e) NULL)
     if (is.null(adam)) return(NULL)
-    return(function(dataset) adam[[toupper(dataset)]])
+    return(function(dataset) if (!toupper(dataset) %in% made) adam[[toupper(dataset)]])
   }
   cat <- study$data$datasets %||% list()
   have <- toupper(vapply(cat, function(z) as.character(z$dataset %||% NA_character_)[1L], ""))
   seen <- new.env(parent = emptyenv())
   function(dataset) {
     key <- toupper(dataset)
+    if (key %in% made) return(NULL)
     if (!is.null(seen[[key]])) return(seen[[key]][[1L]])
     p <- if (key %in% have) as.character(cat[[match(key, have)]]$path %||% NA_character_)[1L]
     df <- NULL

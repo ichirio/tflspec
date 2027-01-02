@@ -302,7 +302,7 @@
                        "order_arms", "order_levels", "bind_items",
                        "blank_as_na", "read_csv_data", "missing_level", "tte_time", "tfl_ard_min_n",
                        "tfl_min_n", "tfl_check_groups", "tfl_check_ref", "ard_or_none", "ard_regression_checked", "ard_survdiff_pairs",
-                       "drop_no_group", "post_missing_level", "listed_levels", "say_no_records",
+                       "drop_no_group", "post_missing_level", "listed_levels", "say_no_records", "adam_then",
                        "drop_unused_levels", "in_group", "level_rows", "in_group_column",
                        "ard_by_pair", "tfl_check_one_record", "tfl_check_values",
                        "ard_odds_ratio", "range_marks", "lab_grade_shift", "group_n_labels",
@@ -1375,15 +1375,16 @@
   # (ADSL first: the other datasets' arms are ordered by its)
   has_adsl <- .subject_data() %in% toupper(used_ds)
   used_ds <- used_ds[order(toupper(used_ds) != .subject_data())]
+  # (a program that reads the files itself: those a dataset's `then:` reads, before it)
+  if (!isTRUE(.ctx("study_setup"))) used_ds <- .datasets_read(x$datasets, used_ds)
   for (ds in used_ds) {
     r <- x$datasets[x$datasets$dataset == ds, ]
     obj <- .r_name(ds)
-    d <- .split_bar(r$derive[1L])
     # (no code lists here: they go on each analysis set and each analysis
     # data, after its filter)
-    steps <- c(.order_levels_step(cats, if (has_adsl && toupper(ds) != .subject_data()) .r_name(.subject_data())))
+    steps <- c(.order_levels_step(cats, if (.subject_data() %in% toupper(used_ds[seq_len(match(ds, used_ds) - 1L)])) .r_name(.subject_data())))
     if (isTRUE(.ctx("study_setup"))) {
-      # the study's setup file has read it, with its derive: the object is
+      # the study's setup file has read it, with its `then:`: the object is
       # study$adam's (blanks NA, the study's code lists' levels: a column
       # with one is a factor already, which order_levels() leaves as it is,
       # and the report's code lists are set again after each filter); the
@@ -1391,11 +1392,10 @@
       if (length(steps)) code <- c(code, .make_code(obj, obj, steps))
       next
     }
-    # (the program's own read is study$adam's: the derive, then the blanks
-    # as NA, then the levels of the code lists adam_meta maps in it)
+    # (the program's own read is study$adam's: the blanks as NA, the levels
+    # of the code lists adam_meta maps in it, then its `then:`)
     code <- c(code, .make_code(obj, .reader(r$path[1L]), c(
-      if (length(d)) sprintf("dplyr::mutate(%s)", paste(d, collapse = ", ")),
-      .blank_read_step, .adam_meta_read_step(x$adam_meta, ds), steps)))
+      .blank_read_step, .adam_meta_read_step(x$adam_meta, ds), .dataset_then_step(r$then[1L], ds), steps)))
   }
   pop_code <- character()
   for (pid in pops) {

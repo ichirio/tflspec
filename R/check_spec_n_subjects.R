@@ -111,8 +111,8 @@
   unique(g[!is.na(g) & nzchar(g)])
 }
 
-# The rows an analysis counts, as its program makes them: its dataset (with
-# the datasets sheet's derive), the subjects it is joined to, its
+# The rows an analysis counts, as its program makes them: its dataset, the
+# subjects it is joined to, its
 # population's condition and derive (of the same dataset), each analysis
 # data row's condition, derive and distinct, its own condition and
 # derive.  NULL when a step cannot be run here
@@ -124,9 +124,6 @@
   if (is.na(ds)) return(NULL)
   df <- get_df(ds)
   if (is.null(df) || !subj %in% names(df)) return(NULL)
-  dsd <- x$datasets$derive[match(toupper(ds), toupper(x$datasets$dataset))] %||% NA
-  df <- .nsub_derive(df, dsd)
-  if (is.null(df)) return(NULL)
   df <- .n_keep_subjects(df, .n_subject_sets(x, ad, r, ds), subj, get_df)
   d <- r$data %||% NA
   ch <- if (!is.na(d)) .adata_chain(ad, d)

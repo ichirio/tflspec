@@ -8,7 +8,7 @@
 #  the data of its `subjects_in`, as the join meets them.  Looked at only
 #  where the columns are known here: the datasets read from the study's data,
 #  with the columns a data row above makes (`add`, `derive`, `join`, its
-#  population's and dataset's `derive`).  A data made by `code` or `then`, or
+#  population's `derive`).  A data made by `code` or `then`, or
 #  one whose `keep` chooses its columns, is not looked at.  A missing column
 #  is an `error` row naming the report's data row.
 # ============================================================================
@@ -84,6 +84,5 @@
   }
   df <- tryCatch(get_df(id), error = function(e) NULL)
   if (!is.data.frame(df)) return(NULL)
-  dd <- x$datasets$derive[toupper(x$datasets$dataset) %in% toupper(id)]
-  unique(c(names(df), .derive_names(dd)))
+  names(df)
 }

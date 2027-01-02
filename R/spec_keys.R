@@ -68,7 +68,7 @@
     # spec/data.yml (the data catalog: its sheets' columns, `id` for the
     # sets' own id) and a series' series.yml: closed lists (SR0004)
     part("data_yml", c("spec_version", "datasets", "populations", "records", "objects", "groups")),
-    part("data_datasets", c("dataset", "level", "path", "derive")),
+    part("data_datasets", c("dataset", "level", "path", "then")),
     part("data_populations", c("id", "dataset", "where", "derive", "label")),
     part("data_records", c("id", "dataset", "where", "label", "any_label")),
     part("data_objects", c("id", "code", "label")),
@@ -99,6 +99,7 @@
   # one line per old key: the map it was a key of, the key, its old form
   rows <- list(
     c("study", "setup", "study_setup"),
+    c("data_datasets", "derive", "datasets_derive"),
     c("study", "series_settings", "series_settings"),
     c("study", "series", "study_series"),
     c("settings", "titles_at", "titles_at"),

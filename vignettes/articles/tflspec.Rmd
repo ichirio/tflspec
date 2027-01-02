@@ -51,7 +51,7 @@ saveRDS(adae, file.path(study, "data", "adae.rds"))
 ## 1. The ARD spec: what is analysed
 
 The ARD spec is a workbook of a few sheets: `study` (keys such as the
-subject key), `datasets` (what is read, and columns derived on reading),
+subject key), `datasets` (what is read, and the R piped onto it),
 `populations` (the analysis sets), `analysis_data` (named data the analyses
 read, each a report's own; optional) and `analyses`, **one cards / cardx
 call per row**.

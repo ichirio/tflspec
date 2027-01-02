@@ -186,7 +186,7 @@ tfl_import_spec_xlsx <- function(dir, path, write = TRUE) {
 
   # study-wide rows
   update_rows("toc", "toc.yml", "outputs", "id", list_cols = c("sets", "datasets"))
-  update_rows("datasets", "data.yml", "datasets", "dataset", r_cols = "derive")
+  update_rows("datasets", "data.yml", "datasets", "dataset", r_cols = "then")
   update_rows("populations", "data.yml", "populations", "id", r_cols = c("where", "derive"))
   # rows by report (or defaults)
   by_scope <- function(sheet, fun) {

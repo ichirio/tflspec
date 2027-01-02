@@ -364,10 +364,11 @@ tfl_check_spec <- function(study, output_id = NULL, build = FALSE, adam = TRUE, 
   wks <- .check_rows()
   if (study_wide) {
     rows[[length(rows) + 1L]] <- wks <- .r_walk_study(study)
+    rows[[length(rows) + 1L]] <- .check_dataset_then(study)
     dd <- study$data %||% list()
     for (m in c(.blank_entry_notes(dd$populations, c("where", "derive")),
                 .blank_entry_notes(dd$records, "where"),
-                .blank_entry_notes(dd$datasets, "derive", function(e) as.character(e$dataset %||% NA)[1L]))) {
+                .blank_entry_notes(dd$datasets, "then", function(e) as.character(e$dataset %||% NA)[1L]))) {
       blank_note(NA_character_, m)
     }
     # what the study's lists have that their read let through (the study

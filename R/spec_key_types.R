@@ -59,7 +59,7 @@
     # lists (SR0004); their values are read where they are used, no type yet
     t("data_yml", "spec_version", "integer"),
     t("data_yml", c("datasets", "populations", "records", "objects", "groups"), "any"),
-    t("data_datasets", c("dataset", "level", "path", "derive"), "any"),
+    t("data_datasets", c("dataset", "level", "path", "then"), "any"),
     t("data_populations", c("id", "dataset", "where", "derive", "label"), "any"),
     t("data_records", c("id", "dataset", "where", "label", "any_label"), "any"),
     t("data_objects", c("id", "code", "label"), "any"),

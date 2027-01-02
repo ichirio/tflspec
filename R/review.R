@@ -509,12 +509,14 @@ summary.tfl_review <- function(object, ...) {
     extra <- pop_derive(pop)
   }
   wh <- wh[!is.na(wh)]
-  ds_derive <- .derive_names(x$datasets$derive[toupper(x$datasets$dataset) %in% toupper(ds)])
+  # (the R of the dataset itself: read as a data row's)
+  dt <- .then_made(x$datasets$then[toupper(x$datasets$dataset) %in% toupper(ds)])
+  if (dt$unknown) return(NULL)
   list(dataset = if (is.na(ds)) NA_character_ else toupper(ds),
        population_id = if (is.na(pop)) NA_character_ else pop,
        where = if (!length(wh)) NA_character_ else if (length(wh) == 1L) wh else
          paste0("(", wh, ")", collapse = " & "),
-       extra = unique(c(extra, ds_derive)))
+       extra = unique(c(extra, dt$made)))
 }
 
 # the plain names of a `|` list (a name, not a tidyselect call)
@@ -598,7 +600,7 @@ summary.tfl_review <- function(object, ...) {
   reserved <- c("if", "else", "repeat", "while", "function", "for", "next",
                 "break", "TRUE", "FALSE", "NULL", "Inf", "NaN", "NA", "in",
                 "NA_integer_", "NA_real_", "NA_character_")
-  sheets <- list(datasets = "dataset", populations = "population_id",
+  sheets <- list(populations = "population_id",
                  analysis_data = "data_id")
   for (s in names(sheets)) {
     d <- x[[s]]

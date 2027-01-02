@@ -107,9 +107,10 @@ study$adam_meta <- list(
   )
 )
 
-# the study's input data, read when first used: study$adam_org (the ADaM as read,
-# with the catalog's derive), study$adam (blanks as NA, then the levels of the code
+# the study's input data, read when first used: study$adam_org (the ADaM
+# as the file has it), study$adam (blanks as NA, then the levels of the code
 # lists adam_meta maps to its variables; adam_levels: define_xml)
+# and last the R of spec/data.yml, a dataset's `then:`: adam_then()
 delayedAssign(
   "adsl",
   readRDS(file.path(path_adam, "adsl.rds")),
@@ -117,7 +118,7 @@ delayedAssign(
 )
 delayedAssign(
   "adae",
-  haven::read_xpt(file.path(path_adam, "adae.xpt")) |> dplyr::mutate(AEDUR = AENDY - ASTDY + 1),
+  haven::read_xpt(file.path(path_adam, "adae.xpt")),
   assign.env = study$adam_org
 )
 delayedAssign(
@@ -136,7 +137,9 @@ delayedAssign(
   "adae",
   study$adam_org$adae |>
     blank_as_na() |>
-    set_levels(AESEV = adam_codes("CL.AESEV")),
+    set_levels(AESEV = adam_codes("CL.AESEV")) |>
+    adam_then("ADAE", \(data) data |>
+      dplyr::mutate(AEDUR = AENDY - ASTDY + 1)),
   assign.env = study$adam
 )
 delayedAssign("adlb", blank_as_na(study$adam_org$adlb), assign.env = study$adam)
