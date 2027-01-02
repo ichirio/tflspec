@@ -39,10 +39,9 @@ has none; a spec of the sheets has none);
 (\code{delayedAssign()}): \code{study$adam_org}, an environment with one object per
 dataset of its data catalog (\code{spec/data.yml}, or the \code{datasets} sheet),
 ADSL first, the others in the catalog's order, as the file has it
-(\code{adsl}: \code{readRDS(file.path(path_adam, "adsl.rds"))}, with
-\verb{|> dplyr::mutate(...)} for a dataset that has a \code{derive}); and
+(\code{adsl}: \code{readRDS(file.path(path_adam, "adsl.rds"))}); and
 \code{study$adam}, the same datasets with blanks as \code{NA} (\code{blank_as_na()}:
-a \code{""} of a character column or of a factor) and then the levels of the
+a \code{""} of a character column or of a factor), then the levels of the
 code lists \code{study$adam_meta} maps to the dataset's variables
 (\code{set_levels(SEX = adam_codes("CL.SEX"), ...)}: each mapped column a
 factor of its list's codes in their order, no labels; the values as
@@ -50,7 +49,10 @@ read).  Only the variables adam_meta maps for that dataset get levels:
 a list is never put on a column because of its name, and value-level
 lists are never put on.  A dataset with no mapped variable is read with
 blanks as \code{NA} only (a message says so when the file is sourced and no
-dataset gets levels).  The reader follows
+dataset gets levels).  Last, the R of a dataset's \verb{then:}, piped onto
+the data (\code{then: !r dplyr::filter(SAFFL == "Y")}): it may add or drop
+columns and records, and reads another dataset as \verb{study$adam$<NAME>}.
+The reader follows
 the file's extension and the folder variables of option
 \code{tflspec.paths}, as in the ARD program.  The last lines make the
 objects the ARD, listing and figure programs read (\code{adsl}) the

@@ -8,7 +8,7 @@ tfl_read_data_code(datasets, dataset, adam_meta = NULL)
 }
 \arguments{
 \item{datasets}{The data catalog: a data frame with \code{dataset}, \code{path}
-and \code{derive} (\verb{NAME = R expression}, \code{|} between them), as the
+and \code{then} (R piped onto the data after it is read), as the
 \code{datasets} sheet of an \code{\link[=tfl_ard_spec]{tfl_ard_spec()}}.}
 
 \item{dataset}{The dataset to read.}
@@ -26,17 +26,18 @@ so when it runs.
 Writes \code{adsl <- haven::read_xpt("data/adam/adsl.xpt")} (the reader follows
 the file's extension: \code{.rds}, \code{.xpt}, \code{.sas7bdat}, \code{.csv}, \code{.parquet}, and \code{.rda} /
 \code{.RData} holding one dataset; another extension is an error)
-into an object named after the dataset, its derived columns, and
+into an object named after the dataset, and
 \code{adsl <- blank_as_na(adsl)} (a blank text value is \code{NA}, as in the
 study's \code{study$adam}; \code{blank_as_na()} is a study helper,
 \code{\link[=tfl_helpers_code]{tfl_helpers_code()}}); with \code{adam_meta}, then the levels of the code
 lists it maps to the dataset's variables, as \code{study$adam} has them:
 \code{adsl <- set_levels(adsl, SEX = adam_codes("CL.SEX"))} (the program
-writes \code{study$adam_meta} before it, \code{\link[=tfl_listing_code]{tfl_listing_code()}}).
+writes \code{study$adam_meta} before it, \code{\link[=tfl_listing_code]{tfl_listing_code()}}).  Last, the
+dataset's own R (\code{then}), after the datasets it reads.
 }
 \examples{
 catalog <- data.frame(dataset = "ADSL", path = "data/adam/adsl.xpt",
-                      derive = "AGE65 = ifelse(AGE >= 65, 'Y', 'N')")
+                      then = "dplyr::mutate(AGE65 = ifelse(AGE >= 65, 'Y', 'N'))")
 writeLines(tfl_read_data_code(catalog, "ADSL"))
 # a dataset that is not in the catalog
 tfl_read_data_code(catalog, "ADAE")

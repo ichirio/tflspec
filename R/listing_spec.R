@@ -20,16 +20,17 @@
 #' Writes `adsl <- haven::read_xpt("data/adam/adsl.xpt")` (the reader follows
 #' the file's extension: `.rds`, `.xpt`, `.sas7bdat`, `.csv`, `.parquet`, and `.rda` /
 #' `.RData` holding one dataset; another extension is an error)
-#' into an object named after the dataset, its derived columns, and
+#' into an object named after the dataset, and
 #' `adsl <- blank_as_na(adsl)` (a blank text value is `NA`, as in the
 #' study's `study$adam`; `blank_as_na()` is a study helper,
 #' [tfl_helpers_code()]); with `adam_meta`, then the levels of the code
 #' lists it maps to the dataset's variables, as `study$adam` has them:
 #' `adsl <- set_levels(adsl, SEX = adam_codes("CL.SEX"))` (the program
-#' writes `study$adam_meta` before it, [tfl_listing_code()]).
+#' writes `study$adam_meta` before it, [tfl_listing_code()]).  Last, the
+#' dataset's own R (`then`), after the datasets it reads.
 #'
 #' @param datasets The data catalog: a data frame with `dataset`, `path`
-#'   and `derive` (`NAME = R expression`, `|` between them), as the
+#'   and `then` (R piped onto the data after it is read), as the
 #'   `datasets` sheet of an [tfl_ard_spec()].
 #' @param dataset The dataset to read.
 #' @param adam_meta The study's ADaM metadata whose levels the read puts on

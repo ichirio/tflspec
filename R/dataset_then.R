@@ -43,11 +43,12 @@
 }
 
 # What is wrong with the `then:`s of a catalog: a row a problem (`dataset`,
-# `message`; `read`: that it does not read as R, which the walk of every `!r`
-# says too)
+# `message`; `what`: "parse", it does not read as R, which the walk of every `!r`
+# says too, "unknown", "self" or "circle"; `names`: the datasets it is about).
+# tflplanner says each at the field in its own words
 .dataset_then_problems <- function(cat) {
-  out <- data.frame(dataset = character(), message = character(), read = logical())
-  add <- function(ds, text, read = FALSE) out[nrow(out) + 1L, ] <<- list(ds, text, read)
+  out <- data.frame(dataset = character(), message = character(), what = character(), names = character())
+  add <- function(ds, what, names, text) out[nrow(out) + 1L, ] <<- list(ds, text, what, paste(names, collapse = ", "))
   has <- which(!is.na(cat$then))
   reads <- lapply(stats::setNames(has, toupper(cat$dataset[has])), function(i) unique(toupper(.then_reads(cat$then[i])$name)))
   # the datasets `x` comes to by what it reads
@@ -59,16 +60,16 @@
     ds <- cat$dataset[i]
     up <- toupper(ds)
     m <- .r_ard_problem(cat$then[i], "then")
-    if (!is.null(m)) add(ds, paste0("`then:` ", m), read = TRUE)
+    if (!is.null(m)) add(ds, "parse", "", paste0("`then:` ", m))
     no <- setdiff(reads[[up]], toupper(cat$dataset))
     if (length(no)) {
-      add(ds, sprintf("`then:` reads %s, which is no dataset of the list", paste0("study$adam$", no, collapse = ", ")))
+      add(ds, "unknown", no, sprintf("`then:` reads %s, which is no dataset of the list", paste0("study$adam$", no, collapse = ", ")))
     }
     if (up %in% reads[[up]]) {
-      add(ds, sprintf("`then:` reads study$adam$%s, the dataset itself: the data is piped into it", ds))
+      add(ds, "self", ds, sprintf("`then:` reads study$adam$%s, the dataset itself: the data is piped into it", ds))
     } else if (up %in% reach(up)) {
       ring <- Filter(function(r) up %in% reach(r), setdiff(reach(up), up))
-      add(ds, sprintf("`then:` reads %s, which reads %s again: take one of the two out", paste(ring, collapse = ", "), ds))
+      add(ds, "circle", ring, sprintf("`then:` reads %s, which reads %s again: take one of the two out", paste(ring, collapse = ", "), ds))
     }
   }
   out
@@ -77,7 +78,7 @@
 # ... as rows of tfl_check_spec() (what does not read as R is the walk's row)
 .check_dataset_then <- function(study) {
   p <- .dataset_then_problems(.study_catalog(study))
-  p <- p[!p$read, , drop = FALSE]
+  p <- p[p$what != "parse", , drop = FALSE]
   if (!nrow(p)) return(.check_rows())
   .check_rows(output_id = NA_character_, part = "study", item = paste0(.study_file("data"), ": datasets$", p$dataset, "$then"),
               level = "error", message = p$message)
