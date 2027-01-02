@@ -721,11 +721,13 @@ tfl_resolve_output <- function(output, study, provenance = FALSE, tokens = NULL)
 
 # A figure's image (rtfplot, .fig_image_fn(): what lays the plot out) is its
 # last item, wherever a file or a merge put it: a report's own item merged
-# under its template's or style's content goes before it
+# under its template's or style's content goes before it.  Before the image the
+# KM summary: below the figure it makes two plots of one, and a line added
+# after it would be drawn on the table, not on the curves
 .fig_image_last <- function(items) {
   if (inherits(items, "tfl_r") || !is.list(items) || !length(items)) return(items)
-  is_img <- vapply(items, function(it) is.list(it) && identical(it$fn, .fig_image_fn()), NA)
-  c(items[!is_img], items[is_img])
+  fn <- vapply(items, function(it) as.character((if (is.list(it)) it$fn) %||% "")[1L], "")
+  items[order(match(fn, c("tfl_km_summary", .fig_image_fn()), nomatch = 0L))]
 }
 
 # The version of an installed package, as utils::packageVersion() gives it,
