@@ -20,7 +20,11 @@ pkg <- read.dcf("DESCRIPTION", fields = "Package")[1L, 1L]
 tdir <- "tests/testthat"
 script <- normalizePath(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)[1L]))
 
-one_line <- function(x) trimws(gsub("[\r\n\t]+", " | ", paste(x, collapse = " ")))
+# (a text with bytes that aren't valid UTF-8 is shown with <xx>: gsub() stops at it and the worker died)
+one_line <- function(x) {
+  x <- iconv(paste(x, collapse = " "), "", "UTF-8", sub = "byte")
+  trimws(gsub("[\r\n\t]+", " | ", x))
+}
 
 # ---- a worker --------------------------------------------------------------
 # (a function of its own, and the global environment empty before the first
@@ -118,6 +122,7 @@ run_worker <- function(work, id, pkg, tdir, one_line) {
           say("ERROR", f, t$test, if (length(x$srcref)) x$srcref[1L] else "", paste0(one_line(conditionMessage(x)), pre, state()))
         } else if (inherits(x, "expectation_skip")) {
           ns <- ns + 1L
+          say("SKIPPED", f, t$test, "", one_line(sub("^Reason: ", "", conditionMessage(x))))
         } else if (identical(Sys.getenv("TEST_ERROR_WARNINGS"), "true") && inherits(x, "expectation_warning") &&
                    grepl("^Error in ", conditionMessage(x))) {
           say("HIDDEN", f, t$test, "", one_line(conditionMessage(x)))
@@ -179,6 +184,8 @@ read_results <- function() {
 }
 limit <- suppressWarnings(as.numeric(Sys.getenv("TEST_FILE_LIMIT", "1800")))
 if (is.na(limit) || limit <= 0) limit <- 1800
+# (12-28: the file whose heavy part takes 25 minutes on a quiet machine; to be split with step 7)
+limit_of <- function(file) if (basename(file) %in% "test-card-table-edit.R") max(limit, 3600) else limit
 timed_out <- character()
 # the file a worker is on: its last START line when no DONE / FILE-ERROR follows
 current <- function(i) {
@@ -194,9 +201,9 @@ repeat {
   alive <- vapply(procs, function(p) p$is_alive(), NA)
   for (i in which(alive)) {
     cur <- current(i)
-    if (!is.null(cur) && as.numeric(Sys.time()) - cur$since > limit) {
+    if (!is.null(cur) && as.numeric(Sys.time()) - cur$since > limit_of(cur$file)) {
       procs[[i]]$kill()
-      timed_out <- c(timed_out, sprintf("TIMEOUT: %s ran over %d s; its worker %d was killed", cur$file, as.integer(limit), i))
+      timed_out <- c(timed_out, sprintf("TIMEOUT: %s ran over %d s; its worker %d was killed", cur$file, as.integer(limit_of(cur$file)), i))
       cat(timed_out[length(timed_out)], "\n", sep = "")
     }
   }
@@ -249,6 +256,9 @@ if (length(problems)) {
 summary_line <- sprintf("%d files, %d checks, %d failed, %d errors, %d skipped",
                         length(done), as.integer(num(4L)), as.integer(num(5L)), as.integer(num(6L)), as.integer(num(7L)))
 cat("\n", summary_line, "\n", sep = "")
+# (what was not run, by name and reason: a green run without this list says less than it seems)
+skipped <- vapply(res[kind == "SKIPPED"], function(p) sprintf("SKIPPED: %s | %s | %s", p[2L], p[5L], p[3L]), "")
+if (length(skipped)) cat("\n==== skipped ====\n", paste0(sort(skipped), "\n"), sep = "")
 # (the job's summary page, when GitHub gives one)
 gs <- Sys.getenv("GITHUB_STEP_SUMMARY")
 if (nzchar(gs)) {
