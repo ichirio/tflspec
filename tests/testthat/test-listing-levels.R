@@ -65,7 +65,7 @@ ll_records <- function(d, id) {
 }
 
 test_that("a listing's data part puts a code list on a column it does not show", {
-  cat <- data.frame(dataset = "ADLB", path = "data/adlb.rds", derive = NA)
+  cat <- data.frame(dataset = "ADLB", path = "data/adlb.rds", then = NA)
   sp <- tfl_listing_spec(data.frame(output_id = "L-1", dataset = "ADLB", sort = "USUBJID"),
                          data.frame(output_id = "L-1", vars = "USUBJID"), check = FALSE)
   cl <- data.frame(output_id = "L-1", variable = c("AVISIT", "AVISIT", "NOTHERE"),

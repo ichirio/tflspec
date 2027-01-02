@@ -303,6 +303,7 @@
                                "`group_page = TRUE` with `group_col`")),
   # names that said no unit (iter02 of the brush-up, #64)
   columns = c(width = "renamed `rel_width` (a relative width)"),
+  datasets = c(derive = "renamed `then`, R piped onto the data: `dplyr::mutate(...)`"),
   report = c(
     table_font_size = "renamed `table_font_size_half_points`",
     title_font_size = "renamed `title_font_size_half_points`",

@@ -27,7 +27,7 @@ exact_sheet <- function(rows, cols) {
     stringsAsFactors = FALSE)
 }
 
-exact_spec <- function(r, pop_derive = NULL, ds_derive = NULL,
+exact_spec <- function(r, pop_derive = NULL, ds_then = NULL,
                        source = NULL) {
   S <- .ard_spec_sheets
   r$output_id <- r$output_id %||% "T"
@@ -41,7 +41,7 @@ exact_spec <- function(r, pop_derive = NULL, ds_derive = NULL,
     datasets = exact_sheet(lapply(c("ADSL", "ADAE", "ADTTE", "ADLB"),
                                   function(d) list(dataset = d,
                                                    path = paste0("adam/", d, ".rds"),
-                                                   derive = if (identical(d, r$dataset)) ds_derive)),
+                                                   then = if (identical(d, r$dataset)) ds_then)),
                            S$datasets),
     populations = exact_sheet(list(list(
       population_id = "SAF", dataset = "ADSL", where = "SAFFL == \"Y\"",
@@ -51,7 +51,7 @@ exact_spec <- function(r, pop_derive = NULL, ds_derive = NULL,
 
 # the analysis data as the generated program makes it (dplyr: a column keeps
 # its label)
-exact_inputs <- function(r, adam, pop_derive = NULL, ds_derive = NULL) {
+exact_inputs <- function(r, adam, pop_derive = NULL, ds_then = NULL) {
   # (the program reads each dataset with its arms in their N order:
   # order_arms(), the study helper; the hand-written call the same)
   helpers <- new.env()
@@ -63,10 +63,7 @@ exact_inputs <- function(r, adam, pop_derive = NULL, ds_derive = NULL) {
   }
   ds <- r$dataset %||% "ADSL"
   src <- adam[[ds]]
-  if (!is.null(ds_derive) && ds != "ADSL") {
-    src <- eval(str2lang(sprintf("dplyr::mutate(src, %s)",
-                                 gsub("|", ",", ds_derive, fixed = TRUE))))
-  }
+  if (!is.null(ds_then) && ds != "ADSL") src <- eval(str2lang(paste("src |>", ds_then)))
   d <- if (ds == "ADSL") pop else dplyr::filter(src, USUBJID %in% pop$USUBJID)
   if (!is.null(r$where)) d <- dplyr::filter(d, !!str2lang(r$where))
   list(data = d, population = pop)
@@ -123,7 +120,7 @@ exact_run <- function(cs, adam, dir,
     hand_env <- new.env(parent = globalenv())
     sys.source(file.path(fixtures, cs$source), hand_env)
   }
-  sp <- step("spec", exact_spec(r, cs$pop_derive, cs$ds_derive, cs$source))
+  sp <- step("spec", exact_spec(r, cs$pop_derive, cs$ds_then, cs$source))
   if (is.null(sp)) return(out)
   got <- step("build", suppressMessages(suppressWarnings(
     tfl_build_ard(sp, dir = dir, save = FALSE))))
@@ -131,7 +128,7 @@ exact_run <- function(cs, adam, dir,
     out$skipped <- exact_missing_pkg(out$error)
     return(out)
   }
-  env <- list2env(exact_inputs(r, adam, cs$pop_derive, cs$ds_derive),
+  env <- list2env(exact_inputs(r, adam, cs$pop_derive, cs$ds_then),
                   parent = hand_env)
   want <- step("hand", suppressMessages(suppressWarnings(
     eval(str2lang(cs$hand), env))))

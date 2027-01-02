@@ -39,7 +39,7 @@ conv_study <- function(dir) {
   openxlsx::saveWorkbook(wb, file.path(spec, "report_spec.xlsx"))
   writeLines(c(
     '{"study": {"key": ["id"], "value": ["USUBJID"]},',
-    ' "datasets": {"dataset": ["ADSL"], "level": ["ADaM"], "path": ["data/adam/adsl.rds"], "derive": [null]},',
+    ' "datasets": {"dataset": ["ADSL"], "level": ["ADaM"], "path": ["data/adam/adsl.rds"], "then": [null]},',
     ' "populations": {"population_id": ["SAF"], "dataset": ["ADSL"], "where": ["SAFFL == \\"Y\\""], "derive": [null], "label": ["Safety Analysis Set"]},',
     ' "analysis_data": {"output_id": ["T-1"], "data_id": ["adsl_sub"], "from": ["ADSL"], "population_id": ["SAF"], "subjects_in": [null], "where": [null], "add": [null], "derive": [null], "keep": [null], "distinct": [null], "code": [null]},',
     ' "analyses": {"output_id": ["T-1", "T-1"], "analysis_id": ["BIGN", "AGE"], "parent": [null, null], "label": [null, null],',

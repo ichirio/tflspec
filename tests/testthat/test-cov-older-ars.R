@@ -187,13 +187,13 @@ test_that("tfl_ars: dataset_names renames a spec dataset", {
   expect_identical(ars$analyses[[1L]]$dataset, "ADSL_X")
 })
 
-test_that("tfl_ars: a dataset's derivation is listed as unmapped", {
+test_that("tfl_ars: a dataset's then: is listed as unmapped", {
   spec <- cov_ars_spec(cov_ars_row(method = "continuous", variables = "AGE"),
                        datasets = cov_ars_df(list(dataset = "ADSL",
                                                   path = "adsl.rds",
-                                                  derive = "mutate(X = 1)")))
+                                                  then = "dplyr::mutate(X = 1)")))
   u <- tfl_ars_unmapped(tfl_ars(spec))
-  expect_identical(u$item, "datasets$derive")
+  expect_identical(u$item, "datasets$then")
   expect_identical(u$where, "ADSL")
 })
 

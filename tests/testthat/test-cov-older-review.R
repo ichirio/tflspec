@@ -112,10 +112,10 @@ test_that("A06: a strata variable also analysed is named by `strata`", {
 
 test_that("A15: a derived column named as an R reserved word", {
   s <- .rv_study()
-  s$ard$datasets$derive <- c("TRUE = AGE > 50", NA)
+  s$ard$populations$derive[1] <- "TRUE = AGE > 50"
   r <- .cov_rv_rows(.rv_review(s), "A15")
-  expect_identical(r$sheet, "datasets")
-  expect_identical(r$row, "ADSL")
+  expect_identical(r$sheet, "populations")
+  expect_identical(r$row, s$ard$populations$population_id[1])
   expect_identical(r$field, "derive")
 })
 

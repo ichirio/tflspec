@@ -63,7 +63,7 @@ test_that("the check says what is wrong, and check = FALSE keeps a draft", {
 
 test_that("the code: from the definition, one listing at a time", {
   sp <- tfl_listing_spec(ls_rows())
-  cat <- data.frame(dataset = "ADAE", path = "data/adae.rds", derive = NA)
+  cat <- data.frame(dataset = "ADAE", path = "data/adae.rds", then = NA)
   code <- tfl_listing_code(sp, "L-1", cat)
   # its condition and its order, one statement (dplyr)
   # (and its dates as they print, in the same pipe)
@@ -108,7 +108,7 @@ test_that("the code: from the definition, one listing at a time", {
 })
 
 test_that("a dataset the catalog has not stops the program, saying so", {
-  cat <- data.frame(dataset = "ADSL", path = "data/adsl.rds", derive = NA)
+  cat <- data.frame(dataset = "ADSL", path = "data/adsl.rds", then = NA)
   code <- tfl_read_data_code(cat, "ADAE")
   expect_identical(code,
                    "stop(\"tflspec: dataset ADAE is not in the data catalog.\")")
@@ -123,7 +123,7 @@ test_that("an .rda (or .RData) file holding one dataset is read, in the code and
   d <- withr::local_tempdir()
   adsl <- data.frame(USUBJID = c("A", "B"), AGE = c(30, 40))
   save(adsl, file = file.path(d, "adsl.rda"))
-  cat <- data.frame(dataset = "ADSL", path = file.path(d, "adsl.rda"), derive = NA)
+  cat <- data.frame(dataset = "ADSL", path = file.path(d, "adsl.rda"), then = NA)
   code <- tfl_read_data_code(cat, "ADSL")
   e <- new.env()
   # (the program's blank_as_na() is a study helper)
@@ -157,7 +157,7 @@ test_that("a listing sorted by an arm sorts in the arm's number order, a code li
                 stringsAsFactors = FALSE)
   rds <- normalizePath(tempfile(fileext = ".rds"), winslash = "/", mustWork = FALSE)
   saveRDS(adae, rds)
-  cat <- data.frame(dataset = "ADAE", path = rds, derive = NA)
+  cat <- data.frame(dataset = "ADAE", path = rds, then = NA)
   sp <- tfl_listing_spec(list(
     listings = data.frame(output_id = "L-9", dataset = "ADAE", sort = "TRT01A | USUBJID"),
     listing_cols = data.frame(output_id = "L-9", vars = c("USUBJID", "TRT01A"))))
@@ -190,7 +190,7 @@ test_that("a listing of records with no arm number is ordered by ADSL's when ADS
   r2 <- normalizePath(tempfile(fileext = ".rds"), winslash = "/", mustWork = FALSE)
   saveRDS(adae, r1)
   saveRDS(adsl, r2)
-  cat <- data.frame(dataset = c("ADAE", "ADSL"), path = c(r1, r2), derive = NA)
+  cat <- data.frame(dataset = c("ADAE", "ADSL"), path = c(r1, r2), then = NA)
   sp <- tfl_listing_spec(list(
     listings = data.frame(output_id = "L-9", dataset = "ADAE", sort = "TRT01A"),
     listing_cols = data.frame(output_id = "L-9", vars = c("USUBJID", "TRT01A"))))

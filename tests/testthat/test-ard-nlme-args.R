@@ -141,12 +141,12 @@ test_that("a regression row's gls() gives gls()'s own estimates", {
                where = "PARAMCD == \"ALB\" & AVISITN %in% c(1, 2, 3)",
                args = paste("x =", model)),
     # (corSymm()'s visit number is 1, 2, 3 ...: weeks 2, 4 and 6)
-    ds_derive = "AVISITN = AVISITN / 2",
+    ds_then = "dplyr::mutate(AVISITN = AVISITN / 2)",
     hand = paste("cardx::ard_regression(x =", model, ")"))
   # (the definition says its coefficients are by term: tested above)
   r <- suppressWarnings(exact_run(case, adam, dir))
   expect_true(isTRUE(r$same), info = r$error)
-  d <- exact_inputs(case$row, adam, ds_derive = case$ds_derive)$data
+  d <- exact_inputs(case$row, adam, ds_then = case$ds_then)$data
   fit <- nlme::gls(AVAL ~ TRTA + AVISIT, data = d,
                    correlation = nlme::corSymm(form = ~ AVISITN | USUBJID),
                    weights = nlme::varIdent(form = ~ 1 | AVISIT))

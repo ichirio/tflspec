@@ -149,7 +149,7 @@ test_that(".r_walk_study(): data.yml populations / records / datasets", {
   pops[[1L]]$derive <- tfl_r("AGEGR = (")
   bad$data$populations <- pops
   bad$data$records <- list(list(id = "TEAE", dataset = "ADSL", where = tfl_r("TRTEMFL %in%")))
-  bad$data$datasets[[1L]]$derive <- "AGE2 = AGE *"
+  bad$data$datasets[[1L]]$then <- "dplyr::mutate(AGE2 = AGE *"
   r <- .r_walk_study(bad)
   shown <- paste(utils::capture.output(print(r)), collapse = "\n")
   pop <- as.character(pops[[1L]]$id)
@@ -158,7 +158,7 @@ test_that(".r_walk_study(): data.yml populations / records / datasets", {
   expect_setequal(r$item, c(paste0("data.yml: populations$", pop, "$where"),
                             paste0("data.yml: populations$", pop, "$derive"),
                             "data.yml: records$TEAE$where",
-                            paste0("data.yml: datasets$", ds, "$derive")))
+                            paste0("data.yml: datasets$", ds, "$then")))
   expect_true(all(is.na(r$output_id)), info = shown)
   expect_true(all(r$part == "study"), info = shown)
   expect_true(all(r$level == "error"), info = shown)

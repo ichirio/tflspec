@@ -11,7 +11,7 @@ la_rows <- function(align = NA, record = NA) {
 }
 
 test_that("the program says them as listing_spec() takes them", {
-  cat <- data.frame(dataset = "ADAE", path = "data/adae.rds", derive = NA)
+  cat <- data.frame(dataset = "ADAE", path = "data/adae.rds", then = NA)
   code <- paste(tfl_listing_code(tfl_listing_spec(la_rows("center", "FALSE")), "L-1", cat),
                 collapse = "\n")
   expect_match(code, "align = \"center\"", fixed = TRUE)

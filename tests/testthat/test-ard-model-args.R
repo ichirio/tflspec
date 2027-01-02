@@ -406,7 +406,7 @@ test_that("method.args reaches a GEE model and a proportional odds model", {
                             "package = \"geepack\", exponentiate = TRUE,",
                             "method.args = list(family = binomial, id = factor(USUBJID),",
                             "corstr = \"exchangeable\")")),
-    ds_derive = "RESP = as.integer(AVAL > BASE)",
+    ds_then = "dplyr::mutate(RESP = as.integer(AVAL > BASE))",
     hand = paste("cardx::ard_regression(data, formula = RESP ~ TRTA + AVISIT,",
                  "method = \"geeglm\", package = \"geepack\", exponentiate = TRUE,",
                  "method.args = list(family = binomial, id = factor(USUBJID),",
@@ -414,7 +414,7 @@ test_that("method.args reaches a GEE model and a proportional odds model", {
   r <- exact_run(gee, adam, dir)
   expect_true(isTRUE(r$same), info = r$error)
   # the same odds ratios as geeglm() itself
-  d <- exact_inputs(gee$row, adam, ds_derive = gee$ds_derive)$data
+  d <- exact_inputs(gee$row, adam, ds_then = gee$ds_then)$data
   fit <- geepack::geeglm(RESP ~ TRTA + AVISIT, family = stats::binomial, data = d,
                          id = factor(d$USUBJID), corstr = "exchangeable")
   a <- suppressWarnings(cardx::ard_regression(

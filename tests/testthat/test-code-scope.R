@@ -64,7 +64,7 @@ test_that("a listing's rework of several statements runs in a scope that leaves 
   sp <- tfl_listing_spec(list(
     listings = data.frame(output_id = "L-1", dataset = "ADAE", stringsAsFactors = FALSE),
     listing_cols = data.frame(output_id = "L-1", vars = "USUBJID", stringsAsFactors = FALSE)))
-  cat <- data.frame(dataset = "ADAE", path = "data/adae.rds", derive = NA)
+  cat <- data.frame(dataset = "ADAE", path = "data/adae.rds", then = NA)
   code <- tfl_listing_code(sp, "L-1", cat, rework = c("k <- 2", "data <- head(data, k)"))
   expect_true(all(c("data <- local({", "  k <- 2", "  data <- head(data, k)", "  data", "})") %in%
                     unlist(strsplit(code, "\n", fixed = TRUE))))

@@ -286,7 +286,7 @@ test_that("SR0469 tfl_content_code() writes the content of the report", {
 test_that("SR0470 tfl_listing_code() writes the code of the listing", {
   sp <- tfl_listing_spec(data.frame(output_id = "L-1", dataset = "ADSL", sort = "USUBJID"),
                          data.frame(output_id = "L-1", vars = "USUBJID | AGE"))
-  datasets <- data.frame(dataset = "ADSL", path = "data/adsl.rds", derive = NA)
+  datasets <- data.frame(dataset = "ADSL", path = "data/adsl.rds", then = NA)
   code <- tfl_listing_code(sp, "L-1", datasets = datasets)
   expect_true("adsl <- readRDS(\"data/adsl.rds\")" %in% code)
   expect_true(any(grepl("dplyr::arrange(USUBJID)", code, fixed = TRUE)))

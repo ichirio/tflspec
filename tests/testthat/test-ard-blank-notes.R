@@ -2,10 +2,10 @@
 # ARD definition is a note, naming the place and the is.na() to write.
 
 ab_spec <- function(where = "SAFFL == \"Y\"", derive = NA, post = NA, code = NA,
-                    pop_where = "SAFFL == \"Y\"", rec = NA, ds_derive = NA, a_where = NA) {
+                    pop_where = "SAFFL == \"Y\"", rec = NA, ds_then = NA, a_where = NA) {
   x <- list(
     datasets = data.frame(dataset = c("ADSL", "ADLB"), path = c("adsl.rds", "adlb.rds"),
-                          derive = c(NA, ds_derive)),
+                          then = c(NA, ds_then)),
     populations = data.frame(population_id = "SAF", dataset = "ADSL", where = pop_where),
     analysis_data = data.frame(output_id = "T-1", data_id = "adlb_worst", from = "ADLB",
                                population_id = "SAF", where = where, derive = derive, code = code),
@@ -46,7 +46,7 @@ test_that("every R field of the definition is looked at", {
                fixed = TRUE)
   expect_match(ab_notes(a_where = "AEBODSYS != \"\""), "T-1 / A1 / where: AEBODSYS", fixed = TRUE)
   expect_match(ab_notes(rec = "AEREL != \"\""), "TOX / where: AEREL != \"\"", fixed = TRUE)
-  expect_match(ab_notes(ds_derive = "Z = Y == \"\""), "ADLB / derive: Y == \"\"", fixed = TRUE)
+  expect_match(ab_notes(ds_then = "dplyr::mutate(Z = Y == \"\")"), "ADLB / then: Y == \"\"", fixed = TRUE)
 })
 
 test_that("is.na() and a value that is no blank test give no note", {

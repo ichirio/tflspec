@@ -25,7 +25,7 @@ test_that("data.yml: a key no list takes stops, with the nearest name", {
 })
 
 test_that("data.yml: every key the shipped samples use is taken", {
-  d <- data_study(c("datasets:", "  - {dataset: ADSL, level: ADaM, path: a.xpt, derive: x}",
+  d <- data_study(c("datasets:", "  - {dataset: ADSL, level: ADaM, path: a.xpt, then: x()}",
                     "populations:", "  - {id: SAF, dataset: ADSL, where: 'SAFFL == \"Y\"', label: Safety, derive: y}",
                     "records:", "  - {id: AE, dataset: ADAE, where: x, label: l, any_label: a}",
                     "objects:", "  - {id: o, code: x, label: l}",

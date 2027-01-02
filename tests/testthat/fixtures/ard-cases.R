@@ -1,10 +1,10 @@
 # The cases of ard_coverage.R: an ARD spec row and the hand-written call
 # (on `data`, the analysis data, and `population`, the analysis set).
 cs <- function(id, group, fun, status, row, hand, keep = NULL, note = NULL,
-               pop_derive = NULL, ds_derive = NULL, source = NULL) {
+               pop_derive = NULL, ds_then = NULL, source = NULL) {
   list(id = id, group = group, fun = fun, status = status, row = row,
        hand = hand, keep = keep, note = note, pop_derive = pop_derive,
-       ds_derive = ds_derive, source = source)
+       ds_then = ds_then, source = source)
 }
 r <- function(...) list(population_id = "SAF", ...)
 
@@ -182,7 +182,7 @@ list(
        where = "PARAMCD == \"ALT\" & AVISITN %in% c(0, 2)",
        by = "AVISITN", variables = "LBNRIND", args = "id = USUBJID"),
      "cardx::ard_stats_mcnemar_test_long(data, by = AVISITN, variables = LBNRIND, id = USUBJID)",
-     ds_derive = "LBNRIND = factor(LBNRIND, c(\"NORMAL\", \"HIGH\"))"),
+     ds_then = "dplyr::mutate(LBNRIND = factor(LBNRIND, c(\"NORMAL\", \"HIGH\")))"),
 
   cs("kw_records", "count", "cards::ard_tabulate_rows", "spec",
      r(method = "records", dataset = "ADAE", by = "TRTA"),
@@ -410,8 +410,8 @@ list(
        where = "PARAMCD == \"ALT\" & AVISITN > 0 & !is.na(CHG)",
        args = "formula = CHG ~ TRTA + AVISIT + BASE + cs(AVISIT | USUBJID), method = \"mmrm\", package = \"mmrm\""),
      "cardx::ard_regression(data, formula = CHG ~ TRTA + AVISIT + BASE + cs(AVISIT | USUBJID), method = 'mmrm', package = 'mmrm')",
-     ds_derive = "AVISIT = factor(AVISIT) | USUBJID = factor(USUBJID)",
-     note = "MMRM: the model is R in args; factors by the dataset's derive"),
+     ds_then = "dplyr::mutate(AVISIT = factor(AVISIT), USUBJID = factor(USUBJID))",
+     note = "MMRM: the model is R in args; factors by the dataset's then"),
   cs("strata_fun", "strata", "cards::ard_strata", "args",
      r(method = "cards::ard_strata",
        args = ".strata = SEX, .f = \\(df) cards::ard_summary(df, by = TRT01A, variables = AGE)"),
