@@ -984,7 +984,7 @@ test_that("a report's own line goes before the summary table, which makes two pl
                "  by: TRT01P", "  param: OS", "  ref_group: Placebo", "  summary_stats: [n, events]",
                "content:", "  - geom_vline: {xintercept: 6}", "    id: geom_vline_1",
                "  - theme: {legend.position: top}"), f)
-  o <- tfl_resolve_output(tfl_read_output(f), kmc_study)
+  o <- tfl_resolve_output(tfl_read_output(f), structure(kmc_study, class = "tfl_study_spec"))
   fns <- kmc_fns(o)
   expect_identical(utils::tail(fns, 4L), c("geom_vline", "theme", "tfl_km_summary", "rtfplot"))
   # (the items of no summary stay as they are)
