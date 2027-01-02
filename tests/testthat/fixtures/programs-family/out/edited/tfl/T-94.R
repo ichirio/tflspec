@@ -14,13 +14,8 @@ source("programs/study_setup.R")
 report_id <- "T-94"
 
 # ---- data: this report's ARD -----------------------------------------------
-# this report's rows of the study ARD (made by programs/ard/T-94.R)
-if (!file.exists(file.path(path_ard, "report/T-94.rds"))) {
-  stop("The study ARD has no rows for ", report_id, ": run programs/ard/T-94.R first.")
-}
-ard <- readRDS(file.path(path_ard, "report/T-94.rds")) |>
-  filter(output_id == report_id) |>
-  select(-c(output_id, population_id))
+# not defined yet: the report has no analyses, so no ARD
+stop("tflplanner: the data part of T-94.R is still to be written.")
 
 # ---- report ----------------------------------------------------------------
 # the table, as spec/outputs/T-94.yml defines it

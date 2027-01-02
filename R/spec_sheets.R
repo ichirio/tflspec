@@ -58,7 +58,7 @@
 #' @return A list: `table` (the table and report sheets, with `study`: its
 #'   key `rounding` the study's, `spec/options.yml` `rounding:`, which
 #'   [tfl_yaml_from_sheets()] writes back there),
-#'   `planner` (the `_tflplanner` sheet: the report list and the setup),
+#'   `planner` (the `_tflplanner` sheet: the report list),
 #'   `ard` (the ARD sheets), `listing` (`listings`, `listing_cols` and
 #'   `figures`, a row a figure with its `datasets` and `ard`),
 #'   `figures` (a figure's design list, by id), `study` (study.yml's
@@ -493,7 +493,7 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
                                  " is not kept: the report's data does not name it"))
     }
     planner[[length(planner) + 1L]] <- list(
-      output_id = id, description = cell(e$label %||% o$label), setup_code = NA_character_,
+      output_id = id, description = cell(e$label %||% o$label),
       process_code = pcode,
       # (the report's analysis set: its data's own, a listing's or a figure's,
       # else `common: population` until `common` goes -- canon 11-15; the
@@ -708,8 +708,9 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
   # study_codelists sheet, a code a row in its order, its label when the list
   # has labels (a report's `{list: SEX}` names one); its ADaM metadata: no
   # sheet holds it
-  # (its own only: a list its series have stays in the series)
-  own_cl <- if (want("codelists")) .study_own_codelists(s$codelists)
+  # (its own only: a list its series have stays in the series.  Rows of the
+  # study, of no report: none asks for the lists here, R/lists_asked.R)
+  own_cl <- if (want("codelists")) .study_own_codelists(.lists_plain(s$codelists))
   scl_rows <- unlist(lapply(names(own_cl), function(nm) {
     x <- own_cl[[nm]]
     codes <- as.character(names(x) %||% unname(x))
@@ -723,13 +724,6 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
     note(NA_character_, "adam_meta", paste0(
       "the study's ADaM metadata (defaults.yml adam_meta:) stays in YAML, not on the sheets: ",
       "a study written from the sheets has not got it, so study$adam has no levels from it"))
-  }
-  # the setup code on the planner sheet's study row
-  if (report) {
-    planner <- c(list(list(output_id = NA_character_, description = "(every report)",
-                           setup_code = if (!is.null(s$study$setup)) cell(s$study$setup) else NA_character_,
-                           process_code = NA_character_, section = NA_character_, population = NA_character_,
-                           datasets = NA_character_, batches = NA_character_)), planner)
   }
   ard$objects <- .rows_df(objs, .ard_spec_sheets$objects)
   ard$analysis_data <- .rows_df(adata, c("output_id", .ard_spec_sheets$analysis_data))
@@ -827,7 +821,7 @@ tfl_sheets_from_spec <- function(study, outputs, templates = c("sheet", "expand"
     table$tables <- tb
   }
   if (!want("ard")) ard <- lapply(ard, function(d) d[0L, , drop = FALSE])
-  out <- list(table = table, planner = .rows_df(planner, c("output_id", "description", "setup_code", "process_code",
+  out <- list(table = table, planner = .rows_df(planner, c("output_id", "description", "process_code",
                                                      "section", "population", "datasets", "batches")),
        ard = ard,
        listing = list(listings = .rows_df(listings, .listing_sheets$listings),

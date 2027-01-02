@@ -65,7 +65,7 @@
   # (where each name is from: "study" or "series <name>"; the study's own,
   # .study_own_codelists(), are what its sheets and its own checks hold)
   if (any(from != "study")) attr(out, "from") <- from[names(out)]
-  out
+  .lists_noting(out)
 }
 
 # The study's own lists of `cl` (its defaults.yml's): the merged lists

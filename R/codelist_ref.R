@@ -298,8 +298,10 @@
 # Returns the lists by name, in the study's order.
 .cl_implicit <- function(study_cl, vars, own = character(), levels_vars = character(),
                          define_vars = character()) {
-  mine <- .study_own_codelists(study_cl %||% list())
-  take <- setdiff(intersect(names(mine), vars), c(own, levels_vars, define_vars))
+  vars <- setdiff(vars, c(own, levels_vars, define_vars))
+  .lists_ask(vars)
+  mine <- .study_own_codelists(.lists_plain(study_cl) %||% list())
+  take <- intersect(names(mine), vars)
   mine[take[lengths(mine[take]) > 0L]]
 }
 
@@ -399,7 +401,11 @@
 # A resolved report's code lists with the study's it takes by name
 .fold_open_codelists <- function(out, study) {
   cl <- out$codelists %||% list()
-  if (!length(study$codelists)) return(cl)
+  if (!length(.lists_plain(study$codelists))) {
+    # (the first list a study gets may be one of this report's)
+    .lists_ask("*")
+    return(cl)
+  }
   an <- out$ard$analyses
   if (!is.list(an)) an <- list()
   rows <- .output_data_rows(out)

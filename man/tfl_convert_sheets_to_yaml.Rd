@@ -42,8 +42,8 @@ several, stop.}
 
 \item{sheets}{The definition as objects, a list: \code{table} (a
 \code{tfl_table_spec}, or its sheets; the report sheets with them),
-\code{planner} (tflplanner's \verb{_tflplanner} sheet: the report list and the
-setup code), \code{ard} (the ARD sheets), \code{listing} (\code{listings},
+\code{planner} (tflplanner's \verb{_tflplanner} sheet: the report list), \code{ard}
+(the ARD sheets), \code{listing} (\code{listings},
 \code{listing_cols}), \code{figures} (a figure's design list, by id), \code{study}
 (study.yml's fields), \code{templates}, \code{template_rows} and \code{template_maps}
 (the template reports: \code{\link[=tfl_sheets_from_yaml]{tfl_sheets_from_yaml()}}; an argument named on

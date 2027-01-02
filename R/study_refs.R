@@ -60,10 +60,13 @@
 # checked, not pruned in silence: tfl_check_study_refs() (tfl_check_spec()).
 .study_refs_prune <- function(content, lists) {
   if (inherits(content, "tfl_r") || !is.list(content)) return(content)
+  # (only the lists the content names are asked for, R/lists_asked.R)
+  lists <- .lists_plain(lists)
   have <- names(lists)
   labelled <- names(Filter(function(l) !is.null(names(l)), lists))
   one <- function(v, have) {
     if (.has_study_ref(v)) {
+      .lists_ask(.study_ref_names(v))
       txt <- as.character(unclass(v))
       e <- tryCatch(str2lang(txt), error = function(err) NULL)
       if (is.null(e)) return(v)
@@ -128,7 +131,7 @@
   if (inherits(content, "tfl_r") || !is.list(content)) return(content)
   if (!is.null(lists)) content <- .study_refs_prune(content, lists)
   env <- new.env(parent = baseenv())
-  assign("study", list(codelists = lists %||% list()), envir = env)
+  assign("study", list(codelists = .lists_plain(lists) %||% list()), envir = env)
   one <- function(v) {
     # (a template's own entry that reads the ARD once the table is made, as a
     # group heading with its N: nothing a check can know of it; any other
@@ -189,7 +192,7 @@
   }
   if (!ok(e)) return(NULL)
   env <- new.env(parent = baseenv())
-  assign("study", list(codelists = lists %||% list()), envir = env)
+  assign("study", list(codelists = .lists_plain(lists) %||% list()), envir = env)
   r <- tryCatch(eval(e, env), error = function(err) NULL)
   if (is.character(r) && length(r) == 1L && !is.na(r)) r
 }

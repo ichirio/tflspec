@@ -14,13 +14,8 @@ source("programs/study_setup.R")
 report_id <- "T-3"
 
 # ---- data: this report's normalized ARD ------------------------------------
-# this report's rows of the study ARD (made by programs/ard/T-3.R)
-if (!file.exists("output/ard/report/T-3.rds")) {
-  stop("The study ARD has no rows for ", report_id, ": run programs/ard/T-3.R first.")
-}
-ard <- readRDS("output/ard/report/T-3.rds") |>
-  dplyr::filter(output_id == report_id) |>
-  dplyr::select(-c(output_id, population_id))
+# not defined yet: the report has no analyses, so no ARD
+stop("tflplanner: the data part of T-3.R is still to be written.")
 
 # normalize and rework
 data <- ard |> normalize_ard()

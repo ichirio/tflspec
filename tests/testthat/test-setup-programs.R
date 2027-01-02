@@ -123,7 +123,6 @@ test_that("tfl_setup_program() says what is wrong with its arguments", {
   # (one study setup: no report setup of its own, tflspec#1038)
   expect_error(tfl_setup_program("report_setup"), "`file` is one of study_setup")
   expect_error(tfl_setup_program("study_setup", ard = list()), "`ard` is the study's ARD")
-  expect_error(tfl_setup_program("study_setup", setup = c("a", "b")), "`setup` is the study's")
   expect_error(tfl_setup_program("company_setup", standards = list(code_templates = 1)),
                "`standards` is a list with any of about")
   expect_error(tfl_setup_program("study_setup", meta = "XMP"), "`meta` is a list")
@@ -216,19 +215,12 @@ test_that("study_setup.R is written in its sections, the rounding once in its co
   expect_true(any(grepl("collapse = \"+\"), \"|\")", ss, fixed = TRUE)))
 })
 
-test_that("the study's own setup code is written once, after the company's", {
-  code <- "library(survival)\noptions(warn = 1)"
-  ss <- tfl_setup_program("study_setup", meta = list(study_id = "X"), setup = code)
-  k <- match("library(survival)", ss)
-  expect_false(is.na(k))
-  expect_identical(ss[k + 1L], "options(warn = 1)")
-  expect_gt(k, grep("source(.tfl_free[[\"company\"]]", ss, fixed = TRUE))
-  # (after the study's folders and helpers, as the programs ran it before)
-  expect_gt(k, grep("study_helpers.R", ss, fixed = TRUE)[1L])
-  expect_lt(k, which(startsWith(ss, tflspec:::.setup_section_heads[["ard"]])))
-  expect_identical(sum(ss == "library(survival)"), 1L)
-  # none: no lines for it
-  expect_false(any(grepl("Setup code", tfl_setup_program("study_setup", setup = NA))))
+test_that("the study's own code is study_user.R's alone: study_setup.R runs it last and holds none", {
+  ss <- tfl_setup_program("study_setup", meta = list(study_id = "X"))
+  k <- grep("source(.tfl_free[[\"user\"]]", ss, fixed = TRUE)
+  expect_length(k, 1L)
+  expect_gt(k, which(startsWith(ss, tflspec:::.setup_section_heads[["page"]])))
+  expect_false("setup" %in% names(formals(tfl_setup_program)))
 })
 
 test_that("an ARD's fingerprint covers the common and ARD sections, a report's the whole file", {
@@ -295,8 +287,9 @@ test_that("the ARD section's library() lines are not counted as attached", {
   expect_false(any(c("cards", "dplyr") %in% att))
   expect_identical(tfl_setup_program("study_setup", ard = sp, attached = att), ss)
   # outside that section they count
+  at <- which(startsWith(ss, tflspec:::.setup_section_heads[["common"]]))
   expect_true("survival" %in% tfl_setup_values(list(
-    tfl_setup_program("study_setup", setup = "library(survival)")))$attached)
+    append(ss, "library(survival)", after = at)))$attached)
 })
 
 test_that("the data check's `# adds-no-column:` lines stay in the package's helper file and are not written into a study", {

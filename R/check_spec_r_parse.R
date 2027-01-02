@@ -65,10 +65,10 @@
   lv
 }
 
-# The study's own `!r` values, `output_id` NA and `part` "study": study.yml
-# (its `setup` code block), defaults.yml (its figure style) and data.yml (populations, records and
-# datasets, by their fields of R).  `item` the place after the file's name
-# (`data.yml: populations$SAF$where`).
+# The study's own `!r` values, `output_id` NA and `part` "study": study.yml,
+# defaults.yml (its figure style), options.yml and data.yml (populations,
+# records and datasets, by their fields of R).  `item` the place after the
+# file's name (`data.yml: populations$SAF$where`).
 .r_walk_study <- function(study) {
   if (!inherits(study, "tfl_study_spec")) return(.check_rows())
   rows <- list(.check_rows())
@@ -87,13 +87,8 @@
 .r_study_roots <- function(s, strict = FALSE) {
   dd <- if (is.list(s$data)) s$data else list()
   list(
-    list(file = .study_file("study"), key = "study", leaves = function() {
-      lv <- .r_leaves(unclass(s$study), character(), NULL)
-      lapply(lv, function(lf) {
-        if (identical(lf$at, "setup")) lf$kinds <- "code"
-        lf
-      })
-    }),
+    list(file = .study_file("study"), key = "study",
+         leaves = function() .r_leaves(unclass(s$study), character(), NULL)),
     list(file = .study_file("defaults"), key = "figure_style",
          leaves = function() .r_leaves(s["figure_style"], character(), NULL)),
     list(file = .study_file("options"), key = "options",

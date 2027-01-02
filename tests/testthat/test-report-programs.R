@@ -69,7 +69,7 @@ prog_fx_ard <- function(x, id) {
 }
 
 # the study's setup, study_setup.R, as a save writes it: its study (the
-# YAML spec, else the sheets'), its ARD definition, its setup code, the
+# YAML spec, else the sheets'), its ARD definition, the
 # company's ARD catalogs and the packages its setup attaches
 prog_fx_setup_study <- function(x) {
   if (!is.null(x$study)) return(x$study)
@@ -80,7 +80,7 @@ prog_fx_setup <- function(x) {
   meta <- if (inherits(st, "tfl_study_spec")) st$study[c("study_id", "title")] else list()
   std <- x$standards[intersect(c("ard_statistics", "ard_methods"), names(x$standards))]
   prog_fx_try(tfl_setup_program("study_setup", meta = meta, study = st, ard = x$ard$spec,
-                                setup = x$shared$setup, standards = std,
+                                standards = std,
                                 attached = x$attached, layout = x$layout, date = x$date,
                                 generator = "tflplanner 0.0.0"))
 }
@@ -302,18 +302,6 @@ test_that("the ARD and report programs source the one study setup, study_setup.R
       expect_false(grepl("ard_setup.R|report_setup.R", txt), label = paste(study, id))
       n <- n + 1L
     }
-    # the data part (a preview's) has no setup code of its own: the
-    # preview sources study_setup.R first
-    if (!is.na(x$shared$setup %||% NA)) {
-      first <- unlist(strsplit(x$shared$setup, "\n", fixed = TRUE))[1L]
-      for (id in names(x$reports)) {
-        # (a report with no data part: none)
-        lines <- function(part) unlist(strsplit(as.character(prog_fx_report(x, id, part)),
-                                                "\n", fixed = TRUE))
-        expect_false(first %in% lines("program"), label = paste(study, id))
-        expect_false(first %in% lines("data"), label = paste(study, id, "data"))
-      }
-    }
   }
   expect_gt(n, 100L)
 })
@@ -329,15 +317,12 @@ test_that("the study's rounding is set once: in study_setup.R, by no program", {
   everywhere <- unlist(lapply(progs, lines))
   expect_false(any(grepl("rtfreporter.rounding =|cards.round_type =", everywhere)))
   # its ARD section: the statistics and formats ard_setup.R had, and the
-  # files each ARD is recorded with; its common section the setup code
+  # files each ARD is recorded with
   heads <- tflspec:::.setup_section_heads
   at <- vapply(heads, function(h) which(startsWith(ss, h)), 1L)
   ard <- ss[at[["ard"]]:at[["page"]]]
   expect_true(any(startsWith(ard, "fmt_default <- list(")))
   expect_true(any(startsWith(ard, "options(tflspec.ard_sources = c(")))
-  setup_first <- unlist(strsplit(x$shared$setup, "\n", fixed = TRUE))[1L]
-  k <- match(setup_first, ss)
-  expect_true(k > at[["common"]] && k < at[["ard"]])
 })
 
 test_that("the sample studies' copied series: the running header and footer in standard.yml; every report's program as the frozen study's", {

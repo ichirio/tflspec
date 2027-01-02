@@ -33,7 +33,6 @@ conv_study <- function(dir) {
   openxlsx::addWorksheet(wb, "_tflplanner")
   openxlsx::writeData(wb, "_tflplanner", data.frame(
     output_id = c(NA, "T-1", "L-1"), description = c("(every report)", "Demographics", "AEs"),
-    setup_code = c("library(cards)\noptions(warn = 1)", NA, NA),
     process_code = c(NA, "tbl |> dplyr::filter(!is.na(level))", NA),
     section = c(NA, "14.1", "16.2"), population = c(NA, "SAF", NA),
     datasets = c(NA, NA, NA), batches = c(NA, "Topline | Final", NA), stringsAsFactors = FALSE), keepNA = FALSE)
@@ -64,6 +63,16 @@ conv_study <- function(dir) {
   dir
 }
 
+test_that("a `_tflplanner` sheet with code of the study stops: study.yml has no `setup:`", {
+  to <- withr::local_tempdir()
+  sheets <- list(planner = data.frame(output_id = NA_character_, setup_code = "library(cards)"))
+  e <- tryCatch(tfl_yaml_from_sheets(sheets, to), error = function(e) e)
+  expect_s3_class(e, "tflspec_old_form")
+  expect_identical(e$form, "study_setup")
+  expect_match(conditionMessage(e), "programs/study_user.R", fixed = TRUE)
+  expect_false(file.exists(file.path(to, "study.yml")))
+})
+
 test_that("a study's sheets convert to the YAML files, the rest is listed", {
   skip_if_not_installed("openxlsx")
   from <- conv_study(withr::local_tempdir())
@@ -75,7 +84,7 @@ test_that("a study's sheets convert to the YAML files, the rest is listed", {
   expect_setequal(rel, c("study.yml", "spec/data.yml", "spec/defaults.yml",
                          "spec/outputs/T-1.yml", "spec/outputs/L-1.yml",
                          "spec/outputs/F-1.yml", "spec/toc.yml", "spec/_not_converted.yml"))
-  # study.yml: the meta without the stamps, the keys, the setup as !r
+  # study.yml: the meta without the stamps, the keys
   st <- yaml::read_yaml(file.path(to, "study.yml"), handlers = tflspec:::.yaml_handlers())
   expect_identical(st$study_id, "CV-1")
   expect_null(st$tflplanner)
@@ -84,7 +93,7 @@ test_that("a study's sheets convert to the YAML files, the rest is listed", {
   # every report's file: the report sheet's study row
   expect_identical(st$settings$file, "{output_id}.rtf")
   expect_true("tflspec" %in% names(st$packages))
-  expect_s3_class(st$setup, "tfl_r")
+  expect_null(st$setup)
   # data.yml: the catalog, where as !r, label kept
   dt <- yaml::read_yaml(file.path(to, "spec", "data.yml"), handlers = tflspec:::.yaml_handlers())
   expect_identical(dt$datasets[[1L]]$dataset, "ADSL")
@@ -278,7 +287,7 @@ test_that("a table of label NA, rows by name, row groups: YAML code = the sheets
   sp <- tfl_table_spec(tb)
   sheets <- list(table = unclass(sp),
                  planner = data.frame(output_id = c(NA, "T-9"), description = c("(every report)", "t"),
-                                      setup_code = NA_character_, process_code = NA_character_,
+                                      process_code = NA_character_,
                                       section = NA_character_, population = NA_character_,
                                       datasets = NA_character_, batches = NA_character_,
                                       stringsAsFactors = FALSE),
@@ -325,7 +334,7 @@ test_that("an AE table with no ARD definition: its hierarchy from its rows and l
   sp <- tfl_table_spec(tb)
   sheets <- list(table = unclass(sp),
                  planner = data.frame(output_id = c(NA, "AE-1"), description = c("(every report)", "ae"),
-                                      setup_code = NA_character_, process_code = NA_character_,
+                                      process_code = NA_character_,
                                       section = NA_character_, population = NA_character_,
                                       datasets = NA_character_, batches = NA_character_,
                                       stringsAsFactors = FALSE),
@@ -368,7 +377,7 @@ test_that("a table's font size (the report sheet's) is its plan's plan_style(), 
   # the YAML: the same, in the report's content
   sheets <- list(table = unclass(sp),
                  planner = data.frame(output_id = c(NA, "T-8"), description = c("(every report)", "t"),
-                                      setup_code = NA_character_, process_code = NA_character_,
+                                      process_code = NA_character_,
                                       section = NA_character_, population = NA_character_,
                                       datasets = NA_character_, batches = NA_character_,
                                       stringsAsFactors = FALSE),
@@ -404,7 +413,7 @@ test_that("a quoted page cell and a written \n mean in the YAML what they mean i
                         stringsAsFactors = FALSE)))
   sheets <- list(table = unclass(sp),
                  planner = data.frame(output_id = c(NA, "T-7"), description = c("(every report)", "t"),
-                                      setup_code = NA_character_, process_code = NA_character_,
+                                      process_code = NA_character_,
                                       section = NA_character_, population = NA_character_,
                                       datasets = NA_character_, batches = NA_character_,
                                       stringsAsFactors = FALSE),

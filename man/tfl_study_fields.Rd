@@ -8,7 +8,7 @@ tfl_study_fields()
 }
 \value{
 A data frame, one row a field in the order a file writes them:
-\code{key}, \code{type} (\code{"text"}, \code{"integer"}, \code{"map"}, \code{"code"} or
+\code{key}, \code{type} (\code{"text"}, \code{"integer"}, \code{"map"} or
 \code{"timestamp"}), \code{label_en}, \code{label_ja}, \code{token} (is it a token?) and
 \code{token_name} (\code{"STUDY_ID"} ...; \code{NA} when it is not one).
 }
@@ -18,9 +18,9 @@ The definitions of the fields a study.yml holds -- its name, type and label
 \code{inst/spec/study_fields.yml} is the token \verb{STUDY_<FIELD upper-cased>} of
 the study: \code{study_id} gives \code{{STUDY_ID}}, \code{title} \code{{STUDY_TITLE}}, and a
 key \code{study_x} would give \code{STUDY_X}.  Only a marked field is a token,
-whatever its value is: the maps (\verb{tokens:}, \verb{settings:} ...), R code
-(\verb{setup:}) and file bookkeeping fields (\code{spec_version}, \code{created},
-\code{updated}, which are not study facts) are not marked and make no token.
+whatever its value is: the maps (\verb{tokens:}, \verb{settings:} ...) and file
+bookkeeping fields (\code{spec_version}, \code{created}, \code{updated}, which are not
+study facts) are not marked and make no token.
 Screens use the same mark for the tokens they offer to insert.
 }
 \examples{

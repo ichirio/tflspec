@@ -401,7 +401,7 @@ test_that("SR1546 a caller that knows a table's columns has the same rows, with 
   one <- suppressWarnings(tflspec:::.report_codelists(st, outs, rows, spec = sp$spec))
   testthat::local_mocked_bindings(tfl_resolve_output = function(...) stop("resolved again"), .package = "tflspec")
   two <- tflspec:::.report_codelists(st, outs, rows, spec = sp$spec, header_cols = cols)
-  expect_identical(two, one)
+  expect_identical(structure(two, asked = NULL), structure(one, asked = NULL))
   expect_setequal(one$variable[one$open %in% TRUE], c("TRT01A", "RACE"))
   expect_true(all(one$drop_empty[one$variable == "RACE"]))
 })

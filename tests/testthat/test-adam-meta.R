@@ -49,7 +49,7 @@ test_that("no adam_meta: the define's tables with no rows", {
   expect_s3_class(st$adam_meta, "tfl_define")
   expect_identical(nrow(st$adam_meta$variables), 0L)
   expect_identical(nrow(st$adam_meta$codelists), 0L)
-  expect_identical(st$codelists, list())
+  expect_identical(.lists_plain(st$codelists), list())
 })
 
 test_that("adam_meta: what does not fit a define stops, saying where", {
@@ -82,7 +82,7 @@ test_that("codelists: the study's lists by name, not a layer's", {
   expect_identical(attr(cl, "problems")$code, c("0", "1", "2"))
   expect_identical(unique(attr(cl, "problems")$level), "warning")
   attr(cl, "problems") <- NULL
-  expect_identical(cl, list(SEX = c(F = "Female", M = "Male"), TOXGR = c("0", "1", "2")))
+  expect_identical(.lists_plain(cl), list(SEX = c(F = "Female", M = "Male"), TOXGR = c("0", "1", "2")))
   # (no layer of the study holds lists: none reaches a report but by name)
   expect_null(st$defaults$codelists)
 })
