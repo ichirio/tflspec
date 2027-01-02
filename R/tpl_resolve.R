@@ -1015,7 +1015,10 @@ tfl_template_resolve <- function(report, template = NULL, study = NULL) {
   report_cl <- report_cl %||% list()
   own <- vapply(report_cl, function(cl) is.list(cl) && any(vapply(cl, function(e) is.list(e) && !is.null(e$value), NA)), NA)
   out <- report_cl[own]
-  for (nm in intersect(setdiff(names(report_cl), names(out)), names(study_cl))) {
+  named <- setdiff(names(report_cl), names(out))
+  .lists_ask(named)
+  study_cl <- .lists_plain(study_cl)
+  for (nm in intersect(named, names(study_cl))) {
     x <- study_cl[[nm]]
     codes <- .study_list_codes(x)
     labs <- if (!is.null(names(x))) as.character(unname(x)) else codes

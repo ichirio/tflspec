@@ -17,11 +17,13 @@
 }
 
 # `f()`'s value and the names asked for while it ran: list(value = , asked = ).
-# One inside another: the outer one has the names of both
-.lists_asked <- function(f) {
+# One inside another: the outer one has the names of both (`outer = FALSE`: a
+# maker of several reports' parts, which says itself whose lists were asked for)
+.lists_asked <- function(f, outer = TRUE) {
+  pass <- outer
   outer <- .lists_note$names
   .lists_note$names <- character()
-  on.exit(.lists_note$names <- if (!is.null(outer)) unique(c(outer, .lists_note$names)))
+  on.exit(.lists_note$names <- if (!is.null(outer)) unique(c(outer, if (pass) .lists_note$names)))
   value <- f()
   list(value = value, asked = sort(.lists_note$names))
 }
