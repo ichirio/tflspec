@@ -109,6 +109,26 @@ test_that("a table with no table_data template gets a TODO that stops", {
                           standards = rpc_without_template(x, "table_data")))
 })
 
+test_that("a table nobody has defined yet stops as not defined, and names no ARD program (tflplanner#1634)", {
+  x <- rpc_inputs("sample")
+  r <- x$reports[["T-14-1-1"]]
+  has <- paste(rpc_program(x, r, part = "data"), collapse = "\n")
+  expect_match(has, "run programs/ard/T-14-1-1.R first", fixed = TRUE)
+  # the same report with no analyses in the study's ARD definition
+  none <- x$shared
+  none$ard$analyses <- none$ard$analyses[!none$ard$analyses$output_id %in% r$id, , drop = FALSE]
+  r$output$ard <- r$spec_output$ard <- NULL
+  code <- paste(rpc_program(x, r, part = "data", shared = none), collapse = "\n")
+  expect_match(code, "the data part of T-14-1-1.R is still to be written", fixed = TRUE)
+  expect_no_match(code, "programs/ard", fixed = TRUE)
+  # a template that makes its ARD another way is code enough
+  s <- x$standards
+  s$code_templates$code[s$code_templates$name == "table_data"] <- "ard <- my_ard(\"{OUTPUT_ID}\")"
+  own <- paste(rpc_program(x, r, part = "data", shared = none, standards = s), collapse = "\n")
+  expect_match(own, "my_ard(\"T-14-1-1\")", fixed = TRUE)
+  expect_no_match(own, "still to be written", fixed = TRUE)
+})
+
 test_that("a report's ARD of its own name replaces `ard` in the table_data template", {
   x <- rpc_inputs("sample")
   r <- x$reports[["T-14-1-1"]]

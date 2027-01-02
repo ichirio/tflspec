@@ -720,6 +720,15 @@
   r$id %in% a$analyses$output_id
 }
 
+# Is the ARD file a table's data part reads one that nothing makes: the
+# company's template reads the report's own ARD file, and the report has no
+# analyses?  (A template that makes its ARD another way is code enough; a
+# caller that gives no ARD definition is not told that there are none.)
+.rp_reads_no_ard <- function(ctx) {
+  identical(ctx$report$type, "table") && !is.null(ctx$shared$ard) && !.rp_has_analyses(ctx) &&
+    any(grepl("{ARD}", .rp_template(ctx$standards, "table_data"), fixed = TRUE))
+}
+
 # A table's own content code with no data code of its own: what it reads,
 # the same objects a session gives it (.own_content_data()) -- the
 # report's analysis data (its data rows, by id: the ARD definition's data
@@ -899,6 +908,11 @@
       return(c("# the report's records", recs,
                if (!is.na(code)) c("", "# its ARD (the parts' rows)", .rp_code_block(code))))
     }
+  }
+  # (a table nobody has defined yet: the ARD its code would read is made by
+  # no program)
+  if (todo && !is.na(code) && .rp_reads_no_ard(ctx)) {
+    return(c("# not defined yet: the report has no analyses, so no ARD", .rp_todo(r, "data part")))
   }
   if (is.na(code)) {
     if (!todo) return(NULL)
