@@ -131,7 +131,7 @@
   if (inherits(content, "tfl_r") || !is.list(content)) return(content)
   if (!is.null(lists)) content <- .study_refs_prune(content, lists)
   env <- new.env(parent = baseenv())
-  assign("study", list(codelists = lists %||% list()), envir = env)
+  assign("study", list(codelists = .lists_plain(lists) %||% list()), envir = env)
   one <- function(v) {
     # (a template's own entry that reads the ARD once the table is made, as a
     # group heading with its N: nothing a check can know of it; any other
@@ -192,7 +192,7 @@
   }
   if (!ok(e)) return(NULL)
   env <- new.env(parent = baseenv())
-  assign("study", list(codelists = lists %||% list()), envir = env)
+  assign("study", list(codelists = .lists_plain(lists) %||% list()), envir = env)
   r <- tryCatch(eval(e, env), error = function(err) NULL)
   if (is.character(r) && length(r) == 1L && !is.na(r)) r
 }
