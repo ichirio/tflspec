@@ -5605,7 +5605,7 @@ wrap_plots:
     nrow: {type: integer, label: {en: Rows, ja: 行の数}}
     heights: {type: "list<number>", label: {en: Heights, ja: 高さ}}
     widths: {type: "list<number>", label: {en: Widths, ja: 幅}}
-    guides: {type: "enum[keep|collect|auto]", label: {en: Legends, ja: 凡例}}
+    guides: {type: "enum[keep|collect|auto]", label: {en: Legends, ja: 凡例}, description: "keep: each plot has its own legend where its theme puts it; collect: one legend for all, at the right of the figure, which makes the plots narrower."}
 
 plot_layout:
   package: patchwork
