@@ -31,9 +31,9 @@ rounding, \code{rtfreporter.rounding} and \code{cards.round_type}, the study's
 code lists by name (\code{study$codelists}) and its ADaM metadata
 (\code{study$adam_meta}), and the data catalog's datasets read when
 first used, in two environments: \code{study$adam_org} (as the file has
-them, with the \code{derive}) and \code{study$adam} (blanks as \code{NA}, and the
+them) and \code{study$adam} (blanks as \code{NA}, the
 levels of the code lists adam_meta maps to their variables unless
-study.yml's \code{settings: adam_levels} is \code{none}), and one object per dataset (\code{adsl}) that is its
+study.yml's \code{settings: adam_levels} is \code{none}, and a dataset's \verb{then:}), and one object per dataset (\code{adsl}) that is its
 \code{study$adam}'s: the programs always read \code{study$adam},
 written by \code{\link[=tfl_study_setup_code]{tfl_study_setup_code()}} in the common section of
 \code{study_setup.R} (\code{\link[=tfl_setup_program]{tfl_setup_program()}}).  Its ARD section

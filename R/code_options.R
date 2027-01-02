@@ -26,9 +26,9 @@
 #'   code lists by name (`study$codelists`) and its ADaM metadata
 #'   (`study$adam_meta`), and the data catalog's datasets read when
 #'   first used, in two environments: `study$adam_org` (as the file has
-#'   them, with the `derive`) and `study$adam` (blanks as `NA`, and the
+#'   them) and `study$adam` (blanks as `NA`, the
 #'   levels of the code lists adam_meta maps to their variables unless
-#'   study.yml's `settings: adam_levels` is `none`), and one object per dataset (`adsl`) that is its
+#'   study.yml's `settings: adam_levels` is `none`, and a dataset's `then:`), and one object per dataset (`adsl`) that is its
 #'   `study$adam`'s: the programs always read `study$adam`,
 #'   written by [tfl_study_setup_code()] in the common section of
 #'   `study_setup.R` ([tfl_setup_program()]).  Its ARD section
