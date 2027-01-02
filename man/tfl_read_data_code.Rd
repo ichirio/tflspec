@@ -19,12 +19,13 @@ and \code{derive} (\verb{NAME = R expression}, \code{|} between them), as the
 }
 \value{
 The code, one element per line.  A dataset the catalog does not
-have gives a \code{stop()} line, so the program says so when it runs.
+have, or gives no \code{path} for, gives a \code{stop()} line, so the program says
+so when it runs.
 }
 \description{
 Writes \code{adsl <- haven::read_xpt("data/adam/adsl.xpt")} (the reader follows
 the file's extension: \code{.rds}, \code{.xpt}, \code{.sas7bdat}, \code{.csv}, \code{.parquet}, and \code{.rda} /
-\code{.RData} holding one dataset)
+\code{.RData} holding one dataset; another extension is an error)
 into an object named after the dataset, its derived columns, and
 \code{adsl <- blank_as_na(adsl)} (a blank text value is \code{NA}, as in the
 study's \code{study$adam}; \code{blank_as_na()} is a study helper,

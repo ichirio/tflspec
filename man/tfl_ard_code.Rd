@@ -66,7 +66,7 @@ part reads its data again with its own.
 report's.}
 }
 \value{
-The code, one element per line.
+A character vector: the code, one element per line.
 }
 \description{
 One cards / cardx call per analysis row, each result under a name of its

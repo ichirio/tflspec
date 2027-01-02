@@ -3,7 +3,8 @@
 #' Three of the options the code makers read fit the code tflspec writes to a
 #' study's setup file (such as tflplanner's `programs/study_setup.R`), which
 #' defines the study's folders as variables and attaches the packages every
-#' program uses; they are described below.  A code context sets or unsets all
+#' program uses; they are described below.  While they write a program,
+#' [tfl_ard_program()], [tfl_report_program()] and [tfl_setup_program()] set or unset all
 #' the options marked "Context" in the table "All the options tflspec reads"
 #' at the end of this page, which lists every option with its default.
 #'
@@ -20,7 +21,7 @@
 #'   does not write `library(cards)` itself.  A package not listed keeps
 #'   its prefix (`cardx::`).
 #' * `tflspec.study_setup`: `TRUE` when the study's setup file sets the
-#'   study-wide options and reads the study's input data -- today the
+#'   study-wide options and reads the study's input data -- the
 #'   rounding, `rtfreporter.rounding` and `cards.round_type`, the study's
 #'   code lists by name (`study$codelists`) and its ADaM metadata
 #'   (`study$adam_meta`), and the data catalog's datasets read when
@@ -44,7 +45,7 @@
 #'   adam_codes("CL.SEX"))`, after the program's own `study$adam_meta`), as
 #'   `study$adam` has them.
 #'
-#' Unset or `FALSE` (the default), the code is as it has always been:
+#' With these options unset (the default), the code has
 #' literal paths, `pkg::` on every call, the rounding in each setup; a
 #' program reads each dataset itself, with `blank_as_na()` after its
 #' `derive` (a blank text value is `NA`, as in `study$adam`) and, for a YAML
@@ -57,12 +58,10 @@
 #' [tfl_fig_setup_code()].
 #'
 #' @section All the options tflspec reads:
-#' The table is the one list (`.tflspec_options` in the package source); a
-#' test keeps it, the code and this page in step.  "Context" marks the options
+#' "Context" marks the options
 #' the code makers set from their own arguments, and unset otherwise, while
-#' they write a program (a program's text never depends on what a session
-#' has set).  Nothing is read from an environment variable: the batch runner
-#' sets `R_LIBS` for the child R it starts and puts it back.
+#' they write a program (so the text of such a program does not depend on what
+#' a session has set).  Nothing is read from an environment variable.
 #'
 #' | Option | Context | Default | What it is |
 #' |:--|:-:|:--|:--|

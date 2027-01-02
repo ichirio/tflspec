@@ -26,7 +26,9 @@ with two such lines on purpose is not touched while no variable goes.}
 \value{
 A list: \code{header} (the cells, as \code{\link[=tfl_col_header_auto]{tfl_col_header_auto()}} returns them,
 with the attributes \code{"lines"} and \code{"keys"}), \code{added} and \code{removed} (the variables or
-columns whose line or cell was added or taken out, in order).
+columns whose line or cell was added or taken out, in order).  A header
+taken away (\code{!unset}) gives a \code{header} of no rows, without the
+attributes.  A template with no \code{col_header} is an error.
 }
 \description{
 For an edited \code{col_header} and the report as it is now (its new arguments):

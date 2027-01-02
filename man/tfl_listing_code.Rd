@@ -21,7 +21,7 @@ tfl_listing_code(
 \item{output_id}{The listing; may be left out when the definition has one.}
 
 \item{datasets}{The data catalog (see \code{\link[=tfl_read_data_code]{tfl_read_data_code()}}); \code{NULL}:
-\code{ard}'s.}
+\code{ard}'s.  One of the two is needed, but for \code{part = "content"}.}
 
 \item{rework}{Code run on \code{data} before it is sorted, or \code{NULL}.  One
 expression is written as it is; code of several runs in a scope of its
@@ -34,13 +34,12 @@ rtfreporter's \code{listing_spec()} types).}
 \code{codelists} sheet, or a data frame with \code{output_id}, \code{variable},
 \code{value}, \code{label}, \code{order}): the listing's rows are put on its data
 after its condition (\verb{cl_<variable>} and \code{set_levels()}, see
-\code{\link[=tfl_helpers_code]{tfl_helpers_code()}}) -- each column of its records that has a list
-(shown, sorted by, or one a column across or a row of a table of the
-records is made from) a factor in its list's order (it sorts so), its
-values as the list has them; a list of a column the records do not
-have changes nothing.  Before them the arms are put in their numeric order by
-\code{order_levels()} (\code{TRT01A} by \code{TRT01AN}; a list wins), so a sort on
-an arm sorts so.  The columns are factors of the codes, in the list's
+\code{\link[=tfl_helpers_code]{tfl_helpers_code()}}): every column of the records that has a list,
+shown or not, becomes a factor in its list's order (it sorts so); a
+list of a column the records do not have changes nothing.  Before that,
+for a listing that reads a dataset itself, the arms are put in their
+numeric order by \code{order_levels()} (\code{TRT01A} by \code{TRT01AN}; a code list
+of the arm wins).  The columns are factors of the codes, in the list's
 order (for sorting); a label, when the display needs one, goes in the
 listing's \code{rework} code, e.g. \code{SEX = unname(cl_sex[as.character(SEX)])}.}
 
@@ -53,13 +52,13 @@ columns).}
 \item{ard}{The ARD definition (\code{\link[=tfl_ard_spec]{tfl_ard_spec()}}), for a listing that
 reads an analysis data (\code{data}, a data_id of its report's
 \code{analysis_data}) or keeps the subjects of an analysis set
-(\code{population_id}): the program starts with their part of the ARD
-program (\code{\link[=tfl_ard_code]{tfl_ard_code()}}'s \code{part = "data"}), and lists the data it
-makes.}
+(\code{population_id}): the program starts with the part of the ARD program
+that makes that data (\code{\link[=tfl_ard_code]{tfl_ard_code()}}'s \code{part = "data"}).  Such a
+listing without \code{ard} is an error, but for \code{part = "content"}.}
 }
 \value{
 The code, one element per line; \code{NULL} when the listing names no
-dataset yet (\code{part = "content"}: no columns yet).
+\code{dataset} or \code{data} yet (\code{part = "content"}: no columns yet).
 }
 \description{
 Writes the part of a listing program that reads the data, subsets,

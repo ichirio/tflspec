@@ -24,7 +24,9 @@ study's list named, \code{code} the codes picked it has not got (\code{" | "}
 between two; \code{NA} for a list).  Zero rows when every reference is the
 study's.  Attribute
 \code{unresolved}: the reports whose own code lists name a list or a code
-the study has not got (they cannot be resolved).
+the study has not got (they cannot be resolved), and those whose
+references cannot be read (an \code{error} row with the reason, \code{item}
+\code{""}).
 }
 \description{
 The part of \code{\link[=tfl_check_spec]{tfl_check_spec()}} that looks up what each report names of

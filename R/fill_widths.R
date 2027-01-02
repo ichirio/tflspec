@@ -22,18 +22,20 @@
 #' 60:20:20, three 55:15:15:15; when that leaves the row headings less
 #' than their content (at most 30 characters), value columns of 8
 #' characters (a cell on two lines), unless that leaves the row headings
-#' less than two value columns (16 characters): then all columns equal and
-#' the row headings two;
-#' a listing's columns get a width from their variables and headers (the
-#' first guess; see below).  Each
+#' less than both their content and two value columns (16 characters): then
+#' all columns equal and the row headings two;
+#' a listing's columns get their widths as described below.  Each
 #' report it writes widths into gets an assumption in
-#' `spec/_assumptions.yml` (item `widths`): the widths are the default ones,
-#' set for now.  Its program ([tfl_report_code()]) then writes them too.
+#' `spec/_assumptions.yml` (item `widths`), which records that the widths
+#' were filled in and are yet to be confirmed.  Its program
+#' ([tfl_report_code()]) then writes them too.
 #'
-#' A report that says its widths is left as it is.  A table that cannot be
-#' built (its data missing) is left too, and named in a message.
+#' A report that says its widths, or whose content is R code, is left as it
+#' is.  A table that cannot be built (its data missing) is left too, and
+#' named in a message.
 #'
-#' A listing (code, or a listing template: l_records) whose data can be read gets
+#' A listing (with its columns in its content, or on a listing template:
+#' l_records) whose data can be read gets
 #' its widths from `rtfreporter::fit_listing_widths()` instead: the records
 #' as its program reads them (its `where`, its subjects), the report's page
 #' and font, written as whole numbers (`listing_col(width = )`; for the
@@ -42,13 +44,14 @@
 #' its assumption's value is `fitted widths` (else `default widths`).  A
 #' column that has a width is never changed; the others are fitted around it.
 #' Where the data cannot be read (no ADaM yet, a column the data lacks, an
-#' older rtfreporter, columns too many for the page), a code listing gets
-#' the first guess, as above, and the template is left as it is.  Reading
+#' older rtfreporter, columns too many for the page), a listing with its
+#' columns in its content gets a first guess from its variables' names and
+#' headers, and a template listing is left as it is.  Reading
 #' the data never makes the function fail.
 #'
 #' @param study_dir The study folder.
 #' @param output_id The reports, by id; `NULL` (default): every report in
-#'   `spec/outputs/`.
+#'   `spec/outputs/`.  An id with no report is an error.
 #' @param assumption Add the assumption for each report written (default
 #'   `TRUE`).
 #' @return The ids of the reports given widths, invisibly.

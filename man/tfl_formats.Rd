@@ -48,7 +48,10 @@ An exception wins over the statistic's format for that statistic only.
 A format is a number of decimals (\code{1}), a number of significant digits
 (\verb{4s}), or one only the ARD reads: \code{xx.x}, \verb{xx.x\%} (a proportion as a
 percent), \code{xx.x*1000} (times 1000) or \code{pvalue} (\verb{<0.001}, else 3
-decimals).  In the ARD a parameter's own format is a step after the
+decimals).  A value may also name a set of formats of the study
+(study.yml \verb{settings: format_sets:}; a lower-case name, such as
+\code{continuous_1}), for \code{route = "ard"} only.  Any other value is an error.
+In the ARD a parameter's own format is a step after the
 format step, \code{cards::update_ard_fmt_fun(stat_names = "mean", fmt_fun = 2L, filter = sapply(group2_level, as.character) \%in\% "AUCLST")} (its group
 the place of PARAMCD in \code{by}), and \verb{4s} is \code{function(x) dplyr::na_if(rtfreporter::fmt_signif(x, 4L), "")}, the rule a table's
 \verb{\{mean:.4s\}} prints by.  An analysis inside \code{ard_stack()},

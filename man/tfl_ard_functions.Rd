@@ -8,7 +8,8 @@ tfl_ard_functions(installed = TRUE)
 }
 \arguments{
 \item{installed}{\code{TRUE} (default) only the functions that can be called
-here (their package installed); \code{FALSE} every row of the catalog.}
+here (their package installed); \code{FALSE} also the catalog's rows that
+cannot.}
 }
 \value{
 A data frame: \code{call}, \code{category}, \code{label}, \code{description},
@@ -19,7 +20,8 @@ report program calls instead, e.g. the study helper
 itself), \code{installed}, \code{in_catalog}.
 }
 \description{
-Every \verb{ard_*()} of cards and cardx that is installed, with what a person
+Every \verb{ard_*()} of cards and cardx that is installed, and tflspec's study
+helper \code{ard_adjusted_means} (see \code{\link[=tfl_helpers_code]{tfl_helpers_code()}}), with what a person
 reads to choose one: its \code{category} (the group it is listed under), a
 \code{label} (the heading) and a one-line \code{description}, and its \code{shape} --
 how it takes its input:
@@ -38,14 +40,13 @@ how it takes its input:
 An analysis row names one of them as its \code{method} (\code{cards::ard_summary}),
 as it names any function; this list is the catalog that describes them.
 A function the catalog does not describe (one a newer cards adds) is
-listed too, with \code{in_catalog = FALSE} and its help page's title as its
-label.  \code{replaced_by} names the new name of an old one.  \code{offered} is
+listed too, with \code{in_catalog = FALSE}, its help page's title as its
+label, category \code{"Other"} and a blank \code{description} and \code{shape}.  \code{replaced_by} names the new name of an old one.  \code{offered} is
 \code{FALSE} for what a new analysis is not to choose: the old names and the
 functions not offered by design (below); a screen lists them only for
 an analysis that already names one.
 
-The versions it is written for: cards >= 0.8.0 and cardx >= 0.3.4 (the
-oldest are tested, and every week what CRAN has now).
+The versions it is written for: cards >= 0.8.0 and cardx >= 0.3.4.
 }
 \section{Not offered, by design}{
 
@@ -60,7 +61,9 @@ the same result;
 survey.design methods of the summaries): their input is a survey design
 object, not the data frame an analysis row reads;
 \item \strong{\code{ard_formals()}}: it records a function's argument values, a
-building block for writing an ARD function, not an analysis.
+building block for writing an ARD function, not an analysis;
+\item \strong{\code{ard_adjusted_means}}: tflspec's study helper; an analysis row names
+the keyword \code{adjusted_means} instead (\code{\link[=tfl_ard_methods]{tfl_ard_methods()}}).
 }
 
 A company adds its own rows -- its own ARD functions, other headings --

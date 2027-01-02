@@ -500,8 +500,8 @@
 #' roles of its `tables` sheet in `table_plan()`, and one `plan_*()` verb
 #' for each thing the other sheets say -- the same verbs, with the same
 #' values, that `tfl_table_plan(data, spec)` applies.  The program then no
-#' longer reads the workbook, and what the workbook cannot say (a cell style,
-#' a step after the pages are made) is written under it by hand.
+#' longer reads the workbook, and what the workbook cannot say (a step after
+#' the pages are made) is written under it by hand.
 #'
 #' @param spec A table definition ([tfl_read_table_spec()],
 #'   [tfl_table_spec()]).

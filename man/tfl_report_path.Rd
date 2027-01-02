@@ -41,7 +41,9 @@ number fill it: \code{{type}} (\code{t}, \code{f}, \code{l}), \code{{num}} (\ver
 report's shell (its TOC entry's \code{shell_code}, which \code{tflplanner::tfl_ai_prepare()}
 reads: a cell of the shell's first rows in the form \code{t_dem_01} or
 \verb{151_t_dem_01}, or \code{study.yml}'s \code{ai: shell_code}, a regular
-expression).  A part's entry is its number's.  \verb{[ ... ]} is left out
+expression).  A part of a report number (an id ending in the part's
+letter) with no TOC entry of its own takes the \code{shell_code} of its number's entry.
+\verb{[ ... ]} is left out
 when a field in it is empty: \verb{[m\{part_no\}_]\{shell_code\}.rtf} is
 \code{m1_151_t_dem_01.rtf} for part a, \verb{151_t_dem_01.rtf} for a report with
 no parts.

@@ -7,9 +7,9 @@
 tfl_example_adam(n = 40, seed = 1)
 }
 \arguments{
-\item{n}{Number of subjects.}
+\item{n}{Number of subjects, 2 or more.}
 
-\item{seed}{Random seed.}
+\item{seed}{Random seed.  The call sets the session's random seed.}
 }
 \value{
 A named list of data frames.

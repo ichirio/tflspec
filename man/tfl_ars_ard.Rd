@@ -29,7 +29,8 @@ writes the ADaM it reads as CSV files (siera's programmes read
 \verb{<DATASET>.csv}), the event as ARS JSON, has \code{\link[siera:readARS]{siera::readARS()}} write
 one programme per output, and runs them.  With \code{\link[=tfl_build_ard]{tfl_build_ard()}} on the
 same spec this is a round trip: the ARS says the same analyses as the
-spec when the two ARDs hold the same numbers.
+spec when the two ARDs hold the same numbers.  It needs the packages
+siera and dplyr, and readr for siera's programmes.
 }
 \details{
 CSV keeps text and numbers; a date becomes text and a code with leading

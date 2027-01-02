@@ -275,7 +275,7 @@
 #'   stat `n`, from `cards::ard_tabulate(variables = <by>)`.  A level
 #'   without such a row has no N in its legend.  `NULL`: no N.
 #' @param params The appearance params, a named list; an unset one takes
-#'   its default:
+#'   its default, and a name not listed here is an error:
 #'   - `time_unit`: the unit the time is in, for the x axis's title (`"days"`);
 #'     the data's step (`tte_time()`) has converted AVAL to it.
 #'   - `x_label`: the x axis's title (`"Time ({time_unit})"`, the unit
@@ -286,8 +286,9 @@
 #'     `NULL`, `NA` or `tfl_unset()`: no wrap.
 #'   - `x_breaks`, `y_breaks`: the breaks of the time axis and of the y axis
 #'     (0 to 1); `NULL`: the time axis's by `time_unit` (every 3 months, 4 weeks,
-#'     1 year or 7 days; a longer step when more than 12 would be drawn), and the
-#'     figure style's step.
+#'     1 year or 7 days; a longer step when more than 12 would be drawn, a finer
+#'     one on a very short axis, but not for days; for a unit other than days, weeks, months or
+#'     years, ggplot2's own), and the figure style's step.
 #'   - `x_min`, `x_max`, `y_min`, `y_max`: where the axes start and end (the
 #'     time axis starts at 0, the y axis is 0 to 1); `NULL`: those.  Only what
 #'     is shown: the estimates do not change.  An axis that starts after 0
@@ -298,7 +299,8 @@
 #'   - `legend_n`: `FALSE`: the legend's names without their N (`TRUE`).
 #'   - `colours`, `shapes`, `linetypes`: each group's curve colour, censor
 #'     mark shape and line type, named by the group (`NULL`: the palette, the
-#'     figure style's mark, solid).
+#'     figure style's mark, solid).  With `shapes` or `linetypes`, name every
+#'     group: a group not named gets no censor mark, or no line.
 #'   - `ref_x`, `ref_y`: the times and the y values of reference lines drawn in
 #'     the figure style's reference line (`NULL`: none).
 #' @param codelists The report's code lists, each a variable's labels named
@@ -423,20 +425,21 @@ km_curves <- function(km_fit, ard = NULL, params = list(), codelists = NULL) {
 
 #' A variable's labels in the report's code list, for a figure
 #'
-#' The text a figure shows for each value of a variable: its label in the
+#' The text a figure shows for each value of a variable is its label in the
 #' report's code list of that variable, the list the program's head defines
 #' as `cl_<variable>` (`cl_trt01a <- c(A = "Drug X", P = "Control")`).  A
 #' value the list does not have, and every value of a variable with no
 #' list, is shown as it is.  The data, the models and the ARD keep the
-#' codes (their order is the list's, set_levels()); the values a report gives
+#' codes (in the order of the list); the values a report gives
 #' by group (colours, shapes, line types) are keyed by the code or by the label
 #' (tfl_group_keys()): only the drawing shows the labels, as a table's
 #' plan_labels() does.  The
 #' series templates' figures give it to their scales' `labels`.
 #'
 #' @param var The variable's name.
-#' @param codelist The code list, each label named by its code; `NULL`:
-#'   the program's `cl_<variable>`, when it has one.
+#' @param codelist The code list, a character vector with each label named
+#'   by its code (anything else counts as no list); `NULL`: the program's
+#'   `cl_<variable>`, when it has one.
 #' @param env Where the program's code lists are: the caller's.
 #' @return A function of the values that gives their labels, for a ggplot2
 #'   scale's `labels`.
@@ -462,11 +465,12 @@ tfl_code_labels <- function(var, codelist = NULL, env = parent.frame()) {
 #' text is one group's value and another's label, the value wins.  A key of a
 #' group the code list has but this report's data has not is let through (a
 #' study writes its colours once for all its reports).  A key that is neither
-#' stops, naming the groups.  A group with no key, beside one that has a key,
-#' looks as it does when nothing is given (`rest`).
-#' Values with no names at all are let through as they are (they go by the
-#' order of the groups, as ever); of a partly named `x` only the names there
-#' are translated and checked.
+#' stops, naming the groups; so does a group named twice (by its value and by
+#' its label).  A group with no key, beside one that has a key, looks as it does
+#' when nothing is given (`rest`).
+#' Values with no names at all are returned as they are (a ggplot2 manual
+#' scale takes them in the order of the groups); of a partly named `x` only
+#' the names there are translated and checked.
 #'
 #' @param x The values, each named by a key (a named vector or list); `NULL`
 #'   for none.
@@ -646,7 +650,8 @@ tfl_legend_n <- function(ard, by, id = "BIGN", codelist = NULL, env = parent.fra
 #' The data of the template `f_scatter_ref`: the records (one a subject, or
 #' one a subject in each panel when `facet` is given) checked and made ready
 #' to draw.  It stops, naming the first subject, when a subject has more than
-#' one record.  A record with no `x` or no `y` value is left out, and on a log
+#' one record.  A record with no `x` or no `y` value (or one that is not a
+#' number) is left out, and on a log
 #' axis a record whose value is 0 or less; each is counted in a message that
 #' gives the number of subjects (with `facet`, of subjects in a panel).  The group variable `by` is made a factor in
 #' the order of the report's code list (`cl_<by>`), else the order it has in
@@ -659,7 +664,8 @@ tfl_legend_n <- function(ard, by, id = "BIGN", codelist = NULL, env = parent.fra
 #' @param log_x,log_y Whether the axis is a log axis.
 #' @param id The name of the subject variable.
 #' @param env Where the program's code lists are: the caller's.
-#' @return A data frame: the records that are drawn, with `by` a factor.
+#' @return A data frame: the records that are drawn, with `x` and `y` numeric
+#'   and, when `by` is given, `by` a factor.
 #' @examples
 #' d <- data.frame(USUBJID = c("S1", "S2", "S3"), ARM = c("A", "B", "A"),
 #'                 BASE = c(1, 2, NA), AVAL = c(2, 3, 4))
@@ -716,18 +722,21 @@ tfl_scatter_points <- function(data, x, y, by = NULL, facet = NULL, log_x = FALS
 #' overall).  A row a condition, in the ARD's order: the hazard ratio of
 #' the compared arm and its interval, a dashed line at 1; a heading row
 #' above each subgroup's levels.  At the right: N (the model's subjects)
-#' and the hazard ratio with its interval; an interval that cannot be estimated is
-#' `NE`, a row with fewer events than `min_events` `NC`.  The point, the
+#' and the hazard ratio with its interval; an interval that cannot be estimated,
+#' or whose upper end is 1000 or more, is `NE`, a row with fewer events than `min_events` `NC`.  The point, the
 #' interval's line, the line at 1 and the theme are the figure style
 #' standard's ([tfl_fig_style()], its `forest` rows).
 #'
 #' @param ard The ARD: the rows of `analysis_id == "HR"` (all rows when
 #'   the ARD has no `analysis_id`), stats `estimate`, `conf.low`,
-#'   `conf.high`, `n_obs` (and `n_event` for `n_by_arm`).
+#'   `conf.high`, `n_obs` (and `n_event` for `n_by_arm` and `min_events`).
 #' @param params The appearance params, a named list; an unset one takes
-#'   its default:
+#'   its default, and a name not listed here is an error:
 #'   - `compare`: the arm or arms shown, each against the reference (`NULL`:
-#'     every arm with an interval, all but the reference).  An ARD of three
+#'     every arm but the reference; an arm with no estimate has `NE` rows).
+#'     The reference is the arm of the ARD's `reference_row`, else the first
+#'     arm with no interval; naming it, or an arm the ARD has not, is an
+#'     error.  An ARD of three
 #'     groups or more holds a model of each pair, from the two groups' records.
 #'   - `compare_layout`: how several comparisons are shown (one comparison: one figure,
 #'     this does not apply): `"colours"` (the default) one panel, each comparison
@@ -751,7 +760,8 @@ tfl_scatter_points <- function(data, x, y, by = NULL, facet = NULL, log_x = FALS
 #'   - `x_breaks`: the x axis's breaks (`NULL`: ggplot2's).
 #'   - `x_min`, `x_max`: where the x axis starts and ends.  `NULL` for both: from the data, even about 1; for one: the other
 #'     end's mirror about 1.  Only what is shown: an interval that goes
-#'     beyond an end has an arrow there, and its text does not change.
+#'     beyond an end has an arrow there, and its text does not change.  An end
+#'     of 0 or less, or a start that is not below the end, is an error.
 #'   - `ref_x`: the hazard ratios where more vertical reference lines are drawn,
 #'     besides the one at 1, as that one (`NULL`: none).
 #'   - `size_by_n`: `TRUE`: a point's size by its N (`FALSE`).

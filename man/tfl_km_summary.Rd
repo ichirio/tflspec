@@ -22,7 +22,8 @@ tfl_km_summary(
 \item{stats}{The statistics shown, in this order: any of \code{"n"},
 \code{"events"}, \code{"median"}, \code{"median_ci"} (a column each, a row a group),
 \code{"hr"}, \code{"hr_ci"}, \code{"pvalue"} (rows under the groups; with
-\code{position = "below"} a column each, as the groups').}
+\code{position = "below"} a column each, as the groups'; with three or more
+groups, one p-value for all of them stays a row).}
 
 \item{labels}{The heading of each statistic, by its name; one not given
 keeps its default (\code{N}, \code{Events}, \code{Median}, \verb{Median (95\% CI)}, \code{HR},
@@ -50,7 +51,10 @@ keeps its default (\code{N}, \code{Events}, \code{Median}, \verb{Median (95\% CI
 labels named by their codes; \code{NULL}: the codes, as the ARD has them.}
 }
 \value{
-A ggplot2 layer (\code{annotation_custom()}), added with \code{+}.
+A ggplot2 layer (\code{annotation_custom()}), added with \code{+}.  With
+\code{position = "below"}, an object of class \code{tfl_km_below} instead, also
+added with \code{+}, after the plot's other items: the result is then a
+patchwork of the figure and the table (needs the patchwork package).
 }
 \description{
 A layer that puts a small table inside the panel of a Kaplan-Meier

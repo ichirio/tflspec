@@ -26,10 +26,11 @@
 #' the study's, `codelists:` in `spec/defaults.yml`, or a report's), with a
 #' message.
 #'
-#' `spec/options.yml` holds the two values of the whole study that are not a
+#' `spec/options.yml` holds the values of the whole study that are not a
 #' look: `rounding:` (`sas`, a half away from zero,
 #' or `r`, a half to even), which every report of the study uses whatever a
-#' layer, a template or the report says, and `tokens:`, the company's default
+#' layer, a template or the report says, `options:` (rtfreporter's and
+#' tflspec's options by name), and `tokens:`, the company's default
 #' tokens (the lowest layer: a report's `tokens:` > study.yml `tokens:` >
 #' options.yml `tokens:`).  A token a report's page says that none of them
 #' gives takes the series' default: the `tokens:` of the `options.yml` of
@@ -46,11 +47,10 @@
 #' (`options(rtfreporter.rounding = , cards.round_type = )`); a report's
 #' `plan_digits(rounding = )`, or its `!unset`, is an error
 #' ([tfl_resolve_output()]).  The file's keys are
-#' a closed list: `rounding` and `tokens` (`options:` is read from
-#' `defaults.yml` still).  A study with no file has no
-#' rounding and no tokens.  `defaults.yml` `force:` is an old form and
-#' stops, as does the other old place of the rounding, study.yml's `settings:
-#' rounding`.
+#' a closed list: `spec_version`, `rounding`, `tokens` and `options`.  A
+#' study with no file is rounded by R's own rule (`r`) and has no tokens.  `force:` in
+#' `defaults.yml` and `settings: rounding` in study.yml are not accepted:
+#' they stop.
 #'
 #' `spec/defaults.yml` holds the study's code lists and its ADaM metadata,
 #' two things kept apart:
@@ -71,8 +71,8 @@
 #'   has not got, or a code its list has not got, stops there, naming the
 #'   report, the variable and the list.  The sheets keep the reference in the
 #'   codelists sheet's `list` column ([tfl_sheets_from_yaml()]).
-#' * `adam_meta:` the ADaM metadata in the shape [tfl_read_define()] gives
-#'   (until a define is read): each part a list of rows, `variables: [{dataset:
+#' * `adam_meta:` the ADaM metadata in the shape [tfl_read_define()] gives:
+#'   each part a list of rows, `variables: [{dataset:
 #'   ADSL, variable: SEX, codelist: CL.SEX}, ...]` (the code list's OID) and
 #'   `codelists: [{codelist: CL.SEX, name: Sex, value: F, decode: Female,
 #'   order: 1}, ...]` (a value a row); `datasets:`, `external:` and
@@ -93,11 +93,11 @@
 #' `page_standard.yml` and the others, the table's cards, each with an
 #' `id:`, in `style_table.yml`), which every report reaches
 #' through the template it
-#' names (`template: <series>/<name>`, [tfl_resolve_output()]).  The old
-#' places stop with the classed error below, each saying where it moved:
-#' `defaults.yml`'s `styles:`, `data:`, `content:` and `page:` (the study's
-#' page sets and its step defaults) and `ard_statistics:`, study.yml's
-#' `settings: style`, and a `spec/patterns/` file.  The keys a file takes are
+#' names (`template: <series>/<name>`, [tfl_resolve_output()]).  These are
+#' not accepted, and the error says where each setting goes:
+#' `defaults.yml`'s `styles:`, `data:`, `content:`, `page:` and
+#' `ard_statistics:`, study.yml's `settings: style`, and a `spec/patterns/`
+#' file.  The keys a file takes are
 #' a closed list: a key the list has not stops too.
 #'
 #' @param dir The study folder (holds `study.yml` and `spec/`).
@@ -119,14 +119,14 @@
 #'   `figure_style`
 #'   (`defaults.yml`'s `figure_style:`: the study's figure style standard,
 #'   tflspec's built-in one for a part it does not give),
-#'   `toc`, `dir`.  A `spec/patterns/` file stops the read (an old form:
-#'   a page is a page set, `styles: <name>: page:`).
+#'   `toc`, `dir`.  A `spec/patterns/` file stops the read (page settings
+#'   are in the series' page styles).
 #'   `tfl_read_outputs()`: a named list of `tfl_output`, by id.
 #'
 #'   The keys a file takes are a closed list: a key of
 #'   `study.yml` (its top level, `settings:`, `ai:`, `keys:`), a report file
-#'   or `defaults.yml` (its top level, a step's block, `options:`) or
-#'   `options.yml` (`rounding`, `tokens`)
+#'   or `defaults.yml` (its top level) or
+#'   `options.yml` (`spec_version`, `rounding`, `tokens`, `options`)
 #'   that the list does not have stops the
 #'   read, every such key of the read in one error of class
 #'   `tflspec_spec_keys` (fields `file`, `keys`, `problems`: a row a key,
@@ -857,19 +857,21 @@ tfl_resolve_output <- function(output, study, provenance = FALSE, tokens = NULL)
 #' Write one part of a study's YAML spec
 #'
 #' Writes the study-level file of one part of a [tfl_read_study_spec()]
-#' result -- what a builder changes for the whole study (the rounding every
-#' report uses, `study$options`) -- in the form the reader reads.
+#' result -- what a program changes for the whole study (such as the rounding
+#' every report uses, `study$options`) -- in the form the reader reads.  The
+#' file is written whole: comments in it are not kept.
 #' `"defaults"` stops: `spec/defaults.yml` holds the whole study's code
-#' lists, ADaM metadata and figure style, which no builder
-#' writes here, and the study's page and content defaults are its copy of
-#' the series (`spec/series/<series>/templates/standard*.yml`).
+#' lists, ADaM metadata and figure style, which this function does not
+#' write, and the study's page and content defaults are its copy of
+#' the series (`spec/series/<series>/templates/`).
 #'
 #' @param study A `tfl_study_spec`.
 #' @param part `"data"`, `"toc"` or `"options"` (`spec/options.yml`: the
 #'   rounding and the company's tokens).  (`"defaults"` and `"patterns"`
 #'   stop.)
-#' @param path The file; `NULL`: the study's own (`spec/defaults.yml` ...).
-#' @param name Removed with `part = "patterns"`; a value stops.
+#' @param path The file; `NULL`: the study's own (`spec/data.yml`,
+#'   `spec/toc.yml` or `spec/options.yml`).
+#' @param name Not used; giving a value stops.
 #' @return `path`, invisibly.
 #' @examples
 #' d <- system.file("extdata", "spec-yaml", package = "tflspec")
@@ -891,7 +893,7 @@ tfl_write_study_part <- function(study, part, path = NULL, name = NULL) {
     .ard_stop(sprintf(paste0("%s: spec/defaults.yml holds the whole study's codelists, adam_meta ",
                              "and figure_style, which no builder writes here; the ",
                              "study's page and content defaults are its copy of the series ",
-                             "(spec/series/<series>/templates/standard_*.yml)."), fn))
+                             "(spec/series/<series>/templates/)."), fn))
   }
   y <- switch(part,
     data = .calls_out(study$data),

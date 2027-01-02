@@ -42,7 +42,8 @@
 #' @param study A study as the app has it: a [tfl_read_study_spec()] object
 #'   (edits not saved are in it) or the study's folder.  The reports are the
 #'   files of its `spec/outputs/`, unless `reports` gives them.
-#' @param output_id The reports to check; `NULL` for every report.
+#' @param output_id The reports to check; `NULL` for every report.  An id
+#'   the study does not have is an error.
 #' @param data `FALSE` (default): the subjects' data is not read, and a
 #'   problem that needs it is not made.  `TRUE`: the data is read (as the
 #'   study's `adam_levels` say, as in [tfl_check_spec()]) and those

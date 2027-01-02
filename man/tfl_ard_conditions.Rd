@@ -8,11 +8,13 @@ tfl_ard_conditions(ard)
 }
 \arguments{
 \item{ard}{An ARD: the study's (\code{\link[=tfl_build_ard]{tfl_build_ard()}}), one report's
-(\code{\link[=tfl_ard_for]{tfl_ard_for()}}), or any cards ARD.}
+(\code{\link[=tfl_ard_for]{tfl_ard_for()}}), or any cards ARD.  Something that is not a data
+frame gives no rows, not an error.}
 }
 \value{
 A data frame: \code{output_id} and \code{analysis_id} (when the ARD has
-them), \code{variable}, \code{groups} (the group columns, \code{|} between them; empty
+them), \code{variable}, \code{groups} (the values of the columns \code{group1},
+\code{group2} ...: the grouping variables' names, \code{|} between them; empty
 for none), \code{level} (\code{"error"} or \code{"warning"}), \code{message}, and
 \code{statistics} (the statistics it is about, \verb{, } between them).  Errors
 first.  No rows: nothing went wrong.

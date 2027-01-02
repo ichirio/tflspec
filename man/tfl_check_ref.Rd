@@ -43,8 +43,8 @@ A step of a data row's pipe (\verb{then:}) before an analysis that compares
 groups against a reference: the data as they are when \code{ref} is one of
 the values of the column \code{by} (the missing ones aside), else a stop
 whose first line says what to do -- give the reference group in \code{ref}
--- and names the groups the data have.  A \code{ref} that is left out and
-one that no record has give the same stop (data with no record
+-- and names the groups the data have.  A \code{ref} that is \code{NULL}, \code{NA} or
+\code{""} and one that no record has give the same stop (data with no record
 are returned as they are: the data row's own stop says they are empty).  The series template
 f_forest_hr puts it on its records; a template with a reference group
 of its own can use it as well.

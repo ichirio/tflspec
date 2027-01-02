@@ -16,11 +16,14 @@ found and nothing changes.}
 
 \item{labels}{The labels the table's column variable takes (a named
 character vector, code = label, as its \code{plan_labels()} entry): the
-numbers are named as the columns are.  \code{NULL}: the codes.}
+numbers are named as the columns are.  With several column variables, a
+list of such vectors named by the variable.  \code{NULL}: the codes.}
 
 \item{total}{The Total column's heading, when the table has one
 (\code{plan_total()}'s label, "Total" when it gives none): its N is the
-groups' sum, under that name.  \code{NULL} (default): no Total column.}
+groups' sum, under that name (a subject in several groups is counted
+once when BIGN has the statistic \code{N_once}).  \code{NULL} (default): no Total
+column.}
 
 \item{page}{The name of the variable the table's pages are of (a table
 with a page for each value of a subject variable), when BIGN counts by
@@ -30,8 +33,11 @@ the page's data.  \code{NULL} (default): one table.}
 \value{
 \code{tfl_bign_values()}: \code{list(n = )}, the n of each group named by
 its value (one unnamed number when BIGN has no group), for
-\code{plan_col_header(values = )}; \code{NULL} when the ARD has no BIGN row.
-\code{tfl_bign_drop()}: the ARD without its BIGN rows, nor the rows of the
+\code{plan_col_header(values = )}; \code{NULL} when the ARD has no BIGN row.  With
+several column variables the names can join their values with \verb{____}.  A
+group with two different n is an error.
+\code{tfl_bign_drop()}: the ARD without its BIGN rows (kept as its attribute
+\code{tfl_bign}, where \code{tfl_bign_values()} finds them), nor the rows of the
 subjects with a record (\code{ANY_RECORD}, kept as its attribute
 \code{tfl_any_record}), which no table prints.
 }

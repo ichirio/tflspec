@@ -29,8 +29,9 @@
 #'   narrowed to the report or with `output_id`.
 #' @param output_id The report, when `spec` defines several.
 #' @return A data frame, one row per problem: `level` (`"error"`: the report
-#'   cannot be made; `"warning"`: something it reads is missing; `"note"`),
-#'   `check` and `message`.  No rows: nothing found.
+#'   cannot be made; `"warning"`: something it reads is missing or the ARD
+#'   has no rows; `"note"`), `check` (`"shape"`, `"cards"`, `"cols"`,
+#'   `"rows"`, `"cells"` or `"statistics"`) and `message`.  No rows: nothing found.
 #' @seealso [tfl_read_ard()], [tfl_write_ard()]
 #' @examples
 #' if (requireNamespace("cards", quietly = TRUE)) {
@@ -108,9 +109,11 @@ tfl_check_ard <- function(ard, spec = NULL, output_id = NULL) {
 #' `output_id` and `analysis_id`.
 #'
 #' @param ard An ARD: the study's ([tfl_build_ard()]), one report's
-#'   ([tfl_ard_for()]), or any cards ARD.
+#'   ([tfl_ard_for()]), or any cards ARD.  Something that is not a data
+#'   frame gives no rows, not an error.
 #' @return A data frame: `output_id` and `analysis_id` (when the ARD has
-#'   them), `variable`, `groups` (the group columns, `|` between them; empty
+#'   them), `variable`, `groups` (the values of the columns `group1`,
+#'   `group2` ...: the grouping variables' names, `|` between them; empty
 #'   for none), `level` (`"error"` or `"warning"`), `message`, and
 #'   `statistics` (the statistics it is about, `, ` between them).  Errors
 #'   first.  No rows: nothing went wrong.

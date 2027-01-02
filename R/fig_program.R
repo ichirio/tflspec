@@ -422,8 +422,9 @@
 #'   data's) is the data part: one data row of `code:`, in the program's order.
 #'   `library()` / `require()` and `print()` are left out.
 #'
-#' The calls are read as [tfl_args_from_r()] reads them, ggplot2's
-#' spellings of before 3.4 / 3.5 as 4.0 writes them.
+#' The calls are read as [tfl_args_from_r()] reads them: the spellings of
+#' ggplot2 before 3.4 / 3.5 are written as ggplot2 4.0 writes them.  Code
+#' that is not R, or that has no plot, is an error.
 #'
 #' @param code The program: R code, a character vector (its lines) or a
 #'   file's path (`.R`).

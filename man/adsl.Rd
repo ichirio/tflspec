@@ -8,9 +8,10 @@
 \code{adsl}: a data frame, one row per screened subject (200 rows), with
 \describe{
 \item{STUDYID, USUBJID, SUBJID, SITEID}{identifiers}
-\item{COUNTRY, REGION1}{country; region (North America, Europe, Asia)}
-\item{AGE, AGEGR1, SEX, RACE, ETHNIC}{demographics (\code{AGEGR1}: \verb{<65},
-\verb{>=65})}
+\item{COUNTRY, REGION1}{country; region (\verb{NORTH AMERICA}, \code{EUROPE},
+\code{ASIA})}
+\item{AGE, AGEU, AGEGR1, AGEGR1N, SEX, RACE, ETHNIC}{demographics
+(\code{AGEU}: \code{YEARS}; \code{AGEGR1}: \verb{<65}, \verb{>=65}; \code{AGEGR1N}: 1, 2)}
 \item{ECOGBL, STRATA1}{baseline ECOG (0, 1; 2 in some screen
 failures); randomisation stratum}
 \item{ARM, TRT01P, TRT01A}{planned / actual treatment (factors, Drug X

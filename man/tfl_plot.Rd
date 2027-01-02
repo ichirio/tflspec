@@ -13,7 +13,8 @@ tfl_plot(
 )
 }
 \arguments{
-\item{name}{The plot's name (\code{km}; the code calls it \code{p_km}).}
+\item{name}{The plot's name (\code{km}; the code calls it \code{p_km}): a letter,
+then letters, digits or \verb{_}.}
 
 \item{items}{Its items (\code{\link[=tfl_item]{tfl_item()}}), the plot's first item first.}
 
@@ -21,8 +22,8 @@ tfl_plot(
 (the provenance).  It is not the object the plot pipes from: that is
 \code{input}.}
 
-\item{input}{The object the plot's calls pipe from (a content object's
-From), one object name, or \code{NULL} for none.  In a report file it is
+\item{input}{The object the plot's calls pipe from (as a content object's
+\verb{from:}), one object name, or \code{NULL} for none.  In a report file it is
 the key \verb{from:} of the map form \verb{\{name, from, calls\}}; the R object
 calls it \code{input} because its field \code{from} already means the
 provenance.}

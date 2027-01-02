@@ -57,9 +57,10 @@
 #' The figure programs change a time's unit with named constants --
 #' `days_per_week`, `days_per_month`, `days_per_year` -- not by numbers
 #' written in each program, so a company sets them once (a study's
-#' setup: tflplanner writes them from its company standards): AVAL from
-#' its unit, AVALU, by the study helper `tte_time()` (which reads them),
-#' another time in days (`TRTDURD / days_per_week`).  These are
+#' setup: tflplanner writes them from its company standards).  The study
+#' helper `tte_time()` uses them to change AVAL from its unit, AVALU.  A
+#' program changes another time in days by dividing it
+#' (`TRTDURD / days_per_week`).  These are
 #' the values used where none is set: the figure setup
 #' ([tfl_fig_setup_code()]) and a figure script of its own define a
 #' constant only when it is not defined yet.  The programs say the name as
@@ -1556,7 +1557,8 @@ pp_theme_lines <- function(theme = "boxed", base_size = NULL, opt = NULL) {
 }
 
 #' Code object of a figure script
-#' @param x A `tfl_code` object.
+#' @param x A `tfl_code` object: the code of a figure script, a character
+#'   vector.  Its elements are printed with a blank line between them.
 #' @param ... Unused.
 #' @return `x`, invisibly (the script is printed).
 #' @export

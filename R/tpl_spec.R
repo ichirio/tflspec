@@ -250,28 +250,29 @@
 
 #' A template report written out as its items
 #'
-#' The B use of a report's template SPEC (`template: {name, args}` in its
-#' YAML file): the report as a report SPEC that prints the same as the
-#' template report (A = B).  Its `template:` names the style the template
-#' report folds on -- the style in its template's chain
+#' Writes out what a report's template (`template: {name, args}` in its
+#' YAML file) makes, as the report's own items: the report that comes back
+#' prints the same as the template report.  Its `template:` names only the
+#' style, the one in its template's chain
 #' (`<series>/page_standard+style_table`, `<series>/page_small`
-#' ...).  The report then writes, as its own blocks in
-#' positive form, everything where the template report's fold differs from
-#' that style's fold: each card the style's fold has not, or has with other
+#' ...).  The report then writes, as its own blocks,
+#' everything where the template report differs from
+#' that style alone: each card the style has not, or has with other
 #' arguments (with its `id:`; a creator card, the arguments that differ,
 #' an argument the style's has and the template report's has not as
 #' `!unset`), a style's card of an `id:` the template report has not as
 #' `- <fn>: !unset`; each page key and band line that differs, one the
 #' style sets and the template report has not as `!unset`; its data and
 #' analysis rows.  Each item the template made keeps the mark
-#' `from = "template:<name>"`.  The report is then a report SPEC of its own cards: later
+#' `from = "template:<name>"`.  The report then has its own cards: later
 #' changes of the template do not reach it.  The style is read in the
 #' study's copy of the series (`tflplanner::tfl_copy_templates()`).
 #'
 #' @param output A `tfl_output` as read from its file ([tfl_read_output()]).
 #' @param study Its study ([tfl_read_study_spec()]).
-#' @return The `tfl_output`, unresolved: write it with [tfl_write_output()].  A report with no template SPEC comes back
-#'   as it is.
+#' @return The `tfl_output`, unresolved: write it with [tfl_write_output()].  A report with no template comes back
+#'   as it is.  A template that is not a series' (`<series>/<name>`) is an
+#'   error.
 #' @examples
 #' d <- system.file("extdata", "spec-yaml", package = "tflspec")
 #' s <- tfl_read_study_spec(d)

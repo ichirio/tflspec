@@ -13,14 +13,17 @@ tfl_write_ard(
 )
 }
 \arguments{
-\item{ard}{An ARD (the study ARD, \code{\link[=tfl_build_ard]{tfl_build_ard()}}, or any cards ARD).}
+\item{ard}{An ARD (the study ARD, \code{\link[=tfl_build_ard]{tfl_build_ard()}}, or any cards ARD): a
+data frame with \code{variable}, \code{stat_name} and \code{stat}.}
 
 \item{path}{The file to write.}
 
 \item{format}{\code{"json"}, \code{"yaml"}, \code{"xpt"} or \code{"rds"}; \code{NULL} takes it from
-the file's extension.}
+the file's extension (\code{.json}, \code{.yaml}, \code{.yml}, \code{.xpt}, \code{.rds}).  XPT
+needs the haven package.}
 
-\item{shape}{For JSON / YAML: \code{"rows"} or \code{"nested"}.}
+\item{shape}{For JSON / YAML: \code{"rows"} or \code{"nested"} (needs the cards
+package).}
 
 \item{xpt_version}{For XPT: \code{8} (default) or \code{5}.}
 }
@@ -38,7 +41,7 @@ program writes stays the record.  What each format keeps:
    rds \tab the ARD \tab nothing \cr
    JSON / YAML \tab \code{"rows"} (default): one record per statistic, with each variable's \strong{levels} in order and the column types \tab the formatting functions (\code{fmt_fun}); \code{stat_fmt} keeps their result \cr
    JSON / YAML \tab \code{"nested"}: cards' \code{\link[cards:as_nested_list]{cards::as_nested_list()}} \tab the formatting functions, \code{stat_label}, the id columns, the column types; the levels' order is only the keys' (not guaranteed) \cr
-   XPT \tab a flat table (version 8; 5 shortens the column names, see below) \tab factors and their levels, the formatting functions, \code{warning} / \code{error}; \code{stat} becomes text when an analysis gives text as well as numbers \cr
+   XPT \tab a flat table (version 8; 5 shortens the column names, see below) \tab factors and their levels, the formatting functions, \code{warning} / \code{error}, text beyond 200 characters; \code{stat} becomes text when an analysis gives text as well as numbers \cr
 }
 
 

@@ -27,7 +27,7 @@ function, its arguments by name.  The schema says what each takes --
 the type of a value where the spec writes it differently from R (a YAML
 map for a named vector, a list of rows for a data frame, \code{!r} for an
 expression), and the grammar of \code{...} for the functions whose body is
-\code{...} (\code{plan_cells()}, \code{plan_digits()}, \code{plan_sort()} and ten more).
+\code{...} (\code{plan_cells()}, \code{plan_digits()}, \code{plan_sort()} and others).
 The same file is what the GUI's help and the AI kit's schema read.
 }
 \details{
@@ -37,11 +37,11 @@ those with one --, scales and the limits \code{xlim()}, \code{ylim()}, \code{lim
 \code{expand_limits()}, coordinates, complete themes, \code{theme()} and its
 parts \verb{theme_sub_*()}, elements, guides, positions, \verb{annotation_*()},
 a facet's \code{vars()} and labellers); any other function of a plot
-\code{ggplot2} exports (\code{coord_quickmap}, \code{geom_sf_text}) is its
-formals.  \code{ggplot2}'s other spellings (\code{scale_color_manual},
+\code{ggplot2} exports (\code{coord_quickmap}, \code{geom_sf_text}) is described by
+its own arguments.  \code{ggplot2}'s other spellings (\code{scale_color_manual},
 \code{guide_colorbar}, \code{theme_grey}, \code{stat_bin2d}) read as the card of the
-function they spell, and the code keeps the name written.  So
-are the extension packages' (ggsurvfit's \code{add_risktable()} and themes,
+function they spell, and the code keeps the name written.  The schema
+covers the extension packages too (ggsurvfit's \code{add_risktable()} and themes,
 ggrepel, ggh4x's facets and strips, ggtext's elements, ggnewscale,
 patchwork's arrangement): those a clinical figure uses have a card, any
 other of a plot is named \code{pkg::fn} (\code{ggh4x::facet_manual}).  The

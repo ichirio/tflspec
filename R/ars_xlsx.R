@@ -470,8 +470,10 @@
 #' template: its name is written as its one title line.
 #'
 #' @param ars A [tfl_ars()] or [tfl_read_ars_json()].
-#' @param path Destination `.xlsx`.
-#' @param overwrite Replace an existing file.
+#' @param path Destination `.xlsx` (another extension is an error).  Writing needs
+#'   the writexl package.
+#' @param overwrite Replace an existing file.  With `FALSE` (the default), an
+#'   existing file is an error.
 #' @return `path`, invisibly.
 #' @seealso [tfl_write_ars_json()]
 #' @examples

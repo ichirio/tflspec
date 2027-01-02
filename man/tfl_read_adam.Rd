@@ -8,7 +8,9 @@ tfl_read_adam(x)
 }
 \arguments{
 \item{x}{A folder containing \code{.xpt}, \code{.sas7bdat}, \code{.rds} or \code{.rda}
-(\code{.RData}, one dataset a file) files, or a named list of data frames.}
+(\code{.RData}, one dataset a file) files, or a named list of data frames.
+\code{.xpt} and \code{.sas7bdat} files need the haven package.  Anything else, or a
+folder with none of these files, is an error.}
 }
 \value{
 A named list of data frames; names are upper-case dataset names.

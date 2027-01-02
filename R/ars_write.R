@@ -91,9 +91,11 @@ tfl_write_ars_json <- function(ars, path, pretty = TRUE) {
 #' @param ars A [tfl_ars()], or the path of an ARS `.json` file.
 #' @param schema Check against the JSON Schema too (needs jsonvalidate;
 #'   skipped with a message when it is not installed).
-#' @param profile `"siera"` checks also what siera needs to run it (three
-#'   analyses an output, one analysis set an output and of one condition,
-#'   a code template for each method, ids of letters, digits and `_`).
+#' @param profile `"cdisc"` or `"siera"`.  `"siera"` also checks what siera
+#'   needs to run it: the sections siera reads are there, each output has at
+#'   least three analyses and only one analysis set, an analysis set has one
+#'   condition, each method has a code template, and ids hold only letters,
+#'   digits and `_`.
 #'   Default: the profile the `tfl_ars()` was written with, else `"cdisc"`.
 #' @return A data frame, one row per problem (none: zero rows): `part` (the
 #'   class and id), `field` and `problem`.

@@ -2,7 +2,7 @@
 % Please edit documentation in R/listing_spec.R
 \name{tfl_listing_spec}
 \alias{tfl_listing_spec}
-\title{A listing definition: read, write and check it}
+\title{A listing definition: make and check it}
 \usage{
 tfl_listing_spec(listings = NULL, listing_cols = NULL, check = TRUE)
 }
@@ -13,10 +13,13 @@ tfl_listing_spec(listings = NULL, listing_cols = NULL, check = TRUE)
 \item{listing_cols}{The \code{listing_cols} sheet.}
 
 \item{check}{\code{FALSE} keeps a definition still being written (a listing
-with no dataset yet, a column with no variable) without refusing it.}
+with no dataset yet, a column with no variable) without refusing it.
+\code{TRUE} (default): an invalid definition is an error (class
+\code{tflspec_listing_spec_error}) that lists every problem.}
 }
 \value{
-A \code{tfl_listing_spec}: a list of the two sheets, all text.
+A \code{tfl_listing_spec}: a list of two data frames, \code{listings} and
+\code{listing_cols}, all text.
 }
 \description{
 A listing is defined in two sheets, keyed by \code{output_id}:
@@ -29,15 +32,24 @@ listing type, blank for the default); \code{dataset} (of the data catalog);
 them, \code{-} in front for descending); \code{max_rows} (rows a page);
 \code{blank_row} (\code{TRUE} / \code{FALSE}: a blank row after each record; blank:
 the type's); \code{wrap} (the name of an R function that breaks a cell into
-lines, \code{listing_spec(wrap = )}; blank: the type's own rule).
+lines, \code{listing_spec(wrap = )}; blank: the type's own rule); \code{align} and
+\code{record} (\code{listing_spec(align = , record = )}; \code{record} is \code{TRUE},
+\code{FALSE} or the name of the hidden record column); \code{data} (the data_id
+of an analysis data, read in place of \code{dataset}); \code{population_id} (the
+analysis set whose subjects are kept; not with \code{data}); \code{content_more}
+(further content items, as YAML text).
 \item \code{listing_cols}, one row a printed column, in order: \code{output_id}; \code{vars}
 (\code{|} between variables stacked in the column); \code{label} (the header, \verb{\\n}
 for a line break); \code{width} (characters); \code{sep} (what separates the
 stacked variables -- quote it, \code{" / "}, to keep its spaces; blank: the
 type's, \code{/}); \code{align} (\code{left} /
 \code{center} / \code{right}; blank: the type's); \code{collapse_repeats} (\code{TRUE}
-prints a value once until it changes).
+prints a value once until it changes); \code{more} (the column's other
+\code{listing_col()} arguments, as a YAML map).
 }
+
+\code{content_more} and \code{more} are kept for turning the sheets into report
+files; \code{\link[=tfl_listing_code]{tfl_listing_code()}} does not read them.
 
 \code{tfl_listing_spec()} makes the definition from those two data frames (or a
 list holding them, as a GUI keeps them; other elements are ignored) and

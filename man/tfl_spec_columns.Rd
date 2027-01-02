@@ -11,7 +11,9 @@ tfl_spec_columns(sheet = NULL)
 A row naming several sheets (\code{"titles / footnotes"}) is kept for each.}
 }
 \value{
-A data frame: \code{sheet}, \code{column}, \code{description}, \code{example}.
+A data frame of text columns: \code{sheet}, \code{column} (\code{NA} on a sheet's
+own row), \code{description}, \code{example} (\code{NA} when there is none).  A name in
+\code{sheet} that is no sheet gives no rows, without an error.
 }
 \description{
 The help the spec workbooks carry as comments on their header cells, as

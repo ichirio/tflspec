@@ -34,11 +34,14 @@
 #'
 #' (`statistics:` for `ard_statistics.yml`.)  The reader gives the data
 #' frame [tfl_ard_methods()] / [tfl_ard_statistics()] give, and checks the
-#' file: its `spec_version` (none stops: write the one this tflspec reads),
+#' file: its `spec_version` (a missing or older one is an error that says
+#' what to write; a newer one asks you to update tflspec),
 #' the keys a row takes (a closed list), the ones it must give (a method's
 #' `method`, `call` and `kind`; a statistic's `statistic` and `kind`), each
 #' `method` once (a `statistic` once a `kind`), each `kind` one of the
-#' part's, and each `fun` the text of one function: a `function(...)` or a
+#' part's (a method's: `continuous`, `categorical`, `missing`, `none`; a
+#' statistic's: `continuous`, `categorical`, `missing`, `result`), and each
+#' `fun` the text of one function: a `function(...)` or a
 #' function's name (`stats::var`), read and never run.
 #'
 #' A file is given where a catalog is taken -- `statistics =` and
@@ -48,8 +51,8 @@
 #' place of the data frame.  The file is the whole part: a one-row methods
 #' file gives one method, never merged with another.
 #'
-#' The core series `tflspec_v1` has both beside its `series.yml` (the
-#' standards are the series', none is tflspec's):
+#' The core series `tflspec_v1` has both files beside its `series.yml` (the
+#' standard methods and statistics belong to a series):
 #' `file.path(tfl_series_dir("tflspec_v1"), "ard_methods.yml")`.
 #'
 #' @param file The part file (`ard_methods.yml`, `ard_statistics.yml`).

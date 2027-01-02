@@ -59,13 +59,14 @@
 #' a forest plot and its text column) gives each one a name and its items:
 #' in a report file `- km: [items]`.  `tfl_plot()` is that entry.
 #'
-#' @param name The plot's name (`km`; the code calls it `p_km`).
+#' @param name The plot's name (`km`; the code calls it `p_km`): a letter,
+#'   then letters, digits or `_`.
 #' @param items Its items ([tfl_item()]), the plot's first item first.
 #' @param from Where it came from, as an item's: `"own"` or the template
 #'   (the provenance).  It is not the object the plot pipes from: that is
 #'   `input`.
-#' @param input The object the plot's calls pipe from (a content object's
-#'   From), one object name, or `NULL` for none.  In a report file it is
+#' @param input The object the plot's calls pipe from (as a content object's
+#'   `from:`), one object name, or `NULL` for none.  In a report file it is
 #'   the key `from:` of the map form `{name, from, calls}`; the R object
 #'   calls it `input` because its field `from` already means the
 #'   provenance.

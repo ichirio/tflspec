@@ -65,9 +65,9 @@
 #'     `param` (a template argument whose declared kind is a number,
 #'     a yes/no or a choice: `expr` `NULL` with an `error` naming the kind
 #'     when the value is not of it; an argument of kind `r` is a `field` row,
-#'     read as R; every other is a `plain` row, its text, which the resolved
-#'     read finds again where the template puts it into its R) or `unreadable` (a place or a
-#'     file that could not be read);
+#'     read as R), `plain` (the text of any other template argument, which
+#'     `resolved = TRUE` finds again where the template puts it into its R)
+#'     or `unreadable` (a place or a file that could not be read);
 #'   * `text`: the expression's text (a `name` row: the function as
 #'     written);
 #'   * `expr`: a list column, the parsed expressions (a list: the

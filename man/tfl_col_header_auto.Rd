@@ -31,7 +31,8 @@ The cells of the header the template makes for the report's own arguments
 what \code{col_header} is when it is absent or \code{~}.  A template's own default
 header (a child template's) is that header while it has a line for each
 column of the report; one that has not gives way to the automatic header.
-Read from the template, no data needed.
+Read from the template, no data needed.  A template with no \code{col_header},
+or with no automatic header, is an error.
 }
 \examples{
 report <- list(id = "T-1", kind = "table", template = list(

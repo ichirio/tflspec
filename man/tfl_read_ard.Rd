@@ -9,10 +9,13 @@ tfl_read_ard(path, format = NULL)
 \arguments{
 \item{path}{The file.}
 
-\item{format}{As \code{\link[=tfl_write_ard]{tfl_write_ard()}}; \code{NULL} from the extension (\code{.csv} too).}
+\item{format}{As \code{\link[=tfl_write_ard]{tfl_write_ard()}}, or \code{"csv"}; \code{NULL} from the extension
+(\code{.csv} too).}
 }
 \value{
-A cards ARD (class \code{card} when cards is installed).
+The ARD, a data frame (of class \code{card} when cards is installed);
+an rds gives the object as it was saved.  A missing file, or a JSON /
+YAML that is not the \code{"rows"} shape, is an error.
 }
 \description{
 The \code{"rows"} JSON / YAML gives the ARD back: its columns with their

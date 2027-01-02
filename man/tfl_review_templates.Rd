@@ -15,7 +15,9 @@ values that fill it in \code{args} (\code{message} is the two put together).  Fo
 most rows the template is the rule's message (\code{\link[=tfl_review_rules]{tfl_review_rules()}});
 the rules whose message is the whole sentence (\verb{\%s}) take one of these
 when the check knows its words: a table against its ARD (T06, T07), a
-listing's columns (L01, L02).  An app translates a template once and puts the values in.
+listing's columns (L01, L02).  T06, T07 and L02 are rules of tflplanner's
+study review, so \code{\link[=tfl_review_rules]{tfl_review_rules()}} does not list them.  An app
+translates a template once and puts the values in.
 }
 \examples{
 tfl_review_templates()

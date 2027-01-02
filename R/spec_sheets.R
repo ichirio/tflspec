@@ -7,11 +7,11 @@
 
 #' The YAML spec as sheets
 #'
-#' `tfl_sheets_from_yaml()` reads a study's YAML spec and gives the sheets
-#' the workbooks held: for the app's grids and for the generators that
-#' still read sheets.  The sheets hold reports only: a report's rows are its
-#' own (the files as written, not layered -- the sheets' readers layer them
-#' as they always did), and the study's look (its copied series' `page_standard`
+#' `tfl_sheets_from_yaml()` reads a study's YAML spec and gives it as sheets
+#' (data frames), for an app's grids and for functions that read sheets.  A
+#' report file that cannot be read is left out, with a warning.  The sheets hold reports
+#' only: a report's rows are its own (the files as written, not layered; what
+#' reads the sheets layers them), and the study's look (its copied series' `page_standard`
 #' page and `style_table` cards) is no row with a blank `output_id`: a
 #' look is edited per series, in that series' copy.  (The study's own tokens,
 #' `study.yml`'s `tokens:`, are the `tokens` sheet's rows with a blank
@@ -59,7 +59,8 @@
 #'   key `rounding` the study's, `spec/options.yml` `rounding:`, which
 #'   [tfl_yaml_from_sheets()] writes back there),
 #'   `planner` (the `_tflplanner` sheet: the report list and the setup),
-#'   `ard` (the ARD sheets), `listing` (`listings`, `listing_cols`),
+#'   `ard` (the ARD sheets), `listing` (`listings`, `listing_cols` and
+#'   `figures`, a row a figure with its `datasets` and `ard`),
 #'   `figures` (a figure's design list, by id), `study` (study.yml's
 #'   fields), `templates` and `template_rows` (the template reports; with
 #'   `templates = "expand"` both are empty), `template_maps` (`output_id`,
@@ -74,7 +75,9 @@
 #'   (`tokens`: `spec/options.yml`'s company tokens, which the default
 #'   rows show and [tfl_yaml_from_sheets()] keeps out of study.yml),
 #'   `not_converted`
-#'   (what the sheets cannot hold).
+#'   (what the sheets cannot hold).  With `templates = "expand"`, a report
+#'   that cannot be expanded is kept as it is, with a warning;
+#'   `attr(, "not_expanded")` holds the reason, named by report id.
 #' @examples
 #' d <- system.file("extdata", "spec-yaml", package = "tflspec")
 #' sh <- tfl_sheets_from_yaml(d)

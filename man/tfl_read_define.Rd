@@ -13,8 +13,10 @@ tfl_read_define(path, lang = "en")
 or \code{"ja"}.}
 }
 \value{
-A \code{tfl_define}: a list of the data frames above, with
-\code{attr(, "source")} (the file, \code{"define.xml"}, the Define-XML version).
+A \code{tfl_define}: a list of the data frames above (\code{study} is a
+named list), with \code{attr(, "source")}, a list: \code{file}, \code{kind}
+(\code{"define.xml"}) and \code{version} (of Define-XML).  A file that is not
+there, is not XML or is not a Define-XML 1.0, 2.0 or 2.1 is an error.
 }
 \description{
 Reads a study's \code{define.xml} -- the CDISC standard description of its

@@ -13,8 +13,9 @@
 #' (the study's code lists), `spec/toc.yml` and one `spec/outputs/<id>.yml`
 #' a report.  The sheets hold reports only: nothing is written into a copy of
 #' a series (`to`'s `spec/series/<series>/templates/`), and a row with no
-#' `output_id` on the page and table sheets (a study-wide look row) is an old
-#' form that stops -- a look is edited per series, in that series' copy
+#' `output_id` on the page and table sheets (a study-wide look row) is not
+#' accepted: the conversion stops.  A look is edited per series, in that
+#' series' copy
 #' (`page_standard.yml`, `style_table.yml`).  (The `tokens` sheet's rows with no
 #' report are the study's own values, `study.yml`'s `tokens:`: kept.)  Each report names its template: its
 #' kind's page and look of a series
@@ -22,8 +23,8 @@
 #' or the template its `template` cell names; a report on the
 #' templates sheet its template.  A report's style is the `template` cell of
 #' its row on the `report` sheet (`tflspec_v1/page_small | tflspec_v1/style_table`), written back as
-#' it is; a blank cell is its kind's style of the series.  The `@<name>` rows of the page sheets (a
-#' page configuration of the sheets) are an old form and stop.  The `study`
+#' it is; a blank cell is its kind's style of the series.  `@<name>` rows on
+#' the page sheets (a page configuration) are not accepted either.  The `study`
 #' sheet's `rounding` is the study's `spec/options.yml` `rounding:`, which
 #' keeps its `tokens:`.  A condition is R text in the sheets, whatever form the
 #' YAML had (a map of variable and value, `{AESER: Y}`, is its R condition
@@ -35,7 +36,7 @@
 #'
 #' A table's `content:` (its layers) is made by `content_fn(spec,
 #' output_id)` -- the bridge from the sheets to the plan's layers; without
-#' one, the content is left empty and said so in `_not_converted.yml`.
+#' one, the content is left empty and said so in `spec/_not_converted.yml`.
 #' Cells that hold R (`where`, `derive`, `args`, `post`, `code`, `when`) are
 #' kept as `!r` text and listed; `(none)` becomes `!unset`.
 #'
@@ -51,9 +52,9 @@
 #' @param to The folder to write to (made if missing; `spec/` under it).
 #' @param content_fn A function `(spec, output_id)` returning a list of
 #'   [tfl_item()] for a table (a report's `output_id`).  `NULL`:
-#'   the package's own bridge from the sheets to the layers
-#'   (`.plan_content_from_sheets()`) when it is there, else none.
-#' @param overwrite Write over files already in `to`?
+#'   the package's own conversion of the sheets to the layers.
+#' @param overwrite Write over files already in `to`?  `FALSE`: a `to` that
+#'   holds files (other than the copied series) is an error.
 #' @param series The series whose styles a report with a blank `template`
 #'   cell names (`<series>/page_standard`, and for a table or a figure its
 #'   `style_table` or `style_figure`); nothing is written into it.
@@ -104,12 +105,12 @@ tfl_convert_sheets_to_yaml <- function(from, to, content_fn = NULL, overwrite = 
 #'   `listing_cols`), `figures` (a figure's design list, by id), `study`
 #'   (study.yml's fields), `templates`, `template_rows` and `template_maps`
 #'   (the template reports: [tfl_sheets_from_yaml()]; an argument named on
-#'   `template_maps` is its `template_rows` row's YAML, and so are the
-#'   report's own `data:` rows, `analysis:` and `content:` cards (`.data`,
-#'   `.analysis`, `.content`; sheets without them: those of the report's
-#'   file already in `to`); one named there
-#'   without that row (sheets made before) is taken from the report's file
-#'   already in `to`, else named in a warning of class
+#'   `template_maps` has its YAML in its `template_rows` row, and so have the
+#'   report's own `data:` rows, `analysis:` and `content:` cards (named
+#'   `.data`, `.analysis`, `.content`; when the sheets do not name them, those
+#'   of the report's file already in `to` are kept).  A name on
+#'   `template_maps` with no `template_rows` row is taken from the report's
+#'   file already in `to`, else named in a warning of class
 #'   `tflspec_sheets_not_kept` and a note), `study_codelists`
 #'   (the study's code lists, written to `spec/defaults.yml` `codelists:`,
 #'   each in its `order`; without it, the lists of the `spec/defaults.yml`

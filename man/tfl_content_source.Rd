@@ -10,8 +10,11 @@ tfl_content_source(output)
 \item{output}{A report (\code{\link[=tfl_output]{tfl_output()}}).}
 }
 \value{
-A list: \code{kind} (\code{"ard"} or \code{"records"}) and \code{data} (the object
-it reads: the ARD's name, or the data row's id; \code{NA} when not known).
+A list: \code{kind} (\code{"records"} for a listing, a figure, and a report
+whose \code{data} says \code{source: dataset}; \code{"ard"} otherwise) and \code{data} (the
+object it reads: the ARD's name, or the data row's id or the dataset
+the report's \code{data} names; \code{NA} when not known).  Stops when \code{output}
+is not a report.
 }
 \description{
 Whether a report's content reads its ARD or records -- a data row: a

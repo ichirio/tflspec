@@ -7,7 +7,8 @@
 tfl_template_resolve(report, template = NULL, study = NULL)
 }
 \arguments{
-\item{report}{A report SPEC (a list, as read) or its file.}
+\item{report}{A report SPEC (a list, as read, or a \code{tfl_output}) or its
+file.}
 
 \item{template}{A template, \code{"<series>/<template>"}; default the report's
 \verb{template: name:}.}
@@ -30,7 +31,7 @@ named character vector: \code{"rtf_page"}, \code{"rtf_page.margin_top_in"},
 \description{
 Reads the report's template (\verb{template: name: <series>/<template>}), puts
 the report's arguments (directly under \verb{template:}, next to \verb{name:};
-\verb{template: args:} and step sections holding arguments are old forms and
+\verb{template: args:} and step sections holding arguments are not accepted and
 stop) over the template's defaults, resolves the
 series' and the study's values (\code{!series}, \code{!study}, \code{!fixed}), fills in
 the \code{"{name}"} spots of the template's \verb{data:} rows, analysis items,
@@ -96,6 +97,8 @@ in, as \code{{name}}).  An
 \verb{if:} takes \verb{is:} or \verb{has:}, not both.}
 \item{\code{last: x}}{the last element of the list \code{x}.}
 \item{\code{but_last: x}}{all but the last (nothing for fewer than two).}
+\item{\code{first: x}}{the first element of the list \code{x}.}
+\item{\code{rest: x}}{all but the first (nothing for fewer than two).}
 \item{\verb{join: x, sep: s}}{the elements as one text, \code{s} between them
 (default \code{", "}).}
 \item{\verb{keys: x, prefix: p}}{a map \verb{p1: x1, p2: x2, ...}.}

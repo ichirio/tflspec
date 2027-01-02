@@ -16,8 +16,9 @@ narrowed to the report or with \code{output_id}.}
 }
 \value{
 A data frame, one row per problem: \code{level} (\code{"error"}: the report
-cannot be made; \code{"warning"}: something it reads is missing; \code{"note"}),
-\code{check} and \code{message}.  No rows: nothing found.
+cannot be made; \code{"warning"}: something it reads is missing or the ARD
+has no rows; \code{"note"}), \code{check} (\code{"shape"}, \code{"cards"}, \code{"cols"},
+\code{"rows"}, \code{"cells"} or \code{"statistics"}) and \code{message}.  No rows: nothing found.
 }
 \description{
 For an ARD made elsewhere and taken in (a report's \code{ard_source} is

@@ -48,8 +48,8 @@ the overall row and the stack the definitions say), the
 roles of its \code{tables} sheet in \code{table_plan()}, and one \verb{plan_*()} verb
 for each thing the other sheets say -- the same verbs, with the same
 values, that \code{tfl_table_plan(data, spec)} applies.  The program then no
-longer reads the workbook, and what the workbook cannot say (a cell style,
-a step after the pages are made) is written under it by hand.
+longer reads the workbook, and what the workbook cannot say (a step after
+the pages are made) is written under it by hand.
 }
 \examples{
 spec <- tfl_read_table_spec(

@@ -32,10 +32,11 @@
 #'   arguments by name (`args`), and where it came from (`from`: `"own"`,
 #'   `"defaults"` or `"pattern:<name>"`).
 #' * `tfl_output()`: one report: `id`, `kind`, `label`,
-#'   `data`, `codelists`, `content` (a list of `tfl_item`) and
-#'   `page`.
+#'   `data`, `codelists`, `content` (a list of `tfl_item`),
+#'   `page`, `ard`, `template` and `tokens`.
 #'
-#' @param code One string of R code.
+#' @param code R code: one string, or several lines as a character vector
+#'   (joined with newlines).
 #' @param fn A function's name (`plan_cells`, `cards::ard_summary`,
 #'   `rtf_border`).
 #' @param args The arguments, a named list.
@@ -46,40 +47,44 @@
 #' @param when A template report's own card only: the card's `when:`,
 #'   placed when the template's param holds.  `"{x}"` or a named list of one
 #'   (`list(x = value)`), as written; `tfl_template_resolve()` checks it.
-#' @param id The report's id (letters, digits, `.`, `_`, `-`); the file is
+#' @param id The report's id (letters, digits, `.`, `_`, `-`, starting with
+#'   a letter or digit); the file is
 #'   `spec/outputs/<id>.yml`.
 #' @param kind `"table"` (the default), `"listing"` or `"figure"`: a kind
 #'   of tflspec's `spec/kinds.yml`.
 #' @param label The report's label (`NA`: none).
-#' @param common Removed: a report has no `common:`; its set
-#'   is the data's ([tfl_set_report_set()]), its set's label the report's
-#'   `tokens = list(OUTPUT_POPULATION = )`.  Given, it stops.
-#' @param population Removed: the set is the data's ([tfl_set_report_set()]).
+#' @param common Not accepted (a value stops): the report's analysis set is
+#'   given in its data ([tfl_set_report_set()]), and the set's label in
+#'   `tokens = list(OUTPUT_POPULATION = )`.
+#' @param population Not accepted (a value stops): the analysis set is given
+#'   in the data ([tfl_set_report_set()]).
 #' @param tokens A named list of text (`list(OUTPUT_SECTION = "Demographics")`):
 #'   the report's own tokens, written as its top-level `tokens:`.
-#' @param ... Nothing is read here: an old report key (`extends`, `style`,
-#'   `settings`, `layers`, `last_step` ...) stops with its old-form line, any
-#'   other name stops "no argument".
-#' @param data What the report reads, its step 1: a list of definitions
-#'   (`id`, `from`, `subjects_in`, `where` ..., one dataset each; in a YAML file
-#'   the report's flat `data:` list) in the report's built data (a records
-#'   table that still has the map: a list, `source = "dataset"` and
-#'   `dataset`).  A figure's data is its data rows only: its old
-#'   map (`source = "code"` with `steps` ...) stops.  A listing's records are a definition
+#' @param ... Not used: anything given here stops.  A key that is no longer
+#'   accepted (`extends`, `style`, `settings`, `layers`, `last_step` ...)
+#'   stops with what to write instead, any other name with "no argument".
+#' @param data What the report reads: a list of data definitions
+#'   (`id`, `from`, `subjects_in`, `where` ..., one dataset each; the flat
+#'   `data:` list of a report file).  A listing's records are a definition
 #'   (`list(id = "adae_sub", from = "ADAE", population = "SAF", where = ...,
-#'   arrange = ...)`): it prints the last one.  Its old map (`source =
-#'   "dataset"` with `dataset`, `population`, `where`, `sort` or `steps`)
-#'   stops.
-#' @param ard The report's part of the study ARD, made in the ARD stage
-#'   before any report (a list: `analyses`, and `analysis_data` for a figure);
-#'   `NULL` none.  A table's or listing's definitions are `data:` in a file.
+#'   arrange = ...)`): it prints the last one.  A table of a dataset's records
+#'   may also be a list with `source = "dataset"` and `dataset`
+#'   ([tfl_check_spec()] reports this form in a file as an error).  A listing's
+#'   map of that form (with `dataset`, `population`, `where`, `sort` or
+#'   `steps`) stops, and so does any named list for a figure.
+#' @param ard The report's analyses of the study ARD, made before any report
+#'   (a list: `analyses`, and `analysis_data` for a figure; the `analysis:`
+#'   section of a report file); `NULL` (default) none.  A table's or
+#'   listing's data definitions are in `data`.
 #' @param codelists The report's code lists, by variable: each a list of
 #'   `{value, label}` entries, or a reference to one of the study's lists,
 #'   `list(list = "SEX")` or `list(list = "SEX", codes = list("M", "F"))`
 #'   ([tfl_read_study_spec()]).
-#' @param content The layers, a list of `tfl_item`.
+#' @param content The layers, a list of `tfl_item`, or one `tfl_r()` (the
+#'   content as code).
 #' @param page The document: `titles`, `footnotes`, `header`, `footer`
-#'   (maps by line), `tokens`, and the `rtf_*` calls' arguments.
+#'   (maps by line), and the `rtf_*` calls' arguments.  Tokens go in
+#'   `tokens`, not here.
 #' @param template The report's template, required:
 #'   `list(name = , <argument> = ...)`, its name a series' definition
 #'   (`"tflspec_v1/t_summary"`, `<series>/<name>`: a layout or a
@@ -90,8 +95,8 @@
 #'   template's chain folded with the report's own `data`, `analysis`,
 #'   `content` and `page` over it ([tfl_resolve_output()],
 #'   [tfl_template_to_spec()]).  `NULL`: none, a report built in R that is
-#'   not resolved against a study.  A report's old `extends =` and
-#'   `style =` stop: its template names its style.  The template's source
+#'   not resolved against a study.  `extends =` and
+#'   `style =` stop: the template names the style.  The template's source
 #'   dataset (its argument that picks one of the study's datasets, `from`)
 #'   is written with its default when not given, so the report says which
 #'   dataset it reads.
@@ -99,8 +104,10 @@
 #'   gives that default: a [tfl_read_study_spec()] or the study folder;
 #'   `NULL`: the series folders ([tfl_series_dir()]).
 #' @return `tfl_r()`: a string of class `tfl_r`; `tfl_unset()`: an object
-#'   of class `tfl_unset`; the rest: lists of class `tfl_call`, `tfl_item`,
-#'   `tfl_output`.
+#'   of class `tfl_unset`; the rest: lists of class `tfl_call` (`fn`,
+#'   `package`, `args`), `tfl_item` (`fn`, `args`, `from`, and `when` if
+#'   given) and `tfl_output` (`id`, `kind`, `label`, `ard`, `data`,
+#'   `codelists`, `content`, `page`, and `template` and `tokens` if given).
 #' @examples
 #' it <- tfl_item("plan_cells", list(continuous = list(n = "{N}")))
 #' out <- tfl_output("T-1", "table", content = list(it),
@@ -373,14 +380,14 @@ print.tfl_item <- function(x, ...) {
 #' `tfl_read_output()` reads `spec/outputs/<id>.yml`: the `!r` and `!unset`
 #' tags become [tfl_r()] and [tfl_unset()], a `{fn:, args:}` map a
 #' [tfl_call()], and each item of `content:` (`- plan_cells: {...}`) a
-#' [tfl_item()] with `from = "own"`.  A file whose top is `outputs:` holds
-#' several reports (a family written in one go): a list of them comes
-#' back, each with the file's `base:` merged under it as a plain list (the
-#' layering with `defaults` is not done here).  `tfl_write_output()`
+#' [tfl_item()] with `from = "own"`.  A file holds one report: the top keys
+#' `outputs:` and `base:` are not accepted.  A file that is missing or is not
+#' a map, lacks `id`, `kind` or `template`, or has a key a report does not
+#' take is an error.  `tfl_write_output()`
 #' writes one report back in the same form.
 #'
 #' @section Several objects in one report:
-#' One report (one RTF, one template) can hold several objects on its pages
+#' One report (one RTF, one template) can hold several objects on its pages.
 #' Its content makes them, each named: object cards
 #' (`- {name, from, calls}`: `from` the object it starts from -- `ard`, the
 #' report's `data`, an object made above or a study dataset of
@@ -398,9 +405,9 @@ print.tfl_item <- function(x, ...) {
 #' layout places that the content does not make, one placed twice, or one
 #' that is not a table (a `table_plan`, a data frame, `rtftable` pages)
 #' stops (class `tfl_page_layout`); a table made, not placed and not used
-#' by another object is a note of `tfl_check_spec(build = TRUE)`.  Tables and
-#' listings for now; figures in a layout come later (a figure placed
-#' stops, class `tfl_page_layout_phase2`).  The old `contents:` key stops
+#' by another object is a note of `tfl_check_spec(build = TRUE)`.  A layout
+#' takes tables and listings only (a figure placed
+#' stops, class `tfl_page_layout_phase2`).  A `contents:` key stops
 #' with the form to write instead.  [tfl_run_output()] makes the RTF;
 #' [tfl_content_run()] makes the objects.
 #'
@@ -417,7 +424,7 @@ print.tfl_item <- function(x, ...) {
 #'
 #' @param path The file.
 #' @param x A `tfl_output`.
-#' @return `tfl_read_output()`: a `tfl_output`, or a list of them.
+#' @return `tfl_read_output()`: a `tfl_output`.
 #'   `tfl_write_output()`: `path`, invisibly.
 #' @examples
 #' f <- system.file("extdata", "spec-yaml", "outputs", "T-14-1-1.yml", package = "tflspec")

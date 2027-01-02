@@ -9,7 +9,7 @@ tfl_ard_spec_hash(spec, output_id, dir = ".", codelists = NULL)
 \arguments{
 \item{spec}{An \code{\link[=tfl_ard_spec]{tfl_ard_spec()}}.}
 
-\item{output_id}{The output.}
+\item{output_id}{The \code{output_id} of one output.}
 
 \item{dir}{The study folder, which \code{source} files are relative to.}
 
@@ -27,11 +27,12 @@ function files (the study key \code{source}; a file not there counts as
 \code{"missing"}).  An ARD built from a definition whose fingerprint differs
 from the one now is outdated.  A column blank in every analysis row of
 the output does not count, so a column added to the definition later
-leaves the fingerprints as they were.  The study key \code{adam_levels}
+leaves the fingerprints as they were.  The format sets the analyses
+name count too.  The study key \code{adam_levels}
 (study.yml's \code{settings: adam_levels}, which \code{\link[=tfl_sheets_from_spec]{tfl_sheets_from_spec()}} puts
-on the \code{study} sheet when it is \code{none}) counts: \code{none} gives another
-fingerprint than \code{codelists}, the default, which leaves it as it was.
-Under \code{codelists}, the study's ADaM metadata (\code{spec$adam_meta}, which a
+on the \code{study} sheet when it is not \code{none}) counts: \code{define_xml} or
+\code{define_spec} gives another fingerprint than \code{none}, the default.
+Under \code{define_xml} or \code{define_spec}, the study's ADaM metadata (\code{spec$adam_meta}, which a
 YAML study's ARD definition carries: \code{\link[=tfl_read_study_spec]{tfl_read_study_spec()}}'s
 \code{adam_meta} for the study's datasets) counts too, for the datasets the
 output reads: each variable it maps and the codes it puts on it, in

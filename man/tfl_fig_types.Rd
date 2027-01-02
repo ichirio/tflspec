@@ -7,7 +7,8 @@
 tfl_fig_types()
 }
 \value{
-A data frame: \code{type}, \code{style}, \code{default}, \code{description}.
+A data frame: \code{type}, \code{style}, \code{default} (\code{TRUE} for the default
+style of its type), \code{description}.
 }
 \description{
 The implemented rows of \code{\link[=tfl_fig_catalog]{tfl_fig_catalog()}}: the types and styles the

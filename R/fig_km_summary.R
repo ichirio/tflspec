@@ -60,7 +60,8 @@
 #' @param stats The statistics shown, in this order: any of `"n"`,
 #'   `"events"`, `"median"`, `"median_ci"` (a column each, a row a group),
 #'   `"hr"`, `"hr_ci"`, `"pvalue"` (rows under the groups; with
-#'   `position = "below"` a column each, as the groups').
+#'   `position = "below"` a column each, as the groups'; with three or more
+#'   groups, one p-value for all of them stays a row).
 #' @param labels The heading of each statistic, by its name; one not given
 #'   keeps its default (`N`, `Events`, `Median`, `Median (95% CI)`, `HR`,
 #'   `HR (95% CI)`, `p-value`; the percent of the two intervals is
@@ -79,7 +80,10 @@
 #' @param group_labels The groups' text: a function of their codes
 #'   (tfl_code_labels(), as the series template f_km gives it), or their
 #'   labels named by their codes; `NULL`: the codes, as the ARD has them.
-#' @return A ggplot2 layer (`annotation_custom()`), added with `+`.
+#' @return A ggplot2 layer (`annotation_custom()`), added with `+`.  With
+#'   `position = "below"`, an object of class `tfl_km_below` instead, also
+#'   added with `+`, after the plot's other items: the result is then a
+#'   patchwork of the figure and the table (needs the patchwork package).
 #' @examples
 #' if (requireNamespace("cards", quietly = TRUE)) {
 #'   ard <- cards::bind_ard(
@@ -559,8 +563,8 @@ tfl_check_groups <- function(data, by, min = 2, why = NULL) {
 #' groups against a reference: the data as they are when `ref` is one of
 #' the values of the column `by` (the missing ones aside), else a stop
 #' whose first line says what to do -- give the reference group in `ref`
-#' -- and names the groups the data have.  A `ref` that is left out and
-#' one that no record has give the same stop (data with no record
+#' -- and names the groups the data have.  A `ref` that is `NULL`, `NA` or
+#' `""` and one that no record has give the same stop (data with no record
 #' are returned as they are: the data row's own stop says they are empty).  The series template
 #' f_forest_hr puts it on its records; a template with a reference group
 #' of its own can use it as well.

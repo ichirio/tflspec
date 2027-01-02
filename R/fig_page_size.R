@@ -2,8 +2,8 @@
 #'
 #' How big a figure report's figure is drawn and placed: the report sheet's
 #' `figure_width_in` / `figure_height_in`, each a number of inches (that
-#' size), `fit` (the page's body) or blank (the figure's own size, as
-#' rtfreporter places an image: `native`).  The body is the page (the page
+#' size), `fit` (the page's body; `fit 80%` is that share of it) or blank
+#' (the figure's own size, as rtfreporter places an image: `native`).  The body is the page (the page
 #' sheet's `width_in` / `height_in`, else its `paper_size` in its
 #' `orientation`) less its margins; its height less, too, the report's
 #' title and footnote lines (and a line between each and the figure), at

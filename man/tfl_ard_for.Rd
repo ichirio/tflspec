@@ -9,11 +9,12 @@ tfl_ard_for(ard, output_id)
 \arguments{
 \item{ard}{The study ARD (\code{\link[=tfl_build_ard]{tfl_build_ard()}}).}
 
-\item{output_id}{The output.}
+\item{output_id}{The \code{output_id} of the output (or several).  One the ARD
+does not have is an error.}
 }
 \value{
-Its rows, without the id columns: what \code{\link[rtfreporter:normalize_ard]{rtfreporter::normalize_ard()}}
-takes.
+Its rows, without the columns \code{output_id}, \code{analysis_id} and
+\code{population_id}: what \code{\link[rtfreporter:normalize_ard]{rtfreporter::normalize_ard()}} takes.
 }
 \description{
 One output's part of the study ARD

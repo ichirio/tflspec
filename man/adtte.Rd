@@ -27,8 +27,9 @@ Progression-free survival, overall survival and duration of response of
 the simulated study XYZ-ONC-01 (see \link{adsl}), in months; and a safety
 endpoint, the time to the first treatment-emergent skin and subcutaneous
 tissue disorder, in days.  PFS: to progression or death, censored at the
-last tumour assessment; OS: to death, censored at the cut-off; DOR: from
-the first confirmed CR / PR; TTSKIN: the safety set, from the first dose,
+last tumour assessment (at randomisation when there is none); OS: to
+death, censored at the cut-off; DOR: from the first confirmed CR / PR,
+only for the subjects who have one; TTSKIN: the safety set, from the first dose,
 censored at the end of the treatment-emergent period (30 days after the
 last dose, death or the cut-off).
 }

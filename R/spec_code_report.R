@@ -138,9 +138,14 @@
 #' `COMPANY`, `STUDY_ID` ...) as
 #' `options(rtfreporter.tokens = list(...))`, and its running header and
 #' footer (the header and footer sheets' default rows) as
-#' `header_standard <- rtf_header(..., drop_empty_rows = TRUE)` and
-#' `footer_standard <- rtf_footer(...)` (a line a report's tokens leave empty
-#' is left out of that report's file).
+#' `header_page_standard <- rtf_header(..., drop_empty_rows = TRUE)` and
+#' `footer_page_standard <- rtf_footer(...)` (a line a report's tokens leave
+#' empty is left out of that report's file).  The `page_standard` of these
+#' names is the page configuration's name (for a definition, the study
+#' sheet's `style` when it says one); a page pattern with its own page
+#' settings gets a header and footer of its name.  The study's rounding, when
+#' it says one, is set too (`options(rtfreporter.rounding = ,
+#' cards.round_type = )`).
 #' A study's report programs source it and are written with
 #' `tfl_report_code(setup = TRUE)`: each then says only its own tokens
 #' (`OUTPUT_LABEL`, `OUTPUT_TITLE` ...), and the study's values are in one
@@ -151,12 +156,13 @@
 #' study's `rtf_document: font_table` (the first font's name),
 #' `rtf_style: font_size_half_points`, `header` and
 #' `footer`, and `study.yml`'s `tokens:` its tokens -- and the lines are the ones
-#' `tfl_report_code(output, setup = TRUE, study = )` refers to.
+#' `tfl_report_code(output, setup = TRUE, study = )` refers to.  The study's
+#' rounding and the `options:` of `spec/options.yml` are set here too.
 #'
 #' @param spec A report definition (the study's default rows: one with
 #'   several reports serves), or a study's spec ([tfl_read_study_spec()]).
-#' @return The code, one element per line; none when the study has no
-#'   tokens, header or footer.
+#' @return The code, one element per line; none (`character(0)`) when there
+#'   is nothing to set.
 #' @examples
 #' sp <- tfl_table_spec(
 #'   header = data.frame(output_id = NA, line = c("1", "2"),
@@ -249,8 +255,8 @@ tfl_report_setup_code <- function(spec) {
 #' preview of the page.
 #'
 #' For a YAML report with its `study`, the set is the full resolved one: the
-#' study's `tokens:` over options.yml's (a token the page says that neither
-#' gives: its series copies' options.yml `tokens:`), and the study's fields as the tokens
+#' study's `tokens:` over options.yml's (for a token the page uses that neither
+#' gives, the one in its series copy's options.yml `tokens:`), and the study's fields as the tokens
 #' `STUDY_<FIELD>` (`study_id` gives `{STUDY_ID}`, `title` `{STUDY_TITLE}`, and
 #' so on): the fields marked `token: true` in `inst/spec/study_fields.yml`
 #' ([tfl_study_fields()]).  Only a marked field is a token; file bookkeeping
@@ -263,7 +269,8 @@ tfl_report_setup_code <- function(spec) {
 #' @param study For a YAML report as read: the study
 #'   ([tfl_read_study_spec()]), its tokens and fields.
 #' @inheritParams tfl_report
-#' @return A named character vector (none: empty).
+#' @return A character vector of the values, named by token; empty when there
+#'   is none.
 #' @examples
 #' sp <- tfl_table_spec(
 #'   report = data.frame(output_id = "T-14-1-1", type = "table"),
@@ -283,8 +290,8 @@ tfl_report_tokens <- function(spec, output_id = NULL, study = NULL, tokens = NUL
 #'
 #' Writes the rtfreporter calls a report definition stands for -- the
 #' page, the running header and footer, the content, the titles and
-#' footnotes -- as `doc <- rtf_document(...)` and one `doc <- rtf_*(doc, ...)`
-#' a step: what [tfl_report()] does, as a program that needs only
+#' footnotes -- as one pipe, `doc <- rtf_document(...)` followed by one
+#' `rtf_*()` call a step: what [tfl_report()] does, as a program that needs only
 #' rtfreporter.  The document says its file, `rtf_document(file = )` --
 #' [tfl_report_path()]'s path -- so `generate_rtfreport(doc)` writes it.
 #'
@@ -297,10 +304,10 @@ tfl_report_tokens <- function(spec, output_id = NULL, study = NULL, tokens = NUL
 #'   ([tfl_report_setup_code()]), so it leaves out what that defines: the
 #'   study's tokens (rtfreporter fills from the document's first, then
 #'   `options(rtfreporter.tokens = )`), and the study's header and footer,
-#'   said by name (`header_standard`, `footer_standard`; a line the report's
-#'   tokens leave empty, a blank `<{OUTPUT_POPULATION}>`, is left out when
-#'   the file is written) -- unless the report has its own, written here
-#'   as before.
+#'   said by name (`header_page_standard`, `footer_page_standard`; a line the
+#'   report's tokens leave empty, a blank `<{OUTPUT_POPULATION}>`, is left out
+#'   when the file is written) -- unless the report has its own, which is
+#'   written here.
 #'   `FALSE` (default): the program stands alone.  For a YAML report, the
 #'   study's are the page of its copy of the series (`page_standard.yml`), the
 #'   report's the page of its template's chain and its own: give the report

@@ -7,12 +7,16 @@
 tfl_ard_statistics(kind = NULL)
 }
 \arguments{
-\item{kind}{Only the statistics of these kinds; \code{NULL} for all.}
+\item{kind}{Only the statistics of these kinds (\code{"continuous"},
+\code{"categorical"}, \code{"missing"}, \code{"result"}); \code{NULL} for all.  Another
+value gives no rows.}
 }
 \value{
-A data frame: \code{statistic}, \code{kind}, \code{group}, \code{label}, \code{fmt},
-\code{fun}, \code{note}, \code{min_n} (the values the statistic needs: fewer
-non-missing values give missing, never an error or NaN; blank: no limit).
+A data frame: \code{statistic}, \code{kind}, \code{group} (the family it belongs
+to, such as \code{cards} or \code{spread}), \code{label}, \code{fmt} (its default format),
+\code{fun} (the R function, \code{NA} when cards or cardx computes it), \code{note}, \code{min_n}
+(the values the statistic needs: fewer non-missing values give missing,
+never an error or NaN; \code{NA}: no limit).
 }
 \description{
 Each statistic's \code{kind} -- which methods give it: \code{continuous},
@@ -28,8 +32,8 @@ An analysis's \code{formats} are \code{statistic=format} pairs, \code{|} between
 only.  A format is \code{xx.x} (as many x after the point as decimals),
 \verb{xx.x\%} (a proportion as a percent), \code{xx.x*1000} (the value times 1000,
 with that many decimals: a rate per 1,000 person-years written from a
-rate per person-year), a number of decimals, or \code{pvalue} (\verb{<0.001}, else
-3 decimals).
+rate per person-year), a number of decimals, a number of significant
+digits (\verb{4s}), or \code{pvalue} (\verb{<0.001}, else 3 decimals).
 
 The catalog is the core series' (\code{ard_statistics.yml} of the series
 \code{tflspec_v1}, \code{\link[=tfl_series_dir]{tfl_series_dir()}}: tflspec has no catalog of its own)

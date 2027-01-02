@@ -28,10 +28,10 @@ tfl_yaml_from_sheets(
 
 \item{content_fn}{A function \verb{(spec, output_id)} returning a list of
 \code{\link[=tfl_item]{tfl_item()}} for a table (a report's \code{output_id}).  \code{NULL}:
-the package's own bridge from the sheets to the layers
-(\code{.plan_content_from_sheets()}) when it is there, else none.}
+the package's own conversion of the sheets to the layers.}
 
-\item{overwrite}{Write over files already in \code{to}?}
+\item{overwrite}{Write over files already in \code{to}?  \code{FALSE}: a \code{to} that
+holds files (other than the copied series) is an error.}
 
 \item{series}{The series whose styles a report with a blank \code{template}
 cell names (\verb{<series>/page_standard}, and for a table or a figure its
@@ -47,12 +47,12 @@ setup code), \code{ard} (the ARD sheets), \code{listing} (\code{listings},
 \code{listing_cols}), \code{figures} (a figure's design list, by id), \code{study}
 (study.yml's fields), \code{templates}, \code{template_rows} and \code{template_maps}
 (the template reports: \code{\link[=tfl_sheets_from_yaml]{tfl_sheets_from_yaml()}}; an argument named on
-\code{template_maps} is its \code{template_rows} row's YAML, and so are the
-report's own \verb{data:} rows, \verb{analysis:} and \verb{content:} cards (\code{.data},
-\code{.analysis}, \code{.content}; sheets without them: those of the report's
-file already in \code{to}); one named there
-without that row (sheets made before) is taken from the report's file
-already in \code{to}, else named in a warning of class
+\code{template_maps} has its YAML in its \code{template_rows} row, and so have the
+report's own \verb{data:} rows, \verb{analysis:} and \verb{content:} cards (named
+\code{.data}, \code{.analysis}, \code{.content}; when the sheets do not name them, those
+of the report's file already in \code{to} are kept).  A name on
+\code{template_maps} with no \code{template_rows} row is taken from the report's
+file already in \code{to}, else named in a warning of class
 \code{tflspec_sheets_not_kept} and a note), \code{study_codelists}
 (the study's code lists, written to \code{spec/defaults.yml} \verb{codelists:},
 each in its \code{order}; without it, the lists of the \code{spec/defaults.yml}
@@ -76,8 +76,9 @@ the YAML spec to \code{to}: \code{study.yml}, \code{spec/data.yml}, \code{spec/d
 (the study's code lists), \code{spec/toc.yml} and one \verb{spec/outputs/<id>.yml}
 a report.  The sheets hold reports only: nothing is written into a copy of
 a series (\code{to}'s \verb{spec/series/<series>/templates/}), and a row with no
-\code{output_id} on the page and table sheets (a study-wide look row) is an old
-form that stops -- a look is edited per series, in that series' copy
+\code{output_id} on the page and table sheets (a study-wide look row) is not
+accepted: the conversion stops.  A look is edited per series, in that
+series' copy
 (\code{page_standard.yml}, \code{style_table.yml}).  (The \code{tokens} sheet's rows with no
 report are the study's own values, \code{study.yml}'s \verb{tokens:}: kept.)  Each report names its template: its
 kind's page and look of a series
@@ -85,8 +86,8 @@ kind's page and look of a series
 or the template its \code{template} cell names; a report on the
 templates sheet its template.  A report's style is the \code{template} cell of
 its row on the \code{report} sheet (\code{tflspec_v1/page_small | tflspec_v1/style_table}), written back as
-it is; a blank cell is its kind's style of the series.  The \verb{@<name>} rows of the page sheets (a
-page configuration of the sheets) are an old form and stop.  The \code{study}
+it is; a blank cell is its kind's style of the series.  \verb{@<name>} rows on
+the page sheets (a page configuration) are not accepted either.  The \code{study}
 sheet's \code{rounding} is the study's \code{spec/options.yml} \verb{rounding:}, which
 keeps its \verb{tokens:}.  A condition is R text in the sheets, whatever form the
 YAML had (a map of variable and value, \code{{AESER: Y}}, is its R condition
@@ -98,7 +99,7 @@ is kept from the report's file in \code{to} it writes over.
 }
 \details{
 A table's \verb{content:} (its layers) is made by \code{content_fn(spec, output_id)} -- the bridge from the sheets to the plan's layers; without
-one, the content is left empty and said so in \verb{_not_converted.yml}.
+one, the content is left empty and said so in \verb{spec/_not_converted.yml}.
 Cells that hold R (\code{where}, \code{derive}, \code{args}, \code{post}, \code{code}, \code{when}) are
 kept as \code{!r} text and listed; \code{(none)} becomes \code{!unset}.
 

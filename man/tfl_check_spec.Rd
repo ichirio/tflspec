@@ -16,7 +16,8 @@ tfl_check_spec(
 \arguments{
 \item{study}{A study read with \code{\link[=tfl_read_study_spec]{tfl_read_study_spec()}}, or its folder.}
 
-\item{output_id}{The reports to check; \code{NULL} for every report.}
+\item{output_id}{The reports to check; \code{NULL} for every report.  An id
+the study has no report of is an error.}
 
 \item{build}{\code{TRUE}: each report the checks above pass is also built
 -- its data read, its ARD made, its table,
@@ -31,8 +32,7 @@ report.  \code{FALSE} (default): the checks above only.}
 \item{adam}{Where the data for the data check come from.  \code{TRUE}
 (default): the study's own datasets, from the paths of \code{spec/data.yml}
 (from the study folder), read as the study's program reads them and
-only when needed: a study with no \code{!=} condition and no n of subjects
-reads no data, and a dataset is read once.  \code{FALSE} (or \code{NULL}): no data check.  Or the ADaM
+only when a check needs them; a dataset is read once.  \code{FALSE} (or \code{NULL}): no data check.  Or the ADaM
 data (\code{\link[=tfl_read_adam]{tfl_read_adam()}}: a folder or a named list of data frames).  The check: a condition of the
 ARD definition (a \code{where} of the populations, records, analysis data or
 analyses) that holds \code{var != value} is looked at in the dataset it
@@ -64,8 +64,8 @@ column of it that is not in the row's data or in the data
 of its \code{subjects_in}, where the columns are known here, is an \code{error}
 row naming the data row.
 
-A key a file does not take (\code{study.yml}, a report file, \code{defaults.yml}'s
-\code{options.yml}: the closed list) is an \code{error} row of part
+A key a file does not take (\code{study.yml}, a report file, \code{defaults.yml},
+\code{options.yml}) is an \code{error} row of part
 \code{"file"}, its item the file and the key's path (\code{study.yml: settings: rouding}), its message what to write instead; the study is checked as
 read without it, and a report with one is not checked further.}
 
@@ -93,7 +93,8 @@ too.  A report's analysis may name a method the standard's
 A data frame, one row a problem: \code{output_id} (\code{NA} for the
 study's ARD definition as a whole and the study's own rows), \code{part}
 (\code{"file"}, \code{"study"}, \code{"ard"}, \code{"content"}, \code{"program"}, \code{"figure"},
-\code{"codelists"}, \code{"build"}), \code{item} (the file, the
+\code{"codelists"}, \code{"build"}, \code{"data"}, \code{"analysis"}, \code{"template"}, \code{"report"}, \code{"page"},
+\code{"names"}, or for a \code{!r} value the report's key it is under), \code{item} (the file, the
 analysis, the function and argument, the figure's part and
 field, or the code list's column), \code{level} (\code{"error"}, \code{"warning"}, \code{"note"}, \code{"check"}),
 \code{message} and \code{settled_by}: \code{"user"} for a row only the user can settle (the company's
@@ -173,16 +174,16 @@ the define.  With \code{adam}, a \code{warning} (\code{part} \code{"ard"}) for a
 data row, an analysis or a row of \code{t_event}'s \code{events} (a template's default
 too) that compares a text variable with \code{==}, \code{!=} or \code{\%in\%} and whose values
 neither the data nor the variable's code list (the report's, else the
-study's) has (rule \code{"K36"}): it keeps no row, and the message says which values there are.
+study's) has: it keeps no row, and the message says which values there are.
 Not said for a form other than these, a variable a step of the report makes,
 a \code{Y} where the data has only \code{N} and blanks, or several values when one is
-known.  With \code{adam}, an \code{error} (\code{part} \code{"ard"}, rule \code{"K37"}) for a condition, as R or as a
+known.  With \code{adam}, an \code{error} (\code{part} \code{"ard"}) for a condition, as R or as a
 map, that reads a variable the data lack, with the nearest name there is; said only where the
 columns are known (no \code{code}, \code{then} or \code{keep} step on the way, nothing outside the data like
-\code{x$y} or \code{pkg::f}); and a \code{note} (rule \code{"K38"}) for a blank asked for (\code{~}) of a variable that
+\code{x$y} or \code{pkg::f}); and a \code{note} for a blank asked for (\code{~}) of a variable that
 has none in the data.  A report that gives a value to a condition argument of its template
 (\code{where}, \code{subject_where}, every \code{input: condition}) and does not read a variable the template's
-own default condition reads gets a \code{warning} (\code{part} \code{"template"}, rule \code{"K39"}) that shows the
+own default condition reads gets a \code{warning} (\code{part} \code{"template"}) that shows the
 default no longer applied (\code{TRTEMFL == "Y"}); the replacing itself stays.  The packages' installed versions come with it, as an attribute.  A GUI's check button and the AI's run call it.
 
 A table's column header N: a header text with \code{{n}} (and no \code{values} of
@@ -191,7 +192,7 @@ report with no \code{BIGN}, or whose \code{BIGN} counts by no column variable of
 the table, is a \code{warning} (\code{part} \code{"content"}, item
 \code{"plan_col_header(header)"}): its header would print \code{N=NA}.
 
-Every \code{!r} value of the SPEC is read as R once, by one walker; one that
+Every \code{!r} value of the SPEC is read as R once; one that
 does not read is an \code{error}, with the parser's message.  It is read, not
 run, by the kind of slot it fills: an item's argument by the schema's
 kind (a guard takes \code{condition ~ text}), the fields of R of the ARD and
@@ -206,8 +207,7 @@ records and datasets), on a check of every report only: \code{output_id} NA,
 \code{part} \code{"study"}, \code{item} the file and the place
 (\code{"data.yml: populations$SAF$where"}).  The ARD check's row and the
 \code{program} warning for the same value are not given twice.  A report's
-own program (a file, not a SPEC value) is read by \code{\link[=tfl_check_code]{tfl_check_code()}}
-(rule U01) on the review path.
+own program (a file, not a SPEC value) is checked by \code{\link[=tfl_check_code]{tfl_check_code()}}.
 }
 \examples{
 if (requireNamespace("haven", quietly = TRUE)) {

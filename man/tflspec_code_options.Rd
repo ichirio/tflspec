@@ -7,7 +7,8 @@
 Three of the options the code makers read fit the code tflspec writes to a
 study's setup file (such as tflplanner's \code{programs/study_setup.R}), which
 defines the study's folders as variables and attaches the packages every
-program uses; they are described below.  A code context sets or unsets all
+program uses; they are described below.  While they write a program,
+\code{\link[=tfl_ard_program]{tfl_ard_program()}}, \code{\link[=tfl_report_program]{tfl_report_program()}} and \code{\link[=tfl_setup_program]{tfl_setup_program()}} set or unset all
 the options marked "Context" in the table "All the options tflspec reads"
 at the end of this page, which lists every option with its default.
 }
@@ -25,7 +26,7 @@ code: a string or a comment keeps what it says), and an ARD program
 does not write \code{library(cards)} itself.  A package not listed keeps
 its prefix (\verb{cardx::}).
 \item \code{tflspec.study_setup}: \code{TRUE} when the study's setup file sets the
-study-wide options and reads the study's input data -- today the
+study-wide options and reads the study's input data -- the
 rounding, \code{rtfreporter.rounding} and \code{cards.round_type}, the study's
 code lists by name (\code{study$codelists}) and its ADaM metadata
 (\code{study$adam_meta}), and the data catalog's datasets read when
@@ -49,7 +50,7 @@ lists the study's ADaM metadata maps (\code{set_levels(SEX = adam_codes("CL.SEX"
 \code{study$adam} has them.
 }
 
-Unset or \code{FALSE} (the default), the code is as it has always been:
+With these options unset (the default), the code has
 literal paths, \verb{pkg::} on every call, the rounding in each setup; a
 program reads each dataset itself, with \code{blank_as_na()} after its
 \code{derive} (a blank text value is \code{NA}, as in \code{study$adam}) and, for a YAML
@@ -63,12 +64,10 @@ writes the rows it uses as \code{study$adam_meta} first).  The functions that wr
 }
 \section{All the options tflspec reads}{
 
-The table is the one list (\code{.tflspec_options} in the package source); a
-test keeps it, the code and this page in step.  "Context" marks the options
+"Context" marks the options
 the code makers set from their own arguments, and unset otherwise, while
-they write a program (a program's text never depends on what a session
-has set).  Nothing is read from an environment variable: the batch runner
-sets \code{R_LIBS} for the child R it starts and puts it back.\tabular{lcll}{
+they write a program (so the text of such a program does not depend on what
+a session has set).  Nothing is read from an environment variable.\tabular{lcll}{
    Option \tab Context \tab Default \tab What it is \cr
    \code{tflspec.paths} \tab yes \tab unset: literal paths \tab Variables for the study's folders, so a path is written through one. \cr
    \code{tflspec.attached} \tab yes \tab unset: \verb{pkg::} on every call \tab Packages the study's setup attaches; their calls lose the \verb{pkg::}. \cr

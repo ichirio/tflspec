@@ -7,16 +7,16 @@
 tfl_read_toc(path, map, sheet = NULL, skip = 0L, type_from_id = TRUE)
 }
 \arguments{
-\item{path}{An \code{.xlsx} or \code{.csv} file, or a data frame holding the TOC's
-rows (its names are the column names; \code{sheet} and \code{skip} are then
-ignored).  A data frame lets a caller that has read and reshaped the
-rows itself (tflplanner's import by company rules) use the one reader.}
+\item{path}{An Excel (\code{.xlsx}, \code{.xlsm}, \code{.xls}) or \code{.csv} file (another
+extension is an error), or a data frame holding the TOC's rows (its
+names are the column names; \code{sheet} and \code{skip} are then ignored), for a
+caller that has read and reshaped the rows itself.}
 
 \item{map}{Which column is what: a named character vector or list, the
 names among \code{output_id} (required), \code{type}, \code{title}, \code{population},
 \code{footnote}, \code{program}, \code{file}, \code{note}, \code{section}, \code{datasets}, \code{label}, each the TOC's column name (or
-names, for \code{title} and \code{footnote}).  Names are matched ignoring case
-and surrounding blanks.}
+names, for \code{title} and \code{footnote}).  Column names are matched ignoring
+case and surrounding blanks; one that is not there is an error.}
 
 \item{sheet}{The sheet of a workbook (name or number); \code{NULL} for the
 first.}
@@ -28,7 +28,10 @@ id or the first title.}
 }
 \value{
 A table spec (\code{\link[=tfl_table_spec]{tfl_table_spec()}}) holding the report sheets, with
-attributes \code{guessed} and \code{skipped}.
+attributes \code{guessed} (the output ids), \code{skipped} (a data frame of the
+rows passed over that had something in a mapped column), \code{sections},
+\code{datasets}, \code{labels}, \code{first_titles} and \code{populations} (each named by
+output id).
 }
 \description{
 Reads a study's list of outputs from a workbook or a \code{.csv} in the
@@ -58,8 +61,8 @@ report's ID as printed, "Table 14.1.1"), \code{attr(, "first_titles")} and
 \item Each report's section is in \code{attr(, "sections")} (named by output id;
 \code{NA} for none): its \code{section} column when the map names one, else the
 heading row above it (the text of the last row passed over as a
-heading).  It is not part of the spec: what keeps a report list (an
-app) may keep it.
+heading).  It is not part of the spec; an app that keeps a report list
+may keep it.
 \item Each report's datasets are in \code{attr(, "datasets")} (named by output
 id; \code{NA} for none), from its \code{datasets} column: "ADSL, ADAE",
 "ADSL / ADAE" or one a line become \code{"ADSL | ADAE"}.  Not part of the

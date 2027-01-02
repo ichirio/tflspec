@@ -65,16 +65,16 @@
 #' data row, an analysis or a row of `t_event`'s `events` (a template's default
 #' too) that compares a text variable with `==`, `!=` or `%in%` and whose values
 #' neither the data nor the variable's code list (the report's, else the
-#' study's) has (rule `"K36"`): it keeps no row, and the message says which values there are.
+#' study's) has: it keeps no row, and the message says which values there are.
 #' Not said for a form other than these, a variable a step of the report makes,
 #' a `Y` where the data has only `N` and blanks, or several values when one is
-#' known.  With `adam`, an `error` (`part` `"ard"`, rule `"K37"`) for a condition, as R or as a
+#' known.  With `adam`, an `error` (`part` `"ard"`) for a condition, as R or as a
 #' map, that reads a variable the data lack, with the nearest name there is; said only where the
 #' columns are known (no `code`, `then` or `keep` step on the way, nothing outside the data like
-#' `x$y` or `pkg::f`); and a `note` (rule `"K38"`) for a blank asked for (`~`) of a variable that
+#' `x$y` or `pkg::f`); and a `note` for a blank asked for (`~`) of a variable that
 #' has none in the data.  A report that gives a value to a condition argument of its template
 #' (`where`, `subject_where`, every `input: condition`) and does not read a variable the template's
-#' own default condition reads gets a `warning` (`part` `"template"`, rule `"K39"`) that shows the
+#' own default condition reads gets a `warning` (`part` `"template"`) that shows the
 #' default no longer applied (`TRTEMFL == "Y"`); the replacing itself stays.  The packages' installed versions come with it, as an attribute.  A GUI's check button and the AI's run call it.
 #'
 #' A table's column header N: a header text with `{n}` (and no `values` of
@@ -83,7 +83,7 @@
 #' the table, is a `warning` (`part` `"content"`, item
 #' `"plan_col_header(header)"`): its header would print `N=NA`.
 #'
-#' Every `!r` value of the SPEC is read as R once, by one walker; one that
+#' Every `!r` value of the SPEC is read as R once; one that
 #' does not read is an `error`, with the parser's message.  It is read, not
 #' run, by the kind of slot it fills: an item's argument by the schema's
 #' kind (a guard takes `condition ~ text`), the fields of R of the ARD and
@@ -98,11 +98,11 @@
 #' `part` `"study"`, `item` the file and the place
 #' (`"data.yml: populations$SAF$where"`).  The ARD check's row and the
 #' `program` warning for the same value are not given twice.  A report's
-#' own program (a file, not a SPEC value) is read by [tfl_check_code()]
-#' (rule U01) on the review path.
+#' own program (a file, not a SPEC value) is checked by [tfl_check_code()].
 #'
 #' @param study A study read with [tfl_read_study_spec()], or its folder.
-#' @param output_id The reports to check; `NULL` for every report.
+#' @param output_id The reports to check; `NULL` for every report.  An id
+#'   the study has no report of is an error.
 #' @param build `TRUE`: each report the checks above pass is also built
 #'   -- its data read, its ARD made, its table,
 #'   listing or figure object made and laid out as [tfl_run_output()]
@@ -119,8 +119,7 @@
 #' @param adam Where the data for the data check come from.  `TRUE`
 #'   (default): the study's own datasets, from the paths of `spec/data.yml`
 #'   (from the study folder), read as the study's program reads them and
-#'   only when needed: a study with no `!=` condition and no n of subjects
-#'   reads no data, and a dataset is read once.  `FALSE` (or `NULL`): no data check.  Or the ADaM
+#'   only when a check needs them; a dataset is read once.  `FALSE` (or `NULL`): no data check.  Or the ADaM
 #'   data ([tfl_read_adam()]: a folder or a named list of data frames).  The check: a condition of the
 #'   ARD definition (a `where` of the populations, records, analysis data or
 #'   analyses) that holds `var != value` is looked at in the dataset it
@@ -152,8 +151,8 @@
 #'   of its `subjects_in`, where the columns are known here, is an `error`
 #'   row naming the data row.
 #'
-#'   A key a file does not take (`study.yml`, a report file, `defaults.yml`'s
-#'   `options.yml`: the closed list) is an `error` row of part
+#'   A key a file does not take (`study.yml`, a report file, `defaults.yml`,
+#'   `options.yml`) is an `error` row of part
 #'   `"file"`, its item the file and the key's path (`study.yml: settings:
 #'   rouding`), its message what to write instead; the study is checked as
 #'   read without it, and a report with one is not checked further.
@@ -174,7 +173,8 @@
 #' @return A data frame, one row a problem: `output_id` (`NA` for the
 #'   study's ARD definition as a whole and the study's own rows), `part`
 #'   (`"file"`, `"study"`, `"ard"`, `"content"`, `"program"`, `"figure"`,
-#'   `"codelists"`, `"build"`), `item` (the file, the
+#'   `"codelists"`, `"build"`, `"data"`, `"analysis"`, `"template"`, `"report"`, `"page"`,
+#'   `"names"`, or for a `!r` value the report's key it is under), `item` (the file, the
 #'   analysis, the function and argument, the figure's part and
 #'   field, or the code list's column), `level` (`"error"`, `"warning"`, `"note"`, `"check"`),
 #'   `message` and `settled_by`: `"user"` for a row only the user can settle (the company's

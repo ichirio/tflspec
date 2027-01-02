@@ -25,8 +25,8 @@ two parts:
 \itemize{
 \item the study's rounding (\code{spec/options.yml} \verb{rounding:}; see
 \code{\link[=tfl_read_study_spec]{tfl_read_study_spec()}}) as one \code{options()} call, \code{rtfreporter.rounding}
-and \code{cards.round_type}; none when the study says no rounding;
-\item the study's lists: \code{study$codelists}, its code lists by name
+and \code{cards.round_type}; a study that says no rounding gets \code{r};
+\item when the study has a dataset, the study's lists: \code{study$codelists}, its code lists by name
 (\code{spec/defaults.yml} \verb{codelists:}, \code{list(SEX = c(F = "Female", M = "Male"), ...)}), which a report or a template refers to by name, and
 \code{study$adam_meta}, its ADaM metadata in a define's shape
 (\code{spec/defaults.yml} \verb{adam_meta:}, see \code{\link[=tfl_read_study_spec]{tfl_read_study_spec()}}):
@@ -63,7 +63,7 @@ study.yml's \code{settings: adam_levels} says whether \code{study$adam} gets
 adam_meta's levels: \code{define_xml} or \code{define_spec} (the file whose levels
 were applied to adam_meta) as above, or \code{none} (the default, also when
 the key is not there): \code{study$adam} is \code{study$adam_org} with blanks as
-\code{NA} only.  \code{codelists} (an older value) is an error.  \code{study$codelists} and \code{study$adam_meta} are written either
+\code{NA} only.  Any other value (\code{codelists} too) is an error.  \code{study$codelists} and \code{study$adam_meta} are written either
 way, so a report's explicit reference to a study code list works under
 \code{none} too.  \code{study$adam} always has its blanks as \code{NA}, and
 \code{study$adam_org} is always the dataset as the file has it.  The setup's

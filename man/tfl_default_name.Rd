@@ -13,21 +13,23 @@ tfl_default_name(output, kind, from = NULL, id = NULL)
 kind of a new object (\code{"plot"}, \code{"model"}, \code{"value"}, \code{"object"};
 another: \code{obj}).}
 
-\item{from}{A data row's: what it is made from (\code{"ADSL"}, a data above).}
+\item{from}{A data row's: what it is made from (\code{"ADSL"}, a data above).
+Needed when \code{kind} is \code{"data"}.}
 
-\item{id}{An ARD item's: its id (the ARS analysis id).}
+\item{id}{An ARD item's: its id (the ARS analysis id).  Needed when
+\code{kind} is \code{"ard"}.}
 }
 \value{
 The name, a string.
 }
 \description{
-The name a screen and the AI kit give an object a person adds to a
-report, so that both give the same: a data row
+The default name of an object a person adds to a report, for screens and
+AI tools, so that all give the same: a data row
 \verb{<dataset, lower case>_sub} (\code{adsl_sub}; \code{adsl_sub2}, \code{adsl_sub3} ...
 when the report has it), a new object \verb{<kind>_<n>} (\code{plot_1},
 \code{model_1}, \code{value_1}; a kind tflspec does not know, \verb{obj_<n>}), the
-first \verb{<n>} the report does not have.  An ARD item's is the program's,
-made from its \code{id}; a stage's result is \code{plan} (a table's or a
+first \verb{<n>} the report does not have.  An ARD item's name is the one the
+program gives it, made from its \code{id}; a stage's result is \code{plan} (a table's or a
 listing's content), \code{content} (a figure's) and \code{doc} (the page).
 }
 \examples{

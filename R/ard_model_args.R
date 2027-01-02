@@ -183,18 +183,22 @@
 #' (`"SITEID %in% COUNTRY"` or a list).
 #'
 #' The catalog is `inst/ard/model_args.csv` (`fn`, `arg`, `default`,
-#' `kind`, `hint`, `choices`); a company adds rows with
-#' `options(tflspec.ard_model_args = <data frame>)`.
+#' `kind`, `hint`, `choices`); a company adds rows, or replaces those of the
+#' same `fn` and `arg`, with `options(tflspec.ard_model_args = <data frame>)`.
 #'
 #' @param method The model function: `"survfit"`, `"coxph"`, `"glm"`, or
 #'   `"pkg::fun"`.
 #' @param package The package `method` is in, as cardx's `package =`
-#'   (`"base"`: the search path, stats then survival).
+#'   (`"base"`: stats, then survival, then base).  Not used
+#'   when `method` is `"pkg::fun"`.
 #' @return A data frame, one row per argument the installed model function
-#'   takes (`formula`, `data`, `x`, `y` and `...` left out; those its `...` reach
-#'   after its own): `fn`, `arg`, `default`, `kind`, `hint`, `choices`,
-#'   `described` (whether the catalog describes it).  NULL when the
-#'   function cannot be found.
+#'   takes (`formula`, `data`, `x`, `y`, `object`, `specs` and `...` left out;
+#'   those its `...` reach after its own): `fn` (`"pkg::fun"`), `arg`,
+#'   `default` (as text; `NA` or blank when there is none), `kind` (the kind
+#'   of value: `"logical"`, `"number"`, `"choice"`, `"text"`, `"variable"`,
+#'   `"family"` ...), `hint` (a note on it), `choices` (its words, `" | "`
+#'   between them), `described` (whether the catalog describes it).  `NULL`
+#'   when the function cannot be found.
 #' @examples
 #' tfl_ard_model_args("survfit", "survival")
 #' tfl_ard_model_args("glm")

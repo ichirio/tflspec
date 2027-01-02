@@ -45,11 +45,14 @@ methods:
 
 (\verb{statistics:} for \code{ard_statistics.yml}.)  The reader gives the data
 frame \code{\link[=tfl_ard_methods]{tfl_ard_methods()}} / \code{\link[=tfl_ard_statistics]{tfl_ard_statistics()}} give, and checks the
-file: its \code{spec_version} (none stops: write the one this tflspec reads),
+file: its \code{spec_version} (a missing or older one is an error that says
+what to write; a newer one asks you to update tflspec),
 the keys a row takes (a closed list), the ones it must give (a method's
 \code{method}, \code{call} and \code{kind}; a statistic's \code{statistic} and \code{kind}), each
 \code{method} once (a \code{statistic} once a \code{kind}), each \code{kind} one of the
-part's, and each \code{fun} the text of one function: a \verb{function(...)} or a
+part's (a method's: \code{continuous}, \code{categorical}, \code{missing}, \code{none}; a
+statistic's: \code{continuous}, \code{categorical}, \code{missing}, \code{result}), and each
+\code{fun} the text of one function: a \verb{function(...)} or a
 function's name (\code{stats::var}), read and never run.
 
 A file is given where a catalog is taken -- \verb{statistics =} and
@@ -59,8 +62,8 @@ makers (\code{\link[=tfl_ard_program]{tfl_ard_program()}}, \code{\link[=tfl_setu
 place of the data frame.  The file is the whole part: a one-row methods
 file gives one method, never merged with another.
 
-The core series \code{tflspec_v1} has both beside its \code{series.yml} (the
-standards are the series', none is tflspec's):
+The core series \code{tflspec_v1} has both files beside its \code{series.yml} (the
+standard methods and statistics belong to a series):
 \code{file.path(tfl_series_dir("tflspec_v1"), "ard_methods.yml")}.
 }
 \examples{

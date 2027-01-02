@@ -27,18 +27,19 @@ layout (\code{\link[=tfl_define_profile]{tfl_define_profile()}}) -- and gives th
 \details{
 \itemize{
 \item Sheet and column names are matched ignoring case and surrounding
-blanks.  A sheet the profile names that is not there is an error (but
-\code{external}, \code{value_level} and \code{where_clauses} -- Pinnacle 21's
-\code{Dictionaries}, \code{ValueLevel} and \code{WhereClauses} -- read when there: a
-value-level row's \verb{Where Clause} is an id of the \code{WhereClauses} sheet,
-whose rows (variable, comparator, value) become its R condition); so is
-a required column.  An optional
-column that is not there is read as empty and listed in
-\code{attr(, "unread")} (part, field, column), for the user to see.
+blanks.  A sheet the profile names that is not there is an error.  The
+exceptions are \code{external}, \code{value_level} and \code{where_clauses} (Pinnacle
+21's \code{Dictionaries}, \code{ValueLevel} and \code{WhereClauses}), which are read
+only when there.  A value-level row's \verb{Where Clause} is an id of the
+\code{WhereClauses} sheet, whose rows (variable, comparator, value) become
+its R condition.
+\item A required column that is not there, or a required cell that is empty,
+is an error.  An optional column that is not there is read as empty and
+listed in \code{attr(, "unread")} (part, field, column).
 \item A term is \code{extended} when the profile maps an \code{extended} column (\code{Yes},
 \code{Y}, \code{TRUE}, \code{1}); else when its code list has an NCI code and the term
 has none (how Pinnacle 21 marks a sponsor's term).
-\item A code list's \code{kind} is \code{"item"} when its values have decodes, else
+\item A code list's \code{kind} is \code{"item"} when any of its values has a decode, else
 \code{"enumerated"}.
 \item \code{order}, \code{length} and \code{digits} must be whole numbers.
 }

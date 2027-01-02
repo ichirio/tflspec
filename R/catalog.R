@@ -120,7 +120,8 @@ pp_catalog_rows <- function() {
 #' category. `status = "planned"` rows are classified but not generated yet.
 #'
 #' @param status `"implemented"`, `"planned"` or `NULL` for all.
-#' @return A data frame: `category`, `type`, `style`, `default`, `status`,
+#' @return A data frame: `category`, `type`, `style`, `default` (`TRUE` for
+#'   the default style of its type), `status`,
 #'   `engine`, `data` (default input), `subtypes`
 #'   (argument-level variants) and `description`.
 #' @examples
@@ -139,7 +140,8 @@ tfl_fig_catalog <- function(status = NULL) {
 #' The implemented rows of [tfl_fig_catalog()]: the types and styles the
 #' figure templates draw.
 #'
-#' @return A data frame: `type`, `style`, `default`, `description`.
+#' @return A data frame: `type`, `style`, `default` (`TRUE` for the default
+#'   style of its type), `description`.
 #' @examples
 #' head(tfl_fig_types())
 #' @export

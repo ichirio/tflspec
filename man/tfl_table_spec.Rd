@@ -36,7 +36,8 @@ sheets, or an \code{tfl_table_spec} (returned as it is).}
 }
 \value{
 An object of class \code{tfl_table_spec}: a list of the sheets' data
-frames.
+frames.  A problem found in the sheets is an error (class
+\code{tflspec_table_spec_error}).
 }
 \description{
 \code{tfl_table_spec()} validates the definition that \code{\link[rtfreporter:widen_ard]{rtfreporter::widen_ard()}} accepts as
@@ -46,7 +47,7 @@ across and down, the display label and order of each variable, and the
 template and digits of every row --- in \strong{one sheet per grain}, so
 that each fact is written once:\tabular{lll}{
    sheet \tab one row per \tab holds \cr
-   \code{study} \tab study fact \tab the rounding family (\code{key} / \code{value}) \cr
+   \code{study} \tab study fact \tab rounding, folders (\code{key} / \code{value}) \cr
    \code{tables} \tab report \tab the roles and the table-wide options \cr
    \code{variables} \tab variable \tab display label, order, level order \cr
    \code{cells} \tab line of a cell \tab template, guard, digits \cr
@@ -60,18 +61,25 @@ that each fact is written once:\tabular{lll}{
 
 
 The first five say how the ARD becomes a table data frame; the last
-five how that becomes \code{rtftable} pages.  \code{\link[rtfreporter:table_plan]{rtfreporter::table_plan()}} reads them all
-(\code{tfl_table_plan(data, )}), as the first layers of a plan, so a verb
-written after it still wins.
+five how that becomes \code{rtftable} pages.  \code{\link[=tfl_table_plan]{tfl_table_plan()}}
+(\code{tfl_table_plan(data, spec)}) reads them all, as the first layers of a
+plan, so a verb written after it still wins.  The \code{codelists} sheet (the
+values' text and order) and the report sheets are listed by
+\code{\link[=tfl_spec_columns]{tfl_spec_columns()}}.  \code{codelists} has no argument of its own: give it in
+a named list of sheets as \code{tables}.
 }
 \section{\code{study}}{
 
 What is \strong{one for the whole study} by definition, as \code{key} / \code{value}
-rows.  Today that is \code{rounding} --- \code{r} (half to even) or \code{sas} (half
-away from zero), see \code{\link[rtfreporter:round_num]{rtfreporter::round_num()}} --- so that no two tables of one
+rows.  \code{rounding} is \code{r} (half to even) or \code{sas} (half
+away from zero), see \code{\link[rtfreporter:round_num]{rtfreporter::round_num()}}, so that no two tables of one
 study can round differently.  Blank is \code{r} (rtfreporter's own default, unless
 \code{getOption("rtfreporter.rounding")} says otherwise); \code{sas} is the choice for
-numbers that are compared with SAS output.
+numbers that are compared with SAS output.  The other keys are
+\code{output_path} (the folder of the RTF files), \code{program_dir} (the folder of
+the programs, for \code{{PROGRAM}}), \code{style} (the name of the default page
+configuration) and \code{adam_levels} (\code{define_xml}, \code{define_spec} or \code{none}:
+where the ADaM variables' levels come from).
 }
 
 \section{One rule on the other sheets}{
@@ -179,6 +187,8 @@ a block of their own beside a subgroup layer
 between groups, \verb{,} between a group's statistics: \verb{n = N | orr_ci = n, estimate, conf.low, conf.high} (\code{\link[rtfreporter:plan_stat_groups]{rtfreporter::plan_stat_groups()}}).
 The key \code{.stat_group} then names them in \code{cols} (\code{TRT01A | .stat_group}: N in one column, the rate and CI in the next), and a
 \code{cells} row's \code{variable} may be a group's name.  Blank: none.}
+\item{\code{content_more}}{Further content items that the columns cannot say,
+as YAML text.  Blank: none.}
 }
 }
 
@@ -262,7 +272,7 @@ prefix names:
 pages: the column(s) partitioning the body first, the row budget
 inside each), \code{heading} (each BY page's name from a template,
 \code{Treatment: {value} (N={n})}), \code{heading_at} (where that name prints:
-\code{section}, \code{title} or \code{none}).}
+\code{section}, \code{title} or \code{none}), \code{na_label}.}
 \item{\verb{group_*}}{\code{mode} and \code{collapse} of \code{\link[rtfreporter:plan_row_group]{rtfreporter::plan_row_group()}}.
 \code{group_page = TRUE} is \code{\link[rtfreporter:plan_paginate_group]{rtfreporter::plan_paginate_group()}}: one page per
 value of \code{group_col} (blank: the outermost row key), and
@@ -307,15 +317,16 @@ One row per printed column, by \strong{name} --- the finished table's, so
 a folded stub is the name given to \code{stub_name}.  \code{.values} stands for
 every spread column, however many the data turned out to have.
 \describe{
+\item{\code{column}}{The column's name.}
 \item{\code{rel_width}}{Relative width.  Named columns win over \code{.values};
 when widths are given, every printed column needs one.}
 \item{\code{row_title}}{\code{TRUE} for a row-heading column.}
 \item{\code{decimal_split}}{\code{TRUE} to line up the decimal points
 (\code{\link[rtfreporter:set_decimal_split]{rtfreporter::set_decimal_split()}}).}
-Together with \code{style}'s \code{auto_width}, these are
-\code{\link[rtfreporter:plan_columns]{rtfreporter::plan_columns()}}.
 \item{\code{hide}}{\code{TRUE} to use the column without printing it.}
 }
+\code{rel_width}, \code{row_title} and \code{decimal_split}, together with \code{style}'s
+\code{auto_width}, are \code{\link[rtfreporter:plan_columns]{rtfreporter::plan_columns()}}.
 }
 
 \section{\code{style}}{
@@ -373,9 +384,8 @@ Quote a text to keep leading spaces: \code{"  Category"}.}
 
 \section{Reserved for the rest of the report}{
 
-A later version will read the sheet \code{figures} under the same
-\code{output_id} rule,
-so the whole RTF deliverable can be defined in one workbook.  They are reported, not refused, when present today.  An
+The sheet name \code{figures} is reserved.  A workbook's \code{figures} sheet is not
+read; a message says so.  An
 \code{about} sheet (\code{key} / \code{value}) may state \code{spec_version}; sheets whose
 name starts with \verb{_} are ignored.
 }

@@ -13,7 +13,8 @@ tfl_ard_function_template(
 )
 }
 \arguments{
-\item{name}{The function's name (\code{ard_riskdiff}).}
+\item{name}{The function's name (\code{ard_riskdiff}): letters, digits, \code{.}
+and \verb{_}, starting with a letter or \code{.}.}
 
 \item{type}{\code{"summary"}, \code{"test"} or \code{"free"}.}
 
@@ -22,7 +23,8 @@ tfl_ard_function_template(
 
 \item{test}{With \code{file}, also write \verb{test-<name>.R} next to it.}
 
-\item{overwrite}{Replace a file that is there?}
+\item{overwrite}{Replace a file that is there?  \code{FALSE} (default): an
+existing file is an error.}
 }
 \value{
 The function's code, one element per line (invisibly when written).

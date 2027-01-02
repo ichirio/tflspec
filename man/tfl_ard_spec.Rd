@@ -7,7 +7,10 @@
 tfl_ard_spec(x, statistics = NULL, methods = NULL)
 }
 \arguments{
-\item{x}{A list of the sheets (data frames).}
+\item{x}{A list of the sheets (data frames): \code{study}, \code{datasets},
+\code{populations} and \code{analyses}, and, when used, \code{records}, \code{objects},
+\code{groups}, \code{analysis_data}, \code{conditions} and \code{ards}.
+\code{\link[=tfl_ard_spec_template]{tfl_ard_spec_template()}} shows their columns.}
 
 \item{statistics, methods}{The catalogs (\code{\link[=tfl_ard_statistics]{tfl_ard_statistics()}},
 \code{\link[=tfl_ard_methods]{tfl_ard_methods()}}) to use instead of the current ones: a data frame,
@@ -64,8 +67,8 @@ headings' N \code{BIGN}, any analysis of a data of one row a subject), \code{n} 
 of its denominator, however many rows a subject has there; any other
 counts records, over the denominator's records.  A \code{subjects} row that says
 no denominator, subjects or population has its own subjects as \code{N}.  A
-\code{custom} analysis takes neither (its code says it), and a method whose
-function has no such argument is refused.
+\code{custom} analysis takes no \code{strata} and no \code{denominator} (its code says
+them), and a method whose function has no such argument is refused.
 
 \code{method} is a keyword of \code{\link[=tfl_ard_methods]{tfl_ard_methods()}}, a \verb{pkg::function}, or a
 function of the study's own: the study key \code{source} (on the \code{study}
@@ -76,6 +79,7 @@ files that define it.
 (\code{conf.level = 0.9}), and one that does not parse is refused.  An
 argument a column also gives (\code{by}, \code{variables}, \code{strata},
 \code{denominator}, \code{statistics}, \code{overall}) may not be in both: write it
-in one place.
+in one place.  In \code{args}, \code{statistics} is called \code{statistic} and
+\code{overall} is called \code{.overall}.
 }
 

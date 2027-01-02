@@ -44,7 +44,7 @@
 #' replaces the default whole: `method.args = list(...)` of a row replaces
 #' the default's `method.args`.  The Kaplan-Meier interval's transformation
 #' is one: the `defaults` of `km` and `km_diff` are `method.args =
-#' list(conf.type = "log-log")` in the sample standard, which is SAS PROC
+#' list(conf.type = "log-log")` in the default catalog, which is SAS PROC
 #' LIFETEST's default and differs from survfit's own default, log.  A
 #' company's methods (`methods =`, `options(tflspec.ard_methods = )`) may say
 #' another.  The Kaplan-Meier figures read it when their own `conf_type` is
@@ -54,7 +54,7 @@
 #' Each keyword has a `label` -- the name a person reads, for a GUI's choice
 #' or a heading -- and a one-line `note`, and names its function (`(subjects)` and `(code)` are the two
 #' built into the engine), its `kind` -- how its `statistics` are passed:
-#' `continuous`, `categorical` or `none` -- the arguments it gets unless
+#' `continuous`, `categorical`, `missing` or `none` -- the arguments it gets unless
 #' `args` gives them (`<id>` stands for the subject key), its default
 #' statistics and formats.
 #'
@@ -64,8 +64,8 @@
 #' path of its part file ([tfl_read_ard_methods()]).  A study reads its own
 #' copy of the series' file.
 #'
-#' A catalog without a `label` column (one written before it was added)
-#' gets the method's own name as its label.
+#' A catalog without a `label` column gets the method's own name as its
+#' label.
 #'
 #' @return A data frame: `method`, `label`, `call`, `kind`, `defaults`,
 #'   `statistics`, `formats`, `note`, `form` (a method that calls no
@@ -127,8 +127,8 @@ tfl_ard_methods <- function() {
 #' only.  A format is `xx.x` (as many x after the point as decimals),
 #' `xx.x%` (a proportion as a percent), `xx.x*1000` (the value times 1000,
 #' with that many decimals: a rate per 1,000 person-years written from a
-#' rate per person-year), a number of decimals, or `pvalue` (`<0.001`, else
-#' 3 decimals).
+#' rate per person-year), a number of decimals, a number of significant
+#' digits (`4s`), or `pvalue` (`<0.001`, else 3 decimals).
 #'
 #' The catalog is the core series' (`ard_statistics.yml` of the series
 #' `tflspec_v1`, [tfl_series_dir()]: tflspec has no catalog of its own)
@@ -136,10 +136,14 @@ tfl_ard_methods <- function() {
 #' the path of its part file ([tfl_read_ard_statistics()]).  A study reads
 #' its own copy of the series' file.
 #'
-#' @param kind Only the statistics of these kinds; `NULL` for all.
-#' @return A data frame: `statistic`, `kind`, `group`, `label`, `fmt`,
-#'   `fun`, `note`, `min_n` (the values the statistic needs: fewer
-#'   non-missing values give missing, never an error or NaN; blank: no limit).
+#' @param kind Only the statistics of these kinds (`"continuous"`,
+#'   `"categorical"`, `"missing"`, `"result"`); `NULL` for all.  Another
+#'   value gives no rows.
+#' @return A data frame: `statistic`, `kind`, `group` (the family it belongs
+#'   to, such as `cards` or `spread`), `label`, `fmt` (its default format),
+#'   `fun` (the R function, `NA` when cards or cardx computes it), `note`, `min_n`
+#'   (the values the statistic needs: fewer non-missing values give missing,
+#'   never an error or NaN; `NA`: no limit).
 #' @examples
 #' head(tfl_ard_statistics("continuous"))
 #' @export
@@ -162,13 +166,15 @@ tfl_ard_statistics <- function(kind = NULL) {
 
 #' An empty ARD spec
 #'
-#' The five sheets with their columns and no rows, and the `study` key a
+#' The ten sheets with their columns and no rows, and the `study` key a
 #' new spec starts with: `id` (the subject key).  The ARD's place is fixed
 #' (each report's `output/ard/report/<id>.rds`, a run's collected
 #' `output/ard/ard.rds`), so no key names it.
 #'
 #' @return A list of data frames: `study`, `datasets`, `populations`,
-#'   `analysis_data`, `analyses`.
+#'   `records`, `objects`, `groups`, `analysis_data`, `analyses`,
+#'   `conditions`, `ards`.  `conditions` has only its key columns, `ards`
+#'   those and `by`: the others are one for each parameter or call key in use.
 #' @examples
 #' tpl <- tfl_ard_spec_template()
 #' names(tpl)

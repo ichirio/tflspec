@@ -15,8 +15,8 @@ set's subjects, an analysis's own condition), and a data's \code{used_by}
 the analyses that read it as the program does (\code{\link[=tfl_ard_data_names]{tfl_ard_data_names()}}).}
 }
 \value{
-A data frame, one row an object: \code{output_id}; \code{object} (the
-object of a report part: \code{NA}, one report is one template); \code{name} (\code{adsl_sub},
+A data frame, one row an object: \code{output_id}; \code{object} (always
+\code{NA}); \code{name} (\code{adsl_sub},
 \code{km}, an ARD item's default name, \code{ard}); \code{id} (an analysis item's id,
 the ARS analysis id; else \code{NA}); \code{stage} (\code{data}, \code{analysis},
 \code{content}, \code{page}); \code{kind} (\code{data}, \code{object}, \code{ard}, \code{model}, \code{value},
@@ -47,8 +47,8 @@ the row's \code{id}), the objects sheet's objects, its analysis items (an ARD
 or a value item's default name made from its \code{id}, a model item's \code{id}
 in lower case), a figure's data steps that name what they make and its
 named plots (\verb{- km: [items]}), and the result of each stage (\code{ard},
-\code{plan} or \code{content}, \code{doc}).  A written name is the R object's name
-(card rule 7); a default name is made by the same code that writes the
+\code{plan} or \code{content}, \code{doc}).  A written name is the R object's name;
+a default name is made by the same code that writes the
 program.  For a screen that lists a report's objects, lets a person
 pick one where a field names one, rename one (\code{\link[=tfl_output_rename]{tfl_output_rename()}}) or
 delete one (\code{\link[=tfl_output_object_uses]{tfl_output_object_uses()}}).

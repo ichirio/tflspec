@@ -10,8 +10,10 @@ tfl_ars_unmapped(ars)
 \item{ars}{A \code{\link[=tfl_ars]{tfl_ars()}}.}
 }
 \value{
-A data frame: \code{where} (the output / analysis or sheet), \code{item}
-(the spec column) and \code{reason}.
+A data frame: \code{where} (the output / analysis, dataset, population
+or table spec sheet), \code{item} (the spec column or sheet, or what is left
+out, such as \code{output} or \code{siera}) and \code{reason}.  Zero rows when there is
+nothing to list.
 }
 \description{
 What the ARS does not say

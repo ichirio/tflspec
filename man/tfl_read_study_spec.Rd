@@ -32,14 +32,14 @@ has labels: \code{c(F = "Female", M = "Male")}), \code{adam_meta} (a
 \code{figure_style}
 (\code{defaults.yml}'s \verb{figure_style:}: the study's figure style standard,
 tflspec's built-in one for a part it does not give),
-\code{toc}, \code{dir}.  A \verb{spec/patterns/} file stops the read (an old form:
-a page is a page set, \verb{styles: <name>: page:}).
+\code{toc}, \code{dir}.  A \verb{spec/patterns/} file stops the read (page settings
+are in the series' page styles).
 \code{tfl_read_outputs()}: a named list of \code{tfl_output}, by id.
 
 The keys a file takes are a closed list: a key of
 \code{study.yml} (its top level, \verb{settings:}, \verb{ai:}, \verb{keys:}), a report file
-or \code{defaults.yml} (its top level, a step's block, \verb{options:}) or
-\code{options.yml} (\code{rounding}, \code{tokens})
+or \code{defaults.yml} (its top level) or
+\code{options.yml} (\code{spec_version}, \code{rounding}, \code{tokens}, \code{options})
 that the list does not have stops the
 read, every such key of the read in one error of class
 \code{tflspec_spec_keys} (fields \code{file}, \code{keys}, \code{problems}: a row a key,
@@ -56,10 +56,11 @@ the study's, \verb{codelists:} in \code{spec/defaults.yml}, or a report's), with
 message.
 }
 \details{
-\code{spec/options.yml} holds the two values of the whole study that are not a
+\code{spec/options.yml} holds the values of the whole study that are not a
 look: \verb{rounding:} (\code{sas}, a half away from zero,
 or \code{r}, a half to even), which every report of the study uses whatever a
-layer, a template or the report says, and \verb{tokens:}, the company's default
+layer, a template or the report says, \verb{options:} (rtfreporter's and
+tflspec's options by name), and \verb{tokens:}, the company's default
 tokens (the lowest layer: a report's \verb{tokens:} > study.yml \verb{tokens:} >
 options.yml \verb{tokens:}).  A token a report's page says that none of them
 gives takes the series' default: the \verb{tokens:} of the \code{options.yml} of
@@ -75,10 +76,10 @@ Every report and ARD program's setup sets the rounding
 (\code{options(rtfreporter.rounding = , cards.round_type = )}); a report's
 \code{plan_digits(rounding = )}, or its \code{!unset}, is an error
 (\code{\link[=tfl_resolve_output]{tfl_resolve_output()}}).  The file's keys are
-a closed list: \code{rounding} and \code{tokens} (\verb{options:} is read from
-\code{defaults.yml} still).  A study with no file has no
-rounding and no tokens.  \code{defaults.yml} \verb{force:} is an old form and
-stops, as does the other old place of the rounding, study.yml's \code{settings: rounding}.
+a closed list: \code{spec_version}, \code{rounding}, \code{tokens} and \code{options}.  A
+study with no file is rounded by R's own rule (\code{r}) and has no tokens.  \verb{force:} in
+\code{defaults.yml} and \code{settings: rounding} in study.yml are not accepted:
+they stop.
 
 \code{spec/defaults.yml} holds the study's code lists and its ADaM metadata,
 two things kept apart:
@@ -97,8 +98,8 @@ same list written in place (\code{\link[=tfl_resolve_output]{tfl_resolve_output(
 has not got, or a code its list has not got, stops there, naming the
 report, the variable and the list.  The sheets keep the reference in the
 codelists sheet's \code{list} column (\code{\link[=tfl_sheets_from_yaml]{tfl_sheets_from_yaml()}}).
-\item \verb{adam_meta:} the ADaM metadata in the shape \code{\link[=tfl_read_define]{tfl_read_define()}} gives
-(until a define is read): each part a list of rows, \verb{variables: [\{dataset: ADSL, variable: SEX, codelist: CL.SEX\}, ...]} (the code list's OID) and
+\item \verb{adam_meta:} the ADaM metadata in the shape \code{\link[=tfl_read_define]{tfl_read_define()}} gives:
+each part a list of rows, \verb{variables: [\{dataset: ADSL, variable: SEX, codelist: CL.SEX\}, ...]} (the code list's OID) and
 \verb{codelists: [\{codelist: CL.SEX, name: Sex, value: F, decode: Female, order: 1\}, ...]} (a value a row); \verb{datasets:}, \verb{external:} and
 \verb{value_level:} may be given too.  A row may give any column of the
 define's table, the others are \code{NA}.  A part or a column the define does
@@ -117,11 +118,11 @@ study's page and content defaults are its copy of the series
 \code{page_standard.yml} and the others, the table's cards, each with an
 \verb{id:}, in \code{style_table.yml}), which every report reaches
 through the template it
-names (\verb{template: <series>/<name>}, \code{\link[=tfl_resolve_output]{tfl_resolve_output()}}).  The old
-places stop with the classed error below, each saying where it moved:
-\code{defaults.yml}'s \verb{styles:}, \verb{data:}, \verb{content:} and \verb{page:} (the study's
-page sets and its step defaults) and \verb{ard_statistics:}, study.yml's
-\code{settings: style}, and a \verb{spec/patterns/} file.  The keys a file takes are
+names (\verb{template: <series>/<name>}, \code{\link[=tfl_resolve_output]{tfl_resolve_output()}}).  These are
+not accepted, and the error says where each setting goes:
+\code{defaults.yml}'s \verb{styles:}, \verb{data:}, \verb{content:}, \verb{page:} and
+\verb{ard_statistics:}, study.yml's \code{settings: style}, and a \verb{spec/patterns/}
+file.  The keys a file takes are
 a closed list: a key the list has not stops too.
 }
 \examples{

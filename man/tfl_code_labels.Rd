@@ -9,8 +9,9 @@ tfl_code_labels(var, codelist = NULL, env = parent.frame())
 \arguments{
 \item{var}{The variable's name.}
 
-\item{codelist}{The code list, each label named by its code; \code{NULL}:
-the program's \verb{cl_<variable>}, when it has one.}
+\item{codelist}{The code list, a character vector with each label named
+by its code (anything else counts as no list); \code{NULL}: the program's
+\verb{cl_<variable>}, when it has one.}
 
 \item{env}{Where the program's code lists are: the caller's.}
 }
@@ -19,12 +20,12 @@ A function of the values that gives their labels, for a ggplot2
 scale's \code{labels}.
 }
 \description{
-The text a figure shows for each value of a variable: its label in the
+The text a figure shows for each value of a variable is its label in the
 report's code list of that variable, the list the program's head defines
 as \verb{cl_<variable>} (\code{cl_trt01a <- c(A = "Drug X", P = "Control")}).  A
 value the list does not have, and every value of a variable with no
 list, is shown as it is.  The data, the models and the ARD keep the
-codes (their order is the list's, set_levels()); the values a report gives
+codes (in the order of the list); the values a report gives
 by group (colours, shapes, line types) are keyed by the code or by the label
 (tfl_group_keys()): only the drawing shows the labels, as a table's
 plan_labels() does.  The

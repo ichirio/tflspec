@@ -21,7 +21,10 @@
 #' A format is a number of decimals (`1`), a number of significant digits
 #' (`4s`), or one only the ARD reads: `xx.x`, `xx.x%` (a proportion as a
 #' percent), `xx.x*1000` (times 1000) or `pvalue` (`<0.001`, else 3
-#' decimals).  In the ARD a parameter's own format is a step after the
+#' decimals).  A value may also name a set of formats of the study
+#' (study.yml `settings: format_sets:`; a lower-case name, such as
+#' `continuous_1`), for `route = "ard"` only.  Any other value is an error.
+#' In the ARD a parameter's own format is a step after the
 #' format step, `cards::update_ard_fmt_fun(stat_names = "mean", fmt_fun =
 #' 2L, filter = sapply(group2_level, as.character) %in% "AUCLST")` (its group
 #' the place of PARAMCD in `by`), and `4s` is `function(x)

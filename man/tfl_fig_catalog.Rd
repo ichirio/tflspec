@@ -10,7 +10,8 @@ tfl_fig_catalog(status = NULL)
 \item{status}{\code{"implemented"}, \code{"planned"} or \code{NULL} for all.}
 }
 \value{
-A data frame: \code{category}, \code{type}, \code{style}, \code{default}, \code{status},
+A data frame: \code{category}, \code{type}, \code{style}, \code{default} (\code{TRUE} for
+the default style of its type), \code{status},
 \code{engine}, \code{data} (default input), \code{subtypes}
 (argument-level variants) and \code{description}.
 }
