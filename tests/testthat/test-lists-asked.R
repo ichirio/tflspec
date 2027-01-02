@@ -50,3 +50,14 @@ test_that("a kept answer gives its names again each time it is taken", {
   expect_identical(twice(), "RACE")
   expect_identical(twice(), "RACE")
 })
+
+test_that("a study with no list at all: the first one added is asked for", {
+  d <- system.file("extdata", "spec-yaml", package = "tflspec")
+  s <- tfl_read_study_spec(d)
+  o <- tfl_read_outputs(d)[["T-14-1-1"]]
+  o$codelists <- NULL
+  s$codelists <- .lists_noting(list())
+  expect_true("*" %in% .lists_asked(function() .fold_open_codelists(o, s))$asked)
+  spec <- list(analyses = data.frame(output_id = "T-14-1-1", variables = "SEX"))
+  expect_true("*" %in% .lists_asked(function() .report_open_rows(s, spec, o, data.frame()))$asked)
+})

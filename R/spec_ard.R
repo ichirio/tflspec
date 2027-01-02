@@ -163,6 +163,7 @@
   .cl_unused_warn(if (is.null(output_id)) outs else Filter(function(o) isTRUE(o$id %in% output_id), outs), study)
   codelists <- .report_codelists(study, outs, b$table$codelists, output_id, spec = spec,
                                  not_expanded = names(attr(b, "not_expanded")))
+  attr(codelists, "asked") <- NULL
   # (a nested variable's missing row: the parent's level as the table prints it,
   # as the code the data hold)
   if ("missing_under" %in% names(spec$analyses)) {
@@ -415,6 +416,7 @@ tfl_report_codelists <- function(study, outputs = NULL, rows = NULL) {
   # (`open` and `drop_empty` are marks of the ARD program's own rows, .report_codelists(): not a result)
   .cl_unused_warn(outputs, study)
   out <- .report_codelists(study, outputs, rows)
+  attr(out, "asked") <- NULL
   out[setdiff(names(out), c("open", "drop_empty"))]
 }
 
@@ -456,11 +458,13 @@ tfl_report_codelists <- function(study, outputs = NULL, rows = NULL) {
   # (the study's own lists by a variable's name, rows flagged `open`, SR1546:
   # where the ARD definition is given, the ARD program's own rows.  A report
   # whose template cannot be filled in has no analyses to read)
+  asked <- list()
   if (!is.null(spec)) {
     made <- lapply(seq_along(made), function(i) {
       if (ids[i] %in% not_expanded) return(made[[i]])
-      add <- .report_open_rows(study, spec, outputs[[i]], made[[i]], header_cols[[ids[i]]])
-      if (is.null(add)) made[[i]] else .rbind_fill(made[[i]], add)
+      add <- .lists_asked(function() .report_open_rows(study, spec, outputs[[i]], made[[i]], header_cols[[ids[i]]]))
+      asked[[ids[i]]] <<- add$asked
+      if (is.null(add$value)) made[[i]] else .rbind_fill(made[[i]], add$value)
     })
   }
   # (a report of the rows that is not among the outputs: kept, last)
@@ -470,7 +474,8 @@ tfl_report_codelists <- function(study, outputs = NULL, rows = NULL) {
   # (a reference's rows are the study's list's, whatever the rows given
   # say; a list or code the study has not got stops, naming it: the sheets
   # keep its cell with no code, the programs written from these rows stop)
-  .cl_rows_from_study(out, study$codelists %||% list(), "tfl_report_codelists()")
+  # (attribute "asked": by report, the study's lists its open rows were looked for in)
+  structure(.cl_rows_from_study(out, study$codelists %||% list(), "tfl_report_codelists()"), asked = asked)
 }
 
 # Two sets of rows in one, a column the other has not got NA
@@ -488,7 +493,10 @@ tfl_report_codelists <- function(study, outputs = NULL, rows = NULL) {
 # resolved again.  Without them, and for a listing or a figure (their content
 # names variables too), the report is resolved
 .report_open_rows <- function(study, spec, o, made, header_cols = NULL) {
-  if (!length(.study_own_codelists(.lists_plain(study$codelists) %||% list()))) return(NULL)
+  if (!length(.study_own_codelists(.lists_plain(study$codelists) %||% list()))) {
+    .lists_ask("*")
+    return(NULL)
+  }
   resolved <- isTRUE(attr(o, "resolved"))
   if (!resolved && is.null(.tpl_spec_of(o))) return(NULL)
   a <- spec$analyses[spec$analyses$output_id %in% o$id, , drop = FALSE]

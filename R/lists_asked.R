@@ -1,12 +1,12 @@
 # Which of the study's code lists a report asked for (tflplanner#933).
 #
 # A report is made of a few of the study's code lists; a caller that keeps what
-# it made (tflplanner: programs, rows) holds it to those alone.  While .lists_asked() runs `f()`, the study's lists note each name asked
-# for, found or not.  A reader that takes them whole (names(), lapply(),
-# length()) is noted as asking for all of them, "*": a reader not thought of
-# here makes an answer be made again too often, never too seldom.
-# What a kept answer asked for is kept with it and asked again when it is taken
-# (.once(), .keep_pure()).
+# it made (tflplanner: programs, rows) holds it to those alone.
+# While .lists_asked() runs `f()`, the study's lists note each name asked for,
+# found or not.  A reader that takes them whole (names(), lapply(), length()) is
+# noted as asking for all of them, "*": a reader not thought of here makes an
+# answer be made again too often, never too seldom.  What a kept answer asked for
+# is kept with it and asked again when it is taken (.once(), .keep_pure()).
 
 .lists_note <- new.env(parent = emptyenv())
 .lists_note$names <- NULL   # NULL: nobody notes
@@ -20,10 +20,9 @@
 # One inside another: the outer one has the names of both (`outer = FALSE`: a
 # maker of several reports' parts, which says itself whose lists were asked for)
 .lists_asked <- function(f, outer = TRUE) {
-  pass <- outer
-  outer <- .lists_note$names
+  before <- .lists_note$names
   .lists_note$names <- character()
-  on.exit(.lists_note$names <- if (!is.null(outer)) unique(c(outer, if (pass) .lists_note$names)))
+  on.exit(.lists_note$names <- if (!is.null(before)) unique(c(before, if (outer) .lists_note$names)))
   value <- f()
   list(value = value, asked = sort(.lists_note$names))
 }
@@ -43,8 +42,9 @@
 
 #' @export
 `$.tfl_lists` <- function(x, name) {
+  # (by its exact name, as the programs read them: codelists_exact())
   .lists_ask(name)
-  .lists_plain(x)[[name, exact = FALSE]]
+  .lists_plain(x)[[name]]
 }
 #' @export
 `[[.tfl_lists` <- function(x, i, ...) {
@@ -53,6 +53,7 @@
 }
 #' @export
 `[.tfl_lists` <- function(x, i) {
+  if (missing(i)) return(as.list(x))
   .lists_ask(if (is.character(i)) i else "*")
   .lists_plain(x)[i]
 }

@@ -58,19 +58,28 @@
   k <- paste(kind, rlang::hash(key))
   hit <- .call_once$keep[[k]]
   if (!is.null(hit)) {
-    .conditions_again(hit$conditions)
-    # (the key problems it raised, raised again: gathered by a reader that
-    # gathers them, R/spec_keys.R, else they stop as the first time)
-    for (p in hit$key_problems) .spec_keys_raise(p)
-    .lists_ask(hit$lists)
-    return(hit$value)
+    return(.kept_again(hit))
   }
+  hit <- .to_keep(f)
+  .call_once$keep[[k]] <- hit
+  hit$value
+}
+
+# `f()` as it is kept: its value, the warnings and messages it gave, the key
+# problems it raised and the study's code lists it asked for (R/lists_asked.R)
+.to_keep <- function(f) {
   outer <- .spec_keys_state$log
   .spec_keys_state$log <- list()
-  on.exit(.spec_keys_state$log <- if (!is.null(outer)) c(outer, .spec_keys_state$log), add = TRUE)
+  on.exit(.spec_keys_state$log <- if (!is.null(outer)) c(outer, .spec_keys_state$log))
   made <- .lists_asked(function() .with_conditions_kept(f))
-  hit <- c(made$value, list(key_problems = .spec_keys_state$log, lists = made$asked))
-  .call_once$keep[[k]] <- hit
+  c(made$value, list(key_problems = .spec_keys_state$log, lists = made$asked))
+}
+# A kept one taken: all of it said again, as the first time
+.kept_again <- function(hit) {
+  .conditions_again(hit$conditions)
+  # (gathered by a reader that gathers them, R/spec_keys.R, else they stop)
+  for (p in hit$key_problems) .spec_keys_raise(p)
+  .lists_ask(hit$lists)
   hit$value
 }
 
@@ -142,18 +151,9 @@
   k <- paste(kind, rlang::hash(key))
   hit <- .pure_memo[[k]]
   if (!is.null(hit)) {
-    .conditions_again(hit$conditions)
-    # (the key problems it raised, raised again: gathered by a reader that
-    # gathers them, R/spec_keys.R, else they stop as the first time)
-    for (p in hit$key_problems) .spec_keys_raise(p)
-    .lists_ask(hit$lists)
-    return(hit$value)
+    return(.kept_again(hit))
   }
-  outer <- .spec_keys_state$log
-  .spec_keys_state$log <- list()
-  on.exit(.spec_keys_state$log <- if (!is.null(outer)) c(outer, .spec_keys_state$log), add = TRUE)
-  made <- .lists_asked(function() .with_conditions_kept(f))
-  hit <- c(made$value, list(key_problems = .spec_keys_state$log, lists = made$asked))
+  hit <- .to_keep(f)
   if (length(.pure_memo) >= .pure_memo_max) rm(list = ls(.pure_memo, all.names = TRUE), envir = .pure_memo)
   .pure_memo[[k]] <- hit
   hit$value

@@ -401,7 +401,11 @@
 # A resolved report's code lists with the study's it takes by name
 .fold_open_codelists <- function(out, study) {
   cl <- out$codelists %||% list()
-  if (!length(.lists_plain(study$codelists))) return(cl)
+  if (!length(.lists_plain(study$codelists))) {
+    # (the first list a study gets may be one of this report's)
+    .lists_ask("*")
+    return(cl)
+  }
   an <- out$ard$analyses
   if (!is.list(an)) an <- list()
   rows <- .output_data_rows(out)
