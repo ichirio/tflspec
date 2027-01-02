@@ -131,7 +131,7 @@ test_that("tfl_ard_spec() says a field of R that does not read with the walker's
   invisible(ad)
 })
 
-test_that(".r_walk_study(): study.yml setup, defaults.yml, data.yml populations / records / datasets", {
+test_that(".r_walk_study(): data.yml populations / records / datasets", {
   skip_if_not_installed("haven")
   d <- file.path(withr::local_tempdir(), "study")
   dir.create(file.path(d, "adam"), recursive = TRUE)
@@ -144,7 +144,6 @@ test_that(".r_walk_study(): study.yml setup, defaults.yml, data.yml populations 
   expect_identical(nrow(.r_walk_study(st)), 0L)
   expect_identical(nrow(.r_walk(st, list(), character())), 0L)
   bad <- st
-  bad$study$setup <- tfl_r("library(dplyr)\noptions(digits = 3")
   pops <- bad$data$populations
   pops[[1L]]$where <- tfl_r("SAFFL ==")
   pops[[1L]]$derive <- tfl_r("AGEGR = (")
@@ -156,15 +155,13 @@ test_that(".r_walk_study(): study.yml setup, defaults.yml, data.yml populations 
   pop <- as.character(pops[[1L]]$id)
   ds <- as.character(bad$data$datasets[[1L]]$dataset)
   # (the default cards are the series copy's, a template file's: no study row, plan 23 P4)
-  expect_setequal(r$item, c("study.yml: setup",
-                            paste0("data.yml: populations$", pop, "$where"),
+  expect_setequal(r$item, c(paste0("data.yml: populations$", pop, "$where"),
                             paste0("data.yml: populations$", pop, "$derive"),
                             "data.yml: records$TEAE$where",
                             paste0("data.yml: datasets$", ds, "$derive")))
   expect_true(all(is.na(r$output_id)), info = shown)
   expect_true(all(r$part == "study"), info = shown)
   expect_true(all(r$level == "error"), info = shown)
-  expect_match(r$message[r$item == "study.yml: setup"], "(line 2: unexpected end of input)", fixed = TRUE)
   # on a full check only, once each; a check of one report has none
   p <- tfl_check_spec(bad)
   shown <- paste(utils::capture.output(print(p[, c("output_id", "part", "item", "level", "message")])),

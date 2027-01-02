@@ -100,8 +100,8 @@ tfl_convert_sheets_to_yaml <- function(from, to, content_fn = NULL, overwrite = 
 #' @rdname tfl_convert_sheets_to_yaml
 #' @param sheets The definition as objects, a list: `table` (a
 #'   `tfl_table_spec`, or its sheets; the report sheets with them),
-#'   `planner` (tflplanner's `_tflplanner` sheet: the report list and the
-#'   setup code), `ard` (the ARD sheets), `listing` (`listings`,
+#'   `planner` (tflplanner's `_tflplanner` sheet: the report list), `ard`
+#'   (the ARD sheets), `listing` (`listings`,
 #'   `listing_cols`), `figures` (a figure's design list, by id), `study`
 #'   (study.yml's fields), `templates`, `template_rows` and `template_maps`
 #'   (the template reports: [tfl_sheets_from_yaml()]; an argument named on
@@ -221,7 +221,7 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
     files <<- c(files, f)
   }
 
-  # study.yml: the meta, the ARD's study keys, the setup code, and the
+  # study.yml: the meta, the ARD's study keys, and the
   # version stamp (the spec's version, the packages' when written)
   study <- meta[setdiff(names(meta), c("created", "updated", "tflplanner"))]
   study$spec_version <- .spec_version
@@ -267,7 +267,11 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
   }
   if (!is.null(plan)) {
     srow <- plan[is.na(plan$output_id) | !nzchar(plan$output_id), , drop = FALSE]
-    if (nrow(srow) && !is.na(srow$setup_code[1L])) study$setup <- tfl_r(gsub("\r\n?", "\n", srow$setup_code[1L]))
+    # (an old sheet's code of the study: not moved, said)
+    if (any(!is.na(srow$setup_code) & nzchar(trimws(srow$setup_code)))) {
+      .old_form_stop("study_setup", "tfl_yaml_from_sheets()",
+                     was = "the `_tflplanner` sheet's `setup_code`")
+    }
   }
 
   # spec/data.yml: the data catalog
@@ -650,14 +654,14 @@ tfl_yaml_from_sheets <- function(sheets, to, content_fn = NULL, overwrite = FALS
   out
 }
 
-# tflplanner's own sheet of the report workbook (the report list, the setup
-# code): not a spec sheet, read as it is
+# tflplanner's own sheet of the report workbook (the report list): not a
+# spec sheet, read as it is
 .conv_read_planner_sheet <- function(books) {
   for (f in books) {
     sh <- intersect(c("_tflplanner", "_rtfplanner"), readxl::excel_sheets(f))
     if (length(sh)) {
       d <- as.data.frame(readxl::read_excel(f, sh[1L], col_types = "text"), stringsAsFactors = FALSE)
-      for (cn in c("output_id", "description", "setup_code", "process_code", "section",
+      for (cn in c("output_id", "description", "process_code", "section",
                    "population", "datasets", "batches")) if (!cn %in% names(d)) d[[cn]] <- NA_character_
       d$output_id <- trimws(d$output_id)
       return(d)

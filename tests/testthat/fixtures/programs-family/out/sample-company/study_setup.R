@@ -167,16 +167,6 @@ source("programs/study_helpers.R", local = environment())
 # the study has not got stops and says so (no part of a name is matched)
 study$codelists <- codelists_exact(study$codelists)
 
-# ---- the study's setup code (the study's Setup code)
-# Setup code: runs first in every ARD and report program of this study.
-# What every program needs: the packages, and the options the study shares.
-library(cards)
-library(dplyr)
-library(rtfreporter)
-
-# Warnings are printed as they happen, so the run's log shows where
-options(warn = 1)
-
 # ---- the series' own functions (the reports' templates call them by name)
 # tflspec_v1 (package tflspecv1): the study's copy of its R/
 for (.tfl_f in sort(list.files(file.path(path_spec, "series", "tflspec_v1", "R"), "[.][Rr]$", full.names = TRUE))) {
