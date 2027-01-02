@@ -723,7 +723,9 @@ tfl_scatter_points <- function(data, x, y, by = NULL, facet = NULL, log_x = FALS
 #' the compared arm and its interval, a dashed line at 1; a heading row
 #' above each subgroup's levels.  At the right: N (the model's subjects)
 #' and the hazard ratio with its interval; an interval that cannot be estimated,
-#' or whose upper end is 1000 or more, is `NE`, a row with fewer events than `min_events` `NC`.  The point, the
+#' or whose upper end is 1000 or more (a model that did not converge), is `NE`,
+#' and the log has a line with the row and the model's own numbers; a row with
+#' fewer events than `min_events` is `NC`.  The point, the
 #' interval's line, the line at 1 and the theme are the figure style
 #' standard's ([tfl_fig_style()], its `forest` rows).
 #'
@@ -1082,6 +1084,16 @@ forest_hr <- function(ard, params = list(), codelists = NULL) {
   list(arms = arms, ref = ref[[1L]], known = TRUE)
 }
 
+# The log's line of a row whose estimate is not shown: the row, the two groups
+# and the model's own numbers
+.forest_hr_ne_line <- function(row, comparison, refs) {
+  num <- function(x) if (is.na(x)) "NA" else format(signif(x, 4L), digits = 4L, trim = TRUE)
+  sprintf("forest_hr(): %s, %s: shown as NE, the interval has no end below 1000; the model gave %s (%s, %s).",
+          paste(unique(c(row$subgroup, row$level)), collapse = " "),
+          paste(c(comparison, if (length(refs)) refs[[1L]]), collapse = " vs "),
+          num(row$estimate), num(row$conf.low), num(row$conf.high))
+}
+
 # The rows of one comparison arm; its N is the pair's own: the arm's n_obs and
 # the reference's together
 .forest_hr_rows_one <- function(comparison, key, conds, cond, arm, sn, val, get, refs, n_by_arm, cell, min_events) {
@@ -1116,6 +1128,10 @@ forest_hr <- function(ard, params = list(), codelists = NULL) {
     few <- !is.na(ev) & ev < min_events
     out$txt[few] <- "NC"
     ok <- ok & !few
+  }
+  # (an estimate there is, not shown: the log has it)
+  for (i in which(!ok & out$txt == "NE" & !is.na(out$estimate))) {
+    message(.forest_hr_ne_line(out[i, ], comparison, refs))
   }
   out[!ok, c("estimate", "conf.low", "conf.high")] <- NA_real_
   out

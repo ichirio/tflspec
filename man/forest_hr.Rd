@@ -84,7 +84,9 @@ overall).  A row a condition, in the ARD's order: the hazard ratio of
 the compared arm and its interval, a dashed line at 1; a heading row
 above each subgroup's levels.  At the right: N (the model's subjects)
 and the hazard ratio with its interval; an interval that cannot be estimated,
-or whose upper end is 1000 or more, is \code{NE}, a row with fewer events than \code{min_events} \code{NC}.  The point, the
+or whose upper end is 1000 or more (a model that did not converge), is \code{NE},
+and the log has a line with the row and the model's own numbers; a row with
+fewer events than \code{min_events} is \code{NC}.  The point, the
 interval's line, the line at 1 and the theme are the figure style
 standard's (\code{\link[=tfl_fig_style]{tfl_fig_style()}}, its \code{forest} rows).
 }
