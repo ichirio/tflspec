@@ -3,7 +3,8 @@
 # same functions.  Made-up study: a copy of the shipped sample folder.
 
 cc_study <- function(env = parent.frame()) {
-  d <- withr::local_tempdir("copied", .local_envir = env)
+  # (forward slashes: the messages compared name the files)
+  d <- normalizePath(withr::local_tempdir("copied", .local_envir = env), winslash = "/")
   file.copy(list.files(system.file("extdata", "spec-yaml", package = "tflspec"), full.names = TRUE), d, recursive = TRUE)
   unlink(file.path(d, "spec", "series"), recursive = TRUE)
   to <- file.path(d, "spec", "series")

@@ -348,7 +348,7 @@ test_that("every study code-list block shipped in tflspec and its test fixtures 
 
 test_that("a pure check takes known function names only, not any function of base as a value", {
   lists <- list(SEX = c(M = "Male", F = "Female"))
-  trace <- file.path(tempdir(), "TRACE_pure_eval")
+  trace <- file.path(normalizePath(tempdir(), winslash = "/"), "TRACE_pure_eval")
   unlink(trace)
   e <- str2lang(sprintf("Filter(function(x) nzchar(x), names(study$codelists$SEX))"))
   expect_equal(.check_pure_eval(e, lists), NULL)  # (a vector of two: not one text)
