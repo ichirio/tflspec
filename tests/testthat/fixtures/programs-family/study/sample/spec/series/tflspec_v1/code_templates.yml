@@ -20,3 +20,5 @@ code_templates:
       #     ggplot2::geom_histogram() + scale_fill_tfl("treatment", levels(adsl$TRT01A)) +
       #     theme_tfl()
     note: a figure's plot before it is written (a stop() follows it)
+  - name: setup
+    note: 'the setup code every report of a new study runs first (blank: none)'

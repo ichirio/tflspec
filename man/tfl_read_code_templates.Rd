@@ -49,7 +49,7 @@ code_templates:
 The reader gives the data frame \code{\link[=tfl_builtin_standards]{tfl_builtin_standards()}} has, and
 checks the file: its \code{spec_version}, the keys a row takes (a closed
 list), a template's \code{name} (given, once, one of \code{table_data},
-\code{table_process}, \code{figure_plot}), every row's \code{code} in
+\code{table_process}, \code{figure_plot}, \code{setup}), every row's \code{code} in
 \code{setup_code.yml}, and the code itself, read and never run: no curly
 quotes (R needs straight ones), and R that parses -- a template's code
 with its tokens (\code{{OUTPUT_ID}}, \code{{ARD}}, \code{{ARD_PROGRAM}}, \code{{PROGRAM}},

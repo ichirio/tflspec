@@ -36,7 +36,7 @@
 #' The reader gives the data frame [tfl_builtin_standards()] has, and
 #' checks the file: its `spec_version`, the keys a row takes (a closed
 #' list), a template's `name` (given, once, one of `table_data`,
-#' `table_process`, `figure_plot`), every row's `code` in
+#' `table_process`, `figure_plot`, `setup`), every row's `code` in
 #' `setup_code.yml`, and the code itself, read and never run: no curly
 #' quotes (R needs straight ones), and R that parses -- a template's code
 #' with its tokens (`{OUTPUT_ID}`, `{ARD}`, `{ARD_PROGRAM}`, `{PROGRAM}`,
@@ -116,16 +116,13 @@ tfl_write_setup_code <- function(x, file) .spec_part_write(x, file, "setup_code"
 }
 
 # The code templates' names: those a report program writes (tfl_report_program())
-.code_template_names <- c("table_data", "table_process", "figure_plot")
-
-# a name a series' file may still hold and no program writes: read, never used
-.code_template_unused <- "setup"
+.code_template_names <- c("table_data", "table_process", "figure_plot", "setup")
 
 # code_templates: each name one tflspec's programs write, each code R
 .code_templates_check <- function(d, where) {
   p <- .spec_part_files$code_templates
   known <- .code_template_names
-  i <- which(!d$name %in% c(known, .code_template_unused))
+  i <- which(!d$name %in% known)
   if (length(i)) {
     i <- i[1L]
     near <- .near_name(d$name[[i]], known)
