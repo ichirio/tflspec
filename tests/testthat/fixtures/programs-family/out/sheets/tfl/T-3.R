@@ -17,6 +17,10 @@ report_id <- "T-3"
 # not defined yet: the report has no analyses, so no ARD
 stop("tflplanner: the data part of T-3.R is still to be written.")
 
+# normalize and rework
+data <- ard |> normalize_ard()
+data <- data[1:3, ]
+
 # ---- report ----------------------------------------------------------------
 stop("tflplanner: the definition of T-3 does not hold: `output_id`: this spec has no row for 'T-3' and no default rows either, so nothing would apply.\n  It defines: 'T-1', 'T-2', 'L-1', 'L-2', 'L-3', 'F-1', 'F-2', 'F-3'")
 

@@ -121,6 +121,12 @@ test_that("a table nobody has defined yet stops as not defined, and names no ARD
   code <- paste(rpc_program(x, r, part = "data", shared = none), collapse = "\n")
   expect_match(code, "the data part of T-14-1-1.R is still to be written", fixed = TRUE)
   expect_no_match(code, "programs/ard", fixed = TRUE)
+  # a table of records reads its records, and no ARD that is not there
+  recs <- rpc_records_table(x)
+  recs$spec_output$ard <- recs$output$ard <- NULL
+  both <- paste(rpc_program(x, recs, part = "data", shared = none), collapse = "\n")
+  expect_match(both, "# the report's records", fixed = TRUE)
+  expect_no_match(both, "report/T-14-1-1.rds", fixed = TRUE)
   # a template that makes its ARD another way is code enough
   s <- x$standards
   s$code_templates$code[s$code_templates$name == "table_data"] <- "ard <- my_ard(\"{OUTPUT_ID}\")"
