@@ -720,6 +720,15 @@
   r$id %in% a$analyses$output_id
 }
 
+# Is the ARD file a table's data part reads one that nothing makes: the
+# company's template reads the report's own ARD file, and the report has no
+# analyses?  (A template that makes its ARD another way is code enough; a
+# caller that gives no ARD definition is not told that there are none.)
+.rp_reads_no_ard <- function(ctx) {
+  identical(ctx$report$type, "table") && !is.null(ctx$shared$ard) && !.rp_has_analyses(ctx) &&
+    any(grepl("{ARD}", .rp_template(ctx$standards, "table_data"), fixed = TRUE))
+}
+
 # A table's own content code with no data code of its own: what it reads,
 # the same objects a session gives it (.own_content_data()) -- the
 # report's analysis data (its data rows, by id: the ARD definition's data
@@ -808,7 +817,7 @@
       # own content code: what it reads, and the ARD only when the report
       # has analyses (all its code in content: no ARD to read)
       own <- if (cc && is.null(recs)) .rp_own_content_inputs(ctx)
-      ard <- !cc || !is.null(recs) || .rp_has_analyses(ctx)
+      ard <- !cc || (!is.null(recs) && !.rp_reads_no_ard(ctx)) || .rp_has_analyses(ctx)
       ard_lines <- if (ard) c(.rp_section(if (.rp_table_norm_builtin(ctx, a, proc)) "data: this report's ARD"
                                  else "data: this report's normalized ARD"),
                      if (is.na(a)) todo("ARD") else c(.rp_code_block(a), .rp_table_process_lines(ctx, a, proc)))
@@ -859,6 +868,7 @@
   if (.rp_is_code_step(r, "data") || .rp_is_code_step(r, "content")) {
     return(.rp_code_report_lines(ctx, proc))
   }
+  no_ard <- .rp_reads_no_ard(ctx)
   # a template listing: its records as `data`, as a table of records has them
   if (isTRUE(r$template_listing)) {
     # (a definition that does not hold: the report part says so and stops)
@@ -897,7 +907,7 @@
     recs <- .rp_table_dataset_lines(ctx)
     if (!is.null(recs)) {
       return(c("# the report's records", recs,
-               if (!is.na(code)) c("", "# its ARD (the parts' rows)", .rp_code_block(code))))
+               if (!is.na(code) && !no_ard) c("", "# its ARD (the parts' rows)", .rp_code_block(code))))
     }
   }
   if (is.na(code)) {
@@ -922,7 +932,10 @@
   }
   table <- identical(type, "table")
   proc_lines <- if (table) .rp_table_process_lines(ctx, code, proc)
-  c(.rp_code_block(code),
+  # (a table nobody has defined yet: the ARD its code would read is made by
+  # no program, so it stops there and says so)
+  c(if (todo && no_ard) c("# not defined yet: the report has no analyses, so no ARD", .rp_todo(r, "data part")) else
+      .rp_code_block(code),
     proc_lines,
     .rp_card_dataset_lines(ctx))
 }
